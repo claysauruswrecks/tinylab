@@ -1,0 +1,83 @@
+---
+title: amx-reasoning-v1-instruct
+created: 2026-09-07
+updated: 2026-09-07
+type: entity
+tags: [model, architecture, amx, tiny-models, cpu-native, qa, reasoning]
+sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
+confidence: high
+---
+
+# amx-reasoning-v1-instruct
+
+## Overview
+A ~3.3M active-parameter causal LM checkpoint released by [[greg-diamos]] in September 2026. Trained end-to-end on one Intel AMX core, showing early emergence of basic reasoning and usable passage-grounded QA after ~5.4B tokens.
+
+## Model Card
+- **Repo:** [[gdiamos/amx-reasoning-v1-instruct]] on Hugging Face (Apache-2.0)
+- **Size:** 7,492,448 stored params / 3,315,552 active params per token
+- **Weights:** 15 MB bf16 (`model.safetensors`)
+- **Vocab:** 16,384 BPE tokens
+- **Model type:** `m2r` (custom, not Hugging Face Transformers-native)
+- **Context:** 4096 tokens
+
+## Architecture
+- **Layers:** 6, interleaved `lin`/`swa`: `[lin, swa, swa, lin, swa, lin]`
+- **d_model:** 256
+- **d_ff:** 640
+- **Attention:** GQA-ish (2 query heads / 1 KV head), `d_head=32`
+- **swa layers:** Sliding-window attention, window=256
+- **lin layers:** Log-decay linear attention, `d_state=32`
+- **Activation:** ReLU² (squared ReLU), not SwiGLU
+- **Norm:** RMSNorm, eps=1e-6
+- **Positional encoding:** RoPE, base=10000
+- **Embeddings:** Tied readout
+- **doc_isolation:** true (prevents cross-document state leakage in packed sequences)
+
+## Key Discrepancy
+The shipped instruct checkpoint is a **dense hybrid linear/SWA transformer** (`n_experts=0`). But the pretrain experiments used a **block-routed MoE** with E=128 experts. Leftover MoE knobs in config (`n_experts`, `route_block`, `grow_by`) hint the trainer still speaks MoE even though this checkpoint does not use it.
+
+## Training Lineage
+Three-stage training total ~5.41B tokens:
+
+| Stage | Tokens | Result |
+|---|---:|---|
+| Pretrain | 4.91B | Teacher-forced top-1: 43.4%. Cannot generate — repetition within ~5 tokens |
+| Instruction SFT | 250M | Stop-on-EOT: 0% → 52.5%. Dolly F1: 0.3% → 12.8% |
+| QA SFT (this ckpt) | 250M | Passage-grounded QA + abstention |
+
+## Evaluation Results (greedy + ban list)
+| Dataset | n | EM | F1 | Notes |
+|---|---:|---:|---:|---|
+| DROP | 200 | 25.0% | 27.3% | Drops majority baseline: 7.5% EM |
+| SQuAD v2 | 200 | 18.1% | 24.2% | 31.2% over-abstain, 62.9% missed unanswerables |
+| Dolly | 79 | 1.3% | 11.1% | 30.4% over-abstain |
+| **All** | 479 | **18.2%** | **23.2%** | Overall |
+
+Vocab mask (800 banned token IDs) lifts EM 15.3→18.2, F1 19.6→23.2.
+
+## Key Failure
+The model **retrieves and compares but does not calculate**. DROP miss example: "How many years did Manipur raid the Upper Chindwin region?" → model outputs `4` vs reference `46`. Dates present in passage, subtraction not performed.
+
+## Author Caveat
+- Claude Code co-wrote architecture, experiments, and the paper
+- Diamos says Claude "not as good as a great MLE at debugging MoE"
+- Main points and numbers are correct; prose is "a bit LLMy"
+- Title clickbait is "a tradition in ML" (inversion of Shazeer et al. *Outrageously Large Neural Networks*)
+
+## Prompt Contract
+```
+{question}
+
+{passage}
+```
+Model already emits BOS — do not prepend. Stop on `EOT`. Greedy only. `thinking=False`.
+
+## Related
+- [[m2r-architecture]] — the model family
+- [[intel-emerald-rapids]] — training hardware
+- [[cpu-native-training]] — methodology
+- [[tiny-models-emergence]] — emergence claims
+- [[sampled-softmax]] — training technique used
+- [[vocab-surgery]] — open problem noted by author
+- [[littlelearner-project]] — companion experiment (inverse question)

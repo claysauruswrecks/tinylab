@@ -1,0 +1,48 @@
+---
+title: Block-Routed Mixture of Experts
+created: 2026-09-07
+updated: 2026-09-07
+type: concept
+tags: [moe, architecture, cpu-native]
+sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
+confidence: medium
+---
+
+# Block-Routed Mixture of Experts
+
+## Overview
+An MoE routing scheme designed for CPU deployment. Instead of token-wise top-k routing (GPU-batch friendly, CPU-dispatch hostile), uses block routing + prefix routing to amortize routing decisions.
+
+## How It Works
+- **Block routing:** one routing decision per block (e.g., 1024 tokens)
+- **Prefix routing:** route over prefix of sequence, not per-token
+- Reduces number of expert GEMM dispatches vs. 128 tiny expert GEMMs per token
+
+## Config from [[amx-reasoning-v1-instruct]]
+```
+n_experts=128  (not set in this ckpt; described in thread/paper)
+route_block: 1024
+gate: softmax
+balance_coef: 0.01
+route_stat: prefix
+grow_by: 0.6
+e_start: 0
+```
+
+## Why Block Route on CPU?
+- Compare to token-wise top-k MoE (Mixtral, DeepSeek) — GPU-batch friendly, CPU-dispatch hostile
+- One routing decision per 1024 tokens = massive dispatch savings
+- Expert affinity keeps experts sticky per block
+
+## Related Small-MoE Literature
+- [[cosmos-moe]] — Meta on-device MoE (200M / 1.4B active)
+- DeepSeek-style expert grouping
+- MoX routing on direct-connect
+
+## Note
+The shipped instruct checkpoint (`[[amx-reasoning-v1-instruct]]`) is dense, not MoE. The MoE variant exists in pretrain experiments described in thread/paper but weights not published. Publishing the MoE pretrain checkpoint is listed as a high-value next experiment.
+
+## See Also
+- [[m2r-architecture]] — the model family
+- [[cpu-native-training]] — where this is deployed
+- [[l2-resident]] — why MoE routing matters on CPU
