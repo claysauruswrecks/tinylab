@@ -35,4 +35,5 @@ Use as a **quality-over-volume** evaluation set, not as training data. Its small
 
 - [[mathcamps]]
 - [[edu-datasets-comparison]]
-- [[evaluation]]
+- [[data-curation-as-distillation]]
+- [[bounded-pretraining]]

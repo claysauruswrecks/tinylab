@@ -56,3 +56,4 @@ Diamos fought Claude on approach:
 - [[sampled-softmax]] — training technique used with this data
 - [[tiny-models-emergence]] — what this data enables
 - [[nemotron-datasets]] — public proxy for the pretrain mix
+- [[likely-path-worked-math-then-tpt]] — Phase A uses curation-as-distillation (FineMath-4+ → MathCAMPS TPT)

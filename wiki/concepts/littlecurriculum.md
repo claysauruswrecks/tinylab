@@ -10,8 +10,16 @@ confidence: high
 
 # LittleCurriculum Filter
 
-## Overview
-A five-stage precision-first filter that produces 88B tokens of K-5-aligned text from FineWeb-Edu. Used by [[littlelearner-project]].
+## Dataset
+
+**HF:** https://huggingface.co/datasets/littlelearner/LittleCurriculum  
+**License:** ODC-BY 1.0 (inherited from FineWeb-Edu)  
+**Size:** ~88B tokens, ~244M documents, 178 GB  
+**Schema:** `{id, text}` — pure text, no metadata
+
+## Filter Pipeline
+
+A five-stage precision-first filter that produces the 88B-token K-5-aligned corpus from FineWeb-Edu.
 
 ## Five-Stage Pipeline
 1. **Age-of-Acquisition prefilter.** Word-level AoA scores (impute missing via linear model on Zipf/WordFreq). Drop document if >5% of words exceed target age. AoA gave the strongest grade separation.

@@ -54,9 +54,8 @@ GPU paper-scale benchmarks not validated. Fixed-record reuse is a surrogate. Tre
 
 ## Related
 
-- [[klpo-littlecurriculum-6m-reasoning]] — 6M KLPO recipe (raw source)
-- [[grpo-training]] — what KLPO replaces at tiny scale
-- [[think-prune-train]] — the TPT loop KLPO comes after
-- [[critic-free-single-rollout-rl]] — why 6M cannot afford GRPO groups
-- [[mc-kl]] — the KL estimator used in KLPO
 - [[elicitation-playbook]] — the 4-stage pipeline KLPO is Stage 3
+- [[think-prune-train]] — the TPT loop KLPO comes after
+- [[grpo-training]] — what KLPO replaces at tiny scale
+- [[likely-path-worked-math-then-tpt]] — Phase A on FineMath-4+ before TPT
+- [[klpo-littlecurriculum-6m-reasoning]] — 6M recipe: pretrain → SFT → KLPO
