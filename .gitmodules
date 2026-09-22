@@ -1,0 +1,9 @@
+[submodule "vendor/amx-reasoning-v1-instruct"]
+	path = vendor/amx-reasoning-v1-instruct
+	url = https://huggingface.co/gdiamos/amx-reasoning-v1-instruct
+[submodule "vendor/fprm"]
+	path = vendor/fprm
+	url = https://github.com/nilskiKonjIzDunava/fprm.git
+[submodule "vendor/littlecurriculum-filter"]
+	path = vendor/littlecurriculum-filter
+	url = https://github.com/littlelearner-ll/littlecurriculum-filter.git
