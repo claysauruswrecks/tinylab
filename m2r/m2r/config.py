@@ -1,0 +1,364 @@
+"""Configuration for M2R v0 architecture.
+
+Recreated from vendor/amx-reasoning-v1-instruct/m2r/config.py
+Original ModelConfig defaults define the v0 architecture spec.
+
+Key v0 defaults:
+  d_model=256, n_layers=6, layer_types=[swa, lin, swa, lin, swa, lin]
+  q_heads=2, d_head=32, kv_heads=1, window=256, d_state=32
+  d_ff=640, vocab_size=16384, readout=tied, act=silu
+  rope_base=10000.0, rms_eps=1e-6
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+@dataclass
+class ModelConfig:
+    """M2R v0 model configuration.
+
+    Every run records a fully-resolved config so that changing a default
+    later cannot silently reinterpret an old run.
+    """
+    # Model size
+    d_model: int = 256
+    n_layers: int = 6
+
+    # Layer architecture
+    layer_types: tuple = ("swa", "lin", "swa", "lin", "swa", "lin")
+
+    # Attention
+    q_heads: int = 2
+    d_head: int = 32
+    kv_heads: int = 1  # GQA: q_heads // kv_heads = 2
+    window: int = 256  # SWA chunk size
+
+    # Linear attention
+    d_state: int = 32
+
+    # MLP
+    # d_ff defaults to 640 — actual v0 training config
+    # torch_model.py default of 1128 is from a different MoE-tuned config
+    d_ff: int = 640
+    act: str = "silu"  # activation: silu (v0), relu2 (MoE variant)
+
+    # Head
+    vocab_size: int = 131072
+    readout: str = "tied"  # tied embeddings, flat softmax readout
+    logit_bias: str = "none"  # none or unigram
+
+    # Normalization & position
+    rms_eps: float = 1e-6
+    rope_base: float = 10000.0
+
+    # MoE (n_experts=0 = dense model)
+    n_experts: int = 0
+    k_experts: int = 4
+    d_ff_e: int = 0  # 0 -> d_ff // k_experts
+    route_block: int = 1024
+    moe_layers: tuple = ()
+    balance_coef: float = 0.01
+    gate: str = "softmax"
+    route_stat: str = "prefix"
+    gate_margin: bool = False
+    e_start: int = 0
+    grow_by: float = 0.6
+    router_noise: float = 0.0
+    n_shared: int = 0
+    freeze_moe_norm: bool = False
+
+    def __post_init__(self) -> None:
+        self.layer_types = tuple(self.layer_types)
+        self.moe_layers = tuple(self.moe_layers)
+
+        # Validate layer count
+        if len(self.layer_types) != self.n_layers:
+            raise ValueError(
+                f"{len(self.layer_types)} layer_types for n_layers={self.n_layers}"
+            )
+
+        # Validate layer types
+        if set(self.layer_types) - {"swa", "lin"}:
+            raise ValueError(f"unknown layer type in {self.layer_types}")
+
+        # Validate readout
+        if self.readout not in ("factorized", "tied"):
+            raise ValueError(
+                f"unknown readout {self.readout!r}, expected 'factorized' or 'tied'"
+            )
+
+        # Validate logit_bias
+        if self.logit_bias not in ("none", "unigram"):
+            raise ValueError(
+                f"unknown logit_bias {self.logit_bias!r}, expected 'none' or 'unigram'"
+            )
+
+        if self.logit_bias != "none" and self.readout != "tied":
+            raise ValueError(
+                "logit_bias applies to the flat tied readout; set readout: tied"
+            )
+
+        # MoE validation
+        if not self.n_experts:
+            self.moe_layers = ()
+        if self.n_experts:
+            if not self.d_ff_e:
+                if self.d_ff % self.k_experts:
+                    raise ValueError(
+                        f"d_ff {self.d_ff} is not divisible by k_experts "
+                        f"{self.k_experts}; set d_ff_e explicitly"
+                    )
+                self.d_ff_e = self.d_ff // self.k_experts
+            if self.k_experts * self.d_ff_e != self.d_ff:
+                raise ValueError(
+                    f"k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but "
+                    f"d_ff is {self.d_ff}"
+                )
+            if self.act not in ("relu2", "silu"):
+                raise ValueError(f"unknown act {self.act!r}")
+
+    @property
+    def n_leaf_groups(self) -> int:
+        """Number of leaf token groups for factorized head."""
+        return 1  # tied readout has no factorized head
+
+    def stored_params(self) -> int:
+        """Every weight held — what memory tracks.
+
+        Counted term by term for the v0 dense model:
+        - embedding: vocab_size * d_model
+        - norms: 2 * d_model per layer (n1, n2)
+        - attention: per layer type (swa or lin)
+        - dense MLP: 3 * d_model * d_ff per layer (GLU: g, u, d)
+        - readout head: d_model * (b1 + b2 + b3) where b1*b2*b3 = vocab_size
+        """
+        d = self.d_model
+        n = self.n_layers
+
+        # Embedding
+        emb = self.vocab_size * d
+
+        # Norms: 2 per layer (pre-swa, pre-mlp)
+        norms = 2 * d * n
+
+        # Per-layer costs
+        swa_cost = (
+            d * self.q_heads * self.d_head  # wq
+            + 2 * (d * self.kv_heads * self.d_head)  # wk, wv
+            + self.q_heads * self.d_head * d  # wo
+        )
+
+        lin_cost = (
+            3 * (d * self.q_heads * self.d_state)  # wq, wk, wv
+            + self.q_heads * self.d_state * d  # wo
+            + d * self.q_heads  # q_heads scalar gains
+            + self.d_state  # no_weight
+        )
+
+        # Dense MLP (GLU: gate, up, down)
+        mlp = 3 * d * self.d_ff
+
+        # Count by layer type
+        body = sum(
+            swa_cost if t == "swa" else lin_cost for t in self.layer_types
+        )
+
+        # Total stored
+        total = emb + norms + n * (body + mlp)
+
+        # Readout head (factorized: d_model * (b1 + b2 + b3))
+        total += d * sum(self.head_levels)
+
+        # Bias
+        if self.logit_bias != "none":
+            total += self.vocab_size
+
+        return total
+
+    def active_params(self) -> int:
+        """Unique weights touched per token — the budget per step.
+
+        For the dense model this equals stored_params since no MoE sparsity.
+        """
+        return self.stored_params()
+
+    @property
+    def head_levels(self) -> tuple:
+        """3-level factorized head levels.
+
+        For tied readout, this is the vocab_size split for chunked inference.
+        """
+        # Default: 128, 32, 32 => 128 * 32 * 32 = 131072
+        return (128, 32, 32)
+
+    def to_dict(self) -> dict:
+        """Convert to dictionary for serialization."""
+        return {
+            "d_model": self.d_model,
+            "n_layers": self.n_layers,
+            "layer_types": list(self.layer_types),
+            "q_heads": self.q_heads,
+            "d_head": self.d_head,
+            "kv_heads": self.kv_heads,
+            "window": self.window,
+            "d_state": self.d_state,
+            "d_ff": self.d_ff,
+            "vocab_size": self.vocab_size,
+            "rms_eps": self.rms_eps,
+            "rope_base": self.rope_base,
+            "readout": self.readout,
+            "logit_bias": self.logit_bias,
+            "act": self.act,
+            "n_experts": self.n_experts,
+            "n_shared": self.n_shared,
+        }
+
+    def to_yaml(self) -> str:
+        """Serialize to YAML string."""
+        return yaml.dump(self.to_dict(), default_flow_style=False)
+
+    def save(self, path: str | Path) -> None:
+        """Save config to YAML file."""
+        Path(path).write_text(self.to_yaml())
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "ModelConfig":
+        """Create config from dictionary."""
+        # Extract only known fields
+        known = {
+            "d_model", "n_layers", "layer_types", "q_heads", "d_head",
+            "kv_heads", "window", "d_state", "d_ff", "vocab_size",
+            "rms_eps", "rope_base", "readout", "logit_bias", "act",
+            "n_experts", "k_experts", "d_ff_e", "route_block", "moe_layers",
+            "balance_coef", "gate", "route_stat", "gate_margin", "e_start",
+            "grow_by", "router_noise", "n_shared", "freeze_moe_norm",
+        }
+        filtered = {k: v for k, v in data.items() if k in known}
+        return cls(**filtered)
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> "ModelConfig":
+        """Load config from YAML file."""
+        data = yaml.safe_load(Path(path).read_text())
+        return cls.from_dict(data)
+
+    def param_size_bytes(self, dtype: str = "bf16") -> int:
+        """Storage size in bytes for this model.
+
+        Args:
+            dtype: "bf16" = 2 bytes/param, "fp32" = 4 bytes/param
+
+        Returns:
+            Total storage size in bytes.
+        """
+        params = self.stored_params()
+        if dtype == "bf16":
+            return params * 2
+        elif dtype == "fp32":
+            return params * 4
+        else:
+            raise ValueError(f"unknown dtype {dtype!r}")
+
+    def __repr__(self) -> str:
+        return (
+            f"ModelConfig(d_model={self.d_model}, n_layers={self.n_layers}, "
+            f"layer_types={self.layer_types}, vocab={self.vocab_size}, "
+            f"params={self.stored_params():,})"
+        )
+
+
+@dataclass
+class DataConfig:
+    """Data loading configuration."""
+    sequence_length: int = 16384
+    tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
+
+
+@dataclass
+class OptimConfig:
+    """Optimizer configuration."""
+    lr: float = 3e-3
+    min_lr_ratio: float = 0.1
+    warmup_steps: int = 200
+    weight_decay: float = 0.1
+    decay_norms: bool = True
+    beta1: float = 0.9
+    beta2: float = 0.95
+    grad_clip: float = 1.0
+
+
+@dataclass
+class TrainConfig:
+    """Training loop configuration."""
+    tokens_per_step: int = 16384
+    total_tokens: int = 1_400_000_000
+    dtype: str = "bfloat16"
+    seed: int = 0
+    log_every: int = 10
+    ckpt_every: int = 1000
+    val_every: int = 500
+    val_tokens: int = 1_048_576
+    loss: str = "factorized"  # factorized, sampled, full
+    full_positions: int = 4096
+    n_negatives: int = 128
+    negatives: str = "uniform"
+
+
+@dataclass
+class Config:
+    """Top-level configuration combining model, data, optim, train."""
+    model: ModelConfig = field(default_factory=ModelConfig)
+    data: DataConfig = field(default_factory=DataConfig)
+    optim: OptimConfig = field(default_factory=OptimConfig)
+    train: TrainConfig = field(default_factory=TrainConfig)
+
+    @property
+    def steps(self) -> int:
+        """Total training steps."""
+        return self.train.total_tokens // self.train.tokens_per_step
+
+    def to_dict(self) -> dict:
+        return {
+            "model": self.model.to_dict(),
+            "data": {
+                "sequence_length": self.data.sequence_length,
+                "tokenizer": self.data.tokenizer,
+            },
+            "optim": {
+                "lr": self.optim.lr,
+                "weight_decay": self.optim.weight_decay,
+                "grad_clip": self.optim.grad_clip,
+            },
+            "train": {
+                "tokens_per_step": self.train.tokens_per_step,
+                "total_tokens": self.train.total_tokens,
+                "dtype": self.train.dtype,
+            },
+        }
+
+    def save(self, path: str | Path) -> None:
+        """Save full config to YAML."""
+        Path(path).write_text(yaml.dump(self.to_dict(), default_flow_style=False))
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> "Config":
+        """Load full config from YAML."""
+        data = yaml.safe_load(Path(path).read_text())
+        return cls.from_dict(data)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Config":
+        """Load full config from dictionary."""
+        return cls(
+            model=ModelConfig.from_dict(data.get("model", {})),
+            data=DataConfig(**data.get("data", {})),
+            optim=OptimConfig(**data.get("optim", {})),
+            train=TrainConfig(**data.get("train", {})),
+        )

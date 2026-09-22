@@ -1,0 +1,31 @@
+# Dependencies
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Model artifacts (downloaded, not committed)
+tokenizer.model
+tokenizer.json
+*.bin
+*.safetensors
+*.ckpt
+
+# Data slices (large, not committed)
+data/*.parquet
+data/*.arrow
+
+# Config overrides
+config-local.yaml
+
+# OS
+.DS_Store
+Thumbs.db
