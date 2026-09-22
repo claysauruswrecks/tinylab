@@ -1,9 +1,9 @@
 ---
 title: Diamos Tiny Net vs LittleLearner — Companion Experiments
 created: 2026-09-07
-updated: 2026-09-07
+updated: 2026-09-21
 type: comparison
-tags: [cpu-native, tiny-models, data, emergent-behavior, reasoning, scaling-laws, curation]
+tags: [cpu-native, tiny-models, data, emergent-behavior, reasoning, scaling-laws, curation, elicitation]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md, raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
 confidence: high
 ---
@@ -36,6 +36,8 @@ Together they establish a **design rule for data mixes**:
 2. **Verify it has support in pretrain** (skill-sliced counts, not vibes)
 3. **Only then spend RL budget amplifying it**
 4. **If step 2 fails, change the mix or add a tool, don't "GRPO harder"**
+
+This rule underpins the elicitation playbook for tiny models: if the base model can already sample correct traces (step 2), then methods like [[think-prune-train]] or [[quiet-star]] can elicit reasoning. If not, [[klpo]] or other RL methods won't open a new capability boundary — that requires changing the pretrain mix.
 
 ## Shared Conclusions
 
@@ -93,3 +95,5 @@ Together they establish a **design rule for data mixes**:
 - [[talkie-1930]] — the contrastive control that sits between them
 - [[littlelearner-project]] — the experiment details
 - [[amx-reasoning-v1-instruct]] — Damos's trained model
+- [[elicitation-playbook]] — how the design rule applies to answer-only data
+- [[special-token-design]] — the token protocol used in elicitation

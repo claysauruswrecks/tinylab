@@ -11,10 +11,10 @@ confidence: high
 # amx-reasoning-v1-instruct
 
 ## Overview
-A ~3.3M active-parameter causal LM checkpoint released by [[greg-diamos]] in September 2026. Trained end-to-end on one Intel AMX core, showing early emergence of basic reasoning and usable passage-grounded QA after ~5.4B tokens.
+A ~3.3M active-parameter causal LM checkpoint released by [[greg-diamos]] in September 2026. Trained end-to-end on one Intel AMX core, showing early emergence of basic reasoning and usable passage-grounded QA after ~5.4B tokens. See [[diamos-vs-littlelearner]] for a side-by-side with the LittleLearner program. The training code is in [[greg-tiny-moe-reasoning]].
 
 ## Model Card
-- **Repo:** [[gdiamos/amx-reasoning-v1-instruct]] on Hugging Face (Apache-2.0)
+- **Repo:** amx-reasoning-v1-instruct on [Hugging Face](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) (Apache-2.0)
 - **Size:** 7,492,448 stored params / 3,315,552 active params per token
 - **Weights:** 15 MB bf16 (`model.safetensors`)
 - **Vocab:** 16,384 BPE tokens

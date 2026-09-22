@@ -24,6 +24,19 @@
 - Side-by-side analysis of companion experiments
 - Design rule: name primitive → verify pretrain support → spend RL budget
 
-## [2026-09-07] update | Index and log refreshed
-- Total: 6 entities, 24 concepts, 1 comparison, 2 raw sources
+## [2026-09-21] update | Index and log refreshed (post-ingest)
+- Total: 9 entities, 24 concepts (now 30 after ingest), 1 comparison, 6 raw sources
 - Index updated with all pages and summaries
+
+## [2026-09-21] ingest | Recovered crash-session notes (7 files)
+- 4 raw sources: special-token-design-principles, special-token-categories-for-reasoning, elicitation-playbook-star-tpt-quiet-star, klpo-littlecurriculum-6m-reasoning
+- 4 new entities: special-token-design, elicitation-playbook, klpo, special-token-categories
+- 6 new concepts: special-token-categories, token-primitives, elicitation-methods, think-prune-train, quiet-star, answer-conditioned-chain-degradation
+- 3 existing pages updated: elicitation-vs-acquisition, mathcamps, tiny-models-emergence
+- Domain expanded: AI/ML research — now covers hardware-aware tiny LMs, CPU-native training, AND reasoning elicitation for tiny models
+- Total pages: 42 (was 31)
+
+## [2026-09-21] update | Fix missing pages for broken links
+- Created 3 new pages: critic-free-single-rollout-rl, mc-kl, klpo-littlecurriculum-6m-reasoning
+- Added pages to index
+- Total pages: 43

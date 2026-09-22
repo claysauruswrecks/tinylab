@@ -1,0 +1,175 @@
+Oriented. Here's the state of the LittleMachines wiki:
+
+Domain: AI/ML research — hardware-aware tiny LMs, CPU-native training (Intel AMX), bounded pretraining. The Diamos/LittleLearner program.
+
+Contents (31 pages):
+6 entities: amx-reasoning-v1-instruct (model repo), Greg Diamos, greg/tiny-moe-reasoning, Intel Emerald Rapids, LittleLearner project, Talkie-1930
+24 concepts: architecture (block-routed-MoE, M2R, linear/SWA attention), training (GRPO, sampled softmax, CPU-native, bounded pretraining), data (LittleCurriculum, Nemotron, data curation as distillation), capabilities (emergence, ICL, induction heads, elicitation-vs-acquisition), performance (roofline, L2-resident)
+1 comparison: Diamos Tiny Net vs LittleLearner — companion experiments
+2 raw sources: the Diamos AMX-LM brief + the LittleLearner bounded-pretrain brief
+
+State notes:
+Fresh — created 2026-09-07, all work done in one session, log is clean (5 entries, no lint ever run)
+Two raw briefs drive everything; most pages likely trace to just those 2 sources (single-source → no confidence field set, a lint flag per the skill)
+The index says 31 pages but only lists 6+24+1 = 31, so the count checks out
+
+M2R architecture — tiny causal LM built for one-core AMX training. Two variants:
+
+Shipped: Dense Hybrid (amx-reasoning-v1-instruct)
+6 layers, pattern [lin, swa, swa, lin, swa, lin] — hybrid linear attention + sliding-window attention
+d_model=256, d_ff=640, tied embeddings, ~3.3M active / 7.5M stored params
+lin = log-decay linear attention, d_state=32 — recurrent-style history compression, cheap long-range mixing
+swa = sliding window (256 tokens) — local mixing, fat enough for AMX tiles
+ReLU² activation (cheaper, AMX-friendly, no gate projection), 16k BPE vocab + sampled softmax
+
+Unshipped: Block-Routed MoE (pretrain experiments only, no public weights)
+128 experts, one routing decision per 1024-token block instead of per-token — token-wise top-k (Mixtral/DeepSeek style) is GPU-batch friendly but CPU-dispatch hostile
+balance_coef=0.01, prefix routing, grow_by=0.6, ~3.65M active params
+
+Why this shape: it's a roofline-driven design, not "Llama but smaller." Full softmax attention at 4k context with d=256 loses on dispatch/bandwidth on a single AMX tile — same pressure that produced Mamba/Griffin/Hymba/Nemotron-H, but the constraint is one TMUL instead of an H100. Few layers (6) cut per-sequence dispatch overhead; weights fit L2-resident (15 MB bf16).
+
+Sharp edge: doc_isolation: true is mandatory. Packed multi-doc training windows + SWA/linear state = silent cross-document leakage into evals if it's off.
+
+One gap worth noting: the MoE variant has no published checkpoint — publishing those pretrain weights is flagged as a high-value next experiment
+
+Datasets in the wiki, with sizes:
+
+Nemotron family (NVIDIA) — pretrain source for the AMX model
+Nemotron-CC: ~6.3T tokens (incl. 1.9T synthetic) — English pretraining
+Nemotron-Pretraining-Dataset-v1 / Nano 2: ~6.6T (CC + synthetic + QA + math + code SFT)
+Nemotron-Pretraining-SFT-v1: SFT data
+What the model actually consumed: 4.91B tokens (exact slice not public). That's ~1,481 tokens/active param. Full run totaled ~5.41B tokens.
+
+Diamos QA-stage mix — 250M tokens, all curated artifacts built with large models
+instruction.qa: 220M (88%) — dominant
+task_add / task_induct / task_shift: 4.5M each (~1.8% each) — the skill probes are first-class mixture components
+code_reasoning 4.5M, github_code 3.75M, tulu_sft 2.5M, instruct_sft 2.5M, web 2M, math 1M
+This is the "data curation as distillation" bet: every source is a teacher artifact, not raw crawl
+
+LittleCurriculum — 88B tokens, K-5-filtered FineWeb-Edu (LittleLearner)
+Five-stage precision-first filter off FineWeb-Edu
+Mix: 91% K-5 pretrain + 5% K-5-rewritten math reasoning + 2% math instruction + 2% general instruction
+Filter throws away 65% of true K-5 for a clean boundary (0.09% n-gram leakage, ~0% Beyond-K-5 retained)
+Custom 64k BPE tokenizer trained on the bounded corpus
+
+Talkie-1930 — 260B tokens of pre-1931 English
+ (companion bound, not in this project)
+Books / newspapers / journals / patents / case law, cutoff 31 Dec 1930
+13B model; the temporal-bound mirror of LittleLearner's pedagogical bound
+ 
+Contrast: Diamos runs are tiny-token (4.9B total, hours-to-days on one core) but curation-dense. LittleLearner is 88B tokens — 18x more — but bounded to a knowledge ceiling. Talkie is 260B, the largest, bounded by time. The whole point of the three: same architecture question, three different data bounds, so you can tell what's in the data vs what post-training can add.
+
+Yes, makes sense. Direction is now clear and it's the reverse of where we started:
+
+Build the M2R base from the wiki (d=256, 6 layers, lin+swa hybrid, ReLU², tied embed). Port the transferable FPRM improvements into it. No FP solver. The "loop" = the linear-attention recurrent state carry (built into the lin layers). Verify on this CPU, L3-resident ≤30 MB bf16.
+
+Here's the FPRM → M2R port list (only the pieces that are not tied to the FP loop):
+
+bf16 cast forward (CastedLinear)
+• Lands in M2R as: all linear layers
+• Why it helps (CPU/AMX): matches M2R bf16, halves weight bytes in L3
+
+weight/spectral norm on linears
+• Lands in M2R as: all linear layers
+• Why it helps (CPU/AMX): training stability for a from-scratch tiny model
+
+QK normalization
+• Lands in M2R as: the swa layers
+• Why it helps (CPU/AMX): stabilizes sliding-window attention
+
+deep supervision + stablemax_cross_entropy
+• Lands in M2R as: loss
+• Why it helps (CPU/AMX): better gradient signal, hardware-neutral
+
+variational dropout
+• Lands in M2R as: per-sequence mask
+• Why it helps (CPU/AMX): cheap regularization for a small model
+
+Excluded (FPRM's reasoning machinery, rides on the loop you dropped): FP solver, ACT halting, Q-head.
+
+My defaults, veto if wrong:
+Location: public/littlelearner/ — a new repo, separate from FPRM and the private wiki (the wiki stays the spec, the code goes public next to FPRM).
+Conv1d input injection (kernel=4): skip it. FPRM says it's "necessary for FP stability" — there's no FP loop here, so I don't need it. Add back only if training is unstable.
+
+I'll write a short spec (module layout, the 3 M2R ops — lin / swa / ReLU² — the ported stability bits, and a ≤30 MB param budget table) before any code. GO on that? 
+
+I have the exact spec now. The brief (real source, wiki/raw/articles/outrageously-small-amx-lm-wiki-brief.md lines 69-82) gives the verbatim config:
+
+d_model=256, n_layers=6
+layer_types = [lin, swa, swa, lin, swa, lin]
+q_heads=2, d_head=32, kv_heads=1
+window=256, d_state=32, d_ff=640
+vocab_size=16384, act=relu2, readout=tied
+sequence_length=4096, doc_isolation=true
+
+
+7,492,448 stored params, 3,315,552 active/token, 15 MB bf16. RoPE base=10000, RMSNorm eps=1e-6.
+
+Full suite ran clean — all 7 sections, reference pinned to the shipped op (max_abs_err = 0.0000 → PASS). The data settles it. Let me commit the suite to the repo so it's a repeatable artifact, then lay out what it decided. 
+💬 Full suite ran clean — all 7 sections, reference pinned to the shipped op (max_abs_err = 0.0000 → PASS). The data settles it. Let me commit the suite to the repo so it's a repeatable artifact, then lay out what it decided.
+Benchmark suite written, executed, committed (cfe9efa). It's in-repo and repeatable — the same suite closes the AMX question when lab hardware lands. All 7 sections ran; the O(L·W) reference kernel is pinned to the shipped op (max_abs_err = 0.0000 → PASS), so the fix target is already de-risked.
+
+What the data decided
+The super-linearity is real but it's one op. Per-op L-scaling: lin is flat (x1.0 over L), swa rises x7.4 (0.008 → 0.058 ms/tok). The full-model curve collapses 1.91x (valley L=512 → L=4096). The window trio isolates it: windowed == full-attention in cost (both O(L²), the band is thrown away), and the O(L·W) reference is 15.29x faster at L=4096.
+
+A finding the probe would have missed: the L3 invariant is broken at long context. The current op's L×L score matrix is 64 MB at L=4096 — over the 30 MB L3 ceiling (band is 0.5 MB). So "L3-resident" holds for weights but the transient blows the budget past L≈3000. That's a second reason to fix it.
+
+What's ruled out (so we don't waste a slice):
+int8 — 25–80× slower on this torch build. Dead.
+dtype — fp32 ≈ bf16 on prefill; fp32 even wins decode. Not a lever.
+linear-attention loop — flat, ~6% of forward. Fine.
+
+What's structural, not a bug: the readout (tied 256→16384 vocab GEMM) is the single biggest chunk — 29% at L=2048 — and it's memory-bandwidth-bound (the 4.19M-param table is 65% of stored weights). Inherent to an LM; a design lever (smaller vocab), not a perf fix.
+
+The path
+One SDD slice: rewrite SwaAttention from masked-L×L to a true O(L·W) banded kernel. The reference already exists and is pinned. Expected payoff, measured not estimated:
+
+swa op @ L=4096
+• now: 210 ms
+• after: 13.75 ms (15x)
+
+full fwd @ L=4096
+• now: 1338 ms
+• after: ~750 ms (~1.8x)
+
+scaling
+• now: 1.91x collapse
+• after: linear 
+| transient @ L=4096 | 64 MB (over L3) | 0.5 MB (under L3) |
+
+EM/Board line: "We benchmarked the whole model before choosing. The single-core speed loss at long context is one op — the sliding window — computing a full L×L matrix and discarding 94% of it. The fix is a scoped rewrite of that one op to its intended O(L·W) form, with a reference already written and numerically pinned. It's ~1.8x at 4k context, removes the scaling collapse, and restores the L3-residency guarantee the design promised. Everything else (dtype, int8, the linear loop) was measured and ruled out, so we're not chasing ghosts."
+
+One honest nuance for the refactor phase of the slice: the reference loops ~16 small block-GEMMs (16 at L=4096). Correct and a big win, but the "few large GEMMs" roofline ideal is a fused/batched banded matmul — that's the refactor step, after the correctness win lands.
+
+I have the current profile. Before I pick a slice, let me be data-driven (BDFL rule: don't plan on theory). The post-swa-rewrite profile at L=2048:
+
+readout: 38.9% (132 ms) — structural, memory-bound output write (tied GEMM at peak). Defer.
+3 lin blocks: 45% (153 ms) — LinearAttention runs a Python for t in range(L) loop with ~4 tiny kernels/step ≈ 16,000 launches at L=4096. Launch-bound.
+3 swa blocks: 16% (54 ms) — already O(L·W) after last slice.
+
+The documented "next" (fused banded SWA GEMM) is now only 16% → ~2% win. The data moved the target to the linear-attention loop (45%). It's the textbook "many small ops, few large GEMMs" anti-pattern. Let me prototype a vectorized (chunked-scan) version and measure the win before I plan it — and check it doesn't break the L3 invariant. 
+💬 I have the current profile. Before I pick a slice, let me be data-driven (BDFL rule: don't plan on theory). The post-swa-rewrite profile at L=2048:
+
+readout: 38.9% (132 ms) — structural, memory-bound output write (tied GEMM at peak). Defer.
+3 lin blocks: 45% (153 ms) — LinearAttention runs a Python for t in range(L) loop with ~4 tiny kernels/step ≈ 16,000 launches at L=4096. Launch-bound.
+3 swa blocks: 16% (54 ms) — already O(L·W) after last slice.
+
+The documented "next
+I left a broken placeholder line in the probe. Let me rewrite lin_chunked cleanly and handle the chunk-start doc reset (in the probe, resets land exactly on 64-boundaries). 
+💬 I left a broken placeholder line in the probe. Let me rewrite lin_chunked cleanly and handle the chunk-start doc reset (in the probe, resets land exactly on 64-boundaries).
+✍️ Writing /tmp/m2r_lin_vec_probe.py
+💻 terminal
+cd /home/shaman/openagent-workspace/public/m2r && OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/python /tmp/m2r_lin_vec_probe.py
+ 
+Broadcasting bug on the carried-in state term. Fixing the index math (S_in is [B,H,dh,dv], needs unsqueeze(1) to slot into the [B,Cc,H,dh,dv] i-position) and simplifying the carry logic. 
+💬 Broadcasting bug on the carried-in state term. Fixing the index math (S_in is [B,H,dh,dv], needs unsqueeze(1) to slot into the [B,Cc,H,dh,dv] i-position) and simplifying the carry logic.
+Math re-derived and confirmed correct (chunked S_intra[i] exactly equals the loop's S_{s0+i}, including the decay^i * S_in carry term). Re-running. 
+💬 Math re-derived and confirmed correct (chunked S_intra[i] exactly equals the loop's S_{s0+i}, including the decay^i * S_in carry term). Re-running.
+t_ms doesn't accept kwargs. Quick fix. 
+💬 t_ms doesn't accept kwargs. Quick fix.
+Equivalence is exact (max_abs_err=0.0 — the chunked scan reproduces the loop bit-for-bit). Now the timing: 
+💬 Equivalence is exact (max_abs_err=0.0 — the chunked scan reproduces the loop bit-for-bit). Now the timing:
+Scope bug in my main print line (C is only defined in the function). Fix the reference. 
+💬 Scope bug in my main print line (C is only defined in the function). Fix the reference.
+🔧 Editing /tmp/m2r_lin_vec_probe.py
+💻 terminalÉ

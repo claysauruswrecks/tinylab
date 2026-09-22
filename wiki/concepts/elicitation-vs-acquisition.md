@@ -1,10 +1,10 @@
 ---
 title: Elicitation vs Acquisition
 created: 2026-09-07
-updated: 2026-09-07
+updated: 2026-09-21
 type: concept
-tags: [tiny-models, cpu-native, data, reasoning, emergent-behavior]
-sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
+tags: [tiny-models, cpu-native, data, reasoning, emergent-behavior, elicitation, rl]
+sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md, raw/articles/elicitation-playbook-star-tpt-quiet-star.md]
 confidence: high
 ---
 
@@ -45,4 +45,9 @@ The central claim from [[littlelearner-project]]: post-training (SFT, RL, ICL) *
 - [[in-context-learning]] — why ICL fails here
 - [[tiny-models-emergence]] — Diamos's companion finding
 - [[data-curation-as-distillation]] — Diamos's data philosophy
-- [[talkie-1930]] — the contrastive control
+|- [[talkie-1930]] — the contrastive control
+|- [[elicitation-playbook]] — staged 4-step protocol for MathCAMPS
+|- [[elicitation-methods]] — STaR, TPT, Quiet-STaR, outcome-RL families
+|- [[klpo]] — critic-free RL for 6M models
+|- [[think-prune-train]] — TPT loop, no RL required
+|- [[quiet-star]] — learnable thought tokens

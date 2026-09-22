@@ -26,7 +26,7 @@ AI systems architect and computer science researcher. Known for work at the inte
 ## Research Focus
 - Hardware-aware AI system design
 - Training at scale (GPU and now CPU via AMX)
-- [[Outrageously Small Neural Networks]] — 2026 experiment training ~3M active param model on one Intel AMX core
+- Research focus on "Outrageously Small Neural Networks" — 2026 experiment training ~3M active param model on one Intel AMX core
 - Believes "per-core AMX is a new accelerator class, not CPU inference of GPU models"
 
 ## Philosophy

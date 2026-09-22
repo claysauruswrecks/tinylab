@@ -19,7 +19,9 @@ This repo is cited as the path for the model code, but the instruct checkpoint o
 ## Note for Agents
 If reproducing the MoE pretrain (E=128, ~3.65M active), the training code is in `m2r/` within the HF repo. The `config.json` leftover knobs (`n_experts=0`, `route_block=1024`, `grow_by=0.6`) suggest the trainer supports MoE even when this checkpoint does not use it.
 
-## See Also
-- [[amx-reasoning-v1-instruct]] — trained model using this code
-- [[block-routed-moe]] — the MoE variant
+## Related
+- [[block-routed-moe]] — the MoE variant used in pretrain experiments
 - [[m2r-architecture]] — the model family
+- [[amx-reasoning-v1-instruct]] — the shipped instruct checkpoint (dense, no MoE)
+- [[littlelearner-project]] — the LittleLearner companion experiment
+- [[diamos-vs-littlelearner]] — side-by-side comparison with LittleLearner

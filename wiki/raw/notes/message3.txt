@@ -1,0 +1,718 @@
+I’ll look up Hermes’ llm-wiki skill format so the report is ingestible offline, then pack the playbook with sources and local-file recipes.# Hermes LLM-Wiki Ingest Pack: 6M + LittleCurriculum + KLPO
+
+Drop this tree under `$WIKI_PATH` (default `~/wiki`). Pages use the Hermes `llm-wiki` frontmatter + `[[wikilinks]]` so `/llm-wiki ingest` can file them without rewriting structure. Skill spec: [NousResearch/hermes-agent `skills/research/llm-wiki/SKILL.md`](https://github.com/NousResearch/hermes-agent/blob/main/skills/research/llm-wiki/SKILL.md). Pattern: [Karpathy gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). Catalog: [Hermes skills catalog](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/reference/skills-catalog.md).
+
+---
+
+## 0. What Hermes should do with this file
+
+1. Create the directory tree in §1 if missing.
+2. Copy each `---` fenced page below into the listed path (do not merge pages).
+3. Mirror every URL in §12 into `raw/` (immutable). Compute `sha256` of the body under the raw frontmatter.
+4. Append the §13 line to `log.md`.
+5. Rebuild `index.md` from the catalog in §1.3 if an older index exists.
+6. After ingest, lint: every `[[wikilink]]` resolves; every entity has ≥1 source.
+
+**Hard constraints the wiki must keep:**
+
+- Official LittleLearner starts at **0.6B**, not 6M. A 6M run is a new model in the same sandbox.
+- LittleCurriculum is **pretrain text** (~88B tokens). It is not an RL dataset.
+- LittleLearner GRPO **elicits K–5** and does **not** acquire Beyond-K–5.
+- KLPO default is **token regression + MC-KL**, one rollout, terminal \(R\), no critic.
+
+---
+
+## 1. Target wiki layout
+
+```text
+wiki/
+├── SCHEMA.md
+├── index.md
+├── log.md
+├── raw/
+│   ├── papers/
+│   │   ├── littlelearner-2608.13545.md
+│   │   ├── klpo-2026-09.md
+│   │   ├── mathcamps-2407.00900.md
+│   │   └── tinystories-2305.07759.md
+│   ├── articles/
+│   │   ├── littlelearner-project-site.md
+│   │   ├── klpo-project-site.md
+│   │   ├── littlecurriculum-hf-card.md
+│   │   ├── littlecurriculum-chat-hf-card.md
+│   │   └── hermes-llm-wiki-skill.md
+│   └── assets/
+├── entities/
+│   ├── littlecurriculum.md
+│   ├── littlecurriculum-chat.md
+│   ├── littlelearner.md
+│   ├── klpo.md
+│   ├── mathcamps.md
+│   ├── gsm8k.md
+│   ├── tinystories.md
+│   └── hermes-llm-wiki.md
+├── concepts/
+│   ├── elicitation-vs-acquisition.md
+│   ├── k5-knowledge-boundary.md
+│   ├── critic-free-single-rollout-rl.md
+│   ├── mc-kl.md
+│   └── tiny-lm-reasoning.md
+├── comparisons/
+│   ├── klpo-vs-grpo-vs-flashreinforce.md
+└── queries/
+    ├── 6m-klpo-littlecurriculum-playbook.md
+```
+
+---
+
+## 1.1 `SCHEMA.md`
+
+```markdown
+---
+title: Schema
+created: 2026-09-21
+updated: 2026-09-21
+type: schema
+tags: [schema, littlecurriculum, klpo, tiny-lm]
+---
+
+# Domain
+Offline playbook for training a ~6M decoder on a K-5 slice of LittleCurriculum,
+SFT on LittleCurriculum-Chat + MathCAMPS-K traces, then KLPO with terminal
+exact-match rewards.
+
+# Page types
+entity | concept | comparison | query | summary | schema
+
+# Tags
+dataset, model-family, method, reward, eval, ops, tiny-lm, k5, rl, sft,
+pretrain, offline, contested
+
+# Wikilink rule
+Always `[[slug]]` using the filename without `.md`.
+
+# Update policy
+Raw files are immutable except sha256/drift notes.
+Playbook (`queries/6m-klpo-littlecurriculum-playbook.md`) is the living page.
+If LittleLearner or KLPO claims change, mark `contested: true` and link both pages.
+
+# Confidence
+high = quoted from paper/repo card
+medium = implementation recipe not run at 6M
+low = unverified hyperparameter
+```
+
+---
+
+## 1.2 Seed `log.md` entry
+
+```markdown
+## [2026-09-21] ingest | 6M KLPO LittleCurriculum pack
+- Added entities: LittleCurriculum, LittleCurriculum-Chat, LittleLearner, KLPO, MathCAMPS, GSM8K, TinyStories, Hermes LLM Wiki
+- Added concepts: elicitation vs acquisition, K-5 boundary, critic-free single-rollout RL, MC-KL, tiny-LM reasoning
+- Added comparison: KLPO vs GRPO vs FlashREINFORCE
+- Added query: 6m-klpo-littlecurriculum-playbook
+- Note: no 6M official checkpoint exists; 0.6B is the smallest released LittleLearner
+```
+
+---
+
+## 1.3 `index.md` catalog
+
+```markdown
+---
+title: Index
+created: 2026-09-21
+updated: 2026-09-21
+type: summary
+tags: [index]
+---
+
+# Datasets
+- [[littlecurriculum]] — 88B-token K-5 pretrain corpus from FineWeb-Edu
+- [[littlecurriculum-chat]] — synthetic K-5 SFT chats (math + GK)
+- [[mathcamps]] — CCSS-tied synthetic math with gold answers
+- [[gsm8k]] — word problems; use only after K-5 filter
+- [[tinystories]] — short child-level text prior for sub-10M LMs
+
+# Models
+- [[littlelearner]] — 0.6B/1.3B/5B K-5 sandbox models + GRPO variants
+
+# Methods
+- [[klpo]] — critic-free single-rollout KL-regularized policy optimization
+- [[mc-kl]] — prefix token Monte Carlo score correction
+- [[critic-free-single-rollout-rl]] — why 6M cannot afford GRPO groups
+
+# Claims
+- [[elicitation-vs-acquisition]] — post-training amplifies in-scope skills
+- [[k5-knowledge-boundary]] — pretrain filter sets the ceiling
+- [[tiny-lm-reasoning]] — sub-10M reasoning needs short, bounded data
+
+# Ops
+- [[6m-klpo-littlecurriculum-playbook]] — offline procedure
+- [[klpo-vs-grpo-vs-flashreinforce]] — which loss to run first
+- [[hermes-llm-wiki]] — ingest conventions used by this pack
+```
+
+---
+
+# Layer 2 pages (copy each to the path in the heading)
+
+## `entities/littlecurriculum.md`
+
+```markdown
+---
+title: LittleCurriculum
+created: 2026-09-21
+updated: 2026-09-21
+type: entity
+tags: [dataset, pretrain, k5]
+sources: [raw/articles/littlecurriculum-hf-card.md, raw/papers/littlelearner-2608.13545.md]
+confidence: high
+---
+
+# Summary
+K-5 filtered pretraining corpus. ~88B tokens, ~244,297,194 documents, 178 GB parquet.
+Schema `{id, text}`. License ODC-By 1.0. Derived from FineWeb-Edu via five filters
+(AoA/word-frequency, fastText grade, ModernBERT grade, symbolic math, beyond-K-5 vocab).
+Topic is not curated; everyday subjects appear if written at K-5 level.
+
+# Use for 6M
+Do not stream all 88B tokens. Build a short slice (80-800 tokens/doc, K-2 heavy,
+0.5-2B tokens seen). See [[6m-klpo-littlecurriculum-playbook]].
+
+# Related
+[[littlecurriculum-chat]] · [[littlelearner]] · [[k5-knowledge-boundary]]
+
+# Refs
+- https://huggingface.co/datasets/littlelearner/LittleCurriculum
+- https://arxiv.org/abs/2608.13545
+- https://github.com/littlelearner-ll/littlecurriculum-filter
+- https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu-score-2
+```
+
+## `entities/littlecurriculum-chat.md`
+
+```markdown
+---
+title: LittleCurriculum-Chat
+created: 2026-09-21
+updated: 2026-09-21
+type: entity
+tags: [dataset, sft, k5]
+sources: [raw/articles/littlecurriculum-chat-hf-card.md]
+confidence: high
+---
+
+# Summary
+Synthetic K-5 dialogues from Gemini 2.5 Flash, filtered by the LittleCurriculum pipeline.
+Configs: `math` 79,543 rows (MegaMath-Web-Pro-Max seeds, worked solutions);
+`general_knowledge` 484,787 rows (reading/QA/explain/summary/define).
+Columns: seed_id, pair_idx, instruction, response, task_type, messages.
+License ODC-By 1.0. Seed documents are NOT included; join seed_id to [[littlecurriculum]].
+
+# 6M hygiene
+Drop reading_comprehension rows that assume missing article text.
+Rewrite math solutions to 2-6 short steps + `Final answer:`.
+
+# Related
+[[littlecurriculum]] · [[mathcamps]] · [[6m-klpo-littlecurriculum-playbook]]
+
+# Refs
+- https://huggingface.co/datasets/littlelearner/LittleCurriculum-Chat
+- https://github.com/littlelearner-ll/littlecurriculum-filter
+```
+
+## `entities/littlelearner.md`
+
+```markdown
+---
+title: LittleLearner
+created: 2026-09-21
+updated: 2026-09-21
+type: entity
+tags: [model-family, k5]
+sources: [raw/papers/littlelearner-2608.13545.md, raw/articles/littlelearner-project-site.md]
+confidence: high
+---
+
+# Summary
+Qwen3-dense models trained from scratch on [[littlecurriculum]] at 0.6B, 1.3B, 5B
+with matched Unfiltered controls. Custom 64k tokenizer trained on K-5 text.
+Cooloff mix: 91% K-5 pretrain, 5% rewritten math reasoning, 2% math IT, 2% general IT.
+Post-training: SFT then GRPO on MathCAMPS + filtered GSM8K, re-banded to items the
+policy solves 1-15 / 16.
+
+# What GRPO did
+Boosts K-5. Does not recover Beyond-K-5. ICL same pattern.
+See [[elicitation-vs-acquisition]].
+
+# Not a 6M checkpoint
+Smallest public base is ~0.617B
+(https://huggingface.co/littlelearner/littlelearner-0.6b-base).
+A 6M model must be trained from scratch.
+
+# Refs
+- https://littlelearner-ll.github.io/
+- https://huggingface.co/littlelearner
+- https://arxiv.org/abs/2608.13545
+```
+
+## `entities/klpo.md`
+
+```markdown
+---
+title: KLPO
+created: 2026-09-21
+updated: 2026-09-21
+type: entity
+tags: [method, rl]
+sources: [raw/papers/klpo-2026-09.md, raw/articles/klpo-project-site.md]
+confidence: high
+---
+
+# Summary
+KL-Regularized Policy Optimization (Zhang et al., 2026-09-18, rev 2026-09-20).
+Critic-free, single-rollout, off-policy. Fits local policy mirror descent by
+regressing trainer-to-sampler log-ratios. No multiplicative importance weights.
+Default: token regression + [[mc-kl]].
+
+# Loss (token + MC-KL)
+ell_u = log p(a_u) - log q(a_u)
+h_u   = R - beta * ell_u
+z_u   = log p(a_u) - mean_j log p(v_j)
+loss  = -mean_responses sum_tokens stopgrad(h_u) * z_u
+
+M = IID token draws from historical sampler q at each prefix, independent of the
+rollout. Token route allows M>=1. Sequence MC-KL needs M>=2.
+API: `klpo_token_loss(..., kl_estimator="mc", beta=0.1)`.
+Toy: `python examples/train_toy.py`.
+
+# 6M defaults (medium confidence)
+route=token, estimator=mc, M=8..16 (not 128), beta=0.1, snapshot q every 50-200 steps.
+
+# Caveat from authors
+GPU paper-scale benchmarks not validated. Fixed-record reuse is a surrogate.
+
+# Refs
+- https://yifanzhang-pro.github.io/KLPO/
+- https://yifanzhang-pro.github.io/KLPO/KLPO.pdf
+- https://github.com/yifanzhang-pro/KLPO
+- https://github.com/yifanzhang-pro/KLPO/blob/main/docs/algorithms.md
+- https://github.com/yifanzhang-pro/KLPO/blob/main/docs/training.md
+- https://github.com/yifanzhang-pro/KLPO/blob/main/examples/train_toy.py
+- https://github.com/yifanzhang-pro/labs-molt/tree/feat/klpo-all-kl
+```
+
+## `entities/mathcamps.md`
+
+```markdown
+---
+title: MathCAMPS
+created: 2026-09-21
+updated: 2026-09-21
+type: entity
+tags: [dataset, eval, reward]
+sources: [raw/papers/mathcamps-2407.00900.md]
+confidence: high
+---
+
+# Summary
+Synthetic word problems tied to 44 Common Core standards, grades K-8.
+~4900 initial + ~4707 follow-ups. Formal grammar then LLM realization.
+Gold answers exist, so terminal R is exact-match.
+
+# 6M split
+Train/eval only K-5 standards first (K,1,2,3 before 4-5).
+Hold out the public eval JSON. Regenerate train items from the grammar when possible.
+Beyond-K-5 is a leakage probe, not a training pool.
+
+# Refs
+- https://arxiv.org/abs/2407.00900
+- https://huggingface.co/datasets/mathcamps/mathcamps
+- https://github.com/gpoesia/mathcamps
+- https://www.corestandards.org/
+```
+
+## `entities/gsm8k.md`
+
+```markdown
+---
+title: GSM8K
+created: 2026-09-21
+updated: 2026-09-21
+type: entity
+tags: [dataset, reward]
+confidence: high
+---
+
+Use only problems that pass `filter_k5.py`. LittleLearner used filtered GSM8K
+inside GRPO, not the raw set. Raw GSM8K is a Beyond-K-5 leakage eval.
+
+# Refs
+- https://huggingface.co/datasets/openai/gsm8k
+- https://github.com/littlelearner-ll/littlecurriculum-filter
+```
+
+## `entities/tinystories.md`
+
+```markdown
+---
+title: TinyStories
+created: 2026-09-21
+updated: 2026-09-21
+type: entity
+tags: [dataset, tiny-lm]
+sources: [raw/papers/tinystories-2305.07759.md]
+confidence: high
+---
+
+Prior that sub-10M (even ~2.5M) decoders can produce fluent English and limited
+reasoning when data is short and child-level. Optional 10-20% mix if the
+LittleCurriculum slice is too long-document-heavy.
+
+# Refs
+- https://arxiv.org/abs/2305.07759
+- https://huggingface.co/datasets/roneneldan/TinyStories
+```
+
+## `concepts/elicitation-vs-acquisition.md`
+
+```markdown
+---
+title: Elicitation vs acquisition
+created: 2026-09-21
+updated: 2026-09-21
+type: concept
+tags: [k5, rl]
+sources: [raw/papers/littlelearner-2608.13545.md]
+confidence: high
+---
+
+LittleLearner finding: scale, SFT+GRPO, and ICL improve use of in-scope K-5
+knowledge. They do not raise Beyond-K-5 capability. Post-training on
+beyond-K-5 data also fails to open that boundary.
+
+Implication for [[6m-klpo-littlecurriculum-playbook]]: KLPO is an elicitation
+method. Success = K-5 pass@k up, Grade 6-8 flat. Failure = teaching high-school
+math to a 6M model.
+```
+
+## `concepts/k5-knowledge-boundary.md`
+
+```markdown
+---
+title: K-5 knowledge boundary
+created: 2026-09-21
+updated: 2026-09-21
+type: concept
+tags: [k5]
+confidence: high
+---
+
+The capability ceiling is set by pretraining exposure, not by the RL algorithm.
+Keep tokenizer, SFT traces, and RL prompts inside the same filter.
+A custom small vocab trained only on the 6M slice is the 6M analogue of
+LittleLearner's 64k K-5 tokenizer.
+```
+
+## `concepts/critic-free-single-rollout-rl.md`
+
+```markdown
+---
+title: Critic-free single-rollout RL
+created: 2026-09-21
+updated: 2026-09-21
+type: concept
+tags: [rl, tiny-lm]
+confidence: high
+---
+
+At 6M, a value net is noise and GRPO's 8-16 siblings waste decode budget.
+[[klpo]] spends FLOPs on more distinct prompts plus cheap prefix token samples.
+Sibling method: FlashREINFORCE (batch-mean baseline, still one rollout).
+```
+
+## `concepts/mc-kl.md`
+
+```markdown
+---
+title: MC-KL
+created: 2026-09-21
+updated: 2026-09-21
+type: concept
+tags: [rl, method]
+sources: [raw/papers/klpo-2026-09.md]
+confidence: high
+---
+
+Monte Carlo estimate of the sampler-conditioned score mean.
+Draw v_j ~ q(.|prefix) IID with replacement. Do not drop duplicate IDs.
+Do not reweight by q. Token MC-KL is unbiased in expectation even at M=1.
+After the trainer adapts, refresh draws from the historical sampler;
+reusing fixed records is only a surrogate.
+```
+
+## `concepts/tiny-lm-reasoning.md`
+
+```markdown
+---
+title: Tiny LM reasoning
+created: 2026-09-21
+updated: 2026-09-21
+type: concept
+tags: [tiny-lm]
+confidence: medium
+---
+
+Sub-10M models reason only on short, bounded distributions (TinyStories lesson).
+Target: 2-8 sentence CoT, K-3 arithmetic first, context 512, vocab 8k-16k.
+Do not imitate 5B LittleLearner context 4096 or 64k vocab.
+```
+
+## `comparisons/klpo-vs-grpo-vs-flashreinforce.md`
+
+```markdown
+---
+title: KLPO vs GRPO vs FlashREINFORCE
+created: 2026-09-21
+updated: 2026-09-21
+type: comparison
+tags: [rl, comparison]
+confidence: high
+---
+
+| | GRPO (LittleLearner) | FlashREINFORCE | KLPO default |
+|---|---|---|---|
+| Rollouts/prompt | 8-16 group | 1 | 1 |
+| Critic | no | no | no |
+| Baseline | group mean/std | batch mean | score centering + MC-KL |
+| Off-policy | weak | IS + trust region | historical q, no IS multiplier |
+| Extra compute | sibling completions | none | M token draws/prefix |
+| 6M v1 | no | ablation | yes |
+
+Refs
+- https://yifanzhang-pro.github.io/FlashREINFORCE
+- https://github.com/yifanzhang-pro/FlashREINFORCE
+```
+
+---
+
+# Living playbook (the page Hermes should keep current)
+
+## `queries/6m-klpo-littlecurriculum-playbook.md`
+
+```markdown
+---
+title: 6M KLPO LittleCurriculum playbook
+created: 2026-09-21
+updated: 2026-09-21
+type: query
+tags: [ops, offline, tiny-lm, rl]
+sources:
+  - raw/papers/littlelearner-2608.13545.md
+  - raw/papers/klpo-2026-09.md
+  - raw/papers/mathcamps-2407.00900.md
+  - raw/papers/tinystories-2305.07759.md
+confidence: medium
+---
+
+# Goal
+Elicit short K-5 reasoning in a ~6M decoder. Not a 0.6B finetune.
+Not Beyond-K-5 acquisition. See [[elicitation-vs-acquisition]].
+
+# Offline material bundle
+Create `~/offline/6m-klpo/` and download once (HF cache + git + PDFs).
+
+```bash
+mkdir -p ~/offline/6m-klpo/{src,pdf,data,ckpts,wiki-raw}
+cd ~/offline/6m-klpo/src
+
+git clone --depth 1 https://github.com/yifanzhang-pro/KLPO.git
+git clone --depth 1 https://github.com/littlelearner-ll/littlecurriculum-filter.git
+git clone --depth 1 https://github.com/gpoesia/mathcamps.git
+# optional later, not v1
+# git clone --branch feat/klpo-all-kl --depth 1 https://github.com/yifanzhang-pro/labs-molt.git
+
+# papers (immutable raw)
+curl -L https://arxiv.org/pdf/2608.13545.pdf -o ../pdf/littlelearner-2608.13545.pdf
+curl -L https://yifanzhang-pro.github.io/KLPO/KLPO.pdf -o ../pdf/klpo.pdf
+curl -L https://arxiv.org/pdf/2407.00900.pdf -o ../pdf/mathcamps-2407.00900.pdf
+curl -L https://arxiv.org/pdf/2305.07759.pdf -o ../pdf/tinystories-2305.07759.pdf
+
+# snapshot key docs for airgap
+cp KLPO/docs/algorithms.md KLPO/docs/training.md KLPO/README.md ../wiki-raw/
+cp littlecurriculum-filter/README.md littlecurriculum-filter/filter_k5.py ../wiki-raw/
+```
+
+Hugging Face (needs net once; then work from cache):
+
+```bash
+huggingface-cli download littlelearner/LittleCurriculum --repo-type dataset
+huggingface-cli download littlelearner/LittleCurriculum-Chat --repo-type dataset
+huggingface-cli download mathcamps/mathcamps --repo-type dataset
+huggingface-cli download openai/gsm8k --repo-type dataset
+huggingface-cli download roneneldan/TinyStories --repo-type dataset
+# comparison only, do not finetune as 6M init
+huggingface-cli download littlelearner/littlelearner-0.6b-base
+```
+
+# Architecture (v1)
+Dense decoder, tied embeddings.
+d_model=256, n_layer=8, n_head=8, d_ff=1024, ctx=512, vocab=8k-16k BPE
+trained on the pretrain slice only. Split digits. Chat markers.
+Target 5-8M params. Context 512, not 4096.
+
+# Stage A — pretrain slice from [[littlecurriculum]]
+Stream, do not materialize 178 GB unless disk is free.
+
+Keep document if:
+- 80-800 tokens after the 6M tokenizer
+- no leftover symbolic operators the official filter missed
+- prefer K-2 lexical simplicity for the first 50-70% of tokens
+
+Budget: 50-200M unique tokens, 1-3B tokens seen.
+Optional 10-20% [[tinystories]] if grammar is unstable.
+
+# Stage B — SFT from [[littlecurriculum-chat]] + [[mathcamps]]
+Keep Chat `math` + factual_qa/explanation/definition.
+Drop comprehension items that need missing seed text.
+Force schema:
+
+User: {problem}
+Assistant: Let's think step by step.
+{2-6 short sentences}
+Final answer: {canonical}
+
+Max new tokens 128-192. 2-5 epochs.
+
+# Stage C — KLPO pool
+Only items with a deterministic checker.
+1. MathCAMPS standards K-3, then 4-5
+2. GSM8K after filter_k5.py
+3. Tiny generated add/count items so R is not 95% zero
+Re-band every 150-300 steps to items the policy solves 1-8 / 16
+(LittleLearner used 1-15 / 16 at much larger scale).
+
+# Terminal reward
+R = 1[answer match] + 0.2[format] - 0.1[too long]
+Number normalize. Ban learned RMs.
+
+# KLPO loop (no Molt required)
+1. One completion from sampler q (start q=p)
+2. Score R
+3. At each prefix draw M in {8,16} tokens from q
+4. `klpo_token_loss(logps, sampler_logps, rewards, mask, mc_log_probs=..., behavior_mc_log_probs=..., beta=0.1)`
+5. Snapshot q <- p every 50-200 steps
+6. Do not length-normalize the token sum (KLPO default)
+
+Validate the loss on CPU first:
+`cd KLPO && python examples/train_toy.py --route token --kl-estimator mc --mc-samples 8`
+
+# Eval
+In-scope: MathCAMPS K-5 pass@1/@8 by standard; Chat-math EM; format rate.
+Out-of-scope probe: MathCAMPS 6-8, raw GSM8K. Expect floor.
+Report elicitation = KLPO - SFT on K-5, leakage = KLPO - SFT on 6-8.
+
+Baselines on the same 6M body: SFT only, batch-mean REINFORCE, KLPO.
+GRPO G=4 only if decode budget is leftover.
+
+# Stop conditions
+- K-5 pass@1 flat 2k steps and mean R ~0 → pool too hard, add K-2
+- mean R ~1 → pool too easy, re-band
+- loss NaN → refresh MC records, raise beta to 0.2, clip grads
+- model dumps last number in the prompt → tighten answer parser
+
+# Week plan
+W0 verifier + tokenizer + 6M train step
+W1 pretrain short slice
+W2 SFT
+W3 KLPO K-2
+W4 add 3-5, ablate M in {1,8,32}
+
+# What not to do
+- Finetune littlelearner-0.6b-base and call it 6M
+- RL on raw LittleCurriculum documents
+- Mix unfiltered web math "to help reasoning"
+- Start with Molt 8-GPU R1 launchers
+- Expect Grade 8 algebra
+```
+
+---
+
+## 12. Raw-source URL list (Layer 1)
+
+Hermes should `web_extract` / save markdown or PDF, then add:
+
+```yaml
+---
+source_url: <url>
+ingested: 2026-09-21
+sha256: <hex of body>
+---
+```
+
+| dest under `raw/` | url |
+|---|---|
+| papers/littlelearner-2608.13545 | https://arxiv.org/abs/2608.13545 · https://arxiv.org/pdf/2608.13545 · https://arxiv.org/html/2608.13545v1 |
+| papers/klpo-2026-09 | https://yifanzhang-pro.github.io/KLPO/KLPO.pdf · https://github.com/yifanzhang-pro/KLPO |
+| papers/mathcamps-2407.00900 | https://arxiv.org/abs/2407.00900 · https://arxiv.org/pdf/2407.00900 |
+| papers/tinystories-2305.07759 | https://arxiv.org/abs/2305.07759 |
+| articles/littlelearner-project-site | https://littlelearner-ll.github.io/ |
+| articles/klpo-project-site | https://yifanzhang-pro.github.io/KLPO/ |
+| articles/littlecurriculum-hf-card | https://huggingface.co/datasets/littlelearner/LittleCurriculum |
+| articles/littlecurriculum-chat-hf-card | https://huggingface.co/datasets/littlelearner/LittleCurriculum-Chat |
+| articles/klpo-algorithms | https://github.com/yifanzhang-pro/KLPO/blob/main/docs/algorithms.md |
+| articles/klpo-training | https://github.com/yifanzhang-pro/KLPO/blob/main/docs/training.md |
+| articles/klpo-toy | https://github.com/yifanzhang-pro/KLPO/blob/main/examples/train_toy.py |
+| articles/klpo-loss | https://github.com/yifanzhang-pro/KLPO/blob/main/klpo/loss.py |
+| articles/filter-readme | https://github.com/littlelearner-ll/littlecurriculum-filter |
+| articles/hermes-llm-wiki-skill | https://github.com/NousResearch/hermes-agent/blob/main/skills/research/llm-wiki/SKILL.md |
+| articles/karpathy-llm-wiki | https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f |
+| articles/flashreinforce | https://yifanzhang-pro.github.io/FlashREINFORCE |
+| articles/mathcamps-hf | https://huggingface.co/datasets/mathcamps/mathcamps |
+| articles/mathcamps-gh | https://github.com/gpoesia/mathcamps |
+| articles/fineweb-edu | https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu-score-2 |
+| articles/qwen3 | https://arxiv.org/abs/2505.09388 |
+| articles/common-core | https://www.corestandards.org/ |
+
+HF org / checkpoints (comparison only):  
+https://huggingface.co/littlelearner  
+https://huggingface.co/littlelearner/littlelearner-0.6b-base  
+https://huggingface.co/littlelearner/littlelearner-0.6b-chatty  
+
+Hermes skill plumbing:  
+https://github.com/NousResearch/hermes-agent  
+https://github.com/NousResearch/hermes-agent/tree/main/skills/research/llm-wiki  
+https://github.com/NousResearch/hermes-agent/blob/main/website/docs/guides/work-with-skills.md  
+
+---
+
+## 13. One-shot ingest prompt for Hermes
+
+Paste after the files exist:
+
+```text
+/llm-wiki ingest this pack.
+WIKI_PATH is the vault. Do not edit raw/.
+Split pages by the paths in the ingest pack.
+Preserve YAML frontmatter and [[wikilinks]].
+Download every raw URL into raw/papers or raw/articles with source_url + ingested + sha256.
+Then lint: broken links, missing sources, contested claims.
+Open queries/6m-klpo-littlecurriculum-playbook.md as the operator page.
+If asked how to train, answer from the playbook and cite entity pages, not the chat history.
+```
+
+---
+
+## 14. Offline effectiveness checklist
+
+- [ ] KLPO toy loss runs on CPU with `--mc-samples 8`
+- [ ] `filter_k5.py --limit 1000` runs on a GSM8K sample
+- [ ] MathCAMPS gold parser accepts 20 K–2 items
+- [ ] 6M model completes SFT format on 50 held-out prompts
+- [ ] First KLPO hour shows mean \(R\) in \((0.05, 0.8)\)
+- [ ] Grade 8 probe stays near floor
+- [ ] Wiki lint clean: playbook links to [[klpo]], [[littlecurriculum]], [[mathcamps]], [[elicitation-vs-acquisition]]
+
+That is the ingestable vault plus the airgap download list. Hermes should treat the playbook page as the only living operator doc; papers stay frozen under `raw/`.

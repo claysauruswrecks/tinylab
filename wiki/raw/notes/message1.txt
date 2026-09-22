@@ -1,0 +1,27 @@
+Researchers have primarily used **self-bootstrapping loops** and **outcome-only RL** so that a model invents its own traces even when the corpus contains only final answers. Both families treat the gold answer as a filter or reward rather than as a source of step-by-step text.
+
+### 1. Generate–filter–SFT loops (STaR family)
+STaR (Zelikman et al., 2022) is the canonical recipe for exactly the setting you describe:
+
+- Prompt the current model (few-shot CoT examples or a simple “think step by step”) to produce a rationale + answer for every problem.
+- Keep only those traces whose final answer matches the gold label.
+- Optionally run a second “rationalization” pass on the failures: show the model the correct answer and ask it to invent a trace that reaches it.
+- Supervised-fine-tune (usually from the original base checkpoint) on the collected `(problem, invented-trace, answer)` triples.
+- Repeat. Each generation round uses the newly improved model.
+
+Later variants drop the few-shot examples and the rationalization hint, relying only on “Think → Prune (correct answer) → Train” (TPT). The same loop works with tiny models provided they can occasionally emit a correct answer; the filter then supplies the missing traces.
+
+### 2. Quiet-STaR-style thought tokens during next-token training
+Quiet-STaR generalizes the same idea to ordinary text (or to your problem–answer pairs). It introduces learnable delimiters (`<|startofthought|>` / `<|endofthought|>`, initialized from an em-dash) that the model itself learns to emit. During a forward pass the model is forced to sample a short rationale after many tokens; a REINFORCE term then up-weights those rationales that raise the likelihood of the tokens that follow (including the gold answer). The traces are never present in the original corpus—they are invented on the fly because they help prediction.
+
+This is the closest published analogue to “keep the MathCAMPS data as-is and just start using the reserved special tokens.” The original experiments were on 7 B models and web text, but the mechanism does not require a teacher trace.
+
+### 3. Outcome-supervised RL
+Prompt (or special-token) the model to emit a think block followed by an answer, then give a binary (or sparse) reward only when the extracted answer matches the gold label. Policy-gradient methods (PPO, GRPO, etc.) therefore reinforce whatever traces the model invents that happen to work. This is how the long CoTs of R1-style models are elicited from base models that were never shown traces. For a tiny model the same recipe is usable if you keep the traces short and the reward dense enough (K-8 problems help).
+
+### Practical notes for a tiny model + MathCAMPS-only
+- Start with the cheapest STaR/TPT loop; K-8 items are simple enough that even a small model will produce a few correct traces you can harvest.
+- If you already have unused `<|think|>` tokens, a Quiet-STaR-style auxiliary loss (or a cheap REINFORCE term on “does the answer after the think block match?”) lets the model discover how to use them without changing the data format.
+- Outcome RL is the cleanest “elicitation-only” path but is more unstable at tiny scale; a hybrid (a few STaR iterations to get a reasonable policy, then light RL) is common.
+
+All of the above treat the answer as the only supervision and force the model to invent the intervening tokens. That is the operational distinction the elicitation-versus-acquisition framing draws.
