@@ -1,0 +1,188 @@
+"""Sliding window attention.
+
+Chunks of `window`, each attending to itself and its predecessor. The
+attention is computed in a chunked layout: each chunk attends to itself
+and the previous chunk, with causal masking and optional document
+isolation. Uses GQA (Grouped Query Attention) via
+`enable_gqa=True` in `scaled_dot_product_attention`.
+"""
+from __future__ import annotations
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from ..config import ModelConfig
+from .rope import rope
+
+
+# Confine attention to the document a token belongs to.
+#
+# BOS starts a document (id 1 for this tokenizer), so a cumulative sum of
+# (token == BOS) numbers them.
+# ON BY DEFAULT since it was measured: +0.19 nats against a matched control.
+# Set M2R_DOC_ISOLATION=0 to turn it off.
+DOC_ISOLATION = __import__("os").environ.get("M2R_DOC_ISOLATION", "1") != "0"
+BOS_ID = int(__import__("os").environ.get("M2R_BOS_ID", "1"))
+
+
+def doc_ids(idx: torch.Tensor) -> torch.Tensor:
+    """A document index per position, from BOS.
+
+    Args:
+        idx: Token indices of shape [B, T].
+
+    Returns:
+        Document IDs of shape [B, T], where each position gets a monotonically
+        increasing ID starting from 0. A new document begins at each BOS token.
+    """
+    return (idx == BOS_ID).cumsum(-1)
+
+
+def swa_mask(
+    c: ModelConfig,
+    dtype: torch.dtype = torch.float32,
+    device: str = "cpu",
+) -> torch.Tensor:
+    """Additive mask for the chunked layout.
+
+    Query t may see key j when j is in the previous chunk or at/before t in
+    this one, and within `window`. Returns a [W, 2*W] mask where W is the
+    window size.
+
+    The mask encodes the constraint that within a chunk, position i can attend
+    to positions j in the range [i, 2W) (self + next chunk), subject to the
+    causal constraint i >= j (within the same chunk).
+    """
+    W = c.window
+    i = torch.arange(W, device=device)
+    j = torch.arange(2 * W, device=device)
+    ok = (i[:, None] + W >= j[None, :]) & (i[:, None] + W - j[None, :] < W)
+    return torch.where(
+        ok,
+        torch.zeros((), dtype=dtype, device=device),
+        torch.full((), -1e9, dtype=dtype, device=device),
+    )
+
+
+class SlidingWindowAttention(nn.Module):
+    """Chunks of `window`, each attending to itself and its predecessor.
+
+    Each chunk of size `window` attends to itself and the previous chunk.
+    Uses grouped query attention (GQA) via `enable_gqa=True` to share keys
+    and values across query heads, reducing memory and compute.
+
+    Constructor:
+        c: ModelConfig with window, q_heads, kv_heads, d_head, d_model.
+
+    Forward:
+        x: [B, T, d_model] — must be a multiple of window.
+        mask: [1, W, 2*W] — additive causal mask for cross-chunk attention.
+        doc: [B, T] — optional document IDs for document isolation.
+
+    Returns:
+        Output of shape [B, T, d_model].
+    """
+
+    def __init__(self, c: ModelConfig) -> None:
+        super().__init__()
+        self.c = c
+        self.wq = nn.Linear(c.d_model, c.q_heads * c.d_head, bias=False)
+        self.wk = nn.Linear(c.d_model, c.kv_heads * c.d_head, bias=False)
+        self.wv = nn.Linear(c.d_model, c.kv_heads * c.d_head, bias=False)
+        self.wo = nn.Linear(c.q_heads * c.d_head, c.d_model, bias=False)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor,
+        doc: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        c = self.c
+        B, T, _ = x.shape
+        W = min(c.window, T)
+        if T % W:
+            raise ValueError(
+                f"sequence length {T} must be a multiple of window {W}"
+            )
+        nc = T // W
+        dev = x.device
+
+        # Query: [B, nc, W, q_heads, d_head] -> [B, nc, q_heads, W, d_head]
+        q = self.wq(x).reshape(B, nc, W, c.q_heads, c.d_head).permute(0, 1, 3, 2, 4)
+        q = rope(q, torch.arange(W, 2 * W, device=dev), c.rope_base)
+
+        def split(t: torch.Tensor) -> torch.Tensor:
+            """Reshape key/value to [B, nc, W, kv_heads, d_head] -> [B, nc, kv_heads, W, d_head].
+
+            NOT expanded to q_heads. .expand() gives a non-contiguous view
+            that the later cat and reshape must materialise, duplicating K
+            and V to undo the very sharing GQA exists to provide. SDPA
+            broadcasts internally with enable_gqa: measured 1.14x.
+            """
+            return t.reshape(B, nc, W, c.kv_heads, c.d_head).permute(0, 1, 3, 2, 4)
+
+        kc, vc = split(self.wk(x)), split(self.wv(x))
+        k_cur = rope(kc, torch.arange(W, 2 * W, device=dev), c.rope_base)
+        k_prev = rope(kc, torch.arange(0, W, device=dev), c.rope_base)
+
+        # Chunk 0 has no predecessor and attends to itself under a plain causal
+        # mask. Handing it a zeros_like predecessor left unmasked slots that
+        # score q.0 = 0, entering the softmax with weight 1 and contributing a
+        # zero value -- pure denominator, and measured at 48.7% of chunk 0's
+        # attention mass. Harmless in training (chunk 0 is 0.8% of a 32k
+        # sequence) but a short prompt at inference sits entirely inside it.
+        i = torch.arange(W, device=dev)
+        causal = torch.where(
+            i[:, None] >= i[None, :],
+            torch.zeros((), dtype=k_cur.dtype, device=dev),
+            torch.full((), -1e9, dtype=k_cur.dtype, device=dev),
+        )
+        m0 = causal
+        if doc is not None:
+            d = doc.reshape(B, nc, W)
+            same0 = (d[:, 0][:, :, None] == d[:, 0][:, None, :])[:, None]
+            m0 = torch.where(
+                same0,
+                causal,
+                torch.full((), -1e9, dtype=causal.dtype, device=dev),
+            )
+        o0 = F.scaled_dot_product_attention(
+            q[:, 0].contiguous(),
+            k_cur[:, 0].contiguous(),
+            vc[:, 0].contiguous(),
+            attn_mask=m0,
+            scale=c.d_head ** -0.5,
+            enable_gqa=True,
+        )
+
+        if nc > 1:
+            kk = torch.cat([k_prev[:, :-1], k_cur[:, 1:]], dim=3)
+            vv = torch.cat([vc[:, :-1], vc[:, 1:]], dim=3)
+            n = B * (nc - 1)
+            am = mask.to(q.dtype)
+            if doc is not None:
+                d = doc.reshape(B, nc, W)
+                qd = d[:, 1:]  # [B, nc-1, W]
+                kd = torch.cat([d[:, :-1], d[:, 1:]], dim=2)  # [B, nc-1, 2W]
+                same = qd[:, :, :, None] == kd[:, :, None, :]
+                am = torch.where(
+                    same.reshape(n, 1, W, 2 * W),
+                    am,
+                    torch.full((), -1e9, dtype=am.dtype, device=dev),
+                )
+            orest = F.scaled_dot_product_attention(
+                q[:, 1:].reshape(n, c.q_heads, W, c.d_head),
+                kk.reshape(n, c.kv_heads, 2 * W, c.d_head),
+                vv.reshape(n, c.kv_heads, 2 * W, c.d_head),
+                attn_mask=am,
+                scale=c.d_head ** -0.5,
+                enable_gqa=True,
+            )
+            orest = orest.reshape(B, nc - 1, c.q_heads, W, c.d_head)
+            o = torch.cat([o0[:, None], orest], dim=1)
+        else:
+            o = o0[:, None]
+
+        o = o.permute(0, 1, 3, 2, 4)
+        return self.wo(o.reshape(B, T, c.q_heads * c.d_head))

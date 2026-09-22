@@ -50,7 +50,9 @@ class ModelConfig:
     act: str = "silu"  # activation: silu (v0), relu2 (MoE variant)
 
     # Head
-    vocab_size: int = 131072
+    # vocab_size defaults to 16384 — the actual v0 training config
+    # torch_model.py default of 131072 is from a different MoE-tuned config
+    vocab_size: int = 16384
     readout: str = "tied"  # tied embeddings, flat softmax readout
     logit_bias: str = "none"  # none or unigram
 
@@ -132,12 +134,14 @@ class ModelConfig:
     def stored_params(self) -> int:
         """Every weight held — what memory tracks.
 
-        Counted term by term for the v0 dense model:
+        For the v0 dense model with tied readout:
         - embedding: vocab_size * d_model
-        - norms: 2 * d_model per layer (n1, n2)
-        - attention: per layer type (swa or lin)
+        - norms: 2 * d_model per block + 1 final norm
+        - attention weights: per layer type (swa or lin)
         - dense MLP: 3 * d_model * d_ff per layer (GLU: g, u, d)
-        - readout head: d_model * (b1 + b2 + b3) where b1*b2*b3 = vocab_size
+        - linear-attention no_weight: d_state per lin layer
+
+        Does NOT include factorized head — that's only for readout="factorized".
         """
         d = self.d_model
         n = self.n_layers
@@ -145,8 +149,8 @@ class ModelConfig:
         # Embedding
         emb = self.vocab_size * d
 
-        # Norms: 2 per layer (pre-swa, pre-mlp)
-        norms = 2 * d * n
+        # Norms: 2 per block (pre-swa, pre-mlp) + 1 final norm
+        norms = 2 * d * n + d  # +d for final norm
 
         # Per-layer costs
         swa_cost = (
@@ -158,25 +162,24 @@ class ModelConfig:
         lin_cost = (
             3 * (d * self.q_heads * self.d_state)  # wq, wk, wv
             + self.q_heads * self.d_state * d  # wo
-            + d * self.q_heads  # q_heads scalar gains
-            + self.d_state  # no_weight
+            + d * self.q_heads  # wg scalar gains
+            + self.d_state  # no_weight per lin layer
         )
 
         # Dense MLP (GLU: gate, up, down)
         mlp = 3 * d * self.d_ff
 
-        # Count by layer type
+        # Count by layer type (no factorized head for tied readout)
         body = sum(
             swa_cost if t == "swa" else lin_cost for t in self.layer_types
         )
 
-        # Total stored
-        total = emb + norms + n * (body + mlp)
+        total = emb + norms + sum(
+            swa_cost + mlp if t == "swa" else lin_cost + mlp
+            for t in self.layer_types
+        )
 
-        # Readout head (factorized: d_model * (b1 + b2 + b3))
-        total += d * sum(self.head_levels)
-
-        # Bias
+        # Bias (logit bias)
         if self.logit_bias != "none":
             total += self.vocab_size
 

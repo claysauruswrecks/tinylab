@@ -1,0 +1,355 @@
+"""Block and Model — the M2R tiny causal LM.
+
+Architecture: d_model=256, 6 layers, layer_types=[swa, lin, swa, lin, swa, lin].
+Built for single-core AMX training via PyTorch + oneDNN.
+
+The model uses a tied embedding readout (W_OV = I), so the output logits are
+hidden @ embedding.T with an optional frozen bias. The loss is sampled softmax
+with importance correction over a pool of negative examples.
+"""
+from __future__ import annotations
+
+import math
+import os
+from typing import List, Optional, Tuple
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from ..config import ModelConfig
+from .moe import MoEMLP
+from .mlp import RMSNorm, ScalarRMSNorm
+from .lin_attn import LinearAttention, DOC_RESET
+from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION, BOS_ID
+
+# Row-count granularity for the graded gather, or 0 to score every position.
+#
+# OFF BY DEFAULT, because it does not pay off in a real run. The idea is
+# sound and the saving is real in isolation -- only 36.6% of positions are
+# graded on this curriculum, and a readout over 11,968 rows measures 0.463s
+# against 1.158s over 32,768 -- but measured END TO END on the training job:
+#
+#     granule 0      44.3k    44.5k     mean 44.4k
+#     granule 2048   43.3k    43.1k     mean 43.2k     0.97x
+#
+# Half a percent of spread within each arm, so the 2.7% loss is real.
+#
+# A single-process benchmark said the opposite: 2.11s/step against 2.64s,
+# +4%. It cycled pre-warmed batches, and the cost the gather actually pays is
+# shape churn -- every real batch has a different graded count, each count is
+# a distinct compiled graph, and a harness that reuses batches never pays it.
+# Bucketing to 2,048 narrows that and does not close it.
+#
+# Kept, with its tests, because the arithmetic is exact and a future
+# implementation -- padding to ONE fixed capacity, or a readout that takes a
+# row count rather than a shape -- would make it pay.
+#
+# Settable from the environment so an A/B needs no code edit between runs:
+# every comparison in this file's history that required one turned out to
+# be confounded by something else that changed at the same time.
+GRADED_GRANULE = int(os.environ.get("M2R_GRADED_GRANULE", "0"))
+
+# Two ways out of expert collapse to 1, both off by default.
+#
+#   SCALARNORM  the gain in front of a MoE branch is one number.
+#   NOSKIP      the MoE MLP has no residual bypass, so the network CANNOT
+#               route around the layer.
+MOE_SCALAR_NORM = os.environ.get("M2R_MOE_SCALARNORM", "") == "1"
+MOE_NOSKIP = os.environ.get("M2R_MOE_NOSKIP", "") == "1"
+
+
+class Block(nn.Module):
+    """A single M2R block: normalization + mixer + MLP (dense or MoE).
+
+    The mixer is either SlidingWindowAttention or LinearAttention depending
+    on `kind`. If `moe` is True, the MLP is replaced by MoEMLP; otherwise
+    a simple SiLU-gated linear unit is used (gate, up, down).
+
+    Args:
+        c: ModelConfig.
+        kind: "swa" or "lin".
+        moe: Whether to use MoEMLP instead of dense GLU-MLP.
+    """
+
+    def __init__(self, c: ModelConfig, kind: str, moe: bool = False) -> None:
+        super().__init__()
+        self.kind = kind
+        self.n1 = RMSNorm(c.d_model, c.rms_eps)
+        # ScalarRMSNorm for MoE branches to prevent expert collapse to rank one.
+        self.n2 = (
+            ScalarRMSNorm(c.d_model, c.rms_eps)
+            if moe and MOE_SCALAR_NORM
+            else RMSNorm(c.d_model, c.rms_eps)
+        )
+        self.mixer = (
+            SlidingWindowAttention(c) if kind == "swa" else LinearAttention(c)
+        )
+        self.moe = MoEMLP(c) if moe else None
+        if not moe:
+            self.g = nn.Linear(c.d_model, c.d_ff, bias=False)
+            self.u = nn.Linear(c.d_model, c.d_ff, bias=False)
+            self.d = nn.Linear(c.d_ff, c.d_model, bias=False)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor,
+        doc: torch.Tensor | None = None,
+        aux: list[torch.Tensor] | None = None,
+    ) -> torch.Tensor:
+        # Pre-normalization.
+        h = self.n1(x)
+        # Mixer: SWA returns (B, T, d) directly; LinearAttention returns
+        # a tuple (output, state).
+        if self.kind == "swa":
+            x = x + self.mixer(h, mask, doc)
+        else:
+            x = x + self.mixer(h, None, doc)[0]
+        # Pre-MLP normalization.
+        h = self.n2(x)
+        if self.moe is None:
+            # SiLU-gated linear unit.
+            return x + self.d(F.silu(self.g(h)) * self.u(h))
+        # MoE branch: (output, aux_loss).
+        y, a = self.moe(h, x)
+        if aux is not None:
+            aux.append(a)
+        return y if MOE_NOSKIP else x + y
+
+
+class Model(nn.Module):
+    """Body plus a tied flat readout. Only `readout: tied` is supported.
+
+    The sampled loss with the log q correction is defined on the flat softmax
+    over the embedding; there is no factorized equivalent in this implementation.
+    """
+
+    def __init__(self, c: ModelConfig) -> None:
+        super().__init__()
+        if c.readout != "tied":
+            raise ValueError(
+                f"torch_model supports readout: tied, not {c.readout!r}. The "
+                "sampled loss with the log q correction is defined on the flat "
+                "softmax over the embedding; there is no factorized equivalent."
+            )
+        self.c = c
+        # Xavier-ish init: std = d_model^{-0.5}
+        self.emb = nn.Parameter(
+            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
+        )
+        self.blocks = nn.ModuleList(
+            Block(c, k, moe=i in c.moe_layers)
+            for i, k in enumerate(c.layer_types)
+        )
+        # Collected during forward and consumed by the loss. A list rather
+        # than a module attribute because it must carry gradient, and Dynamo
+        # inlines it into the traced graph.
+        self._aux: List[torch.Tensor] = []
+        self.nf = RMSNorm(c.d_model, c.rms_eps)
+        if c.logit_bias != "none":
+            # Frozen: registered as a buffer so it is saved and loaded with the
+            # weights but never appears in parameters(), so no optimizer can
+            # touch it.
+            self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
+        else:
+            self.logit_bias = None
+
+    def flat_bias(self) -> Optional[torch.Tensor]:
+        """Returns the frozen logit bias, or None."""
+        if self.c.logit_bias == "none":
+            return None
+        return self.logit_bias.detach()
+
+    def moe_layers(self) -> List[MoEMLP]:
+        """Returns the MoEMLP instances, in order."""
+        return [b.moe for b in self.blocks if b.moe is not None]
+
+    def touched(self) -> list[torch.Tensor]:
+        """Expert ids the last forward routed to, per MoE layer."""
+        return [m.touched for m in self.moe_layers()]
+
+    def _take_aux(self) -> Optional[torch.Tensor]:
+        """Take and reset the aux loss terms collected during forward."""
+        a = sum(self._aux) if self._aux else None
+        self._aux = []
+        return a
+
+    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """Forward pass through embedding + blocks + final norm.
+
+        Resets the aux list at each call (it was only cleared by _take_aux(),
+        which sampled_loss calls and full_loss does not -- so a full_loss
+        forward left its balance terms behind and the NEXT sampled_loss added
+        them on top of its own).
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask from swa_mask().
+
+        Returns:
+            Normalized hidden states [B, T, d_model].
+        """
+        self._aux = []
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self.emb[idx]
+        for b in self.blocks:
+            x = b(x, mask, doc, self._aux)
+        return self.nf(x)
+
+    def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
+        """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose.
+
+        The full result is 17 GB in fp32 at 32,768 positions against a
+        131,072 vocabulary.
+        """
+        b = self.flat_bias()
+        out = []
+        for i in range(0, hidden.shape[0], chunk):
+            z = hidden[i: i + chunk] @ self.emb.t()
+            out.append(z if b is None else z + b)
+        return torch.cat(out) if len(out) > 1 else out[0]
+
+    def sampled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        pool: torch.Tensor,
+        log_q: Optional[torch.Tensor] = None,
+        loss_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """Sampled softmax over a shared pool of negatives.
+
+        The whole pool is scored in one matmul, giving [N, K] rather than the
+        [N, k, d] a per-position top-k would materialise (2.2 GB at k=128).
+
+        Loss formula:
+            lp = tl - logaddexp(tl, lse)
+            loss = -mean(lp)  (optionally weighted by loss_mask)
+
+        where:
+            tl = h @ emb[t] + bias[t]  -- target logit [N]
+            nl = h @ P.T + bias[pool]  -- negative logits [N, K]
+            lse = logsumexp(nl)         -- log-sum-exp of negatives [N]
+            p(t) = exp(tl) / (exp(tl) + sum_k exp(nl_k))
+
+        Importance correction: the negatives are drawn from distribution q,
+        but we need the uniform distribution p. The log correction is
+        -log(K * q(t_k)) for each negative, added inside the matmul.
+
+        Target removal: if the target token id appears in the pool, its logit
+        must be analytically removed from the LSE (otherwise the model cannot
+        learn at those positions).
+
+        Graded granule optimization: only positions with loss_mask > 0 are
+        scored, reducing the output matrix size significantly.
+        """
+        c = self.c
+        h = self.body(idx, mask).reshape(-1, c.d_model)
+        t = tgt.reshape(-1)
+
+        # Grade-level gather: only score positions the mask grades.
+        w = None
+        if loss_mask is not None:
+            w = loss_mask.reshape(-1)
+        if GRADED_GRANULE and loss_mask is not None:
+            keep = torch.nonzero(w, as_tuple=True)[0]
+            n = int(keep.numel())
+            # Bucketed, not exact. The graded count differs on every batch
+            # and a distinct row count is a distinct compiled graph, so
+            # rounding up to GRADED_GRANULE and padding with zero-weight
+            # rows caps the shape count at seqlen/GRANULE.
+            if 0 < n < w.numel():
+                cap = min(-(-n // GRADED_GRANULE) * GRADED_GRANULE, w.numel())
+                if cap > n:
+                    pad = torch.zeros(cap - n, dtype=keep.dtype, device=keep.device)
+                    sel = torch.cat([keep, pad])
+                    wt = torch.cat([w[keep], torch.zeros(cap - n, dtype=w.dtype, device=w.device)])
+                else:
+                    sel, wt = keep, w[keep]
+                h, t, w = h[sel], t[sel], wt
+
+        # Score target and negatives.
+        P = self.emb[pool]
+        fb = self.flat_bias()
+        bt = 0.0 if fb is None else fb[t]
+        bp = 0.0 if fb is None else fb[pool]
+        # tl = (h * emb[t]).sum(-1) + bias[t]
+        tl = (h * self.emb[t]).sum(-1) + bt  # [N]
+
+        # THE IMPORTANCE CORRECTION, on the NEGATIVES ONLY. Correcting the
+        # target too divides an already-exact term by K q(t): measured cosine
+        # to the full-softmax gradient 0.947 corrected-both against 0.985
+        # uncorrected, worse than doing nothing. The target term is exact
+        # because the target is removed from the negatives below.
+        #
+        # It rides INSIDE the matmul rather than as a broadcast subtract over
+        # [N, K]. Augmenting h with a constant 1 and P with -corr gives
+        # h_aug @ P_aug^T == h @ P^T - corr exactly, at 1/d_model more FLOPs
+        # instead of a 268M-element elementwise pass.
+        lk = math.log(float(pool.numel()))
+        col = None
+        if log_q is not None:
+            col = -(lk + log_q[pool]).to(h.dtype)
+        if fb is not None:
+            col = bp.to(h.dtype) if col is None else col + bp.to(h.dtype)
+        if col is None:
+            nl = h @ P.t()
+        else:
+            ones = torch.ones(h.shape[0], 1, dtype=h.dtype, device=h.device)
+            nl = torch.cat([h, ones], 1) @ torch.cat([P, col[:, None]], 1).t()
+
+        # LSE of negatives.
+        lse = torch.logsumexp(nl.float(), -1)  # [N]
+
+        # The target may itself be in the pool; scoring it as its own negative
+        # makes the loss unlearnable at exactly those positions. Removing it
+        # analytically instead of with a [N, K] compare-and-select: every pool
+        # entry equal to the target carries the SAME logit, because the same
+        # token id indexes the same embedding row. So the mass to remove is
+        # count(t) * exp(match), and both terms are known in O(N) --
+        # match is recoverable from tl, and count from a bincount over the
+        # pool.
+        tally = torch.zeros(c.vocab_size, dtype=lse.dtype, device=h.device)
+        tally.scatter_add_(0, pool, torch.ones_like(pool, dtype=lse.dtype))
+        cnt = tally[t]
+        match = tl.float() - (lk + log_q[t].float()) if log_q is not None else tl.float()
+        # clamp: if the target were to carry the pool's entire mass the
+        # remainder is zero and the log diverges.
+        frac = (cnt * torch.exp(match - lse)).clamp(max=1.0 - 1e-4)
+        lse = lse + torch.log1p(-frac)
+
+        # log_softmax(cat([tl, nl]))[:, 0] without building [N, K+1].
+        lp = tl - torch.logaddexp(tl, lse.to(tl.dtype))
+        if w is None:
+            loss = -lp.mean()
+        else:
+            w = w.to(lp.dtype)
+            loss = -(lp * w).sum() / w.sum().clamp(min=1.0)
+
+        # The MoE balance loss, if any. Added here rather than in the trainer
+        # so it is inside the compiled region and inside the same backward.
+        aux = self._take_aux()
+        return loss if aux is None else loss + c.balance_coef * aux
+
+    def full_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """Exact softmax over the whole vocabulary. Reference for the sampled
+        path and what validation reports; too slow to train on."""
+        h = self.body(idx, mask).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        lp = []
+        for i in range(0, h.shape[0], 512):
+            z = self.tied_logits(h[i: i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+        lp = torch.cat(lp)
+        if loss_mask is None:
+            return -lp.mean()
+        w = loss_mask.reshape(-1).to(lp.dtype)
+        return -(lp * w).sum() / w.sum().clamp(min=1.0)
