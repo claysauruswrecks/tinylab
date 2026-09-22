@@ -103,10 +103,11 @@ class BandedSlidingWindowAttention(nn.Module):
             d = doc[:, None, :, None]  # [B, 1, T, 1]
             d_T = doc[:, None, None, :]  # [B, 1, 1, T]
             same = (d == d_T)  # [B, 1, T, T]
-            # Expand banded_mask from [1, T, T] to [B, T, T] and apply
-            banded_mask = banded_mask.expand(B, T, T)
+            # Expand banded_mask from [T, T] to [B, 1, T, T] for SDPA
+            # (GQA expects [B, 1, T, T] to broadcast to [B, h, T, T])
+            banded_mask = banded_mask[None, None, :, :].expand(B, 1, T, T)
             banded_mask = torch.where(
-                same.squeeze(1),
+                same,
                 banded_mask,
                 torch.full((), -1e9, dtype=banded_mask.dtype, device=dev),
             )
