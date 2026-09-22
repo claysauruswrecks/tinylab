@@ -37,11 +37,14 @@ class BandedSlidingWindowAttention(nn.Module):
 
     Args:
         c: ModelConfig with window parameter.
+        qkn: Optional QKNorm instance applied after Q/K projection but before
+             SDPA. If None, no QK normalization is performed.
     """
 
-    def __init__(self, c: ModelConfig) -> None:
+    def __init__(self, c: ModelConfig, qkn=None) -> None:
         super().__init__()
         self.c = c
+        self.qkn = qkn
         self.wq = nn.Linear(c.d_model, c.q_heads * c.d_head, bias=False)
         self.wk = nn.Linear(c.d_model, c.kv_heads * c.d_head, bias=False)
         self.wv = nn.Linear(c.d_model, c.kv_heads * c.d_head, bias=False)
@@ -77,6 +80,10 @@ class BandedSlidingWindowAttention(nn.Module):
         pos = torch.arange(T, device=dev)  # [T]
         q = rope(q, pos, c.rope_base)
         k = rope(k, pos, c.rope_base)
+
+        # Apply QK normalization if enabled (before SDPA)
+        if self.qkn is not None:
+            q, k = self.qkn(q, k)
 
         # Create banded causal mask: valid if i >= j and i - j < W
         # i[:, None] >= j[None, :] gives the lower-triangular (causal) matrix
