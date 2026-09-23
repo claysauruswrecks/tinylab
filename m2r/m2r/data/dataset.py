@@ -125,6 +125,10 @@ class TokenizedDataset:
         pad_token_id: int = 0,
         vocab_size: int = 16384,
         tokenizer_type: str = "bpe",
+        dataset_name: str = "littlelearner/LittleCurriculum-Chat",
+        dataset_config: str = "math",
+        data_source: str = "huggingface",
+        data_file: str = "",
     ) -> None:
         self.tokenizer_name = tokenizer_name
         self.seq_length = seq_length
@@ -136,6 +140,12 @@ class TokenizedDataset:
 
         # Internal token buffer shared across calls.
         self._buffer: list[int] = []
+
+        # Dataset configuration.
+        self.dataset_name = dataset_name
+        self.dataset_config = dataset_config
+        self.data_source = data_source
+        self.data_file = data_file
 
         # Resolve tokenizer based on type.
         if tokenizer_type == "bpe":
@@ -168,19 +178,37 @@ class TokenizedDataset:
         """Return the name of the text column in the dataset."""
         from datasets import load_dataset
 
+        if self.data_source == "mathcamps":
+            return "statement"
+
+        if self.data_source == "local" and self.data_file:
+            return "text"
+
+        # HuggingFace streaming — discover config-aware columns
         dataset = load_dataset(
-            "littlelearner/LittleCurriculum",
+            self.dataset_name,
+            self.dataset_config if self.dataset_config else None,
             streaming=True,
         )
         sample = next(iter(dataset["train"]))
+        cols = list(sample.keys())
 
+        # Config-aware priority
+        if self.data_source == "huggingface":
+            if "problem" in sample:
+                return "problem"
+            if "instruction" in sample:
+                return "instruction"
+
+        # Generic fallbacks
         for col in ("text", "content", "message", "dialogue", "summary"):
             if col in sample:
                 return col
 
         raise ValueError(
-            f"Cannot find text column in LittleCurriculum. "
-            f"Available columns: {list(sample.keys())}"
+            f"Cannot find text column. dataset={self.dataset_name!r}, "
+            f"config={self.dataset_config!r}, source={self.data_source!r}. "
+            f"Available columns: {cols}"
         )
 
     @property
@@ -188,10 +216,31 @@ class TokenizedDataset:
         if self._dataset is None:
             from datasets import load_dataset
 
-            self._dataset = load_dataset(
-                "littlelearner/LittleCurriculum",
-                streaming=True,
-            )
+            if self.data_source == "mathcamps":
+                self._dataset = load_dataset(
+                    "mathcamps/mathcamps",
+                    streaming=True,
+                )
+            elif self.data_source == "local" and self.data_file:
+                # Load local parquet
+                try:
+                    import pandas as pd
+                    df = pd.read_parquet(self.data_file)
+                    # Convert to HF iterable dataset
+                    from datasets import Dataset
+                    hf_ds = Dataset.from_pandas(df)
+                    self._dataset = {"train": hf_ds}
+                except ImportError:
+                    raise RuntimeError(
+                        "pandas and pyarrow are required for local dataset loading. "
+                        "Install with: uv add pandas pyarrow"
+                    )
+            else:
+                self._dataset = load_dataset(
+                    self.dataset_name,
+                    self.dataset_config if self.dataset_config else None,
+                    streaming=True,
+                )
         return self._dataset
 
     @property
@@ -222,13 +271,16 @@ class TokenizedDataset:
         training loop should control termination (e.g. via ``total_tokens``
         or step count).
         """
-        token_buffer: list[int] = []
+        token_buffer: list[str] = []
         batch_size = 8
 
         while True:
             stream = self.dataset["train"]
             for item in stream:
-                token_buffer.append(item[self.text_column])
+                if isinstance(item, dict):
+                    token_buffer.append(item[self.text_column])
+                else:
+                    token_buffer.append(item)
                 if len(token_buffer) == batch_size:
                     yield from self._process_batch(token_buffer)
                     token_buffer = []
@@ -245,8 +297,27 @@ class TokenizedDataset:
         ``yield from`` so that the yielded sequences propagate out to the
         training loop.
         """
+        # Extract text from messages list if needed
+        texts_to_tokenize = []
+        for item in batch_texts:
+            if isinstance(item, dict) and "text" in item:
+                texts_to_tokenize.append(item["text"])
+            elif isinstance(item, dict):
+                # Extract from first user message in chat format
+                messages = item.get("messages", [])
+                if messages:
+                    user_msg = next((m for m in messages if m.get("role") == "user"), None)
+                    if user_msg and "content" in user_msg:
+                        texts_to_tokenize.append(user_msg["content"])
+                    else:
+                        texts_to_tokenize.append(str(item))
+                else:
+                    texts_to_tokenize.append(str(item))
+            else:
+                texts_to_tokenize.append(item)
+
         encoded = self.tokenizer(
-            batch_texts,
+            texts_to_tokenize,
             truncation=False,
             padding=False,
             return_tensors=None,  # plain Python lists

@@ -282,6 +282,10 @@ class DataConfig:
     """Data loading configuration."""
     sequence_length: int = 16384
     tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
+    dataset_name: str = "littlelearner/LittleCurriculum-Chat"
+    dataset_config: str = "math"  # "math" or "general_knowledge"
+    data_source: str = "huggingface"  # "huggingface", "mathcamps", "local"
+    data_file: str = ""  # local parquet path when data_source="local"
 
 
 @dataclass
@@ -308,6 +312,7 @@ class TrainConfig:
     ckpt_every: int = 1000
     val_every: int = 500
     val_tokens: int = 1_048_576
+    wandb_project: str = "m2r"  # W&B project name (can be overridden via CLI)
     loss: str = "factorized"  # factorized, sampled, full
     full_positions: int = 4096
     n_negatives: int = 128

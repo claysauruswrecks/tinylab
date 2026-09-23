@@ -1,30 +1,41 @@
-# Dependencies
-.venv/
-venv/
-env/
-
 # Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 *.egg-info/
 dist/
 build/
+.eggs/
 *.egg
 
-# Model artifacts (downloaded, not committed)
-tokenizer.model
-tokenizer.json
-*.bin
-*.safetensors
-*.ckpt
+# Virtual env
+.venv/
+venv/
 
-# Data slices (large, not committed)
-data/*.parquet
-data/*.arrow
+# Data & cache
+m2r/data/tokenizer/
+m2r/data/synthetic_data.txt
+m2r/m2r/data/local/
+m2r/m2r/data/data/
 
-# Config overrides
-config-local.yaml
+# Checkpoints
+checkpoints/
+*.pt
+
+# W&B
+wandb/
+.wandb/
+
+# Logs
+*.log
+
+# Environment
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
 
 # OS
 .DS_Store

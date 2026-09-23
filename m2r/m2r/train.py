@@ -342,6 +342,14 @@ def train(args: argparse.Namespace) -> None:
         config.train.wandb_entity = args.wandb_entity
     if args.seq_len is not None:
         config.data.sequence_length = args.seq_len
+    if args.data_source is not None:
+        config.data.data_source = args.data_source
+    if args.dataset_name is not None:
+        config.data.dataset_name = args.dataset_name
+    if args.dataset_config is not None:
+        config.data.dataset_config = args.dataset_config
+    if args.data_file is not None:
+        config.data.data_file = args.data_file
 
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
@@ -387,6 +395,10 @@ def train(args: argparse.Namespace) -> None:
         seq_length=config.data.sequence_length,
         vocab_size=config.model.vocab_size,
         tokenizer_type=args.tokenizer_type,
+        dataset_name=config.data.dataset_name,
+        dataset_config=config.data.dataset_config,
+        data_source=config.data.data_source,
+        data_file=config.data.data_file,
     )
     print(f"Tokenizer vocab: {dataset.tokenizer.vocab_size:,}")
     print(f"Model vocab: {config.model.vocab_size:,}")
@@ -634,6 +646,15 @@ def parse_args() -> argparse.Namespace:
         choices=["bpe", "unicode"],
         help="Tokenizer type: 'bpe' (default) or 'unicode'.",
     )
+    p.add_argument("--data-source", type=str, default=None,
+                   choices=["huggingface", "mathcamps", "local"],
+                   help="Data source: 'huggingface' (default), 'mathcamps', or 'local'.")
+    p.add_argument("--dataset-name", type=str, default=None,
+                   help="HuggingFace dataset repo (default: config value).")
+    p.add_argument("--dataset-config", type=str, default=None,
+                   help="Dataset config name (e.g. 'math', 'general_knowledge').")
+    p.add_argument("--data-file", type=str, default=None,
+                   help="Local parquet file path when data_source='local'.")
     p.add_argument("--log-every", type=int, default=None,
                    help="Log metrics every N steps (default: config.train.log_every)")
     p.add_argument("--eval-every", type=int, default=None,

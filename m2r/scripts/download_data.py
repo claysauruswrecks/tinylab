@@ -45,23 +45,23 @@ def download_mathcamps(save_dir: str | Path) -> None:
 
 
 def download_littlecurriculum(save_dir: str | Path, split: str = "train") -> None:
-    """Download a small slice of LittleCurriculum from HuggingFace.
+    """Download a small slice of LittleCurriculum-Chat from HuggingFace.
 
-    LittleCurriculum: K-5 filtered pretrain corpus (~88B tokens total).
+    LittleCurriculum-Chat: K-5 filtered pretrain corpus (~88B tokens total).
     This downloads only a small sample for benchmarking.
+    Configs: "math" (79,543 samples), "general_knowledge" (484,787 samples).
 
     Args:
         save_dir: Directory to save data files
-        split: HuggingFace dataset split to download
+        split: Unused here — the "math" config is always used
     """
     save_dir = Path(save_dir)
     save_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"Downloading LittleCurriculum (split={split})...")
+    print(f"Downloading LittleCurriculum-Chat (config=math, split={split})...")
     try:
         from datasets import load_dataset
-        ds = load_dataset("littlelearner/LittleCurriculum", split=split[:500], streaming=True)
-        # Sample first 1000 docs
+        ds = load_dataset("littlelearner/LittleCurriculum-Chat", "math", streaming=True)
         items = []
         for i, item in enumerate(ds):
             if i >= 1000:
@@ -70,9 +70,9 @@ def download_littlecurriculum(save_dir: str | Path, split: str = "train") -> Non
 
         import pandas as pd
         df = pd.DataFrame(items)
-        path = save_dir / f"littlecurriculum_sample.parquet"
+        path = save_dir / "littlecurriculum_sample.parquet"
         df.to_parquet(path)
-        print(f"Saved {len(items)} LittleCurriculum examples to {path}")
+        print(f"Saved {len(items)} LittleCurriculum examples to {path} ({path.stat().st_size:,} bytes)")
     except ImportError:
         print("datasets/pandas not installed — skip (needed: pip install datasets pandas)")
         return
