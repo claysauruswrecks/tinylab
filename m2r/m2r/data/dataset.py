@@ -1,0 +1,357 @@
+"""Streaming dataset loader for M2R training.
+
+Downloads the Nemotron-Nano-9B tokenizer and streams the
+LittleCurriculum dataset (~88B tokens, ODC-BY 1.0) as tokenized
+sequences of configurable length.
+
+Usage::
+
+    from m2r.data.dataset import create_dataset, create_dataloader
+
+    ds = create_dataset()                 # streaming dataset
+    dl = create_dataloader(ds)             # yields {"input_ids", "labels"}
+
+    for batch in dl:
+        loss = model(batch["input_ids"], batch["labels"])
+        ...
+
+All defaults come from m2r.config.DataConfig / TrainConfig.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+import torch
+from torch.utils.data import DataLoader, default_collate
+
+# ---------------------------------------------------------------------------
+# Tokenizer helpers
+# ---------------------------------------------------------------------------
+
+_TOKENIZER_CACHE: dict[str, Any] = {}  # singleton cache by path string
+
+
+def ensure_tokenizer(
+    tokenizer_name: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    cache_dir: Optional[Path] = None,
+) -> Any:
+    """Download (if needed) and return a HuggingFace ``AutoTokenizer``.
+
+    Args:
+        tokenizer_name: HF repo ID for the tokenizer (e.g. ``nvidia/NVIDIA-Nemotron-Nano-9B-v2``).
+        cache_dir: Local directory for cached tokenizer files.  Defaults to
+                   ``m2r/data/tokenizer/<repo-slug>``.
+
+    Returns:
+        A ``transformers.PreTrainedTokenizerFast`` instance.
+
+    Note:
+        The result is cached globally so subsequent calls with the same
+        *tokenizer_name* return the same object without re-downloading.
+    """
+    cache_key = f"{tokenizer_name}:{str(cache_dir) if cache_dir else ''}"
+
+    if cache_key in _TOKENIZER_CACHE:
+        return _TOKENIZER_CACHE[cache_key]
+
+    from transformers import AutoTokenizer
+
+    if cache_dir is None:
+        cache_dir = Path(__file__).parent / "tokenizer"
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    # Normalise repo ID to a filesystem-safe directory name.
+    repo_dir = cache_dir / tokenizer_name.replace("/", "--")
+
+    if (repo_dir / "tokenizer.json").exists():
+        # Already cached — load directly to avoid redundant HF calls.
+        tokenizer = AutoTokenizer.from_pretrained(str(repo_dir))
+    else:
+        tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer_name,
+            cache_dir=str(cache_dir),
+        )
+        # Also save a standalone copy so that subsequent loads hit the
+        # local directory check above.
+        tokenizer.save_pretrained(str(repo_dir))
+
+    _TOKENIZER_CACHE[cache_key] = tokenizer
+    return tokenizer
+
+
+# ---------------------------------------------------------------------------
+# Streaming dataset
+# ---------------------------------------------------------------------------
+
+
+class TokenizedDataset:
+    """Stream tokenized sequences from the LittleCurriculum dataset.
+
+    This class does **not** materialise the full dataset in memory.
+    Instead it pulls text rows from the HF ``datasets`` streaming API,
+    tokenises them, and yields fixed-length sequences of tokens.
+
+    Parameters:
+        tokenizer_name: HF repo ID for the tokenizer.
+        cache_dir: Directory for cached tokenizer and data files.
+        seq_length: Output sequence length in tokens (default 16384).
+        pad_token_id: Token ID used for padding the final partial batch.
+
+    Yields:
+        ``torch.Tensor`` of shape ``[seq_length]`` containing token IDs.
+
+    Example::
+
+        ds = TokenizedDataset()
+        for seq in ds:
+            assert seq.shape == (16384,)
+            ...
+    """
+
+    def __init__(
+        self,
+        tokenizer_name: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        cache_dir: Optional[Path] = None,
+        seq_length: int = 16384,
+        pad_token_id: int = 0,
+    ) -> None:
+        self.tokenizer_name = tokenizer_name
+        self.seq_length = seq_length
+        self.pad_token_id = pad_token_id
+
+        self.cache_dir = Path(cache_dir or Path(__file__).parent / "data")
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+
+        # Internal token buffer shared across calls.
+        self._buffer: list[int] = []
+
+        # Resolve tokenizer.
+        self.tokenizer = ensure_tokenizer(
+            tokenizer_name, self.cache_dir / ".." / "tokenizer"
+        )
+
+        # Discover text column (triggers one-row fetch from HF).
+        self.text_column = self._find_text_column()
+
+        # Lazy-loaded streaming dataset.
+        self._dataset = None  # type: Optional[Any]
+
+    # -- internal helpers -----------------------------------------------------
+
+    def _find_text_column(self) -> str:
+        """Return the name of the text column in the dataset."""
+        from datasets import load_dataset
+
+        dataset = load_dataset(
+            "littlelearner/LittleCurriculum",
+            streaming=True,
+        )
+        sample = next(iter(dataset["train"]))
+
+        for col in ("text", "content", "message", "dialogue", "summary"):
+            if col in sample:
+                return col
+
+        raise ValueError(
+            f"Cannot find text column in LittleCurriculum. "
+            f"Available columns: {list(sample.keys())}"
+        )
+
+    @property
+    def dataset(self) -> Any:
+        if self._dataset is None:
+            from datasets import load_dataset
+
+            self._dataset = load_dataset(
+                "littlelearner/LittleCurriculum",
+                streaming=True,
+            )
+        return self._dataset
+
+    @property
+    def pad_id(self) -> int:
+        """Pad token ID — tokenizer default or explicitly passed."""
+        if getattr(self.tokenizer, "pad_token_id", None) is not None:
+            return self.tokenizer.pad_token_id  # type: ignore[no-any-return]
+        return self.pad_token_id
+
+    @property
+    def vocab_size(self) -> int:
+        """Underlying tokenizer vocabulary size."""
+        return getattr(self.tokenizer, "vocab_size", None) or int(
+            getattr(self.tokenizer, "vocab_size", 51200)
+        )
+
+    # -- iteration (the streaming engine) -------------------------------------
+
+    def __iter__(self) -> Iterator[torch.Tensor]:
+        """Yield ``[seq_length]`` token tensors in an infinite loop.
+
+        Text is tokenised in a streaming fashion — no full dataset is
+        loaded into RAM.  Tokens are buffered and sliced into fixed-length
+        sequences.
+
+        The stream loops over the dataset repeatedly (epoch-after-epoch) so
+        the generator is suitable for long-running training loops.  The
+        training loop should control termination (e.g. via ``total_tokens``
+        or step count).
+        """
+        token_buffer: list[int] = []
+        batch_size = 256
+
+        while True:
+            stream = self.dataset["train"]
+            for item in stream:
+                token_buffer.append(item[self.text_column])
+                if len(token_buffer) == batch_size:
+                    yield from self._process_batch(token_buffer)
+                    token_buffer = []
+
+            # Process any remaining text at end of epoch.
+            if token_buffer:
+                yield from self._process_batch(token_buffer)
+                token_buffer = []
+
+    def _process_batch(self, batch_texts: list[str]) -> Iterator[torch.Tensor]:
+        """Batch-tokenise *batch_texts* and yield full-length sequences.
+
+        This is a generator helper.  The caller must iterate over it with
+        ``yield from`` so that the yielded sequences propagate out to the
+        training loop.
+        """
+        encoded = self.tokenizer(
+            batch_texts,
+            truncation=False,
+            padding=False,
+            return_tensors=None,  # plain Python lists
+        )
+        for ids in encoded["input_ids"]:
+            self._buffer.extend(ids)
+
+        while len(self._buffer) >= self.seq_length:
+            seq = self._buffer[: self.seq_length]
+            self._buffer = self._buffer[self.seq_length :]
+            yield torch.tensor(seq, dtype=torch.long)
+
+    def __len__(self) -> Optional[int]:
+        """Length is unknown for a streaming dataset — return ``None``."""
+        return None
+
+    # -- convenience ----------------------------------------------------------
+
+    def create_training_batch(self, seq: torch.Tensor) -> Dict[str, torch.Tensor]:
+        """Wrap a raw token sequence into a ``{"input_ids", "labels"}`` dict.
+
+        For causal-LM training ``labels == input_ids`` (the model predicts
+        each token given the previous ones; the loss mask is handled inside
+        the training loop).
+
+        Args:
+            seq: ``[seq_length]`` token tensor.
+
+        Returns:
+            Dict with keys ``input_ids`` and ``labels``, each ``[1, seq_length]``.
+        """
+        batch = seq.unsqueeze(0)  # [1, seq_length]
+        return {
+            "input_ids": batch.clone(),
+            "labels": batch.clone(),
+        }
+
+
+# ---------------------------------------------------------------------------
+# High-level factory functions
+# ---------------------------------------------------------------------------
+
+
+def create_dataset(**kwargs: Any) -> TokenizedDataset:
+    """Create a streaming TokenizedDataset with sensible defaults.
+
+    All keyword arguments are forwarded to :class:`TokenizedDataset.__init__`.
+    """
+    return TokenizedDataset(**kwargs)
+
+
+def create_dataloader(
+    dataset: TokenizedDataset,
+    batch_size: int = 1,
+    collate_fn: Any = None,
+    num_workers: int = 0,
+) -> Iterator[Dict[str, torch.Tensor]]:
+    """Create an iterator that yields training-ready batches.
+
+    Because the dataset is infinite-streaming, ``batch_size`` is always 1
+    (each yielded sample is a single sequence).  The wrapper is provided
+    for compatibility with the existing training-loop interface, but in
+    practice the training loop can iterate directly over the dataset and
+    call ``dataset.create_training_batch(seq)`` itself.
+
+    Args:
+        dataset: A :class:`TokenizedDataset` instance.
+        batch_size: Ignored (always 1 for streaming).
+        collate_fn: Optional custom collate.  Defaults to wrapping each
+                    sequence with ``create_training_batch``.
+        num_workers: Ignored (single-threaded streaming).
+
+    Yields:
+        Dict with keys ``input_ids`` and ``labels``, each ``[1, seq_length]``.
+
+    Returns:
+        An ``Iterator[Dict[str, torch.Tensor]]``.
+    """
+    if collate_fn is None:
+        collate_fn = lambda seq: dataset.create_training_batch(seq[0])
+
+    def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
+        for seq in dataset:
+            yield collate_fn([seq])
+
+    return _batch_stream()
+
+
+def create_torch_dataloader(
+    dataset: TokenizedDataset,
+    batch_size: int = 1,
+    collate_fn: Any = None,
+    num_workers: int = 0,
+) -> DataLoader:
+    """Create a real ``torch.utils.data.DataLoader``.
+
+    The standard ``DataLoader`` requires a concrete ``__len__``, which
+    streaming datasets cannot provide.  This helper monkey-patches
+    ``__len__`` to return a large sentinel so the default sampler
+    works.
+
+    Args:
+        dataset: A :class:`TokenizedDataset` instance.
+        batch_size: Ignored (always 1 for streaming).
+        collate_fn: Optional custom collate.
+        num_workers: Passed to ``DataLoader``.
+
+    Returns:
+        A ``torch.utils.data.DataLoader`` yielding batches.
+    """
+    # Patch __len__ so the sampler doesn't choke on None.
+    original_len = dataset.__len__
+    dataset.__len__ = lambda: 10_000_000  # type: ignore[attr-defined]
+
+    if collate_fn is None:
+        collate_fn = lambda batch: dataset.create_training_batch(batch[0])
+
+    loader = DataLoader(
+        dataset,
+        batch_size=1,
+        collate_fn=collate_fn,
+        num_workers=num_workers,
+        pin_memory=False,
+        shuffle=False,
+    )
+
+    # Restore original __len__ after creating the loader.
+    dataset.__len__ = original_len  # type: ignore[attr-defined]
+
+    return loader

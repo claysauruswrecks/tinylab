@@ -18,7 +18,7 @@ At 6M, a value net is noise and GRPO's 8–16 siblings waste decode budget. [[kl
 |---|---|---|
 | Inference is the budget | 8–16 siblings per prompt | 1 rollout + cheap token samples |
 | No spare params for a critic | Value net is noisy and expensive | No critic |
-| Short traces, terminal answers | Group std is high on sparse rewards | Terminal *R* + score centering |
+| Short traces, terminal answers | Group std is high on sparse rewards | Terminal *R* + [[score-centering|score centering]] |
 
 ## Sibling method
 

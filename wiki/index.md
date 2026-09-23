@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Last updated: 2026-09-22 | Total pages: 51
+> Last updated: 2026-09-22 | Total pages: 55
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -51,9 +51,11 @@
 - [[recursive-reasoning|Recursive Reasoning Models]] — FPRM, TRM, HRM on puzzle tasks; adaptive halting
 - [[roofline|Roofline Analysis]] — Sustains: ~2,231 GF/s bf16 matrix multiply
 - [[sampled-softmax|Sampled Softmax]] — 16k BPE + sampled softmax + ban list is a pile of hacks
+- [[score-centering|Score Centering]] — Additive correction for RL drift under training-inference mismatch
 - [[sliding-window-attention|Sliding Window Attention]] — Window size: 256 tokens
 - [[special-token-categories|Special Token Categories for Reasoning]] — High-value token types: reasoning boundary, verification, tool calls, planning, uncertainty
 - [[structure-over-scale|Structure Over Scale]] — Same "CPU is the cluster" bet
+- [[training-inference-mismatch|Training-Inference Mismatch (TIM)]] — Why RL is sensitive to trainer/sampler differences; drift is the cause
 - [[think-prune-train|Think–Prune–Train]] — TPT loop: sample, prune by gold match, SFT; no RL required
 - [[tiny-models-emergence|Tiny Models — Emergence of Reasoning]] — Do not compare to GPT-2-small trained on WebText and call it a contradiction
 - [[token-primitives|Token Primitives and Atomicity]] — String delimiter vs. atomic tokenizer token; `skip_special_tokens` pitfalls

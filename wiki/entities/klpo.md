@@ -33,7 +33,7 @@ KL-Regularized Policy Optimization (Zhang et al., September 2026). Critic-free, 
 |---|---|---|
 | Inference is the budget | 8–16 siblings per prompt | 1 rollout + cheap token samples |
 | No spare params for a critic | Value net is noisy and expensive | No critic |
-| Short traces, terminal answers | Group std is high on sparse rewards | Terminal *R* + score centering |
+| Short traces, terminal answers | Group std is high on sparse rewards | Terminal *R* + [[score-centering|score centering]] |
 
 ## 6M defaults (medium confidence)
 

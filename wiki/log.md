@@ -40,3 +40,13 @@
 - Created 3 new pages: critic-free-single-rollout-rl, mc-kl, klpo-littlecurriculum-6m-reasoning
 - Added pages to index
 - Total pages: 43
+
+## [2026-09-22] ingest | Score Centering Stabilizes Off-policy RL (arXiv:2609.20807)
+- Source: `raw/articles/score-centering-stabilizes-off-policy-rl.md` — Marek & Ryabinin, Together AI, Sept 2026
+- Added new domain section to SCHEMA.md: "RL training stabilization — drift cancellation under TIM"
+- Tag taxonomy extended: `training`, `correction`, `off-policy` added
+- Created concept: `score-centering.md` — additive correction that stabilizes RL under TIM
+- Created concept: `training-inference-mismatch.md` — centralized TIM definition (was scattered across 20+ pages)
+- Updated 2 existing pages: `critic-free-single-rollout-rl.md`, `klpo.md` — "score centering" text → wikilink
+- Updated index.md: +2 pages (now 53 total)
+- Total pages: 53 (was 51)

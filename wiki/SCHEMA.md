@@ -1,7 +1,7 @@
 # Wiki Schema
 
 ## Domain
-AI/ML research — hardware-aware small-language-model design, CPU-native training (Intel AMX), and pedagogically-bounded pretraining. Covers the Diamos/LittleLearner program: tiny LMs designed from the roofline up, and the inverse question of what capabilities cannot be acquired post-training.
+AI/ML research — hardware-aware small-language-model design, CPU-native training (Intel AMX), pedagogically-bounded pretraining, and RL training stabilization under training-inference mismatch. Covers the Diamos/LittleLearner program: tiny LMs designed from the roofline up, the inverse question of what capabilities cannot be acquired post-training, and correction methods (e.g., score centering) for stable off-policy RL training.
 
 ## Conventions
 - File names: lowercase, hyphens, no spaces (e.g. `amx-reasoning.md`)
@@ -32,7 +32,7 @@ contradictions: [other-page-slug]
 ## Tag Taxonomy
 - **Hardware:** cpu, accelerator, amx, cpu-native
 - **Models:** model, architecture, moe, transformer, linear-attention
-- **Training:** training, pretrain, sft, distillation, sampled-softmax, grpo
+- **Training:** training, pretrain, sft, distillation, sampled-softmax, grpo, score-centering, off-policy, correction
 - **Data:** data, dataset, curation, synthetic-data, bounded-pretraining
 - **Capabilities:** reasoning, emergent-behavior, qa, induction, elicitation
 - **Performance:** throughput, roofline, l2-resident
