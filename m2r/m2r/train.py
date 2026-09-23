@@ -164,6 +164,8 @@ def top_k_samples(
     tokenizer_name_or_path: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
     top_k: int = 5,
     tokenizer_cache: Optional[dict] = None,
+    tokenizer_type: str = "bpe",
+    special_tokens: list[str] | None = None,
 ) -> list[str]:
     """Sample top-k predictions from the model at a given step.
 
@@ -173,9 +175,11 @@ def top_k_samples(
     Args:
         model: The M2R model.
         input_ids: ``[1, seq_len]`` token tensor.
-        tokenizer_name_or_path: HF repo or local path for decoding.
+        tokenizer_name_or_path: HF repo or local path for decoding (BPE mode).
         top_k: Number of top tokens to show.
         tokenizer_cache: Optional shared cache dict (by ref).
+        tokenizer_type: 'bpe' uses HF tokenizer, 'unicode' decodes byte IDs.
+        special_tokens: List of special token strings for highlighting.
 
     Returns:
         List of sample strings, one per position sampled.
@@ -183,13 +187,27 @@ def top_k_samples(
     if tokenizer_cache is None:
         tokenizer_cache = {}
 
-    from transformers import AutoTokenizer
+    # Build a reverse lookup: special_token_string → set of candidate IDs
+    special_id_candidates: dict[str, set[int]] = {}
+    if tokenizer_type == "unicode" and special_tokens:
+        # For Unicode tokenizer: byte IDs start at reserved_offset
+        reserved_offset = 0  # computed per-tokenizer below
+        for st in special_tokens:
+            special_id_candidates[st] = set()
 
-    tk_path = tokenizer_name_or_path
-    if tk_path not in tokenizer_cache:
-        tokenizer_cache[tk_path] = AutoTokenizer.from_pretrained(tk_path)
+    if tokenizer_type == "bpe":
+        if tokenizer_name_or_path not in tokenizer_cache:
+            from transformers import AutoTokenizer
+            tokenizer_cache[tokenizer_name_or_path] = AutoTokenizer.from_pretrained(
+                tokenizer_name_or_path,
+                trust_remote_code=True,
+            )
+        hf_tokenizer = tokenizer_cache[tokenizer_name_or_path]
 
-    tokenizer = tokenizer_cache[tk_path]
+        # For BPE: collect special token IDs from HF tokenizer
+        special_id_candidates = {
+            t: {hf_tokenizer.convert_tokens_to_ids(t)} for t in (special_tokens or [])
+        }
 
     model.eval()
     with torch.no_grad():
@@ -198,20 +216,51 @@ def top_k_samples(
 
     model.train()
 
+    vocab_size = logits.shape[-1]
+
     # Sample every seq_len//2 positions (half the sequence)
-    positions = list(range(0, input_ids.shape[1], max(1, input_ids.shape[1] // 2)))
+    seq_len = input_ids.shape[1]
+    positions = list(range(0, seq_len, max(1, seq_len // 2)))
     samples = []
+
     for pos in positions:
         logits_pos = logits[0, pos, :]  # [V]
         probs = torch.softmax(logits_pos, dim=-1)
         topk_vals, topk_ids = torch.topk(probs, min(top_k, len(probs)))
-        topk_tokens = tokenizer.convert_ids_to_tokens(topk_ids.tolist())
-        topk_strs = [
-            f"{t}({v.item():.3f})" for t, v in zip(topk_tokens, topk_vals)
-        ]
+
+        # Decode top-k tokens based on tokenizer type
+        topk_strs = []
+        for tok_id, tok_val in zip(topk_ids.tolist(), topk_vals.tolist()):
+            if tokenizer_type == "bpe":
+                tok_str = hf_tokenizer.convert_ids_to_tokens([tok_id])[0]
+            else:
+                # Unicode: byte-level decoding
+                if tok_id == 0:
+                    tok_str = "NUL"
+                elif tok_id >= 11:
+                    byte_val = tok_id - 11
+                    if 32 <= byte_val <= 126:
+                        tok_str = chr(byte_val)
+                    else:
+                        tok_str = f"\\x{byte_val:02x}"
+                else:
+                    # Special token ID (0-10)
+                    tok_str = f"[SPECIAL:{tok_id}]"
+
+            # Highlight if this token matches a known special token
+            is_special = False
+            for st, st_ids in special_id_candidates.items():
+                if tok_id in st_ids:
+                    tok_str = f"**{tok_str}**"
+                    is_special = True
+                    break
+
+            topk_strs.append(f"{tok_str}({tok_val:.3f})")
+
         # Also show what the model actually predicts (argmax)
         pred = topk_ids[0].item()
-        pred_token = tokenizer.convert_ids_to_tokens([pred])[0]
+        pred_token = topk_strs[0].split("(")[0] if topk_strs else "?"
+
         samples.append(f"[pos {pos}] → {pred_token} | top-k: {' '.join(topk_strs)}")
 
     return samples
@@ -267,7 +316,14 @@ def train(args: argparse.Namespace) -> None:
     # Reproducibility
     # ------------------------------------------------------------------
     config = Config()
-    # CLI overrides
+
+    # ------------------------------------------------------------------
+    # CLI overrides (apply after Config() is built)
+    # ------------------------------------------------------------------
+    if args.log_every is not None:
+        config.train.log_every = args.log_every
+    if args.eval_every is not None:
+        config.train.val_every = args.eval_every
     if args.lr is not None:
         config.optim.lr = args.lr
     if args.warmup is not None:
@@ -454,25 +510,34 @@ def train(args: argparse.Namespace) -> None:
                 )
 
                 # Model I/O snapshots: show what the model predicts
-                if step % (config.train.log_every * 5) == 0:
-                    model_snapshot = top_k_samples(
-                        model,
-                        input_ids,
-                        top_k=5,
-                        tokenizer_cache=tk_cache,
-                    )
-                    snapshot_str = "\n".join(model_snapshot)
-                    wandb.log({
-                        "model_samples": wandb.Table(
-                            columns=["step", "top_k_predictions"],
-                            data=[[str(step), s] for s in model_snapshot],
-                        ),
-                    }, step=step)
+                # Build special tokens list for highlighting
+                special_tok_list = []
+                if hasattr(dataset.tokenizer, "special_tokens"):
+                    special_tok_list = dataset.tokenizer.special_tokens
+                    if not special_tok_list:
+                        special_tok_list = []
 
-                    if step % (config.train.log_every * 20) == 0:
-                        print(f"\n  === Model Snapshot (step {step}) ===")
-                        print(snapshot_str)
-                        print()
+                model_snapshot = top_k_samples(
+                    model,
+                    input_ids,
+                    tokenizer_name_or_path=config.data.tokenizer,
+                    top_k=5,
+                    tokenizer_cache=tk_cache,
+                    tokenizer_type=args.tokenizer_type,
+                    special_tokens=special_tok_list,
+                )
+                snapshot_str = "\n".join(model_snapshot)
+                wandb.log({
+                    "model_samples": wandb.Table(
+                        columns=["step", "top_k_predictions"],
+                        data=[[str(step), s] for s in model_snapshot],
+                    ),
+                }, step=step)
+
+                if step % (config.train.log_every * 20) == 0:
+                    print(f"\n  === Model Snapshot (step {step}) ===")
+                    print(snapshot_str)
+                    print()
 
             # Validation
             if step > 0 and step % config.train.val_every == 0:
@@ -569,6 +634,10 @@ def parse_args() -> argparse.Namespace:
         choices=["bpe", "unicode"],
         help="Tokenizer type: 'bpe' (default) or 'unicode'.",
     )
+    p.add_argument("--log-every", type=int, default=None,
+                   help="Log metrics every N steps (default: config.train.log_every)")
+    p.add_argument("--eval-every", type=int, default=None,
+                   help="Run full evaluation every N steps (default: config.train.val_every)")
     return p.parse_args()
 
 

@@ -304,7 +304,7 @@ class TrainConfig:
     total_tokens: int = 1_400_000_000
     dtype: str = "bfloat16"
     seed: int = 0
-    log_every: int = 10
+    log_every: int = 100
     ckpt_every: int = 1000
     val_every: int = 500
     val_tokens: int = 1_048_576

@@ -143,9 +143,13 @@ class TokenizedDataset:
                 tokenizer_name, self.cache_dir / ".." / "tokenizer"
             )
         elif tokenizer_type == "unicode":
+            from .special_tokens import SPECIAL_TOKENS
             from .tokenizer import UnicodeTokenizer
 
-            self.tokenizer = UnicodeTokenizer(vocab_size=vocab_size)
+            self.tokenizer = UnicodeTokenizer(
+                vocab_size=vocab_size,
+                special_tokens=SPECIAL_TOKENS,
+            )
         else:
             raise ValueError(
                 f"Unknown tokenizer_type: {tokenizer_type!r}. "
