@@ -13,7 +13,6 @@ Usage::
 
     # Override defaults
     python -m m2r.train --lr 1e-3 --warmup 500 --total-tokens 1000000000
-
 """
 from __future__ import annotations
 
@@ -21,17 +20,14 @@ import argparse
 import math
 import os
 import random
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-import torch
-import torch.nn.functional as F
-import yaml
-
 # ---------------------------------------------------------------------------
-# Environment / .env loading
+# Environment / .env loading (BEFORE any torch/wandb imports)
 # ---------------------------------------------------------------------------
 
 _ENV_PATH = Path(__file__).parents[2] / ".env"  # repo root .env
@@ -53,14 +49,28 @@ def _load_env(path: Path) -> dict[str, str]:
     return env
 
 
-# Load .env before any wandb imports so WANDB_API_KEY is available.
 _loaded_env = _load_env(_ENV_PATH)
+
+# Set threading constraints BEFORE torch imports
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
+
+# Set W&B env vars BEFORE wandb imports
 for k, v in _loaded_env.items():
     if k not in os.environ:
         os.environ[k] = v
 
+# Now safe to import torch
+import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
+import yaml  # noqa: E402
+
+
 # ---------------------------------------------------------------------------
-# Imports (after env loading so wandb can read the key)
+# W&B login
 # ---------------------------------------------------------------------------
 
 import wandb  # noqa: E402
@@ -83,7 +93,7 @@ from m2r.config import Config, ModelConfig, OptimConfig, TrainConfig  # noqa: E4
 from m2r.model.core import Model  # noqa: E402
 from m2r.model.v1.core import V1Model, V1Config  # noqa: E402
 from m2r.model.swa import swa_mask  # noqa: E402
-from m2r.data.dataset import TokenizedDataset  # noqa: E402
+from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
 def build_model(config: Config, model_type: str) -> torch.nn.Module:
@@ -136,13 +146,75 @@ class CosineWarmupScheduler:
 
     def get_lr(self, step: int) -> float:
         if step < self.warmup_steps:
-            # Linear warmup
             return self.base_lr * (step + 1) / self.warmup_steps
-        # Cosine decay
         progress = (step - self.warmup_steps) / max(
             self.total_steps - self.warmup_steps, 1
         )
         return self.base_lr * 0.5 * (1 + math.cos(math.pi * progress))
+
+
+# ---------------------------------------------------------------------------
+# Model snapshot helpers
+# ---------------------------------------------------------------------------
+
+
+def top_k_samples(
+    model: torch.nn.Module,
+    input_ids: torch.Tensor,
+    tokenizer_name_or_path: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    top_k: int = 5,
+    tokenizer_cache: Optional[dict] = None,
+) -> list[str]:
+    """Sample top-k predictions from the model at a given step.
+
+    Uses the model's tied_logits() → softmax → topk, then decodes
+    token ids back to text for inspection.
+
+    Args:
+        model: The M2R model.
+        input_ids: ``[1, seq_len]`` token tensor.
+        tokenizer_name_or_path: HF repo or local path for decoding.
+        top_k: Number of top tokens to show.
+        tokenizer_cache: Optional shared cache dict (by ref).
+
+    Returns:
+        List of sample strings, one per position sampled.
+    """
+    if tokenizer_cache is None:
+        tokenizer_cache = {}
+
+    from transformers import AutoTokenizer
+
+    tk_path = tokenizer_name_or_path
+    if tk_path not in tokenizer_cache:
+        tokenizer_cache[tk_path] = AutoTokenizer.from_pretrained(tk_path)
+
+    tokenizer = tokenizer_cache[tk_path]
+
+    model.eval()
+    with torch.no_grad():
+        hidden = model.body(input_ids, None)
+        logits = model.tied_logits(hidden)  # [1, T, V]
+
+    model.train()
+
+    # Sample every seq_len//2 positions (half the sequence)
+    positions = list(range(0, input_ids.shape[1], max(1, input_ids.shape[1] // 2)))
+    samples = []
+    for pos in positions:
+        logits_pos = logits[0, pos, :]  # [V]
+        probs = torch.softmax(logits_pos, dim=-1)
+        topk_vals, topk_ids = torch.topk(probs, min(top_k, len(probs)))
+        topk_tokens = tokenizer.convert_ids_to_tokens(topk_ids.tolist())
+        topk_strs = [
+            f"{t}({v.item():.3f})" for t, v in zip(topk_tokens, topk_vals)
+        ]
+        # Also show what the model actually predicts (argmax)
+        pred = topk_ids[0].item()
+        pred_token = tokenizer.convert_ids_to_tokens([pred])[0]
+        samples.append(f"[pos {pos}] → {pred_token} | top-k: {' '.join(topk_strs)}")
+
+    return samples
 
 
 # ---------------------------------------------------------------------------
@@ -212,6 +284,8 @@ def train(args: argparse.Namespace) -> None:
         config.train.wandb_project = args.wandb_project
     if args.wandb_entity is not None:
         config.train.wandb_entity = args.wandb_entity
+    if args.seq_len is not None:
+        config.data.sequence_length = args.seq_len
 
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
@@ -255,8 +329,11 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     dataset = TokenizedDataset(
         seq_length=config.data.sequence_length,
+        vocab_size=config.model.vocab_size,
+        tokenizer_type=args.tokenizer_type,
     )
-    print(f"Tokenizer vocab: {dataset.vocab_size:,}")
+    print(f"Tokenizer vocab: {dataset.tokenizer.vocab_size:,}")
+    print(f"Model vocab: {config.model.vocab_size:,}")
     print(f"Sequence length: {config.data.sequence_length:,}")
     print(f"Tokens per step: {config.train.tokens_per_step:,}")
     print(f"Total steps: {total_steps:,}")
@@ -296,7 +373,10 @@ def train(args: argparse.Namespace) -> None:
             "total_steps": total_steps,
             "seed": config.train.seed,
             "dtype": config.train.dtype,
+            "tokenizer_type": args.tokenizer_type,
         },
+        # Use gRPC transport to avoid W&B service thread crashes
+        settings=wandb.Settings(x_service_transport="grpc"),
     )
 
     # ------------------------------------------------------------------
@@ -312,8 +392,13 @@ def train(args: argparse.Namespace) -> None:
     tokens_seen = 0
     batch_size = 1  # streaming always yields one sequence at a time
 
+    # Tokenizer cache for snapshots
+    tk_cache: dict[str, Any] = {}
+
     try:
-        for batch in dataset.create_dataloader(dataset):
+        print("Starting training loop...", flush=True)
+        dl = create_dataloader(dataset)
+        for batch in dl:
             input_ids = batch["input_ids"].to(device)  # [1, seq_len]
             labels = batch["labels"].to(device)  # [1, seq_len]
 
@@ -338,24 +423,56 @@ def train(args: argparse.Namespace) -> None:
 
             # Logging
             if step % config.train.log_every == 0:
+                elapsed = time.time() - train_start
+                tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
+
+                # Per-step gradient stats
+                grad_norm = 0.0
+                for p in model.parameters():
+                    if p.grad is not None:
+                        grad_norm += p.grad.norm().item() ** 2
+                grad_norm = grad_norm ** 0.5
+
                 wandb.log({
                     "loss": loss.item(),
                     "lr": lr,
                     "tokens_seen": tokens_seen,
                     "step": step,
+                    "throughput_tok_s": tok_per_sec,
+                    "grad_norm": grad_norm,
+                    "elapsed_s": elapsed,
                 }, step=step)
 
-                if step % (config.train.log_every * 10) == 0:
-                    elapsed = time.time() - train_start
-                    tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
-                    print(
-                        f"Step {step:>8d} | "
-                        f"Loss {loss.item():.4f} | "
-                        f"LR {lr:.6e} | "
-                        f"Toks {tokens_seen:>12d} | "
-                        f"{tok_per_sec:.0f} tok/s | "
-                        f"Elapsed {elapsed:.0f}s"
+                print(
+                    f"Step {step:>8d} | "
+                    f"Loss {loss.item():.4f} | "
+                    f"LR {lr:.6e} | "
+                    f"Toks {tokens_seen:>12d} | "
+                    f"{tok_per_sec:.0f} tok/s | "
+                    f"Gnorm {grad_norm:.4f} | "
+                    f"Elapsed {elapsed:.0f}s"
+                )
+
+                # Model I/O snapshots: show what the model predicts
+                if step % (config.train.log_every * 5) == 0:
+                    model_snapshot = top_k_samples(
+                        model,
+                        input_ids,
+                        top_k=5,
+                        tokenizer_cache=tk_cache,
                     )
+                    snapshot_str = "\n".join(model_snapshot)
+                    wandb.log({
+                        "model_samples": wandb.Table(
+                            columns=["step", "top_k_predictions"],
+                            data=[[str(step), s] for s in model_snapshot],
+                        ),
+                    }, step=step)
+
+                    if step % (config.train.log_every * 20) == 0:
+                        print(f"\n  === Model Snapshot (step {step}) ===")
+                        print(snapshot_str)
+                        print()
 
             # Validation
             if step > 0 and step % config.train.val_every == 0:
@@ -444,10 +561,18 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--wandb-run-name", type=str, default=None)
     p.add_argument("--wandb-entity", type=str, default=None)
     p.add_argument("--ckpt-dir", type=str, default="checkpoints")
+    p.add_argument("--seq-len", type=int, default=None, help="Override sequence length (default: config value)")
+    p.add_argument(
+        "--tokenizer-type",
+        type=str,
+        default="bpe",
+        choices=["bpe", "unicode"],
+        help="Tokenizer type: 'bpe' (default) or 'unicode'.",
+    )
     return p.parse_args()
 
 
 if __name__ == "__main__":
-    args = parse_args()
     train_start = time.time()
+    args = parse_args()
     train(args)

@@ -96,20 +96,25 @@ class TokenizedDataset:
     tokenises them, and yields fixed-length sequences of tokens.
 
     Parameters:
-        tokenizer_name: HF repo ID for the tokenizer.
+        tokenizer_name: HF repo ID for the BPE tokenizer (unused when
+            ``tokenizer_type="unicode"``).
         cache_dir: Directory for cached tokenizer and data files.
         seq_length: Output sequence length in tokens (default 16384).
         pad_token_id: Token ID used for padding the final partial batch.
+        vocab_size: Vocabulary size for the Unicode tokenizer.  When using
+            BPE this is clamped during token-ID normalization.
+        tokenizer_type: Which tokenizer to use.  ``"bpe"`` (default) uses a
+            HuggingFace ``AutoTokenizer``; ``"unicode"`` uses the built-in
+            :class:`~m2r.data.tokenizer.UnicodeTokenizer`.
 
     Yields:
         ``torch.Tensor`` of shape ``[seq_length]`` containing token IDs.
 
     Example::
 
-        ds = TokenizedDataset()
-        for seq in ds:
-            assert seq.shape == (16384,)
-            ...
+        ds = TokenizedDataset()                      # BPE (default)
+        ds = TokenizedDataset(tokenizer_type="unicode", vocab_size=512)
+
     """
 
     def __init__(
@@ -118,10 +123,13 @@ class TokenizedDataset:
         cache_dir: Optional[Path] = None,
         seq_length: int = 16384,
         pad_token_id: int = 0,
+        vocab_size: int = 16384,
+        tokenizer_type: str = "bpe",
     ) -> None:
         self.tokenizer_name = tokenizer_name
         self.seq_length = seq_length
         self.pad_token_id = pad_token_id
+        self.model_vocab_size = vocab_size  # model vocabulary size (may differ from tokenizer)
 
         self.cache_dir = Path(cache_dir or Path(__file__).parent / "data")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -129,10 +137,20 @@ class TokenizedDataset:
         # Internal token buffer shared across calls.
         self._buffer: list[int] = []
 
-        # Resolve tokenizer.
-        self.tokenizer = ensure_tokenizer(
-            tokenizer_name, self.cache_dir / ".." / "tokenizer"
-        )
+        # Resolve tokenizer based on type.
+        if tokenizer_type == "bpe":
+            self.tokenizer = ensure_tokenizer(
+                tokenizer_name, self.cache_dir / ".." / "tokenizer"
+            )
+        elif tokenizer_type == "unicode":
+            from .tokenizer import UnicodeTokenizer
+
+            self.tokenizer = UnicodeTokenizer(vocab_size=vocab_size)
+        else:
+            raise ValueError(
+                f"Unknown tokenizer_type: {tokenizer_type!r}. "
+                "Use 'bpe' or 'unicode'."
+            )
 
         # Discover text column (triggers one-row fetch from HF).
         self.text_column = self._find_text_column()
@@ -201,7 +219,7 @@ class TokenizedDataset:
         or step count).
         """
         token_buffer: list[int] = []
-        batch_size = 256
+        batch_size = 8
 
         while True:
             stream = self.dataset["train"]
@@ -230,7 +248,8 @@ class TokenizedDataset:
             return_tensors=None,  # plain Python lists
         )
         for ids in encoded["input_ids"]:
-            self._buffer.extend(ids)
+            # Clamp token IDs to vocab_size to fit the model's embedding table
+            self._buffer.extend(min(id, self.model_vocab_size - 1) for id in ids)
 
         while len(self._buffer) >= self.seq_length:
             seq = self._buffer[: self.seq_length]
@@ -271,7 +290,8 @@ class TokenizedDataset:
 def create_dataset(**kwargs: Any) -> TokenizedDataset:
     """Create a streaming TokenizedDataset with sensible defaults.
 
-    All keyword arguments are forwarded to :class:`TokenizedDataset.__init__`.
+    All keyword arguments are forwarded to :class:`TokenizedDataset.__init__`,
+    including ``tokenizer_type`` (``"bpe"`` or ``"unicode"``).
     """
     return TokenizedDataset(**kwargs)
 
