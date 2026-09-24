@@ -356,10 +356,11 @@ class Model(nn.Module):
         tgt: torch.Tensor,
         mask: torch.Tensor,
         loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
     ) -> torch.Tensor:
         """Exact softmax over the whole vocabulary. Reference for the sampled
         path and what validation reports; too slow to train on."""
-        h = self.body(idx, mask).reshape(-1, self.c.d_model)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
         t = tgt.reshape(-1)
         lp = []
         for i in range(0, h.shape[0], 512):

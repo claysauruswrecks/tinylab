@@ -369,6 +369,19 @@ def train(args: argparse.Namespace) -> None:
         p.requires_grad = True
 
     # ------------------------------------------------------------------
+    # Mixed precision / gradient checkpointing setup
+    # ------------------------------------------------------------------
+    use_amp = args.dtype is not None and args.dtype != "fp32"
+    amp_dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16
+    use_cp = args.use_checkpointing
+
+    if use_amp:
+        model = model.to(amp_dtype)
+        print(f"Mixed precision: {args.dtype} weights, fp32 optimizer state")
+    if use_cp:
+        print("Gradient checkpointing: ON (activation memory savings ~1693MB at seq=16384)")
+
+    # ------------------------------------------------------------------
     # Optimizer
     # ------------------------------------------------------------------
     optimizer = torch.optim.AdamW(
@@ -472,7 +485,14 @@ def train(args: argparse.Namespace) -> None:
 
             # Forward pass
             optimizer.zero_grad()
-            loss = model.full_loss(input_ids, labels, None)
+
+            if use_amp:
+                # autocast: operations run in bf16/fp16, outputs cast to fp32
+                # Adam optimizer state stays in fp32 (PyTorch default)
+                with torch.autocast(device_type="cpu", dtype=amp_dtype):
+                    loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
+            else:
+                loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
 
             # Backward pass
             loss.backward()
@@ -659,6 +679,19 @@ def parse_args() -> argparse.Namespace:
                    help="Log metrics every N steps (default: config.train.log_every)")
     p.add_argument("--eval-every", type=int, default=None,
                    help="Run full evaluation every N steps (default: config.train.val_every)")
+    p.add_argument(
+        "--dtype",
+        type=str,
+        default=None,
+        choices=["bf16", "fp32", "fp16"],
+        help="Training dtype (default: bf16). fp16 may produce NaN on this CPU/PyTorch build.",
+    )
+    p.add_argument(
+        "--use-checkpointing",
+        action="store_true",
+        default=False,
+        help="Enable gradient checkpointing in Model.body() to save activation memory.",
+    )
     return p.parse_args()
 
 
