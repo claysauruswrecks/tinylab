@@ -124,7 +124,7 @@ class TokenizedDataset:
         seq_length: int = 16384,
         pad_token_id: int = 0,
         vocab_size: int = 16384,
-        tokenizer_type: str = "bpe",
+        tokenizer_type: str = "amx_bpe",
         dataset_name: str = "littlelearner/LittleCurriculum-Chat",
         dataset_config: str = "math",
         data_source: str = "huggingface",
@@ -148,7 +148,9 @@ class TokenizedDataset:
         self.data_file = data_file
 
         # Resolve tokenizer based on type.
-        if tokenizer_type == "bpe":
+        if tokenizer_type == "amx_bpe":
+            self.tokenizer = self._load_amx_tokenizer()
+        elif tokenizer_type == "bpe":
             self.tokenizer = ensure_tokenizer(
                 tokenizer_name, self.cache_dir / ".." / "tokenizer"
             )
@@ -163,7 +165,7 @@ class TokenizedDataset:
         else:
             raise ValueError(
                 f"Unknown tokenizer_type: {tokenizer_type!r}. "
-                "Use 'bpe' or 'unicode'."
+                "Use 'amx_bpe', 'bpe', or 'unicode'."
             )
 
         # Discover text column (triggers one-row fetch from HF).
@@ -171,6 +173,48 @@ class TokenizedDataset:
 
         # Lazy-loaded streaming dataset.
         self._dataset = None  # type: Optional[Any]
+
+    def _load_amx_tokenizer(self) -> Any:
+        """Load the AMX vendor's ByteLevel BPE tokenizer.
+
+        This is the exact tokenizer used in gdiamos/amx-reasoning-v1-instruct.
+        16,384 vocab, ByteLevel pre-tokenizer, BPE merges.
+
+        Returns a wrapper object that matches our Tokenizer interface:
+        - __call__(texts) -> {"input_ids": [[int, ...], ...]}
+        - vocab_size property
+        """
+        amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
+        if not amx_path.exists():
+            raise FileNotFoundError(
+                f"AMX tokenizer not found at {amx_path}. "
+                "Copy vendor/amx-reasoning-v1-instruct/tokenizer.json there."
+            )
+        from tokenizers import Tokenizer
+
+        _tok = Tokenizer.from_file(str(amx_path))
+
+        class _AmxBpeWrapper:
+            """Thin wrapper so the vendor tokenizer looks like our UnicodeTokenizer."""
+
+            @property
+            def vocab_size(self) -> int:
+                return _tok.get_vocab_size()
+
+            def __call__(
+                self,
+                texts: list[str],
+                truncation: bool = False,
+                padding: bool = False,
+                return_tensors: str | None = None,
+            ) -> dict[str, list[list[int]]]:
+                enc = _tok.encode_batch(texts)
+                return {"input_ids": [e.ids for e in enc]}
+
+            def __repr__(self) -> str:
+                return f"AmxBpeTokenizer(vocab_size={self.vocab_size})"
+
+        return _AmxBpeWrapper()
 
     # -- internal helpers -----------------------------------------------------
 

@@ -37,6 +37,10 @@ class V1Config(ModelConfig):
         "banded_swa", "vectorized_lin",
     ))
 
+    # V1 was designed for Unicode tokenizer with 16k vocab
+    # (Overrides ModelConfig default of 131072 which is for BPE/AMX)
+    vocab_size: int = 16384
+
     # QK normalization: enabled for both attention types
     qk_norm: bool = True
 

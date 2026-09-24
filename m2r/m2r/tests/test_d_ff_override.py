@@ -13,9 +13,9 @@ from m2r.model.core import Model
 
 
 def test_d_ff_override_default():
-    """Default d_ff=112 when d_ff_override is None (AMX paper spec)."""
+    """Default d_ff=640 when d_ff_override is None (deployed AMX spec)."""
     c = ModelConfig()
-    assert c.d_ff == 112
+    assert c.d_ff == 640
     assert c.d_ff_override is None
 
 

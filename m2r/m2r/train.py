@@ -101,6 +101,8 @@ def build_model(config: Config, model_type: str) -> torch.nn.Module:
     if model_type == "v0":
         return Model(config.model)
     elif model_type == "v1":
+        # V1Config defaults to vocab_size=16384 (Unicode), only override if
+        # the config explicitly changed V0's vocab (e.g., for experiments).
         v1_cfg = V1Config(
             d_model=config.model.d_model,
             n_layers=config.model.n_layers,
@@ -119,6 +121,19 @@ def build_model(config: Config, model_type: str) -> torch.nn.Module:
             rms_eps=config.model.rms_eps,
             rope_base=config.model.rope_base,
         )
+        # If vocab_size is 131072 (BPE AMX), V1 shouldn't use it — fall back
+        # to V1's own default of 16384 (Unicode). Only keep AMX vocab if
+        # it was explicitly set via config (not just the default).
+        if v1_cfg.vocab_size == 131072:
+            # Check if config.model.vocab_size was explicitly changed from V0 default
+            # by comparing against what V0Config() would produce
+            default_v0 = ModelConfig()
+            if config.model.vocab_size != default_v0.vocab_size:
+                # Explicitly set — keep it
+                pass
+            else:
+                # Using default — V1 keeps its own 16k
+                v1_cfg.vocab_size = 16384
         return V1Model(v1_cfg)
     else:
         raise ValueError(f"Unknown model type: {model_type}")
@@ -195,9 +210,25 @@ def top_k_samples(
         for st in special_tokens:
             special_id_candidates[st] = set()
 
-    if tokenizer_type == "bpe":
+    if tokenizer_type == "amx_bpe":
+        if "amx_bpe" not in tokenizer_cache:
+            from tokenizers import Tokenizer
+
+            amx_path = Path(__file__).parents[0] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
+        amx_tokenizer = tokenizer_cache["amx_bpe"]
+
+        # For AMX: collect special token IDs
+        special_id_candidates = {}
+        for t in (special_tokens or []):
+            enc = amx_tokenizer.encode(t)
+            if enc.ids:
+                special_id_candidates[t] = {enc.ids[0]}
+
+    elif tokenizer_type == "bpe":
         if tokenizer_name_or_path not in tokenizer_cache:
             from transformers import AutoTokenizer
+
             tokenizer_cache[tokenizer_name_or_path] = AutoTokenizer.from_pretrained(
                 tokenizer_name_or_path,
                 trust_remote_code=True,
@@ -231,7 +262,9 @@ def top_k_samples(
         # Decode top-k tokens based on tokenizer type
         topk_strs = []
         for tok_id, tok_val in zip(topk_ids.tolist(), topk_vals.tolist()):
-            if tokenizer_type == "bpe":
+            if tokenizer_type == "amx_bpe":
+                tok_str = amx_tokenizer.decode([tok_id])
+            elif tokenizer_type == "bpe":
                 tok_str = hf_tokenizer.convert_ids_to_tokens([tok_id])[0]
             else:
                 # Unicode: byte-level decoding
@@ -351,6 +384,15 @@ def train(args: argparse.Namespace) -> None:
     if args.data_file is not None:
         config.data.data_file = args.data_file
 
+    # Auto-select tokenizer: V0 uses AMX vendor tokenizer, V1 uses Unicode
+    if args.tokenizer_type is None:
+        if args.model == "v0":
+            args.tokenizer_type = "amx_bpe"
+            print("Tokenizer: auto-selected 'amx_bpe' (AMX vendor 16k ByteLevel BPE)")
+        else:
+            args.tokenizer_type = "unicode"
+            print("Tokenizer: auto-selected 'unicode' (built-in byte-level)")
+
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
 
@@ -413,8 +455,8 @@ def train(args: argparse.Namespace) -> None:
         data_source=config.data.data_source,
         data_file=config.data.data_file,
     )
+    print(f"Model vocab (actual): {model.emb.shape[0]:,}")
     print(f"Tokenizer vocab: {dataset.tokenizer.vocab_size:,}")
-    print(f"Model vocab: {config.model.vocab_size:,}")
     print(f"Sequence length: {config.data.sequence_length:,}")
     print(f"Tokens per step: {config.train.tokens_per_step:,}")
     print(f"Total steps: {total_steps:,}")
@@ -439,7 +481,7 @@ def train(args: argparse.Namespace) -> None:
             "window": config.model.window,
             "d_state": config.model.d_state,
             "d_ff": config.model.d_ff,
-            "vocab_size": config.model.vocab_size,
+            "vocab_size": config.model.vocab_size,  # logged for reference, may differ from actual for V1
             "act": config.model.act,
             "learning_rate": config.optim.lr,
             "min_lr_ratio": config.optim.min_lr_ratio,
@@ -459,6 +501,18 @@ def train(args: argparse.Namespace) -> None:
         # Use gRPC transport to avoid W&B service thread crashes
         settings=wandb.Settings(x_service_transport="grpc"),
     )
+
+    # ------------------------------------------------------------------
+    # Loss normalization — cross-entropy / log(vocab_size) = fraction of max entropy
+    # Enables fair comparison across different vocab sizes
+    # ------------------------------------------------------------------
+    # Use the ACTUAL model embedding size, not config.vocab_size
+    # (V1Config overrides config's vocab_size from 131k→16k)
+    model_vocab_size = model.emb.shape[0]
+    model_vocab_entropy = math.log(model_vocab_size)  # uniform distribution entropy in nats
+    print(f"Model vocab (actual): {model_vocab_size:,}")
+    print(f"Vocab entropy baseline: {model_vocab_entropy:.4f} nats (log({model_vocab_size}))")
+    print(f"Loss normalization: enabled (raw / {model_vocab_entropy:.4f})")
 
     # ------------------------------------------------------------------
     # Timing
@@ -528,8 +582,12 @@ def train(args: argparse.Namespace) -> None:
                         grad_norm += p.grad.norm().item() ** 2
                 grad_norm = grad_norm ** 0.5
 
+                # Normalized loss: fraction of vocab entropy (0=perfect, 1=random)
+                normalized_loss = loss.item() / model_vocab_entropy
+
                 wandb.log({
                     "loss": loss.item(),
+                    "normalized_loss": normalized_loss,
                     "lr": lr,
                     "tokens_seen": tokens_seen,
                     "step": step,
@@ -540,7 +598,7 @@ def train(args: argparse.Namespace) -> None:
 
                 print(
                     f"Step {step:>8d} | "
-                    f"Loss {loss.item():.4f} | "
+                    f"Loss {loss.item():.4f} ({normalized_loss:.3f} norm) | "
                     f"LR {lr:.6e} | "
                     f"Toks {tokens_seen:>12d} | "
                     f"{tok_per_sec:.0f} tok/s | "
@@ -669,9 +727,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--tokenizer-type",
         type=str,
-        default="bpe",
-        choices=["bpe", "unicode"],
-        help="Tokenizer type: 'bpe' (default) or 'unicode'.",
+        default=None,
+        choices=["amx_bpe", "bpe", "unicode"],
+        help="Tokenizer type: 'amx_bpe' (AMX vendor 16k ByteLevel BPE, default for v0), 'bpe' (HF tokenizer), or 'unicode' (default for v1)",
     )
     p.add_argument("--data-source", type=str, default=None,
                    choices=["huggingface", "mathcamps", "local"],

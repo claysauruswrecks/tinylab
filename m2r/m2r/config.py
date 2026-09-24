@@ -1,13 +1,14 @@
 """Configuration for M2R v0 architecture.
 
-Recreated from vendor/amx-reasoning-v1-instruct/m2r/config.py
-Original ModelConfig defaults define the v0 architecture spec.
+Matches the deployed model at github.com/greg/tiny-moe-reasoning (m2r.model.torch_model).
+Reference: training_config.yaml + config.json from gdiamos/amx-reasoning-v1-instruct.
 
-Key v0 defaults:
-  d_model=256, n_layers=6, layer_types=[swa, lin, swa, lin, swa, lin]
+Key v0 defaults (deployed AMX spec):
+  d_model=256, n_layers=6, layer_types=[lin, swa, swa, lin, swa, lin]
   q_heads=2, d_head=32, kv_heads=1, window=256, d_state=32
-  d_ff=112, vocab_size=131072, readout=tied (factorized head not yet implemented)
-  rope_base=10000.0, rms_eps=1e-6
+  d_ff=640, vocab_size=16384, readout=tied
+  act=relu2, rope_base=10000.0, rms_eps=1e-6
+  Total stored params: 7,492,448
 """
 from __future__ import annotations
 
@@ -31,8 +32,8 @@ class ModelConfig:
     d_model: int = 256
     n_layers: int = 6
 
-    # Layer architecture
-    layer_types: tuple = ("swa", "lin", "swa", "lin", "swa", "lin")
+    # Layer architecture — deployed AMX order: lin, swa, swa, lin, swa, lin
+    layer_types: tuple = ("lin", "swa", "swa", "lin", "swa", "lin")
 
     # Attention
     q_heads: int = 2
@@ -43,13 +44,13 @@ class ModelConfig:
     # Linear attention
     d_state: int = 32
 
-    # MLP — AMX paper spec: d_ff=112 (torch_model.py default of 1128 is from MoE config)
-    d_ff: int = 112
+    # MLP — deployed AMX spec: d_ff=640
+    d_ff: int = 640
     d_ff_override: Optional[int] = None  # Override d_ff for ablation/testing
-    act: str = "silu"
+    act: str = "relu2"
 
-    # Head — AMX paper spec: vocab_size=131072 (BPE tokenizer)
-    vocab_size: int = 131072
+    # Head — deployed AMX spec: vocab_size=16384 (ByteLevel BPE tokenizer)
+    vocab_size: int = 16384
     readout: str = "tied"  # tied embeddings, flat softmax readout (factorized head not yet impl)
     logit_bias: str = "none"  # none or unigram
 
