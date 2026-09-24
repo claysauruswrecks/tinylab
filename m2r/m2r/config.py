@@ -6,7 +6,7 @@ Original ModelConfig defaults define the v0 architecture spec.
 Key v0 defaults:
   d_model=256, n_layers=6, layer_types=[swa, lin, swa, lin, swa, lin]
   q_heads=2, d_head=32, kv_heads=1, window=256, d_state=32
-  d_ff=640, vocab_size=16384, readout=tied, act=silu
+  d_ff=112, vocab_size=131072, readout=tied (factorized head not yet implemented)
   rope_base=10000.0, rms_eps=1e-6
 """
 from __future__ import annotations
@@ -43,18 +43,14 @@ class ModelConfig:
     # Linear attention
     d_state: int = 32
 
-    # MLP
-    # d_ff defaults to 640 — actual v0 training config
-    # torch_model.py default of 1128 is from a different MoE-tuned config
-    d_ff: int = 640
+    # MLP — AMX paper spec: d_ff=112 (torch_model.py default of 1128 is from MoE config)
+    d_ff: int = 112
     d_ff_override: Optional[int] = None  # Override d_ff for ablation/testing
-    act: str = "silu"  # activation: silu (v0), relu2 (MoE variant)
+    act: str = "silu"
 
-    # Head
-    # vocab_size defaults to 16384 — the actual v0 training config
-    # torch_model.py default of 131072 is from a different MoE-tuned config
-    vocab_size: int = 16384
-    readout: str = "tied"  # tied embeddings, flat softmax readout
+    # Head — AMX paper spec: vocab_size=131072 (BPE tokenizer)
+    vocab_size: int = 131072
+    readout: str = "tied"  # tied embeddings, flat softmax readout (factorized head not yet impl)
     logit_bias: str = "none"  # none or unigram
 
     # Normalization & position

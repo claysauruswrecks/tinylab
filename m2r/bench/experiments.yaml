@@ -8,7 +8,7 @@
 #   python -m m2r.bench.launch --dry-run          # Print commands only
 
 experiments:
-  # V0 — SWA + linear attention, bf16 + checkpointing
+  # V0 — SWA + linear attention, bf16 + checkpointing, BPE tokenizer (original model)
   - name: "v0-bf16-cp"
     model: v0
     dtype: bf16
@@ -21,7 +21,7 @@ experiments:
     warmup: 200
     weight_decay: 0.1
     grad_clip: 1.0
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     wandb_project: m2r-bench
     data_source: huggingface
     dataset_name: littlelearner/LittleCurriculum-Chat

@@ -13,17 +13,17 @@ from m2r.model.core import Model
 
 
 def test_d_ff_override_default():
-    """Default d_ff=640 when d_ff_override is None."""
+    """Default d_ff=112 when d_ff_override is None (AMX paper spec)."""
     c = ModelConfig()
-    assert c.d_ff == 640
+    assert c.d_ff == 112
     assert c.d_ff_override is None
 
 
 def test_d_ff_override_applied():
-    """d_ff_override=256 sets d_ff=256 in __post_init__."""
-    c = ModelConfig(d_ff_override=256)
-    assert c.d_ff == 256
-    assert c.d_ff_override == 256
+    """d_ff_override=64 sets d_ff=64 in __post_init__."""
+    c = ModelConfig(d_ff_override=64)
+    assert c.d_ff == 64
+    assert c.d_ff_override == 64
 
 
 def test_d_ff_override_512():
@@ -35,7 +35,7 @@ def test_d_ff_override_512():
 def test_d_ff_override_params():
     """stored_params() decreases with reduced d_ff."""
     c_default = ModelConfig()
-    c_reduced = ModelConfig(d_ff_override=256)
+    c_reduced = ModelConfig(d_ff_override=64)
 
     params_default = c_default.stored_params()
     params_reduced = c_reduced.stored_params()
@@ -43,9 +43,8 @@ def test_d_ff_override_params():
     assert params_reduced < params_default, (
         f"Reduced params {params_reduced} should be < default {params_default}"
     )
-    # d_ff=640 -> d_ff=256 reduces MLP params by (640-256)*d_model*3 per layer
-    # = 384*256*3*6 = 1,769,472 params saved
-    expected_diff = 3 * (640 - 256) * c_default.d_model * c_default.n_layers
+    # Param diff = 3 * (d_ff_default - d_ff_reduced) * d_model * n_layers
+    expected_diff = 3 * (c_default.d_ff - 64) * c_default.d_model * c_default.n_layers
     assert params_default - params_reduced == expected_diff, (
         f"Param diff {params_default - params_reduced} != expected {expected_diff}"
     )
@@ -53,24 +52,24 @@ def test_d_ff_override_params():
 
 def test_d_ff_override_roundtrip():
     """from_dict(to_dict(...)) preserves d_ff_override."""
-    c = ModelConfig(d_ff_override=384)
+    c = ModelConfig(d_ff_override=64)
     d = c.to_dict()
-    assert d["d_ff_override"] == 384
-    assert d["d_ff"] == 384
+    assert d["d_ff_override"] == 64
+    assert d["d_ff"] == 64
 
     c2 = ModelConfig.from_dict(d)
-    assert c2.d_ff == 384
-    assert c2.d_ff_override == 384
+    assert c2.d_ff == 64
+    assert c2.d_ff_override == 64
 
 
 def test_model_trains_with_reduced_d_ff():
-    """Model with d_ff_override=256 trains without errors."""
+    """Model with d_ff_override=64 trains without errors."""
     c = ModelConfig(
-        d_ff_override=256,
+        d_ff_override=64,
         n_layers=2,
         layer_types=("swa", "lin"),
         d_model=64,
-        d_ff=256,  # must match override in constructor
+        d_ff=64,  # must match override in constructor
         window=32,
         q_heads=2,
         d_head=32,
@@ -98,7 +97,7 @@ def test_model_trains_with_reduced_d_ff():
     # Check gradients
     has_grad = any(p.grad is not None and p.grad.abs().sum() > 0
                    for p in model.parameters())
-    assert has_grad, "No gradients computed with d_ff=256"
+    assert has_grad, "No gradients computed with d_ff=64"
 
 
 if __name__ == "__main__":
