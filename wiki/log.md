@@ -51,6 +51,17 @@
 - Updated index.md: +2 pages (now 53 total)
 - Total pages: 53 (was 51)
 
+## [2026-09-23] serial-sdd | L3 Cache Optimization Strategies — Complete
+- **Phase 1:** Wiki documentation created (`l3-cache-optimization.md` concept page)
+- **Phase 2:** Serial SDD execution (5 steps, all committed):
+  1. Gradient checkpointing — `Model.body()` wraps each Block with `torch.utils.checkpoint.checkpoint` (V0 + V1), ~1693MB activation savings at seq=16384
+  2. Mixed precision bf16 — `--dtype bf16` + `torch.autocast(device_type='cpu', dtype=torch.bfloat16)`, Adam state stays fp32
+  3. d_ff override — `ModelConfig.d_ff_override` for MLP intermediate dimension reduction (640→256 saves 1,769,472 params)
+  4. RoPE looping — `ModelConfig.rope_window` cyclic positional encoding (O(window) instead of O(seq_len))
+  5. Seq_len cap — `DataConfig.seq_len_cap` + `--seq-len-cap` CLI arg for document truncation
+- All steps tested and verified end-to-end (bf16+CP+cap training runs successfully)
+- Precision data: bf16 optimal (loss 5.53, 1.015 steps/s), fp16 NaN, fp64 4.5x slower, simulated quantizations fail
+
 ## [2026-09-23] create | L3-Cache Optimization for CPU Training
 - New concept page: `l3-cache-optimization.md` — 6 strategies for reducing training memory pressure
 - Strategies: gradient checkpointing (6x memory save, 2x compute), mixed precision bf16 (validated), d_ff reduction, RoPE looping, document chunking

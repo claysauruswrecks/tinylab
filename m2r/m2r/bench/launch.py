@@ -1,0 +1,209 @@
+"""Experiment launcher for M2R training runs.
+
+Reads experiment definitions from YAML and runs each sequentially.
+Sets up multi-core threading before torch imports.
+
+Usage::
+
+    # Run all experiments in the default config
+    python -m m2r.bench.launch
+
+    # Run a single experiment by name
+    python -m m2r.bench.launch --name v0-bf16-cp
+
+    # Use a custom experiment file
+    python -m m2r.bench.launch --config experiments.yaml
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+# ---------------------------------------------------------------------------
+# Multi-core threading BEFORE any torch imports
+# ---------------------------------------------------------------------------
+os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("MKL_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
+
+
+def build_train_args(experiment: dict[str, Any]) -> list[str]:
+    """Convert an experiment dict into CLI-style args for train.py."""
+    args: list[str] = []
+
+    # Always use bf16 — it's the only stable dtype for CPU training
+    # but allow override if explicitly set in experiment
+    if "dtype" in experiment:
+        args.extend(["--dtype", str(experiment["dtype"])])
+
+    if experiment.get("use_checkpointing"):
+        args.append("--use-checkpointing")
+
+    if "seq_len_cap" in experiment and experiment["seq_len_cap"] is not None:
+        args.extend(["--seq-len-cap", str(experiment["seq_len_cap"])])
+
+    if "seq_len" in experiment:
+        args.extend(["--seq-len", str(experiment["seq_len"])])
+
+    if "total_tokens" in experiment:
+        args.extend(["--total-tokens", str(experiment["total_tokens"])])
+
+    if "tokens_per_step" in experiment:
+        args.extend(["--tokens-per-step", str(experiment["tokens_per_step"])])
+
+    if "lr" in experiment:
+        args.extend(["--lr", str(experiment["lr"])])
+
+    if "warmup" in experiment:
+        args.extend(["--warmup", str(experiment["warmup"])])
+
+    if "weight_decay" in experiment:
+        args.extend(["--weight-decay", str(experiment["weight_decay"])])
+
+    if "grad_clip" in experiment:
+        args.extend(["--grad-clip", str(experiment["grad_clip"])])
+
+    if "tokenizer_type" in experiment:
+        args.extend(["--tokenizer-type", str(experiment["tokenizer_type"])])
+
+    # W&B
+    args.extend(["--model", str(experiment["model"])])
+    args.extend(["--wandb-project", str(experiment["wandb_project"])])
+    args.extend(["--wandb-run-name", str(experiment["name"])])
+
+    # Data overrides (optional)
+    if "data_source" in experiment:
+        args.extend(["--data-source", str(experiment["data_source"])])
+    if "dataset_name" in experiment:
+        args.extend(["--dataset-name", str(experiment["dataset_name"])])
+    if "dataset_config" in experiment:
+        args.extend(["--dataset-config", str(experiment["dataset_config"])])
+    if "data_file" in experiment:
+        args.extend(["--data-file", str(experiment["data_file"])])
+
+    return args
+
+
+def run_experiment(experiment: dict[str, Any]) -> dict[str, Any]:
+    """Run a single experiment and return its result summary."""
+    name = experiment["name"]
+    model_type = experiment["model"]
+
+    print(f"\n{'=' * 60}")
+    print(f"Experiment: {name}")
+    print(f"Model: {model_type}")
+    print(f"{'=' * 60}")
+
+    # Build CLI args
+    cli_args = build_train_args(experiment)
+    full_cmd = [
+        sys.executable,
+        "-m", "m2r.train",
+        *cli_args,
+    ]
+    print(f"Command: {' '.join(full_cmd)}")
+
+    start = time.time()
+    exit_code = os.system(" ".join(full_cmd))
+    elapsed = time.time() - start
+
+    result = {
+        "name": name,
+        "model": model_type,
+        "exit_code": exit_code,
+        "elapsed_seconds": elapsed,
+        "success": exit_code == 0,
+    }
+
+    if exit_code != 0:
+        print(f"Experiment {name} FAILED (exit code {exit_code})")
+    else:
+        print(f"Experiment {name} completed in {elapsed:.1f}s")
+
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="M2R experiment launcher")
+    parser.add_argument(
+        "--config",
+        type=str,
+        default="bench/experiments.yaml",
+        help="Path to experiment YAML file (default: bench/experiments.yaml)",
+    )
+    parser.add_argument(
+        "--name",
+        type=str,
+        default=None,
+        help="Run only this experiment by name (default: all)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Print commands without executing",
+    )
+    args = parser.parse_args()
+
+    # Load experiment definitions
+    config_path = Path(args.config)
+    if not config_path.exists():
+        print(f"ERROR: Config file not found: {config_path}")
+        print("Create a YAML file with experiment definitions and re-run.")
+        sys.exit(1)
+
+    with open(config_path) as f:
+        config = yaml.safe_load(f)
+
+    experiments: list[dict[str, Any]] = config.get("experiments", [])
+    if not experiments:
+        print(f"ERROR: No experiments defined in {config_path}")
+        sys.exit(1)
+
+    # Filter to requested experiment
+    if args.name:
+        experiments = [e for e in experiments if e["name"] == args.name]
+        if not experiments:
+            print(f"ERROR: Experiment '{args.name}' not found in {config_path}")
+            sys.exit(1)
+
+    print(f"Loaded {len(experiments)} experiment(s) from {config_path}")
+
+    if args.dry_run:
+        for exp in experiments:
+            print(f"\n--- {exp['name']} ---")
+            print(" ".join(build_train_args(exp)))
+        return
+
+    # Run experiments sequentially
+    results = []
+    for exp in experiments:
+        result = run_experiment(exp)
+        results.append(result)
+
+    # Print summary
+    print(f"\n{'=' * 60}")
+    print("SUMMARY")
+    print(f"{'=' * 60}")
+    for r in results:
+        status = "PASS" if r["success"] else "FAIL"
+        print(f"  {r['name']:30s} {status} ({r['elapsed_seconds']:6.1f}s)")
+
+    total_success = sum(1 for r in results if r["success"])
+    print(f"\n{total_success}/{len(results)} experiments succeeded")
+
+    # Exit with non-zero if any failed
+    if total_success != len(results):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,47 @@
+# M2R Benchmark Experiments
+# Each experiment runs sequentially with multi-core threading (16 threads)
+# Set total_tokens to control training duration
+# 
+# Usage:
+#   python -m m2r.bench.launch                    # Run all experiments
+#   python -m m2r.bench.launch --name v0-bf16-cp # Run single experiment
+#   python -m m2r.bench.launch --dry-run          # Print commands only
+
+experiments:
+  # V0 — SWA + linear attention, bf16 + checkpointing
+  - name: "v0-bf16-cp"
+    model: v0
+    dtype: bf16
+    use_checkpointing: true
+    seq_len_cap: 4096
+    seq_len: 4096
+    total_tokens: 262144  # 64 steps
+    tokens_per_step: 4096
+    lr: 5.0e-4
+    warmup: 200
+    weight_decay: 0.1
+    grad_clip: 1.0
+    tokenizer_type: unicode
+    wandb_project: m2r-bench
+    data_source: huggingface
+    dataset_name: littlelearner/LittleCurriculum-Chat
+    dataset_config: math
+
+  # V1 — Banded SWA + vectorized linear attention, bf16 + checkpointing
+  - name: "v1-bf16-cp"
+    model: v1
+    dtype: bf16
+    use_checkpointing: true
+    seq_len_cap: 4096
+    seq_len: 4096
+    total_tokens: 262144  # 64 steps
+    tokens_per_step: 4096
+    lr: 5.0e-4
+    warmup: 200
+    weight_decay: 0.1
+    grad_clip: 1.0
+    tokenizer_type: unicode
+    wandb_project: m2r-bench
+    data_source: huggingface
+    dataset_name: littlelearner/LittleCurriculum-Chat
+    dataset_config: math
