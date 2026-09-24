@@ -60,6 +60,7 @@ class ModelConfig:
     # Normalization & position
     rms_eps: float = 1e-6
     rope_base: float = 10000.0
+    rope_window: int | None = None  # Cyclic RoPE window; None = full positions
 
     # MoE (n_experts=0 = dense model)
     n_experts: int = 0
@@ -219,6 +220,7 @@ class ModelConfig:
             "d_state": self.d_state,
             "d_ff": self.d_ff,
             "d_ff_override": self.d_ff_override,
+            "rope_window": self.rope_window,
             "vocab_size": self.vocab_size,
             "rms_eps": self.rms_eps,
             "rope_base": self.rope_base,
@@ -243,8 +245,8 @@ class ModelConfig:
         # Extract only known fields
         known = {
             "d_model", "n_layers", "layer_types", "q_heads", "d_head",
-            "kv_heads", "window", "d_state", "d_ff", "d_ff_override", "vocab_size",
-            "rms_eps", "rope_base", "readout", "logit_bias", "act",
+            "kv_heads", "window", "d_state", "d_ff", "d_ff_override", "rope_window",
+            "vocab_size", "rms_eps", "rope_base", "readout", "logit_bias", "act",
             "n_experts", "k_experts", "d_ff_e", "route_block", "moe_layers",
             "balance_coef", "gate", "route_stat", "gate_margin", "e_start",
             "grow_by", "router_noise", "n_shared", "freeze_moe_norm",

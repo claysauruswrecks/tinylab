@@ -110,7 +110,10 @@ class SlidingWindowAttention(nn.Module):
 
         # Query: [B, nc, W, q_heads, d_head] -> [B, nc, q_heads, W, d_head]
         q = self.wq(x).reshape(B, nc, W, c.q_heads, c.d_head).permute(0, 1, 3, 2, 4)
-        q = rope(q, torch.arange(W, 2 * W, device=dev), c.rope_base)
+        pos_q = torch.arange(W, 2 * W, device=dev)
+        if c.rope_window is not None:
+            pos_q = pos_q % c.rope_window
+        q = rope(q, pos_q, c.rope_base)
 
         def split(t: torch.Tensor) -> torch.Tensor:
             """Reshape key/value to [B, nc, W, kv_heads, d_head] -> [B, nc, kv_heads, W, d_head].
@@ -123,8 +126,13 @@ class SlidingWindowAttention(nn.Module):
             return t.reshape(B, nc, W, c.kv_heads, c.d_head).permute(0, 1, 3, 2, 4)
 
         kc, vc = split(self.wk(x)), split(self.wv(x))
-        k_cur = rope(kc, torch.arange(W, 2 * W, device=dev), c.rope_base)
-        k_prev = rope(kc, torch.arange(0, W, device=dev), c.rope_base)
+        pos_cur = torch.arange(W, 2 * W, device=dev)
+        pos_prev = torch.arange(0, W, device=dev)
+        if c.rope_window is not None:
+            pos_cur = pos_cur % c.rope_window
+            pos_prev = pos_prev % c.rope_window
+        k_cur = rope(kc, pos_cur, c.rope_base)
+        k_prev = rope(kc, pos_prev, c.rope_base)
 
         # Chunk 0 has no predecessor and attends to itself under a plain causal
         # mask. Handing it a zeros_like predecessor left unmasked slots that

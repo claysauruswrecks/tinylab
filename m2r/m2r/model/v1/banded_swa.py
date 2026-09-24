@@ -78,6 +78,8 @@ class BandedSlidingWindowAttention(nn.Module):
 
         # Apply RoPE to Q and K (same as v0: rotates each head's d_head dims)
         pos = torch.arange(T, device=dev)  # [T]
+        if c.rope_window is not None:
+            pos = pos % c.rope_window
         q = rope(q, pos, c.rope_base)
         k = rope(k, pos, c.rope_base)
 
