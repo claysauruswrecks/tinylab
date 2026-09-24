@@ -175,7 +175,12 @@ class Model(nn.Module):
         self._aux = []
         return a
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Forward pass through embedding + blocks + final norm.
 
         Resets the aux list at each call (it was only cleared by _take_aux(),
@@ -186,6 +191,10 @@ class Model(nn.Module):
         Args:
             idx: Token indices [B, T].
             mask: Attention mask from swa_mask().
+            use_checkpointing: If True, wraps each Block in
+                ``torch.utils.checkpoint.checkpoint`` to save activation memory
+                at the cost of ~2x forward compute (recompute during backward).
+                Saves ~1693MB at seq=16384. Defaults to False for safety.
 
         Returns:
             Normalized hidden states [B, T, d_model].
@@ -194,7 +203,15 @@ class Model(nn.Module):
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self.emb[idx]
         for b in self.blocks:
-            x = b(x, mask, doc, self._aux)
+            if use_checkpointing:
+                # checkpoint() runs forward, keeps only x for backward.
+                # use_reentrant=False avoids autograd re-entry issues when
+                # Block.forward() mutates self._aux (MoE balance loss).
+                x = torch.utils.checkpoint.checkpoint(
+                    b, x, mask, doc, self._aux, use_reentrant=False,
+                )
+            else:
+                x = b(x, mask, doc, self._aux)
         return self.nf(x)
 
     def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:

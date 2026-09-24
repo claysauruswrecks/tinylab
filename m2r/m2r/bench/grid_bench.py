@@ -34,6 +34,34 @@ from typing import Any, Dict, List, Tuple
 
 import torch
 
+# ---------------------------------------------------------------------------
+# .env loading (sandbox env var isolation)
+# ---------------------------------------------------------------------------
+
+_ENV_PATH = Path(__file__).parents[3] / ".env"  # repo root
+
+
+def _load_env(path: Path) -> dict[str, str]:
+    """Parse a simple KEY=VALUE .env file."""
+    env: dict[str, str] = {}
+    if not path.exists():
+        return env
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        env[k.strip()] = v.strip()
+    return env
+
+
+_loaded_env = _load_env(_ENV_PATH)
+for k, v in _loaded_env.items():
+    if k not in os.environ:
+        os.environ[k] = v
+
 # Ensure m2r is importable
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -240,7 +268,7 @@ def run_grid_bench(
     if not dry_run and wandb_project:
         try:
             import wandb
-            key = os.environ.get("WANDB_API_KEY", "")
+            key = _loaded_env.get("WANDB_API_KEY", os.environ.get("WANDB_API_KEY", ""))
             if key:
                 wandb.login(key=key, anonymous="allow")
             run = wandb.init(

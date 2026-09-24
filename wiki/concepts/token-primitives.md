@@ -44,3 +44,5 @@ For an already-trained base model, the safest approach: **do not add new reserve
 
 - [[special-token-design]]
 - [[special-token-categories]]
+- [[bpe-adversarial-vulnerabilities]] — BPE exploitation via homoglyphs, variation selectors, ZW characters, and special-token string injection
+- [[vocab-surgery]] — Why BPE vocab design matters at tiny-model scale

@@ -1,0 +1,188 @@
+"""Quick forward/backward speed comparison for v0 vs v1.
+
+Run:
+    python -m m2r.bench.bench_speed --steps 50
+"""
+from __future__ import annotations
+
+import argparse
+import time
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from m2r.config import ModelConfig
+from m2r.data.dataset import TokenizedDataset, create_dataloader
+from m2r.model.core import Model
+from m2r.model.swa import swa_mask
+from m2r.model.v1.config import V1Config
+from m2r.model.v1.core import V1Model
+from transformers import AutoTokenizer
+
+
+def build_v0(cfg: ModelConfig):
+    mask = swa_mask(cfg, dtype=torch.float32)
+    model = Model(cfg)
+    return model, mask
+
+
+def build_v1(cfg: V1Config):
+    model = V1Model(cfg)
+    return model, None  # V1 computes mask internally
+
+
+def bench(model, mask, dataset, steps: int):
+    """Run `steps` training iterations and return timing stats."""
+    model.train()
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
+    dl = create_dataloader(dataset)
+    model_vocab_size = model.c.vocab_size
+
+    # Warmup
+    for _ in range(3):
+        batch = next(iter(dl))
+        inp = torch.clamp(batch["input_ids"], 0, model_vocab_size - 1)
+        _ = model.body(inp, mask)
+        _ = model.tied_logits(model.body(inp, mask))
+
+    # Benchmark
+    t_start = time.perf_counter()
+    step_count = 0
+    losses = []
+
+    for batch in dl:
+        if step_count >= steps:
+            break
+        inp = torch.clamp(batch["input_ids"], 0, model_vocab_size - 1)
+        lbl = torch.clamp(batch["labels"], 0, model_vocab_size - 1)
+
+        # Forward
+        t_fwd = time.perf_counter()
+        hidden = model.body(inp, mask)
+        logits = model.tied_logits(hidden)
+        loss = nn.functional.cross_entropy(
+            logits.view(-1, logits.shape[-1]), lbl.view(-1),
+            ignore_index=0,
+        )
+        t_fwd_end = time.perf_counter()
+
+        # Backward
+        t_bwd = time.perf_counter()
+        optimizer.zero_grad()
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        t_bwd_end = time.perf_counter()
+
+        losses.append(loss.item())
+        step_count += 1
+
+        if step_count % 10 == 0:
+            print(f"  step {step_count:3d}  loss={loss.item():.4f}  "
+                  f"fwd={t_fwd_end - t_fwd:6.3f}s  bwd={t_bwd_end - t_bwd:6.3f}s")
+
+    elapsed = time.perf_counter() - t_start
+    return {
+        "avg_loss": sum(losses) / len(losses),
+        "final_loss": losses[-1] if losses else float("nan"),
+        "elapsed": elapsed,
+        "steps": step_count,
+        "steps_per_second": step_count / elapsed,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--steps", type=int, default=30, help="Steps per variant")
+    parser.add_argument("--source", default="mathcamps", help="Data source")
+    parser.add_argument("--seq-len", type=int, default=16384, help="Sequence length")
+    parser.add_argument("--d-model", type=int, default=256, help="Model hidden dim")
+    parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
+    args = parser.parse_args()
+
+    tokenizer = AutoTokenizer.from_pretrained("nvidia/NVIDIA-Nemotron-Nano-9B-v2")
+    tokenizer.pad_token = tokenizer.eos_token
+
+    seq_len = args.seq_len
+
+    # Build datasets
+    ds_v0 = TokenizedDataset(
+        seq_length=seq_len,
+        vocab_size=16384,
+        data_source=args.source,
+        dataset_name="mathcamps/mathcamps",
+        dataset_config="math",
+    )
+    ds_v1 = TokenizedDataset(
+        seq_length=seq_len,
+        vocab_size=16384,
+        data_source=args.source,
+        dataset_name="mathcamps/mathcamps",
+        dataset_config="math",
+    )
+
+    base_cfg = ModelConfig(
+        d_model=args.d_model,
+        n_layers=args.n_layers,
+        layer_types=["swa", "lin"] * (args.n_layers // 2),
+        q_heads=2, d_head=32, kv_heads=1,
+        window=256, d_state=32, d_ff=640,
+        vocab_size=16384, rms_eps=1e-6, rope_base=10000.0,
+        readout="tied", logit_bias="none", act="silu",
+    )
+
+    # Build V0
+    print("Building V0...")
+    v0, mask_v0 = build_v0(base_cfg)
+    v0_params = sum(p.numel() for p in v0.parameters())
+    print(f"  V0 params: {v0_params:,}")
+
+    # Build V1
+    print("Building V1...")
+    v1_cfg = V1Config(
+        d_model=args.d_model,
+        n_layers=args.n_layers,
+        layer_types=("banded_swa", "vectorized_lin") * (args.n_layers // 2),
+        q_heads=2, d_head=32, kv_heads=1,
+        window=256, d_state=16, d_ff=640,
+        vocab_size=16384, rms_eps=1e-6, rope_base=10000.0,
+        readout="tied", logit_bias="none", act="silu",
+        bottleneck_ffn=True, latent_dim=128,
+        qk_norm=True, casted_linear=True, spectral_norm=False,
+    )
+    v1, mask_v1 = build_v1(v1_cfg)
+    v1_params = sum(p.numel() for p in v1.parameters())
+    print(f"  V1 params: {v1_params:,}")
+
+    # Benchmark V0
+    print(f"\n=== Benchmarking V0 ({args.steps} steps) ===")
+    r0 = bench(v0, mask_v0, ds_v0, args.steps)
+    print(f"  V0  avg_loss={r0['avg_loss']:.4f}  "
+          f"final={r0['final_loss']:.4f}  "
+          f"{r0['steps_per_second']:.3f} steps/s  "
+          f"{r0['elapsed']:.1f}s")
+
+    # Benchmark V1
+    print(f"\n=== Benchmarking V1 ({args.steps} steps) ===")
+    r1 = bench(v1, mask_v1, ds_v1, args.steps)
+    print(f"  V1  avg_loss={r1['avg_loss']:.4f}  "
+          f"final={r1['final_loss']:.4f}  "
+          f"{r1['steps_per_second']:.3f} steps/s  "
+          f"{r1['elapsed']:.1f}s")
+
+    # Comparison
+    print(f"\n{'='*60}")
+    print(f"{'Variant':<10} {'Params':>10} {'Steps/s':>10} {'Loss':>10} {'Total(s)':>10}")
+    print(f"{'='*60}")
+    print(f"{'V0':<10} {v0_params:>10,} {r0['steps_per_second']:>10.3f} "
+          f"{r0['final_loss']:>10.4f} {r0['elapsed']:>10.1f}")
+    print(f"{'V1':<10} {v1_params:>10,} {r1['steps_per_second']:>10.3f} "
+          f"{r1['final_loss']:>10.4f} {r1['elapsed']:>10.1f}")
+    ratio = r1['steps_per_second'] / r0['steps_per_second']
+    print(f"{'V1/V0 ratio':<10} {'':>10} {ratio:>10.2f}x")
+    print(f"{'='*60}")
+
+
+if __name__ == "__main__":
+    main()

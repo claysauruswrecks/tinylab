@@ -75,7 +75,12 @@ class V1Model(Model):
     # Override: v0 body uses Block; v1 uses V1Block
     # ------------------------------------------------------------------
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Forward pass through embedding + V1 blocks + final norm.
 
         V1Block.forward signature: (x, mask=None, doc=None, aux=None)
@@ -85,6 +90,10 @@ class V1Model(Model):
             idx: Token indices [B, T].
             mask: Attention mask (passed for interface compat;
                   banded_swa computes it internally).
+            use_checkpointing: If True, wraps each V1Block in
+                ``torch.utils.checkpoint.checkpoint`` to save activation memory
+                at the cost of ~2x forward compute (recompute during backward).
+                Defaults to False for safety.
 
         Returns:
             Normalized hidden states [B, T, d_model].
@@ -93,5 +102,10 @@ class V1Model(Model):
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self.emb[idx]
         for b in self.blocks:
-            x = b(x, mask, doc, self._aux)
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    b, x, mask, doc, self._aux, use_reentrant=False,
+                )
+            else:
+                x = b(x, mask, doc, self._aux)
         return self.nf(x)

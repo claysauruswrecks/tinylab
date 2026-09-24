@@ -160,7 +160,10 @@ class SlidingWindowAttention(nn.Module):
             kk = torch.cat([k_prev[:, :-1], k_cur[:, 1:]], dim=3)
             vv = torch.cat([vc[:, :-1], vc[:, 1:]], dim=3)
             n = B * (nc - 1)
-            am = mask.to(q.dtype)
+            if mask is None:
+                am = swa_mask(c, q.dtype, dev)
+            else:
+                am = mask.to(q.dtype)
             if doc is not None:
                 d = doc.reshape(B, nc, W)
                 qd = d[:, 1:]  # [B, nc-1, W]

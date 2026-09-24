@@ -50,3 +50,16 @@
 - Updated 2 existing pages: `critic-free-single-rollout-rl.md`, `klpo.md` — "score centering" text → wikilink
 - Updated index.md: +2 pages (now 53 total)
 - Total pages: 53 (was 51)
+
+## [2026-09-23] create | L3-Cache Optimization for CPU Training
+- New concept page: `l3-cache-optimization.md` — 6 strategies for reducing training memory pressure
+- Strategies: gradient checkpointing (6x memory save, 2x compute), mixed precision bf16 (validated), d_ff reduction, RoPE looping, document chunking
+- Memory breakdown at seq=16384: MLP intermediates 1258MB (62%), hidden states 302MB (15%), attention intermediates 352MB (17%)
+- Updated index.md (+1 page, now 57 total)
+
+## [2026-09-23] ingest | BPE Adversarial Vulnerabilities
+- Source: `raw/articles/bpe-tokenizer-adversarial-vulnerabilities-2026.md` — comprehensive analysis of BPE exploitation vectors
+- Created concept: `bpe-adversarial-vulnerabilities.md` — 3 mitigation strategies (preprocess Unicode, change algorithm, delete tokenizer)
+- Updated `index.md` — added entry (55→56 pages)
+- Updated `concepts/token-primitives.md` — added cross-references to BPE vulns and vocab-surgery
+- Updated `concepts/vocab-surgery.md` — added cross-reference to BPE vulns

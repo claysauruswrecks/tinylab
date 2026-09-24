@@ -54,22 +54,34 @@ class UnicodeTokenizer:
         Returns {"input_ids": [[int, ...], ...]} mirroring the transformers
         tokenizer API contract so it can be dropped in where
         ``TokenizedDataset._process_batch`` expects it.
+
+        Each special token is mapped to its fixed ID (0..N-1).
+        All other text is UTF-8 byte-encoded starting at ID ``reserved_offset``.
         """
+        # Build lookup: special_token_string -> fixed ID (0..N-1)
+        special_map: dict[str, int] = {}
+        for i, tok in enumerate(self._special_tokens):
+            special_map[tok] = i
+
         input_ids: list[list[int]] = []
         clamped = self._vocab_size - 1
         offset = self._reserved_offset
 
         for text in texts:
             ids: list[int] = []
-            try:
-                encoded = text.encode("utf-8")
-            except (UnicodeEncodeError, UnicodeDecodeError):
-                # Unknown / unencodable text → first special token (ID 0)
-                ids = [0]
+            # Check if the entire text is a known special token
+            if text in special_map:
+                ids = [special_map[text]]
             else:
-                for b in encoded:
-                    token_id = min(offset + b, clamped)
-                    ids.append(token_id)
+                # Otherwise byte-encode each character's UTF-8 bytes
+                try:
+                    encoded = text.encode("utf-8")
+                except (UnicodeEncodeError, UnicodeDecodeError):
+                    ids = [0]
+                else:
+                    for b in encoded:
+                        token_id = min(offset + b, clamped)
+                        ids.append(token_id)
             input_ids.append(ids)
 
         return {"input_ids": input_ids}

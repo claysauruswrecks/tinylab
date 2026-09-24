@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Last updated: 2026-09-22 | Total pages: 55
+> Last updated: 2026-09-23 | Total pages: 56
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -21,6 +21,7 @@
 
 ## Concepts
 
+- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
 - [[answer-conditioned-chain-degradation|Answer-Conditioned Chain Degradation]] — STaR rationalization produces plausible-but-unfaithful chains; fade to >=70% answer-blind traces
 - [[block-routed-moe|Block-Routed Mixture of Experts]] — **Block routing:** one routing decision per block (e.g., 1024 tokens)
 - [[bounded-pretraining|Bounded Pretraining]] — **Validation:** filter quality must be checked against independent grade-labeled corpora
@@ -39,6 +40,7 @@
 - [[induction-heads|Induction Heads / In-Context Learning]] — Olsson et al., Anthropic: induction heads and ICL circuits
 - [[kaplan-hoffmann-scaling|Kaplan / Hoffmann Scaling Laws]] — Kaplan/Hoffmann: optimize for train-optimal loss (Chinchilla-optimal compute allocation)
 - [[l2-resident|L2-Cache-Resident Inference]] — Plain bf16 weights at these sizes (15 MB bf16 for entire model) are easily cache-resident
+- [[l3-cache-optimization|L3-Cache Optimization for CPU Training]] — Activation checkpointing, mixed precision, d_ff reduction, RoPE looping to reduce memory pressure during training
 - [[linear-attention|Linear Attention]] — Log-decay linear attention
 - [[liquid-ai|Liquid AI / Liquid Neural Nets]] — [[cpu-native-training]] — the methodology
 - [[likely-path-worked-math-then-tpt|Likely Path — Natural Worked Math Then TPT]] — Phase A (FineMath-4+) → Phase B (MathCAMPS TPT)
