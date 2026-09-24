@@ -289,6 +289,7 @@ class ModelConfig:
 class DataConfig:
     """Data loading configuration."""
     sequence_length: int = 16384
+    seq_len_cap: int | None = None  # Cap sequences to max length (None = no cap)
     tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
     dataset_name: str = "littlelearner/LittleCurriculum-Chat"
     dataset_config: str = "math"  # "math" or "general_knowledge"
@@ -345,6 +346,7 @@ class Config:
             "model": self.model.to_dict(),
             "data": {
                 "sequence_length": self.data.sequence_length,
+                "seq_len_cap": self.data.seq_len_cap,
                 "tokenizer": self.data.tokenizer,
             },
             "optim": {

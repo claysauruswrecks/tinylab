@@ -483,6 +483,13 @@ def train(args: argparse.Namespace) -> None:
             input_ids = batch["input_ids"].to(device)  # [1, seq_len]
             labels = batch["labels"].to(device)  # [1, seq_len]
 
+            # Apply seq_len_cap: truncate sequences that exceed max length
+            if args.seq_len_cap is not None:
+                cap = args.seq_len_cap
+                if input_ids.shape[1] > cap:
+                    input_ids = input_ids[:, :cap]
+                    labels = labels[:, :cap]
+
             # Forward pass
             optimizer.zero_grad()
 
@@ -692,6 +699,8 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help="Enable gradient checkpointing in Model.body() to save activation memory.",
     )
+    p.add_argument("--seq-len-cap", type=int, default=None,
+                   help="Cap sequence length to max tokens (truncates longer sequences).")
     return p.parse_args()
 
 
