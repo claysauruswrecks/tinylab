@@ -47,6 +47,7 @@ class ModelConfig:
     # d_ff defaults to 640 — actual v0 training config
     # torch_model.py default of 1128 is from a different MoE-tuned config
     d_ff: int = 640
+    d_ff_override: Optional[int] = None  # Override d_ff for ablation/testing
     act: str = "silu"  # activation: silu (v0), relu2 (MoE variant)
 
     # Head
@@ -79,6 +80,10 @@ class ModelConfig:
     def __post_init__(self) -> None:
         self.layer_types = tuple(self.layer_types)
         self.moe_layers = tuple(self.moe_layers)
+
+        # Apply d_ff override if specified (for memory ablation testing)
+        if self.d_ff_override is not None:
+            self.d_ff = self.d_ff_override
 
         # Validate layer count
         if len(self.layer_types) != self.n_layers:
@@ -213,6 +218,7 @@ class ModelConfig:
             "window": self.window,
             "d_state": self.d_state,
             "d_ff": self.d_ff,
+            "d_ff_override": self.d_ff_override,
             "vocab_size": self.vocab_size,
             "rms_eps": self.rms_eps,
             "rope_base": self.rope_base,
@@ -237,7 +243,7 @@ class ModelConfig:
         # Extract only known fields
         known = {
             "d_model", "n_layers", "layer_types", "q_heads", "d_head",
-            "kv_heads", "window", "d_state", "d_ff", "vocab_size",
+            "kv_heads", "window", "d_state", "d_ff", "d_ff_override", "vocab_size",
             "rms_eps", "rope_base", "readout", "logit_bias", "act",
             "n_experts", "k_experts", "d_ff_e", "route_block", "moe_layers",
             "balance_coef", "gate", "route_stat", "gate_margin", "e_start",
