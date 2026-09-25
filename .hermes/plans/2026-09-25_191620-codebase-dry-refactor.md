@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, pytest, uv, PyYAML anchors, existing SandwichModel / Model.
 
-**Status:** DRAFT
+**Status:** COMPLETE
 
 **Plan slug:** `2026-09-25_191620-codebase-dry-refactor`
 
