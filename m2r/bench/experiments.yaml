@@ -98,3 +98,13 @@ experiments:
     core_blocks: 2
     loop_r: 24
     coda_layers: 2
+
+  - name: "looped-2-4-2-r12-mor"
+    <<: *bench
+    model: v0-looped-sandwich
+    prelude_layers: 2
+    core_blocks: 4
+    loop_r: 12
+    coda_layers: 2
+    moe_routing: true
+    moe_routes: 4
