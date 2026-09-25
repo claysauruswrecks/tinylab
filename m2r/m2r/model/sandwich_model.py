@@ -11,11 +11,15 @@ Constructor:
 
 The prelude embeds x -> e; coda reads s_R -> logits.
 Re-injection is handled by LoopBlock.
+
+Phase 4 — Randomized training depth:
+    depth_sampler: samples R at training time for variable loop depth.
+    early_exit: adaptive termination based on hidden-state convergence.
 """
 from __future__ import annotations
 
 import math
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import torch
 import torch.nn as nn
@@ -75,6 +79,12 @@ class SandwichModel(nn.Module):
             LoopBlock (default 4).
         R: Number of loop rounds for the core (default 4).
         coda_layers: Number of unique SWA blocks in the coda (default 2).
+        depth_sampler: Optional DepthSampler for randomized training depth.
+        early_exit: If True, exit loop early on convergence.
+        exit_threshold: Threshold for step-size convergence (default 1e-4).
+        exit_patience: Number of consecutive steps below threshold to exit
+            (default 2).
+        max_r: Maximum allowed R when using depth_sampler (default 64).
     """
 
     def __init__(
@@ -86,6 +96,11 @@ class SandwichModel(nn.Module):
         coda_layers: int = 2,
         iterative_supervision: str = "final-only",
         supervision_gamma: float = 0.9,
+        depth_sampler=None,
+        early_exit: bool = False,
+        exit_threshold: float = 1e-4,
+        exit_patience: int = 2,
+        max_r: int = 64,
     ) -> None:
         super().__init__()
         self.c = c
@@ -95,6 +110,16 @@ class SandwichModel(nn.Module):
         self.coda_layers = coda_layers
         self.iterative_supervision = iterative_supervision
         self.supervision_gamma = supervision_gamma
+
+        # Phase 4: depth sampling and early exit
+        self.depth_sampler = depth_sampler
+        self.early_exit = early_exit
+        self.exit_threshold = exit_threshold
+        self.exit_patience = exit_patience
+        self.max_r = max_r
+
+        # Collected actual R used in the last forward (for logging).
+        self._actual_r: int = R
 
         # Collected during forward and consumed by the loss.
         self._aux: List[torch.Tensor] = []
@@ -116,7 +141,12 @@ class SandwichModel(nn.Module):
             Block(c, "swa") for _ in range(core_blocks)
         )
         self.core = LoopBlock(
-            _CoreBlockWrapper(self._core_inner), R=R
+            _CoreBlockWrapper(self._core_inner),
+            R=R,
+            depth_sampler=depth_sampler,
+            early_exit=early_exit,
+            exit_threshold=exit_threshold,
+            exit_patience=exit_patience,
         )
 
         # --- Coda: unique SWA blocks ---
@@ -170,8 +200,13 @@ class SandwichModel(nn.Module):
 
         Returns:
             Normalized hidden states [B, T, d_model].
+
+        Phase 4:
+            _actual_r is set to the R used in this forward (sampled R or
+            early-exit R) for logging.
         """
         self._aux = []
+        self._actual_r = self.R  # default: fixed R
         doc = doc_ids(idx) if DOC_ISOLATION else None
 
         # Embed
@@ -183,11 +218,12 @@ class SandwichModel(nn.Module):
 
         # Core: LoopBlock handles re-injection internally
         core_aux: list[torch.Tensor] = []
-        x = self.core(x, mask, doc, core_aux)
-        # Store the aux (list of R per-step tensors) so iterative supervision
-        # can access it later if needed.
-        # core_aux is [[t1, t2, ..., tR]] — sum the inner R tensors.
+        x = self.core(x, mask, doc, core_aux, max_r=self.max_r)
+
+        # Track the actual R used (sampled or early-exit).
+        # core_aux[0] contains the per-loop states collected.
         if core_aux and core_aux[0]:
+            self._actual_r = len(core_aux[0])
             self._aux.append(sum(core_aux[0]))
 
         # Coda: pass through unique SWA blocks
@@ -195,6 +231,14 @@ class SandwichModel(nn.Module):
             x = block(x, mask, doc, self._aux)
 
         return self.nf(x)
+
+    @property
+    def actual_r(self) -> int:
+        """The R used in the most recent forward pass.
+
+        For variable-depth training, this reflects the sampled or early-exit R.
+        """
+        return self._actual_r
 
     def sampled_loss(
         self,

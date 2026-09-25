@@ -10,6 +10,10 @@ Input re-injection (mandatory, per wiki):
 DeepLoop scaling (for shared weights, per wiki):
     α = (2N)^{1/2}, β = (8N)^{-1/2} to keep gradients flowing across iterations.
 
+Randomized training depth (Phase 4):
+    depth_sampler: samples a variable R' at training time, clamped to [2, max_r].
+    early_exit: adaptive termination based on hidden-state convergence.
+
 Interface:
     LoopBlock(inner_block, R) -> forward(x, mask, doc=None, aux=None) -> tensor
     Matches V0 Block interface exactly.
@@ -17,7 +21,7 @@ Interface:
 from __future__ import annotations
 
 import math
-from typing import List
+from typing import List, Optional, Tuple
 
 import torch
 import torch.nn as nn
@@ -34,6 +38,13 @@ class LoopBlock(nn.Module):
         re_inject: Re-inject original embedding at each loop step (mandatory).
         deeploop_scale: Apply DeepLoop residual scaling for shared weights.
         boundary_operator: Boundary operator before each core pass.
+        depth_sampler: Optional DepthSampler for randomized training depth.
+            When set and training=True, samples a variable R' at each forward.
+        early_exit: If True, compute per-step convergence metric and exit
+            when hidden states converge (consecutive small step-sizes).
+        exit_threshold: Threshold for step-size convergence (default 1e-4).
+        exit_patience: Number of consecutive steps below threshold to exit
+            (default 2).
 
     The forward pass:
         e = prelude(x)  # cache original embedding
@@ -41,6 +52,10 @@ class LoopBlock(nn.Module):
         for i in 1..R:
             s_i = inner_block(boundary(e, s_{i-1}), mask, doc)
         return s_R
+
+    Phase 4 — Randomized training depth:
+        - If depth_sampler is set and training=True, R' = sampler.sample()
+        - If early_exit=True, exit loop early when hidden states converge.
     """
 
     def __init__(
@@ -50,6 +65,10 @@ class LoopBlock(nn.Module):
         re_inject: bool = True,
         deeploop_scale: bool = True,
         boundary_operator: str = "rmsnorm_alpha",
+        depth_sampler=None,  # DepthSampler, lazy import to avoid torch dep issues
+        early_exit: bool = False,
+        exit_threshold: float = 1e-4,
+        exit_patience: int = 2,
     ) -> None:
         super().__init__()
         self.inner = inner_block
@@ -57,6 +76,12 @@ class LoopBlock(nn.Module):
         self.re_inject = re_inject
         self.deeploop_scale = deeploop_scale
         self.boundary_operator = boundary_operator
+
+        # Phase 4: depth sampling and early exit
+        self.depth_sampler = depth_sampler
+        self.early_exit = early_exit
+        self.exit_threshold = exit_threshold
+        self.exit_patience = exit_patience
 
         # DeepLoop scaling for shared weights
         # α = (2N)^{1/2} for residual, β = (8N)^{-1/2} for input
@@ -100,6 +125,7 @@ class LoopBlock(nn.Module):
         mask: torch.Tensor,
         doc: torch.Tensor | None = None,
         aux: list[torch.Tensor] | None = None,
+        max_r: int = 64,
     ) -> torch.Tensor:
         """Forward pass through R loop repetitions.
 
@@ -108,11 +134,26 @@ class LoopBlock(nn.Module):
             mask: Attention mask.
             doc: Optional document IDs [B, T] for isolation.
             aux: If provided, collect per-loop hidden states for iterative supervision.
+            max_r: Maximum allowed R when using depth_sampler (default 64).
 
         Returns:
             Output tensor [B, T, d_model].
+
+        Phase 4:
+            - If training AND depth_sampler is set, sample R' from sampler.
+            - If early_exit is True, exit loop early on convergence.
+            - R' is clamped to [2, max_r].
         """
         B, T, _ = x.shape
+
+        # Determine actual R for this forward
+        if (
+            self.training
+            and self.depth_sampler is not None
+        ):
+            R_actual = self.depth_sampler.sample(min_r=2, max_r=max_r)
+        else:
+            R_actual = self.R
 
         # Cache original embedding
         e = x.clone()
@@ -120,11 +161,15 @@ class LoopBlock(nn.Module):
         # Initial state
         s = x
 
+        # Phase 4: Early exit tracking
+        consecutive_below = 0
+        prev_s = None
+
         # Collect per-loop states for iterative supervision
         if aux is not None:
             aux_states: List[torch.Tensor] = []
 
-        for _ in range(self.R):
+        for i in range(R_actual):
             # Boundary operator: mix e and s
             h = self.boundary(e, s)
 
@@ -134,6 +179,21 @@ class LoopBlock(nn.Module):
             # DeepLoop residual scaling
             if self.deeploop_scale:
                 s = s * self.alpha
+
+            # Phase 4: Early exit check (after each step, starting at i=1)
+            if self.early_exit and prev_s is not None and i > 0:
+                # Compute step-size: Δ_i = ||s_i - s_{i-1}|| / (||s_{i-1}|| + 1e-8)
+                step_size = (s - prev_s).norm().item() / (prev_s.norm().item() + 1e-8)
+                if step_size < self.exit_threshold:
+                    consecutive_below += 1
+                    if consecutive_below >= self.exit_patience:
+                        # Converged — exit early
+                        break
+                else:
+                    consecutive_below = 0
+
+            # Track previous state for early exit
+            prev_s = s.clone()
 
             # Collect states for iterative supervision
             if aux is not None:

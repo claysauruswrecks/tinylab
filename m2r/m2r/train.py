@@ -96,13 +96,19 @@ def _wandb_login(offline: bool = False) -> None:
 from m2r.config import Config, ModelConfig, OptimConfig, TrainConfig  # noqa: E402
 from m2r.model.core import Model, V2Model, HybridModel  # noqa: E402
 from m2r.model.sandwich_model import SandwichModel  # noqa: E402
+from m2r.model.depth_sampler import DepthSampler  # noqa: E402
 from m2r.model.v1.core import V1Model, V1Config  # noqa: E402
 from m2r.model.swa import swa_mask  # noqa: E402
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
-def build_model(config: Config, model_type: str) -> torch.nn.Module:
+def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
     """Instantiate the requested model (v0 or v1)."""
+    depth_sampler = kwargs.get("depth_sampler")
+    early_exit = kwargs.get("early_exit", False)
+    exit_threshold = kwargs.get("exit_threshold", 1e-4)
+    exit_patience = kwargs.get("exit_patience", 2)
+    max_r = kwargs.get("max_r", 64)
     if model_type == "v0":
         return Model(config.model)
     elif model_type == "v1":
@@ -230,8 +236,17 @@ def build_model(config: Config, model_type: str) -> torch.nn.Module:
             core_blocks=4,
             R=4,
             coda_layers=2,
+            depth_sampler=depth_sampler,
+            early_exit=early_exit,
+            exit_threshold=exit_threshold,
+            exit_patience=exit_patience,
+            max_r=max_r,
         )
         print(f"SandwichModel: prelude=2, core=4, R=4, coda=2, params={model.stored_params():,}")
+        if depth_sampler is not None:
+            print(f"  Depth sampler: {depth_sampler}")
+        if early_exit:
+            print(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
         return model
     elif model_type == "v0-allswa-3l-w128":
         # V0 all-SWA with 3 layers + tighter window: middle ground
@@ -526,6 +541,35 @@ def train(args: argparse.Namespace) -> None:
     if args.wandb_offline:
         os.environ["WANDB_MODE"] = "offline"
 
+    # Phase 4: Randomized training depth — build sampler from CLI args
+    phase4_kwargs: dict[str, object] = {}
+    if args.depth_mu is not None or args.depth_sigma is not None:
+        mu = args.depth_mu if args.depth_mu is not None else 3.0
+        sigma = args.depth_sigma if args.depth_sigma is not None else 0.5
+        lam = args.depth_lambda if args.depth_lambda is not None else 5
+        phase4_kwargs["depth_sampler"] = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
+        print(f"Depth sampler: mu={mu}, sigma={sigma}, lam={lam}")
+    else:
+        # Check config defaults (if any explicit ones were set via YAML)
+        if config.model.depth_sampler_mu is not None or config.model.depth_sampler_sigma is not None:
+            mu = config.model.depth_sampler_mu if config.model.depth_sampler_mu is not None else 3.0
+            sigma = config.model.depth_sampler_sigma if config.model.depth_sampler_sigma is not None else 0.5
+            lam = config.model.depth_sampler_lam if config.model.depth_sampler_lam is not None else 5
+            phase4_kwargs["depth_sampler"] = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
+            print(f"Depth sampler (config): mu={mu}, sigma={sigma}, lam={lam}")
+
+    if args.early_exit:
+        phase4_kwargs["early_exit"] = True
+    if args.exit_threshold is not None:
+        phase4_kwargs["exit_threshold"] = args.exit_threshold
+    if args.exit_patience is not None:
+        phase4_kwargs["exit_patience"] = args.exit_patience
+    if args.max_r is not None:
+        phase4_kwargs["max_r"] = args.max_r
+
+    if args.model == "v0-looped-sandwich" and phase4_kwargs:
+        print(f"Phase 4 kwargs: {phase4_kwargs}")
+
     # Auto-select tokenizer: V0 uses AMX vendor tokenizer, V1 uses Unicode
     if args.tokenizer_type is None:
         if args.model == "v0":
@@ -543,7 +587,7 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # Model
     # ------------------------------------------------------------------
-    model = build_model(config, args.model)
+    model = build_model(config, args.model, **phase4_kwargs)
     model = model.to(device)
     stored, trainable = count_params(model)
     print(f"Model: {args.model} | stored={stored:,} | trainable={trainable:,}")
@@ -966,6 +1010,49 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         default=False,
         help="Skip W&B authentication (set WANDB_MODE=offline).",
+    )
+    # Phase 4: Randomized training depth
+    p.add_argument(
+        "--depth-mu",
+        type=float,
+        default=None,
+        help="Log-normal μ for depth sampling (None → uniform). Default 3.0 ≈ mean R≈20.",
+    )
+    p.add_argument(
+        "--depth-sigma",
+        type=float,
+        default=None,
+        help="Log-normal σ for depth sampling (None → uniform). Default 0.5.",
+    )
+    p.add_argument(
+        "--depth-lambda",
+        type=int,
+        default=None,
+        help="Poisson λ for depth sampling floor (None → pure log-normal). Default 5.",
+    )
+    p.add_argument(
+        "--early-exit",
+        action="store_true",
+        default=False,
+        help="Enable adaptive early exit based on hidden-state convergence.",
+    )
+    p.add_argument(
+        "--exit-threshold",
+        type=float,
+        default=None,
+        help="Step-size convergence threshold for early exit (default: 1e-4).",
+    )
+    p.add_argument(
+        "--exit-patience",
+        type=int,
+        default=None,
+        help="Consecutive steps below threshold to exit (default: 2).",
+    )
+    p.add_argument(
+        "--max-r",
+        type=int,
+        default=None,
+        help="Maximum R when using depth sampling (default: 64).",
     )
     return p.parse_args()
 

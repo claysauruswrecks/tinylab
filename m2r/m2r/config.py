@@ -75,6 +75,15 @@ class ModelConfig:
     n_shared: int = 0
     freeze_moe_norm: bool = False
 
+    # Phase 4: Randomized training depth
+    depth_sampler_mu: Optional[float] = None  # Log-normal μ (None → uniform)
+    depth_sampler_sigma: Optional[float] = None  # Log-normal σ (None → uniform)
+    depth_sampler_lam: Optional[int] = None  # Poisson λ (None → pure log-normal)
+    early_exit: bool = False  # Adaptive loop termination
+    exit_threshold: float = 1e-4  # Step-size convergence threshold
+    exit_patience: int = 2  # Consecutive steps below threshold to exit
+    max_r: int = 64  # Maximum R when using depth_sampler
+
     def __post_init__(self) -> None:
         self.layer_types = tuple(self.layer_types)
         self.moe_layers = tuple(self.moe_layers)
@@ -249,6 +258,9 @@ class ModelConfig:
             "n_experts", "k_experts", "d_ff_e", "route_block", "moe_layers",
             "balance_coef", "gate", "route_stat", "gate_margin", "e_start",
             "grow_by", "router_noise", "n_shared", "freeze_moe_norm",
+            # Phase 4: randomized training depth
+            "depth_sampler_mu", "depth_sampler_sigma", "depth_sampler_lam",
+            "early_exit", "exit_threshold", "max_r",
         }
         filtered = {k: v for k, v in data.items() if k in known}
         return cls(**filtered)
