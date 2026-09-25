@@ -89,6 +89,15 @@ def build_train_args(experiment: dict[str, Any]) -> list[str]:
     if "data_file" in experiment:
         args.extend(["--data-file", str(experiment["data_file"])])
 
+    if "prelude_layers" in experiment:
+        args.extend(["--prelude-layers", str(experiment["prelude_layers"])])
+    if "core_blocks" in experiment:
+        args.extend(["--core-blocks", str(experiment["core_blocks"])])
+    if "loop_r" in experiment:
+        args.extend(["--loop-r", str(experiment["loop_r"])])
+    if "coda_layers" in experiment:
+        args.extend(["--coda-layers", str(experiment["coda_layers"])])
+
     return args
 
 
