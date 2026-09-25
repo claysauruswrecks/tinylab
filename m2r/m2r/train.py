@@ -198,6 +198,8 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
             exit_threshold=exit_threshold,
             exit_patience=exit_patience,
             max_r=max_r,
+            moe_routing=bool(kwargs.get("moe_routing", False)),
+            moe_routes=int(kwargs.get("moe_routes", 4)),
         )
         print(
             f"SandwichModel: prelude={prelude_layers}, core={core_blocks}, "
@@ -508,6 +510,10 @@ def train(args: argparse.Namespace) -> None:
         model_kwargs["loop_r"] = args.loop_r
     if args.coda_layers is not None:
         model_kwargs["coda_layers"] = args.coda_layers
+    if getattr(args, "moe_routing", False):
+        model_kwargs["moe_routing"] = True
+    if getattr(args, "moe_routes", None) is not None:
+        model_kwargs["moe_routes"] = args.moe_routes
 
     if args.model == "v0-looped-sandwich" and model_kwargs:
         print(f"Model kwargs: {model_kwargs}")
@@ -1019,6 +1025,17 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Sandwich coda SWA layers (default 2). Ignored unless --model=v0-looped-sandwich.",
+    )
+    p.add_argument(
+        "--moe-routing",
+        action="store_true",
+        help="Enable MoR per-token depth routing on sandwich LoopBlock.",
+    )
+    p.add_argument(
+        "--moe-routes",
+        type=int,
+        default=None,
+        help="MoR depth levels (1..4). Default 4 when --moe-routing is set.",
     )
     return p.parse_args()
 
