@@ -27,6 +27,7 @@ import torch
 import torch.nn as nn
 
 from .mlp import RMSNorm
+from .mor_router import MoRRouter
 
 
 class LoopBlock(nn.Module):
@@ -69,6 +70,7 @@ class LoopBlock(nn.Module):
         early_exit: bool = False,
         exit_threshold: float = 1e-4,
         exit_patience: int = 2,
+        router: MoRRouter | None = None,
     ) -> None:
         super().__init__()
         self.inner = inner_block
@@ -82,6 +84,7 @@ class LoopBlock(nn.Module):
         self.early_exit = early_exit
         self.exit_threshold = exit_threshold
         self.exit_patience = exit_patience
+        self.router = router
 
         # DeepLoop scaling for shared weights
         # α = (2N)^{1/2} for residual, β = (8N)^{-1/2} for input
@@ -161,6 +164,10 @@ class LoopBlock(nn.Module):
         # Initial state
         s = x
 
+        token_depth = None
+        if self.router is not None:
+            token_depth = self.router.assign(e)
+
         # Phase 4: Early exit tracking
         consecutive_below = 0
         prev_s = None
@@ -173,8 +180,12 @@ class LoopBlock(nn.Module):
             # Boundary operator: mix e and s
             h = self.boundary(e, s)
 
-            # Apply inner block
-            s = self.inner(h, mask, doc)
+            # Apply inner block (MoR: freeze tokens whose depth <= i)
+            s_step = self.inner(h, mask, doc)
+            if token_depth is not None:
+                active = (token_depth > i).unsqueeze(-1)
+                s_step = torch.where(active, s_step, s)
+            s = s_step
 
             # DeepLoop residual scaling
             if self.deeploop_scale:
