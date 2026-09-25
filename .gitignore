@@ -1,0 +1,11 @@
+.env
+*.env
+wandb/
+.wandb/
+checkpoints/
+*.pt
+*.log
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
