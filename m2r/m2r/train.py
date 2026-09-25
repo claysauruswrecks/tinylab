@@ -99,6 +99,7 @@ from m2r.model.sandwich_model import SandwichModel  # noqa: E402
 from m2r.model.depth_sampler import DepthSampler  # noqa: E402
 from m2r.model.v1.core import V1Model, V1Config  # noqa: E402
 from m2r.model.swa import swa_mask  # noqa: E402
+from m2r.model.coconut_model import CoconutModel  # noqa: E402
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
@@ -182,6 +183,12 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
     elif model_type == "hybrid":
         # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
         return HybridModel(config.model)
+    elif model_type == "v0-coconut" or args.model == "v0-coconut":
+        n_layers = int(kwargs.get("n_layers", 6))
+        latent_tokens = int(kwargs.get("latent_tokens", 4))
+        model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
+        print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
+        return model
     elif model_type == "v0-looped-sandwich":
         prelude_layers = int(kwargs.get("prelude_layers", 2))
         core_blocks = int(kwargs.get("core_blocks", 4))
@@ -209,6 +216,12 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
             print(f"  Depth sampler: {depth_sampler}")
         if early_exit:
             print(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
+        return model
+    elif model_type == "v0-coconut":
+        n_layers = int(kwargs.get("n_layers", 6))
+        latent_tokens = int(kwargs.get("latent_tokens", 4))
+        model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
+        print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
         return model
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
@@ -880,7 +893,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich"],
+        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")
@@ -1036,6 +1049,18 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="MoR depth levels (1..4). Default 4 when --moe-routing is set.",
+    )
+    p.add_argument(
+        "--coconut",
+        action="store_true",
+        default=False,
+        help="Use Coconut latent-token looping model (v0-coconut).",
+    )
+    p.add_argument(
+        "--latent-tokens",
+        type=int,
+        default=4,
+        help="Number of latent tokens for Coconut model (default 4).",
     )
     return p.parse_args()
 

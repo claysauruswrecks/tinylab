@@ -108,3 +108,9 @@ experiments:
     coda_layers: 2
     moe_routing: true
     moe_routes: 4
+
+  - name: "latent-2-4-2-c4"
+    <<: *bench
+    model: v0-coconut
+    n_layers: 6
+    latent_tokens: 4
