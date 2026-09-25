@@ -1,81 +1,83 @@
 ---
-title: v1 Tokenizer Comparison — BPE vs Unicode
+title: V1 Tokenizer — Unicode vs BPE
 created: 2026-09-23
-updated: 2026-09-23
+updated: 2026-09-24
 type: concept
 tags: [tokenizer, bpe, unicode, v1, character-level, embedding]
-sources: []
-confidence: high
+sources: [m2r/m2r/data/tokenizer.py, m2r/m2r/data/special_tokens.py, m2r/m2r/model/v1/config.py]
+state: [CURRENT]
 ---
 
-# v1 Tokenizer Comparison — BPE vs Unicode
+# V1 Tokenizer — Unicode vs BPE
 
-Comparison of Byte-Pair Encoding (BPE) and Unicode (character-level) tokenizers for M2R v1 retraining on LittleCurriculum.
+M2R v1 uses a character-level Unicode tokenizer instead of BPE. This document compares the two approaches.
 
-## Architecture impact
+## Current V1 Tokenizer
 
-| Aspect | BPE (Nemotron 16k) | Unicode (char-level) |
+V1 uses `UnicodeTokenizer` with 16,384 vocab size and 11 special tokens:
+
+```python
+# m2r/data/special_tokens.py
+SPECIAL_TOKENS = [
+    "<|scx:v1:turn:user|>",
+    "<|scx:v1:turn:assistant|>",
+    "<|scx:v1:reasoning:start|>",
+    "<|scx:v1:reasoning:end|>",
+    "<|scx:v1:tool_call:start|>",
+    "<|scx:v1:tool_call:end|>",
+    "<|scx:v1:tool_result:start|>",
+    "<|scx:v1:tool_result:end|>",
+    "<|scx:v1:final:start|>",
+    "<|scx:v1:final:end|>",
+    "<|scx:v1:eot|>",
+]
+```
+
+Tokens 0-10 are reserved for special tokens. UTF-8 byte encoding starts at ID 11 (reserved_offset = 11).
+
+## BPE vs Unicode Comparison
+
+| Aspect | BPE (Nemotron 16k) | Unicode (V1 default) |
 |---|---|---|
-| Vocabulary | 16,384 entries (clipped from 131,072) | ~256–512 entries |
-| Embedding table | 16,384 × 256 = 4.2M params | 512 × 256 = 131K params |
-| Sequence length | 1,024 tokens (~4–8K chars) | 8,192 chars (~256–512 tokens) |
-| Embed savings | — | ~97% fewer embedding params |
-| Training speed | ~30–40k tok/s (v0 baseline) | ~80–120k tok/s (estimated) |
-| Convergence steps | Fewer (larger token granularity) | More (finer granularity) |
+| Vocabulary | 16,384 entries (clipped from 131,072) | 16,384 (11 special + 16,373 byte slots) |
+| Embedding table | 16,384 × 256 = 4.2M params | 16,384 × 256 = 4.2M params (same config) |
+| Sequence length | 1,024 tokens (~4-8K chars) | 8,192 chars (~8K tokens) |
+| Encoding | Subword merges from corpus | UTF-8 byte-by-byte (no merge tables) |
+| Vocabulary quality | Clips rare bytes, merges common patterns | Covers full byte range (0-255) |
 
-## Parameter budget comparison
+## Unicode Tokenizer Properties
 
-Model: d_model=256, 6 layers, d_ff=640, vocab_size varies
+```python
+class UnicodeTokenizer:
+    # Each character encoded as its UTF-8 bytes
+    # Special tokens get fixed IDs 0..N-1
+    # Regular text: byte-by-byte encoding from reserved_offset
+    
+    def __call__(self, texts):
+        for text in texts:
+            if text in special_tokens:
+                ids = [fixed_id]  # Special token → single ID
+            else:
+                ids = [reserved_offset + b for b in text.encode("utf-8")]
+```
 
-| Component | BPE (V=16384) | Unicode (V=512) |
-|---|---|---|
-| Embed layer | 4.19M | 131K |
-| Logit bias | 16K | 512 |
-| SWA (3 layers) | 3 × 256 × 256 × 3 = 589K | same |
-| LIN (3 layers) | 3 × 256 × 256 × 2 = 491K | same |
-| MLP (6 layers) | 6 × 256 × 640 × 2 = 1.96M | same |
-| **Total (approx)** | **7.5M** | **2.8M** |
+## Properties
 
-The Unicode tokenizer frees ~86% of the parameter budget by shrinking the embedding layer. This can be redirected to:
-- Wider d_model (better expressivity per token)
-- Deeper networks (more layers)
-- Larger d_ff (more MLP capacity)
-- MoE routing (expert selection)
+- **No merge tables:** simpler pipeline, no vocabulary-clipping artifacts
+- **Full byte coverage:** all 256 byte values mapped to IDs 11-266
+- **Clamped vocab:** IDs capped at `vocab_size - 1` for bytes outside range
+- **Special tokens:** registered separately with fixed IDs
+- **Transformers-compatible:** returns `{"input_ids": [[int, ...], ...]}` dict
 
-## Training considerations
+## When to use
 
-### BPE advantages
-- Mature tokenizer aligned with existing v0/v1 experiments
-- Tokens carry semantic granularity (words, subwords) → fewer steps to learn vocabulary
-- Directly compatible with existing tokenizer.json, chat templates, and special token infrastructure
-- Easy to inject reasoning tokens (`<think>`, `<final>`) as atomic entries
+- V1 models: Unicode tokenizer is the default (`vocab_size: 16384`)
+- Training where vocabulary size matters more than token semantics
+- Any model where you want simpler tokenizer pipeline
 
-### Unicode advantages
-- Drastically smaller model footprint — embedding layer goes from 4.2M to 131K
-- Can increase d_model or layer count with the same parameter budget
-- No vocabulary-clipping artifacts (BPE clips 131k to 16k; Unicode uses full charset)
-- Corpus-collision-safe for special tokens (string delimiters like `</think>` are rare in raw prose)
-- Simpler tokenizer pipeline — no BPE merge tables, no subword ambiguity
+## Related
 
-### Unicode disadvantages
-- Each "token" is a single character (or bigram) — the model sees ~4× more tokens per character than BPE in reverse
-- Longer training runs to converge (more steps per epoch for same token budget)
-- No pre-trained embeddings to initialize from — all embeddings are random init
-- Atomic special tokens must be registered separately (same as BPE) — the char tokenizer handles normal text, the special tokens are added vocabulary entries with single IDs
-
-## Recommendation
-
-**Train both on LittleCurriculum at 10M tokens.** Use `--seq-len 8192` for the Unicode run (to preserve ~2K-character context window equivalent to BPE's 1K-token window). Measure:
-1. Convergence speed (loss per second)
-2. Validation loss at step 1000, 3000, 6000
-3. Final loss and val loss at 10M tokens
-4. Throughput (tok/s)
-
-**Phase B (reasoning SFT):** If BPE wins on convergence speed, use it for OpenThoughts-114k reasoning SFT (atomic special tokens matter for the `/think` protocol). If Unicode wins on val_loss per parameter, use it for foundation pretrain and accept slower convergence.
-
-## References
-
-- [[vocab-surgery]] — 16,384 BPE vocabulary
-- [[token-primitives]] — String delimiter vs. atomic tokenizer token
-- [[special-token-categories]] — Special token types for reasoning
-- [[edu-datasets-comparison]] — K-12 dataset recommendations
+- [[tokenizer-free-models|Tokenizer-Free Models]] — byte-level models without any tokenizer
+- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE exploitation vectors
+- [[vocab-surgery|Vocabulary Surgery]] — vocabulary optimization strategies
+- [[token-primitives|Token Primitives]] — special token definitions

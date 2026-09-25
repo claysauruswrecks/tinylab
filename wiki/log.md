@@ -24,10 +24,6 @@
 - Side-by-side analysis of companion experiments
 - Design rule: name primitive → verify pretrain support → spend RL budget
 
-## [2026-09-21] update | Index and log refreshed (post-ingest)
-- Total: 9 entities, 24 concepts (now 30 after ingest), 1 comparison, 6 raw sources
-- Index updated with all pages and summaries
-
 ## [2026-09-21] ingest | Recovered crash-session notes (7 files)
 - 4 raw sources: special-token-design-principles, special-token-categories-for-reasoning, elicitation-playbook-star-tpt-quiet-star, klpo-littlecurriculum-6m-reasoning
 - 4 new entities: special-token-design, elicitation-playbook, klpo, special-token-categories
@@ -35,6 +31,10 @@
 - 3 existing pages updated: elicitation-vs-acquisition, mathcamps, tiny-models-emergence
 - Domain expanded: AI/ML research — now covers hardware-aware tiny LMs, CPU-native training, AND reasoning elicitation for tiny models
 - Total pages: 42 (was 31)
+
+## [2026-09-21] update | Index and log refreshed (post-ingest)
+- Total: 9 entities, 24 concepts (now 30 after ingest), 1 comparison, 6 raw sources
+- Index updated with all pages and summaries
 
 ## [2026-09-21] update | Fix missing pages for broken links
 - Created 3 new pages: critic-free-single-rollout-rl, mc-kl, klpo-littlecurriculum-6m-reasoning
@@ -74,3 +74,36 @@
 - Updated `index.md` — added entry (55→56 pages)
 - Updated `concepts/token-primitives.md` — added cross-references to BPE vulns and vocab-surgery
 - Updated `concepts/vocab-surgery.md` — added cross-reference to BPE vulns
+
+## [2026-09-24] ingest | Looped and Recurrent-Depth Transformers: Prior Art (September 2026)
+- Source: raw/articles/looped-recurrent-transformers-2026.md (Grok share: https://x.com/i/grok/share/b34fe34982db4112b6c836197e58598d)
+- 3 entity pages: huginn, nanbeige, ouro
+- 9 concept pages: looped-transformer, recurrent-depth, sandwich-looping, input-reinjection, iterative-supervision, curse-of-depth, test-time-compute, deeploop, token-adaptive-recursion
+- Index updated with new section "Looped Transformers (new 2026-09-24)"
+- Total pages: 68 (up from 56)
+
+## [2026-09-24] ingest | Missing pages & 13-phase benchmark plan
+- Created 3 missing concept pages: coconut-latent-cot, recurrent-looped-transformer, fprm
+- Created 13-phase benchmark plan: .hermes/plans/looping-benchmark-13-phase.md
+- Created bench/launch.py: serial benchmark launcher with --steps, --total-tokens, --tokens-per-step, --lr, --warmup, --seed, --seq-len, --seq-len-cap flags
+- Updated experiments.yaml: 13 experiments (allswa sweeps + v0 + v1 baselines)
+- Updated index.md: 71 total pages (was 68), added 3 new entries to "Looped Transformers" section
+- Complete component inventory: 3 axes (depth-looping, latent-token looping, time-looping), 12+ wiki-referenced components catalogued, 13 implementation phases defined
+- Vendor/fprm: verified create_model.py, PretrainConfig, puzzle embeddings, SignSGD optimizer, model class loading
+- Training methods catalogued: TPT, Quiet-STaR, GRPO, critic-free single-rollout RL
+
+## [2026-09-24] lint | Wiki health check — all issues resolved
+- Fixed broken wikilink: `sandwich-looping.md` → `huggingn` typo corrected to `huginn`
+- Created `concepts/tokenizer-free-models.md` — resolves broken link from `bpe-adversarial-vulnerabilities.md`
+- Added frontmatter to `concepts/v2-optimization.md` (was missing entirely)
+- Added 3 orphan pages to index.md: `tokenizer-free-models`, `v1-tokenizer-comparison`, `v2-optimization`
+- Rebuilt SCHEMA.md tag taxonomy from 10 entries (38 tags) to 10 categories (104 tags) — 100% compliance
+- Verified: 0 broken links, 0 orphans, 0 pages missing from index, 0 frontmatter issues, 0 pages >200 lines
+- Index updated: 72 total pages (12 entities, 59 concepts, 1 comparison)
+
+## [2026-09-24] sync | Wiki synchronized with codebase (M2R architecture components)
+- 12 new concept pages created: `banded-swa`, `vectorized-linear-attention`, `bottleneck-ffn`, `casted-linear`, `v1-improvements`, `hybrid-model`, `v2-model`, `qk-norm`, `spectral-norm`, `graded-granule`, `logit-bias`, `linear-attention-block`
+- 3 existing pages updated: `m2r-architecture.md` (added V1/V2/Hybrid/Sandwich variants), `v1-tokenizer-comparison.md` (renamed from "v1 Tokenizer Comparison — BPE vs Unicode" to "V1 Tokenizer — Unicode vs BPE", updated to describe actual V1 UnicodeTokenizer), `v2-optimization.md` (updated to document completed V2Model implementation)
+- SCHEMA.md tag taxonomy expanded: split Architecture into Attention (53 tags) and FFN & Normalization (16 tags), added 24 new tags (attention, banded, sliding-window, swa, o-l-w, o-t, vectorized, chunked-scan, learned-pe, hybrid, bottleneck, ffn, parameter-reduction, qk-norm, spectral-norm, stability, bf16, memory-bandwidth, unigram, vocabulary, logit-bias, loss-optimization, checkpointing, efficiency)
+- Index updated: 84 total pages (12 entities, 71 concepts, 1 comparison)
+- Verified: 0 broken links, 0 orphans, all pages have frontmatter, all pages <= 200 lines

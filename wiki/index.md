@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Last updated: 2026-09-23 | Total pages: 56
+> Last updated: 2026-09-24 | Total pages: 85
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -17,11 +17,26 @@
 - [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545
 - [[mathodyssey|MathOdyssey]] — Small, high-quality held-out evaluation dataset; 387 expert problems with detailed solutions
 - [[special-token-design|Special Token Design]] — Collision-resistant naming, atomic vs. string tokens, the `<|scx:v1:...|>` protocol
-- [[talkie-1930|Talkie-1930]] — **No** digital computers, Python, or post-1930 events in pretrain — contamination-free vs modern benchmarks
+|- [[talkie-1930|Talkie-1930]] — **No** digital computers, Python, or post-1930 events in pretrain — contamination-free vs modern benchmarks
+|- [[huginn|Huginn-0125]] — **Paper:** arXiv:2502.05171; 3.5B parameter sandwich looped Transformer (2+4+2)
+|- [[nanbeige|Nanbeige 4.2]] — **Paper:** arXiv:2607.22083; 3B fixed R=2 looped Transformer — highest-confidence "just ship two passes"
+|- [[ouro|Ouro]] — **Paper:** arXiv:2510.25741; ByteDance Seed; 1.4B/2.6B fixed R=4, 7.7T tokens at internet scale
 
 ## Concepts
 
 - [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
+- [[banded-swa|Banded Sliding Window Attention]] — Single SDPA call with banded causal mask (i >= j and i - j < window); O(L·W) memory, no chunk boundary overhead
+- [[bottleneck-ffn|Bottleneck FFN]] — Replaces dense GLU-MLP with bottleneck architecture (d_model → d_model/2 → d_model); ~4.2x parameter reduction
+- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
+- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
+- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
+- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking
+- [[logit-bias|LogitBias]] — Optional unigram vocabulary bias added to logits before softmax; corrects for frequency imbalance on rare tokens
+- [[qk-norm|QK Normalization]] — Query/key normalization after projection, before SDPA dot product; stabilizes attention gradients
+- [[spectral-norm|SpectralNorm]] — Spectral normalization on all Linear layers; constrains spectral radius for training stability
+- [[v1-improvements|V1 Improvements]] — Six V1 features: BandedSWA, VectorizedLIN, BottleneckFFN, QKNorm, CastedLinear, SpectralNorm
+- [[v2-model|V2Model]] — Pure linear attention architecture: all layers are LinearAttentionBlock, O(T) forward and backward, no SWA
+- [[vectorized-linear-attention|Vectorized Linear Attention]] — Full-sequence vectorized linear attention: same formulas as V0 but block-diagonal, no Python loop
 - [[answer-conditioned-chain-degradation|Answer-Conditioned Chain Degradation]] — STaR rationalization produces plausible-but-unfaithful chains; fade to >=70% answer-blind traces
 - [[block-routed-moe|Block-Routed Mixture of Experts]] — **Block routing:** one routing decision per block (e.g., 1024 tokens)
 - [[bounded-pretraining|Bounded Pretraining]] — **Validation:** filter quality must be checked against independent grade-labeled corpora
@@ -60,9 +75,27 @@
 - [[training-inference-mismatch|Training-Inference Mismatch (TIM)]] — Why RL is sensitive to trainer/sampler differences; drift is the cause
 - [[think-prune-train|Think–Prune–Train]] — TPT loop: sample, prune by gold match, SFT; no RL required
 - [[tiny-models-emergence|Tiny Models — Emergence of Reasoning]] — Do not compare to GPT-2-small trained on WebText and call it a contradiction
-- [[token-primitives|Token Primitives and Atomicity]] — String delimiter vs. atomic tokenizer token; `skip_special_tokens` pitfalls
-- [[trm|TRM — Tiny Recursive Model]] — Hierarchical baseline with multi-layer, singlez, and hier6 variants
-- [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary
+||- [[token-primitives|Token Primitives and Atomicity]] — String delimiter vs. atomic tokenizer token; `skip_special_tokens` pitfalls
+||- [[tokenizer-free-models|Tokenizer-Free Models]] — CANINE, ByT5, Byte Latent Transformer: drop BPE entirely, operate on raw bytes; minimal adversarial surface
+||- [[trm|TRM — Tiny Recursive Model]] — Hierarchical baseline with multi-layer, singlez, and hier6 variants
+||- [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary
+||- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
+||- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
+
+## Looped Transformers (new 2026-09-24)
+
+||- [[coconut-latent-cot|Coconut Latent-CoT]] — Feed last hidden state back as next embedding; continuous thought in latent space
+||- [[fprm|FPRM — Fixed-Point Reasoning Model]] — Adaptive fixed-point convergence halting; det/gamma/expon training modes
+||- [[recurrent-looped-transformer|Recurrent Looped Transformer (RLT)]] — Time-looping: carry state from token t to t+1; O(window) KV cache
+||- [[curse-of-depth|Curse of Depth]] — Pre-LN stacks waste unique depth; Jacobians collapse toward identity
+|- [[deeploop|DeepLoop]] — Residual scaling correction for looped Transformers; α=(2N)^{1/2} for shared weights
+|- [[input-reinjection|Input Re-Injection]] — Re-inject original embedding at every loop step; prevents forgetting
+|- [[iterative-supervision|Iterative Supervision]] — Supervise every loop step, not just final output; prevents depth halting
+|- [[looped-transformer|Looped Transformer]] — Uncouple stored params from serial depth; K blocks × R rounds = N unrolled depth
+|- [[recurrent-depth|Recurrent Depth]] — Umbrella concept: depth-looping, latent-token looping, and time-looping are distinct axes
+|- [[sandwich-looping|Sandwich Looping]] — Prelude → shared core loops → coda; the standard production template
+|- [[test-time-compute|Test-Time Compute]] — Scale inference compute via looping without increasing stored parameters
+|- [[token-adaptive-recursion|Token-Adaptive Recursion]] — Lightweight router assigns per-token recursion depth; MoR is the cleanest implementation
 
 ## Comparisons
 

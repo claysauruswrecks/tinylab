@@ -30,14 +30,17 @@ contradictions: [other-page-slug]
 ```
 
 ## Tag Taxonomy
-- **Hardware:** cpu, accelerator, amx, cpu-native
-- **Models:** model, architecture, moe, transformer, linear-attention
-- **Training:** training, pretrain, sft, distillation, sampled-softmax, grpo, score-centering, off-policy, correction
-- **Data:** data, dataset, curation, synthetic-data, bounded-pretraining
-- **Capabilities:** reasoning, emergent-behavior, qa, induction, elicitation
-- **Performance:** throughput, roofline, l2-resident
-- **Research:** tiny-models, scaling-laws, cpu-training, bounded-pretrain
-- **Meta:** comparison, benchmark, eval
+- **Hardware:** cpu, accelerator, amx, cpu-native, cpu-training, l3-cache
+- **Attention:** architecture, transformer, attention, linear-attention, banded, sliding-window, swa, o-l-w, o-t, vectorized, chunked-scan, learned-pe, looped-transformer, recurrent-depth, recurrent-looped-transformer, sandwich-looping, test-time-compute, token-adaptive-recursion, deeploop, input-reinjection, iterative-supervision, curse-of-depth, fixed-point, latent-token-looping, recursive-reasoning, hierarchical, baseline, hybrid
+- **FFN & Normalization:** moe, block-routed-moe, cosmos-moe, bottleneck, ffn, parameter-reduction, qk-norm, spectral-norm, stability, bf16, memory-bandwidth, unigram, vocabulary, logit-bias, loss-optimization, checkpointing, efficiency
+- **Training:** training, pretrain, sft, distillation, sampled-softmax, grpo, score-centering, off-policy, correction, tim, drift, gradient-checkpointing, mixed-precision, optimization
+- **Data:** data, dataset, curation, synthetic-data, bounded-pretraining, k12, k5, k5-boundary, littlecurriculum, littlelearner, mathcamps, edu-datasets, evaluation, data-curation, science, math
+- **Tokenizer:** tokenizer, tokenization, bpe, unicode, character-level, embedding, token, protocol, special-tokens, tokenizer-free-models
+- **Reasoning:** reasoning, elicitation, elicitation-methods, answer-conditioned-chain-degradation, think-prune-train, quiet-star, klpo, critic-free, critic-free-rl, mc-kl, recursive-reasoning, puzzle-tasks, halting, token-primitives, elicitation-playbook, elicitation-not-acquisition
+- **Capabilities:** emergent-behavior, induction, qa, induction-heads, in-context-learning, reasoning
+- **Performance:** throughput, roofline, l2-resident, memory
+- **Research:** tiny-models, tiny-lm, scaling-laws, cpu-native-training, bounded-pretrain, liquid-ai
+- **Meta:** comparison, benchmark, eval, model, person, open-source, safety, adversarial, v1, v2, method, residual-scaling, rl, time-looping
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source
