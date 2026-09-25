@@ -237,6 +237,14 @@ class ModelConfig:
             "act": self.act,
             "n_experts": self.n_experts,
             "n_shared": self.n_shared,
+            # Phase 4: randomized training depth
+            "depth_sampler_mu": self.depth_sampler_mu,
+            "depth_sampler_sigma": self.depth_sampler_sigma,
+            "depth_sampler_lam": self.depth_sampler_lam,
+            "early_exit": self.early_exit,
+            "exit_threshold": self.exit_threshold,
+            "exit_patience": self.exit_patience,
+            "max_r": self.max_r,
         }
 
     def to_yaml(self) -> str:
@@ -260,7 +268,7 @@ class ModelConfig:
             "grow_by", "router_noise", "n_shared", "freeze_moe_norm",
             # Phase 4: randomized training depth
             "depth_sampler_mu", "depth_sampler_sigma", "depth_sampler_lam",
-            "early_exit", "exit_threshold", "max_r",
+            "early_exit", "exit_threshold", "exit_patience", "max_r",
         }
         filtered = {k: v for k, v in data.items() if k in known}
         return cls(**filtered)

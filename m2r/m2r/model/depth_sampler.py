@@ -53,6 +53,11 @@ class DepthSampler:
         self.lam = lam
         self.device = torch.device(device)
 
+        # Deterministic numpy RNG seeded from torch's seed for reproducibility
+        self._np_rng = np.random.Generator(
+            np.random.PCG64(torch.initial_seed())
+        )
+
         # For log-normal mode, pre-create the distribution
         if mu is not None and sigma is not None:
             self._lognorm = dist.LogNormal(
@@ -81,7 +86,7 @@ class DepthSampler:
             # Apply Poisson floor if configured
             # Use numpy since torch.poisson is not available for Long on CPU
             if self.lam is not None:
-                poisson_sample = int(np.random.default_rng().poisson(self.lam))
+                poisson_sample = int(self._np_rng.poisson(self.lam))
                 r = max(r, poisson_sample)
 
         # Clamp to [min_r, max_r]

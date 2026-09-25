@@ -932,7 +932,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1", "v2", "hybrid", "v0-allswa", "v0-allswa-4l", "v0-allswa-3l", "v0-allswa-2l", "v0-allswa-2l-d128", "v0-allswa-2l-f1024", "v0-allswa-2l-w128", "v0-d192", "v0-allswa-2l-w64", "v0-allswa-2l-w128-f1024", "v0-allswa-3l-w128", "v0-allswa-6l-d192", "v0-allswa-2l-d192", "v0-allswa-1l"],
+        choices=["v0", "v1", "v2", "hybrid", "v0-allswa", "v0-allswa-4l", "v0-allswa-3l", "v0-allswa-2l", "v0-allswa-2l-d128", "v0-allswa-2l-f1024", "v0-allswa-2l-w128", "v0-d192", "v0-allswa-2l-w64", "v0-allswa-2l-w128-f1024", "v0-allswa-3l-w128", "v0-allswa-6l-d192", "v0-allswa-2l-d192", "v0-allswa-1l", "v0-looped-sandwich"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")

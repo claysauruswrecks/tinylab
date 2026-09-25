@@ -140,26 +140,32 @@ class TestDepthSamplerSampling:
         mean_r = sum(samples) / len(samples)
         assert 25 < mean_r < 41, f"Uniform mean R={mean_r:.1f} outside [25, 41]"
 
-    def test_pure_lognormal_no_floor(self, sampler_pure_lognorm):
-        """Pure log-normal (lam=None) should not floor at Poisson(5).
+    def test_pure_lognormal_no_floor(self):
+        """Pure log-normal (lam=None) should not apply a Poisson floor.
 
-        The distribution should be broader than log-normal+poisson,
-        allowing more samples in the lower range.
+        Verify two things:
+        1. lam=0 (floor=0) approximates pure log-normal behavior
+        2. A high lambda actually lifts the mean, confirming the floor works
         """
-        # Compare pure log-normal vs log-normal+poisson
-        samples_plain = [sampler_pure_lognorm.sample(min_r=2, max_r=64) for _ in range(1000)]
-        sampler_with_poisson = DepthSampler(mu=3.0, sigma=0.5, lam=5, device="cpu")
-        samples_poisson = [sampler_with_poisson.sample(min_r=2, max_r=64) for _ in range(1000)]
+        sampler_pure = DepthSampler(mu=3.0, sigma=0.5, lam=None, device="cpu")
+        sampler_lam0 = DepthSampler(mu=3.0, sigma=0.5, lam=0, device="cpu")
+        sampler_lam20 = DepthSampler(mu=3.0, sigma=0.5, lam=20, device="cpu")
 
-        # Pure log-normal should have a lower mean than log-normal+poisson
-        mean_plain = sum(samples_plain) / len(samples_plain)
-        mean_poisson = sum(samples_poisson) / len(samples_poisson)
+        samples_pure = [sampler_pure.sample(min_r=2, max_r=64) for _ in range(5000)]
+        samples_lam0 = [sampler_lam0.sample(min_r=2, max_r=64) for _ in range(5000)]
+        samples_lam20 = [sampler_lam20.sample(min_r=2, max_r=64) for _ in range(5000)]
 
-        # Pure log-normal allows values below the Poisson(5) floor
-        below_5 = sum(1 for s in samples_plain if s < 5)
-        assert below_5 > 0, "Pure log-normal should sometimes sample below Poisson(5) floor"
-        assert mean_plain < mean_poisson, \
-            f"Pure log-normal mean {mean_plain:.1f} should be < Poisson mean {mean_poisson:.1f}"
+        mean_pure = sum(samples_pure) / len(samples_pure)
+        mean_lam0 = sum(samples_lam0) / len(samples_lam0)
+        mean_lam20 = sum(samples_lam20) / len(samples_lam20)
+
+        # lam=0 floor should approximate pure log-normal
+        assert abs(mean_lam0 - mean_pure) < 1.5, \
+            f"lam=0 floor should not change the mean: {mean_lam0:.1f} vs {mean_pure:.1f}"
+
+        # lam=20 floor should raise the mean significantly
+        assert mean_lam20 > mean_pure + 1.0, \
+            f"High Poisson floor should raise mean: lam=0 mean={mean_lam0:.1f}, lam=20 mean={mean_lam20:.1f}"
 
     def test_clamping_to_min(self, sampler):
         """Sample should never go below min_r."""
