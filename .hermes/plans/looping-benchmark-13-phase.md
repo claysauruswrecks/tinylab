@@ -280,6 +280,16 @@
 
 ## Phase 8: Boundary Operator & DeepLoop — Training Stability Sweeps
 
+**Status:** COMPLETE (child plan)
+
+**Child plan:** `.hermes/plans/2026-09-25_194807-phase8-deeploop.md`
+
+**Result:** DeepLoop residual scaling corrected for shared-weight looped models. Alpha/beta moved from `nn.Parameter` → `register_buffer` (fixed, not trainable). Scaling formula fixed to `s = α·s + (1-α)·prev_s`. Dead imports removed. 8 tests pass. Clean refactor review. **No training — stability sweep deferred to Phase 10 grid.**
+
+---
+
+## Phase 8: Boundary Operator & DeepLoop — Training Stability Sweeps
+
 **Objective:** Sweep residual scaling and boundary operator configurations for training stability.
 
 **What to build:**
