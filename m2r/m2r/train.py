@@ -16,6 +16,7 @@ Usage::
 """
 from __future__ import annotations
 
+import contextlib
 import argparse
 import math
 import os
@@ -76,8 +77,11 @@ import yaml  # noqa: E402
 import wandb  # noqa: E402
 
 
-def _wandb_login() -> None:
+def _wandb_login(offline: bool = False) -> None:
     """Authenticate with W&B using the key from .env."""
+    if offline:
+        print("W&B: offline mode (no network)")
+        return
     key = _loaded_env.get("WANDB_API_KEY", "")
     if key:
         wandb.login(key=key, anonymous="allow")
@@ -90,7 +94,8 @@ def _wandb_login() -> None:
 # ---------------------------------------------------------------------------
 
 from m2r.config import Config, ModelConfig, OptimConfig, TrainConfig  # noqa: E402
-from m2r.model.core import Model  # noqa: E402
+from m2r.model.core import Model, V2Model, HybridModel  # noqa: E402
+from m2r.model.sandwich_model import SandwichModel  # noqa: E402
 from m2r.model.v1.core import V1Model, V1Config  # noqa: E402
 from m2r.model.swa import swa_mask  # noqa: E402
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
@@ -135,6 +140,131 @@ def build_model(config: Config, model_type: str) -> torch.nn.Module:
                 # Using default — V1 keeps its own 16k
                 v1_cfg.vocab_size = 16384
         return V1Model(v1_cfg)
+    elif model_type == "v2":
+        # V2: all LinearAttentionBlock layers, same config as V0
+        return V2Model(config.model)
+    elif model_type == "hybrid":
+        # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
+        return HybridModel(config.model)
+    elif model_type == "v0-allswa":
+        # V0 all-SWA: replace all lin layers with swa to test lin layer value
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(cfg.n_layers))
+        print(f"All-SWA layer_types: {cfg.layer_types}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-4l":
+        # V0 all-SWA with only 4 layers: faster throughput, tests if fewer layers lose convergence
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(4))
+        cfg.n_layers = 4
+        print(f"All-SWA 4-layer: {cfg.layer_types}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-3l":
+        # V0 all-SWA with only 3 layers: maximum throughput test
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(3))
+        cfg.n_layers = 3
+        print(f"All-SWA 3-layer: {cfg.layer_types}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-2l":
+        # V0 all-SWA with only 2 layers: max throughput test
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(2))
+        cfg.n_layers = 2
+        print(f"All-SWA 2-layer: {cfg.layer_types}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-2l-d128":
+        # V0 all-SWA with 2 layers + d_model=128: tiny model max throughput
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(2))
+        cfg.n_layers = 2
+        cfg.d_model = 128
+        cfg.d_ff = 512
+        print(f"All-SWA 2-layer d128: {cfg.layer_types}, d_model={cfg.d_model}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-2l-f1024":
+        # V0 all-SWA with 2 layers + wider MLP: tests if wider MLP boosts convergence
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(2))
+        cfg.n_layers = 2
+        cfg.d_ff = 1024
+        print(f"All-SWA 2-layer dff=1024: {cfg.layer_types}, dff={cfg.d_ff}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-2l-w128":
+        # V0 all-SWA with 2 layers + smaller window: less attention compute per layer
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(2))
+        cfg.n_layers = 2
+        cfg.window = 128
+        print(f"All-SWA 2-layer window=128: {cfg.layer_types}, window={cfg.window}")
+        return Model(cfg)
+    elif model_type == "v0-d192":
+        # V0 baseline with d_model=192: faster throughput, tests smaller dims
+        cfg = ModelConfig(**vars(config.model))
+        cfg.d_model = 192
+        cfg.d_ff = 512  # scale proportionally
+        print(f"V0 d_model=192: {cfg.layer_types}, d_model={cfg.d_model}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-2l-w64":
+        # V0 all-SWA with 2 layers + tiny window: max SDPA speed
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(2))
+        cfg.n_layers = 2
+        cfg.window = 64
+        print(f"All-SWA 2-layer window=64: {cfg.layer_types}, window={cfg.window}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-2l-w128-f1024":
+        # V0 all-SWA with 2 layers + wider MLP + tighter window: combo test
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(2))
+        cfg.n_layers = 2
+        cfg.window = 128
+        cfg.d_ff = 1024
+        print(f"All-SWA 2-layer w128+f1024: {cfg.layer_types}, w={cfg.window}, dff={cfg.d_ff}")
+        return Model(cfg)
+    elif model_type == "v0-looped-sandwich":
+        # SandwichModel: [prelude SWA] -> [core LoopBlock] -> [coda SWA]
+        model = SandwichModel(
+            config.model,
+            prelude_layers=2,
+            core_blocks=4,
+            R=4,
+            coda_layers=2,
+        )
+        print(f"SandwichModel: prelude=2, core=4, R=4, coda=2, params={model.stored_params():,}")
+        return model
+    elif model_type == "v0-allswa-3l-w128":
+        # V0 all-SWA with 3 layers + tighter window: middle ground
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(3))
+        cfg.n_layers = 3
+        cfg.window = 128
+        print(f"All-SWA 3-layer window=128: {cfg.layer_types}, window={cfg.window}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-6l-d192":
+        # V0 all-SWA full depth with smaller d_model
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(6))
+        cfg.n_layers = 6
+        cfg.d_model = 192
+        cfg.d_ff = 512
+        print(f"All-SWA 6-layer d192: {cfg.layer_types}, d_model={cfg.d_model}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-2l-d192":
+        # V0 all-SWA 2 layers with d_model=192: faster than 256, better than 128
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(2))
+        cfg.n_layers = 2
+        cfg.d_model = 192
+        print(f"All-SWA 2-layer d192: {cfg.layer_types}, d_model={cfg.d_model}")
+        return Model(cfg)
+    elif model_type == "v0-allswa-1l":
+        # V0 all-SWA single layer: minimum viable model
+        cfg = ModelConfig(**vars(config.model))
+        cfg.layer_types = tuple("swa" for _ in range(1))
+        cfg.n_layers = 1
+        print(f"All-SWA 1-layer: {cfg.layer_types}")
+        return Model(cfg)
     else:
         raise ValueError(f"Unknown model type: {model_type}")
 
@@ -343,7 +473,7 @@ def evaluate(
 
 
 def train(args: argparse.Namespace) -> None:
-    _wandb_login()
+    _wandb_login(offline=args.wandb_offline)
 
     # ------------------------------------------------------------------
     # Reproducibility
@@ -383,6 +513,18 @@ def train(args: argparse.Namespace) -> None:
         config.data.dataset_config = args.dataset_config
     if args.data_file is not None:
         config.data.data_file = args.data_file
+    if args.dff is not None:
+        config.model.d_ff_override = args.dff
+        # Re-apply in __post_init__ by directly modifying d_ff
+        config.model.d_ff = args.dff
+        print(f"d_ff override: {args.dff} (params: {config.model.stored_params():,})")
+    if args.window is not None:
+        config.model.window = args.window
+        print(f"SWA window override: {args.window}")
+    if args.bf16:
+        args.dtype = "bf16"
+    if args.wandb_offline:
+        os.environ["WANDB_MODE"] = "offline"
 
     # Auto-select tokenizer: V0 uses AMX vendor tokenizer, V1 uses Unicode
     if args.tokenizer_type is None:
@@ -503,16 +645,29 @@ def train(args: argparse.Namespace) -> None:
     )
 
     # ------------------------------------------------------------------
-    # Loss normalization — cross-entropy / log(vocab_size) = fraction of max entropy
-    # Enables fair comparison across different vocab sizes
+    # Model vocab size (must be before compile warmup)
     # ------------------------------------------------------------------
-    # Use the ACTUAL model embedding size, not config.vocab_size
-    # (V1Config overrides config's vocab_size from 131k→16k)
     model_vocab_size = model.emb.shape[0]
-    model_vocab_entropy = math.log(model_vocab_size)  # uniform distribution entropy in nats
+    model_vocab_entropy = math.log(model_vocab_size)
     print(f"Model vocab (actual): {model_vocab_size:,}")
     print(f"Vocab entropy baseline: {model_vocab_entropy:.4f} nats (log({model_vocab_size}))")
     print(f"Loss normalization: enabled (raw / {model_vocab_entropy:.4f})")
+
+    # ------------------------------------------------------------------
+    # torch.compile (after model is on device and in train mode)
+    # ------------------------------------------------------------------
+    if args.compile:
+        print("torch.compile: ON (mode=reduce-overhead)")
+        model.enable_compile(mode="reduce-overhead")
+        # Warmup: run one forward+backward through the compiled path
+        warmup_input = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
+        warmup_target = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
+        with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+            loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
+            loss.backward()
+        print("torch.compile warmup: done")
+    else:
+        print("torch.compile: OFF")
 
     # ------------------------------------------------------------------
     # Timing
@@ -544,16 +699,39 @@ def train(args: argparse.Namespace) -> None:
                     input_ids = input_ids[:, :cap]
                     labels = labels[:, :cap]
 
-            # Forward pass
+            # Forward pass — use compiled path when available
             optimizer.zero_grad()
 
             if use_amp:
-                # autocast: operations run in bf16/fp16, outputs cast to fp32
-                # Adam optimizer state stays in fp32 (PyTorch default)
                 with torch.autocast(device_type="cpu", dtype=amp_dtype):
-                    loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
+                    if args.compile and hasattr(model, "_compiled_logits"):
+                        # Compiled path: body + tied_logits in one graph
+                        logits = model._compiled_logits(model, input_ids, None)
+                        h = logits.reshape(-1, config.model.d_model)
+                        t = labels.reshape(-1)
+                        loss = 0.0
+                        for i in range(0, h.shape[0], 512):
+                            z = h[i: i + 512] @ model.emb.t()
+                            if model.logit_bias is not None:
+                                z = z + model.logit_bias
+                            loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
+                        loss = loss / max(t.numel(), 1)
+                    else:
+                        loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
             else:
-                loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
+                if args.compile and hasattr(model, "_compiled_logits"):
+                    logits = model._compiled_logits(model, input_ids, None)
+                    h = logits.reshape(-1, config.model.d_model)
+                    t = labels.reshape(-1)
+                    loss = 0.0
+                    for i in range(0, h.shape[0], 512):
+                        z = h[i: i + 512] @ model.emb.t()
+                        if model.logit_bias is not None:
+                            z = z + model.logit_bias
+                        loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
+                    loss = loss / max(t.numel(), 1)
+                else:
+                    loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
 
             # Backward pass
             loss.backward()
@@ -710,7 +888,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1"],
+        choices=["v0", "v1", "v2", "hybrid", "v0-allswa", "v0-allswa-4l", "v0-allswa-3l", "v0-allswa-2l", "v0-allswa-2l-d128", "v0-allswa-2l-f1024", "v0-allswa-2l-w128", "v0-d192", "v0-allswa-2l-w64", "v0-allswa-2l-w128-f1024", "v0-allswa-3l-w128", "v0-allswa-6l-d192", "v0-allswa-2l-d192", "v0-allswa-1l"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")
@@ -759,6 +937,36 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument("--seq-len-cap", type=int, default=None,
                    help="Cap sequence length to max tokens (truncates longer sequences).")
+    p.add_argument(
+        "--compile",
+        action="store_true",
+        default=False,
+        help="Enable torch.compile (mode=reduce-overhead) for the model forward pass.",
+    )
+    p.add_argument(
+        "--dff",
+        type=int,
+        default=None,
+        help="Override d_ff for ablation (e.g. 640→256). Defaults to config value.",
+    )
+    p.add_argument(
+        "--window",
+        type=int,
+        default=None,
+        help="Override SWA window size. Defaults to config value (256).",
+    )
+    p.add_argument(
+        "--bf16",
+        action="store_true",
+        default=False,
+        help="Alias for --dtype=bf16 mixed precision training.",
+    )
+    p.add_argument(
+        "--wandb-offline",
+        action="store_true",
+        default=False,
+        help="Skip W&B authentication (set WANDB_MODE=offline).",
+    )
     return p.parse_args()
 
 

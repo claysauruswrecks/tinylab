@@ -89,8 +89,10 @@ class ModelConfig:
                 f"{len(self.layer_types)} layer_types for n_layers={self.n_layers}"
             )
 
-        # Validate layer types
-        if set(self.layer_types) - {"swa", "lin"}:
+        # Validate layer types — "core" is reserved for SandwichModel's
+        # core loop (shared via LoopBlock); the rest are swa/lin.
+        allowed = {"swa", "lin", "core"}
+        if set(self.layer_types) - allowed:
             raise ValueError(f"unknown layer type in {self.layer_types}")
 
         # Validate readout
