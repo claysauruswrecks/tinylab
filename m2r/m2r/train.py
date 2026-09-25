@@ -484,6 +484,12 @@ def train(args: argparse.Namespace) -> None:
     if args.window is not None:
         config.model.window = args.window
         print(f"SWA window override: {args.window}")
+    if args.d_model is not None:
+        config.model.d_model = args.d_model
+        print(f"d_model override: {args.d_model}")
+    if args.n_layers is not None:
+        config.model.n_layers = args.n_layers
+        print(f"n_layers override: {args.n_layers}")
     if args.bf16:
         args.dtype = "bf16"
     if args.wandb_offline:
@@ -527,6 +533,12 @@ def train(args: argparse.Namespace) -> None:
         model_kwargs["moe_routing"] = True
     if getattr(args, "moe_routes", None) is not None:
         model_kwargs["moe_routes"] = args.moe_routes
+
+    # Model dimension/depth overrides for gridbench
+    if args.d_model is not None:
+        model_kwargs["d_model"] = args.d_model
+    if args.n_layers is not None:
+        model_kwargs["n_layers"] = args.n_layers
 
     if args.model == "v0-looped-sandwich" and model_kwargs:
         print(f"Model kwargs: {model_kwargs}")
@@ -959,6 +971,18 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Override SWA window size. Defaults to config value (256).",
+    )
+    p.add_argument(
+        "--d-model",
+        type=int,
+        default=None,
+        help="Override d_model. Defaults to config value (256).",
+    )
+    p.add_argument(
+        "--n-layers",
+        type=int,
+        default=None,
+        help="Override n_layers. Defaults to config value (6).",
     )
     p.add_argument(
         "--bf16",

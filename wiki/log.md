@@ -105,5 +105,13 @@
 - 12 new concept pages created: `banded-swa`, `vectorized-linear-attention`, `bottleneck-ffn`, `casted-linear`, `v1-improvements`, `hybrid-model`, `v2-model`, `qk-norm`, `spectral-norm`, `graded-granule`, `logit-bias`, `linear-attention-block`
 - 3 existing pages updated: `m2r-architecture.md` (added V1/V2/Hybrid/Sandwich variants), `v1-tokenizer-comparison.md` (renamed from "v1 Tokenizer Comparison — BPE vs Unicode" to "V1 Tokenizer — Unicode vs BPE", updated to describe actual V1 UnicodeTokenizer), `v2-optimization.md` (updated to document completed V2Model implementation)
 - SCHEMA.md tag taxonomy expanded: split Architecture into Attention (53 tags) and FFN & Normalization (16 tags), added 24 new tags (attention, banded, sliding-window, swa, o-l-w, o-t, vectorized, chunked-scan, learned-pe, hybrid, bottleneck, ffn, parameter-reduction, qk-norm, spectral-norm, stability, bf16, memory-bandwidth, unigram, vocabulary, logit-bias, loss-optimization, checkpointing, efficiency)
-- Index updated: 84 total pages (12 entities, 71 concepts, 1 comparison)
-- Verified: 0 broken links, 0 orphans, all pages have frontmatter, all pages <= 200 lines
+|- Index updated: 84 total pages (12 entities, 71 concepts, 1 comparison)
+|- Verified: 0 broken links, 0 orphans, all pages have frontmatter, all pages <= 200 lines
+
+## [2026-09-25] ingest | Self-Play Pretraining with Zero Data (arXiv:2609.30063)
+|- Source: `raw/articles/self-play-pretraining-zero-data.md` (message.txt, shared on Discord)
+|- 1 new concept page: `self-play-pretraining.md` — randomly initialized transformers co-evolve on synthetic UTM programs; power-law transfer to natural modalities without seeing natural data; gradient-overlap reward; spontaneous ICL emergence
+|- 2 new entity pages: `acowsik-self-play-pretraining.md` (reproduction repo), `nourya-cohen-solomonoff-paper.md` (Hugging Face checkpoints)
+|- Updated existing page: `in-context-learning.md` — added "ICL Without Natural Data" section referencing self-play pretraining
+|- SCHEMA.md tag taxonomy: no new tags needed (used existing: pretrain, synthetic-data, in-context-learning, scaling-laws, training, data, tiny-models)
+|- Index updated: 88 total pages (14 entities, 72 concepts, 1 comparison)

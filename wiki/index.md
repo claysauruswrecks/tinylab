@@ -1,11 +1,12 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Last updated: 2026-09-24 | Total pages: 85
+> Last updated: 2026-09-25 | Total pages: 88
 
 ## Entities
 <!-- Alphabetical within section -->
 
+- [[acowsik-self-play-pretraining|Self-Play Pretraining Reproduction (acowsik)]] — **Repo:** github.com/acowsik/self_play_pretraining — figure/table reproduction code (offline, no GPU)
 - [[amx-reasoning-v1-instruct|amx-reasoning-v1-instruct]] — **Repo:** [[gdiamos/amx-reasoning-v1-instruct]] on Hugging Face (Apache-2.0)
 - [[elicitation-playbook|Elicitation Playbook]] — Staged 4-step protocol (STaR → TPT → GRPO → Quiet-STaR) for eliciting reasoning from answer-only MathCAMPS data
 - [[fprm|FPRM — Fixed-Point Reasoning Model]] — Non-hierarchical looped Transformer; adaptive halting via fixed-point convergence (Movahedi et al., 2026)
@@ -16,11 +17,12 @@
 - [[klpo-littlecurriculum-6m-reasoning|KLPO on LittleCurriculum for 6M]] — Implementable 4-week recipe for 6M reasoning with KLPO
 - [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545
 - [[mathodyssey|MathOdyssey]] — Small, high-quality held-out evaluation dataset; 387 expert problems with detailed solutions
+- [[nourya-cohen-solomonoff-paper|nourya-cohen/solomonoff-paper]] — **HF:** released learner checkpoints (100 k–24 M params) from self-play pretraining paper
 - [[special-token-design|Special Token Design]] — Collision-resistant naming, atomic vs. string tokens, the `<|scx:v1:...|>` protocol
-|- [[talkie-1930|Talkie-1930]] — **No** digital computers, Python, or post-1930 events in pretrain — contamination-free vs modern benchmarks
-|- [[huginn|Huginn-0125]] — **Paper:** arXiv:2502.05171; 3.5B parameter sandwich looped Transformer (2+4+2)
-|- [[nanbeige|Nanbeige 4.2]] — **Paper:** arXiv:2607.22083; 3B fixed R=2 looped Transformer — highest-confidence "just ship two passes"
-|- [[ouro|Ouro]] — **Paper:** arXiv:2510.25741; ByteDance Seed; 1.4B/2.6B fixed R=4, 7.7T tokens at internet scale
+- [[talkie-1930|Talkie-1930]] — **No** digital computers, Python, or post-1930 events in pretrain — contamination-free vs modern benchmarks
+- [[huginn|Huginn-0125]] — **Paper:** arXiv:2502.05171; 3.5B parameter sandwich looped Transformer (2+4+2)
+- [[nanbeige|Nanbeige 4.2]] — **Paper:** arXiv:2607.22083; 3B fixed R=2 looped Transformer — highest-confidence "just ship two passes"
+- [[ouro|Ouro]] — **Paper:** arXiv:2510.25741; ByteDance Seed; 1.4B/2.6B fixed R=4, 7.7T tokens at internet scale
 
 ## Concepts
 
@@ -51,7 +53,7 @@
 - [[fixed-point-looped-transformer|Fixed-Point Looped Transformer]] — Single block repeated to fixed point; adaptive halving via fp_thresh
 - [[grpo-training|GRPO Training]] — Large in-scope K-5 lift
 - [[hrm|HRM — Hierarchical Reasoning Model]] — Hierarchical baseline; compares against non-hierarchical FPRM
-- [[in-context-learning|In-Context Learning (ICL)]] — Zero-shot ~34.0% in-scope
+- [[in-context-learning|In-Context Learning (ICL)]] — Zero-shot ~34.0% in-scope; spontaneously emerges with zero natural data via self-play pretraining
 - [[induction-heads|Induction Heads / In-Context Learning]] — Olsson et al., Anthropic: induction heads and ICL circuits
 - [[kaplan-hoffmann-scaling|Kaplan / Hoffmann Scaling Laws]] — Kaplan/Hoffmann: optimize for train-optimal loss (Chinchilla-optimal compute allocation)
 - [[l2-resident|L2-Cache-Resident Inference]] — Plain bf16 weights at these sizes (15 MB bf16 for entire model) are easily cache-resident
@@ -72,30 +74,31 @@
 - [[sliding-window-attention|Sliding Window Attention]] — Window size: 256 tokens
 - [[special-token-categories|Special Token Categories for Reasoning]] — High-value token types: reasoning boundary, verification, tool calls, planning, uncertainty
 - [[structure-over-scale|Structure Over Scale]] — Same "CPU is the cluster" bet
+- [[self-play-pretraining|Self-Play Pretraining with Zero Data]] — Randomly initialized transformers co-evolve on synthetic UTM programs; power-law transfer to natural modalities without ever seeing natural data
 - [[training-inference-mismatch|Training-Inference Mismatch (TIM)]] — Why RL is sensitive to trainer/sampler differences; drift is the cause
 - [[think-prune-train|Think–Prune–Train]] — TPT loop: sample, prune by gold match, SFT; no RL required
 - [[tiny-models-emergence|Tiny Models — Emergence of Reasoning]] — Do not compare to GPT-2-small trained on WebText and call it a contradiction
-||- [[token-primitives|Token Primitives and Atomicity]] — String delimiter vs. atomic tokenizer token; `skip_special_tokens` pitfalls
-||- [[tokenizer-free-models|Tokenizer-Free Models]] — CANINE, ByT5, Byte Latent Transformer: drop BPE entirely, operate on raw bytes; minimal adversarial surface
-||- [[trm|TRM — Tiny Recursive Model]] — Hierarchical baseline with multi-layer, singlez, and hier6 variants
-||- [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary
-||- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
-||- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
+- [[token-primitives|Token Primitives and Atomicity]] — String delimiter vs. atomic tokenizer token; `skip_special_tokens` pitfalls
+- [[tokenizer-free-models|Tokenizer-Free Models]] — CANINE, ByT5, Byte Latent Transformer: drop BPE entirely, operate on raw bytes; minimal adversarial surface
+- [[trm|TRM — Tiny Recursive Model]] — Hierarchical baseline with multi-layer, singlez, and hier6 variants
+- [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary
+- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
+- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
 
 ## Looped Transformers (new 2026-09-24)
 
-||- [[coconut-latent-cot|Coconut Latent-CoT]] — Feed last hidden state back as next embedding; continuous thought in latent space
-||- [[fprm|FPRM — Fixed-Point Reasoning Model]] — Adaptive fixed-point convergence halting; det/gamma/expon training modes
-||- [[recurrent-looped-transformer|Recurrent Looped Transformer (RLT)]] — Time-looping: carry state from token t to t+1; O(window) KV cache
-||- [[curse-of-depth|Curse of Depth]] — Pre-LN stacks waste unique depth; Jacobians collapse toward identity
-|- [[deeploop|DeepLoop]] — Residual scaling correction for looped Transformers; α=(2N)^{1/2} for shared weights
-|- [[input-reinjection|Input Re-Injection]] — Re-inject original embedding at every loop step; prevents forgetting
-|- [[iterative-supervision|Iterative Supervision]] — Supervise every loop step, not just final output; prevents depth halting
-|- [[looped-transformer|Looped Transformer]] — Uncouple stored params from serial depth; K blocks × R rounds = N unrolled depth
-|- [[recurrent-depth|Recurrent Depth]] — Umbrella concept: depth-looping, latent-token looping, and time-looping are distinct axes
-|- [[sandwich-looping|Sandwich Looping]] — Prelude → shared core loops → coda; the standard production template
-|- [[test-time-compute|Test-Time Compute]] — Scale inference compute via looping without increasing stored parameters
-|- [[token-adaptive-recursion|Token-Adaptive Recursion]] — Lightweight router assigns per-token recursion depth; MoR is the cleanest implementation
+- [[coconut-latent-cot|Coconut Latent-CoT]] — Feed last hidden state back as next embedding; continuous thought in latent space
+- [[fprm|FPRM — Fixed-Point Reasoning Model]] — Adaptive fixed-point convergence halting; det/gamma/expon training modes
+- [[recurrent-looped-transformer|Recurrent Looped Transformer (RLT)]] — Time-looping: carry state from token t to t+1; O(window) KV cache
+- [[curse-of-depth|Curse of Depth]] — Pre-LN stacks waste unique depth; Jacobians collapse toward identity
+- [[deeploop|DeepLoop]] — Residual scaling correction for looped Transformers; α=(2N)^{1/2} for shared weights
+- [[input-reinjection|Input Re-Injection]] — Re-inject original embedding at every loop step; prevents forgetting
+- [[iterative-supervision|Iterative Supervision]] — Supervise every loop step, not just final output; prevents depth halting
+- [[looped-transformer|Looped Transformer]] — Uncouple stored params from serial depth; K blocks × R rounds = N unrolled depth
+- [[recurrent-depth|Recurrent Depth]] — Umbrella concept: depth-looping, latent-token looping, and time-looping are distinct axes
+- [[sandwich-looping|Sandwich Looping]] — Prelude → shared core loops → coda; the standard production template
+- [[test-time-compute|Test-Time Compute]] — Scale inference compute via looping without increasing stored parameters
+- [[token-adaptive-recursion|Token-Adaptive Recursion]] — Lightweight router assigns per-token recursion depth; MoR is the cleanest implementation
 
 ## Comparisons
 

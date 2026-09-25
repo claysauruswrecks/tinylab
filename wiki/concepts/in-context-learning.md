@@ -19,6 +19,9 @@ confidence: high
 ## Limitation
 ICL is weaker at 5B than at frontier scale. A 30B+ LittleLearner is an obvious follow-up before declaring ICL dead.
 
+## ICL Without Natural Data
+[[self-play-pretraining]] (Sept 2026) shows that randomly initialized transformers, trained purely on synthetic programs from a universal Turing machine with zero natural data, spontaneously develop ICL. After enough in-context examples, the self-play learners solve reverse-string, stack, associative-recall, sum, and min/max tasks at near-perfect accuracy; fixed-prior and PCFG baselines do not. This is the strongest evidence yet that ICL emerges from computable regularities alone, not from exposure to natural language.
+
 ## Connection to Elicitation vs Acquisition
 ICL is the purest form of "elicitation without post-training." If ICL fails to cross the boundary, the missing primitive is not just absent from SFT/RL — it is absent from the base representation entirely.
 

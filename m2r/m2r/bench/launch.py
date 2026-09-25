@@ -103,6 +103,30 @@ def build_train_args(experiment: dict[str, Any]) -> list[str]:
     if "moe_routes" in experiment:
         args.extend(["--moe-routes", str(experiment["moe_routes"])])
 
+    # Model dimension/depth overrides (Phase 7+8+9, gridbench)
+    if "d_model" in experiment:
+        args.extend(["--d-model", str(experiment["d_model"])])
+    if "n_layers" in experiment:
+        args.extend(["--n-layers", str(experiment["n_layers"])])
+
+    # Architecture params
+    if "dff" in experiment:
+        args.extend(["--dff", str(experiment["dff"])])
+    if "window" in experiment:
+        args.extend(["--window", str(experiment["window"])])
+
+    # Coconut (v0-coconut)
+    if experiment.get("coconut"):
+        args.append("--coconut")
+    if "latent_tokens" in experiment:
+        args.extend(["--latent-tokens", str(experiment["latent_tokens"])])
+
+    # Data / training budget
+    if "seq_len" in experiment:
+        args.extend(["--seq-len", str(experiment["seq_len"])])
+    if "total_tokens" in experiment:
+        args.extend(["--total-tokens", str(experiment["total_tokens"])])
+
     return args
 
 
