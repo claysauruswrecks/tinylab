@@ -15,6 +15,7 @@ def _inner() -> Block:
     c = ModelConfig(
         d_model=128,
         n_layers=2,
+        layer_types=tuple("swa" for _ in range(2)),
         q_heads=2,
         d_head=32,
         kv_heads=1,
