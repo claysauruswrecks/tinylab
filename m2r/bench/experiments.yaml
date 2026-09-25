@@ -217,10 +217,42 @@ experiments:
     dataset_name: littlelearner/LittleCurriculum-Chat
     dataset_config: math
 
-  # === New looping architectures (to be implemented) ===
-  # These will be added as Phase 1+ progress continues:
-  # - v0-looped-sandwich (Phase 2)
-  # - v0-looped-mor (Phase 6)
-  # - v0-coconut (Phase 7)
-  # - v0-fprm (Phase 9)
-  # - v0-rlt (Phase 12)
+  # === Phase 5: looped vs stacked ===
+  # A = existing allswa-6l (v0-allswa, 6 unique SWA)
+  - name: "looped-2-4-2-r12"
+    model: v0-looped-sandwich
+    prelude_layers: 2
+    core_blocks: 4
+    loop_r: 12
+    coda_layers: 2
+    dtype: bf16
+    seq_len_cap: 4096
+    seq_len: 4096
+    total_tokens: 491520
+    tokens_per_step: 16384
+    lr: 5.0e-4
+    warmup: 200
+    tokenizer_type: amx_bpe
+    wandb_project: m2r-bench
+    data_source: huggingface
+    dataset_name: littlelearner/LittleCurriculum-Chat
+    dataset_config: math
+
+  - name: "looped-2-2-2-r24"
+    model: v0-looped-sandwich
+    prelude_layers: 2
+    core_blocks: 2
+    loop_r: 24
+    coda_layers: 2
+    dtype: bf16
+    seq_len_cap: 4096
+    seq_len: 4096
+    total_tokens: 491520
+    tokens_per_step: 16384
+    lr: 5.0e-4
+    warmup: 200
+    tokenizer_type: amx_bpe
+    wandb_project: m2r-bench
+    data_source: huggingface
+    dataset_name: littlelearner/LittleCurriculum-Chat
+    dataset_config: math
