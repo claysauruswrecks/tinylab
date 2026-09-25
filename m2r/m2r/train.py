@@ -102,6 +102,36 @@ from m2r.model.swa import swa_mask  # noqa: E402
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
+LAYER_VARIANTS = {
+    "v0-allswa": {"all_swa": True},
+    "v0-allswa-4l": {"all_swa": True, "n_layers": 4},
+    "v0-allswa-3l": {"all_swa": True, "n_layers": 3},
+    "v0-allswa-2l": {"all_swa": True, "n_layers": 2},
+    "v0-allswa-2l-d128": {"all_swa": True, "n_layers": 2, "d_model": 128, "d_ff": 512},
+    "v0-allswa-2l-f1024": {"all_swa": True, "n_layers": 2, "d_ff": 1024},
+    "v0-allswa-2l-w128": {"all_swa": True, "n_layers": 2, "window": 128},
+    "v0-d192": {"d_model": 192, "d_ff": 512},
+    "v0-allswa-2l-w64": {"all_swa": True, "n_layers": 2, "window": 64},
+    "v0-allswa-2l-w128-f1024": {"all_swa": True, "n_layers": 2, "window": 128, "d_ff": 1024},
+    "v0-allswa-3l-w128": {"all_swa": True, "n_layers": 3, "window": 128},
+    "v0-allswa-6l-d192": {"all_swa": True, "n_layers": 6, "d_model": 192, "d_ff": 512},
+    "v0-allswa-2l-d192": {"all_swa": True, "n_layers": 2, "d_model": 192},
+    "v0-allswa-1l": {"all_swa": True, "n_layers": 1},
+}
+
+
+def _variant_config(base: ModelConfig, spec: dict) -> ModelConfig:
+    cfg = ModelConfig(**vars(base))
+    if "n_layers" in spec:
+        cfg.n_layers = spec["n_layers"]
+    if spec.get("all_swa"):
+        cfg.layer_types = tuple("swa" for _ in range(cfg.n_layers))
+    for key in ("d_model", "d_ff", "window"):
+        if key in spec:
+            setattr(cfg, key, spec[key])
+    return cfg
+
+
 def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
     """Instantiate the requested model (v0 or v1)."""
     depth_sampler = kwargs.get("depth_sampler")
@@ -152,82 +182,6 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
     elif model_type == "hybrid":
         # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
         return HybridModel(config.model)
-    elif model_type == "v0-allswa":
-        # V0 all-SWA: replace all lin layers with swa to test lin layer value
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(cfg.n_layers))
-        print(f"All-SWA layer_types: {cfg.layer_types}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-4l":
-        # V0 all-SWA with only 4 layers: faster throughput, tests if fewer layers lose convergence
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(4))
-        cfg.n_layers = 4
-        print(f"All-SWA 4-layer: {cfg.layer_types}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-3l":
-        # V0 all-SWA with only 3 layers: maximum throughput test
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(3))
-        cfg.n_layers = 3
-        print(f"All-SWA 3-layer: {cfg.layer_types}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-2l":
-        # V0 all-SWA with only 2 layers: max throughput test
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(2))
-        cfg.n_layers = 2
-        print(f"All-SWA 2-layer: {cfg.layer_types}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-2l-d128":
-        # V0 all-SWA with 2 layers + d_model=128: tiny model max throughput
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(2))
-        cfg.n_layers = 2
-        cfg.d_model = 128
-        cfg.d_ff = 512
-        print(f"All-SWA 2-layer d128: {cfg.layer_types}, d_model={cfg.d_model}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-2l-f1024":
-        # V0 all-SWA with 2 layers + wider MLP: tests if wider MLP boosts convergence
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(2))
-        cfg.n_layers = 2
-        cfg.d_ff = 1024
-        print(f"All-SWA 2-layer dff=1024: {cfg.layer_types}, dff={cfg.d_ff}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-2l-w128":
-        # V0 all-SWA with 2 layers + smaller window: less attention compute per layer
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(2))
-        cfg.n_layers = 2
-        cfg.window = 128
-        print(f"All-SWA 2-layer window=128: {cfg.layer_types}, window={cfg.window}")
-        return Model(cfg)
-    elif model_type == "v0-d192":
-        # V0 baseline with d_model=192: faster throughput, tests smaller dims
-        cfg = ModelConfig(**vars(config.model))
-        cfg.d_model = 192
-        cfg.d_ff = 512  # scale proportionally
-        print(f"V0 d_model=192: {cfg.layer_types}, d_model={cfg.d_model}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-2l-w64":
-        # V0 all-SWA with 2 layers + tiny window: max SDPA speed
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(2))
-        cfg.n_layers = 2
-        cfg.window = 64
-        print(f"All-SWA 2-layer window=64: {cfg.layer_types}, window={cfg.window}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-2l-w128-f1024":
-        # V0 all-SWA with 2 layers + wider MLP + tighter window: combo test
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(2))
-        cfg.n_layers = 2
-        cfg.window = 128
-        cfg.d_ff = 1024
-        print(f"All-SWA 2-layer w128+f1024: {cfg.layer_types}, w={cfg.window}, dff={cfg.d_ff}")
-        return Model(cfg)
     elif model_type == "v0-looped-sandwich":
         prelude_layers = int(kwargs.get("prelude_layers", 2))
         core_blocks = int(kwargs.get("core_blocks", 4))
@@ -254,37 +208,10 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         if early_exit:
             print(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
         return model
-    elif model_type == "v0-allswa-3l-w128":
-        # V0 all-SWA with 3 layers + tighter window: middle ground
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(3))
-        cfg.n_layers = 3
-        cfg.window = 128
-        print(f"All-SWA 3-layer window=128: {cfg.layer_types}, window={cfg.window}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-6l-d192":
-        # V0 all-SWA full depth with smaller d_model
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(6))
-        cfg.n_layers = 6
-        cfg.d_model = 192
-        cfg.d_ff = 512
-        print(f"All-SWA 6-layer d192: {cfg.layer_types}, d_model={cfg.d_model}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-2l-d192":
-        # V0 all-SWA 2 layers with d_model=192: faster than 256, better than 128
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(2))
-        cfg.n_layers = 2
-        cfg.d_model = 192
-        print(f"All-SWA 2-layer d192: {cfg.layer_types}, d_model={cfg.d_model}")
-        return Model(cfg)
-    elif model_type == "v0-allswa-1l":
-        # V0 all-SWA single layer: minimum viable model
-        cfg = ModelConfig(**vars(config.model))
-        cfg.layer_types = tuple("swa" for _ in range(1))
-        cfg.n_layers = 1
-        print(f"All-SWA 1-layer: {cfg.layer_types}")
+    if model_type in LAYER_VARIANTS:
+        cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
+        print(f"{model_type}: layer_types={cfg.layer_types}, n_layers={cfg.n_layers}, "
+              f"d_model={cfg.d_model}, d_ff={cfg.d_ff}, window={cfg.window}")
         return Model(cfg)
     else:
         raise ValueError(f"Unknown model type: {model_type}")
@@ -548,12 +475,12 @@ def train(args: argparse.Namespace) -> None:
         os.environ["WANDB_MODE"] = "offline"
 
     # Phase 4: Randomized training depth — build sampler from CLI args
-    phase4_kwargs: dict[str, object] = {}
+    model_kwargs: dict[str, object] = {}
     if args.depth_mu is not None or args.depth_sigma is not None:
         mu = args.depth_mu if args.depth_mu is not None else 3.0
         sigma = args.depth_sigma if args.depth_sigma is not None else 0.5
         lam = args.depth_lambda if args.depth_lambda is not None else 5
-        phase4_kwargs["depth_sampler"] = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
+        model_kwargs["depth_sampler"] = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
         print(f"Depth sampler: mu={mu}, sigma={sigma}, lam={lam}")
     else:
         # Check config defaults (if any explicit ones were set via YAML)
@@ -561,29 +488,29 @@ def train(args: argparse.Namespace) -> None:
             mu = config.model.depth_sampler_mu if config.model.depth_sampler_mu is not None else 3.0
             sigma = config.model.depth_sampler_sigma if config.model.depth_sampler_sigma is not None else 0.5
             lam = config.model.depth_sampler_lam if config.model.depth_sampler_lam is not None else 5
-            phase4_kwargs["depth_sampler"] = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
+            model_kwargs["depth_sampler"] = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
             print(f"Depth sampler (config): mu={mu}, sigma={sigma}, lam={lam}")
 
     if args.early_exit:
-        phase4_kwargs["early_exit"] = True
+        model_kwargs["early_exit"] = True
     if args.exit_threshold is not None:
-        phase4_kwargs["exit_threshold"] = args.exit_threshold
+        model_kwargs["exit_threshold"] = args.exit_threshold
     if args.exit_patience is not None:
-        phase4_kwargs["exit_patience"] = args.exit_patience
+        model_kwargs["exit_patience"] = args.exit_patience
     if args.max_r is not None:
-        phase4_kwargs["max_r"] = args.max_r
+        model_kwargs["max_r"] = args.max_r
 
     if args.prelude_layers is not None:
-        phase4_kwargs["prelude_layers"] = args.prelude_layers
+        model_kwargs["prelude_layers"] = args.prelude_layers
     if args.core_blocks is not None:
-        phase4_kwargs["core_blocks"] = args.core_blocks
+        model_kwargs["core_blocks"] = args.core_blocks
     if args.loop_r is not None:
-        phase4_kwargs["loop_r"] = args.loop_r
+        model_kwargs["loop_r"] = args.loop_r
     if args.coda_layers is not None:
-        phase4_kwargs["coda_layers"] = args.coda_layers
+        model_kwargs["coda_layers"] = args.coda_layers
 
-    if args.model == "v0-looped-sandwich" and phase4_kwargs:
-        print(f"Phase 4 kwargs: {phase4_kwargs}")
+    if args.model == "v0-looped-sandwich" and model_kwargs:
+        print(f"Model kwargs: {model_kwargs}")
 
     # Auto-select tokenizer: V0 uses AMX vendor tokenizer, V1 uses Unicode
     if args.tokenizer_type is None:
@@ -602,7 +529,7 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # Model
     # ------------------------------------------------------------------
-    model = build_model(config, args.model, **phase4_kwargs)
+    model = build_model(config, args.model, **model_kwargs)
     model = model.to(device)
     stored, trainable = count_params(model)
     print(f"Model: {args.model} | stored={stored:,} | trainable={trainable:,}")
@@ -947,7 +874,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1", "v2", "hybrid", "v0-allswa", "v0-allswa-4l", "v0-allswa-3l", "v0-allswa-2l", "v0-allswa-2l-d128", "v0-allswa-2l-f1024", "v0-allswa-2l-w128", "v0-d192", "v0-allswa-2l-w64", "v0-allswa-2l-w128-f1024", "v0-allswa-3l-w128", "v0-allswa-6l-d192", "v0-allswa-2l-d192", "v0-allswa-1l", "v0-looped-sandwich"],
+        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")
