@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, pytest, uv, PyTorch CPU, existing SandwichModel / LoopBlock / Model.
 
-**Status:** REVIEWED
+**Status:** COMPLETE
 
 **Plan slug:** `2026-09-25_184749-phase5-looped-vs-stacked`
 

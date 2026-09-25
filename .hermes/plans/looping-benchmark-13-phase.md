@@ -197,6 +197,27 @@
 - `d_model ∈ {128, 192, 256}`
 - `dff ∈ {512, 640, 1024}`
 
+**Harness status (2026-09-25):** CLI + YAML + param table landed (`692ad38`). 30-step Δ_loss is a host run, not a blocker for Phase 5.5.
+
+---
+
+## Phase 5.5: Codebase DRY Refactor (insert before MoR)
+
+**Do this phase before Phase 6.** Plan: `.hermes/plans/2026-09-25_191620-codebase-dry-refactor.md`
+
+**Objective:** Remove duplicated launchers, all-SWA `build_model` clones, and YAML boilerplate so Phase 6 does not copy them again.
+
+**What to build:**
+- Characterization tests for every `--model` name
+- YAML `*bench` anchor (15 experiments, same names)
+- `LAYER_VARIANTS` table in `train.py` (14 clones → 1 helper)
+- One launcher: `python -m m2r.bench.launch`. Top-level `bench/launch.py` becomes a shim
+- Rename `phase4_kwargs` → `model_kwargs`
+
+**Out of scope:** LoopBlock math, `sampled_loss` merge, 30-step training, MoR.
+
+**Deliverable:** Full `pytest m2r/tests/` green. No new CLI names. No third launcher.
+
 ---
 
 ## Phase 6: MoR — Mixture-of-Recursions
