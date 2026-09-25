@@ -21,12 +21,11 @@ Interface:
 from __future__ import annotations
 
 import math
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 import torch
 import torch.nn as nn
 
-from .mlp import RMSNorm
 from .mor_router import MoRRouter
 
 
@@ -86,12 +85,13 @@ class LoopBlock(nn.Module):
         self.exit_patience = exit_patience
         self.router = router
 
-        # DeepLoop scaling for shared weights
-        # α = (2N)^{1/2} for residual, β = (8N)^{-1/2} for input
+        # DeepLoop scaling for shared weights (fixed buffers, not trainable)
+        # α = (2N)^{1/2} for residual scaling
+        # β = (8N)^{-1/2} for input re-injection
         if deeploop_scale:
             N = self.inner.n1.weight.numel()
-            self.alpha = nn.Parameter(torch.tensor(math.sqrt(2 * N)))
-            self.beta = nn.Parameter(torch.tensor(1.0 / math.sqrt(8 * N)))
+            self.register_buffer("alpha", torch.tensor(math.sqrt(2 * N)))
+            self.register_buffer("beta", torch.tensor(1.0 / math.sqrt(8 * N)))
         else:
             self.register_buffer("alpha", torch.tensor(1.0))
             self.register_buffer("beta", torch.tensor(1.0))
@@ -187,9 +187,11 @@ class LoopBlock(nn.Module):
                 s_step = torch.where(active, s_step, s)
             s = s_step
 
-            # DeepLoop residual scaling
-            if self.deeploop_scale:
-                s = s * self.alpha
+            # DeepLoop residual scaling (fixed, per wiki)
+            # s_new = α · (inner_output - prev_state) + prev_state
+            # which simplifies to: s = α·s + (1-α)·prev where s is the new state
+            if self.deeploop_scale and prev_s is not None:
+                s = self.alpha * s + (1.0 - self.alpha) * prev_s
 
             # Phase 4: Early exit check (after each step, starting at i=1)
             if self.early_exit and prev_s is not None and i > 0:
