@@ -94,6 +94,15 @@ def build_command(exp: dict, steps: int | None = None, total_tokens: int | None 
     if seq_len_cap is not None:
         cmd.append(f"--seq-len-cap={seq_len_cap}")
 
+    if exp.get("prelude_layers") is not None:
+        cmd.append(f"--prelude-layers={exp['prelude_layers']}")
+    if exp.get("core_blocks") is not None:
+        cmd.append(f"--core-blocks={exp['core_blocks']}")
+    if exp.get("loop_r") is not None:
+        cmd.append(f"--loop-r={exp['loop_r']}")
+    if exp.get("coda_layers") is not None:
+        cmd.append(f"--coda-layers={exp['coda_layers']}")
+
     return cmd
 
 
