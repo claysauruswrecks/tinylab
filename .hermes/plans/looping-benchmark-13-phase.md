@@ -228,11 +228,11 @@
 
 ## Phase 6: MoR — Mixture-of-Recursions
 
-**Status:** IN PROGRESS (child plan)
+**Status:** COMPLETE (child plan)
 
 **Child plan:** `.hermes/plans/2026-09-25_194807-phase6-mor.md`
 
-**This cycle:** router + token mask-out + CLI/YAML/tests. **KV restriction is out of scope** (`Block` attends full `T`). No training.
+**Result:** Router + token mask-out + CLI/YAML/tests built and committed (commits 604dea7–9efa684). 197 tests pass. 16 YAML experiments. Clean refactor review. **KV restriction is out of scope** (`Block` attends full `T`). No training.
 
 **Objective:** Implement per-token recursion depth routing (Bae et al. arXiv:2507.10524).
 
