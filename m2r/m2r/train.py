@@ -229,20 +229,26 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         print(f"All-SWA 2-layer w128+f1024: {cfg.layer_types}, w={cfg.window}, dff={cfg.d_ff}")
         return Model(cfg)
     elif model_type == "v0-looped-sandwich":
-        # SandwichModel: [prelude SWA] -> [core LoopBlock] -> [coda SWA]
+        prelude_layers = int(kwargs.get("prelude_layers", 2))
+        core_blocks = int(kwargs.get("core_blocks", 4))
+        loop_r = int(kwargs.get("loop_r", 4))
+        coda_layers = int(kwargs.get("coda_layers", 2))
         model = SandwichModel(
             config.model,
-            prelude_layers=2,
-            core_blocks=4,
-            R=4,
-            coda_layers=2,
+            prelude_layers=prelude_layers,
+            core_blocks=core_blocks,
+            R=loop_r,
+            coda_layers=coda_layers,
             depth_sampler=depth_sampler,
             early_exit=early_exit,
             exit_threshold=exit_threshold,
             exit_patience=exit_patience,
             max_r=max_r,
         )
-        print(f"SandwichModel: prelude=2, core=4, R=4, coda=2, params={model.stored_params():,}")
+        print(
+            f"SandwichModel: prelude={prelude_layers}, core={core_blocks}, "
+            f"R={loop_r}, coda={coda_layers}, params={model.stored_params():,}"
+        )
         if depth_sampler is not None:
             print(f"  Depth sampler: {depth_sampler}")
         if early_exit:
@@ -566,6 +572,15 @@ def train(args: argparse.Namespace) -> None:
         phase4_kwargs["exit_patience"] = args.exit_patience
     if args.max_r is not None:
         phase4_kwargs["max_r"] = args.max_r
+
+    if args.prelude_layers is not None:
+        phase4_kwargs["prelude_layers"] = args.prelude_layers
+    if args.core_blocks is not None:
+        phase4_kwargs["core_blocks"] = args.core_blocks
+    if args.loop_r is not None:
+        phase4_kwargs["loop_r"] = args.loop_r
+    if args.coda_layers is not None:
+        phase4_kwargs["coda_layers"] = args.coda_layers
 
     if args.model == "v0-looped-sandwich" and phase4_kwargs:
         print(f"Phase 4 kwargs: {phase4_kwargs}")
@@ -1053,6 +1068,30 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Maximum R when using depth sampling (default: 64).",
+    )
+    p.add_argument(
+        "--prelude-layers",
+        type=int,
+        default=None,
+        help="Sandwich prelude SWA layers (default 2). Ignored unless --model=v0-looped-sandwich.",
+    )
+    p.add_argument(
+        "--core-blocks",
+        type=int,
+        default=None,
+        help="Sandwich unique core SWA blocks (default 4). Ignored unless --model=v0-looped-sandwich.",
+    )
+    p.add_argument(
+        "--loop-r",
+        type=int,
+        default=None,
+        help="Sandwich core loop rounds R (default 4). Ignored unless --model=v0-looped-sandwich.",
+    )
+    p.add_argument(
+        "--coda-layers",
+        type=int,
+        default=None,
+        help="Sandwich coda SWA layers (default 2). Ignored unless --model=v0-looped-sandwich.",
     )
     return p.parse_args()
 
