@@ -1,258 +1,100 @@
 # M2R Benchmark Experiments
 # Usage:
-#   python -m m2r.bench.launch                    # Run all experiments
-#   python -m m2r.bench.launch --name v0-bf16-cp # Run single experiment
-#   python -m m2r.bench.launch --dry-run          # Print commands only
-#   python -m m2r.bench.launch --steps 30         # Override step count
-#   python -m m2r.bench.launch --total-tokens 491520  # Override token count
+#   python -m m2r.bench.launch
+#   python -m m2r.bench.launch --name v0-bf16-cp
+#   python -m m2r.bench.launch --dry-run
 #
-# Per-experiment overrides: steps, lr, warmup, seed, seq-len, seq-len-cap
 # All experiments run sequentially (L3 contention protocol).
+
+bench: &bench
+  dtype: bf16
+  seq_len_cap: 4096
+  seq_len: 4096
+  total_tokens: 250000
+  tokens_per_step: 16384
+  lr: 5.0e-4
+  warmup: 200
+  tokenizer_type: amx_bpe
+  wandb_project: m2r-bench
+  data_source: huggingface
+  dataset_name: littlelearner/LittleCurriculum-Chat
+  dataset_config: math
 
 experiments:
 
-  # === V0 Baselines ===
   - name: "v0-bf16-cp"
+    <<: *bench
     model: v0
-    dtype: bf16
     use_checkpointing: true
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520  # 30 steps × 16384
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
     weight_decay: 0.1
     grad_clip: 1.0
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
-  # === All-SWA Sweeps (proven superior to mixed Lin/SWA) ===
   - name: "allswa-1l"
+    <<: *bench
     model: v0-allswa-1l
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-2l"
+    <<: *bench
     model: v0-allswa-2l
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-2l-w64"
+    <<: *bench
     model: v0-allswa-2l-w64
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
     window: 64
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-2l-w128"
+    <<: *bench
     model: v0-allswa-2l-w128
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
     window: 128
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-2l-f1024"
+    <<: *bench
     model: v0-allswa-2l-f1024
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
     dff: 1024
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-2l-d128"
+    <<: *bench
     model: v0-allswa-2l-d128
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-3l"
+    <<: *bench
     model: v0-allswa-3l
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-6l"
+    <<: *bench
     model: v0-allswa
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
-  # === Small-dimension variants ===
   - name: "v0-d192"
+    <<: *bench
     model: v0-d192
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-2l-d192"
+    <<: *bench
     model: v0-allswa-2l-d192
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "allswa-6l-d192"
+    <<: *bench
     model: v0-allswa-6l-d192
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
-  # === V1 Baseline ===
   - name: "v1-bf16-cp"
+    <<: *bench
     model: v1
-    dtype: bf16
     use_checkpointing: true
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
     tokenizer_type: unicode
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
-  # === Phase 5: looped vs stacked ===
-  # A = existing allswa-6l (v0-allswa, 6 unique SWA)
+  # Phase 5: looped vs stacked. A = allswa-6l
   - name: "looped-2-4-2-r12"
+    <<: *bench
     model: v0-looped-sandwich
     prelude_layers: 2
     core_blocks: 4
     loop_r: 12
     coda_layers: 2
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
 
   - name: "looped-2-2-2-r24"
+    <<: *bench
     model: v0-looped-sandwich
     prelude_layers: 2
     core_blocks: 2
     loop_r: 24
     coda_layers: 2
-    dtype: bf16
-    seq_len_cap: 4096
-    seq_len: 4096
-    total_tokens: 491520
-    tokens_per_step: 16384
-    lr: 5.0e-4
-    warmup: 200
-    tokenizer_type: amx_bpe
-    wandb_project: m2r-bench
-    data_source: huggingface
-    dataset_name: littlelearner/LittleCurriculum-Chat
-    dataset_config: math
