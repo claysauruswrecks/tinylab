@@ -1,6 +1,6 @@
-# 15-Phase Plan: Gridable Benchmark Suite for Looping & Recurrent Components
+# 20-Phase Plan: Gridable Benchmark Suite for Looping & Recurrent Components
 
-**Date:** 2026-09-24 (revised from 10-phase, expanded to 15)
+**Date:** 2026-09-25 (revised from 10-phase, expanded to 15, then +5 to 20)
 **Goal:** Systematically implement, train, and benchmark looped/recurrent Transformer components on CPU (4760+ tok/s target, -0.181 raw / -0.019 norm loss-drop over 30 steps baseline).
 **Constraint:** CPU-only, L3 contention protocol (serial benchmarks), uv toolchain, bf16, --wandb-offline.
 **Architecture:** All-SWA proved superior to V0's mixed Lin/SWA. Looping must be built on the all-SWA foundation.
@@ -38,6 +38,7 @@
 | Block-Routed MoE | `block-routed-moe.md` | Phase 14 |
 | Vocab Surgery | `vocab-surgery.md` | Phase 15 |
 | Block-Routed CoSMoE | `cosmos-moe.md` | Phase 14 |
+| Combined axes (sandwich+MoR+DeepLoop) | `recurrent-depth.md` | Phase 16 |
 
 ### Fixed-Point Halting (Phase 9)
 | Component | Wiki Page | Phase |
@@ -64,6 +65,11 @@
 | Quiet-STaR | `quiet-star.md` | Phase 13 |
 | GRPO | `grpo-training.md` | Phase 13 |
 | Critic-free Single-Rollout RL | `critic-free-single-rollout-rl.md` | Phase 13 |
+| Score centering / TIM | `score-centering.md` | Phase 17 |
+| Elicitation playbook | `elicitation-playbook.md` | Phase 18 |
+| Special tokens | `special-token-design.md` | Phase 18 |
+| Tokenizer-free / BPE vulns | `tokenizer-free-models.md` | Phase 19 |
+| Host 250k certification | `m2r-architecture.md` | Phase 20 |
 
 ---
 
@@ -458,11 +464,113 @@
 
 ---
 
+## Phase 16: Combined Axes — Sandwich + MoR + DeepLoop
+
+**Objective:** Compose the three depth-looping levers that land in Phases 6 and 8. One model, not three ablations.
+
+**What to build:**
+- One CLI: `--model v0-looped-sandwich --moe-routing --scaling deeploop-1_2`
+- Router (Phase 6) inside `LoopBlock`. DeepLoop scale (Phase 8) on the same residual.
+- Do not add a fourth model class. Extend `SandwichModel` kwargs only.
+- YAML names: `combo-2-2-2-r24-mor`, `combo-2-4-2-r12-deeploop`
+
+**Why here:** After isolated MoR and DeepLoop, we need the joint point. Wiki `recurrent-depth` treats these as orthogonal axes.
+
+**Deliverable:** One combined run at `total_tokens=250000`. Throughput and Δ_loss vs C (`looped-2-2-2-r24`).
+
+**Grid parameters:**
+- `routing ∈ {off, mor}`
+- `scaling ∈ {vanilla, deeploop-1_2}`
+- `R ∈ {12, 24}`
+
+**Constraint:** Serial L3 protocol. One experiment at a time. No CUDA.
+
+---
+
+## Phase 17: Score Centering under TIM
+
+**Objective:** Add the additive score-centering correction to critic-free single-rollout RL.
+
+**What to build:**
+- `m2r/train/score_centering.py` — center log-prob scores before the policy update
+- Wire into the existing critic-free path only. Do not add a value head.
+- CLI: `--score-centering` (bool)
+- Ablation: TIM on vs off, centering on vs off (2×2)
+
+**Why here:** Wiki `score-centering` (Marek & Ryabinin, 2026) is the documented fix for trainer/sampler drift. Phase 13 methods without this correction are not a fair RL test on CPU.
+
+**Deliverable:** Loss and KL traces for 250k tokens. Centering must not change the architecture.
+
+**Grid parameters:**
+- `score_centering ∈ {off, on}`
+- `tim ∈ {matched, mismatched-bf16-vs-fp32}`
+
+---
+
+## Phase 18: Elicitation Playbook on MathCAMPS
+
+**Objective:** Run the 4-step elicitation stack on the best architecture from Phase 10/16.
+
+**What to build:**
+- Data path: MathCAMPS answer-only traces
+- Steps: STaR → Think-Prune-Train → GRPO (or critic-free) → Quiet-STaR-lite
+- Special tokens from `special-token-design` (`<|scx:v1:...|>`). Unicode tokenizer only for this phase (BPE stays as-is elsewhere).
+- Fade answer-conditioned chains per `answer-conditioned-chain-degradation`
+
+**Why here:** Architecture work does not elicit reasoning. Wiki `elicitation-vs-acquisition` says spend RL only after pretrain support exists.
+
+**Deliverable:** In-scope vs out-of-scope accuracy table. No claim of new knowledge.
+
+**Grid parameters:**
+- `stage ∈ {star, tpt, rl, quiet-star}`
+- `n_traces ∈ {8, 16}`
+
+---
+
+## Phase 19: Tokenizer Surface — Closed Vocab vs Tokenizer-Free
+
+**Objective:** Compare three token surfaces at matched param budget after Phase 15.
+
+**What to build:**
+- Keep V0 AMX BPE as control.
+- Keep V1 Unicode as the existing 16k path.
+- Add a byte/char fallback run (wiki `tokenizer-free-models`) as a third arm. Do not replace BPE in V0.
+- Adversarial smoke: character-level perturbation set from `bpe-adversarial-vulnerabilities`. Measure exact-match drop.
+
+**Why here:** Vocab surgery (Phase 15) shrinks BPE. This phase tests whether dropping BPE is better than shrinking it.
+
+**Deliverable:** Δ_loss, tok/s, and adversarial drop for three surfaces. 250k tokens each.
+
+**Grid parameters:**
+- `surface ∈ {amx-bpe-16k, unicode-16k, byte-fallback}`
+- `adversarial ∈ {off, char-perturb}`
+
+---
+
+## Phase 20: Host Certification Grid (250k tokens)
+
+**Objective:** Run the A/B/C looped-vs-stacked comparison and the Phase 16 combo on the host. Record tok/s and Δ_loss. This is the missing Phase 5 training run.
+
+**What to build:**
+- No new model code.
+- YAML already has A=`allswa-6l`, B=`looped-2-4-2-r12`, C=`looped-2-2-2-r24`.
+- Shared bench: `total_tokens: 250000` (user 2026-09-25).
+- Serial: `uv run python -m m2r.bench.launch --name <name>` one at a time.
+- Write CSV + wiki note on `m2r-architecture`.
+
+**Why here:** Sandbox cannot be the L3/AMX source of truth. Host numbers decide whether looping beats stacked depth.
+
+**Deliverable:** Three (or four with combo) rows: name, params, tok/s, Δ_loss, Δ_norm. Verdict: ship C, ship A, or ship combo.
+
+**Constraint:** CPU only. `--wandb-offline`. No parallel jobs.
+
+---
+
 ## Benchmark Execution Protocol
 
 All benchmarks follow these rules:
 1. **Serial execution** — one at a time, no parallelism (L3 contention protocol)
-2. **30 steps, 491,520 tokens** — matched against V0 baseline (configurable via `--steps` and `--total-tokens` CLI flags)
+2. **250,000 tokens** default for host/grid runs (was 30 steps × 16384 = 491,520). Override with `--total-tokens`. Smoke can go lower.
 3. **Synthetic data** — for speed; real data for Phase 13+
 4. **bf16 mixed precision** — `--bf16` flag
 5. **W&B offline** — `--wandb-offline` flag
@@ -499,6 +607,11 @@ All benchmarks follow these rules:
 | 13 | Production model: loss-drop ≥ -0.018 AND throughput ≥ 4760 tok/s |
 | 14 | Block-routed MoE matches V0 loss-drop with fewer dispatches |
 | 15 | Closed-vocab model matches V0 loss-drop with fewer params |
+| 16 | Combined sandwich+MoR+DeepLoop trains; Δ_loss vs C recorded |
+| 17 | Score centering 2×2 TIM ablation completes without architecture change |
+| 18 | Elicitation stages run on MathCAMPS; in-scope table exists |
+| 19 | Three token surfaces compared; adversarial drop reported |
+| 20 | Host 250k A/B/C (+combo) CSV and verdict |
 
 ## Wiki Cross-References
 
@@ -526,3 +639,9 @@ All phases reference wiki pages:
 - [[quiet-star]] — Phase 13
 - [[grpo-training]] — Phase 13
 - [[l3-cache-optimization]] — Phase 11
+- [[score-centering]] — Phase 17
+- [[training-inference-mismatch]] — Phase 17
+- [[elicitation-playbook]] — Phase 18
+- [[special-token-design]] — Phase 18
+- [[tokenizer-free-models]] — Phase 19
+- [[bpe-adversarial-vulnerabilities]] — Phase 19
