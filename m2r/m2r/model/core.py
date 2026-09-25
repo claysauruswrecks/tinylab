@@ -22,6 +22,8 @@ from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
 from .lin_attn import LinearAttention, DOC_RESET
 from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION, BOS_ID
+from .rope import rope
+from .linear_attention import linear_attention as _linear_attention, log_sigmoid as _log_sigmoid, _acc
 
 # Row-count granularity for the graded gather, or 0 to score every position.
 #
@@ -107,15 +109,138 @@ class Block(nn.Module):
         else:
             x = x + self.mixer(h, None, doc)[0]
         # Pre-MLP normalization.
-        h = self.n2(x)
+        h2 = self.n2(x)
         if self.moe is None:
             # SiLU-gated linear unit.
-            return x + self.d(F.silu(self.g(h)) * self.u(h))
+            return x + self.d(F.silu(self.g(h2)) * self.u(h2))
         # MoE branch: (output, aux_loss).
         y, a = self.moe(h, x)
         if aux is not None:
             aux.append(a)
         return y if MOE_NOSKIP else x + y
+
+
+class LinearAttentionBlock(nn.Module):
+    """Linear attention block using chunked prefix-scan.
+
+    Replaces both Swa and LinAttn with a single O(T) linear attention
+    layer. All 6 layers are identical — the bottleneck O(T²) attention
+    backward is eliminated.
+
+    Follows V0's Block interface exactly:
+        (x, mask, doc=None, aux=None) → tensor
+
+    Args:
+        c: ModelConfig with q_heads, d_state, d_model, d_ff parameters.
+    """
+
+    def __init__(self, c: ModelConfig, max_seq_len: int | None = None) -> None:
+        super().__init__()
+        n_heads, ds = c.q_heads, c.d_state
+        self.n_heads = n_heads  # Store for forward
+        self.ds = ds  # Store for forward
+        self.n1 = RMSNorm(c.d_model, c.rms_eps)  # pre-attention norm
+        self.n2 = RMSNorm(c.d_model, c.rms_eps)  # pre-MLP norm
+
+        # Linear attention: projections to d_state (same as V0 LinAttn)
+        self.wq = nn.Linear(c.d_model, n_heads * ds, bias=False)
+        self.wk = nn.Linear(c.d_model, n_heads * ds, bias=False)
+        self.wv = nn.Linear(c.d_model, n_heads * ds, bias=False)
+        self.wg = nn.Linear(c.d_model, n_heads, bias=False)  # per-head decay
+        self.wo = nn.Linear(n_heads * ds, c.d_model, bias=False)
+
+        # Per-head output norm (V0's LinAttn: raw output ran 8-15x larger without this)
+        self.no_weight = nn.Parameter(torch.ones(ds))
+
+        # Dense MLP (same as V0: GLU with gate, up, down)
+        self.g = nn.Linear(c.d_model, c.d_ff, bias=False)
+        self.u = nn.Linear(c.d_model, c.d_ff, bias=False)
+        self.d = nn.Linear(c.d_ff, c.d_model, bias=False)
+
+        # Gate layer scale: multiply gate output by small factor so
+        # decay starts near 0 (identity, no forgetting) and gradients
+        # can flow in early training. Prevents gate from saturating.
+        self.gate_scale = nn.Parameter(torch.tensor(1e-2))
+
+        # Learned positional embedding: linear attention needs a strong
+        # position prior since it cannot attend pairwise. RoPE was
+        # competing with decay for position encoding — removing it
+        # lets decay be the sole position signal. Learned PE fills
+        # that role without interfering with the linear attention math.
+        if max_seq_len is not None:
+            self.pos_emb = nn.Parameter(
+                torch.randn(1, max_seq_len, c.d_model) * (c.d_model ** -0.5)
+            )
+        else:
+            self.pos_emb = None
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor | None = None,
+        doc: torch.Tensor | None = None,
+        aux: list[torch.Tensor] | None = None,
+    ) -> torch.Tensor:
+        """Forward pass — returns plain tensor (like V0 "swa").
+
+        Args:
+            x: Input tensor [B, T, d_model].
+            mask: Unused (linear attention doesn't need masking).
+            doc: Optional document IDs [B, T] for isolation.
+            aux: Unused (no aux loss in linear attention block).
+
+        Returns:
+            Output tensor [B, T, d_model].
+        """
+        B, T, _ = x.shape
+        dev = x.device
+        hidden = self.n1(x)  # Pre-normalization
+
+        # Add learned positional embedding before projections
+        if self.pos_emb is not None:
+            hidden = hidden + self.pos_emb[:, :T, :]
+
+        # Project to Q, K, V, G: [B, T, d_model] → [B, T, n_heads*ds] or [B, T, n_heads]
+        q = self.wq(hidden).view(B, T, self.n_heads, self.ds).transpose(1, 2)  # [B, h, T, ds]
+        k = self.wk(hidden).view(B, T, self.n_heads, self.ds).transpose(1, 2)
+        v = self.wv(hidden).view(B, T, self.n_heads, self.ds).transpose(1, 2)
+
+        # Gate with layer scale: small factor keeps decay near 0 (identity)
+        # in early training so the model learns to accumulate before forgetting.
+        # Prevents gate from saturating and killing long-range signal.
+        raw_gate = self.wg(hidden)
+        a = (self.gate_scale * _log_sigmoid(raw_gate)).transpose(1, 2)  # [B, h, T]
+
+        # --- DIAGNOSTIC: hardcoded gate_scale=0 to test pure accumulation ---
+        # If this fails to learn, the bottleneck is structural (not gating)
+        a = torch.zeros_like(a)
+        # ---------------------------------------------------------------------
+
+        # Document isolation: reset decay at document boundaries
+        if doc is not None:
+            start = torch.zeros_like(doc, dtype=torch.bool)
+            start[:, 1:] = doc[:, 1:] != doc[:, :-1]
+            reset_val = DOC_RESET / max(self.gate_scale.item(), 1e-8)
+            a = a.where(
+                ~start[:, None, :],
+                torch.full((), reset_val, dtype=a.dtype, device=dev),
+            )
+
+        # Core linear attention: [B, T, h, ds]
+        attn_out = _linear_attention(q, k, v, a)
+
+        # Output projection + normalization
+        attn_out = attn_out.transpose(1, 2)  # [B, T, h, ds]
+        attn_out = _acc(attn_out)
+        attn_out = attn_out * torch.rsqrt(
+            attn_out.pow(2).mean(-1, keepdim=True) + 1e-6
+        )
+        attn_out = (attn_out * _acc(self.no_weight)).reshape(B, T, self.n_heads * self.ds)
+        x = x + self.wo(attn_out.to(x.dtype))
+
+        # Pre-MLP normalization + GLU
+        h2 = self.n2(x)
+        return x + self.d(F.silu(self.g(h2)) * self.u(h2))
 
 
 class Model(nn.Module):
@@ -360,6 +485,456 @@ class Model(nn.Module):
     ) -> torch.Tensor:
         """Exact softmax over the whole vocabulary. Reference for the sampled
         path and what validation reports; too slow to train on."""
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        lp = []
+        for i in range(0, h.shape[0], 512):
+            z = self.tied_logits(h[i: i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+        lp = torch.cat(lp)
+        if loss_mask is None:
+            return -lp.mean()
+        w = loss_mask.reshape(-1).to(lp.dtype)
+        return -(lp * w).sum() / w.sum().clamp(min=1.0)
+
+    def compiled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Compiled loss function for torch.compile.
+
+        Wraps full_loss logic in a method that Dynamo can trace. The body,
+        tied logit readout, and loss computation all run inside a single
+        compiled graph, so both forward and backward benefit.
+
+        Args:
+            idx: Token indices [1, T].
+            tgt: Target indices [1, T] (used to gather per-position loss).
+            mask: Attention mask (passed to body).
+            use_checkpointing: If True, enables gradient checkpointing.
+
+        Returns:
+            Scalar loss tensor with gradient computed through the compiled graph.
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        lp = []
+        for i in range(0, h.shape[0], 512):
+            z = self.tied_logits(h[i: i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+        lp = torch.cat(lp)
+        return -lp.mean()
+
+    def enable_compile(self, mode: str = "reduce-overhead") -> None:
+        """Compile the forward+loss path with torch.compile.
+
+        Wraps compiled_loss in a torch.compile'd version for the training loop.
+        Must be called after model is on device and has been initialized.
+
+        Args:
+            mode: torch.compile mode. "reduce-overhead" is recommended for
+                  large batch-like workloads (fewer kernel launches, cached
+                  autograd engine).
+        """
+        self._compiled_loss_fn = torch.compile(
+            self.compiled_loss,
+            mode=mode,
+            dynamic=False,
+        )
+
+    def is_compiled(self) -> bool:
+        """Return True if compiled_loss_fn is available."""
+        return hasattr(self, "_compiled_loss_fn")
+
+
+class V2Model(nn.Module):
+    """V2 model: all LinearAttentionBlock layers, no SWA.
+
+    Reuses V0's architecture (embedding + blocks + final norm + tied readout)
+    but replaces every layer with LinearAttentionBlock so all attention is O(T)
+    instead of O(T²). No MoE support.
+
+    Args:
+        c: ModelConfig with vocab_size, d_model, n_layers parameters.
+    """
+
+    def __init__(self, c: ModelConfig, max_seq_len: int | None = None) -> None:
+        super().__init__()
+        if c.readout != "tied":
+            raise ValueError(
+                f"V2Model supports readout: tied, not {c.readout!r}."
+            )
+        self.c = c
+        # Xavier-ish init: std = d_model^{-0.5}
+        self.emb = nn.Parameter(
+            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
+        )
+        self.blocks = nn.ModuleList(
+            LinearAttentionBlock(c, max_seq_len=max_seq_len) for _ in range(c.n_layers)
+        )
+        self._aux: List[torch.Tensor] = []
+        self.nf = RMSNorm(c.d_model, c.rms_eps)
+        if c.logit_bias != "none":
+            self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
+        else:
+            self.logit_bias = None
+
+    def flat_bias(self) -> Optional[torch.Tensor]:
+        """Returns the frozen logit bias, or None."""
+        if self.c.logit_bias == "none":
+            return None
+        return self.logit_bias.detach()
+
+    def moe_layers(self) -> List[MoEMLP]:
+        """Returns the MoEMLP instances, in order."""
+        return []
+
+    def touched(self) -> list[torch.Tensor]:
+        """Expert ids the last forward routed to, per MoE layer."""
+        return []
+
+    def _take_aux(self) -> Optional[torch.Tensor]:
+        """Take and reset the aux loss terms collected during forward."""
+        a = sum(self._aux) if self._aux else None
+        self._aux = []
+        return a
+
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Forward pass through embedding + blocks + final norm.
+
+        LinearAttentionBlock ignores mask (no masking needed for O(T) attention).
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask (unused — LinearAttentionBlock doesn't need it).
+            use_checkpointing: If True, wraps each block in checkpoint.
+
+        Returns:
+            Normalized hidden states [B, T, d_model].
+        """
+        self._aux = []
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self.emb[idx]
+        for b in self.blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    b, x, None, doc, use_reentrant=False,
+                )
+            else:
+                x = b(x, None, doc)
+        return self.nf(x)
+
+    def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
+        """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose."""
+        b = self.flat_bias()
+        out = []
+        for i in range(0, hidden.shape[0], chunk):
+            z = hidden[i: i + chunk] @ self.emb.t()
+            out.append(z if b is None else z + b)
+        return torch.cat(out) if len(out) > 1 else out[0]
+
+    def sampled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        pool: torch.Tensor,
+        log_q: Optional[torch.Tensor] = None,
+        loss_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """Sampled softmax over a shared pool of negatives.
+
+        Same as V0's sampled_loss — uses self.body and self.tied_logits.
+        """
+        c = self.c
+        h = self.body(idx, mask).reshape(-1, c.d_model)
+        t = tgt.reshape(-1)
+
+        w = None
+        if loss_mask is not None:
+            w = loss_mask.reshape(-1)
+        if GRADED_GRANULE and loss_mask is not None:
+            keep = torch.nonzero(w, as_tuple=True)[0]
+            n = int(keep.numel())
+            if 0 < n < w.numel():
+                cap = min(-(-n // GRADED_GRANULE) * GRADED_GRANULE, w.numel())
+                if cap > n:
+                    pad = torch.zeros(cap - n, dtype=keep.dtype, device=keep.device)
+                    sel = torch.cat([keep, pad])
+                    wt = torch.cat([w[keep], torch.zeros(cap - n, dtype=w.dtype, device=w.device)])
+                else:
+                    sel, wt = keep, w[keep]
+                h, t, w = h[sel], t[sel], wt
+
+        P = self.emb[pool]
+        fb = self.flat_bias()
+        bt = 0.0 if fb is None else fb[t]
+        bp = 0.0 if fb is None else fb[pool]
+        tl = (h * self.emb[t]).sum(-1) + bt
+
+        lk = math.log(float(pool.numel()))
+        col = None
+        if log_q is not None:
+            col = -(lk + log_q[pool]).to(h.dtype)
+        if fb is not None:
+            col = bp.to(h.dtype) if col is None else col + bp.to(h.dtype)
+        if col is None:
+            nl = h @ P.t()
+        else:
+            ones = torch.ones(h.shape[0], 1, dtype=h.dtype, device=h.device)
+            nl = torch.cat([h, ones], 1) @ torch.cat([P, col[:, None]], 1).t()
+
+        lse = torch.logsumexp(nl.float(), -1)
+
+        tally = torch.zeros(c.vocab_size, dtype=lse.dtype, device=h.device)
+        tally.scatter_add_(0, pool, torch.ones_like(pool, dtype=lse.dtype))
+        cnt = tally[t]
+        match = tl.float() - (lk + log_q[t].float()) if log_q is not None else tl.float()
+        frac = (cnt * torch.exp(match - lse)).clamp(max=1.0 - 1e-4)
+        lse = lse + torch.log1p(-frac)
+
+        lp = tl - torch.logaddexp(tl, lse.to(tl.dtype))
+        if w is None:
+            loss = -lp.mean()
+        else:
+            w = w.to(lp.dtype)
+            loss = -(lp * w).sum() / w.sum().clamp(min=1.0)
+
+        aux = self._take_aux()
+        return loss if aux is None else loss + c.balance_coef * aux
+
+    def full_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Exact softmax over the whole vocabulary. Reference for validation."""
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        lp = []
+        for i in range(0, h.shape[0], 512):
+            z = self.tied_logits(h[i: i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+        lp = torch.cat(lp)
+        if loss_mask is None:
+            return -lp.mean()
+        w = loss_mask.reshape(-1).to(lp.dtype)
+        return -(lp * w).sum() / w.sum().clamp(min=1.0)
+
+    def compiled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Compiled loss function for torch.compile."""
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        lp = []
+        for i in range(0, h.shape[0], 512):
+            z = self.tied_logits(h[i: i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+        lp = torch.cat(lp)
+        return -lp.mean()
+
+    def enable_compile(self, mode: str = "reduce-overhead") -> None:
+        """Compile the forward+loss path with torch.compile."""
+        self._compiled_loss_fn = torch.compile(
+            self.compiled_loss,
+            mode=mode,
+            dynamic=False,
+        )
+
+    def is_compiled(self) -> bool:
+        """Return True if compiled_loss_fn is available."""
+        return hasattr(self, "_compiled_loss_fn")
+
+
+class HybridModel(nn.Module):
+    """Hybrid model: 3 SWA blocks (learning) + 3 LinearAttentionBlock (speed).
+
+    SWA layers provide softmax attention's learning capacity — selective
+    reinforcement and forgetting. Linear attention layers provide O(T)
+    throughput for long-range accumulation. The hybrid aims to combine
+    V0's convergence rate with V2's speed.
+
+    Follows V0's Block interface: (x, mask, doc=None, aux=None) → tensor.
+    """
+
+    def __init__(self, c: ModelConfig) -> None:
+        super().__init__()
+        if c.readout != "tied":
+            raise ValueError(
+                f"HybridModel supports readout: tied, not {c.readout!r}."
+            )
+        self.c = c
+        # Xavier-ish init: std = d_model^{-0.5}
+        self.emb = nn.Parameter(
+            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
+        )
+        # Layer ordering: 3 SWA + 3 LinearAttention
+        self._swa_count = 3
+        self._lin_count = 3
+        self.blocks = nn.ModuleList()
+        for i in range(c.n_layers):
+            if i < self._swa_count:
+                # SWA layer: proven learning capacity
+                block = Block(c, "swa", moe=i in c.moe_layers)
+            else:
+                # Linear attention layer: O(T) throughput
+                # Sequence length hardcoded to default (16384) since ModelConfig
+                # doesn't carry it — DataConfig.sequence_length does.
+                block = LinearAttentionBlock(c, max_seq_len=16384)
+            self.blocks.append(block)
+        # Collected during forward and consumed by the loss
+        self._aux: List[torch.Tensor] = []
+        self.nf = RMSNorm(c.d_model, c.rms_eps)
+        if c.logit_bias != "none":
+            self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
+        else:
+            self.logit_bias = None
+
+    def flat_bias(self) -> Optional[torch.Tensor]:
+        if self.c.logit_bias == "none":
+            return None
+        return self.logit_bias.detach()
+
+    def moe_layers(self) -> List[MoEMLP]:
+        return [b.moe for b in self.blocks if b.moe is not None]
+
+    def touched(self) -> list[torch.Tensor]:
+        return [m.touched for m in self.moe_layers()]
+
+    def _take_aux(self) -> Optional[torch.Tensor]:
+        a = sum(self._aux) if self._aux else None
+        self._aux = []
+        return a
+
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Forward pass through embedding + blocks + final norm.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask for SWA layers (ignored by LinearAttentionBlock).
+            use_checkpointing: If True, wraps each block in checkpoint.
+
+        Returns:
+            Normalized hidden states [B, T, d_model].
+        """
+        self._aux = []
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self.emb[idx]
+        for b in self.blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    b, x, mask, doc, self._aux, use_reentrant=False,
+                )
+            else:
+                x = b(x, mask, doc, self._aux)
+        return self.nf(x)
+
+    def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
+        """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose."""
+        b = self.flat_bias()
+        out = []
+        for i in range(0, hidden.shape[0], chunk):
+            z = hidden[i: i + chunk] @ self.emb.t()
+            out.append(z if b is None else z + b)
+        return torch.cat(out) if len(out) > 1 else out[0]
+
+    def sampled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        pool: torch.Tensor,
+        log_q: Optional[torch.Tensor] = None,
+        loss_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """Sampled softmax over a shared pool of negatives."""
+        c = self.c
+        h = self.body(idx, mask).reshape(-1, c.d_model)
+        t = tgt.reshape(-1)
+
+        w = None
+        if loss_mask is not None:
+            w = loss_mask.reshape(-1)
+        if GRADED_GRANULE and loss_mask is not None:
+            keep = torch.nonzero(w, as_tuple=True)[0]
+            n = int(keep.numel())
+            if 0 < n < w.numel():
+                cap = min(-(-n // GRADED_GRANULE) * GRADED_GRANULE, w.numel())
+                if cap > n:
+                    pad = torch.zeros(cap - n, dtype=keep.dtype, device=keep.device)
+                    sel = torch.cat([keep, pad])
+                    wt = torch.cat([w[keep], torch.zeros(cap - n, dtype=w.dtype, device=w.device)])
+                else:
+                    sel, wt = keep, w[keep]
+                h, t, w = h[sel], t[sel], wt
+
+        P = self.emb[pool]
+        fb = self.flat_bias()
+        bt = 0.0 if fb is None else fb[t]
+        bp = 0.0 if fb is None else fb[pool]
+        tl = (h * self.emb[t]).sum(-1) + bt
+
+        lk = math.log(float(pool.numel()))
+        col = None
+        if log_q is not None:
+            col = -(lk + log_q[pool]).to(h.dtype)
+        if fb is not None:
+            col = bp.to(h.dtype) if col is None else col + bp.to(h.dtype)
+        if col is None:
+            nl = h @ P.t()
+        else:
+            ones = torch.ones(h.shape[0], 1, dtype=h.dtype, device=h.device)
+            nl = torch.cat([h, ones], 1) @ torch.cat([P, col[:, None]], 1).t()
+
+        lse = torch.logsumexp(nl.float(), -1)
+
+        tally = torch.zeros(c.vocab_size, dtype=lse.dtype, device=h.device)
+        tally.scatter_add_(0, pool, torch.ones_like(pool, dtype=lse.dtype))
+        cnt = tally[t]
+        match = tl.float() - (lk + log_q[t].float()) if log_q is not None else tl.float()
+        frac = (cnt * torch.exp(match - lse)).clamp(max=1.0 - 1e-4)
+        lse = lse + torch.log1p(-frac)
+
+        lp = tl - torch.logaddexp(tl, lse.to(tl.dtype))
+        if w is None:
+            loss = -lp.mean()
+        else:
+            w = w.to(lp.dtype)
+            loss = -(lp * w).sum() / w.sum().clamp(min=1.0)
+
+        aux = self._take_aux()
+        return loss if aux is None else loss + c.balance_coef * aux
+
+    def full_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Exact softmax over the whole vocabulary. Reference for validation."""
         h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
         t = tgt.reshape(-1)
         lp = []

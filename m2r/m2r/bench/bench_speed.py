@@ -101,15 +101,14 @@ def main():
     parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
     args = parser.parse_args()
 
-    tokenizer = AutoTokenizer.from_pretrained("nvidia/NVIDIA-Nemotron-Nano-9B-v2")
-    tokenizer.pad_token = tokenizer.eos_token
-
     seq_len = args.seq_len
 
-    # Build datasets
+    # Build datasets — V0 uses AMX vendor tokenizer, V1 uses Unicode
+    print("Building datasets...")
     ds_v0 = TokenizedDataset(
         seq_length=seq_len,
         vocab_size=16384,
+        tokenizer_type="amx_bpe",
         data_source=args.source,
         dataset_name="mathcamps/mathcamps",
         dataset_config="math",
@@ -117,19 +116,22 @@ def main():
     ds_v1 = TokenizedDataset(
         seq_length=seq_len,
         vocab_size=16384,
+        tokenizer_type="unicode",
         data_source=args.source,
         dataset_name="mathcamps/mathcamps",
         dataset_config="math",
     )
 
+    # V0: deployed AMX specs (lin/swa/swa/lin/swa/lin, tied readout)
     base_cfg = ModelConfig(
         d_model=args.d_model,
         n_layers=args.n_layers,
-        layer_types=["swa", "lin"] * (args.n_layers // 2),
-        q_heads=2, d_head=32, kv_heads=1,
-        window=256, d_state=32, d_ff=640,
-        vocab_size=16384, rms_eps=1e-6, rope_base=10000.0,
-        readout="tied", logit_bias="none", act="silu",
+        d_ff=640,
+        layer_types=("lin", "swa", "swa", "lin", "swa", "lin"),
+        q_heads=2, kv_heads=1,
+        vocab_size=16384,
+        readout="tied",
+        act="relu2",
     )
 
     # Build V0
@@ -138,18 +140,17 @@ def main():
     v0_params = sum(p.numel() for p in v0.parameters())
     print(f"  V0 params: {v0_params:,}")
 
-    # Build V1
-    print("Building V1...")
+    # V1: banded_swa + vectorized_lin, same dim specs
     v1_cfg = V1Config(
         d_model=args.d_model,
         n_layers=args.n_layers,
-        layer_types=("banded_swa", "vectorized_lin") * (args.n_layers // 2),
-        q_heads=2, d_head=32, kv_heads=1,
-        window=256, d_state=16, d_ff=640,
-        vocab_size=16384, rms_eps=1e-6, rope_base=10000.0,
-        readout="tied", logit_bias="none", act="silu",
-        bottleneck_ffn=True, latent_dim=128,
-        qk_norm=True, casted_linear=True, spectral_norm=False,
+        d_ff=640,
+        layer_types=("vectorized_lin", "banded_swa", "banded_swa",
+                     "vectorized_lin", "banded_swa", "vectorized_lin"),
+        q_heads=2, kv_heads=1,
+        vocab_size=16384,
+        readout="tied",
+        act="relu2",
     )
     v1, mask_v1 = build_v1(v1_cfg)
     v1_params = sum(p.numel() for p in v1.parameters())

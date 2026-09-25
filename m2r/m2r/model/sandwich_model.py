@@ -84,6 +84,8 @@ class SandwichModel(nn.Module):
         core_blocks: int = 4,
         R: int = 4,
         coda_layers: int = 2,
+        iterative_supervision: str = "final-only",
+        supervision_gamma: float = 0.9,
     ) -> None:
         super().__init__()
         self.c = c
@@ -91,6 +93,8 @@ class SandwichModel(nn.Module):
         self.core_blocks = core_blocks
         self.R = R
         self.coda_layers = coda_layers
+        self.iterative_supervision = iterative_supervision
+        self.supervision_gamma = supervision_gamma
 
         # Collected during forward and consumed by the loss.
         self._aux: List[torch.Tensor] = []
