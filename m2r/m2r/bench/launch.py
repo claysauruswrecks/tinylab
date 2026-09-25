@@ -98,6 +98,11 @@ def build_train_args(experiment: dict[str, Any]) -> list[str]:
     if "coda_layers" in experiment:
         args.extend(["--coda-layers", str(experiment["coda_layers"])])
 
+    if experiment.get("moe_routing"):
+        args.append("--moe-routing")
+    if "moe_routes" in experiment:
+        args.extend(["--moe-routes", str(experiment["moe_routes"])])
+
     return args
 
 
