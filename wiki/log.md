@@ -133,3 +133,8 @@
 |- New concept page: `dataset-engineering-lexical-graph.md` — TODO: exhaustive English dictionary + word-to-definition graph for resolving unknown terms in synthetic definitions; includes scan tool to detect unrecognized words in text files
 |- Added to index under Concepts section
 |- Index updated: 89 total pages (14 entities, 74 concepts, 1 comparison)
+
+## [2026-09-25] create | Concurrent Training + Inference in L3
+|- New concept page: `concurrent-training-inference-l3.md` — TODO: inference reads live training weights from L3 without waiting for full checkpoint; double-buffering or per-request snapshot options
+|- Added to index under Concepts section
+|- Index updated: 90 total pages (14 entities, 75 concepts, 1 comparison)

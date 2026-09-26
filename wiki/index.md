@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Last updated: 2026-09-25 | Total pages: 89
+> Last updated: 2026-09-25 | Total pages: 90
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -43,8 +43,9 @@
 - [[block-routed-moe|Block-Routed Mixture of Experts]] — **Block routing:** one routing decision per block (e.g., 1024 tokens)
 - [[bounded-pretraining|Bounded Pretraining]] — **Validation:** filter quality must be checked against independent grade-labeled corpora
 - [[cosmos-moe|CoSMoEs]] — 200M / 1.4B active parameters
-- [[cpu-native-training|CPU-Native Training]] — Train: **6,616 tok/s** on one Emerald Rapids AMX core
-- [[critic-free-single-rollout-rl|Critic-free Single-Rollout RL]] — Why 6M cannot afford GRPO groups
+|- [[cpu-native-training|CPU-Native Training]] — Train: **6,616 tok/s** on one Emerald Rapids AMX core
+|- [[concurrent-training-inference-l3|Concurrent Training + Inference in L3]] — TODO: inference reads live training weights from L3 without waiting for full checkpoint; double-buffering or per-request snapshot options
+|- [[critic-free-single-rollout-rl|Critic-free Single-Rollout RL]] — Why 6M cannot afford GRPO groups
 |- [[data-curation-as-distillation|Data Curation as Distillation]] — Hold the mix fixed when you change architecture
 |- [[dataset-engineering-lexical-graph|Dataset Engineering — Lexical Graph]] — TODO: exhaustive English dictionary + word-to-definition graph to resolve unknown terms in synthetic definitions
 - [[doc-isolation|Doc Isolation]] — Training window packs many documents
