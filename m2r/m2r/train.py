@@ -933,6 +933,10 @@ def train(args: argparse.Namespace) -> None:
     # Scaling-law alpha tracking: (tokens_seen, loss) history
     loss_history: list[tuple[int, float]] = []
 
+    # Gradient-overlap tracking: flat running average (EMA)
+    _beta_grad = 0.99  # EMA decay for gradient average
+    _grad_avg: torch.Tensor | None = None
+
     try:
         print("Starting training loop...", flush=True)
         dl = create_dataloader(dataset)
@@ -996,6 +1000,36 @@ def train(args: argparse.Namespace) -> None:
                 param_group["lr"] = lr
             optimizer.step()
 
+            # Gradient-overlap tracking (self-play reward proxy)
+            # Compute dot product of current gradient with running average.
+            # High overlap = data segment aligned with recent parameter movement.
+            grad_norm_sq = 0.0
+            grad_dot_avg = 0.0
+            has_grad = False
+            with torch.no_grad():
+                params = [p for p in model.parameters() if p.grad is not None]
+                if len(params) > 0:
+                    # Build flat current gradient vector
+                    curr_flat = torch.cat([p.grad.flatten() for p in params])
+                    grad_norm_sq = curr_flat.norm().item() ** 2
+                    has_grad = True
+                    if _grad_avg is not None:
+                        grad_dot_avg = torch.dot(curr_flat, _grad_avg).item()
+                    # Update running average (exponential moving average)
+                    if _grad_avg is None:
+                        _grad_avg = curr_flat.clone()
+                    else:
+                        _grad_avg = _beta_grad * _grad_avg + (1 - _beta_grad) * curr_flat
+
+            # Normalize overlap: <g, avg> / (||g|| * ||avg||) -> cosine similarity
+            _avg_norm_sq = _grad_avg.norm().item() ** 2 if _grad_avg is not None else 0.0
+            _grad_norm_sqrt = grad_norm_sq ** 0.5 if has_grad else 0.0
+            _avg_norm_sqrt = _avg_norm_sq ** 0.5 if _avg_norm_sq > 0 else 0.0
+            if _grad_norm_sqrt > 1e-12 and _avg_norm_sqrt > 1e-12:
+                grad_overlap = grad_dot_avg / (_grad_norm_sqrt * _avg_norm_sqrt)
+            else:
+                grad_overlap = 0.0
+
             # Logging
             if step % effective_log_every == 0:
                 elapsed = time.time() - train_start
@@ -1023,6 +1057,7 @@ def train(args: argparse.Namespace) -> None:
                     "step": step,
                     "throughput_tok_s": tok_per_sec,
                     "grad_norm": grad_norm,
+                    "grad_overlap": grad_overlap,
                     "elapsed_s": elapsed,
                     "alpha": alpha,
                 }, step=step)
