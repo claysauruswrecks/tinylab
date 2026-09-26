@@ -169,6 +169,32 @@ def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str
     if experiment.get("fixed_init"):
         args.append("--fixed-init")
 
+    # Quiet-STaR-Lite reasoning mode
+    if experiment.get("reasoning_mode"):
+        args.append("--reasoning-mode")
+    # Handle both naming conventions: thought_min_len (new) and thought_min_length (grid)
+    tml = experiment.get("thought_min_len") or experiment.get("thought_min_length")
+    tml_max = experiment.get("thought_max_len") or experiment.get("thought_max_length")
+    if tml is not None:
+        args.extend(["--think-min-len", str(tml)])
+    if tml_max is not None:
+        args.extend(["--think-max-len", str(tml_max)])
+    tt = experiment.get("thought_temperature") or experiment.get("thought_temp")
+    if tt is not None:
+        args.extend(["--think-temperature", str(tt)])
+    tp = experiment.get("thought_top_p") or experiment.get("top_p")
+    if tp is not None:
+        args.extend(["--think-top-p", str(tp)])
+    if "reinforce_baseline" in experiment:
+        args.extend(["--reinforce-baseline", str(experiment["reinforce_baseline"])])
+    if "reinforce_baseline_alpha" in experiment:
+        args.extend(["--reinforce-baseline-alpha", str(experiment["reinforce_baseline_alpha"])])
+    if "reinforce_advantage_clip" in experiment:
+        args.extend(["--reinforce-advantage-clip", str(experiment["reinforce_advantage_clip"])])
+    rl = experiment.get("reinforce_lambda") or experiment.get("reinforcement_weight")
+    if rl is not None:
+        args.extend(["--reinforce-lambda", str(rl)])
+
     # Data / training budget
     if "seq_len" in experiment:
         args.extend(["--seq-len", str(experiment["seq_len"])])
