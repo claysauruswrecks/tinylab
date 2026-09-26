@@ -129,6 +129,9 @@ class TokenizedDataset:
         dataset_config: str = "math",
         data_source: str = "huggingface",
         data_file: str = "",
+        seed: int = 0,
+        num_samples: int = 8192,
+        window: int = 512,
     ) -> None:
         self.tokenizer_name = tokenizer_name
         self.seq_length = seq_length
@@ -146,6 +149,11 @@ class TokenizedDataset:
         self.dataset_config = dataset_config
         self.data_source = data_source
         self.data_file = data_file
+
+        # Arithmetic data source parameters.
+        self.seed = seed
+        self.num_samples = num_samples
+        self.window = window
 
         # Resolve tokenizer based on type.
         if tokenizer_type == "amx_bpe":
@@ -220,13 +228,17 @@ class TokenizedDataset:
 
     def _find_text_column(self) -> str:
         """Return the name of the text column in the dataset."""
-        from datasets import load_dataset
+        # Fast-path: data sources that don't need HF datasets import
+        if self.data_source == "arithmetic":
+            return "text"
+
+        if self.data_source == "local" and self.data_file:
+            return "text"
 
         if self.data_source == "mathcamps":
             return "statement"
 
-        if self.data_source == "local" and self.data_file:
-            return "text"
+        from datasets import load_dataset
 
         # HuggingFace streaming — discover config-aware columns
         dataset = load_dataset(
@@ -258,6 +270,23 @@ class TokenizedDataset:
     @property
     def dataset(self) -> Any:
         if self._dataset is None:
+            # Fast-path: arithmetic does not need HF datasets import
+            if self.data_source == "arithmetic":
+                import numpy as np
+
+                rng = np.random.default_rng(self.seed)
+                records = []
+                for _ in range(self.num_samples):
+                    start = rng.integers(0, 256)
+                    step = rng.integers(0, 256)
+                    seq = [
+                        (start + step * j) % 256
+                        for j in range(self.window)
+                    ]
+                    records.append({"text": " ".join(str(x) for x in seq)})
+                self._dataset = {"train": records}
+                return self._dataset
+
             from datasets import load_dataset
 
             if self.data_source == "mathcamps":
