@@ -266,19 +266,25 @@ class TokenizedDataset:
                     streaming=True,
                 )
             elif self.data_source == "local" and self.data_file:
-                # Load local parquet
-                try:
+                # Load local JSONL (preferred) or parquet
+                import json
+                from datasets import Dataset
+
+                if self.data_file.endswith(".jsonl"):
+                    # Load JSONL line by line (memory efficient)
+                    records = []
+                    with open(self.data_file, "r") as f:
+                        for line in f:
+                            line = line.strip()
+                            if line:
+                                records.append(json.loads(line))
+                    hf_ds = Dataset.from_list(records)
+                else:
+                    # Load parquet via pandas
                     import pandas as pd
                     df = pd.read_parquet(self.data_file)
-                    # Convert to HF iterable dataset
-                    from datasets import Dataset
                     hf_ds = Dataset.from_pandas(df)
-                    self._dataset = {"train": hf_ds}
-                except ImportError:
-                    raise RuntimeError(
-                        "pandas and pyarrow are required for local dataset loading. "
-                        "Install with: uv add pandas pyarrow"
-                    )
+                self._dataset = {"train": hf_ds}
             else:
                 self._dataset = load_dataset(
                     self.dataset_name,

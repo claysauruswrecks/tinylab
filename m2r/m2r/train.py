@@ -246,8 +246,54 @@ def count_params(model: torch.nn.Module) -> tuple[int, int]:
 
 
 # ---------------------------------------------------------------------------
-# LR scheduler
+# Scaling-law alpha tracking
 # ---------------------------------------------------------------------------
+
+
+def compute_alpha(history: list[tuple[int, float]], window: int = 50) -> float | None:
+    """Compute scaling exponent alpha from recent (tokens_seen, loss) pairs.
+
+    Fits `loss = A * compute^(-alpha)` via log-log linear regression:
+        log(loss) = log(A) - alpha * log(compute)
+    alpha = -slope.
+
+    Args:
+        history: List of (tokens_seen, loss) tuples accumulated during training.
+        window: Number of recent points to use for the fit.
+
+    Returns:
+        alpha exponent, or None if not enough data.
+    """
+    if len(history) < min(window, 10):
+        return None
+
+    # Take the most recent `window` points
+    recent = history[-window:]
+    xs = [float(h[0]) for h in recent]  # compute (tokens)
+    ys = [float(h[1]) for h in recent]  # loss
+
+    # Filter out zero/negative values (can happen during warmup)
+    valid = [(x, y) for x, y in zip(xs, ys) if x > 0 and y > 0]
+    if len(valid) < 5:
+        return None
+
+    xs_valid, ys_valid = zip(*valid)
+    log_x = [math.log(x) for x in xs_valid]
+    log_y = [math.log(y) for y in ys_valid]
+
+    n = len(log_x)
+    sum_x = sum(log_x)
+    sum_y = sum(log_y)
+    sum_xy = sum(a * b for a, b in zip(log_x, log_y))
+    sum_x2 = sum(a * a for a in log_x)
+
+    denom = n * sum_x2 - sum_x * sum_x
+    if abs(denom) < 1e-15:
+        return None
+
+    slope = (n * sum_xy - sum_x * sum_y) / denom
+    alpha = -slope  # loss = A * compute^(-alpha) => alpha = -slope
+    return alpha
 
 
 class CosineWarmupScheduler:
@@ -728,6 +774,9 @@ def train(args: argparse.Namespace) -> None:
     # Tokenizer cache for snapshots
     tk_cache: dict[str, Any] = {}
 
+    # Scaling-law alpha tracking: (tokens_seen, loss) history
+    loss_history: list[tuple[int, float]] = []
+
     try:
         print("Starting training loop...", flush=True)
         dl = create_dataloader(dataset)
@@ -806,6 +855,10 @@ def train(args: argparse.Namespace) -> None:
                 # Normalized loss: fraction of vocab entropy (0=perfect, 1=random)
                 normalized_loss = loss.item() / model_vocab_entropy
 
+                # Scale-law alpha tracking: update history and compute exponent
+                loss_history.append((tokens_seen, loss.item()))
+                alpha = compute_alpha(loss_history, window=50)
+
                 wandb.log({
                     "loss": loss.item(),
                     "normalized_loss": normalized_loss,
@@ -815,6 +868,7 @@ def train(args: argparse.Namespace) -> None:
                     "throughput_tok_s": tok_per_sec,
                     "grad_norm": grad_norm,
                     "elapsed_s": elapsed,
+                    "alpha": alpha,
                 }, step=step)
 
                 print(
