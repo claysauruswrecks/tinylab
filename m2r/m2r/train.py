@@ -544,7 +544,8 @@ def train(args: argparse.Namespace) -> None:
     if args.fprm:
         model_kwargs["fp_thresh"] = args.fp_thresh
         model_kwargs["max_iter"] = args.max_iter
-        model_kwargs["training_mode"] = args.training_mode
+        model_kwargs["max_iter_dist"] = args.training_mode
+        model_kwargs["stepsize_decay_eval"] = args.stepsize_decay_eval  # vendor: 0.99
         model_kwargs["stepsize"] = args.stepsize
         model_kwargs["stepsize_decay"] = args.stepsize_decay
         model_kwargs["decay_patience"] = args.decay_patience

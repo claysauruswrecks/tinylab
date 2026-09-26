@@ -72,9 +72,10 @@ class FixedPointState:
         self.fixed_init = fixed_init
         self._init_vec: Optional[torch.Tensor] = None
         if fixed_init:
-            self._init_vec = nn.Buffer(
-                torch.empty(1, 1, 1).normal_(0, init_std), persistent=True
-            )
+            vec = torch.empty(1, 1, 1).normal_(0, init_std)
+            # Clamp to ±2σ for bounded initialization (matches vendor trunc_normal)
+            vec = vec.clamp(-2 * init_std, 2 * init_std)
+            self._init_vec = nn.Buffer(vec, persistent=True)
 
     def reset(
         self,
@@ -83,9 +84,19 @@ class FixedPointState:
         d_model: int,
         dtype: torch.dtype,
         device: torch.device,
+        y_init: Optional[torch.Tensor] = None,
     ) -> dict:
-        """Initialize fixed-point state for a new batch."""
-        if self.fixed_init and self._init_vec is not None:
+        """Initialize fixed-point state for a new batch.
+
+        Args:
+            y_init: Optional initial hidden state (e.g., input embedding).
+                If provided, uses this as the starting point for the
+                fixed-point loop. Otherwise initializes from fixed_init
+                vector or random noise.
+        """
+        if y_init is not None:
+            y = y_init.contiguous().to(dtype=dtype, device=device)
+        elif self.fixed_init and self._init_vec is not None:
             y = self._init_vec.expand(batch_size, seq_len, d_model).to(
                 dtype=dtype, device=device
             )
@@ -155,10 +166,10 @@ class FixedPointState:
             improved, self.decay_patience, state["patience"] - 1
         )
 
-        # Decay stepsize when stuck
+        # Decay stepsize when stuck (use eval decay if detached, else train decay)
         adapt = (state["patience"] <= 0) & (state["residues"] >= self.fp_thresh)
         state["patience"] = torch.where(adapt, self.decay_patience, state["patience"])
-        decay = self.stepsize_decay
+        decay = self.stepsize_decay_eval if not torch.is_grad_enabled() else self.stepsize_decay
         state["stepsize"] = state["stepsize"] * torch.where(
             adapt, torch.full((), decay, dtype=state["stepsize"].dtype, device=device),
             torch.ones(1, 1, 1, dtype=state["stepsize"].dtype, device=device),
@@ -190,7 +201,8 @@ class FixedPointState:
         if int(state["iter_idx"].max().item()) == 0:
             return max_iter > 0
 
-        q = self.outlier_quantile
+        # During eval, use full max (q=1.0) for conservative halting
+        q = 1.0 if not torch.is_grad_enabled() else self.outlier_quantile
         return (
             torch.quantile(state["residues"].float(), q=1.0 - q) >= self.fp_thresh
             and torch.quantile(state["iter_idx"].float(), q=1.0 - q) < max_iter
@@ -346,11 +358,11 @@ class FPRMModel(nn.Module):
         # Sample max_iter for this forward pass
         mi = self._sample_max_iter()
 
-        # Initialize: embed input
+        # Initialize: embed input and start FP state from embedding
         h = self.emb[idx]  # [B, T, d]
 
-        # Initialize fixed-point state
-        state = self.fp_state.reset(B, T, d_model, dtype, dev)
+        # Initialize fixed-point state from embedding (per spec)
+        state = self.fp_state.reset(B, T, d_model, dtype, dev, y_init=h)
 
         # Fixed-point iteration loop
         while self.fp_state.cont(state, mi):
