@@ -482,6 +482,162 @@ def evaluate(
     return total_loss / max(count, 1)
 
 
+@torch.no_grad()
+def icl_probe_reverse_string(
+    model: torch.nn.Module,
+    seq_len: int,
+    device: torch.device,
+    n_trials: int = 50,
+) -> dict[str, float]:
+    """Measure in-context learning (ICL) via reverse-string task.
+
+    For each trial the model sees a few examples of (x, reverse(x))
+    then must reverse a new string.  Success = perfect character-by-character match.
+
+    Returns dict with ``accuracy`` and ``loss_on_reverse``.
+    """
+    import random as _rand
+
+    # Build ASCII printable alphabet for probing
+    alphabet = list(range(32, 127))  # ' ' through '~'
+
+    correct = 0
+    total_reverse_loss = 0.0
+    trials = 0
+
+    model.eval()
+    for _ in range(n_trials):
+        length = _rand.randint(4, seq_len // 4)  # keep short for reliable signal
+        # Generate a random string
+        target_chars = [_rand.choice(alphabet) for _ in range(length)]
+        target = torch.tensor(
+            [ord(c) + 11 for c in target_chars],  # unicode tokenizer offset
+            dtype=torch.long,
+            device=device,
+        ).unsqueeze(0)  # [1, length]
+
+        # Build prefix: 2 random examples + the target
+        prefix_parts: list[torch.Tensor] = []
+        for _ in range(2):
+            src_len = _rand.randint(3, min(10, length))
+            src_chars = [_rand.choice(alphabet) for __ in range(src_len)]
+            src = torch.tensor(
+                [ord(c) + 11 for c in src_chars],
+                dtype=torch.long,
+                device=device,
+            ).unsqueeze(0)
+            tgt = torch.tensor(
+                [ord(c) + 11 for c in reversed(src_chars)],
+                dtype=torch.long,
+                device=device,
+            ).unsqueeze(0)
+            # Concat example: source + target tokens
+            example = torch.cat([src, tgt], dim=1)
+            prefix_parts.append(example)
+
+        # Final: source only, model must predict reverse
+        source = target
+        example = source
+        full_input = torch.cat(prefix_parts + [example], dim=1)
+
+        # Target = prefix targets + reversed source
+        prefix_targets = torch.cat(
+            [p[:, len(p[0] // 4):] for p in (prefix_parts[:2])], dim=1
+        ) if len(prefix_parts) >= 2 else full_input[:, :0]
+        # Simpler: target is full_input shifted, reversed source at end
+        reversed_src = torch.flip(source, dims=[1])
+        target_full = torch.cat([full_input[:, 1:], reversed_src], dim=1)
+
+        # Compute loss on the reverse portion only
+        reverse_start = full_input.shape[1]
+        reverse_end = reverse_start + length
+        pred_logits = model.body(full_input, None)  # [1, L, D]
+        # Readout: emb @ hidden.T
+        logits_out = pred_logits @ model.emb.t()  # [1, L, V]
+        if model.logit_bias is not None:
+            logits_out = logits_out + model.logit_bias
+        logits_target = logits_out[0, reverse_start:reverse_end, :]  # [length, V]
+        target_ids = reversed_src[0]  # [length]
+        loss = F.cross_entropy(logits_target.T, target_ids)
+        total_reverse_loss += loss.item()
+        trials += 1
+
+        # Check accuracy: argmax on each position
+        preds = logits_target.argmax(dim=-1)  # [length]
+        if torch.equal(preds, target_ids):
+            correct += 1
+
+    model.train()
+    accuracy = correct / max(trials, 1)
+    avg_loss = total_reverse_loss / max(trials, 1)
+    return {"icl_accuracy": accuracy, "icl_reverse_loss": avg_loss, "icl_trials": trials}
+
+
+@torch.no_grad()
+def icl_probe_sum_mod_256(
+    model: torch.nn.Module,
+    seq_len: int,
+    device: torch.device,
+    n_trials: int = 50,
+) -> dict[str, float]:
+    """Measure ICL via one-shot addition mod 256.
+
+    Model sees: "a = X, b = Y, a+b mod 256 = Z" then must predict Z for new X,Y.
+    """
+    import random as _rand
+
+    correct = 0
+    total_loss = 0.0
+    trials = 0
+
+    model.eval()
+    for _ in range(n_trials):
+        x = _rand.randint(0, 255)
+        y = _rand.randint(0, 255)
+        z = (x + y) % 256
+
+        # Encode as unicode token IDs (+11 offset)
+        x_tok = torch.tensor([[x + 11]], dtype=torch.long, device=device)
+        y_tok = torch.tensor([[y + 11]], dtype=torch.long, device=device)
+        z_tok = torch.tensor([[z + 11]], dtype=torch.long, device=device)
+
+        # Input: [x, y]  Target: [z]
+        full_input = torch.cat([x_tok, y_tok], dim=1)  # [1, 2]
+        target = z_tok
+
+        # Forward
+        hidden = model.body(full_input, None)  # [1, 2, D]
+        logits = hidden @ model.emb.t()  # [1, 2, V]
+        if model.logit_bias is not None:
+            logits = logits + model.logit_bias
+        # Predict from last position
+        logit_z = logits[0, 1, :]  # [V]
+        loss = F.cross_entropy(logit_z.unsqueeze(0), target)
+        total_loss += loss.item()
+        trials += 1
+
+        pred = logit_z.argmax(dim=-1).item() - 11  # undo offset
+        if pred == z:
+            correct += 1
+
+    model.train()
+    accuracy = correct / max(trials, 1)
+    avg_loss = total_loss / max(trials, 1)
+    return {"icl_sum_accuracy": accuracy, "icl_sum_loss": avg_loss, "icl_trials": trials}
+
+
+def icl_probes(
+    model: torch.nn.Module,
+    config: Config,
+    device: torch.device,
+) -> dict[str, float]:
+    """Run all ICL probe tasks and return metric dict."""
+    result: dict[str, float] = {}
+    result.update(icl_probe_reverse_string(model, config.data.sequence_length, device))
+    result.update(icl_probe_sum_mod_256(model, config.data.sequence_length, device))
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Main training loop
 # ---------------------------------------------------------------------------
@@ -911,7 +1067,7 @@ def train(args: argparse.Namespace) -> None:
                     print(snapshot_str)
                     print()
 
-            # Validation
+            # Validation + ICL probes
             if step > 0 and step % config.train.val_every == 0:
                 val_loss = evaluate(
                     model, dataset, config,
@@ -919,6 +1075,13 @@ def train(args: argparse.Namespace) -> None:
                 )
                 wandb.log({"val_loss": val_loss}, step=step)
                 print(f"  Val loss: {val_loss:.4f} (best: {best_val_loss:.4f})")
+
+                # ICL capability probes (only on validation steps)
+                icl_results = icl_probes(model, config, device)
+                wandb.log(icl_results, step=step)
+                acc = icl_results.get("icl_accuracy", 0)
+                sacc = icl_results.get("icl_sum_accuracy", 0)
+                print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
 
                 if val_loss < best_val_loss:
                     best_val_loss = val_loss
