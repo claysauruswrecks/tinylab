@@ -646,7 +646,10 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # W&B run
     # ------------------------------------------------------------------
-    run_name = f"{args.model}-{datetime.now().strftime('%Y%m%d-%H%M')}"
+    # Use UTC timestamp + experiment index for unique, sortable run names
+    utc_ts = datetime.now().strftime('%Y%m%d_%H%M')
+    exp_idx = getattr(args, 'experiment_idx', None)
+    run_name = f"utc-{args.model}-{utc_ts}" if exp_idx is None else f"utc-{args.model}-{utc_ts}-{exp_idx:04d}"
     run = wandb.init(
         project=args.wandb_project or config.train.wandb_project,
         name=args.wandb_run_name or run_name,
