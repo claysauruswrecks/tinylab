@@ -141,6 +141,8 @@ class CoconutModel(nn.Module):
         idx: torch.Tensor,
         tgt: torch.Tensor,
         mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
     ) -> torch.Tensor:
         """Exact softmax loss over vocabulary.
 
@@ -151,7 +153,8 @@ class CoconutModel(nn.Module):
         h = self.body(idx, mask)  # [B, d_model]
         t = tgt[:, -1].reshape(-1)  # [B]
         logits = self.tied_logits(h)  # [B, vocab]
-        return torch.nn.functional.cross_entropy(logits, t)
+        loss = torch.nn.functional.cross_entropy(logits, t)
+        return loss
 
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder + final norm.

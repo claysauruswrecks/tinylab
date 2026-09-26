@@ -77,11 +77,32 @@ def build_train_args(experiment: dict[str, Any], exp_index: int = 0) -> list[str
 
     # W&B
     args.extend(["--model", str(experiment["model"])])
-    args.extend(["--wandb-project", str(experiment["wandb_project"])])
-    # Use UTC timestamp + experiment index for unique, sortable run names
+    # One project per grid session (UTC timestamp)
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
-    exp_idx = experiment.get("index", 0)
-    args.extend(["--wandb-run-name", f"utc-{experiment['model']}-{utc_ts}-{exp_idx:04d}"])
+    project = experiment.get("wandb_project", "m2r-gridbench")
+    args.extend(["--wandb-project", f"{project}-{utc_ts}"])
+    # Descriptive run slug: model + key arch params
+    model_type = experiment["model"]
+    slug_parts = [model_type]
+    if "d_model" in experiment:
+        slug_parts.append(f"d{experiment['d_model']}")
+    if "n_layers" in experiment:
+        slug_parts.append(f"l{experiment['n_layers']}")
+    if "window" in experiment:
+        slug_parts.append(f"w{experiment['window']}")
+    if "dff" in experiment:
+        slug_parts.append(f"dff{experiment['dff']}")
+    if "seq_len" in experiment:
+        slug_parts.append(f"s{experiment['seq_len']}")
+    if experiment.get("coconut"):
+        lt = experiment.get("latent_tokens", 4)
+        slug_parts.append(f"lat{lt}")
+    if experiment.get("fprm"):
+        if "fp_thresh" in experiment:
+            slug_parts.append(f"q{experiment['fp_thresh']}")
+        if "max_iter" in experiment:
+            slug_parts.append(f"iter{experiment['max_iter']}")
+    args.extend(["--wandb-run-name", "-".join(slug_parts)])
 
     # Data overrides (optional)
     # Default to local JSONL to avoid HF Hub streaming timeouts
