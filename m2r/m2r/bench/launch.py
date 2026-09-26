@@ -77,10 +77,12 @@ def build_train_args(experiment: dict[str, Any], exp_index: int = 0) -> list[str
 
     # W&B
     args.extend(["--model", str(experiment["model"])])
-    # One project per grid session (UTC timestamp)
+    # One project per grid session — include run size tag + UTC timestamp
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
     project = experiment.get("wandb_project", "m2r-gridbench")
-    args.extend(["--wandb-project", f"{project}-{utc_ts}"])
+    total_tokens = experiment.get("total_tokens", 20000000)
+    token_label = f"{total_tokens // 1000000}m"
+    args.extend(["--wandb-project", f"{project}-{token_label}-{utc_ts}"])
     # Descriptive run slug: model + key arch params
     model_type = experiment["model"]
     slug_parts = [model_type]
