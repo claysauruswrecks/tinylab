@@ -542,6 +542,9 @@ def train(args: argparse.Namespace) -> None:
 
     # FPRM-specific kwargs
     if args.fprm:
+        # CLI defaults are training-tuned (not vendor-matching) for stability:
+        #   vendor: fp_thresh=0.1, max_iter=1000, stepsize=1.0, init_std=1.0
+        #   CLI:    fp_thresh=1e-4, max_iter=64,  stepsize=0.01,  init_std=0.02
         model_kwargs["fp_thresh"] = args.fp_thresh
         model_kwargs["max_iter"] = args.max_iter
         model_kwargs["max_iter_dist"] = args.training_mode

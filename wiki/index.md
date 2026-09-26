@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Last updated: 2026-09-25 | Total pages: 88
+> Last updated: 2026-09-25 | Total pages: 89
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -45,7 +45,8 @@
 - [[cosmos-moe|CoSMoEs]] — 200M / 1.4B active parameters
 - [[cpu-native-training|CPU-Native Training]] — Train: **6,616 tok/s** on one Emerald Rapids AMX core
 - [[critic-free-single-rollout-rl|Critic-free Single-Rollout RL]] — Why 6M cannot afford GRPO groups
-- [[data-curation-as-distillation|Data Curation as Distillation]] — Hold the mix fixed when you change architecture
+|- [[data-curation-as-distillation|Data Curation as Distillation]] — Hold the mix fixed when you change architecture
+|- [[dataset-engineering-lexical-graph|Dataset Engineering — Lexical Graph]] — TODO: exhaustive English dictionary + word-to-definition graph to resolve unknown terms in synthetic definitions
 - [[doc-isolation|Doc Isolation]] — Training window packs many documents
 - [[edu-datasets-comparison|Edu Datasets Comparison for K-12 Math and Science]] — MathFish, EduAdapt, OpenStax, MathOdyssey, FineMath
 - [[elicitation-methods|Elicitation Methods]] — STaR, Think-Prune-Train, Quiet-STaR, outcome-RL as elicitation families

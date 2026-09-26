@@ -1,213 +1,137 @@
-# Phase 0 Plan Review — FPRM Fixed-Point Adaptive Halting
+# Phase 9 FPRM — Refactor Plan Review
 
-**Date:** 2026-09-25  
-**Plan:** `.hermes/plans/2026-09-25_194807-phase9-fprm.md`  
-**Reviewer:** Phase 0 Plan Review Subagent
+> **Phase 0 Plan Review** — reads `fprm_model.py`, `test_fprm.py`, `train.py`, `launch.py`, compares against plan spec `2026-09-25_194807-phase9-fprm.md`.
 
 ---
 
-## 1. Wiki Concepts Coverage
+## Summary of Implementation Completeness
 
-| Wiki Concept | Covered in Plan? | Notes |
-|---|---|---|
-| Fixed-point loop (h_{t+1} = f(h_t)) | ✅ | body() implements the loop correctly |
-| Adaptive halting (fp_thresh + stepsize + stepsize_decay + decay_patience) | ✅ | cont() checks all three conditions |
-| Fixed-point state (y, residues, stepsize, patience, iter_idx, best_residues) | ✅ | FixedPointState covers all six fields |
-| Signal propagation (pre-norm + residual scaling) | ⚠️ | Params in constructor but **not used in the loop** |
-| max_iter_dist training modes (det/gamma/expon) | ⚠️ | `_sample_max_iter` has a bug (see §3) |
-| n_backwards_L (with-grad FP steps) | ⚠️ | Param in constructor but **not used in body()** |
-| residual_scale, alpha_1_init, alpha_2_init | ❌ | Params accepted but **never applied** |
-| additive_noise_std | ❌ | Not in plan's FixedPointState at all |
-| outlier_quantile for cont() | ⚠️ | Hardcoded 0.75 (= 1-0.25) — matches default but not configurable |
+| Plan Task | File | Status |
+|-----------|------|--------|
+| 1.1: FPRMModel class + FixedPointState | `fprm_model.py` | ✅ Complete |
+| 2.1: Tests | `test_fprm.py` | ✅ Complete |
+| 3.1: train.py integration | `train.py` | ✅ Mostly wired |
+| launch.py experiment params | `launch.py` | ✅ FPRM params covered |
+
+The implementation follows M2R conventions: `body()`, `full_loss()`, `tied_logits()`, `stored_params()`, `flat_bias()`, `moe_layers()`, `touched()`, `_take_aux()` are all present.
 
 ---
 
-## 2. Vendor Code Comparison
+## Issues Found
 
-### 2.1 FixedPointOptimizer — Method Alignment
+### 🔴 CRITICAL: FP State Not Initialized from Embedding
 
-| Vendor Method | Plan Equivalent | Match? | Notes |
-|---|---|---|---|
-| `reset(reset_flag, shape, dtype, device, state, reset_metadata)` | `reset(batch_size, seq_len, d_model, dtype, device)` | ⚠️ | Plan omits `reset_flag` batch-level reset logic and `reset_metadata` parameter. Vendor handles partial batch reset with `torch.where(reset_flag_3d, ...)`. Plan always resets everything. |
-| `step(state, y)` | `step(state, y_new)` | ✅ | Core blending formula matches: `y = y_new * stepsize + y * (1 - stepsize)`. Residue computation matches. |
-| `cont(state, thresh)` | `cont(state, max_iter)` | ⚠️ | Plan passes `max_iter` as `thresh` in the `while` condition, but `cont()` uses `max_iter` correctly as the iteration budget check. The parameter naming is misleading though — `thresh` in vendor means `fp_thresh`, not `max_iter`. |
-| `detach_state(state)` | N/A | ❌ | Plan does not implement detach_state. Vendor uses this to detach all tensors in state (for eval-mode inference without gradient tracking through the state machine). |
+**Plan spec (line 107):**
+> Initialize fixed-point state: `y = h.clone()` (or fixed_init vector if set)
 
-### 2.2 Missing Vendor Features in Plan
-
-| Vendor Feature | Present in Plan? | Impact |
-|---|---|---|
-| `additive_noise_std` in step() | ❌ | Vendor adds `additive_noise_std * torch.randn_like(state['y'])` to the blended state. This is a regularization technique during training. |
-| `stepsize_decay_train` / `stepsize_decay_eval` (separate) | ❌ | Plan uses single `stepsize_decay`. Vendor has `stepsize_decay_train=0.9` and `stepsize_decay_eval=0.99`. Plan should use `self.training` to select. |
-| `fixed_init` with trunc_normal | ⚠️ | Plan implements fixed_init but uses `torch.empty().normal_()` instead of `trunc_normal_init_`. |
-| `eps` in reset() best_residues | ✅ | Both initialize `best_residues = torch.inf`. |
-| Per-batch stepsize tensor | ✅ | Both use `(1, 1, 1)` shaped stepsize for broadcasting. |
-
-### 2.3 `_sample_max_iter` — Bug Found
-
-Vendor uses scipy:
+**Implementation (line 352-355):**
 ```python
-gamma.rvs(a=self.config.gamma_alpha, scale=self.config.gamma_scale)
-expon.rvs(scale=self.config.expon_scale)
+h = self.emb[idx]  # [B, T, d]
+state = self.fp_state.reset(B, T, d_model, dtype, dev)
 ```
 
-Plan uses PyTorch:
+The embedding `h` is computed but **never passed** to the FP state. `reset()` initializes `y` with `Normal(0, init_std)` regardless. The plan's intent is that the fixed-point loop starts from the input embedding representation, so the first iteration has a meaningful starting point.
+
+**Impact:** The fixed-point iteration starts from random noise rather than from the input embedding. This means the loop never truly "reasons" about the input — it starts from scratch each iteration. This is a correctness issue relative to the spec.
+
+**Fix:** In `reset()`, accept an optional `y_init` tensor. In `body()`, pass `h` to `reset()`:
 ```python
-torch.gamma(torch.tensor(alpha), torch.tensor(scale/alpha))  # WRONG
-torch.exponential(torch.tensor(1.0 / expon_scale))           # Correct
+state = self.fp_state.reset(B, T, d_model, dtype, dev, y_init=h)
 ```
 
-**The gamma sampling is wrong.** PyTorch's `torch.gamma(input, beta)` uses `beta` as the inverse scale. The correct conversion should be `torch.gamma(torch.tensor(alpha), torch.tensor(1.0/scale))`. The plan passes `scale/alpha` instead of `1/scale`, which produces a completely wrong distribution (mean would be `alpha * (alpha/scale)` instead of `alpha * scale`).
+### 🟡 MEDIUM: `training_mode` kwarg not mapped to `max_iter_dist`
 
-### 2.4 Cont() Halting — Quantile Mismatch
-
-Vendor uses configurable `outlier_quantile` (default 0.25):
+**train.py line 547:**
 ```python
-q = 1 - self.outlier_quantile if self.training else 1.0
+model_kwargs["training_mode"] = args.training_mode
 ```
-During training: `quantile(residues, q=0.75)`. During eval: `quantile(residues, q=1.0)`.
 
-Plan hardcodes `q=0.75` always. During eval it should use `q=1.0` (full max) to be conservative, matching vendor behavior. This means the plan's eval halting is **aggressive** — it may halt earlier than the vendor at eval because the 75th percentile is lower than the true max.
+**FPRMModel.__init__ (line 241):** expects `max_iter_dist`, not `training_mode`.
 
----
+The CLI arg `--training-mode` produces `training_mode="det"` / `"gamma"` / `"expon"`, but FPRMModel's constructor parameter is named `max_iter_dist`. Since train.py passes `**kwargs` to FPRMModel, `training_mode` is passed as an **unrecognized keyword argument** and will raise `TypeError: __init__() got an unexpected keyword argument 'training_mode'`.
 
-## 3. Integration Consistency with Existing M2R Models
+**Impact:** Any training run with `--fprm --training-mode gamma` (or even the default `det`) will crash at model construction time.
 
-### 3.1 API Consistency
-
-| Method | V0 Model | CoconutModel | Plan FPRMModel | Match? |
-|---|---|---|---|---|
-| `body(idx, mask)` | ✅ | ✅ (via encode+generate) | ✅ | ✅ |
-| `tied_logits(hidden)` | ✅ | ✅ | ✅ | ✅ |
-| `full_loss(idx, tgt, mask)` | ✅ | ✅ | ✅ | ✅ |
-| `stored_params()` | ✅ | ✅ | ✅ | ✅ |
-| `flat_bias()` | ✅ | ✅ | ✅ (returns None) | ✅ |
-| `moe_layers()` | ✅ | ✅ | ✅ (returns []) | ✅ |
-| `touched()` | ✅ | ✅ | ✅ (returns []) | ✅ |
-| `_take_aux()` | ✅ | ✅ | ✅ (returns None) | ✅ |
-
-**Verdict:** API is consistent with existing models.
-
-### 3.2 Constructor Signature Differences
-
-V0 Model: `Model(c: ModelConfig)`  
-CoconutModel: `CoconutModel(c: ModelConfig, n_layers=6, latent_tokens=4)`  
-Plan FPRMModel: Takes ~14 constructor params instead of reading them from ModelConfig.
-
-**Issue:** The plan does not read FPRM-specific config from ModelConfig. If a user wants to swap between `v0` and `v0-fprm` via CLI, they'd need to manually pass all FP parameters. The plan's `build_model()` in train.py only passes `fp_thresh` and `max_iter` via kwargs — everything else uses defaults.
-
-### 3.3 Dead Code Artifact
-
-**Critical bug in `body()` at line 466:**
+**Fix:** In `train.py` line 547, rename the key:
 ```python
-h_norm = self.fp_state.__class__.__bases__[0]  # placeholder
+model_kwargs["max_iter_dist"] = args.training_mode
 ```
-This line assigns the `torch.nn.Module` base class to `h_norm` and is immediately overwritten by line 468. It's clearly a copy-paste/placeholder artifact that should be deleted. It does nothing harmful (line 468 overwrites it), but it's sloppy and will confuse any code reviewer.
+Or add a mapping: `model_kwargs["max_iter_dist"] = args.training_mode`.
+
+### 🟡 MEDIUM: `stepsize_decay_eval` not exposed via CLI
+
+The plan spec lists `stepsize_decay_eval: 0.99` as a vendor parameter. The model has it in the constructor, but `train.py` never sets it from CLI args. It will always use the default `0.99`, which is fine for now, but it's missing from the `model_kwargs` block alongside the other FPRM params.
+
+**Recommendation:** Add `stepsize_decay_eval` to the model_kwargs block for completeness. Not a bug (default is correct), but an inconsistency in coverage.
+
+### 🟡 MEDIUM: `use_checkpointing` not passed to FPRM via model_kwargs
+
+`train.py` sets `use_cp = args.use_checkpointing` (line 594) and passes it to `full_loss()` calls (lines 754, 768), but does not wire it into `model_kwargs` for FPRMModel construction. The FPRM `body()` accepts `use_checkpointing` as a parameter, and `full_loss()` passes it through, so the feature works correctly end-to-end. However, it's inconsistent with how other model kwargs are built.
+
+**Verdict:** Not a bug — it works correctly because `full_loss()` already passes `use_checkpointing` to `body()`. Low priority.
+
+### 🟢 MINOR: CLI defaults differ from vendor spec defaults
+
+| Parameter | Vendor spec | train.py CLI default | model default |
+|-----------|-------------|---------------------|---------------|
+| `fp_thresh` | 0.1 | 1e-4 | 0.1 |
+| `max_iter` | 1000 | 64 | 1000 |
+| `stepsize` | 1.0 | 0.01 | 1.0 |
+| `stepsize_decay` | 0.9 | 0.99 | 0.9 |
+| `decay_patience` | 5 | 3 | 5 |
+| `init_std` | 1.0 | 0.02 | 1.0 |
+
+The CLI defaults are **intentionally different** from the vendor spec — they're tuned for training stability (smaller stepsize, tighter convergence, lower init_std). The model constructor defaults match the vendor spec. This is a design choice, not a bug.
+
+**Recommendation:** Add a comment in `train.py` noting that CLI defaults are tuned for training, not matching vendor defaults.
+
+### 🟢 MINOR: `max_iter_dist` distribution params not wired
+
+`gamma_alpha`, `gamma_scale`, `expon_scale`, `additive_noise_std`, `outlier_quantile`, and `eps` are not exposed via CLI. They always use model defaults. For initial Phase 9 this is acceptable — the distributions can be explored in Phase 10+.
 
 ---
 
-## 4. Test Coverage Assessment
+## Test Coverage Assessment
 
-### 4.1 What's Tested
+| Test Category | Plan Requirement | Coverage |
+|---------------|-----------------|----------|
+| Init | Basic init, custom params, stored_params | ✅ 3 tests |
+| Forward | Shape, finite, various seq lengths | ✅ 3 tests |
+| Convergence | max_iter budget, low thresh, high thresh | ✅ 3 tests |
+| Loss | Scalar output, backward pass | ✅ 2 tests |
+| FP State | reset shape, iter increment, blending, cont(), stepsize=1.0 | ✅ 5 tests |
 
-| Test Category | Tests | Coverage |
-|---|---|---|
-| Init/basic params | 3 tests | ✅ |
-| Forward shape/finiteness | 3 tests | ✅ |
-| Max_iter budget enforcement | 1 test | ✅ |
-| Low/high fp_thresh convergence | 2 tests | ✅ |
-| Loss computation (scalar, backward) | 2 tests | ✅ |
-| FixedPointState reset shape | 1 test | ✅ |
-| FixedPointState.step iter_idx | 1 test | ✅ |
-| FixedPointState.step blending | 2 tests | ✅ |
-| cont() max_iter exit | 1 test | ✅ |
+**Strengths:**
+- Good coverage of FixedPointState mechanics (reset, step blending, cont() halting).
+- Tests distinct stepsize behaviors (1.0 = no blending, 0.5 = 50/50).
+- Forward tests cover edge case of T=1.
 
-### 4.2 Missing Tests
-
-| Missing Test | Priority | Why |
-|---|---|---|
-| max_iter_dist gamma sampling distribution | High | `_sample_max_iter` has a bug; no test verifies gamma/expon sampling |
-| max_iter_dist expon sampling | Medium | Same as above |
-| stepsize_decay when patience exhausted | High | Core adaptive halting behavior — not tested |
-| cont() with varying residue thresholds | Medium | Tests the actual convergence logic |
-| FixedPointState with fixed_init | Medium | fixed_init path not tested |
-| Train vs eval stepsize_decay | Medium | Vendor uses different decays; plan doesn't either |
-| Detach behavior (no grad through state) | Medium | Should verify gradients flow through `y` but not through state tracking |
-| Edge case: stepsize=1.0 (no blending) | Low | Partially tested in `test_distinct_stepsize_blending` |
-| Batch-level reset behavior | Medium | Plan omits partial-batch reset; no test covers this |
-| `outlier_quantile` behavior in cont() | Low | Not configurable in plan but expected behavior not tested |
+**Gaps (non-blocking):**
+- No test for `fixed_init=True` initialization path.
+- No test for `max_iter_dist="gamma"` or `"expon"` sampling.
+- No test for additive noise regularization.
+- No test for loss with `loss_mask`.
+- No test for `tied_logits()` chunked output.
+- No test for `flat_bias()`, `moe_layers()`, `touched()`, `_take_aux()` interface methods.
+- No test verifying that the FP loop actually converges in the expected number of iterations (timing/iteration-count check).
 
 ---
 
-## 5. CLI / Train Integration Issues
+## Verdict: LISTED ISSUES (not CLEAN)
 
-### 5.1 Missing CLI Args
+The implementation is structurally complete and follows M2R conventions well. However, there are two issues that must be addressed before Phase 1:
 
-Plan adds only `--fprm` and `--max-iter`. Missing flags that should be exposed:
-- `--fp-thresh` (default 0.1)
-- `--stepsize` (default 1.0)
-- `--stepsize-decay` (default 0.9)
-- `--decay-patience` (default 5)
-- `--max-iter-dist` (default "det", choices: det/gamma/expon)
-- `--init-std` (default 1.0)
-- `--gamma-alpha`, `--gamma-scale`, `--expon-scale`
-- `--fixed-init` (boolean flag)
+### Issues for Phase 3 to address:
 
-### 5.2 build_model() Parameter Passing
+1. **CRITICAL:** FP state must be initialized from embedding `h` (plan line 107), not random noise. Fix: accept `y_init` in `reset()` and pass `h` from `body()`.
 
-Plan's build_model() only passes `fp_thresh` and `max_iter` from kwargs. All other FPRM params use constructor defaults regardless of CLI args. This means users cannot exercise different FPRM configurations from the command line.
+2. **CRITICAL:** `training_mode` kwarg will cause `TypeError` — must be mapped to `max_iter_dist` in `train.py` line 547.
 
----
+3. **MEDIUM:** Add `stepsize_decay_eval` to `model_kwargs` block in `train.py` for completeness.
 
-## 6. Edge Cases and Inconsistencies
+4. **PHASE 3 NIT:** Add comment noting CLI defaults are training-tuned, not vendor-matching.
 
-### 6.1 Critical
+### Pre-PHASE 3 blockers:
+- Issues #1 and #2 block any training run from succeeding.
 
-1. **`_sample_max_iter` gamma bug** — `torch.gamma(alpha, scale/alpha)` produces wrong distribution. Should be `torch.gamma(alpha, 1/scale)`.
-2. **Dead code line** in `body()` — `self.fp_state.__class__.__bases__[0]` placeholder.
-3. **`n_backwards_L` unused** — constructor accepts it but body() always runs single-step forward. Vendor uses this for differentiating through N backprop steps.
-
-### 6.2 Significant
-
-4. **`additive_noise_std` missing** — vendor adds noise during training; plan omits this.
-5. **No train/eval stepsize_decay differentiation** — vendor uses 0.9 for train, 0.99 for eval. Plan uses single value.
-6. **cont() eval quantile** — plan uses q=0.75 in both train and eval. Vendor uses q=0.75 for train, q=1.0 for eval (more conservative at eval).
-7. **fixed_init uses normal_ not trunc_normal_** — vendor uses `trunc_normal_init_` for bounded initialization.
-8. **reset() interface** — plan doesn't support partial batch resets (no `reset_flag`). This may be intentional simplification but differs from vendor.
-
-### 6.3 Minor
-
-9. **alpha_1_init / alpha_2_init / residual_scale** accepted in constructor but never used. These are for signal propagation across iterations per the wiki.
-10. **outlier_quantile hardcoded** to 0.75 in cont(). Should be configurable or use `self.fp_state` parameter.
-11. **No sampled_loss** — plan mentions it but only implements full_loss. The V0 Model uses sampled_loss for training efficiency.
-
----
-
-## 7. Final Verdict: REVISE PLAN
-
-The plan is structurally sound and covers the core fixed-point loop concept, but has **critical bugs** and **significant omissions** that must be fixed before Phase 1 implementation:
-
-### Must-Fix Before Phase 1
-
-| # | Issue | Fix |
-|---|---|---|
-| 1 | `_sample_max_iter` gamma distribution wrong | Change `torch.tensor(self.gamma_scale / self.gamma_alpha)` → `torch.tensor(1.0 / self.gamma_scale)` |
-| 2 | Dead code line in `body()` at line 466 | Delete `h_norm = self.fp_state.__class__.__bases__[0]` |
-| 3 | `additive_noise_std` missing from FixedPointState | Add to constructor and step() method |
-| 4 | `n_backwards_L` unused | Either implement forward-backward loop or remove param |
-| 5 | Train/eval stepsize_decay not differentiated | Use `self.stepsize_decay_train if self.training else self.stepsize_decay_eval` |
-| 6 | cont() eval quantile should use q=1.0 | Add `q = 0.75 if self.training else 1.0` |
-| 7 | fixed_init uses normal_ not trunc_normal_ | Import `trunc_normal_init_` from vendor and use it |
-| 8 | Missing CLI args | Add `--fp-thresh`, `--stepsize`, `--decay-patience`, `--max-iter-dist`, `--init-std`, `--stepsize-decay` |
-| 9 | build_model() only passes 2 of 14+ FPRM params | Pass all FPRM-relevant CLI args |
-| 10 | Missing tests for stepsize_decay, gamma/expon sampling, fixed_init, train vs eval | Add to test suite |
-
-### Optional (Nice-to-Have for Phase 1+)
-
-| # | Issue | Suggestion |
-|---|---|---|
-| 11 | alpha_1_init / alpha_2_init unused | Implement pre-norm residual scaling in the loop |
-| 12 | No sampled_loss | Add sampled_loss if training efficiency is needed |
-| 13 | reset() doesn't support batch-level reset | Consider adding `reset_flag` support if multi-seq batches needed |
-| 14 | outlier_quantile hardcoded | Pass through as constructor param |
-| 15 | No detach_state method | Add if eval-mode gradient detachment through state is needed |
+**Recommendation:** Fix the two critical issues in Phase 3, then run `pytest m2r/tests/test_fprm.py -v` to verify nothing regressed.

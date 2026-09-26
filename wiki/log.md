@@ -115,3 +115,21 @@
 |- Updated existing page: `in-context-learning.md` — added "ICL Without Natural Data" section referencing self-play pretraining
 |- SCHEMA.md tag taxonomy: no new tags needed (used existing: pretrain, synthetic-data, in-context-learning, scaling-laws, training, data, tiny-models)
 |- Index updated: 88 total pages (14 entities, 72 concepts, 1 comparison)
+
+## [2026-09-25] update | Self-Play Pretraining — thorough submodule inspection
+- Cloned `vendor/self_play_pretraining` (github.com/acowsik/self_play_pretraining) — shallow clone completed after initial clone timed out
+- Read 11 key files across repo: README.md, datasets/README.md, figures/*/scaling_analysis.py, figures/figure2/fig2_modalities.py, figures/figure4/fig1_icl_pcfg.py, figures/figure5/make_sum_behavior.py, figures/figure5/README.md, tables/table1/prior_analysis.py, tables/table1/detect.py, datasets/src/framework/*.py, datasets/src/scripts/bake_utils.py, figures/figure1/fig1_results.py
+- **Architecture specs added to concept page**: 6 rungs with exact parameter counts (65,728 → 24,253,184), all share 256-token byte vocab, 4096 context, pool=1536; compute formula `K × params × tokens × (round+1)`
+- **Empirical findings expanded**: power-law fit methodology (Pareto frontiers, SciPy curve_fit, Huber+Nelder-Mead), 12 ICL tasks with exact prompt formats and context lengths (m ∈ {0,1,2,3,4,8,16,32,64,128,256,512}), 1024 trials per m with seed 23, 5-category SUM task behavior classification
+- **New section added: Evaluation Corpora** — 22 natural modalities catalogued (DCLM, CIFAR-10 HWC/planar, Speech Commands 8/16kHz, ESC-50, LibriSpeech, Mutopia, MusicNet, GRCh38 DNA, MetaMath, GitHub Python, Common Crawl, arXiv math, AITDCC-A through G, Kolmogorov text/DNA)
+- **New section added: Self-discovery detection** — detect.py mod-256 sequence detector for arithmetic, quadratic, cubic, Fibonacci, geometric sequences (KMP period detection, min period ≥30, max prefix 30, trailing-2048 window)
+- **New section added: Scoring infrastructure** — EvalSpec dataclass, validate_baked_file(), context-stamped baking, atomic writes, raw source caching, re-bake registry
+- **ICL concept page updated**: expanded with exact task list, SUM task behavior progression (preferred bytes → low-nibble → full correctness), 12 context lengths, 4-seed ensemble at round 2816
+- **Entity pages expanded**: acowsik repo structure documented (figures/1-10, tables/1-5, datasets/), scoring infrastructure details; Hugging Face checkpoint loading pattern, seed ranges (40354564-40354567), round 2816 as evaluation point
+|- **No new entity pages needed** — acowsik and nourya-cohen already cover provenance
+|- Index already current: 88 pages (14 entities, 73 concepts, 1 comparison)
+
+## [2026-09-25] create | Dataset Engineering — Lexical Graph
+|- New concept page: `dataset-engineering-lexical-graph.md` — TODO: exhaustive English dictionary + word-to-definition graph for resolving unknown terms in synthetic definitions; includes scan tool to detect unrecognized words in text files
+|- Added to index under Concepts section
+|- Index updated: 89 total pages (14 entities, 74 concepts, 1 comparison)
