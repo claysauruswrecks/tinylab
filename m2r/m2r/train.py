@@ -852,6 +852,15 @@ def train(args: argparse.Namespace) -> None:
     utc_ts = datetime.now().strftime('%Y%m%d_%H%M')
     exp_idx = getattr(args, 'experiment_idx', None)
     run_name = f"utc-{args.model}-{utc_ts}" if exp_idx is None else f"utc-{args.model}-{utc_ts}-{exp_idx:04d}"
+
+    # Effective depth: unique transformations per token (key for self-play benchmaxxing)
+    # Sandwich: effective_depth = R * n_layers (loop rounds × layer count)
+    # Standard: effective_depth = n_layers (no looping)
+    _effective_depth = config.model.n_layers
+    _loop_r = getattr(args, "loop_r", None) or model_kwargs.get("loop_r")
+    if args.model == "v0-looped-sandwich" and _loop_r:
+        _effective_depth = _loop_r * config.model.n_layers
+
     run = wandb.init(
         project=args.wandb_project or config.train.wandb_project,
         name=args.wandb_run_name or run_name,
@@ -861,6 +870,8 @@ def train(args: argparse.Namespace) -> None:
             "trainable_params": trainable,
             "d_model": config.model.d_model,
             "n_layers": config.model.n_layers,
+            "loop_r": _loop_r,
+            "effective_depth": _effective_depth,
             "layer_types": list(config.model.layer_types),
             "q_heads": config.model.q_heads,
             "d_head": config.model.d_head,
