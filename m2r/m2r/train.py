@@ -926,6 +926,36 @@ def train(args: argparse.Namespace) -> None:
         print("torch.compile: OFF")
 
     # ------------------------------------------------------------------
+    # Quiet-STaR-Lite: reasoning mode setup
+    # ------------------------------------------------------------------
+    reasoning_mode = getattr(args, "reasoning_mode", False)
+    THINK_TOKEN = getattr(args, "think_token_id", None)
+    THINk_END_TOKEN = getattr(args, "think_end_token_id", None)
+    ANSWER_TOKEN = getattr(args, "answer_token_id", None)
+    ANSWER_END_TOKEN = getattr(args, "answer_end_token_id", None)
+
+    if reasoning_mode:
+        print("=" * 60)
+        print("Quiet-STaR-Lite: REASONING MODE ENABLED")
+        print("=" * 60)
+        print(f"  Thought length: {args.think_min_len}-{args.think_max_len} tokens")
+        print(f"  Temperature: {args.think_temperature}")
+        print(f"  Top-p: {args.think_top_p}")
+        print(f"  REINFORCE baseline: {args.reinforce_baseline} (alpha={args.reinforce_baseline_alpha})")
+        print(f"  Advantage clip: {args.reinforce_advantage_clip}")
+        print(f"  REINFORCE lambda: {args.reinforce_lambda}")
+
+        # Use separate log interval for reasoning metrics
+        reasoning_log_every = args.reasoning_mode_log_every or effective_log_every
+        effective_log_every = min(effective_log_every, reasoning_log_every)
+
+        # Initialize REINFORCE baseline state
+        reinforce_baseline_value: float | None = None
+        reinforce_ema_alpha = args.reinforce_baseline_alpha
+    else:
+        reasoning_log_every = effective_log_every
+
+    # ------------------------------------------------------------------
     # Timing
     # ------------------------------------------------------------------
     train_start = time.time()
@@ -962,13 +992,214 @@ def train(args: argparse.Namespace) -> None:
                     input_ids = input_ids[:, :cap]
                     labels = labels[:, :cap]
 
-            # Forward pass — use compiled path when available
-            optimizer.zero_grad()
+            # ------------------------------------------------------------------
+            # Quiet-STaR-Lite: thought generation + REINFORCE
+            # ------------------------------------------------------------------
+            if reasoning_mode:
+                # Build thought+answer sequence using autoregressive generation
+                # Structure: <|think|>thought_tokens<|/think|><|answer|>answer_tokens<|/answer|>
 
-            if use_amp:
-                with torch.autocast(device_type="cpu", dtype=amp_dtype):
+                # Step 1: Generate thoughts autoregressively
+                think_min = args.think_min_len
+                think_max = args.think_max_len
+                think_temp = args.think_temperature
+                think_top_p = args.think_top_p
+
+                # Get the think/end/answer token IDs from the tokenizer
+                tokenizer = dataset.tokenizer
+                if hasattr(tokenizer, "token_to_id"):
+                    think_token_id = tokenizer.token_to_id("<|think|>")
+                    think_end_token_id = tokenizer.token_to_id("<|/think|>")
+                    answer_token_id = tokenizer.token_to_id("<|answer|>")
+                    answer_end_token_id = tokenizer.token_to_id("<|/answer|>")
+                elif hasattr(tokenizer, "convert_token_to_id"):
+                    think_token_id = tokenizer.convert_token_to_id("<|think|>")
+                    think_end_token_id = tokenizer.convert_token_to_id("<|/think|>")
+                    answer_token_id = tokenizer.convert_token_to_id("<|answer|>")
+                    answer_end_token_id = tokenizer.convert_token_to_id("<|/answer|>")
+                else:
+                    # Fallback: assume AMX tokenizer with special token mapping
+                    think_token_id = 16384
+                    think_end_token_id = 16385
+                    answer_token_id = 16386
+                    answer_end_token_id = 16387
+
+                if any(x is None for x in [think_token_id, think_end_token_id, answer_token_id, answer_end_token_id]):
+                    # Tokenizer doesn't have the new tokens — fall back to standard mode
+                    reasoning_mode = False
+                    print("WARNING: Reasoning tokens not found in tokenizer, falling back to standard mode")
+                else:
+                    # Build the augmented sequence: input + <|think|>...<|/think|><|answer|>...<|/answer|>
+                    with torch.no_grad():
+                        # Start with the input sequence + think token
+                        generated_ids = input_ids.clone()
+
+                        # Generate thought tokens (4-16 tokens)
+                        think_tokens = [think_token_id]
+                        for _ in range(think_max):
+                            # Sample next token
+                            hidden = model.body(generated_ids, None)  # [1, L, D]
+                            logits = model.tied_logits(hidden)  # [1, L, V]
+
+                            # Get logits for the last position
+                            last_logits = logits[0, -1, :] / think_temp
+
+                            # Top-p sampling
+                            probs = torch.softmax(last_logits, dim=-1)
+                            sorted_probs, sorted_indices = torch.sort(probs, descending=True)
+                            cum_probs = torch.cumsum(sorted_probs, dim=-1)
+                            cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
+                            top_p_indices = sorted_indices[:cutoff_idx + 1]
+                            top_p_probs = probs[top_p_indices]
+                            top_p_probs = top_p_probs / top_p_probs.sum()
+
+                            next_token = torch.multinomial(top_p_probs, 1).item()
+                            think_tokens.append(next_token)
+
+                            # Stop if we hit the think-end token
+                            if next_token == think_end_token_id:
+                                break
+
+                            # Stop if we reached the max thought length
+                            if len(think_tokens) >= think_max:
+                                break
+
+                        # Append thought tokens to the sequence
+                        think_tensor = torch.tensor([think_tokens], dtype=torch.long, device=device)
+                        generated_ids = torch.cat([generated_ids, think_tensor], dim=1)
+
+                        # Append answer token
+                        answer_start = torch.tensor([[answer_token_id]], dtype=torch.long, device=device)
+                        generated_ids = torch.cat([generated_ids, answer_start], dim=1)
+
+                        # Generate answer tokens (until end of sequence or answer-end token)
+                        max_total_len = input_ids.shape[1] + think_max + 1 + 64  # generous answer budget
+                        while generated_ids.shape[1] < max_total_len:
+                            hidden = model.body(generated_ids, None)
+                            logits = model.tied_logits(hidden)
+                            last_logits = logits[0, -1, :] / think_temp
+
+                            # Simple argmax for answer generation (deterministic)
+                            next_token = last_logits.argmax(dim=-1).item()
+                            if next_token == answer_end_token_id:
+                                break
+
+                            next_tok_tensor = torch.tensor([[next_token]], dtype=torch.long, device=device)
+                            generated_ids = torch.cat([generated_ids, next_tok_tensor], dim=1)
+
+                            if generated_ids.shape[1] >= max_total_len - 1:
+                                break
+
+                        # Append answer-end token
+                        answer_end_tensor = torch.tensor([[answer_end_token_id]], dtype=torch.long, device=device)
+                        generated_ids = torch.cat([generated_ids, answer_end_tensor], dim=1)
+
+                    # Now we have the full augmented sequence in generated_ids
+                    # Split into thought portion and answer portion for loss computation
+
+                    # Find token positions
+                    think_start_pos = input_ids.shape[1]  # right after input
+                    think_end_pos = think_start_pos + len(think_tokens)  # after thought tokens
+
+                    # Answer starts after the think-end token, at answer_token position
+                    answer_start_pos = think_end_pos  # includes <|answer|> token
+                    answer_end_pos = generated_ids.shape[1] - 1  # before <|/answer|>
+
+                    # Prepare inputs and labels for the full sequence
+                    # Input: all tokens except last, Labels: all tokens except first
+                    augmented_input = generated_ids[:, :-1].contiguous()
+                    augmented_labels = generated_ids[:, 1:].contiguous()
+
+                    # Compute loss over the FULL sequence (thought + answer)
+                    optimizer.zero_grad()
+
+                    if use_amp:
+                        with torch.autocast(device_type="cpu", dtype=amp_dtype):
+                            loss = model.full_loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
+
+                        # Also compute answer-only loss for REINFORCE advantage
+                        with torch.autocast(device_type="cpu", dtype=amp_dtype):
+                            answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
+                            answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
+                            if answer_input.shape[1] > 0:
+                                answer_loss = model.full_loss(answer_input, answer_label, None, use_checkpointing=use_cp)
+                            else:
+                                answer_loss = torch.tensor(0.0, device=device)
+                    else:
+                        loss = model.full_loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
+
+                        answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
+                        answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
+                        if answer_input.shape[1] > 0:
+                            answer_loss = model.full_loss(answer_input, answer_label, None, use_checkpointing=use_cp)
+                        else:
+                            answer_loss = torch.tensor(0.0, device=device)
+
+                    # Compute REINFORCE advantage
+                    # Advantage = (answer_loss - baseline) — negative because lower loss = better
+                    # We want to UPWEIGHT thoughts that lead to LOWER answer loss
+                    advantage = -(answer_loss.item() - model_vocab_entropy)
+
+                    # Update baseline
+                    if reinforce_baseline_value is None:
+                        reinforce_baseline_value = answer_loss.item()
+                    else:
+                        alpha = reinforce_ema_alpha
+                        reinforce_baseline_value = alpha * reinforce_baseline_value + (1 - alpha) * answer_loss.item()
+
+                    # Clip advantage
+                    advantage = max(-args.reinforce_advantage_clip, min(args.reinforce_advantage_clip, advantage))
+
+                    # Compute thought loss separately (for logging)
+                    think_input = generated_ids[:, think_start_pos:think_end_pos - 1].contiguous()
+                    think_label = generated_ids[:, think_start_pos + 1:think_end_pos].contiguous()
+                    if think_input.shape[1] > 0:
+                        think_loss = model.full_loss(think_input, think_label, None, use_checkpointing=use_cp)
+                    else:
+                        think_loss = torch.tensor(0.0, device=device)
+
+                    # Combine: total_loss = thought_loss + reinforce_lambda * advantage * answer_loss
+                    # The advantage modulates the answer loss: positive advantage (good thought) upweights
+                    reinforce_weight = 1.0 + args.reinforce_lambda * advantage
+                    total_loss = loss + args.reinforce_lambda * advantage * answer_loss
+
+                    # Log reasoning metrics
+                    wandb.log({
+                        "reasoning/think_loss": think_loss.item(),
+                        "reasoning/answer_loss": answer_loss.item(),
+                        "reasoning/advantage": advantage,
+                        "reasoning/reinforce_weight": reinforce_weight,
+                        "reasoning/think_length": len(think_tokens) - 2,  # exclude <|think|> and <|/think|>
+                        "reasoning/answer_length": answer_end_pos - answer_start_pos,
+                        "reasoning/baseline_value": reinforce_baseline_value,
+                        "reasoning/total_loss": total_loss.item(),
+                    }, step=step)
+
+                    # Use total_loss for backprop
+                    loss = total_loss
+
+            else:
+                # Standard training loop (no reasoning mode)
+                optimizer.zero_grad()
+
+                if use_amp:
+                    with torch.autocast(device_type="cpu", dtype=amp_dtype):
+                        if args.compile and hasattr(model, "_compiled_logits"):
+                            # Compiled path: body + tied_logits in one graph
+                            logits = model._compiled_logits(model, input_ids, None)
+                            h = logits.reshape(-1, config.model.d_model)
+                            t = labels.reshape(-1)
+                            loss = 0.0
+                            for i in range(0, h.shape[0], 512):
+                                z = h[i: i + 512] @ model.emb.t()
+                                if model.logit_bias is not None:
+                                    z = z + model.logit_bias
+                                loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
+                            loss = loss / max(t.numel(), 1)
+                        else:
+                            loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
+                else:
                     if args.compile and hasattr(model, "_compiled_logits"):
-                        # Compiled path: body + tied_logits in one graph
                         logits = model._compiled_logits(model, input_ids, None)
                         h = logits.reshape(-1, config.model.d_model)
                         t = labels.reshape(-1)
@@ -981,20 +1212,6 @@ def train(args: argparse.Namespace) -> None:
                         loss = loss / max(t.numel(), 1)
                     else:
                         loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
-            else:
-                if args.compile and hasattr(model, "_compiled_logits"):
-                    logits = model._compiled_logits(model, input_ids, None)
-                    h = logits.reshape(-1, config.model.d_model)
-                    t = labels.reshape(-1)
-                    loss = 0.0
-                    for i in range(0, h.shape[0], 512):
-                        z = h[i: i + 512] @ model.emb.t()
-                        if model.logit_bias is not None:
-                            z = z + model.logit_bias
-                        loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
-                    loss = loss / max(t.numel(), 1)
-                else:
-                    loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
 
             # Backward pass
             loss.backward()
@@ -1216,8 +1433,8 @@ def parse_args() -> argparse.Namespace:
         help="Tokenizer type: 'amx_bpe' (AMX vendor 16k ByteLevel BPE, default for v0), 'bpe' (HF tokenizer), or 'unicode' (default for v1)",
     )
     p.add_argument("--data-source", type=str, default=None,
-                   choices=["huggingface", "mathcamps", "local"],
-                   help="Data source: 'huggingface' (default), 'mathcamps', or 'local'.")
+                   choices=["huggingface", "mathcamps", "local", "arithmetic"],
+                   help="Data source: 'huggingface' (default), 'mathcamps', 'local', or 'arithmetic'.")
     p.add_argument("--dataset-name", type=str, default=None,
                    help="HuggingFace dataset repo (default: config value).")
     p.add_argument("--dataset-config", type=str, default=None,
@@ -1430,6 +1647,68 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         default=False,
         help="Use fixed (non-random) init for FPRM.",
+    )
+    # Quiet-STaR-Lite: reasoning-mode thought generation + REINFORCE
+    p.add_argument(
+        "--reasoning-mode",
+        action="store_true",
+        default=False,
+        help="Enable Quiet-STaR-Lite: generate <|think|>thought<|/think|><|answer|>answer<|/answer|> sequences and apply REINFORCE advantage upweighting for thoughts that improve answer likelihood.",
+    )
+    p.add_argument(
+        "--think-min-len",
+        type=int,
+        default=4,
+        help="Minimum thought length in tokens (default 4).",
+    )
+    p.add_argument(
+        "--think-max-len",
+        type=int,
+        default=16,
+        help="Maximum thought length in tokens (default 16).",
+    )
+    p.add_argument(
+        "--think-temperature",
+        type=float,
+        default=1.0,
+        help="Sampling temperature for thought generation (default 1.0).",
+    )
+    p.add_argument(
+        "--think-top-p",
+        type=float,
+        default=0.95,
+        help="Nucleus sampling top-p for thought generation (default 0.95).",
+    )
+    p.add_argument(
+        "--reinforce-baseline",
+        type=str,
+        default="ema",
+        choices=["none", "ema", "running"],
+        help="REINFORCE baseline type: 'none' (no baseline), 'ema' (exponential moving average), 'running' (per-step running average). Default: ema.",
+    )
+    p.add_argument(
+        "--reinforce-baseline-alpha",
+        type=float,
+        default=0.99,
+        help="EMA decay for REINFORCE baseline (default 0.99).",
+    )
+    p.add_argument(
+        "--reinforce-advantage-clip",
+        type=float,
+        default=2.0,
+        help="Clip REINFORCE advantage to [-value, +value] (default 2.0).",
+    )
+    p.add_argument(
+        "--reinforce-lambda",
+        type=float,
+        default=1.0,
+        help="REINFORCE loss weight multiplier (default 1.0).",
+    )
+    p.add_argument(
+        "--reasoning-mode-log-every",
+        type=int,
+        default=None,
+        help="Log reasoning metrics every N steps. Overrides --log-every for reasoning mode.",
     )
     return p.parse_args()
 
