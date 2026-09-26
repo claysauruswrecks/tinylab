@@ -36,7 +36,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 
-def build_train_args(experiment: dict[str, Any], exp_index: int = 0) -> list[str]:
+def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str]:
     """Convert an experiment dict into CLI-style args for train.py."""
     args: list[str] = []
 
@@ -75,14 +75,9 @@ def build_train_args(experiment: dict[str, Any], exp_index: int = 0) -> list[str
     if "tokenizer_type" in experiment:
         args.extend(["--tokenizer-type", str(experiment["tokenizer_type"])])
 
-    # W&B
+    # W&B — project name is set once per grid run
     args.extend(["--model", str(experiment["model"])])
-    # One project per grid session — include run size tag + UTC timestamp
-    utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
-    project = experiment.get("wandb_project", "m2r-gridbench")
-    total_tokens = experiment.get("total_tokens", 20000000)
-    token_label = f"{total_tokens // 1000000}m"
-    args.extend(["--wandb-project", f"{project}-{token_label}-{utc_ts}"])
+    args.extend(["--wandb-project", wandb_project])
     # Descriptive run slug: model + key arch params
     model_type = experiment["model"]
     slug_parts = [model_type]
@@ -183,7 +178,7 @@ def build_train_args(experiment: dict[str, Any], exp_index: int = 0) -> list[str
     return args
 
 
-def run_experiment(experiment: dict[str, Any], exp_index: int) -> dict[str, Any]:
+def run_experiment(experiment: dict[str, Any], exp_index: int, wandb_project: str) -> dict[str, Any]:
     """Run a single experiment and return its result summary."""
     name = experiment["name"]
     model_type = experiment["model"]
@@ -194,7 +189,7 @@ def run_experiment(experiment: dict[str, Any], exp_index: int) -> dict[str, Any]
     print(f"{'=' * 60}")
 
     # Build CLI args
-    cli_args = build_train_args(experiment, exp_index)
+    cli_args = build_train_args(experiment, wandb_project)
     full_cmd = [
         sys.executable,
         "-m", "m2r.train",
@@ -268,16 +263,24 @@ def main() -> None:
 
     print(f"Loaded {len(experiments)} experiment(s) from {config_path}")
 
+    # One W&B project for this entire grid run
+    utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+    default_project = experiments[0].get("wandb_project", "m2r-gridbench")
+    default_tokens = experiments[0].get("total_tokens", 20000000)
+    token_label = f"{default_tokens // 1000000}m"
+    grid_project = f"{default_project}-{token_label}-{utc_ts}"
+    print(f"Grid W&B project: {grid_project}")
+
     if args.dry_run:
         for exp in experiments:
             print(f"\n--- {exp['name']} ---")
-            print(" ".join(build_train_args(exp)))
+            print(" ".join(build_train_args(exp, grid_project)))
         return
 
     # Run experiments sequentially
     results = []
     for i, exp in enumerate(experiments):
-        result = run_experiment(exp, i)
+        result = run_experiment(exp, i, grid_project)
         results.append(result)
 
     # Print summary
