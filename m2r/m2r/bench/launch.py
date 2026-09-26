@@ -35,7 +35,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 
-def build_train_args(experiment: dict[str, Any]) -> list[str]:
+def build_train_args(experiment: dict[str, Any], exp_index: int = 0) -> list[str]:
     """Convert an experiment dict into CLI-style args for train.py."""
     args: list[str] = []
 
@@ -77,7 +77,10 @@ def build_train_args(experiment: dict[str, Any]) -> list[str]:
     # W&B
     args.extend(["--model", str(experiment["model"])])
     args.extend(["--wandb-project", str(experiment["wandb_project"])])
-    args.extend(["--wandb-run-name", str(experiment["name"])])
+    # Use UTC timestamp + experiment index for unique, sortable run names
+    utc_ts = time.strftime("%Y%m%d_%H%M")
+    exp_idx = experiment.get("index", 0)
+    args.extend(["--wandb-run-name", f"utc-{experiment['model']}-{utc_ts}-{exp_idx:04d}"])
 
     # Data overrides (optional)
     if "data_source" in experiment:
@@ -150,7 +153,7 @@ def build_train_args(experiment: dict[str, Any]) -> list[str]:
     return args
 
 
-def run_experiment(experiment: dict[str, Any]) -> dict[str, Any]:
+def run_experiment(experiment: dict[str, Any], exp_index: int) -> dict[str, Any]:
     """Run a single experiment and return its result summary."""
     name = experiment["name"]
     model_type = experiment["model"]
@@ -161,7 +164,7 @@ def run_experiment(experiment: dict[str, Any]) -> dict[str, Any]:
     print(f"{'=' * 60}")
 
     # Build CLI args
-    cli_args = build_train_args(experiment)
+    cli_args = build_train_args(experiment, exp_index)
     full_cmd = [
         sys.executable,
         "-m", "m2r.train",
@@ -243,8 +246,8 @@ def main() -> None:
 
     # Run experiments sequentially
     results = []
-    for exp in experiments:
-        result = run_experiment(exp)
+    for i, exp in enumerate(experiments):
+        result = run_experiment(exp, i)
         results.append(result)
 
     # Print summary
