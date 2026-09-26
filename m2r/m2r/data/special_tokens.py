@@ -23,3 +23,40 @@ SPECIAL_TOKENS: list[str] = [
 
 #: Mapping from special token string → its reserved integer ID (0-10).
 TOKEN_IDS: dict[str, int] = {token: i for i, token in enumerate(SPECIAL_TOKENS)}
+
+# Alias for callers that prefer TOKEN_ID_MAP (plan convention).
+TOKEN_ID_MAP: dict[str, int] = TOKEN_IDS
+
+
+def register_special_tokens(tokenizer: object) -> None:
+    """Register all 11 protocol tokens on a tokenizer.
+
+    Works with both HuggingFace ``PreTrainedTokenizerFast`` (BPE) and
+    our built-in :class:`~m2r.data.tokenizer.UnicodeTokenizer`.
+
+    For BPE tokenizers this calls ``add_tokens()`` and verifies the
+    returned IDs match ``TOKEN_ID_MAP``.  For UnicodeTokenizers the
+    special tokens are already reserved at construction time, so this
+    is a no-op (caller must pass special_tokens when creating the
+    tokenizer).
+
+    Args:
+        tokenizer: A HuggingFace tokenizer or UnicodeTokenizer.
+
+    Raises:
+        AssertionError: If a BPE tokenizer returns IDs outside [0, 10].
+    """
+    add_tokens = getattr(tokenizer, "add_tokens", None)
+    if add_tokens is None:
+        # Assume UnicodeTokenizer — special tokens already reserved.
+        return
+
+    # BPE path: register each token and verify IDs.
+    for token in SPECIAL_TOKENS:
+        ids = add_tokens(token)
+        if ids:
+            actual_id = ids[0]
+            expected_id = TOKEN_ID_MAP[token]
+            assert actual_id == expected_id, (
+                f"Token {token!r} got ID {actual_id}, expected {expected_id}"
+            )
