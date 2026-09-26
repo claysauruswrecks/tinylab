@@ -100,6 +100,7 @@ from m2r.model.depth_sampler import DepthSampler  # noqa: E402
 from m2r.model.v1.core import V1Model, V1Config  # noqa: E402
 from m2r.model.swa import swa_mask  # noqa: E402
 from m2r.model.coconut_model import CoconutModel  # noqa: E402
+from m2r.model.fprm_model import FPRMModel  # noqa: E402
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
@@ -222,6 +223,11 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         latent_tokens = int(kwargs.get("latent_tokens", 4))
         model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
         print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
+        return model
+    elif model_type == "v0-fprm":
+        model = FPRMModel(config.model, **kwargs)
+        print(f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
+              f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}")
         return model
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
@@ -534,6 +540,17 @@ def train(args: argparse.Namespace) -> None:
     if getattr(args, "moe_routes", None) is not None:
         model_kwargs["moe_routes"] = args.moe_routes
 
+    # FPRM-specific kwargs
+    if args.fprm:
+        model_kwargs["fp_thresh"] = args.fp_thresh
+        model_kwargs["max_iter"] = args.max_iter
+        model_kwargs["training_mode"] = args.training_mode
+        model_kwargs["stepsize"] = args.stepsize
+        model_kwargs["stepsize_decay"] = args.stepsize_decay
+        model_kwargs["decay_patience"] = args.decay_patience
+        model_kwargs["init_std"] = args.init_std
+        model_kwargs["fixed_init"] = args.fixed_init
+
     # Model dimension/depth overrides for gridbench
     if args.d_model is not None:
         model_kwargs["d_model"] = args.d_model
@@ -543,9 +560,9 @@ def train(args: argparse.Namespace) -> None:
     if args.model == "v0-looped-sandwich" and model_kwargs:
         print(f"Model kwargs: {model_kwargs}")
 
-    # Auto-select tokenizer: V0 uses AMX vendor tokenizer, V1 uses Unicode
+    # Auto-select tokenizer: FPRM and V0 use AMX vendor tokenizer, V1 uses Unicode
     if args.tokenizer_type is None:
-        if args.model == "v0":
+        if args.model == "v0" or args.model == "v0-fprm":
             args.tokenizer_type = "amx_bpe"
             print("Tokenizer: auto-selected 'amx_bpe' (AMX vendor 16k ByteLevel BPE)")
         else:
@@ -905,7 +922,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut"],
+        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut", "v0-fprm"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")
@@ -1085,6 +1102,62 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=4,
         help="Number of latent tokens for Coconut model (default 4).",
+    )
+    # FPRM: Fixed-Point Reasoning Model
+    p.add_argument(
+        "--fprm",
+        action="store_true",
+        default=False,
+        help="Use FPRM fixed-point adaptive halting model.",
+    )
+    p.add_argument(
+        "--max-iter",
+        type=int,
+        default=64,
+        help="FPRM max iteration cap (default 64).",
+    )
+    p.add_argument(
+        "--fp-thresh",
+        type=float,
+        default=1e-4,
+        help="FPRM convergence threshold (default 1e-4).",
+    )
+    p.add_argument(
+        "--training-mode",
+        type=str,
+        default="det",
+        choices=["det", "gamma", "expon"],
+        help="FPRM training mode: det (deterministic), gamma (stochastic), expon (exponential decay). Default: det.",
+    )
+    p.add_argument(
+        "--stepsize",
+        type=float,
+        default=0.01,
+        help="FPRM initial stepsize (default 0.01).",
+    )
+    p.add_argument(
+        "--stepsize-decay",
+        type=float,
+        default=0.99,
+        help="FPRM stepsize decay per iteration (default 0.99).",
+    )
+    p.add_argument(
+        "--decay-patience",
+        type=int,
+        default=3,
+        help="FPRM patience for decay-based halting (default 3).",
+    )
+    p.add_argument(
+        "--init-std",
+        type=float,
+        default=0.02,
+        help="FPRM initialization std (default 0.02).",
+    )
+    p.add_argument(
+        "--fixed-init",
+        action="store_true",
+        default=False,
+        help="Use fixed (non-random) init for FPRM.",
     )
     return p.parse_args()
 

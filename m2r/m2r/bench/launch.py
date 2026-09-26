@@ -121,6 +121,26 @@ def build_train_args(experiment: dict[str, Any]) -> list[str]:
     if "latent_tokens" in experiment:
         args.extend(["--latent-tokens", str(experiment["latent_tokens"])])
 
+    # FPRM (v0-fprm)
+    if experiment.get("fprm"):
+        args.append("--fprm")
+    if "fp_thresh" in experiment:
+        args.extend(["--fp-thresh", str(experiment["fp_thresh"])])
+    if "max_iter" in experiment:
+        args.extend(["--max-iter", str(experiment["max_iter"])])
+    if "training_mode" in experiment:
+        args.extend(["--training-mode", str(experiment["training_mode"])])
+    if "stepsize" in experiment:
+        args.extend(["--stepsize", str(experiment["stepsize"])])
+    if "stepsize_decay" in experiment:
+        args.extend(["--stepsize-decay", str(experiment["stepsize_decay"])])
+    if "decay_patience" in experiment:
+        args.extend(["--decay-patience", str(experiment["decay_patience"])])
+    if "init_std" in experiment:
+        args.extend(["--init-std", str(experiment["init_std"])])
+    if experiment.get("fixed_init"):
+        args.append("--fixed-init")
+
     # Data / training budget
     if "seq_len" in experiment:
         args.extend(["--seq-len", str(experiment["seq_len"])])
