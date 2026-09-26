@@ -617,6 +617,8 @@ def train(args: argparse.Namespace) -> None:
     # LR scheduler
     # ------------------------------------------------------------------
     total_steps = config.train.total_tokens // config.train.tokens_per_step
+    # Adaptive log_every: cap at total_steps // 4 so short runs still get metrics
+    effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
     scheduler = CosineWarmupScheduler(
         warmup_steps=config.optim.warmup_steps,
         total_steps=total_steps,
@@ -787,7 +789,7 @@ def train(args: argparse.Namespace) -> None:
             optimizer.step()
 
             # Logging
-            if step % config.train.log_every == 0:
+            if step % effective_log_every == 0:
                 elapsed = time.time() - train_start
                 tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
 
@@ -847,7 +849,7 @@ def train(args: argparse.Namespace) -> None:
                     ),
                 }, step=step)
 
-                if step % (config.train.log_every * 20) == 0:
+                if step % (effective_log_every * 20) == 0:
                     print(f"\n  === Model Snapshot (step {step}) ===")
                     print(snapshot_str)
                     print()
