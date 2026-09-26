@@ -20,6 +20,7 @@ import argparse
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -78,13 +79,19 @@ def build_train_args(experiment: dict[str, Any], exp_index: int = 0) -> list[str
     args.extend(["--model", str(experiment["model"])])
     args.extend(["--wandb-project", str(experiment["wandb_project"])])
     # Use UTC timestamp + experiment index for unique, sortable run names
-    utc_ts = time.strftime("%Y%m%d_%H%M")
+    utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
     exp_idx = experiment.get("index", 0)
     args.extend(["--wandb-run-name", f"utc-{experiment['model']}-{utc_ts}-{exp_idx:04d}"])
 
     # Data overrides (optional)
+    # Default to local JSONL to avoid HF Hub streaming timeouts
     if "data_source" in experiment:
         args.extend(["--data-source", str(experiment["data_source"])])
+    else:
+        # No data_source specified — use local synthetic data
+        local_data = Path(__file__).parents[1] / "data" / "data" / "synthetic_math.jsonl"
+        args.extend(["--data-source", "local"])
+        args.extend(["--data-file", str(local_data)])
     if "dataset_name" in experiment:
         args.extend(["--dataset-name", str(experiment["dataset_name"])])
     if "dataset_config" in experiment:
