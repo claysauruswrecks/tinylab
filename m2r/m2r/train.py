@@ -105,6 +105,7 @@ from m2r.model.rlt_model import RLTModel  # noqa: E402
 from m2r.model.lotus_model import LotusModel
 from m2r.model.codi_model import CodiModel
 from m2r.model.simcot_model import SimCoTModel
+from m2r.model.composition_model import CompositionModel
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
@@ -265,6 +266,21 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
         print("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
         return model
+
+    elif model_type == "composition":
+        n_rounds = int(kwargs.get("n_rounds", 3))
+        n_experts = int(kwargs.get("n_experts", 4))
+        depth_scale = float(kwargs.get("depth_scale", 0.1))
+        model = CompositionModel(
+            config.model,
+            n_rounds=n_rounds,
+            n_experts=n_experts,
+            depth_scale=depth_scale,
+        )
+        print("CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
+            n_rounds, n_experts, depth_scale, model.stored_params()))
+        return model
+
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
         print(f"{model_type}: layer_types={cfg.layer_types}, n_layers={cfg.n_layers}, "
@@ -272,7 +288,6 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         return Model(cfg)
     else:
         raise ValueError(f"Unknown model type: {model_type}")
-
 
 def count_params(model: torch.nn.Module) -> tuple[int, int]:
     """Return (stored_params, trainable_params)."""
@@ -1457,7 +1472,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut", "v0-fprm", "v0-rlt", "lotus", "codi", "simcot"],
+        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut", "v0-fprm", "v0-rlt", "lotus", "codi", "simcot", "composition"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")
