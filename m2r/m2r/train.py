@@ -489,7 +489,7 @@ def evaluate(
         idx = seq[None, :seq_len]  # [1, seq_len]
         tgt = seq[None, 1:seq_len + 1]  # [1, seq_len]
 
-        loss = model.full_loss(idx, tgt, mask)
+        loss = model.loss(idx, tgt, mask)
         total_loss += loss.item() * idx.shape[1]
         count += idx.shape[1]
 
@@ -717,6 +717,9 @@ def train(args: argparse.Namespace) -> None:
         args.dtype = "bf16"
     if args.wandb_offline:
         os.environ["WANDB_MODE"] = "offline"
+    if args.adaptive_softmax:
+        config.model.adaptive_softmax = True
+        print(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
 
     # Phase 4: Randomized training depth — build sampler from CLI args
     model_kwargs: dict[str, object] = {}
@@ -777,6 +780,11 @@ def train(args: argparse.Namespace) -> None:
         model_kwargs["d_model"] = args.d_model
     if args.n_layers is not None:
         model_kwargs["n_layers"] = args.n_layers
+
+    # Phase 15: Adaptive softmax routing
+    if config.model.adaptive_softmax:
+        model_kwargs["adaptive_softmax"] = True
+        model_kwargs["chunks"] = config.model.chunks
 
     if args.model == "v0-looped-sandwich" and model_kwargs:
         print(f"Model kwargs: {model_kwargs}")
@@ -896,6 +904,8 @@ def train(args: argparse.Namespace) -> None:
             "d_ff": config.model.d_ff,
             "vocab_size": config.model.vocab_size,  # logged for reference, may differ from actual for V1
             "act": config.model.act,
+            "adaptive_softmax": config.model.adaptive_softmax,
+            "chunks": config.model.chunks,
             "learning_rate": config.optim.lr,
             "min_lr_ratio": config.optim.min_lr_ratio,
             "warmup_steps": config.optim.warmup_steps,
@@ -1130,23 +1140,23 @@ def train(args: argparse.Namespace) -> None:
 
                     if use_amp:
                         with torch.autocast(device_type="cpu", dtype=amp_dtype):
-                            loss = model.full_loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
+                            loss = model.loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
 
                         # Also compute answer-only loss for REINFORCE advantage
                         with torch.autocast(device_type="cpu", dtype=amp_dtype):
                             answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
                             answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
                             if answer_input.shape[1] > 0:
-                                answer_loss = model.full_loss(answer_input, answer_label, None, use_checkpointing=use_cp)
+                                answer_loss = model.loss(answer_input, answer_label, None, use_checkpointing=use_cp)
                             else:
                                 answer_loss = torch.tensor(0.0, device=device)
                     else:
-                        loss = model.full_loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
+                        loss = model.loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
 
                         answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
                         answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
                         if answer_input.shape[1] > 0:
-                            answer_loss = model.full_loss(answer_input, answer_label, None, use_checkpointing=use_cp)
+                            answer_loss = model.loss(answer_input, answer_label, None, use_checkpointing=use_cp)
                         else:
                             answer_loss = torch.tensor(0.0, device=device)
 
@@ -1169,7 +1179,7 @@ def train(args: argparse.Namespace) -> None:
                     think_input = generated_ids[:, think_start_pos:think_end_pos - 1].contiguous()
                     think_label = generated_ids[:, think_start_pos + 1:think_end_pos].contiguous()
                     if think_input.shape[1] > 0:
-                        think_loss = model.full_loss(think_input, think_label, None, use_checkpointing=use_cp)
+                        think_loss = model.loss(think_input, think_label, None, use_checkpointing=use_cp)
                     else:
                         think_loss = torch.tensor(0.0, device=device)
 
@@ -1212,7 +1222,7 @@ def train(args: argparse.Namespace) -> None:
                                 loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
                             loss = loss / max(t.numel(), 1)
                         else:
-                            loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
+                            loss = model.loss(input_ids, labels, None, use_checkpointing=use_cp)
                 else:
                     if args.compile and hasattr(model, "_compiled_logits"):
                         logits = model._compiled_logits(model, input_ids, None)
@@ -1226,7 +1236,7 @@ def train(args: argparse.Namespace) -> None:
                             loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
                         loss = loss / max(t.numel(), 1)
                     else:
-                        loss = model.full_loss(input_ids, labels, None, use_checkpointing=use_cp)
+                        loss = model.loss(input_ids, labels, None, use_checkpointing=use_cp)
 
             # Backward pass
             loss.backward()
@@ -1517,6 +1527,13 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help="Skip W&B authentication (set WANDB_MODE=offline).",
     )
+    # Phase 15: Adaptive softmax + closed vocab
+    p.add_argument(
+        "--adaptive-softmax",
+        action="store_true",
+        default=False,
+        help="Enable adaptive softmax (factorized head) instead of full softmax.",
+    )
     # Phase 4: Randomized training depth
     p.add_argument(
         "--depth-mu",
@@ -1734,7 +1751,7 @@ def parse_args() -> argparse.Namespace:
              "'quiet-star' (generate only for uncertain), 'grpo' (Group Relative Policy Optimization), "
              "'critic-free' (GRPO-like without critic model).",
     )
-        return p.parse_args()
+    return p.parse_args()
 
 
 # ---------------------------------------------------------------------------

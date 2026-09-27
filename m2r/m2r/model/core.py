@@ -24,6 +24,7 @@ from .lin_attn import LinearAttention, DOC_RESET
 from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION, BOS_ID
 from .rope import rope
 from .linear_attention import linear_attention as _linear_attention, log_sigmoid as _log_sigmoid, _acc
+from .adaptive_softmax import AdaptiveSoftmaxHead
 
 # Row-count granularity for the graded gather, or 0 to score every position.
 #
@@ -497,6 +498,71 @@ class Model(nn.Module):
         w = loss_mask.reshape(-1).to(lp.dtype)
         return -(lp * w).sum() / w.sum().clamp(min=1.0)
 
+    def loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        n_clusters: int = 8,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Dispatch to full or adaptive softmax loss based on config."""
+        if self.c.adaptive_softmax:
+            return self.adaptive_loss(idx, tgt, mask, n_clusters, use_checkpointing)
+        if loss_mask is not None:
+            return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing)
+        return self.full_loss(idx, tgt, mask, use_checkpointing=use_checkpointing)
+
+    def adaptive_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        n_clusters: int = 8,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Adaptive softmax loss via AdaptiveSoftmaxHead.
+
+        Replaces sampled softmax with deterministic factorized head.
+        The vocabulary is split into K clusters; loss = log p(cluster) + log p(token|cluster).
+
+        Args:
+            idx: Token indices [B, T].
+            tgt: Target indices [B, T].
+            mask: Attention mask.
+            n_clusters: Number of clusters (default: 8).
+            use_checkpointing: If True, enables gradient checkpointing.
+
+        Returns:
+            Scalar adaptive softmax loss (with MoE aux if present).
+        """
+        # Build adaptive softmax head if not yet initialized
+        if not hasattr(self, "_adaptive_head") or self._adaptive_head is None:
+            self._adaptive_head = AdaptiveSoftmaxHead(
+                vocab_size=self.c.vocab_size,
+                d_model=self.c.d_model,
+                n_clusters=n_clusters,
+                tied=True,
+            )
+            self._adaptive_head.set_embeddings(self.emb)
+        else:
+            # Update n_clusters if changed (rare, but handle it)
+            if self._adaptive_head.n_clusters != n_clusters:
+                del self._adaptive_head
+                self.__init__(self.c)  # Reset; head rebuilt on next call
+
+        # Get hidden states (chunked via body)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+
+        # Compute adaptive softmax loss
+        loss = self._adaptive_head(h, t)
+
+        # MoE aux loss (same as sampled_loss)
+        aux = self._take_aux()
+        return loss if aux is None else loss + self.c.balance_coef * aux
+
     def compiled_loss(
         self,
         idx: torch.Tensor,
@@ -512,7 +578,7 @@ class Model(nn.Module):
 
         Args:
             idx: Token indices [1, T].
-            tgt: Target indices [1, T] (used to gather per-position loss).
+            tgt: Target indices [1, T] (used to gather per-token loss).
             mask: Attention mask (passed to body).
             use_checkpointing: If True, enables gradient checkpointing.
 
@@ -732,6 +798,50 @@ class V2Model(nn.Module):
         w = loss_mask.reshape(-1).to(lp.dtype)
         return -(lp * w).sum() / w.sum().clamp(min=1.0)
 
+    def loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        n_clusters: int = 8,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Dispatch to full or adaptive softmax loss based on config."""
+        if self.c.adaptive_softmax:
+            return self.adaptive_loss(idx, tgt, mask, n_clusters, use_checkpointing)
+        if loss_mask is not None:
+            return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing)
+        return self.full_loss(idx, tgt, mask, use_checkpointing=use_checkpointing)
+
+    def adaptive_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        n_clusters: int = 8,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Adaptive softmax loss via AdaptiveSoftmaxHead."""
+        if not hasattr(self, "_adaptive_head") or self._adaptive_head is None:
+            self._adaptive_head = AdaptiveSoftmaxHead(
+                vocab_size=self.c.vocab_size,
+                d_model=self.c.d_model,
+                n_clusters=n_clusters,
+                tied=True,
+            )
+            self._adaptive_head.set_embeddings(self.emb)
+        else:
+            if self._adaptive_head.n_clusters != n_clusters:
+                del self._adaptive_head
+                self.__init__(self.c, getattr(self, '_max_seq_len', None))
+
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        loss = self._adaptive_head(h, t)
+        aux = self._take_aux()
+        return loss if aux is None else loss + self.c.balance_coef * aux
+
     def compiled_loss(
         self,
         idx: torch.Tensor,
@@ -946,3 +1056,47 @@ class HybridModel(nn.Module):
             return -lp.mean()
         w = loss_mask.reshape(-1).to(lp.dtype)
         return -(lp * w).sum() / w.sum().clamp(min=1.0)
+
+    def loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        n_clusters: int = 8,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Dispatch to full or adaptive softmax loss based on config."""
+        if self.c.adaptive_softmax:
+            return self.adaptive_loss(idx, tgt, mask, n_clusters, use_checkpointing)
+        if loss_mask is not None:
+            return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing)
+        return self.full_loss(idx, tgt, mask, use_checkpointing=use_checkpointing)
+
+    def adaptive_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        n_clusters: int = 8,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Adaptive softmax loss via AdaptiveSoftmaxHead."""
+        if not hasattr(self, "_adaptive_head") or self._adaptive_head is None:
+            self._adaptive_head = AdaptiveSoftmaxHead(
+                vocab_size=self.c.vocab_size,
+                d_model=self.c.d_model,
+                n_clusters=n_clusters,
+                tied=True,
+            )
+            self._adaptive_head.set_embeddings(self.emb)
+        else:
+            if self._adaptive_head.n_clusters != n_clusters:
+                del self._adaptive_head
+                self.__init__(self.c)
+
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        loss = self._adaptive_head(h, t)
+        aux = self._take_aux()
+        return loss if aux is None else loss + self.c.balance_coef * aux

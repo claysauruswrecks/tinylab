@@ -54,6 +54,13 @@ class ModelConfig:
     readout: str = "tied"  # tied embeddings, flat softmax readout (factorized head not yet impl)
     logit_bias: str = "none"  # none or unigram
 
+    # Adaptive softmax (factorized head): replaces sampled softmax with
+    # hierarchical softmax over clustered vocab chunks.  When enabled,
+    # chunks is a list of chunk sizes (e.g. [128, 512, 4096]) that
+    # partition the vocab.  The embedding is tied across chunks.
+    adaptive_softmax: bool = False
+    chunks: tuple = (128, 512, 4096)
+
     # Normalization & position
     rms_eps: float = 1e-6
     rope_base: float = 10000.0
