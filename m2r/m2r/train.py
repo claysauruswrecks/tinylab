@@ -102,6 +102,9 @@ from m2r.model.swa import swa_mask  # noqa: E402
 from m2r.model.coconut_model import CoconutModel  # noqa: E402
 from m2r.model.fprm_model import FPRMModel  # noqa: E402
 from m2r.model.rlt_model import RLTModel  # noqa: E402
+from m2r.model.lotus_model import LotusModel
+from m2r.model.codi_model import CodiModel
+from m2r.model.simcot_model import SimCoTModel
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
@@ -243,6 +246,24 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         sliding_window = int(kwargs.get("sliding_window", 32))
         model = RLTModel(config.model, encoder_layers=encoder_layers, decoder_layers=decoder_layers, sliding_window=sliding_window)
         print(f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}")
+        return model
+
+    elif model_type == "lotus":
+        n_chains = int(kwargs.get("n_chains", 4))
+        model = LotusModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), n_chains=n_chains)
+        print("LotusModel: n_chains={}, params={:,}".format(n_chains, model.stored_params()))
+        return model
+
+    elif model_type == "codi":
+        discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
+        model = CodiModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), discovery_lambda=discovery_lambda)
+        print("CodiModel: discovery_lambda={}, params={:,}".format(discovery_lambda, model.stored_params()))
+        return model
+
+    elif model_type == "simcot":
+        d_mem = int(kwargs.get("d_mem", config.model.d_model))
+        model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
+        print("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
         return model
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
@@ -1436,7 +1457,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut", "v0-fprm", "v0-rlt"],
+        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut", "v0-fprm", "v0-rlt", "lotus", "codi", "simcot"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")
