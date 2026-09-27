@@ -184,12 +184,6 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
     elif model_type == "hybrid":
         # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
         return HybridModel(config.model)
-    elif model_type == "v0-coconut" or args.model == "v0-coconut":
-        n_layers = int(kwargs.get("n_layers", 6))
-        latent_tokens = int(kwargs.get("latent_tokens", 4))
-        model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
-        print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
-        return model
     elif model_type == "v0-looped-sandwich":
         prelude_layers = int(kwargs.get("prelude_layers", 2))
         core_blocks = int(kwargs.get("core_blocks", 4))
