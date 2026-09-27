@@ -101,6 +101,7 @@ from m2r.model.v1.core import V1Model, V1Config  # noqa: E402
 from m2r.model.swa import swa_mask  # noqa: E402
 from m2r.model.coconut_model import CoconutModel  # noqa: E402
 from m2r.model.fprm_model import FPRMModel  # noqa: E402
+from m2r.model.rlt_model import RLTModel  # noqa: E402
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
@@ -222,6 +223,13 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         model = FPRMModel(config.model, **kwargs)
         print(f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
               f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}")
+        return model
+    elif model_type == "v0-rlt":
+        encoder_layers = int(kwargs.get("encoder_layers", config.model.n_layers // 2))
+        decoder_layers = int(kwargs.get("decoder_layers", config.model.n_layers - encoder_layers))
+        sliding_window = int(kwargs.get("sliding_window", 32))
+        model = RLTModel(config.model, encoder_layers=encoder_layers, decoder_layers=decoder_layers, sliding_window=sliding_window)
+        print(f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}")
         return model
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
@@ -1405,7 +1413,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
         "--model", type=str, default="v1",
-        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut", "v0-fprm"],
+        choices=["v0", "v1", "v2", "hybrid", *LAYER_VARIANTS.keys(), "v0-looped-sandwich", "v0-coconut", "v0-fprm", "v0-rlt"],
         help="Model variant (default: v1)",
     )
     p.add_argument("--lr", type=float, default=None, help="Override learning rate")
