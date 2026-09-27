@@ -105,6 +105,19 @@ from m2r.model.rlt_model import RLTModel  # noqa: E402
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 
 
+
+# ---------------------------------------------------------------------------
+# Training method trainers
+# ---------------------------------------------------------------------------
+
+from m2r.data.reasoning import (
+    StarTrainer,
+    GRPOTrainer,
+    TPTTrainer,
+    QuietStarTrainer,
+    CriticFreeRLTrainer,
+)
+
 LAYER_VARIANTS = {
     "v0-allswa": {"all_swa": True},
     "v0-allswa-4l": {"all_swa": True, "n_layers": 4},
@@ -1712,10 +1725,113 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Log reasoning metrics every N steps. Overrides --log-every for reasoning mode.",
     )
-    return p.parse_args()
+    p.add_argument(
+        "--training-method",
+        type=str,
+        default="standard",
+        choices=["standard", "tpt", "quiet-star", "grpo", "critic-free"],
+        help="Training method: 'standard' (supervised), 'tpt' (Think-Prune-Train), "
+             "'quiet-star' (generate only for uncertain), 'grpo' (Group Relative Policy Optimization), "
+             "'critic-free' (GRPO-like without critic model).",
+    )
+        return p.parse_args()
+
+
+# ---------------------------------------------------------------------------
+# Training method factory
+# ---------------------------------------------------------------------------
+
+
+def _make_trainer(
+    training_method: str,
+    model: torch.nn.Module,
+    tokenizer: Any,
+    num_traces_per_problem: int = 8,
+    device: str = "cpu",
+) -> Any:
+    """Create the appropriate trainer based on training_method."""
+    if training_method == "standard":
+        return None  # Standard supervised training, no special trainer
+
+    if training_method == "tpt":
+        trainer = TPTTrainer(model=model, tokenizer=tokenizer, num_traces_per_problem=num_traces_per_problem)
+        trainer.dataset = None
+        return trainer
+
+    if training_method == "quiet-star":
+        trainer = QuietStarTrainer(model=model, tokenizer=tokenizer, seed=42)
+        trainer.dataset = None
+        return trainer
+
+    if training_method == "grpo":
+        trainer = GRPOTrainer(
+            model=model,
+            tokenizer=tokenizer,
+            num_traces_per_problem=num_traces_per_problem,
+            gamma=0.99,
+            clip_epsilon=0.2,
+            beta=0.1,
+        )
+        return trainer
+
+    if training_method == "critic-free":
+        trainer = CriticFreeRLTrainer(
+            model=model,
+            tokenizer=tokenizer,
+            num_traces_per_problem=num_traces_per_problem,
+            gamma=0.99,
+            clip_epsilon=0.2,
+            beta=0.1,
+        )
+        return trainer
+
+    raise ValueError(f"Unknown training method: {training_method}")
 
 
 if __name__ == "__main__":
     train_start = time.time()
     args = parse_args()
-    train(args)
+
+    # If using a non-standard training method, we need minimal setup
+    if args.training_method != "standard":
+        # Import tokenizer for the trainer
+        from m2r.data.tokenizer import UnicodeTokenizer
+        tok = UnicodeTokenizer()
+        model_vocab = tok.max_id + 1 if hasattr(tok, 'max_id') else 256
+
+        # Create a minimal model for training method training
+        from m2r.model.rlt_model import RLTModel
+        from m2r.config import ModelConfig
+        mini_cfg = ModelConfig(
+            d_model=64, n_layers=2, layer_types=("swa", "swa"),
+            vocab_size=model_vocab, q_heads=2, d_head=32,
+            kv_heads=1, d_ff=128, rms_eps=1e-6, logit_bias="none",
+        )
+        model = RLTModel(mini_cfg, encoder_layers=2, decoder_layers=2)
+        device = "cpu"
+        lr = getattr(args, "lr", 1e-4) or 1e-4
+        steps = getattr(args, "steps", 10) or 10
+
+        trainer = _make_trainer(
+            training_method=args.training_method,
+            model=model,
+            tokenizer=tok,
+            device=device,
+        )
+
+        # Use a small sample for training method demos
+        problems = [
+            "What is 2 + 3?",
+            "What is 5 + 5?",
+        ]
+        answers = ["5", "10"]
+
+        if args.training_method in ("tpt", "quiet-star"):
+            model = trainer.train_iteration(model, problems, answers, steps=steps, lr=lr, device=device)
+        elif args.training_method in ("grpo", "critic-free"):
+            metrics = trainer.train_step(problems, answers, steps=steps, lr=lr, device=device)
+            print(f"RL metrics: {metrics}")
+        else:
+            print(f"Training method '{args.training_method}' does not have a demo")
+    else:
+        train(args)
