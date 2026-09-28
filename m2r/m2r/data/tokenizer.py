@@ -42,6 +42,30 @@ class UnicodeTokenizer:
         """Byte-encoding starts at this ID (equal to len(special_tokens))."""
         return self._reserved_offset
 
+    def encode(self, text: str) -> list[int]:
+        """Encode a single text string to token IDs.
+
+        Each character is UTF-8 encoded and each resulting byte is
+        mapped to a token ID starting at reserved_offset.
+
+        Args:
+            text: Input text string.
+
+        Returns:
+            List of token IDs.
+        """
+        ids: list[int] = []
+        try:
+            encoded = text.encode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            return ids
+        clamped = self._vocab_size - 1
+        offset = self._reserved_offset
+        for b in encoded:
+            token_id = min(offset + b, clamped)
+            ids.append(token_id)
+        return ids
+
     def __call__(
         self,
         texts: list[str],
@@ -51,14 +75,13 @@ class UnicodeTokenizer:
     ) -> dict[str, list[list[int]]]:
         """Tokenize a batch of strings.
 
-        Returns {"input_ids": [[int, ...], ...]} mirroring the transformers
+        Returns {\"input_ids\": [[int, ...], ...]} mirroring the transformers
         tokenizer API contract so it can be dropped in where
         ``TokenizedDataset._process_batch`` expects it.
 
         Each special token is mapped to its fixed ID (0..N-1).
         All other text is UTF-8 byte-encoded starting at ID ``reserved_offset``.
         """
-        # Build lookup: special_token_string -> fixed ID (0..N-1)
         special_map: dict[str, int] = {}
         for i, tok in enumerate(self._special_tokens):
             special_map[tok] = i
@@ -69,19 +92,10 @@ class UnicodeTokenizer:
 
         for text in texts:
             ids: list[int] = []
-            # Check if the entire text is a known special token
             if text in special_map:
                 ids = [special_map[text]]
             else:
-                # Otherwise byte-encode each character's UTF-8 bytes
-                try:
-                    encoded = text.encode("utf-8")
-                except (UnicodeEncodeError, UnicodeDecodeError):
-                    ids = [0]
-                else:
-                    for b in encoded:
-                        token_id = min(offset + b, clamped)
-                        ids.append(token_id)
+                ids = self.encode(text)
             input_ids.append(ids)
 
         return {"input_ids": input_ids}
