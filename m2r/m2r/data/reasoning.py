@@ -661,7 +661,8 @@ class GRPOTrainer:
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
             log_probs = self._log_probs(logits, input_ids)
-            ref_log_probs = self._reference_log_probs(input_ids, len(texts))
+            model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+            ref_log_probs = self._reference_log_probs(model_vocab_size, len(texts))
             ratio = torch.exp(log_probs - ref_log_probs)
 
             surr1 = ratio * advantages.unsqueeze(1)
@@ -672,9 +673,8 @@ class GRPOTrainer:
             ) * advantages.unsqueeze(1)
 
             policy_loss = -torch.min(surr1, surr2).mean()
-            kl_penalty = (
-                torch.exp(ref_log_probs) * (ref_log_probs - log_probs)
-            ).mean()
+            # KL penalty: D_uniform || D_current ≈ -log(vocab) - mean(log_prob)
+            kl_penalty = ref_log_probs - log_probs.mean()
             loss = policy_loss + self.beta * kl_penalty
 
             optimizer.zero_grad()
@@ -734,8 +734,8 @@ class GRPOTrainer:
             group_rewards = [rewards[i] for i in trace_indices]
             mean_reward = sum(group_rewards) / len(group_rewards)
 
-            for i in trace_indices:
-                advantages[i] = group_rewards[i] - mean_reward
+            for local_idx, i in enumerate(trace_indices):
+                advantages[i] = group_rewards[local_idx] - mean_reward
 
         return advantages
 
@@ -952,10 +952,11 @@ class TPTTrainer:
         for step in range(steps):
             optimizer.zero_grad()
             hidden = model.body(input_ids, None)
-            # tied_logits returns [B, vocab] from last hidden state
             logits = model.tied_logits(hidden)
+            # logits: [B, T, vocab]; extract last position for CE loss
             loss = torch.nn.functional.cross_entropy(
-                logits, labels[:, -1],
+                logits[:, -1, :],
+                labels[:, -1],
                 ignore_index=getattr(self.tokenizer, "pad_token_id", 0) or 0,
             )
             loss.backward()
@@ -1017,9 +1018,11 @@ class QuietStarTrainer:
             hidden = self.model.body(input_ids, None)
             logits = self.model.tied_logits(hidden)
 
-        # tied_logits returns [B, vocab] (last hidden state from body)
+        # tied_logits returns [B, T, vocab]; reshape to [B, vocab]
         # Compute avg log-prob across answer tokens
         logprobs = torch.log_softmax(logits, dim=-1)
+        if logprobs.dim() == 3:
+            logprobs = logprobs[:, -1, :]  # [B, vocab]
         avg_logprob = 0.0
         count = 0
         for token_id in answer_ids[0]:
@@ -1109,10 +1112,11 @@ class QuietStarTrainer:
         for step in range(steps):
             optimizer.zero_grad()
             hidden = model.body(input_ids, None)
-            # tied_logits returns [B, vocab] from last hidden state
             logits = model.tied_logits(hidden)
+            # logits: [B, T, vocab]; extract last position for CE loss
             loss = torch.nn.functional.cross_entropy(
-                logits, labels[:, -1],
+                logits[:, -1, :],
+                labels[:, -1],
                 ignore_index=getattr(self.tokenizer, "pad_token_id", 0) or 0,
             )
             loss.backward()
@@ -1232,11 +1236,16 @@ class CriticFreeRLTrainer:
 
         for step in range(steps):
             hidden = model.body(input_ids, None)
-            # logits: [B, vocab] (single distribution per trace, from last hidden state)
+            # logits: [B, T, vocab]; extract last position for each trace
             logits = model.tied_logits(hidden)
 
             # Extract log prob of the last token for each trace
-            log_probs = torch.log_softmax(logits, dim=-1)  # [B, vocab]
+            log_probs = torch.log_softmax(logits, dim=-1)
+            # Handle 3D [B, T, vocab] -> [B, vocab] or 1D [vocab] -> [1, vocab]
+            if log_probs.dim() == 3:
+                log_probs = log_probs[:, -1, :]  # [B, vocab]
+            elif log_probs.dim() == 1:
+                log_probs = log_probs.unsqueeze(0)  # [1, vocab]
             last_token_ids = input_ids[:, -1]  # [B]
             log_probs_last = log_probs.gather(-1, last_token_ids.unsqueeze(-1)).squeeze(-1)  # [B]
 

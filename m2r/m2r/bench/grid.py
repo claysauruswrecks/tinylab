@@ -378,16 +378,120 @@ def run_all(
         suite4_time = 0.0
 
     # =========================================================================
-    # Suite 5: Training Methods (placeholder — training modules not yet built)
+    # Suite 5: Training Methods (TPT, STaR, Quiet-STaR, GRPO, CriticFree)
     # =========================================================================
     print("\n" + "=" * 70)
     print("SUITE 5: Training Methods")
     print("=" * 70)
     suite5_start = time.perf_counter()
-    print("SKIPPED — training modules (TPT, Quiet-STaR, CriticFree, GRPO) not yet implemented")
-    print("        Requires m2r.training package build before benchmarking.")
-    results["training_methods"] = {"status": "blocked", "note": "training modules not yet built"}
-    suite5_time = 0.0
+    suite5_results = {}
+    try:
+        import torch
+        import torch.nn.functional as F
+        from m2r.config import ModelConfig
+        from m2r.model.core import Model
+        from m2r.training import (
+            StarTrainer, TPTTrainer, QuietStarTrainer,
+            GRPOTrainer, CriticFreeRLTrainer, ScoreCenter,
+        )
+        from m2r.data.tokenizer import UnicodeTokenizer
+
+        # Minimal model + tokenizer (ModelConfig has no seq_len; layer_types len must match n_layers)
+        cfg = ModelConfig(d_model=16, n_layers=1, vocab_size=64, layer_types=('lin',))
+        model = Model(cfg).to("cpu")
+        tokenizer = UnicodeTokenizer()
+        model.tokenizer = tokenizer
+
+        # Tiny problem-answer pairs for dry-run
+        problems = ["What is 1 + 1?", "What is 2 + 3?"]
+        answers  = ["2", "5"]
+
+        # --- StarTrainer (STaR) ---
+        try:
+            star = StarTrainer(model=model, tokenizer=tokenizer, seed=42)
+            traces = star.generate_traces(problems, answers)
+            star_model = star.train_iteration(model, problems, answers, steps=1, lr=1e-4, device="cpu")
+            suite5_results["star_trainer"] = {
+                "status": "pass",
+                "traces_generated": len(traces),
+                "final_loss": None,
+            }
+        except Exception as e:
+            suite5_results["star_trainer"] = {"status": "fail", "error": str(e)}
+
+        # --- TPTTrainer (Think-Prune-Train) ---
+        try:
+            tpt = TPTTrainer(model=model, tokenizer=tokenizer, seed=42)
+            traces = tpt.generate_traces(problems, answers)
+            pruned = tpt.prune_traces(traces)
+            tpt_model = tpt.train_iteration(model, problems, answers, steps=1, lr=1e-4, device="cpu")
+            suite5_results["tpt_trainer"] = {
+                "status": "pass",
+                "traces_generated": len(traces),
+                "traces_pruned": len(pruned),
+            }
+        except Exception as e:
+            suite5_results["tpt_trainer"] = {"status": "fail", "error": str(e)}
+
+        # --- QuietStarTrainer ---
+        try:
+            quiet = QuietStarTrainer(model=model, tokenizer=tokenizer, seed=42)
+            traces = quiet.generate_traces_uncertain(problems, answers, device="cpu")
+            quiet_model = quiet.train_iteration(model, problems, answers, steps=1, lr=1e-4, device="cpu")
+            suite5_results["quiet_star_trainer"] = {
+                "status": "pass",
+                "traces_generated": len(traces),
+            }
+        except Exception as e:
+            suite5_results["quiet_star_trainer"] = {"status": "fail", "error": str(e)}
+
+        # --- GRPOTrainer ---
+        try:
+            grpo = GRPOTrainer(model=model, tokenizer=tokenizer, num_traces_per_problem=3, seed=42)
+            grpo_results = grpo.train_step(problems, answers, steps=1, lr=1e-5, device="cpu")
+            suite5_results["grpo_trainer"] = {
+                "status": "pass",
+                "loss": grpo_results.get("loss"),
+                "mean_reward": grpo_results.get("mean_reward"),
+                "num_traces": grpo_results.get("num_traces"),
+            }
+        except Exception as e:
+            suite5_results["grpo_trainer"] = {"status": "fail", "error": str(e)}
+
+        # --- CriticFreeRLTrainer ---
+        try:
+            sc = ScoreCenter()
+            critic_free = CriticFreeRLTrainer(model=model, tokenizer=tokenizer, num_traces_per_problem=3, score_center=sc, seed=42)
+            cf_results = critic_free.train_step(problems, answers, steps=1, lr=1e-5, device="cpu")
+            suite5_results["critic_free_rl_trainer"] = {
+                "status": "pass",
+                "loss": cf_results.get("loss"),
+                "mean_reward": cf_results.get("mean_reward"),
+                "kl_penalty": cf_results.get("kl_penalty"),
+            }
+        except Exception as e:
+            suite5_results["critic_free_rl_trainer"] = {"status": "fail", "error": str(e)}
+
+        # --- ScoreCenter standalone ---
+        try:
+            sc_test = ScoreCenter()
+            vals = [1.0, 2.0, 3.0, 4.0, 5.0]
+            standardized = sc_test.update_batch(vals)
+            suite5_results["score_center"] = {
+                "status": "pass",
+                "final_mean": round(sc_test.mean, 4),
+                "final_std": round(sc_test.std, 4),
+                "count": sc_test.count,
+            }
+        except Exception as e:
+            suite5_results["score_center"] = {"status": "fail", "error": str(e)}
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        suite5_results = {"error": str(e)}
+    results["training_methods"] = suite5_results
+    suite5_time = time.perf_counter() - suite5_start
 
     # =========================================================================
     # Suite 6: Optimization Features
@@ -792,7 +896,14 @@ def run_all(
     print(f"Suite 2 (Certification):  {suite2_time:.1f}s  | {len(results.get('certification', {}))} tokenizers")
     print(f"Suite 3 (BPE):            {suite3_time:.1f}s  | status={'ok' if 'error' not in results.get('bpe', {}) else 'error'}")
     print(f"Suite 4 (Model Arch):     {suite4_time:.1f}s  | {len(results.get('model_architecture', {}))} models")
-    print(f"Suite 5 (Training):       {suite5_time:.1f}s  | status={'ok' if results.get('training_methods', {}).get('status') == 'blocked' else 'error'}")
+    tm = results.get("training_methods", {})
+    if isinstance(tm, dict):
+        _pass = sum(1 for v in tm.values() if isinstance(v, dict) and v.get("status") == "pass")
+        _fail = sum(1 for v in tm.values() if isinstance(v, dict) and v.get("status") == "fail")
+        _tm_status = f"{_pass} pass {_fail} fail"
+    else:
+        _tm_status = "error"
+    print(f"Suite 5 (Training):       {suite5_time:.1f}s  | {_tm_status}")
     print(f"Suite 6 (Optimization):   {suite6_time:.1f}s  | {len(results.get('optimization_features', {}))} features")
     print(f"Suite 7 (Loss):           {suite7_time:.1f}s  | {len(results.get('loss_functions', {}))} loss types")
     print(f"Suite 8 (Elicitation):    {suite8_time:.1f}s  | status={'ok' if 'error' not in results.get('elicitation', {}) else 'error'}")
@@ -846,7 +957,14 @@ def _write_md_report(
     lines.append(f"| Certification | {suite2_time:.1f}s | {len(results.get('certification', {}))} tokenizers |")
     lines.append(f"| BPE Vulnerability | {suite3_time:.1f}s | {'ok' if 'error' not in results.get('bpe', {}) else 'error'} |")
     lines.append(f"| Model Architecture | {suite4_time:.1f}s | {len(results.get('model_architecture', {}))} models |")
-    lines.append(f"| Training Methods | {suite5_time:.1f}s | {'blocked' if results.get('training_methods', {}).get('status') == 'blocked' else 'error'} |")
+    tm = results.get("training_methods", {})
+    if isinstance(tm, dict):
+        _pass = sum(1 for v in tm.values() if isinstance(v, dict) and v.get("status") == "pass")
+        _fail = sum(1 for v in tm.values() if isinstance(v, dict) and v.get("status") == "fail")
+        _tm_row = f"{_pass} pass {_fail} fail"
+    else:
+        _tm_row = "error"
+    lines.append(f"| Training Methods | {suite5_time:.1f}s | {_tm_row} |")
     lines.append(f"| Optimization Features | {suite6_time:.1f}s | {len(results.get('optimization_features', {}))} features |")
     lines.append(f"| Loss Functions | {suite7_time:.1f}s | {len(results.get('loss_functions', {}))} loss types |")
     lines.append(f"| Elicitation Playbook | {suite8_time:.1f}s | {'ok' if 'error' not in results.get('elicitation', {}) else 'error'} |")

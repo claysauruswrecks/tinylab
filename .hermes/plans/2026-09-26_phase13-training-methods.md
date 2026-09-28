@@ -1,8 +1,9 @@
 # Phase 13: Training Methods (TPT, Quiet-STaR, GRPO, Critic-Free RL)
 
-**Status:** IN PROGRESS
+**Status:** COMPLETE
 **Date:** 2026-09-26
 **Prerequisites:** Phase 12 (RLTModel) complete — commit `4058e25`
+**Delivered by:** commit `2050d1a`
 
 ## Goal
 Implement training methods that enable self-training and RL fine-tuning on the RLT architecture. These are loop-level modifications — not architectural changes.
