@@ -1,6 +1,6 @@
-"""250k-token certification benchmark.
+"""20m-token certification benchmark.
 
-Runs a short training run (250k tokens) with each tokenizer type
+Runs a 20m-token training run with each tokenizer type
 and verifies loss convergence. Used to certify that the model
 architecture is tokenizer-agnostic.
 
@@ -63,7 +63,7 @@ def load_corpus(data_file: str, max_samples: int = 100) -> list[str]:
 def run_certification_benchmark(
     data_file: str,
     tokenizer_types: list[str] | None = None,
-    total_tokens: int = 250_000,
+    total_tokens: int = 20_000_000,
     d_model: int = 128,
     n_layers: int = 2,
     seq_len: int = 512,
@@ -71,7 +71,7 @@ def run_certification_benchmark(
     lr: float = 3e-3,
     warmup: int = 100,
 ) -> dict[str, dict[str, Any]]:
-    """Run 250k-token benchmark with specified tokenizer types.
+    """Run 20m-token benchmark with specified tokenizer types.
 
     Args:
         data_file: Path to JSONL training data.
@@ -220,7 +220,7 @@ def main() -> None:
     parser.add_argument("--data-file", type=str, default="", help="JSONL data file")
     parser.add_argument("--tokenizer-types", type=str, default="unicode,byte_only,closed_vocab",
                         help="Comma-separated tokenizer types to test")
-    parser.add_argument("--total-tokens", type=int, default=250_000, help="Total training tokens")
+    parser.add_argument("--total-tokens", type=int, default=20_000_000, help="Total training tokens")
     parser.add_argument("--d-model", type=int, default=128, help="Model dimension")
     parser.add_argument("--n-layers", type=int, default=2, help="Number of layers")
     parser.add_argument("--seq-len", type=int, default=512, help="Sequence length")
