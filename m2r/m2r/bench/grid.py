@@ -231,6 +231,153 @@ def run_all(
         suite3_time = 0.0
 
     # =========================================================================
+    # Suite 4: Model Architecture Comparison
+    # =========================================================================
+    print("\n" + "=" * 70)
+    print("SUITE 4: Model Architecture Comparison")
+    print("=" * 70)
+    suite4_start = time.perf_counter()
+
+    try:
+        import torch
+        from m2r.config import ModelConfig
+        from m2r.model.core import Model
+        from m2r.model.v1.core import V1Model
+        from m2r.model.v1.config import V1Config
+        from m2r.model.sandwich_model import SandwichModel
+        from m2r.model.composition_model import CompositionModel
+        from m2r.model.rlt_model import RLTModel
+        from m2r.model.coconut_model import CoconutModel
+        from m2r.model.lotus_model import LotusModel
+        from m2r.model.codi_model import CodiModel
+        from m2r.model.simcot_model import SimCoTModel
+        from m2r.model.fprm_model import FPRMModel
+        from m2r.model.swa import swa_mask
+
+        # --- Config factories ---
+        def _v0_cfg():
+            """Minimal v0/v2 config."""
+            return ModelConfig(
+                d_model=16, n_layers=1,
+                layer_types=("swa",),
+                vocab_size=64,
+            )
+
+        def _v1_cfg():
+            """Minimal v1 config (needs banded_swa/vectorized_lin, low latent_dim)."""
+            return V1Config(
+                d_model=16, n_layers=1,
+                layer_types=("banded_swa",),
+                vocab_size=64,
+                latent_dim=8,  # Must be < d_model (default 128 overrides)
+            )
+
+        # --- Model builders: each takes config + minimal extra params ---
+        def _make_model(name):
+            if name == "v0":
+                return Model(_v0_cfg())
+            elif name == "v1":
+                return V1Model(_v1_cfg())
+            elif name == "sandwich":
+                return SandwichModel(_v0_cfg(), prelude_layers=1, core_blocks=1, R=1, coda_layers=1)
+            elif name == "composition":
+                return CompositionModel(_v0_cfg(), n_rounds=1, n_experts=2, depth_scale=1.0, n_blocks=1)
+            elif name == "rlt":
+                return RLTModel(_v0_cfg(), encoder_layers=1, decoder_layers=1, sliding_window=32)
+            elif name == "coconut":
+                return CoconutModel(_v0_cfg(), n_layers=1, latent_tokens=4)
+            elif name == "lotus":
+                return LotusModel(_v0_cfg(), n_layers=1, n_chains=1)
+            elif name == "codi":
+                return CodiModel(_v0_cfg(), n_layers=1, latent_tokens=4, discovery_lambda=1.0)
+            elif name == "simcot":
+                return SimCoTModel(_v0_cfg(), n_layers=1, d_mem=16)
+            elif name == "fprm":
+                return FPRMModel(_v0_cfg())
+            else:
+                raise ValueError(f"Unknown model: {name}")
+
+        model_names = ["v0", "v1", "sandwich", "composition", "rlt", "coconut", "lotus", "codi", "simcot", "fprm"]
+        # Dry-run: run first 4 only
+        if dry_run:
+            models_to_run = model_names[:4]
+        else:
+            models_to_run = model_names
+
+        def _build_mask(cfg, device="cpu"):
+            """Build an SWA mask for a given config."""
+            layer_types = cfg.layer_types if hasattr(cfg, "layer_types") and cfg.layer_types else ("swa",)
+            tmp = ModelConfig(d_model=cfg.d_model, n_layers=cfg.n_layers,
+                              layer_types=layer_types, vocab_size=cfg.vocab_size)
+            return swa_mask(tmp, dtype=torch.float32, device=device)
+
+        def _run_minimal_train(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cpu"):
+            """Run minimal training: forward + backward, return losses.
+
+            Each model has a different loss signature:
+            - v0/v1: loss(idx, tgt, mask)
+            - sandwich: sampled_loss(idx, tgt, mask, pool)
+            - composition/rlt/coconut/lotus/codi/simcot/fprm: full_loss(idx, tgt, mask)
+            """
+            model.train()
+            losses = []
+            cfg = getattr(model, "config", None)
+            mask = _build_mask(cfg, device) if cfg else _build_mask(_v0_cfg(), device)
+            for step in range(num_steps):
+                input_ids = torch.randint(0, vocab_size, (seq_len, seq_len), device=device)
+                try:
+                    body_out = model.body(input_ids, mask)
+                    logits = model.tied_logits(body_out)
+                    if name == "v1":
+                        # V1Model.loss(idx, tgt, mask)
+                        loss = model.loss(input_ids, input_ids, mask)
+                    elif name == "sandwich":
+                        # SandwichModel.sampled_loss(idx, tgt, mask, pool)
+                        # Returns per-token tensor; mean-reduce for scalar loss
+                        pool = torch.randint(0, vocab_size, (8,), device=device)
+                        loss = model.sampled_loss(input_ids, input_ids, mask, pool).mean()
+                    else:
+                        # Most models: full_loss(idx, tgt, mask)
+                        loss = model.full_loss(input_ids, input_ids, mask)
+                    loss.backward()
+                    losses.append(loss.item())
+                except Exception as e:
+                    return {"losses": losses, "error": f"step {step}: {e}"}
+            return {"losses": losses, "avg_loss": sum(losses) / len(losses) if losses else None}
+
+        suite4_results = {}
+        for mname in models_to_run:
+            try:
+                model = _make_model(mname)
+                result = _run_minimal_train(model, mname, num_steps=2, seq_len=32, vocab_size=64, device="cpu")
+                suite4_results[mname] = result
+                csv_rows.append({
+                    "benchmark": "model_architecture",
+                    "model": mname,
+                    "avg_loss": result.get("avg_loss"),
+                    "error": result.get("error", ""),
+                })
+            except Exception as e:
+                suite4_results[mname] = {"error": str(e)}
+                csv_rows.append({
+                    "benchmark": "model_architecture",
+                    "model": mname,
+                    "avg_loss": None,
+                    "error": str(e),
+                })
+
+        results["model_architecture"] = suite4_results
+        suite4_time = time.perf_counter() - suite4_start
+        print(f"\nSuite 4 complete: {len(suite4_results)} models, {suite4_time:.1f}s")
+
+    except Exception as e:
+        print(f"\nSuite 4 failed: {e}")
+        import traceback
+        traceback.print_exc()
+        results["model_architecture"] = {"error": str(e)}
+        suite4_time = 0.0
+
+    # =========================================================================
     # Finalize
     # =========================================================================
     wall_time = time.perf_counter() - wall_start
@@ -269,6 +416,7 @@ def run_all(
     print(f"Suite 1 (Grid):        {suite1_time:.1f}s  | {len(results.get('grid', []))} rows")
     print(f"Suite 2 (Certification): {suite2_time:.1f}s  | {len(results.get('certification', {}))} tokenizers")
     print(f"Suite 3 (BPE):         {suite3_time:.1f}s  | status={'ok' if 'error' not in results.get('bpe', {}) else 'error'}")
+    print(f"Suite 4 (Model Arch):  {suite4_time:.1f}s  | {len(results.get('model_architecture', {}))} models")
     print(f"Wall time:             {wall_time:.1f}s")
 
     results["wall_time_s"] = wall_time
@@ -276,6 +424,7 @@ def run_all(
         "grid": suite1_time,
         "certification": suite2_time,
         "bpe": suite3_time,
+        "model_architecture": suite4_time,
     }
     results["csv_path"] = str(csv_path)
 
@@ -308,6 +457,7 @@ def _write_md_report(
     lines.append(f"| Grid (v0 vs v1) | {suite1_time:.1f}s | {len(results.get('grid', []))} rows |")
     lines.append(f"| Certification | {suite2_time:.1f}s | {len(results.get('certification', {}))} tokenizers |")
     lines.append(f"| BPE Vulnerability | {suite3_time:.1f}s | {'ok' if 'error' not in results.get('bpe', {}) else 'error'} |")
+    lines.append(f"| Model Architecture | {wall_time - suite1_time - suite2_time - suite3_time:.1f}s | {len(results.get('model_architecture', {}))} models |")
     lines.append("")
 
     # --- Suite 1: Grid Benchmark ---
@@ -393,6 +543,27 @@ def _write_md_report(
         lines.append("")
         lines.append("- **Token inflation < 1.0** means BPE compresses text (good — fewer tokens per byte).")
         lines.append("- **Low collision rate** means domains use mostly distinct tokens (good — less cross-contamination risk).")
+        lines.append("")
+    else:
+        lines.append("*Skipped or failed.*")
+        lines.append("")
+
+    # --- Suite 4: Model Architecture ---
+    lines.append("## Suite 4: Model Architecture Comparison")
+    lines.append("")
+    ma = results.get("model_architecture", {})
+    if isinstance(ma, dict) and ma:
+        lines.append("| Model | Avg Loss | Status |")
+        lines.append("|-------|----------|--------|")
+        for mname in ["v0", "v1", "sandwich", "composition", "rlt", "coconut", "lotus", "codi", "simcot", "fprm"]:
+            res = ma.get(mname, {})
+            if res:
+                avg = res.get("avg_loss")
+                if avg is not None:
+                    lines.append(f"| {mname} | {avg:.4f} | OK |")
+                else:
+                    status = res.get("error", "error")
+                    lines.append(f"| {mname} | {'':4s} | FAIL: {status} |")
         lines.append("")
     else:
         lines.append("*Skipped or failed.*")
