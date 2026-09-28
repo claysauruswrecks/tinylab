@@ -82,7 +82,7 @@ def run_certification_benchmark(
     Args:
         data_file: Path to JSONL training data.
         tokenizer_types: List of tokenizer types to test.
-        total_tokens: Total training tokens (default 250k).
+        total_tokens: Total training tokens (default 20M).
         d_model: Model dimension.
         n_layers: Number of layers.
         seq_len: Sequence length.
@@ -177,7 +177,7 @@ def run_certification_benchmark(
             data_source="arithmetic",  # Skip HF load_dataset in _find_text_column
         )
         # Use a small batch for the benchmark
-        texts = corpus[:20]  # Small subset for 250k benchmark
+        texts = corpus[:20]  # Small subset for training
         # Use tokenizer directly — TokenizedDataset has no __call__ method
         tokenized = tok_ds.tokenizer(texts)
 
@@ -186,7 +186,7 @@ def run_certification_benchmark(
             results[tok_type] = {"status": "skip", "reason": "no valid tokens"}
             continue
 
-        # Simple training loop: 250k tokens / (batch * seq_len) steps
+        # Simple training loop: total_tokens / (batch * seq_len) steps
         batch_size = 4
         tokens_per_step = batch_size * seq_len
         num_steps = max(1, total_tokens // tokens_per_step)
