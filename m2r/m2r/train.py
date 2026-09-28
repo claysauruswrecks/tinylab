@@ -406,7 +406,11 @@ def top_k_samples(
         for st in special_tokens:
             special_id_candidates[st] = set()
 
-    if tokenizer_type == "amx_bpe":
+    if tokenizer_type in ("byte_only", "closed_vocab"):
+        # Byte-only and closed-vocab: no special tokens needed.
+        special_tokens = []
+        special_id_candidates = {}
+    elif tokenizer_type == "amx_bpe":
         if "amx_bpe" not in tokenizer_cache:
             from tokenizers import Tokenizer
 
@@ -462,18 +466,23 @@ def top_k_samples(
                 tok_str = amx_tokenizer.decode([tok_id])
             elif tokenizer_type == "bpe":
                 tok_str = hf_tokenizer.convert_ids_to_tokens([tok_id])[0]
+            elif tokenizer_type in ("byte_only", "closed_vocab"):
+                # Byte-level decoding (no special tokens).
+                if 32 <= tok_id <= 126:
+                    tok_str = chr(tok_id)
+                else:
+                    tok_str = f"\\x{tok_id:02x}"
             else:
-                # Unicode: byte-level decoding
+                # Unicode: byte-level decoding with special tokens.
                 if tok_id == 0:
                     tok_str = "NUL"
-                elif tok_id >= 11:
-                    byte_val = tok_id - 11
+                elif tok_id >= len(special_tokens):
+                    byte_val = tok_id - len(special_tokens)
                     if 32 <= byte_val <= 126:
                         tok_str = chr(byte_val)
                     else:
                         tok_str = f"\\x{byte_val:02x}"
                 else:
-                    # Special token ID (0-10)
                     tok_str = f"[SPECIAL:{tok_id}]"
 
             # Highlight if this token matches a known special token

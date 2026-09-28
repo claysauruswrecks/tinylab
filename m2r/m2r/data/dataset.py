@@ -170,10 +170,34 @@ class TokenizedDataset:
                 vocab_size=vocab_size,
                 special_tokens=SPECIAL_TOKENS,
             )
+        elif tokenizer_type == "byte_only":
+            from m2r.data import ByteTokenizer
+
+            self.tokenizer = ByteTokenizer(vocab_size=vocab_size)
+        elif tokenizer_type == "closed_vocab":
+            from m2r.data.closed_vocab import build_closed_vocab
+
+            # Build with empty texts; byte-fallback range covers all inputs.
+            # For production closed-vocab training, pass texts to
+            # build_closed_vocab() so the vocabulary is data-driven.
+            self.tokenizer = build_closed_vocab(
+                [], vocab_size=vocab_size, min_freq=1
+            )
+        elif tokenizer_type == "byte_only":
+            from m2r.data import ByteTokenizer
+
+            self.tokenizer = ByteTokenizer(vocab_size=vocab_size)
+        elif tokenizer_type == "closed_vocab":
+            from m2r.data.closed_vocab import build_closed_vocab
+            # Build with empty texts — vocab is byte-fallback only (256 entries).
+            # For training, byte fallback handles all input; no vocabulary needed
+            # for basic convergence testing. For production closed-vocab training,
+            # pass actual training texts to build_closed_vocab().
+            self.tokenizer = build_closed_vocab([], vocab_size=vocab_size, min_freq=1)
         else:
             raise ValueError(
                 f"Unknown tokenizer_type: {tokenizer_type!r}. "
-                "Use 'amx_bpe', 'bpe', or 'unicode'."
+                "Use 'amx_bpe', 'bpe', 'unicode', 'byte_only', or 'closed_vocab'."
             )
 
         # Discover text column (triggers one-row fetch from HF).
