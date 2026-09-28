@@ -4,7 +4,7 @@ from m2r.bench.certification_bench import load_corpus, run_certification_benchma
 
 
 class TestCertificationBench:
-    """Tests for the 250k-token certification benchmark harness."""
+    """Tests for the 20m-token certification benchmark harness."""
 
     def test_load_corpus_from_file(self) -> None:
         """load_corpus returns list of strings from JSONL."""
@@ -49,7 +49,14 @@ class TestCertificationBench:
             lr=1e-2,
         )
         assert "unicode" in results
-        assert results["unicode"]["status"] in ("complete", "skip")
+        assert results["unicode"]["status"] == "complete"
+        # New fields: training_tps, avg_loss, min_loss, max_loss
+        res = results["unicode"]
+        assert res["training_tps"] > 0, "training_tps must be positive"
+        assert res["avg_loss"] is not None, "avg_loss must be recorded"
+        assert res["min_loss"] is not None, "min_loss must be recorded"
+        assert res["max_loss"] is not None, "max_loss must be recorded"
+        assert res["total_time_s"] > 0, "total_time_s must be positive"
 
     def test_multiple_tokenizer_types(self) -> None:
         """Benchmark runs with multiple tokenizer types."""
@@ -79,3 +86,36 @@ class TestCertificationBench:
         # All three should be in results
         for tok_type in ["unicode", "byte_only", "closed_vocab"]:
             assert tok_type in results, f"Missing tokenizer type: {tok_type}"
+
+    def test_csv_output_created(self) -> None:
+        """certification_bench writes CSV when csv_path is provided."""
+        import tempfile
+        import csv as csvmod
+        from pathlib import Path
+        tmp = tempfile.NamedTemporaryFile(suffix=".csv", delete=False)
+        tmp.close()
+        try:
+            run_certification_benchmark(
+                data_file="",
+                tokenizer_types=["unicode"],
+                total_tokens=32,
+                d_model=32,
+                n_layers=1,
+                seq_len=64,
+                vocab_size=256,
+                csv_path=tmp.name,
+            )
+            assert Path(tmp.name).exists()
+            with open(tmp.name) as f:
+                reader = csvmod.DictReader(f)
+                rows = list(reader)
+            assert len(rows) >= 1
+            # Check new columns exist
+            row = rows[0]
+            assert "training_tps" in row
+            assert "avg_loss" in row
+            assert "min_loss" in row
+            assert "max_loss" in row
+            assert float(row["training_tps"]) > 0
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)

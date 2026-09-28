@@ -309,26 +309,28 @@ def run_grid_bench(
         v0_fb = bench_forward_backward(v0_model, seq_len, batch_size, v0_cfg)
         v0_loss = compute_loss(v0_model, seq_len, batch_size, v0_cfg)
         v0_tokens = batch_size * seq_len
-        v0_throughput = v0_tokens / (v0_fwd / 1000) if v0_fwd > 0 else 0
+        v0_throughput_fwd = v0_tokens / (v0_fwd / 1000) if v0_fwd > 0 else 0
+        v0_throughput_train = v0_tokens / (v0_fb / 1000) if v0_fb > 0 else 0
 
-        print(f"  v0:  fwd={v0_fwd:6.1f}ms  fb={v0_fb:6.1f}ms  loss={v0_loss:.4f}  tok/s={v0_throughput:6.0f}")
+        print(f"  v0:  fwd={v0_fwd:6.1f}ms  fb={v0_fb:6.1f}ms  loss={v0_loss:.4f}  tok/s-fwd={v0_throughput_fwd:6.0f}  tok/s-train={v0_throughput_train:6.0f}  lps={v0_loss:.4f}")
 
         # v1
         v1_fwd = bench_forward(v1_model, seq_len, batch_size)
         v1_fb = bench_forward_backward(v1_model, seq_len, batch_size)
         v1_loss = compute_loss(v1_model, seq_len, batch_size)
-        v1_throughput = v0_tokens / (v1_fwd / 1000) if v1_fwd > 0 else 0
+        v1_throughput_fwd = v0_tokens / (v1_fwd / 1000) if v1_fwd > 0 else 0
+        v1_throughput_train = v0_tokens / (v1_fb / 1000) if v1_fb > 0 else 0
 
-        print(f"  v1:  fwd={v1_fwd:6.1f}ms  fb={v1_fb:6.1f}ms  loss={v1_loss:.4f}  tok/s={v1_throughput:6.0f}")
+        print(f"  v1:  fwd={v1_fwd:6.1f}ms  fb={v1_fb:6.1f}ms  loss={v1_loss:.4f}  tok/s-fwd={v1_throughput_fwd:6.0f}  tok/s-train={v1_throughput_train:6.0f}  lps={v1_loss:.4f}")
 
         # Speedups
         fwd_speedup = (v0_fwd / v1_fwd - 1) * 100 if v1_fwd > 0 else 0
         fb_speedup = (v0_fb / v1_fb - 1) * 100 if v1_fb > 0 else 0
         print(f"  Speedup: fwd={fwd_speedup:+.0f}%  fb={fb_speedup:+.0f}%")
 
-        for name, fwd, fb, loss, throughput, params in [
-            ("v0", v0_fwd, v0_fb, v0_loss, v0_throughput, v0_params),
-            ("v1", v1_fwd, v1_fb, v1_loss, v1_throughput, v1_params),
+        for name, fwd, fb, loss, tp_fwd, tp_train, params in [
+            ("v0", v0_fwd, v0_fb, v0_loss, v0_throughput_fwd, v0_throughput_train, v0_params),
+            ("v1", v1_fwd, v1_fb, v1_loss, v1_throughput_fwd, v1_throughput_train, v1_params),
         ]:
             results.append({
                 "model": name,
@@ -337,7 +339,9 @@ def run_grid_bench(
                 "forward_ms": round(fwd, 3),
                 "forward_backward_ms": round(fb, 3),
                 "loss": round(loss, 6),
-                "throughput_tok_s": round(throughput, 0),
+                "throughput_fwd_tok_s": round(tp_fwd, 0),
+                "throughput_train_tok_s": round(tp_train, 0),
+                "lps": round(loss, 6),
                 "params": params,
             })
 
@@ -347,7 +351,9 @@ def run_grid_bench(
                 f"{name}/forward_ms": fwd,
                 f"{name}/forward_backward_ms": fb,
                 f"{name}/loss": loss,
-                f"{name}/throughput_tok_s": throughput,
+                f"{name}/throughput_fwd_tok_s": tp_fwd,
+                f"{name}/throughput_train_tok_s": tp_train,
+                f"{name}/lps": loss,
                 f"{name}/params": params,
                 "seq_len": seq_len,
                 "batch_size": batch_size,
@@ -362,7 +368,8 @@ def run_grid_bench(
         writer = csv.DictWriter(f, fieldnames=[
             "model", "seq_len", "batch_size",
             "forward_ms", "forward_backward_ms",
-            "loss", "throughput_tok_s", "params",
+            "loss", "throughput_fwd_tok_s", "throughput_train_tok_s", "lps",
+            "params",
         ])
         writer.writeheader()
         writer.writerows(results)
