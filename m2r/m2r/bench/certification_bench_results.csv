@@ -1,0 +1,4 @@
+tokenizer,status,first_loss,last_loss,avg_loss,min_loss,max_loss,loss_trend,steps,total_tokens,training_tps,total_time_s,d_model,n_layers,seq_len,vocab_size,lr
+unicode,complete,4.533962726593018,4.533962726593018,4.533963,4.533963,4.533963,0.0,1,256,51753.76,0.005,32,1,64,256,0.003
+byte_only,complete,4.802850723266602,4.802850723266602,4.802851,4.802851,4.802851,0.0,1,256,59845.71,0.004,32,1,64,256,0.003
+closed_vocab,complete,4.023924827575684,4.023924827575684,4.023925,4.023925,4.023925,0.0,1,256,39629.5,0.006,32,1,64,256,0.003
