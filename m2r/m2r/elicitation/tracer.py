@@ -225,8 +225,12 @@ def _generate_output(
 
             # Get logits for the last position
             logits = model.tied_logits(hidden)
-            # RLTModel.body() returns [B, d_model], so logits is [B, vocab]
-            next_logits = logits[0, :]  # [vocab] for single-sample batch
+            # logits may be [B, seq, vocab] or [B, vocab] depending on model.
+            # Always grab the last position's logits.
+            if logits.dim() == 3:
+                next_logits = logits[:, -1, :][0, :]  # [vocab]
+            else:
+                next_logits = logits[0, :]  # [vocab]
 
             # Apply temperature
             next_logits = next_logits / temperature

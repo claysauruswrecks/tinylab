@@ -192,9 +192,9 @@ class AdaptiveSoftmaxHead(nn.Module):
             log_probs_lower_cluster = F.log_softmax(logits_lower, dim=-1)  # [M, size]
             
             # Map target token IDs to indices within this cluster
-            token_to_idx = {tid: idx for idx, tid in enumerate(self.cluster_members[cluster_id])}
+            token_to_idx = {int(tid): idx for idx, tid in enumerate(self.cluster_members[cluster_id])}
             local_indices = torch.tensor(
-                [token_to_idx[tid] for tid in cluster_targets],
+                [token_to_idx[int(tid)] for tid in cluster_targets],
                 device=device,
             )
             

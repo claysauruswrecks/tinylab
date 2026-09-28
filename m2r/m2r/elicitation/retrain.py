@@ -166,12 +166,14 @@ def retrain_model(
             optimizer.zero_grad()
 
             # Forward pass
-            # Coconut/RLT body() returns [B, d_model] (last hidden state),
-            # tied_logits returns [B, vocab] (prediction for last token).
+            # body() returns [B, T, d_model]; pool to last token for tied_logits.
             B, T = batch.shape
             attn_mask = torch.ones(B, T, dtype=torch.float32, device=device)
 
             hidden = model.body(batch, attn_mask)
+            # Pool to last position: [B, T, d] -> [B, d]
+            if hidden.dim() == 3:
+                hidden = hidden[:, -1, :]  # [B, d_model]
             logits = model.tied_logits(hidden)  # [B, vocab]
 
             # Target: last non-padding token of each sequence
