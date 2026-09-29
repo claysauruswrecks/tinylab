@@ -55,10 +55,11 @@ def _make_composed_models() -> list[tuple[str, Any]]:
     )
 
     # chain_pool: Multi-chain latent tokens + PoolAttention + AdaptiveSoftmaxHead
+    # use_pool=False so sequence length stays equal to input (fair comparison)
     models.append(
         (
             "chain_pool",
-            ChainPoolModel(cfg, window_size=16, pool_stride=4, n_stages=3),
+            ChainPoolModel(cfg, window_size=16, pool_stride=4, n_stages=3, use_pool=False),
         )
     )
 

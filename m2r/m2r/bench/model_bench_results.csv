@@ -1,0 +1,5 @@
+model,n_params,forward_ms,loss
+best_block,83264,5.939,5.722431
+chain_pool,1830336,12.074,5.34264
+spec_router,33856,9.813,5.432515
+ultra,84288,4.109,5.218134

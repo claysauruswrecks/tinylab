@@ -101,7 +101,7 @@ def _swa_attention(
     attn_mask = causal_f[None, :, :]  # [1, T, T]
     if mask is not None:
         # mask is [B, T] — we need [B, T, T] where mask[b, t] applies to column t
-        attn_mask = attn_mask & mask[:, None, :].bool()  # [B, T, T]
+        attn_mask = torch.logical_and(attn_mask.bool(), mask[:, None, :].bool())  # [B, T, T]
 
     # SDPA handles GQA natively with enable_gqa=True
     out = F.scaled_dot_product_attention(

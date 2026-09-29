@@ -888,7 +888,7 @@ def run_all(
 
         device = "cpu"
         d_model = 16
-        vocab_small = 64
+        vocab_small = d_model  # MoEMLP is a block (no vocab projection), cross_entropy needs vocab=d_model
         n_experts = 4
         n_levels = n_experts  # MoRRouter uses n_levels
 
@@ -924,7 +924,7 @@ def run_all(
             x_rand = torch.randn(2, 8, d_model, device=device)
             tgt_moe = torch.randint(0, vocab_small, (2, 8), device=device)
             opt_moe.zero_grad()
-            out_moe = moe_mlp(x_rand)
+            out_moe, _ = moe_mlp(x_rand)
             loss_moe = F.cross_entropy(out_moe.reshape(-1, d_model), tgt_moe.reshape(-1))
             loss_moe.backward()
             opt_moe.step()

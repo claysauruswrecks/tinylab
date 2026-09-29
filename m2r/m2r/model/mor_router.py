@@ -30,3 +30,18 @@ class MoRRouter(nn.Module):
         """Return integer depths [B, T] in DEPTHS[:n_levels]."""
         idx = self.head(x).argmax(dim=-1)
         return self.depths[idx]
+
+    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Compute routing weights and selected depths.
+
+        Args:
+            x: Tensor of shape [B, T, d_model].
+
+        Returns:
+            routing_weights: Softmax weights [B, T, n_levels].
+            selected_experts: Discrete depth assignments [B, T].
+        """
+        logits = self.head(x)  # [B, T, n_levels]
+        routing_weights = torch.softmax(logits, dim=-1)  # [B, T, n_levels]
+        selected_experts = self.assign(x)  # [B, T]
+        return routing_weights, selected_experts
