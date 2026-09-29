@@ -131,6 +131,19 @@ class CodiModel(nn.Module):
 
         return h, discovery_states
 
+    def forward(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """Thin wrapper over body → tied_logits → logits.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask from swa_mask().
+
+        Returns:
+            Logits [B, vocab].
+        """
+        h = self.body(idx, mask)
+        return self.tied_logits(h[:, -1, :])
+
     def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """Forward: encode → latent generation → final norm."""
         h = self.encode(idx, mask)

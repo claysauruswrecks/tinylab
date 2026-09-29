@@ -169,6 +169,19 @@ class RLTModel(nn.Module):
 
         return h
 
+    def forward(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """Thin wrapper over body → tied_logits → logits.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask.
+
+        Returns:
+            Logits [B, vocab].
+        """
+        h = self.body(idx, mask)
+        return self.tied_logits(h.squeeze(1) if h.ndim == 3 else h)
+
     def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """Forward: encode → recurrent decode → final norm.
 

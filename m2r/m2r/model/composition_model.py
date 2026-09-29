@@ -116,6 +116,19 @@ class CompositionModel(nn.Module):
     #  Body                                                              #
     # ------------------------------------------------------------------ #
 
+    def forward(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """Thin wrapper over body → tied_logits → logits.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask from swa_mask().
+
+        Returns:
+            Logits [B, vocab].
+        """
+        h = self.body(idx, mask)
+        return self.tied_logits(h[:, -1, :])
+
     def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """Forward: embed -> n_rounds of routing + blocks + DeepLoop scale -> norm.
 

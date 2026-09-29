@@ -157,6 +157,19 @@ class SimCoTModel(nn.Module):
 
         return h, m, a
 
+    def forward(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """Thin wrapper over body → tied_logits → logits.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask.
+
+        Returns:
+            Logits [B, vocab].
+        """
+        h = self.body(idx, mask)
+        return self.tied_logits(h)
+
     def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """Forward: encode → latent generation → final norm.
 

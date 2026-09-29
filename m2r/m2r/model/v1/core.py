@@ -75,6 +75,25 @@ class V1Model(Model):
     # Override: v0 body uses Block; v1 uses V1Block
     # ------------------------------------------------------------------
 
+    def forward(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Thin wrapper over body → tied_logits → logits.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask.
+            use_checkpointing: If True, wraps each V1Block in checkpoint.
+
+        Returns:
+            Logits [B, vocab].
+        """
+        h = self.body(idx, mask, use_checkpointing)
+        return self.tied_logits(h[:, -1, :])
+
     def body(
         self,
         idx: torch.Tensor,

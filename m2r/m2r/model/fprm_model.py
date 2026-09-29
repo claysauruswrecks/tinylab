@@ -384,6 +384,19 @@ class FPRMModel(nn.Module):
         # Final norm
         return self.nf(state["y"])
 
+    def forward(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        """Thin wrapper over body → tied_logits → logits.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask (unused — FPRM has no sequence masking).
+
+        Returns:
+            Logits [B, vocab].
+        """
+        h = self.body(idx, mask).reshape(-1, self.c.d_model)
+        return self.tied_logits(h)
+
     def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
         """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose."""
         out = []
