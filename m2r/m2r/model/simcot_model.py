@@ -43,8 +43,8 @@ class SimCoTModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_layers: int = 6,
-        d_mem: int | None = None,
+        n_layers: int = 1,
+        d_mem: int | None = 16,
     ) -> None:
         super().__init__()
         self.c = c

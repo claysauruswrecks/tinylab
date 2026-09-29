@@ -98,8 +98,8 @@ class SpecRouterModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_layers: int = 12,
-        n_experts: int = 4,
+        n_layers: int = 1,
+        n_experts: int = 2,
         d_ff: int | None = None,
         use_residual: bool = True,
         router_temperature: float = 0.1,

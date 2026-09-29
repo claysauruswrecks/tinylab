@@ -57,10 +57,10 @@ class CompositionModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_rounds: int = 3,
-        n_experts: int = 4,
-        depth_scale: float = 0.1,
-        n_blocks: int = 2,
+        n_rounds: int = 1,
+        n_experts: int = 2,
+        depth_scale: float = 1.0,
+        n_blocks: int = 1,
     ) -> None:
         super().__init__()
         self.c = c

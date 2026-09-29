@@ -151,8 +151,8 @@ class BestBlockModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_layers: int = 12,
-        n_experts: int = 8,
+        n_layers: int = 1,
+        n_experts: int = 2,
         d_ff: int | None = None,
         q_heads: int = 8,
         d_head: int = 32,

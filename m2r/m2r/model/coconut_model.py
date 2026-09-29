@@ -38,8 +38,8 @@ class CoconutModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_layers: int = 6,
-        latent_tokens: int = 4,
+        n_layers: int = 1,
+        latent_tokens: int = 1,
     ) -> None:
         super().__init__()
         self.c = c

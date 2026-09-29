@@ -160,8 +160,8 @@ class UltraModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_layers: int = 12,
-        n_experts: int = 16,
+        n_layers: int = 1,
+        n_experts: int = 2,
         d_ff: int | None = None,
         bottleneck_ratio: float = 0.5,
         q_heads: int = 8,

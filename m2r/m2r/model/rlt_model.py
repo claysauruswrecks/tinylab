@@ -50,9 +50,9 @@ class RLTModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        encoder_layers: int = 3,
-        decoder_layers: int = 3,
-        sliding_window: int = 256,
+        encoder_layers: int = 1,
+        decoder_layers: int = 1,
+        sliding_window: int = 32,
     ) -> None:
         super().__init__()
         self.c = c
