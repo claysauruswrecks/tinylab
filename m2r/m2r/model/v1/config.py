@@ -119,9 +119,14 @@ class V1Config(ModelConfig):
                 f"QK norm requires d_head divisible by 32, got {self.d_head}"
             )
         if self.bottleneck_ffn and self.latent_dim >= self.d_model:
-            raise ValueError(
-                f"Bottleneck latent_dim ({self.latent_dim}) must be < d_model ({self.d_model})"
-            )
+            # Auto-adjust latent_dim to fit within d_model
+            orig_latent = self.latent_dim
+            self.latent_dim = self.d_model // 2
+            if self.latent_dim < 32:
+                raise ValueError(
+                    f"V1 bottleneck requires d_model >= 64 (got {self.d_model})"
+                )
+            print(f"V1 latent_dim auto-adjusted: {orig_latent} -> {self.latent_dim}")
         if self.casted_linear and self.spectral_norm:
             # Can't use both casted_linear and spectral_norm on the same layer
             # Spectral norm wraps the Linear, casted_linear replaces it
