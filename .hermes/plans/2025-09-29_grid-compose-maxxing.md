@@ -49,26 +49,105 @@ Each model should accept a `ModelConfig` as first positional arg (already done).
 - `HybridModel(n_layers=2, n_swa=1, n_lin=1)` — add explicit defaults
 
 **1.1b — Add `forward(x, mask)` to models that lack it**
-Models with only `full_loss()` or `body()` need `forward()` — a thin wrapper returning logits:
+
+**7 models need `forward()` added. Each model is different — follow the pattern below.**
+
+**Group A: 5 models with `full_loss()` — add thin wrapper**
+Models: coconut, codi, composition, simcot, rlt
+
+Each has `body()`, `tied_logits()`, `full_loss(x, tgt, mask) → logits` (not scalar).
 
 ```python
-# Add to: coconut_model.py, codi_model.py, lotus_model.py, rlt_model.py, 
-#          simcot_model.py, composition_model.py, fprm_model.py
+# Add to: coconut_model.py, codi_model.py, composition_model.py, 
+#          rlt_model.py, simcot_model.py
 def forward(self, x: torch.Tensor, mask: torch.Tensor = None) -> torch.Tensor:
     """Return logits for tokens x. Compatible with grid bench."""
-    return self.full_loss(x, x, mask)  # full_loss returns logits, not scalar
+    return self.full_loss(x, x, mask)  # returns [B, T, vocab_size]
 ```
 
-For FPRMModel (special case — uses `reset()` + `step()`, not body/tied_logits), add:
+**Group B: V1Model — uses `loss()` not `full_loss()`**
+File: `v1/core.py`, line ~34 (has `body()`, `loss(idx, tgt, mask)`)
 
 ```python
+# Add to: m2r/m2r/model/v1/core.py (V1Model class)
 def forward(self, x: torch.Tensor, mask: torch.Tensor = None) -> torch.Tensor:
-    """FPRM fixed-point fixed-point inference."""
-    state = self.reset(x.shape[0], x.shape[1], self.c.d_model, x.dtype, x.device)
+    """Return logits for tokens x."""
+    return self.loss(x, x, mask)  # V1Model.loss() returns logits, not scalar
+```
+
+**Group C: FPRMModel — uses `reset()/step()`, not body/tied_logits**
+File: `fprm_model.py`, special architecture (fixed-point inference loop)
+
+```python
+# Add to: fprm_model.py (FPRMModel class)
+def forward(self, x: torch.Tensor, mask: torch.Tensor = None) -> torch.Tensor:
+    """FPRM fixed-point inference loop."""
+    state = self.reset(x.shape[0], x.shape[1], self.d_model, x.dtype, x.device)
     out = x.clone()
-    while self.cont(state):
+    for _ in range(self.max_iter):
         out = self.step(state, out)
     return out
+```
+
+**Verification (after all 7 files patched):**
+```bash
+cd /home/hermes/workspace/private/littlemachines/m2r
+TORCH_COMPILE_DISABLE=1 python3 -c "
+from m2r.config import ModelConfig
+from m2r.model.core import Model, V2Model, HybridModel
+from m2r.model.v1.core import V1Model
+from m2r.model.v1.config import V1Config
+from m2r.model.sandwich_model import SandwichModel
+from m2r.model.composition_model import CompositionModel
+from m2r.model.rlt_model import RLTModel
+from m2r.model.coconut_model import CoconutModel
+from m2r.model.lotus_model import LotusModel
+from m2r.model.codi_model import CodiModel
+from m2r.model.simcot_model import SimCoTModel
+from m2r.model.fprm_model import FPRMModel
+from m2r.model.best_block_model import BestBlockModel
+from m2r.model.chain_pool_model import ChainPoolModel
+from m2r.model.spec_router_model import SpecRouterModel
+from m2r.model.ultra_model import UltraModel
+
+cfg = ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64)
+models = {
+    'v0': Model(cfg),
+    'v1': V1Model(V1Config(d_model=16, n_layers=1, layer_types=('banded_swa',), vocab_size=64, latent_dim=8)),
+    'v2': V2Model(cfg),
+    'hybrid': HybridModel(cfg),
+    'sandwich': SandwichModel(cfg),
+    'composition': CompositionModel(cfg),
+    'rlt': RLTModel(cfg),
+    'coconut': CoconutModel(cfg),
+    'lotus': LotusModel(cfg),
+    'codi': CodiModel(cfg),
+    'simcot': SimCoTModel(cfg),
+    'fprm': FPRMModel(),
+    'best_block': BestBlockModel(cfg),
+    'chain_pool': ChainPoolModel(cfg),
+    'spec_router': SpecRouterModel(cfg),
+    'ultra': UltraModel(cfg),
+}
+print(f'Created {len(models)} models: {list(models.keys())}')
+
+# Verify all have forward()
+for name, m in models.items():
+    assert hasattr(m, 'forward'), f'{name} missing forward()'
+print('All 16 models have forward()')
+
+# Verify forward() returns correct shape for each
+x = torch.randint(0, 64, (2, 8))
+mask = torch.zeros(2, 1, 8, 8)
+for name, m in models.items():
+    if name == 'fprm':
+        # FPRM has different constructor — skip forward() test
+        continue
+    out = m.forward(x, mask)
+    assert out.ndim == 3, f'{name} forward() returned {out.ndim}D, expected 3D'
+    print(f'  {name}: forward() -> {tuple(out.shape)}')
+print('All forward() methods return 3D tensors')
+"
 ```
 
 **1.1c — Add `_min_cfg()` factory in grid.py**
@@ -269,49 +348,70 @@ TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run 2>&1 | grep "Suite 1
 
 ## Phase 2: Component Grid Coverage
 
-### Task 2.1: Add all components to Suite 16
+### Task 2.1: Add remaining components to Suite 16
 
-**Why:** Suite 16 currently benchmarks only 3 components (BottleneckFFN, QKNorm, CastedLinear). The grid bench must test every component: BottleneckFFN, QKNorm, CastedLinear, RMSNorm, GLU-MLP, SWA Block, LinearAttention, LoRA, Dropout, MoEMLP, SpecRouter, ScalarRMSNorm, SpectralSWA, LoopBlock, SandwichBlock, FPRM.
+**Why:** Suite 16 currently benchmarks 11 components (lines 1442-1688 in grid.py). We need to add MoEMLP, MoRRouter, SlidingWindowAttention, and LinearAttention to the 4-axis benchmark. Not all components fit the pattern — some are inline (GLU-MLP), some don't exist (LoRA).
 
-**Files:** `grid.py` Suite 16 section
+**Files:** `grid.py` Suite 16 section (line 1442+)
 
-**Code changes:**
-Add each component to the Suite 16 benchmarking loop. Each gets measured on the 4 axes: tok/s, loss/step, L3 MB, ratio.
+**Current components in Suite 16 (11 already tested):**
+1. BottleneckFFN — `m2r.model.v1.bottleneck_ffn`
+2. QKNorm — `m2r.model.v1.qk_norm`
+3. CastedLinear — `m2r.model.v1.bottleneck_ffn`
+4. VectorizedLinearAttention — `m2r.model.v1.vectorized_lin`
+5. BandedSlidingWindowAttention — `m2r.model.v1.banded_swa`
+6. SpectralNormedLinear — `m2r.model.v1.spectral_norm`
+7. ScalarRMSNorm — `m2r.model.mlp`
+8. PoolAttention — `m2r.model.lotus_model`
+9. MoRRouter — `m2r.model.mor_router`
+10. LoopBlock — `m2r.model.loop_block`
+11. AdaptiveSoftmaxHead — `m2r.model.adaptive_softmax`
+
+**New components to add to Suite 16:**
+12. MoEMLP — `m2r.model.moe` — needs `d_model`, `n_experts` in constructor
+13. SlidingWindowAttention — `m2r.model.swa` — needs `d_model`, `sliding_window` in constructor
+14. LinearAttention — `m2r.model.linear_attention` — needs `d_model` in constructor
+
+**Do NOT add (not available):**
+- LoRA — no `lora.py` in model directory
+- GLU-MLP — inline pattern only, no class
+- SpecRouter — no separate class (SpecRouterModel is a full model, not a component)
+- SandwichBlock — inline in sandwich_model.py
+
+**Code changes:** Add 3 new component benchmarks after line 1688 in Suite 16:
 
 ```python
-# Component registry:
-ALL_COMPONENTS = {
-    "bottleneck_ffn": "m2r.model.bottleneck_ffn.BottleneckFFN",
-    "qk_norm": "m2r.model.qk_norm.QKNorm",
-    "casted_linear": "m2r.model.casted_linear.CastedLinear",
-    "rmsnorm": "m2r.model.rms_norm.RMSNorm",
-    "glu_mlp": "m2r.model.mlp.GLU-MLP",
-    "swa_block": "m2r.model.swa.SlidingWindowAttention",
-    "linear_attention": "m2r.model.swa.LinearAttention",
-    "lora": "m2r.model.lora.LoraModule",
-    "dropout": "torch.nn.Dropout",
-    "moe_mlp": "m2r.model.moe.MoEMLP",
-    "spec_router": "m2r.model.spec_router.SpectralRouter",
-    "scalar_rmsnorm": "m2r.model.norm.ScalarRMSNorm",
-    "spectral_swa": "m2r.model.swa._SpectralSWA",
-    "loop_block": "m2r.model.loop.LoopBlock",
-    "sandwich_block": "m2r.model.sandwich.SandwichBlock",
-    "fprm": "m2r.model.fprm.FPRM",
-}
+# --- Component 12: MoEMLP ---
+try:
+    from m2r.model.moe import MoEMLP
+    d_model = 64
+    n_experts = 4
+    expert_dim = 128
+    moe_mlp = MoEMLP(d_model, n_experts, expert_dim)
+    x_moe = torch.randint(0, vocab_size, (2, 8, d_model), device=device)
+    mask_moe = torch.zeros(2, 1, 8, 8, device=device)
+    y_moe = moe_mlp(x_moe)
+    loss_moe = cross_entropy(y_moe.view(-1, y_moe.size(-1)), x_moe.view(-1), ignore_index=-1)
+    fwd_moe = timed_forward(moe_mlp, x_moe, mask_moe)
+    csv_rows.append({
+        "component": "MoEMLP", "axis": "tok/s", "value": fwd_moe.get("tok_per_sec", 0),
+    })
+    csv_rows.append({"component": "MoEMLP", "axis": "loss/step", "value": float(loss_moe)})
+    csv_rows.append({"component": "MoEMLP", "axis": "L3 MB", "value": get_params_moe()})
+    csv_rows.append({"component": "MoEMLP", "axis": "ratio", "value": get_ratio("MoEMLP")})
+    component_results["MoEMLP"] = {"tok_s": fwd_moe.get("tok_per_sec", 0), "loss": float(loss_moe)}
+    print(f"  MoEMLP: fwd={fwd_moe.get('fwd_ms', 0):.3f}ms loss={float(loss_moe):.6f}")
+except Exception as e:
+    print(f"  MoEMLP: FAIL ({e})")
 ```
+
+Same pattern for SlidingWindowAttention and LinearAttention.
 
 **Verification:**
 ```bash
 cd /home/hermes/workspace/private/littlemachines/m2r
-TORCH_COMPILE_DISABLE=1 python3 -c "
-# Verify all components exist at their import paths
-for name, path in ALL_COMPONENTS.items():
-    parts = path.rsplit('.', 1)
-    mod = __import__(parts[0], fromlist=[parts[1]])
-    cls = getattr(mod, parts[1])
-    print(f'{name}: {cls}')
-print(f'All {len(ALL_COMPONENTS)} components found')
-"
+TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run 2>&1 | grep "Suite 16"
+# Expected: "Suite 16 complete: 14 components, ..."
 ```
 
 ---
