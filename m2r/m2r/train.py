@@ -456,6 +456,7 @@ def top_k_samples(
     model.train()
 
     # Normalize to 3D: [1, T, V] for uniform indexing
+    pos = 256  # default position (original value)
     if logits.ndim == 2:
         # [1, V] → unsqueeze to [1, 1, V]
         logits = logits.unsqueeze(1)
