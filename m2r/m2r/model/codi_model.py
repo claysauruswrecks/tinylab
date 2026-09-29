@@ -142,7 +142,7 @@ class CodiModel(nn.Module):
             Logits [B, vocab].
         """
         h = self.body(idx, mask)
-        return self.tied_logits(h[:, -1, :])
+        return self.tied_logits(h)
 
     def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """Forward: encode → latent generation → final norm."""

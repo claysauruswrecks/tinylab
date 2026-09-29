@@ -180,7 +180,7 @@ class RLTModel(nn.Module):
             Logits [B, vocab].
         """
         h = self.body(idx, mask)
-        return self.tied_logits(h.squeeze(1) if h.ndim == 3 else h)
+        return self.tied_logits(h)
 
     def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """Forward: encode → recurrent decode → final norm.
