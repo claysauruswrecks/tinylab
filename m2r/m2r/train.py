@@ -822,7 +822,12 @@ def train(args: argparse.Namespace) -> None:
         model_kwargs["fp_thresh"] = args.fp_thresh
         model_kwargs["max_iter"] = args.max_iter
         model_kwargs["max_iter_dist"] = args.training_mode
-        model_kwargs["stepsize_decay_eval"] = args.stepsize_decay_eval  # vendor: 0.99
+        if hasattr(args, 'stepsize_decay_eval') and args.stepsize_decay_eval is not None:
+            model_kwargs["stepsize_decay_eval"] = args.stepsize_decay_eval
+        elif config.model.stepsize_decay_eval is not None:
+            model_kwargs["stepsize_decay_eval"] = config.model.stepsize_decay_eval
+        else:
+            model_kwargs["stepsize_decay_eval"] = 0.99  # vendor default
         model_kwargs["stepsize"] = args.stepsize
         model_kwargs["stepsize_decay"] = args.stepsize_decay
         model_kwargs["decay_patience"] = args.decay_patience
