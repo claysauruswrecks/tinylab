@@ -302,5 +302,6 @@ cd m2r && TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run
 - `3f0de0f` — feat: set minimal defaults across 8 model files
 - `d03a08f` — fix: Suite 17 vocab_size — use base_cfg.vocab_size instead of hardcoded 64
 - `1392bf8` — fix: Suite 17 — test all 16 models (expand from 4 to 16)
+- `9483a08` — fix: Suite 17 imports — V2Model and HybridModel are in core.py, not separate files
 
 **Next steps:** Run full Suite 18 with 20m tokens on all 6 configs. Analyze Pareto frontier of loss vs params vs L3 MB.
