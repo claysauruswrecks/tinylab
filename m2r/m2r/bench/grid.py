@@ -2177,7 +2177,7 @@ def run_all(
     try:
         import torch.optim as optim
         from m2r.model.core import Model, ModelConfig
-        from m2r.model.v1 import V1Model
+        from m2r.model.v1.core import V1Model
         from m2r.model.ultra_model import UltraModel
         from m2r.model.best_block_model import BestBlockModel
         from m2r.model.composition_model import CompositionModel
