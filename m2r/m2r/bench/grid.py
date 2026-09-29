@@ -378,6 +378,8 @@ def run_all(
                     "model": mname,
                     "avg_loss": result.get("avg_loss"),
                     "error": result.get("error", ""),
+                    "components": "|".join(_COMPONENTS.get(mname, [])),
+                    "composed_from": _SUPERSET.get(mname, ""),
                 })
             except Exception as e:
                 suite4_results[mname] = {"error": str(e)}
@@ -386,10 +388,24 @@ def run_all(
                     "model": mname,
                     "avg_loss": None,
                     "error": str(e),
+                    "components": "|".join(_COMPONENTS.get(mname, [])),
+                    "composed_from": _SUPERSET.get(mname, ""),
                 })
 
         results["model_architecture"] = suite4_results
         suite4_time = time.perf_counter() - suite4_start
+
+        # --- Composition hierarchy printout ---
+        print("\n--- Composition Hierarchy ---")
+        print("Component → Model assembly mapping:")
+        for mname in model_names:
+            comps = _COMPONENTS.get(mname, [])
+            if comps:
+                print(f"  {mname:12s} ← {', '.join(comps)}")
+        print("\nSuperset relationships (model = base + additions):")
+        for super_name, desc in _SUPERSET.items():
+            print(f"  {super_name:12s} = {desc}")
+
         print(f"\nSuite 4 complete: {len(suite4_results)} models, {suite4_time:.1f}s")
 
     except Exception as e:
