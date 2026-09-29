@@ -457,8 +457,11 @@ def top_k_samples(
 
     # Normalize to 3D: [1, T, V] for uniform indexing
     if logits.ndim == 2:
-        # [1, V] → [1, 1, V] — only one position to sample
+        # [1, V] → unsqueeze to [1, 1, V] and clamp position to 0
         logits = logits.unsqueeze(1)
+        pos = 0
+    else:
+        pos = min(pos, logits.shape[1] - 1)
 
     vocab_size = logits.shape[-1]
 

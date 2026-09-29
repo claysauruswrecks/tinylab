@@ -430,6 +430,9 @@ class FPRMModel(nn.Module):
         w = loss_mask.reshape(-1).to(lp.dtype)
         return -(lp * w).sum() / w.sum().clamp(min=1.0)
 
+    # Alias for train.py compatibility (train.py calls model.loss(...))
+    loss = full_loss
+
     def stored_params(self) -> int:
         """Count stored parameters (including embedding + single block + norms)."""
         return sum(p.numel() for p in self.parameters())
