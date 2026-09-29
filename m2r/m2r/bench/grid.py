@@ -2084,9 +2084,7 @@ def run_all(
         from m2r.model.fprm_model import FPRMModel
         from m2r.model.v1.core import V1Model
         from m2r.model.v1.config import V1Config
-        from m2r.model.v2_model import V2Model
-        from m2r.model.hybrid_model import HybridModel
-        from m2r.model.core import Model, ModelConfig
+        from m2r.model.core import Model, ModelConfig, V2Model, HybridModel
 
         suite17_results["models"] = {}
 
