@@ -263,6 +263,12 @@ def main() -> None:
         default=False,
         help="Print commands without executing",
     )
+    parser.add_argument(
+        "--total-tokens",
+        type=int,
+        default=None,
+        help="Override total_tokens for all experiments (default: use config value)",
+    )
     args = parser.parse_args()
 
     # Load experiment definitions
@@ -287,13 +293,21 @@ def main() -> None:
             print(f"ERROR: Experiment '{args.name}' not found in {config_path}")
             sys.exit(1)
 
+    # Override total_tokens across all experiments if specified
+    if args.total_tokens is not None:
+        for exp in experiments:
+            exp["total_tokens"] = args.total_tokens
+
     print(f"Loaded {len(experiments)} experiment(s) from {config_path}")
 
     # One W&B project for this entire grid run
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
     default_project = experiments[0].get("wandb_project", "m2r-gridbench")
-    default_tokens = experiments[0].get("total_tokens", 20000000)
-    token_label = f"{default_tokens // 1000000}m"
+    actual_tokens = experiments[0].get("total_tokens", 20000000)
+    if actual_tokens >= 1_000_000:
+        token_label = f"{actual_tokens // 1_000_000}m"
+    else:
+        token_label = f"{actual_tokens // 1_000}k"
     grid_project = f"{default_project}-{token_label}-{utc_ts}"
     print(f"Grid W&B project: {grid_project}")
 

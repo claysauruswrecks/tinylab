@@ -15,6 +15,12 @@ PYTHON := .venv/bin/python3
 M2R_MODULE := m2r.bench.launch
 GRID_CONFIG := bench/experiments_grid_all.yaml
 
+# Override total tokens per run (default 20M). Use short values for quick tests:
+#   make train-all TOTAL_TOKENS=100000   # 100k tokens (~30s per model)
+#   make train-all TOTAL_TOKENS=1000000  # 1M tokens (~5m per model)
+#   make train-all TOTAL_TOKENS=20000000 # 20M tokens (default, ~1h per model)
+TOTAL_TOKENS ?= 20000000
+
 # ---------------------------------------------------------------------------
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
@@ -22,10 +28,10 @@ GRID_CONFIG := bench/experiments_grid_all.yaml
 .PHONY: train train-all bench bench-quick bench-speed bench-layers bench-v1 dry-run
 
 train train-all:
-	@echo "=== M2R Training: 20M tokens, all model types ==="
+	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
 	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG)
+	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
 
 dry-run:
 	@echo "=== M2R Training: dry-run (no execution) ==="
