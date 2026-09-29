@@ -2173,9 +2173,11 @@ def run_all(
     suite18_results: dict[str, Any] = {}
     suite18_time = 0.0
     suite18_start = time.perf_counter()
+    csv_rows_18: list[dict[str, Any]] = []  # Initialize before try so except/append never fails
     try:
         import torch.optim as optim
-        from m2r.model.core import Model, ModelConfig, V1Model
+        from m2r.model.core import Model, ModelConfig
+        from m2r.model.v1 import V1Model
         from m2r.model.ultra_model import UltraModel
         from m2r.model.best_block_model import BestBlockModel
         from m2r.model.composition_model import CompositionModel

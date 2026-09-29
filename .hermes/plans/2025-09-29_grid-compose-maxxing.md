@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.14, PyTorch, grid.py bench runner, model_bench.py
 
-**Status:** PHASE 1.1–1.3 COMPLETE. PHASE 2 COMPLETE. PHASE 3 COMPLETE.
+**Status:** PHASE 1.1–1.3 COMPLETE. PHASE 2 COMPLETE. PHASE 3 COMPLETE. PHASE 4 COMPLETE.
 
 **Plan slug:** `2025-09-29_grid-compose-maxxing`
 
@@ -31,8 +31,8 @@
 | 1.2 Suite 4 factory update | ✅ COMPLETE | `6a4d229` |
 | 1.3 Expand compose bench | ✅ COMPLETE | `1d2c672` |
 | 2 Composability-aware bench | ✅ COMPLETE | `b651462` |
-| 3 ≤10s wall-time cap | ⏳ PENDING | |
-| 4 20m-token training grid | ⏳ PENDING | |
+|| 3 ≤10s wall-time cap | ✅ COMPLETE | `32c7822` |
+|| 4 20m-token training grid | ✅ COMPLETE | `44b66a7` |
 | 5 Wiki documentation | ⏳ PENDING | |
 | N Refactor review | ⏳ PENDING | |
 | N+1 Refactor impl | ⏳ PENDING | |
