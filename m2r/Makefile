@@ -13,7 +13,7 @@
 SHELL := /bin/bash
 PYTHON := .venv/bin/python3
 M2R_MODULE := m2r.bench.launch
-GRID_CONFIG := bench/experiments_grid.yaml
+GRID_CONFIG := bench/experiments_grid_all.yaml
 
 # ---------------------------------------------------------------------------
 # Training: one W&B project per invocation, timestamped, all model types
