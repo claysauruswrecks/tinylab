@@ -35,7 +35,7 @@
 || 4 20m-token training grid | ✅ COMPLETE | `44b66a7` |
 || 5 Wiki documentation | ✅ COMPLETE | `8457ce7` |
 || N Refactor review | ✅ COMPLETE | `76c4362` |
-|| N+1 Refactor impl | ✅ COMPLETE | `d03a08f`, `1392bf8` |
+|| N+1 Refactor impl | ✅ COMPLETE | `d03a08f`, `1392bf8`, `9483a08` |
 | Handoff | ⏳ PENDING | |
 
 Update this table after every parent verify+commit. Do not skip rows.
