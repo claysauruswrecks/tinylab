@@ -1373,6 +1373,14 @@ def train(args: argparse.Namespace) -> None:
                 # Normalized loss: fraction of vocab entropy (0=perfect, 1=random)
                 normalized_loss = loss.item() / model_vocab_entropy
 
+                # 4-axis metrics (from wiki/concepts/four-axis-benchmarking.md)
+                # Axis 3: L3 cache pressure — actual training dtype model size in MB
+                # bf16 = 2 bytes/param, fp32 = 4 bytes/param
+                l3_mb = stored * (2 if args.dtype == "bf16" or args.bf16 else 4) / (1024.0 ** 2)
+
+                # Axis 4: Efficiency ratio — throughput per unit loss reduction (tok/s ÷ loss)
+                efficiency_ratio = tok_per_sec / loss.item() if loss.item() > 0 else 0.0
+
                 # Scale-law alpha tracking: update history and compute exponent
                 loss_history.append((tokens_seen, loss.item()))
                 alpha = compute_alpha(loss_history, window=50)
@@ -1388,6 +1396,9 @@ def train(args: argparse.Namespace) -> None:
                     "grad_overlap": grad_overlap,
                     "elapsed_s": elapsed,
                     "alpha": alpha,
+                    # 4-axis metrics
+                    "l3_mb": l3_mb,
+                    "efficiency_ratio": efficiency_ratio,
                 }, step=step)
 
                 print(
