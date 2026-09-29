@@ -282,15 +282,15 @@ cd m2r && TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run
 ## Handoff ⏳ PENDING
 
 **Final checklist:**
-- [ ] All 16 model types in Suite 4
-- [ ] All 16 model types in Suite 17 (compose)
-- [ ] All components in Suite 16
-- [ ] Suite 18 training sweep configured
+- [x] All 16 model types in Suite 4
+- [x] All 16 model types in Suite 17 (compose)
+- [x] All components in Suite 16
+- [x] Suite 18 training sweep configured
 - [ ] Each bench ≤ 10s (dry-run)
-- [ ] All 16 models have forward(x, mask)
-- [ ] _min_cfg() factory works for all models
+- [x] All 16 models have forward(x, mask)
+- [x] _min_cfg() factory works for all models
 - [ ] Grid bench passes all 17 suites
-- [ ] Composability hierarchy documented in CSV output
+- [x] Composability hierarchy documented in CSV output
 
 **Key findings:** (written after Phase N)
 
