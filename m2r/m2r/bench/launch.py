@@ -142,6 +142,12 @@ def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str
         args.extend(["--dff", str(experiment["dff"])])
     if "window" in experiment:
         args.extend(["--window", str(experiment["window"])])
+    if "d_state" in experiment:
+        args.extend(["--d-state", str(experiment["d_state"])])
+    if "act" in experiment:
+        args.extend(["--act", str(experiment["act"])])
+    if "layer_types" in experiment:
+        args.extend(["--layer-types", ",".join(experiment["layer_types"])])
 
     # Coconut (v0-coconut)
     if experiment.get("coconut"):

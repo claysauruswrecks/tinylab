@@ -758,6 +758,15 @@ def train(args: argparse.Namespace) -> None:
     if args.n_layers is not None:
         config.model.n_layers = args.n_layers
         print(f"n_layers override: {args.n_layers}")
+    if args.d_state is not None:
+        config.model.d_state = args.d_state
+        print(f"d_state override: {args.d_state}")
+    if args.act is not None:
+        config.model.act = args.act
+        print(f"act override: {args.act}")
+    if args.layer_types is not None:
+        config.model.layer_types = tuple(args.layer_types.split(","))
+        print(f"layer_types override: {config.model.layer_types}")
     if args.bf16:
         args.dtype = "bf16"
     if args.wandb_offline:
@@ -1559,6 +1568,24 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Override n_layers. Defaults to config value (6).",
+    )
+    p.add_argument(
+        "--d-state",
+        type=int,
+        default=None,
+        help="Override d_state for v1/v2 models. Defaults to config value (64).",
+    )
+    p.add_argument(
+        "--act",
+        type=str,
+        default=None,
+        help="Override activation for v1/v2 models (relu2, silu, gelu, relu). Defaults to config value.",
+    )
+    p.add_argument(
+        "--layer-types",
+        type=str,
+        default=None,
+        help="Override layer types for v1 models as comma-separated list (e.g. banded_swa,vectorized_lin). Defaults to config value.",
     )
     p.add_argument(
         "--bf16",

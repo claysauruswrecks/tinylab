@@ -15,7 +15,6 @@ experiments:
   grad_clip: 1.0
   lr: 0.0003
   model: v1
-  n_layers: 2
   name: all-v1
   seq_len: 512
   tokenizer_type: unicode
@@ -27,7 +26,6 @@ experiments:
   grad_clip: 1.0
   lr: 0.0003
   model: v2
-  n_layers: 2
   name: all-v2
   seq_len: 512
   tokenizer_type: unicode
