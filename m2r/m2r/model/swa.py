@@ -65,6 +65,54 @@ def swa_mask(
     )
 
 
+def _swa_attention(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    mask: torch.Tensor | None,
+    window: int,
+) -> torch.Tensor:
+    """Sliding window attention with GQA support.
+
+    Uses SDPA with enable_gqa=True so q heads != kv heads works.
+    Applies a causal sliding-window mask by materialising a float mask.
+
+    Args:
+        q: [B, h, T, dh]
+        k: [B, kvh, T, dh]
+        v: [B, kvh, T, dh]
+        mask: [B, T] float mask (0 = keep, -inf = mask). None = no extra masking.
+        window: Sliding window size.
+
+    Returns:
+        [B, h, T, dh] attended values.
+    """
+    B, h, T, dh = q.shape
+    kvh = k.shape[1]
+
+    # Build a causal sliding-window mask [B, T, T] where 1=keep, 0=mask.
+    # pos_i can attend to pos_j when j >= i - window AND j <= i.
+    j = torch.arange(T, device=q.device)  # [T] keys
+    i = torch.arange(T, device=q.device)  # [T] queries
+    causal = (j[None, :] <= i[:, None]) & (j[None, :] >= i[:, None] - window)  # [T, T]
+    causal_f = causal.float()  # [T, T]
+
+    # Broadcast to [B, T, T] and combine with optional mask
+    attn_mask = causal_f[None, :, :]  # [1, T, T]
+    if mask is not None:
+        # mask is [B, T] — we need [B, T, T] where mask[b, t] applies to column t
+        attn_mask = attn_mask & mask[:, None, :].bool()  # [B, T, T]
+
+    # SDPA handles GQA natively with enable_gqa=True
+    out = F.scaled_dot_product_attention(
+        q, k, v,
+        attn_mask=attn_mask if attn_mask is not None else None,
+        scale=dh ** -0.5,
+        enable_gqa=True,
+    )
+    return out  # [B, h, T, dh]
+
+
 class SlidingWindowAttention(nn.Module):
     """Chunks of `window`, each attending to itself and its predecessor.
 
