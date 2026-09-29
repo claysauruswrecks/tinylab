@@ -49,7 +49,7 @@ experiments:
   window: 64
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa
   name: all-v0-allswa
   seq_len: 512
   tokenizer_type: unicode
@@ -58,7 +58,7 @@ experiments:
   weight_decay: 0.1
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-4l
   n_layers: 4
   name: all-v0-allswa-4l
   seq_len: 512
@@ -68,7 +68,7 @@ experiments:
   weight_decay: 0.1
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-3l
   n_layers: 3
   name: all-v0-allswa-3l
   seq_len: 512
@@ -78,7 +78,7 @@ experiments:
   weight_decay: 0.1
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-2l
   n_layers: 2
   name: all-v0-allswa-2l
   seq_len: 512
@@ -90,7 +90,7 @@ experiments:
   dff: 512
   grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-2l-d128
   n_layers: 2
   name: all-v0-allswa-2l-d128
   seq_len: 512
@@ -101,7 +101,7 @@ experiments:
 - dff: 1024
   grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-2l-f1024
   n_layers: 2
   name: all-v0-allswa-2l-f1024
   seq_len: 512
@@ -111,7 +111,7 @@ experiments:
   weight_decay: 0.1
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-2l-w128
   n_layers: 2
   name: all-v0-allswa-2l-w128
   seq_len: 512
@@ -124,7 +124,7 @@ experiments:
   dff: 512
   grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-d192
   name: all-v0-d192
   seq_len: 512
   tokenizer_type: unicode
@@ -133,7 +133,7 @@ experiments:
   weight_decay: 0.1
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-2l-w64
   n_layers: 2
   name: all-v0-allswa-2l-w64
   seq_len: 512
@@ -145,7 +145,7 @@ experiments:
 - dff: 1024
   grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-2l-w128-f1024
   n_layers: 2
   name: all-v0-allswa-2l-w128-f1024
   seq_len: 512
@@ -156,7 +156,7 @@ experiments:
   window: 128
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-3l-w128
   n_layers: 3
   name: all-v0-allswa-3l-w128
   seq_len: 512
@@ -169,7 +169,7 @@ experiments:
   dff: 512
   grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-6l-d192
   n_layers: 6
   name: all-v0-allswa-6l-d192
   seq_len: 512
@@ -180,7 +180,7 @@ experiments:
 - d_model: 192
   grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-2l-d192
   n_layers: 2
   name: all-v0-allswa-2l-d192
   seq_len: 512
@@ -190,7 +190,7 @@ experiments:
   weight_decay: 0.1
 - grad_clip: 1.0
   lr: 0.0003
-  model: v0
+  model: v0-allswa-1l
   n_layers: 1
   name: all-v0-allswa-1l
   seq_len: 512
