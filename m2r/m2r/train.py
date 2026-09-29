@@ -237,7 +237,15 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
         return model
     elif model_type == "v0-fprm":
-        model = FPRMModel(config.model, **kwargs)
+        # Filter kwargs to only FPRMModel-accepted fields
+        fprm_accept = {
+            "fp_thresh", "stepsize", "stepsize_decay", "stepsize_decay_eval",
+            "decay_patience", "max_iter", "max_iter_dist", "init_std",
+            "gamma_alpha", "gamma_scale", "expon_scale", "additive_noise_std",
+            "outlier_quantile", "eps", "fixed_init", "use_checkpointing",
+        }
+        fprm_kwargs = {k: v for k, v in kwargs.items() if k in fprm_accept}
+        model = FPRMModel(config.model, **fprm_kwargs)
         print(f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
               f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}")
         return model
@@ -443,9 +451,14 @@ def top_k_samples(
     model.eval()
     with torch.no_grad():
         hidden = model.body(input_ids, None)
-        logits = model.tied_logits(hidden)  # [1, T, V]
+        logits = model.tied_logits(hidden)  # [1, T, V] or [1, V] for models with 2D body output
 
     model.train()
+
+    # Normalize to 3D: [1, T, V] for uniform indexing
+    if logits.ndim == 2:
+        # [1, V] → [1, 1, V] — only one position to sample
+        logits = logits.unsqueeze(1)
 
     vocab_size = logits.shape[-1]
 
