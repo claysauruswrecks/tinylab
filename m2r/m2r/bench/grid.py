@@ -2124,10 +2124,11 @@ def run_all(
                 output = comp_model(dummy_input)
                 fwd_ms = (time.perf_counter() - t0) * 1000
 
-                # Loss + backward
+                # Loss + backward — use actual vocab_size from config, not hardcoded 64
+                vocab_sz = base_cfg.vocab_size
                 loss_fn = torch.nn.CrossEntropyLoss()
-                target = torch.randint(0, 64, (1, 32), device="cpu")
-                output_flat = output.view(-1, 64)
+                target = torch.randint(0, vocab_sz, (1, 32), device="cpu")
+                output_flat = output.view(-1, vocab_sz)
                 loss = loss_fn(output_flat, target)
                 loss.backward()
                 bwd_ms = (time.perf_counter() - t0) * 1000
