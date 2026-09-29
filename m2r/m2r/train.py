@@ -456,19 +456,23 @@ def top_k_samples(
     model.train()
 
     # Normalize to 3D: [1, T, V] for uniform indexing
-    pos = 256  # default position (original value)
-    if logits.ndim == 2:
+    is_2d = logits.ndim == 2
+    if is_2d:
         # [1, V] → unsqueeze to [1, 1, V]
         logits = logits.unsqueeze(1)
     else:
-        # Clamp position to valid range
-        pos = min(pos, logits.shape[1] - 1)
+        # Clamp default position to valid range
+        sample_pos = min(256, logits.shape[1] - 1)
 
     vocab_size = logits.shape[-1]
 
     # Sample every seq_len//2 positions (half the sequence)
+    # For 2D-body models, only sample at position 0
     seq_len = input_ids.shape[1]
-    positions = list(range(0, seq_len, max(1, seq_len // 2)))
+    if is_2d:
+        positions = [0]
+    else:
+        positions = list(range(0, seq_len, max(1, seq_len // 2)))
     samples = []
 
     for pos in positions:
