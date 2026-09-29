@@ -244,6 +244,9 @@ class RLTModel(nn.Module):
 
         return F.cross_entropy(logits, target)
 
+    # Alias for train.py compatibility (train.py calls model.loss(...))
+    loss = full_loss
+
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder + caches.
 

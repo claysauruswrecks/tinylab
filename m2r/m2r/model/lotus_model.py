@@ -217,6 +217,9 @@ class LotusModel(nn.Module):
         loss = F.cross_entropy(logits, t)
         return loss
 
+    # Alias for train.py compatibility (train.py calls model.loss(...))
+    loss = full_loss
+
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder chains + pool attn + final norm.
 

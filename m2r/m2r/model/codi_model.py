@@ -206,6 +206,9 @@ class CodiModel(nn.Module):
 
         return loss
 
+    # Alias for train.py compatibility (train.py calls model.loss(...))
+    loss = full_loss
+
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder + discovery head + final norm."""
         d = self.c.d_model

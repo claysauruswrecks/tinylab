@@ -169,6 +169,9 @@ class CoconutModel(nn.Module):
         loss = torch.nn.functional.cross_entropy(logits, t)
         return loss
 
+    # Alias for train.py compatibility (train.py calls model.loss(...))
+    loss = full_loss
+
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder + final norm.
 

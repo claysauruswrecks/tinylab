@@ -334,6 +334,9 @@ class SandwichModel(nn.Module):
             return F.cross_entropy(logits[m], t[m])
         return F.cross_entropy(logits, t)
 
+    # Alias for train.py compatibility (train.py calls model.loss(...))
+    loss = full_loss
+
     def forward(
         self,
         idx: torch.Tensor,
