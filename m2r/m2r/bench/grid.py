@@ -267,24 +267,16 @@ def run_all(
         from m2r.model.spec_router_model import SpecRouterModel
         from m2r.model.ultra_model import UltraModel
         from m2r.model.swa import swa_mask
+        from m2r.bench.min_cfg_factory import _min_cfg
 
         # --- Config factories ---
         def _v0_cfg():
-            """Minimal v0/v2 config."""
-            return ModelConfig(
-                d_model=16, n_layers=1,
-                layer_types=("swa",),
-                vocab_size=64,
-            )
+            """Minimal v0/v2 config (wraps _min_cfg factory)."""
+            return _min_cfg("model")
 
         def _v1_cfg():
-            """Minimal v1 config (needs banded_swa/vectorized_lin, low latent_dim)."""
-            return V1Config(
-                d_model=16, n_layers=1,
-                layer_types=("banded_swa",),
-                vocab_size=64,
-                latent_dim=8,  # Must be < d_model (default 128 overrides)
-            )
+            """Minimal v1 config (wraps _min_cfg factory)."""
+            return _min_cfg("V1Model")
 
         # --- Model builders: each takes config + minimal extra params ---
         def _make_model(name):
