@@ -148,9 +148,9 @@ _COMPiled = {}
 
 def _compiled_body():
     """The block body, compiled once and cached."""
-    if "body" not in _compiled:
-        _compiled["body"] = torch.compile(_body, dynamic=False)
-    return _compiled["body"]
+    if "body" not in _COMPiled:
+        _COMPiled["body"] = torch.compile(_body, dynamic=False)
+    return _COMPiled["body"]
 
 
 def _body(x, gu, down, gate):

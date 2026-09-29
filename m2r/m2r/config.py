@@ -99,10 +99,12 @@ class ModelConfig:
         if self.d_ff_override is not None:
             self.d_ff = self.d_ff_override
 
-        # Validate layer count
+        # Auto-regenerate layer_types to match n_layers when they disagree.
+        # This lets juniors set n_layers alone without remembering to set
+        # layer_types too.
         if len(self.layer_types) != self.n_layers:
-            raise ValueError(
-                f"{len(self.layer_types)} layer_types for n_layers={self.n_layers}"
+            self.layer_types = tuple(
+                ("lin", "swa")[(i % 2)] for i in range(self.n_layers)
             )
 
         # Validate layer types — "core" is reserved for SandwichModel's
@@ -146,6 +148,65 @@ class ModelConfig:
                 )
             if self.act not in ("relu2", "silu"):
                 raise ValueError(f"unknown act {self.act!r}")
+
+    def model(self, name: str) -> "ModelConfig":
+        """Return a model-specific config copy with overrides applied.
+
+        Each composed model gets a fresh copy so the parent config is
+        never mutated.  Juniors add new entries below for new model types.
+
+        Args:
+            name: Model type key (e.g. ``"best_block"``, ``"chain_pool"``,
+                  ``"spec_router"``, ``"ultra"``).
+
+        Returns:
+            New ``ModelConfig`` instance with model-specific overrides.
+        """
+        overrides: dict[str, Any] = {}
+
+        # --- model-specific defaults ---
+        if name == "best_block":
+            overrides["n_experts"] = 8
+            overrides["k_experts"] = 4
+            overrides["moe_layers"] = tuple(range(self.n_layers))
+        elif name == "chain_pool":
+            pass  # no MoE needed
+        elif name == "spec_router":
+            overrides["n_experts"] = 4
+            overrides["k_experts"] = 2
+            overrides["moe_layers"] = tuple(range(self.n_layers))
+        elif name == "ultra":
+            overrides["n_experts"] = 16
+            overrides["k_experts"] = 4
+            overrides["moe_layers"] = tuple(range(self.n_layers))
+
+        # Rebuild with known fields to validate __post_init__
+        known = {
+            "d_model", "n_layers", "layer_types", "q_heads", "d_head",
+            "kv_heads", "window", "d_state", "d_ff", "d_ff_override",
+            "vocab_size", "rms_eps", "rope_base", "readout", "logit_bias",
+            "act", "n_experts", "k_experts", "d_ff_e", "route_block",
+            "moe_layers", "balance_coef", "gate", "route_stat",
+            "router_noise", "n_shared", "freeze_moe_norm",
+            "depth_sampler_mu", "depth_sampler_sigma", "depth_sampler_lam",
+            "early_exit", "exit_threshold", "exit_patience", "max_r",
+            "rope_window", "adaptive_softmax", "chunks",
+            "gate_margin", "e_start", "grow_by",
+        }
+        merged = {k: getattr(self, k, None) for k in known}
+
+        # Always regenerate layer_types to match n_layers — even when
+        # there are no model-specific overrides (e.g. chain_pool).
+        nl = merged.get("n_layers") or self.n_layers
+        merged["layer_types"] = tuple(
+            ("lin", "swa")[(i % 2)] for i in range(nl)
+        )
+
+        # Reset derived fields so __post_init__ recomputes them
+        merged["d_ff_e"] = 0
+
+        merged.update(overrides)
+        return self.__class__(**{k: v for k, v in merged.items() if v is not None})
 
     @property
     def n_leaf_groups(self) -> int:

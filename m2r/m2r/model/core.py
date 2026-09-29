@@ -615,6 +615,13 @@ class Model(nn.Module):
         """Return True if compiled_loss_fn is available."""
         return hasattr(self, "_compiled_loss_fn")
 
+    def stored_params(self) -> int:
+        """Parameter count: sum of all registered parameter sizes.
+        
+        Returns actual count from model parameters, matching what sum(p.numel() for p in self.parameters()) produces.
+        """
+        return sum(p.numel() for p in self.parameters())
+
 
 class V2Model(nn.Module):
     """V2 model: all LinearAttentionBlock layers, no SWA.
@@ -871,6 +878,10 @@ class V2Model(nn.Module):
         """Return True if compiled_loss_fn is available."""
         return hasattr(self, "_compiled_loss_fn")
 
+    def stored_params(self) -> int:
+        """Parameter count: sum of all registered parameter sizes."""
+        return sum(p.numel() for p in self.parameters())
+
 
 class HybridModel(nn.Module):
     """Hybrid model: 3 SWA blocks (learning) + 3 LinearAttentionBlock (speed).
@@ -1100,3 +1111,7 @@ class HybridModel(nn.Module):
         loss = self._adaptive_head(h, t)
         aux = self._take_aux()
         return loss if aux is None else loss + self.c.balance_coef * aux
+
+    def stored_params(self) -> int:
+        """Parameter count: sum of all registered parameter sizes."""
+        return sum(p.numel() for p in self.parameters())

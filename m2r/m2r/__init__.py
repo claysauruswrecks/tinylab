@@ -19,3 +19,6 @@ Usage:
 """
 
 __version__ = "0.0.0"
+
+# Ensure submodules are loadable
+from m2r import model  # noqa: F401

@@ -19,7 +19,7 @@
 
 ## Phase 1: Build — Grid Bench Extension
 
-### Task 1: Model Architecture Axis
+### Task 1: Model Architecture Axis (Suite 4)
 
 **File**: `m2r/bench/grid.py` (new suite), `m2r/bench/model_variants.py` (read existing)
 
@@ -48,7 +48,7 @@ Add **Suite 4: Model Architecture Comparison** that runs each model type through
   - `--arch-total-tokens` — total tokens per model
   - `--arch-d-model`, `--arch-n-layers`, `--arch-seq-len`, `--arch-vocab-size`
 
-### Task 2: Training Method Axis
+### Task 2: Training Method Axis (Suite 5)
 
 **File**: `m2r/bench/grid.py` (new suite)
 
@@ -72,7 +72,7 @@ Add **Suite 5: Training Method Comparison** that runs each training method on a 
   - `--method-total-tokens` — tokens per method
   - `--method-model` — model to use, default v1
 
-### Task 3: Optimization Features Axis
+### Task 3: Optimization Features Axis (Suite 6)
 
 **File**: `m2r/bench/grid.py` (new suite)
 
@@ -97,7 +97,7 @@ Add **Suite 6: Optimization Feature Comparison** that tests each optimization fl
   - `--opt-features` — comma-separated list, default all
   - `--opt-model` — model type, default v1
 
-### Task 4: Loss Function Axis
+### Task 4: Loss Function Axis (Suite 7)
 
 **File**: `m2r/bench/grid.py` (new suite)
 
@@ -112,7 +112,7 @@ Add **Suite 7: Loss Function Comparison**:
   - Run training loop
   - Compare throughput (adaptive softmax should be faster for large vocab)
 
-### Task 5: Elicitation Loop Axis
+### Task 5: Elicitation Loop Axis (Suite 8)
 
 **File**: `m2r/bench/grid.py` (new suite), uses `m2r/elicitation/`
 

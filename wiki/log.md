@@ -138,3 +138,21 @@
 |- New concept page: `concurrent-training-inference-l3.md` — TODO: inference reads live training weights from L3 without waiting for full checkpoint; double-buffering or per-request snapshot options
 |- Added to index under Concepts section
 |- Index updated: 90 total pages (14 entities, 75 concepts, 1 comparison)
+
+## [2026-09-28] create | Architecture Search Methodology + Bench Suite Registry
+- Created concept: `architecture-search-methodology.md` — Two-tier bench→compose workflow for M2R architecture search
+  - Tier 1: Single-core pinned component benchmarks (tok/s, loss/step, L3 cache, tps/lps)
+  - Tier 2: Multi-core model benchmarks for composed variants
+  - Decision criteria: 4-axis metrics (top-half on 3 of 4 axes passes)
+- Created concept: `grid-bench-suites.md` — Full registry of all 16 suites in grid.py
+  - Status: 14 pass, 1 skip (transformers), 1 fail (Python.h missing, Suite 9)
+  - Run command: `python3 -m m2r.bench.grid --dry-run --cert-total-tokens 64`
+- Updated SCHEMA.md tag taxonomy: added suite, grid, regression
+- Updated index.md: added "Bench Methodology" section (2 entries)
+- Index updated: 92 total pages (14 entities, 77 concepts, 1 comparison)
+
+## [2026-09-28] sync | Wiki coherence check against bench approach
+- Loaded llm-wiki skill, oriented on SCHEMA.md (AI/ML research domain, 104 tags), index.md (90 pages), log.md (140 entries)
+- Identified gaps: no page for architecture search methodology, no bench suite registry, no 4-axis metrics definition, SCHEMA.md missing benchmark tags
+- All gaps resolved in the same session above
+- Wiki is now coherent with M2R bench→compose architecture search approach

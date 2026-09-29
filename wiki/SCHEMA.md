@@ -40,7 +40,7 @@ contradictions: [other-page-slug]
 - **Capabilities:** emergent-behavior, induction, qa, induction-heads, in-context-learning, reasoning
 - **Performance:** throughput, roofline, l2-resident, memory
 - **Research:** tiny-models, tiny-lm, scaling-laws, cpu-native-training, bounded-pretrain, liquid-ai
-- **Meta:** comparison, benchmark, eval, model, person, open-source, safety, adversarial, v1, v2, method, residual-scaling, rl, time-looping
+- **Meta:** comparison, benchmark, eval, model, person, open-source, safety, adversarial, v1, v2, method, residual-scaling, rl, time-looping, suite, grid, regression
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source

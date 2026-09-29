@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Last updated: 2026-09-25 | Total pages: 90
+| Updated: 2026-09-29 | Total pages: 93
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -101,6 +101,12 @@
 - [[sandwich-looping|Sandwich Looping]] — Prelude → shared core loops → coda; the standard production template
 - [[test-time-compute|Test-Time Compute]] — Scale inference compute via looping without increasing stored parameters
 - [[token-adaptive-recursion|Token-Adaptive Recursion]] — Lightweight router assigns per-token recursion depth; MoR is the cleanest implementation
+
+## Bench Methodology (new 2026-09-28)
+
+- [[4-axis-bench-compose-maxxing|4-Axis Bench/Compose Maxxing]] — Two-tier benchmark: Suite 16 component bench (single core pinned) → Suite 17 composed model bench (full cores); select best by throughput, loss/step, L3 MB, efficiency ratio
+- [[architecture-search-methodology|Architecture Search Methodology]] — Two-tier bench→compose workflow: single-core pinned component bench → multi-core model bench → select best by 4-axis metrics
+- [[grid-bench-suites|Grid Bench Suites Registry]] — All 17 suites in grid.py; 14 pass, 1 skip, 1 fail (infrastructure), 1 new (composed models)
 
 ## Comparisons
 

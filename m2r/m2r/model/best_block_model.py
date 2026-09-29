@@ -254,36 +254,8 @@ class BestBlockModel(nn.Module):
         return F.cross_entropy(logits, t)
 
     def stored_params(self) -> int:
-        """Parameter count: embedding + blocks (SWA + MoE) + final norm."""
-        d = self.c.d_model
-        vocab = self.c.vocab_size
-        n = self.n_layers
-        d_ff = self._d_ff
-        qh = self._q_heads
-        dh = self._d_head
-        kvh = self.c.kv_heads
-        n_exp = self.n_experts
-
-        # Embedding
-        emb = vocab * d
-
-        # Block cost: SWA + MoE + norms
-        swa_attn = (
-            d * qh * dh  # wq
-            + 2 * (d * kvh * dh)  # wk, wv
-            + qh * dh * d  # wo
-        )
-        # MoE: n_experts * (d_ff * d + d_ff * d) for gate+up/down
-        moe_cost = n_exp * (d_ff * d + d_ff * d)
-        norms = 2 * d  # n1 + n2 per block
-
-        block_cost = swa_attn + moe_cost + norms
-        total = emb + n * block_cost + d  # final norm
-
-        if self.c.logit_bias != "none":
-            total += vocab
-
-        return total
+        """Parameter count: sum of all registered parameter sizes."""
+        return sum(p.numel() for p in self.parameters())
 
     def forward(self, idx: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
         """Run full model: body + tied readout.
