@@ -1,19 +1,19 @@
 # Grid Benchmark Report
 
-**Run time:** 2026-09-29 07:01:07 UTC
-**Wall time:** 88.8s
+**Run time:** 2026-09-29 06:42:25 MST
+**Wall time:** 29.6s
 **Results CSV:** `grid_bench_report.csv`
 
 ## Executive Summary
 
 | Suite | Time | Rows / Status |
 |-------|------|---------------|
-| Grid (v0 vs v1) | 87.0s | 16 rows |
+| Grid (v0 vs v1) | 23.3s | 16 rows |
 | Certification | 0.0s | 3 tokenizers |
-| BPE Vulnerability | 0.0s | error |
-| Model Architecture | 0.2s | 4 models |
-| Training Methods | 0.1s | 6 pass 0 fail |
-| Optimization Features | 0.3s | 6 features |
+| BPE Vulnerability | 4.3s | ok |
+| Model Architecture | 0.3s | 4 models |
+| Training Methods | 0.0s | 6 pass 0 fail |
+| Optimization Features | 0.1s | 6 features |
 | Loss Functions | 0.0s | 3 loss types |
 | Elicitation Playbook | 0.0s | ok |
 | MoE / Expert Routing | 0.0s | ok |
@@ -31,63 +31,73 @@
 
 | batch_size | model | forward_ms | backward_ms | loss | fwd tok/s | train tok/s | lps | params |
 |------------|-------|------------|-------------|------|-----------|-------------|-----|--------|
-| 1 | v0 | 8.1 | 56.6 | 10.2417 | 7874 | 1130 | 10.2417 | 7,492,448 |
-| 1 | v1 | 4.8 | 38.1 | 10.2002 | 13316 | 1679 | 10.2002 | 5,134,976 |
-| 2 | v0 | 11.9 | 81.8 | 10.1616 | 10794 | 1565 | 10.1616 | 7,492,448 |
-| 2 | v1 | 5.8 | 55.0 | 10.2697 | 22117 | 2328 | 10.2697 | 5,134,976 |
+| 1 | v0 | 2.1 | 14.3 | 10.1559 | 31041 | 4480 | 10.1559 | 7,492,448 |
+| 1 | v1 | 1.5 | 11.5 | 10.3205 | 42837 | 5550 | 10.3205 | 5,134,976 |
+| 2 | v0 | 2.7 | 19.7 | 10.1694 | 47313 | 6487 | 10.1694 | 7,492,448 |
+| 2 | v1 | 2.0 | 16.8 | 10.2153 | 65480 | 7606 | 10.2153 | 5,134,976 |
 
 ### seq_len = 128
 
 | batch_size | model | forward_ms | backward_ms | loss | fwd tok/s | train tok/s | lps | params |
 |------------|-------|------------|-------------|------|-----------|-------------|-----|--------|
-| 1 | v0 | 12.1 | 82.8 | 10.2037 | 10545 | 1546 | 10.2037 | 7,492,448 |
-| 1 | v1 | 5.4 | 59.2 | 10.3183 | 23758 | 2160 | 10.3183 | 5,134,976 |
-| 2 | v0 | 17.3 | 133.9 | 10.2568 | 14799 | 1911 | 10.2568 | 7,492,448 |
-| 2 | v1 | 10.4 | 93.8 | 10.4285 | 24497 | 2730 | 10.4285 | 5,134,976 |
+| 1 | v0 | 2.9 | 20.0 | 10.4450 | 44727 | 6408 | 10.4450 | 7,492,448 |
+| 1 | v1 | 2.1 | 19.5 | 10.3242 | 61422 | 6552 | 10.3242 | 5,134,976 |
+| 2 | v0 | 4.5 | 33.2 | 10.1357 | 56480 | 7702 | 10.1357 | 7,492,448 |
+| 2 | v1 | 3.1 | 27.4 | 10.2704 | 83742 | 9326 | 10.2704 | 5,134,976 |
 
 ### seq_len = 256
 
 | batch_size | model | forward_ms | backward_ms | loss | fwd tok/s | train tok/s | lps | params |
 |------------|-------|------------|-------------|------|-----------|-------------|-----|--------|
-| 1 | v0 | 20.8 | 151.4 | 10.0928 | 12289 | 1691 | 10.0928 | 7,492,448 |
-| 1 | v1 | 9.8 | 104.3 | 10.5042 | 26116 | 2454 | 10.5042 | 5,134,976 |
-| 2 | v0 | 21.0 | 248.6 | 10.2044 | 24408 | 2060 | 10.2044 | 7,492,448 |
-| 2 | v1 | 23.5 | 175.7 | 10.5055 | 21790 | 2914 | 10.5055 | 5,134,976 |
+| 1 | v0 | 5.0 | 34.1 | 10.1078 | 51553 | 7512 | 10.1078 | 7,492,448 |
+| 1 | v1 | 3.6 | 28.5 | 10.5914 | 71545 | 8988 | 10.5914 | 5,134,976 |
+| 2 | v0 | 8.4 | 62.0 | 10.2944 | 60767 | 8260 | 10.2944 | 7,492,448 |
+| 2 | v1 | 5.7 | 49.9 | 10.5070 | 89930 | 10269 | 10.5070 | 5,134,976 |
 
 ### seq_len = 512
 
 | batch_size | model | forward_ms | backward_ms | loss | fwd tok/s | train tok/s | lps | params |
 |------------|-------|------------|-------------|------|-----------|-------------|-----|--------|
-| 1 | v0 | 27.1 | 249.6 | 10.2248 | 18925 | 2051 | 10.2248 | 7,492,448 |
-| 1 | v1 | 26.2 | 188.4 | 10.5662 | 19535 | 2717 | 10.5662 | 5,134,976 |
-| 2 | v0 | 33.2 | 663.3 | 10.2332 | 30822 | 1544 | 10.2332 | 7,492,448 |
-| 2 | v1 | 34.1 | 401.2 | 10.5189 | 30013 | 2553 | 10.5189 | 5,134,976 |
+| 1 | v0 | 9.2 | 62.2 | 10.1870 | 55361 | 8226 | 10.1870 | 7,492,448 |
+| 1 | v1 | 8.5 | 55.2 | 10.5572 | 60207 | 9270 | 10.5572 | 5,134,976 |
+| 2 | v0 | 17.5 | 120.5 | 10.2125 | 58455 | 8496 | 10.2125 | 7,492,448 |
+| 2 | v1 | 13.5 | 115.9 | 10.5463 | 75900 | 8837 | 10.5463 | 5,134,976 |
 
 ### Speedup Summary
 
-- Average forward throughput: v0=16307 tok/s → v1=22643 tok/s (+39%)
-- Average training throughput: v0=1687 tok/s → v1=2442 tok/s (+45%)
+- Average forward throughput: v0=50712 tok/s → v1=68883 tok/s (+36%)
+- Average training throughput: v0=7196 tok/s → v1=8300 tok/s (+15%)
 
 ## Suite 2: Certification Benchmark (Tokenizer-Agnostic)
 
 | Tokenizer | Status | First Loss | Last Loss | Avg Loss | Training TPS | Steps |
 |-----------|--------|------------|-----------|----------|--------------|-------|
-| unicode | complete | 4.1918 | 4.1918 | 4.1918 | 30937 | 1 |
-| byte_only | complete | 4.5221 | 4.5221 | 4.5221 | 53894 | 1 |
-| closed_vocab | complete | 4.5028 | 4.5028 | 4.5028 | 38352 | 1 |
+| unicode | complete | 4.2701 | 4.2701 | 4.2701 | 27918 | 1 |
+| byte_only | complete | 4.7159 | 4.7159 | 4.7159 | 142642 | 1 |
+| closed_vocab | complete | 4.7719 | 4.7719 | 4.7719 | 148259 | 1 |
 
 **Note:** All tokenizers converged to similar loss on step 1, confirming tokenizer-agnostic training behavior.
 
 ## Suite 3: BPE Vulnerability Analysis
 
-*Skipped or failed.*
+| Metric | Value |
+|--------|-------|
+| Token Inflation Ratio | 0.2186 |
+| Boundary Split Rate | 0.1967 |
+| Avg Boundary Position | 22.2 bytes |
+| Min Token Length | 1 |
+| Max Token Length | 9 |
+| Vocabulary Collision Rate | 0.0145 |
+
+- **Token inflation < 1.0** means BPE compresses text (good — fewer tokens per byte).
+- **Low collision rate** means domains use mostly distinct tokens (good — less cross-contamination risk).
 
 ## Suite 4: Model Architecture Comparison
 
 | Model | Avg Loss | Status |
 |-------|----------|--------|
-| v0 | 1.5643 | OK |
-| v1 | 1.7562 | OK |
+| v0 | 2.0557 | OK |
+| v1 | 0.8395 | OK |
 
 ## Suite 5: Training Methods
 
@@ -96,20 +106,20 @@
 
 | Feature | Status | Details |
 |---------|--------|---------|
-| gradient_checkpointing | FAIL | loss_normal=1.8550 loss_ckpt=1.9547 |
-| d_ff_override | PASS | d_ff=8 d_model=16 loss=1.6241 |
-| rope_looping | PASS | rope_window=8 seq_len=16 loss=1.7776 |
-| iterative_supervision | PASS | mode=all loss=1.7686 |
-| bf16 | PASS | fp32=1.8179 bf16=1.6687 diff=0.149290 |
-| depth_sampling | PASS | min_r=1 max_r=4 loss=-3856720107405312.0000 |
+| gradient_checkpointing | FAIL | loss_normal=1.8882 loss_ckpt=1.8515 |
+| d_ff_override | PASS | d_ff=8 d_model=16 loss=1.5418 |
+| rope_looping | PASS | rope_window=8 seq_len=16 loss=1.7147 |
+| iterative_supervision | PASS | mode=all loss=1.9290 |
+| bf16 | PASS | fp32=1.6756 bf16=1.7744 diff=0.098807 |
+| depth_sampling | PASS | min_r=1 max_r=4 loss=515466272.0000 |
 
 ## Suite 7: Loss Functions
 
 | Loss Type | Loss Value | Details |
 |-----------|------------|---------|
-| cross-entropy | 1.9783 | standard |
-| adaptive-softmax | 5.9237 | 8 clusters |
-| diff | 3.945388 | gap between loss functions |
+| cross-entropy | 1.6360 | standard |
+| adaptive-softmax | 6.1265 | 8 clusters |
+| diff | 4.490482 | gap between loss functions |
 
 ## Suite 8: Elicitation Playbook
 
@@ -162,18 +172,18 @@
 |--------|-------|
 | d_model | 16 |
 | steps | 2 |
-| speed_n1 | {'fwd_ms': 0.667, 'fb_ms': 2.291} |
-| speed_n2 | {'fwd_ms': 3.311, 'fb_ms': 4.147} |
-| speed_n3 | {'fwd_ms': 4.87, 'fb_ms': 6.067} |
+| speed_n1 | {'fwd_ms': 0.207, 'fb_ms': 0.688} |
+| speed_n2 | {'fwd_ms': 0.354, 'fb_ms': 1.095} |
+| speed_n3 | {'fwd_ms': 0.525, 'fb_ms': 1.575} |
 
 ## Suite 14: Component Benchmarks
 
 | Component | Forward (ms) |
 |-----------|-------------|
-| SWA Block | 0.79 |
-| LinearAttention | 1.71 |
-| GLU-MLP | 0.33 |
-| RMSNorm | 0.02 |
+| SWA Block | 0.17 |
+| LinearAttention | 0.76 |
+| GLU-MLP | 0.52 |
+| RMSNorm | 0.18 |
 
 ## Suite 15: Data Pipeline
 
@@ -191,24 +201,24 @@
 
 | Component | Forward (ms) | Loss |
 |-----------|-------------|------|
-| BottleneckFFN | 0.103 | 0.004016 |
-| QKNorm | 0.022 | 3.343139 |
-| CastedLinear | 0.036 | 0.000058 |
+| BottleneckFFN | 0.019 | 0.004016 |
+| QKNorm | 0.016 | 3.343139 |
+| CastedLinear | 0.006 | 0.000058 |
 
 ### Axis 1: Throughput (tok/s)
 
 | Component | tok/s |
 |-----------|-------|
-| bottleneck_ffn | 311888.3430140712 |
-| qk_norm | 1436588.2011351683 |
-| casted_linear | 887922.9890981816 |
+| bottleneck_ffn | 1699340.0599224707 |
+| qk_norm | 1979686.0749399853 |
+| casted_linear | 5206064.348718057 |
 
 ### Axis 2: Loss per Step
 
 | Component | Loss/Step |
 |-----------|-----------|
-| bottleneck_ffn | 0.004015883896499872 |
-| qk_norm | 3.3431386947631836 |
+| bottleneck_ffn | 0.004015882965177298 |
+| qk_norm | 3.343139410018921 |
 | casted_linear | 5.8268356951884925e-05 |
 
 ### Axis 3: L3 Cache Pressure (MB)
@@ -223,9 +233,9 @@
 
 | Component | Ratio |
 |-----------|-------|
-| bottleneck_ffn | 77663685.27 |
-| qk_norm | 429712.41 |
-| casted_linear | 15238510840.99 |
+| bottleneck_ffn | 423154776.83 |
+| qk_norm | 592163.78 |
+| casted_linear | 89346338579.91 |
 
 ## Suite 17: Composed Models (BestBlock, ChainPool, SpecRouter, Ultra)
 

@@ -320,6 +320,35 @@ def run_all(
                 raise ValueError(f"Unknown model: {name}")
 
         model_names = ["v0", "v1", "v2", "hybrid", "sandwich", "composition", "rlt", "coconut", "lotus", "codi", "simcot", "fprm", "best_block", "chain_pool", "spec_router", "ultra"]
+
+        # --- Composition metadata: component → model assembly hierarchy ---
+        _COMPONENTS = {
+            "v0": ["swa_block", "full_attention", "rms_norm", "casted_linear"],
+            "v1": ["banded_swa", "vectorized_linear_attn", "casted_linear", "bottleneck_ffn", "qk_norm"],
+            "v2": ["linear_attn", "casted_linear"],
+            "hybrid": ["swa_block", "linear_attn", "rms_norm", "casted_linear"],
+            "sandwich": ["swa_block", "loop_block", "rms_norm"],
+            "composition": ["swa_block", "linear_attn", "rms_norm"],
+            "rlt": ["swa_block", "linear_attn", "rms_norm"],
+            "coconut": ["swa_block", "rms_norm", "pool_attention"],
+            "lotus": ["swa_block", "pool_attention", "rms_norm"],
+            "codi": ["swa_block", "rms_norm"],
+            "simcot": ["swa_block", "rms_norm"],
+            "fprm": ["swa_block", "rms_norm"],
+            "best_block": ["v0_components", "moe_mlp", "mor_router", "loop_block"],
+            "chain_pool": ["swa_block", "pool_attention", "rms_norm"],
+            "spec_router": ["swa_block", "moe_mlp", "mor_router", "rms_norm"],
+            "ultra": ["v0_components", "moe_mlp", "mor_router", "spectral_normed_linear"],
+        }
+        
+        # Subset/superset relationships: which models share component bases
+        _SUPERSET = {
+            "best_block": "v0 + moe_mlp + mor_router + loop_block",
+            "ultra": "v0 + moe_mlp + mor_router + spectral_normed_linear",
+            "hybrid": "v0 + linear_attn layers",
+            "spec_router": "v0 + moe_mlp + mor_router",
+        }
+        
         # Dry-run: run first 4 only
         if dry_run:
             models_to_run = model_names[:4]
