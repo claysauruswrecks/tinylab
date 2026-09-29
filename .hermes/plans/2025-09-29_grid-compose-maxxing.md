@@ -33,9 +33,9 @@
 | 2 Composability-aware bench | ✅ COMPLETE | `b651462` |
 || 3 ≤10s wall-time cap | ✅ COMPLETE | `32c7822` |
 || 4 20m-token training grid | ✅ COMPLETE | `44b66a7` |
-| 5 Wiki documentation | ⏳ PENDING | |
-| N Refactor review | ⏳ PENDING | |
-| N+1 Refactor impl | ⏳ PENDING | |
+|| 5 Wiki documentation | ✅ COMPLETE | `8457ce7` |
+|| N Refactor review | ✅ COMPLETE | `76c4362` |
+|| N+1 Refactor impl | ✅ COMPLETE | `d03a08f`, `1392bf8` |
 | Handoff | ⏳ PENDING | |
 
 Update this table after every parent verify+commit. Do not skip rows.
@@ -300,5 +300,7 @@ cd m2r && TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run
 - `156d9a7` — feat: add _min_cfg() factory for rapid benchmark config
 - `e5e71b8` — feat: add forward() wrappers to 7 models, fix shapes
 - `3f0de0f` — feat: set minimal defaults across 8 model files
+- `d03a08f` — fix: Suite 17 vocab_size — use base_cfg.vocab_size instead of hardcoded 64
+- `1392bf8` — fix: Suite 17 — test all 16 models (expand from 4 to 16)
 
 **Next steps:** Run full Suite 18 with 20m tokens on all 6 configs. Analyze Pareto frontier of loss vs params vs L3 MB.
