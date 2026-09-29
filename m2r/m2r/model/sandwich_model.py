@@ -305,6 +305,35 @@ class SandwichModel(nn.Module):
         aux = self._take_aux()
         return loss if aux is None else loss + c.balance_coef * aux
 
+    def full_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Standard cross-entropy loss over the full vocabulary.
+
+        Args:
+            idx: Token indices [B, T].
+            tgt: Target indices [B, T].
+            mask: Attention mask.
+            loss_mask: Optional mask for selective loss computation.
+            use_checkpointing: Not supported by SandwichModel; ignored.
+
+        Returns:
+            Scalar cross-entropy loss.
+        """
+        del use_checkpointing  # SandwichModel does not use checkpointing
+        h = self.body(idx, mask).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        logits = self.tied_logits(h)
+        if loss_mask is not None:
+            m = loss_mask.reshape(-1).bool()
+            return F.cross_entropy(logits[m], t[m])
+        return F.cross_entropy(logits, t)
+
     def forward(
         self,
         idx: torch.Tensor,

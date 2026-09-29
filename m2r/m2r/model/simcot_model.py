@@ -74,10 +74,11 @@ class SimCoTModel(nn.Module):
         self.attn_proj = nn.Linear(c.d_model, c.d_head * c.q_heads, bias=False)
         self.attn_norm = RMSNorm(c.q_heads * c.d_head, c.rms_eps)
 
-        # Readout from (h, m, a) concatenation: [2*d_model + n_heads*d_head, d_model]
-        # We set a generous input dim; attn_proj adds n_heads*d_head dim.
+        # Readout from (h, m, a) concatenation: [d_model + d_mem + n_heads*d_head, d_model]
         attn_out_dim = c.q_heads * c.d_head
-        self.readout = nn.Linear(2 * c.d_model + attn_out_dim, c.d_model, bias=False)
+        readout_in = c.d_model + self.d_mem + attn_out_dim
+        self.readout = nn.Linear(readout_in, c.d_model, bias=False)
+        self._readout_in_features = readout_in  # for dynamic widening check
 
         # Final norm + tied readout
         self.nf = RMSNorm(c.d_model, c.rms_eps)
@@ -145,7 +146,9 @@ class SimCoTModel(nn.Module):
             concat = torch.cat([h_new, m], dim=-1)  # [B, d + d_mem]
             z = torch.sigmoid(self.gru_wz(concat))  # update gate
             r = torch.sigmoid(self.gru_wr(concat))  # reset gate
-            n_cell = torch.tanh(self.gru_wn(torch.cat([r * h_new, m], dim=-1)))  # new
+            # r is [B, d_mem]; expand to [B, d_model] so it can gate h_new
+            r_exp = r.repeat_interleave(self.c.d_model // self.d_mem, dim=-1)  # [B, d_model]
+            n_cell = torch.tanh(self.gru_wn(torch.cat([r_exp * h_new, m], dim=-1)))  # new
             m_new = (1 - z) * m + z * n_cell  # [B, d_mem]
 
             # Compute attention weights from hidden state
@@ -182,12 +185,7 @@ class SimCoTModel(nn.Module):
         # used in the final readout.  We project a down to d_model first so
         # the concatenation stays at a reasonable width.
         a_reduced = a.view(a.shape[0], -1)  # [B, n_heads*d_head]
-        combined = torch.cat([h, m, a_reduced], dim=-1)  # [B, 2*d + n_heads*d_head]
-        # readout is [2*d + n_heads*d_head, d_model] — widen it if needed
-        if combined.shape[-1] != self.readout.in_features:
-            # Widen readout if attention projection added extra dims
-            self.readout = nn.Linear(combined.shape[-1], self.c.d_model, bias=False)
-            self.register_parameter("readout", self.readout)
+        combined = torch.cat([h, m, a_reduced], dim=-1)  # [B, d + d_mem + n_heads*d_head]
         h_read = self.readout(combined)  # [B, d_model]
         return self.nf(h_read)
 
