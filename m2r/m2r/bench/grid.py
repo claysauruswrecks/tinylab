@@ -65,6 +65,7 @@ def run_all(
     cert_vocab_size: int = 256,
     grid_seq_lens: list[int] | None = None,
     grid_batch_sizes: list[int] | None = None,
+    wall_limit: float = 10.0,
 ) -> dict[str, Any]:
     """Run all benchmark suites and return aggregated results."""
     # Single-core pinning for benchmarks: one thread, deterministic perf.
@@ -79,6 +80,12 @@ def run_all(
     results: dict[str, Any] = {}
     csv_rows: list[dict[str, Any]] = []
     wall_start = time.perf_counter()
+
+    def _wall_exceeded(limit: float, start: float) -> bool:
+        """Check if wall-time cap has been exceeded."""
+        elapsed = time.perf_counter() - start
+        return elapsed >= limit
+
 
     # --- W&B init (shared across all suites) ---
     run = None
@@ -128,6 +135,15 @@ def run_all(
         results["grid"] = {"error": str(e)}
         suite1_time = 0.0
 
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("certification", "bpe", "model_architecture", "training_methods",
+                   "optimization_features", "loss_functions", "elicitation", "moe_routing",
+                   "loop_block", "v2_model", "hybrid_model", "precision_scan", "speed_benchmark",
+                   "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
+
     # =========================================================================
     # Suite 2: Certification benchmark (tokenizer-agnostic)
     # =========================================================================
@@ -164,6 +180,15 @@ def run_all(
         print(f"\nSuite 2 failed: {e}")
         results["certification"] = {"error": str(e)}
         suite2_time = 0.0
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("bpe", "model_architecture", "training_methods",
+                   "optimization_features", "loss_functions", "elicitation", "moe_routing",
+                   "loop_block", "v2_model", "hybrid_model", "precision_scan", "speed_benchmark",
+                   "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 3: BPE vulnerability analysis (if available)
@@ -238,6 +263,15 @@ def run_all(
         print(f"\nSuite 3 skipped: {e}")
         results["bpe"] = {"error": str(e)}
         suite3_time = 0.0
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("model_architecture", "training_methods",
+                   "optimization_features", "loss_functions", "elicitation", "moe_routing",
+                   "loop_block", "v2_model", "hybrid_model", "precision_scan", "speed_benchmark",
+                   "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 4: Model Architecture Comparison
@@ -444,6 +478,14 @@ def run_all(
         results["model_architecture"] = {"error": str(e)}
         suite4_time = 0.0
 
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("training_methods", "optimization_features", "loss_functions", "elicitation",
+                   "moe_routing", "loop_block", "v2_model", "hybrid_model", "precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
+
     # =========================================================================
     # Suite 5: Training Methods (TPT, STaR, Quiet-STaR, GRPO, CriticFree)
     # =========================================================================
@@ -559,6 +601,14 @@ def run_all(
         suite5_results = {"error": str(e)}
     results["training_methods"] = suite5_results
     suite5_time = time.perf_counter() - suite5_start
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("optimization_features", "loss_functions", "elicitation",
+                   "moe_routing", "loop_block", "v2_model", "hybrid_model", "precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 6: Optimization Features
@@ -769,6 +819,14 @@ def run_all(
         results["optimization_features"] = {"error": str(e)}
         suite6_time = 0.0
 
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("loss_functions", "elicitation",
+                   "moe_routing", "loop_block", "v2_model", "hybrid_model", "precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
+
     # =========================================================================
     # Suite 7: Loss Functions
     # =========================================================================
@@ -820,6 +878,14 @@ def run_all(
         traceback.print_exc()
         results["loss_functions"] = {"error": str(e)}
         suite7_time = 0.0
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("elicitation",
+                   "moe_routing", "loop_block", "v2_model", "hybrid_model", "precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 8: Elicitation Playbook
@@ -922,6 +988,13 @@ def run_all(
         suite8_time = 0.0
 
 
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("moe_routing", "loop_block", "v2_model", "hybrid_model", "precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
+
     # =========================================================================
     # Suite 9: MoE / Expert Routing
     # =========================================================================
@@ -1001,6 +1074,13 @@ def run_all(
         results["moe_routing"] = {"error": str(e), "status": "fail"}
         moe_train_time = 0.0
 
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("loop_block", "v2_model", "hybrid_model", "precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
+
     # =========================================================================
     # Suite 10: LoopBlock / Deep Recursion
     # =========================================================================
@@ -1060,6 +1140,13 @@ def run_all(
         traceback.print_exc()
         results["loop_block"] = {"error": str(e), "status": "fail"}
         loop_train_time = 0.0
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("v2_model", "hybrid_model", "precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 11: V2 + Hybrid Models
@@ -1165,6 +1252,13 @@ def run_all(
         v2_time = 0.0
         hybrid_time = 0.0
 
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("precision_scan",
+                   "speed_benchmark", "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
+
     # =========================================================================
     # Suite 12: Precision Scan (fp32/bf16/fp16)
     # =========================================================================
@@ -1221,6 +1315,13 @@ def run_all(
         traceback.print_exc()
         results["precision_scan"] = {"error": str(e), "status": "fail"}
         precision_time = 0.0
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("speed_benchmark",
+                   "component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 13: Speed Benchmark (v0 vs v1 forward/fb timing)
@@ -1297,6 +1398,12 @@ def run_all(
         traceback.print_exc()
         results["speed_benchmark"] = {"error": str(e), "status": "fail"}
         speed_time = 0.0
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("component_benchmarks", "data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 14: Component Benchmarks (SWA, LinearAttention, GLU-MLP, RMSNorm)
@@ -1381,6 +1488,12 @@ def run_all(
         results["component_benchmarks"] = {"error": str(e), "status": "fail"}
         comp_time = 0.0
 
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("data_pipeline", "four_axis_component"):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
+
     # =========================================================================
     # Suite 15: Data Pipeline (ByteTokenizer, ClosedVocabBuilder, SlidingWindowCache)
     # =========================================================================
@@ -1442,6 +1555,12 @@ def run_all(
         traceback.print_exc()
         results["data_pipeline"] = {"error": str(e), "status": "fail"}
         dp_time = 0.0
+
+    if _wall_exceeded(wall_limit, wall_start):
+        for s in ("four_axis_component",):
+            if s not in results:
+                results[s] = {}
+        print(f"\nWall-time cap reached ({wall_limit}s). Skipping remaining suites.")
 
     # =========================================================================
     # Suite 16: 4-Axis Component Benchmarks (BottleneckFFN, QKNorm, CastedLinear)
@@ -1932,6 +2051,15 @@ def run_all(
         suite16_time = 0.0
 
     results["four_axis_component"] = suite16_results
+
+    # Wall-time cap check — skip Suite 17 if exceeded
+    if _wall_exceeded(wall_start, wall_limit):
+        print(f"\n[Wall-time cap {wall_limit}s exceeded, skipping Suite 17]")
+        suite17_results = {"status": "timed_out", "models": {}}
+        suite17_time = 0.0
+    else:
+        suite17_results = {}
+        suite17_time = 0.0
 
     # =========================================================================
     # Suite 17: Composed Models (BestBlock, ChainPool, SpecRouter, Ultra)
@@ -2763,6 +2891,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--cert-vocab-size", type=int, default=256, help="Certification vocab size")
     p.add_argument("--grid-seq-lens", type=int, nargs="+", default=None, help="Grid sequence lengths")
     p.add_argument("--grid-batch-sizes", type=int, nargs="+", default=None, help="Grid batch sizes")
+    p.add_argument("--wall-time", type=float, default=10.0, help="Wall-time cap in seconds per suite (default: 10)")
     return p.parse_args()
 
 
@@ -2778,5 +2907,6 @@ if __name__ == "__main__":
         cert_vocab_size=args.cert_vocab_size,
         grid_seq_lens=args.grid_seq_lens,
         grid_batch_sizes=args.grid_batch_sizes,
+        wall_limit=args.wall_time,
     )
     sys.exit(0)

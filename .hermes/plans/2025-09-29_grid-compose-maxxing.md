@@ -30,7 +30,7 @@
 | 1.1c _min_cfg() factory | ✅ COMPLETE | `156d9a7` |
 | 1.2 Suite 4 factory update | ✅ COMPLETE | `6a4d229` |
 | 1.3 Expand compose bench | ✅ COMPLETE | `1d2c672` |
-| 2 Composability-aware bench | 🟡 IN PROGRESS | Pending Docker |
+| 2 Composability-aware bench | ✅ COMPLETE | `b651462` |
 | 3 ≤10s wall-time cap | ⏳ PENDING | |
 | 4 20m-token training grid | ⏳ PENDING | |
 | 5 Wiki documentation | ⏳ PENDING | |
