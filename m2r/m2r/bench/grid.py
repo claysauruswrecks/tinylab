@@ -2215,24 +2215,31 @@ def run_all(
                 _model_cfg = ModelConfig(d_model=_d_model, n_layers=_n_layers,
                                          layer_types=("swa",) * _n_layers,
                                          vocab_size=128)
+                # Build SWA mask
+                _mask = swa_mask(_model_cfg, dtype=torch.float32, device="cpu")
 
-                # Dispatch by model type
+                # Dispatch by model type — use correct config per model
                 if _model_type == "v0":
                     _model = Model(_model_cfg)
                 elif _model_type == "v1":
-                    _model = V1Model(_model_cfg)
+                    # V1Model requires V1Config with layer_types it recognizes
+                    from m2r.model.v1.config import V1Config
+                    _v1_cfg = V1Config(d_model=_d_model, n_layers=_n_layers,
+                                       layer_types=("banded_swa",) * _n_layers,
+                                       vocab_size=128, latent_dim=_d_model // 4)
+                    _model = V1Model(_v1_cfg)
                 elif _model_type == "ultra":
-                    _model = UltraModel(_model_cfg, n_layers=_n_layers, n_experts=2)
+                    # UltraModel builds its own internal layers; use minimal swa base
+                    _model = UltraModel(_model_cfg, n_layers=1, n_experts=2)
                 elif _model_type == "best_block":
-                    _model = BestBlockModel(_model_cfg, n_layers=_n_layers, n_experts=2)
+                    # BestBlockModel builds its own internal layers
+                    _model = BestBlockModel(_model_cfg, n_layers=1, n_experts=2)
                 elif _model_type == "composition":
+                    # CompositionModel needs cross composition method per Suite 4
                     _model = CompositionModel(_model_cfg, n_rounds=1, n_experts=2,
                                               depth_scale=1.0, n_blocks=1)
                 else:
                     raise ValueError(f"Unknown model type: {_model_type}")
-
-                # Build SWA mask
-                _mask = swa_mask(_model_cfg, dtype=torch.float32, device="cpu")
 
                 # Parameter count
                 _n_params = sum(p.numel() for p in _model.parameters())

@@ -1,10 +1,13 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-| Updated: 2026-09-29 | Total pages: 93
+| Updated: 2026-09-29 | Total pages: 99
 
 ## Entities
 <!-- Alphabetical within section -->
+
+- [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 14+ model types; rapid benchmarking
+- [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
 
 - [[acowsik-self-play-pretraining|Self-Play Pretraining Reproduction (acowsik)]] — **Repo:** github.com/acowsik/self_play_pretraining — figure/table reproduction code (offline, no GPU)
 - [[amx-reasoning-v1-instruct|amx-reasoning-v1-instruct]] — **Repo:** [[gdiamos/amx-reasoning-v1-instruct]] on Hugging Face (Apache-2.0)
@@ -107,6 +110,9 @@
 - [[4-axis-bench-compose-maxxing|4-Axis Bench/Compose Maxxing]] — Two-tier benchmark: Suite 16 component bench (single core pinned) → Suite 17 composed model bench (full cores); select best by throughput, loss/step, L3 MB, efficiency ratio
 - [[architecture-search-methodology|Architecture Search Methodology]] — Two-tier bench→compose workflow: single-core pinned component bench → multi-core model bench → select best by 4-axis metrics
 - [[grid-bench-suites|Grid Bench Suites Registry]] — All 17 suites in grid.py; 14 pass, 1 skip, 1 fail (infrastructure), 1 new (composed models)
+- [[training-grid-sweep|Training Grid Sweep]] — Suite 18: 20m-token training sweep across 6 model×size configs; final loss comparison
+- [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
+- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
 
 ## Comparisons
 
