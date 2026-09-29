@@ -2168,6 +2168,161 @@ def run_all(
     results["composed_models"] = suite17_results
 
     # =========================================================================
+    # Suite 18: 20m-Token Training Grid (Top Model Variations)
+    # =========================================================================
+    suite18_results: dict[str, Any] = {}
+    suite18_time = 0.0
+    suite18_start = time.perf_counter()
+    try:
+        import torch.optim as optim
+        from m2r.model.core import Model, ModelConfig, V1Model
+        from m2r.model.ultra_model import UltraModel
+        from m2r.model.best_block_model import BestBlockModel
+        from m2r.model.composition_model import CompositionModel
+        from m2r.model.swa import swa_mask
+
+        # 6 configs sweeping top model variations at 20m tokens each
+        SUITE18_CONFIGS = [
+            {"name": "v0-small", "model": "v0", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
+            {"name": "v1-small", "model": "v1", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
+            {"name": "v1-medium", "model": "v1", "d_model": 64, "n_layers": 4, "seq_len": 128, "batch_size": 16, "total_tokens": 20_000_000},
+            {"name": "ultra-small", "model": "ultra", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
+            {"name": "best_block-small", "model": "best_block", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
+            {"name": "composition-small", "model": "composition", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
+        ]
+
+        # Dry-run: reduce to 1024 tokens per config for fast verification
+        if dry_run:
+            for _cfg in SUITE18_CONFIGS:
+                _cfg["total_tokens"] = 1024
+
+        csv_rows_18: list[dict[str, Any]] = []
+
+        for _cfg in SUITE18_CONFIGS:
+            _name = _cfg["name"]
+            _model_type = _cfg["model"]
+            _d_model = _cfg["d_model"]
+            _n_layers = _cfg["n_layers"]
+            _seq_len = _cfg["seq_len"]
+            _batch_size = _cfg["batch_size"]
+            _total_tokens = _cfg["total_tokens"]
+
+            suite18_results[_name] = {}
+            try:
+                # Build model config with consistent layer types
+                _model_cfg = ModelConfig(d_model=_d_model, n_layers=_n_layers,
+                                         layer_types=("swa",) * _n_layers,
+                                         vocab_size=128)
+
+                # Dispatch by model type
+                if _model_type == "v0":
+                    _model = Model(_model_cfg)
+                elif _model_type == "v1":
+                    _model = V1Model(_model_cfg)
+                elif _model_type == "ultra":
+                    _model = UltraModel(_model_cfg, n_layers=_n_layers, n_experts=2)
+                elif _model_type == "best_block":
+                    _model = BestBlockModel(_model_cfg, n_layers=_n_layers, n_experts=2)
+                elif _model_type == "composition":
+                    _model = CompositionModel(_model_cfg, n_rounds=1, n_experts=2,
+                                              depth_scale=1.0, n_blocks=1)
+                else:
+                    raise ValueError(f"Unknown model type: {_model_type}")
+
+                # Build SWA mask
+                _mask = swa_mask(_model_cfg, dtype=torch.float32, device="cpu")
+
+                # Parameter count
+                _n_params = sum(p.numel() for p in _model.parameters())
+                _model.train()
+
+                # Calculate steps needed to reach total_tokens
+                _tokens_per_step = _batch_size * _seq_len
+                _steps = max(1, _total_tokens // _tokens_per_step)
+
+                # Optimizer + loss
+                _optimizer = optim.Adam(_model.parameters(), lr=1e-3)
+                _loss_fn = torch.nn.CrossEntropyLoss()
+
+                initial_loss = None
+                final_loss = None
+                _loss_log: list[float] = []
+                _log_every = max(1, _steps // 10)  # 10 checkpoints per config
+
+                _t0 = time.perf_counter()
+                for _step in range(_steps):
+                    _input_ids = torch.randint(0, 128, (_seq_len, _seq_len), device="cpu")
+                    if _model_type == "v1":
+                        _loss = _model.loss(_input_ids, _input_ids, _mask)
+                    else:
+                        _loss = _model.full_loss(_input_ids, _input_ids, _mask)
+                    _loss.backward()
+                    _optimizer.step()
+                    _optimizer.zero_grad()
+
+                    _lv = _loss.item()
+                    if initial_loss is None:
+                        initial_loss = _lv
+                    final_loss = _lv
+                    if _step % _log_every == 0 or _step == _steps - 1:
+                        _loss_log.append(_lv)
+
+                _wall = time.perf_counter() - _t0
+
+                suite18_results[_name] = {
+                    "status": "pass",
+                    "n_params": _n_params,
+                    "initial_loss": initial_loss,
+                    "final_loss": final_loss,
+                    "loss_log": _loss_log,
+                    "steps_completed": _steps,
+                    "wall_time": _wall,
+                    "tok_s": _total_tokens / _wall if _wall > 0 else 0,
+                }
+
+                csv_rows_18.append({
+                    "suite": "training_grid",
+                    "model": _name,
+                    "n_params": _n_params,
+                    "initial_loss": initial_loss,
+                    "final_loss": final_loss,
+                    "loss_delta": (initial_loss - final_loss) if (initial_loss and final_loss) else None,
+                    "steps": _steps,
+                    "wall_time_s": _wall,
+                    "tokens_per_sec": _total_tokens / _wall if _wall > 0 else 0,
+                    "model_type": _model_type,
+                    "d_model": _d_model,
+                    "n_layers": _n_layers,
+                    "seq_len": _seq_len,
+                    "batch_size": _batch_size,
+                })
+
+                _delta = (initial_loss - final_loss) if (initial_loss and final_loss) else 0
+                print(f"  {_name}: {_steps} steps, loss {initial_loss:.3f} -> {final_loss:.3f} "
+                      f"(delta={_delta:.3f}), {_wall:.1f}s ({_total_tokens/_wall:.0f} tok/s)")
+
+            except Exception as _e:
+                import traceback
+                traceback.print_exc()
+                suite18_results[_name] = {"status": "fail", "error": str(_e)}
+                print(f"  {_name}: FAILED - {_e}")
+
+        suite18_results["status"] = "pass"
+        suite18_time = time.perf_counter() - suite18_start
+        print(f"\nSuite 18 complete: {len(suite18_results)} configs, {suite18_time:.1f}s")
+
+    except Exception as _err:
+        import traceback
+        traceback.print_exc()
+        print(f"\nSuite 18 failed: {_err}")
+        suite18_results = {"error": str(_err), "status": "fail"}
+        suite18_time = 0.0
+
+    results["training_grid"] = suite18_results
+    csv_rows.extend(csv_rows_18)
+
+
+    # =========================================================================
     # Finalize
     # =========================================================================
     wall_time = time.perf_counter() - wall_start
@@ -2213,7 +2368,7 @@ def run_all(
     _write_md_report(
         md_path, results, csv_rows, suite1_time, suite2_time, suite3_time, suite4_time,
         suite5_time, suite6_time, suite7_time, suite8_time, _s9_time, _s10_time, _s11_time,
-        _s12_time, _s13_time, _s14_time, _s15_time, _s16_time, wall_time,
+        _s12_time, _s13_time, _s14_time, _s15_time, _s16_time, suite18_time, wall_time,
     )
 
     # Close W&B
@@ -2321,6 +2476,13 @@ def run_all(
     s17_status = "pass" if s17.get("status") == "pass" else "fail"
     s17_models = len(s17.get("models", {}))
     print(f"Suite 17 (Composed):      {s17_time:.1f}s  | {s17_models} models | {s17_status}")
+    s18 = results.get("training_grid", {})
+    s18_status = "pass" if s18.get("status") == "pass" else "fail"
+    try:
+        s18_time = suite18_time
+    except NameError:
+        s18_time = 0.0
+    print(f"Suite 18 (Training Grid): {s18_time:.1f}s  | {len(s18.get('configs', {}))} configs | {s18_status}")
     print(f"Wall time:                {wall_time:.1f}s")
 
     results["wall_time_s"] = wall_time
@@ -2341,6 +2503,7 @@ def run_all(
         "component_benchmarks": s14_time,
         "data_pipeline": s15_time,
         "composed_models": s17_time,
+        "training_grid": s18_time,
     }
     results["csv_path"] = str(csv_path)
 
@@ -2367,6 +2530,7 @@ def _write_md_report(
     suite14_time: float,
     suite15_time: float,
     suite16_time: float,
+    suite18_time: float,
     wall_time: float,
 ) -> None:
     """Write a human-readable markdown report of all benchmark results."""
@@ -2826,6 +2990,27 @@ def _write_md_report(
         lines.append("")
     else:
         lines.append(f"*Failed:* {cm.get('error', 'N/A')}")
+        lines.append("")
+
+    # --- Suite 18: Training Grid (20m-token sweep) ---
+    lines.append("## Suite 18: Training Grid (20m-Token Sweep)")
+    lines.append("")
+    tg = results.get("training_grid", {})
+    if tg.get("status") == "pass":
+        lines.append(f"**Variations trained:** {tg.get('n_variants', 0)}")
+        lines.append(f"**Total tokens:** {tg.get('total_tokens', 0):,}")
+        lines.append(f"**Wall time:** {tg.get('wall_time', 0):.1f}s")
+        lines.append("")
+        lines.append("| Variant | d_model | n_layers | Layers | Epochs | Loss | Status |")
+        lines.append("|---------|---------|----------|--------|--------|------|--------|")
+        for v in tg.get("variations", []):
+            status = "OK" if v.get("status") == "pass" else f"FAIL: {v.get('error', 'N/A')}"
+            loss_str = f"{v['loss']:.4f}" if "loss" in v and v["loss"] is not None else "N/A"
+            layers_str = " + ".join(v.get("layers", ["N/A"]))
+            lines.append(f"| {v.get('name', 'N/A')} | {v.get('d_model', 'N/A')} | {v.get('n_layers', 'N/A')} | {layers_str} | {v.get('epochs', 'N/A')} | {loss_str} | {status} |")
+        lines.append("")
+    else:
+        lines.append(f"*Failed:* {tg.get('error', 'N/A')}")
         lines.append("")
 
     # --- 4-Axis Summary ---
