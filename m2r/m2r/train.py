@@ -592,7 +592,7 @@ def icl_probe_reverse_string(
         # Generate a random string
         target_chars = [_rand.choice(alphabet) for _ in range(length)]
         target = torch.tensor(
-            [ord(c) + 11 for c in target_chars],  # unicode tokenizer offset
+            [c + 11 for c in target_chars],  # unicode tokenizer offset (alphabet is ints)
             dtype=torch.long,
             device=device,
         ).unsqueeze(0)  # [1, length]
@@ -603,12 +603,12 @@ def icl_probe_reverse_string(
             src_len = _rand.randint(3, min(10, length))
             src_chars = [_rand.choice(alphabet) for __ in range(src_len)]
             src = torch.tensor(
-                [ord(c) + 11 for c in src_chars],
+                [c + 11 for c in src_chars],
                 dtype=torch.long,
                 device=device,
             ).unsqueeze(0)
             tgt = torch.tensor(
-                [ord(c) + 11 for c in reversed(src_chars)],
+                [c + 11 for c in reversed(src_chars)],
                 dtype=torch.long,
                 device=device,
             ).unsqueeze(0)
