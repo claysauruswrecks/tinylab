@@ -621,19 +621,39 @@ def icl_probe_reverse_string(
         example = source
         full_input = torch.cat(prefix_parts + [example], dim=1)
 
-        # Pad to a length divisible by the effective chunk size.
-        # Linear attention requires T % C == 0 where C = min(64, max(1, T//2)).
-        # We iterate: pad until the resulting length satisfies the constraint.
-        def _pad_to_chunk(x: torch.Tensor) -> torch.Tensor:
-            while True:
-                T = x.shape[1]
-                C = min(64, max(1, T // 2))
-                if T % C == 0:
-                    return x
-                pad = C - (T % C)
-                x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+        # Pad to a length that satisfies ALL layer constraints:
+        # 1. Linear attention: T % C == 0 where C = min(64, max(1, T//2))
+        # 2. SWA layers: T % window == 0 (if any SWA/banded_swa layers exist)
+        # We find the smallest T >= current that satisfies all constraints.
+        def _pad_to_fit(x: torch.Tensor) -> torch.Tensor:
+            # Determine SWA window if model has SWA layers
+            swa_window = None
+            cfg = getattr(model, "config", None)
+            if cfg is not None:
+                lt = getattr(cfg, "layer_types", None)
+                if lt is not None:
+                    has_swa = any("swa" in t for t in lt)
+                    if has_swa:
+                        swa_window = getattr(cfg, "window", 256)
 
-        full_input = _pad_to_chunk(full_input)
+            T = x.shape[1]
+            while True:
+                # Check linear attention constraint
+                C = min(64, max(1, T // 2))
+                if T % C != 0:
+                    pad = C - (T % C)
+                    x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                    T = x.shape[1]
+                    continue
+                # Check SWA window constraint
+                if swa_window is not None and T % swa_window != 0:
+                    pad = swa_window - (T % swa_window)
+                    x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                    T = x.shape[1]
+                    continue
+                return x
+
+        full_input = _pad_to_fit(full_input)
 
         # Target = prefix targets + reversed source
         prefix_targets = torch.cat(
