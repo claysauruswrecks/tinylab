@@ -1150,7 +1150,7 @@ def train(args: argparse.Namespace) -> None:
             # ------------------------------------------------------------------
             if reasoning_mode:
                 # Build thought+answer sequence using autoregressive generation
-                # Structure: <|think|>thought_tokens<|/think|><|answer|>answer_tokens<|/answer|>
+                # Structure: <|scx:v1:think|>thought_tokens<|scx:v1:/think|><|scx:v1:answer|>answer_tokens<|scx:v1:/answer|>
 
                 # Step 1: Generate thoughts autoregressively
                 think_min = args.think_min_len
@@ -1161,28 +1161,28 @@ def train(args: argparse.Namespace) -> None:
                 # Get the think/end/answer token IDs from the tokenizer
                 tokenizer = dataset.tokenizer
                 if hasattr(tokenizer, "token_to_id"):
-                    think_token_id = tokenizer.token_to_id("<|think|>")
-                    think_end_token_id = tokenizer.token_to_id("<|/think|>")
-                    answer_token_id = tokenizer.token_to_id("<|answer|>")
-                    answer_end_token_id = tokenizer.token_to_id("<|/answer|>")
+                    think_token_id = tokenizer.token_to_id("<|scx:v1:think|>")
+                    think_end_token_id = tokenizer.token_to_id("<|scx:v1:/think|>")
+                    answer_token_id = tokenizer.token_to_id("<|scx:v1:answer|>")
+                    answer_end_token_id = tokenizer.token_to_id("<|scx:v1:/answer|>")
                 elif hasattr(tokenizer, "convert_token_to_id"):
-                    think_token_id = tokenizer.convert_token_to_id("<|think|>")
-                    think_end_token_id = tokenizer.convert_token_to_id("<|/think|>")
-                    answer_token_id = tokenizer.convert_token_to_id("<|answer|>")
-                    answer_end_token_id = tokenizer.convert_token_to_id("<|/answer|>")
+                    think_token_id = tokenizer.convert_token_to_id("<|scx:v1:think|>")
+                    think_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/think|>")
+                    answer_token_id = tokenizer.convert_token_to_id("<|scx:v1:answer|>")
+                    answer_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/answer|>")
                 else:
                     # Fallback: assume AMX tokenizer with special token mapping
-                    think_token_id = 16384
-                    think_end_token_id = 16385
-                    answer_token_id = 16386
-                    answer_end_token_id = 16387
+                    think_token_id = 11
+                    think_end_token_id = 12
+                    answer_token_id = 13
+                    answer_end_token_id = 14
 
                 if any(x is None for x in [think_token_id, think_end_token_id, answer_token_id, answer_end_token_id]):
                     # Tokenizer doesn't have the new tokens — fall back to standard mode
                     reasoning_mode = False
                     print("WARNING: Reasoning tokens not found in tokenizer, falling back to standard mode")
                 else:
-                    # Build the augmented sequence: input + <|think|>...<|/think|><|answer|>...<|/answer|>
+                    # Build the augmented sequence: input + <|scx:v1:think|>...<|scx:v1:/think|><|scx:v1:answer|>...<|scx:v1:/answer|>
                     with torch.no_grad():
                         # Start with the input sequence + think token
                         generated_ids = input_ids.clone()
@@ -1322,7 +1322,7 @@ def train(args: argparse.Namespace) -> None:
                         "reasoning/answer_loss": answer_loss.item(),
                         "reasoning/advantage": advantage,
                         "reasoning/reinforce_weight": reinforce_weight,
-                        "reasoning/think_length": len(think_tokens) - 2,  # exclude <|think|> and <|/think|>
+                        "reasoning/think_length": len(think_tokens) - 2,  # exclude <|scx:v1:think|> and <|scx:v1:/think|>
                         "reasoning/answer_length": answer_end_pos - answer_start_pos,
                         "reasoning/baseline_value": reinforce_baseline_value,
                         "reasoning/total_loss": total_loss.item(),
@@ -1842,7 +1842,7 @@ def parse_args() -> argparse.Namespace:
         "--reasoning-mode",
         action="store_true",
         default=False,
-        help="Enable Quiet-STaR-Lite: generate <|think|>thought<|/think|><|answer|>answer<|/answer|> sequences and apply REINFORCE advantage upweighting for thoughts that improve answer likelihood.",
+        help="Enable Quiet-STaR-Lite: generate <|scx:v1:think|>thought<|scx:v1:/think|><|scx:v1:answer|>answer<|scx:v1:/answer|> sequences and apply REINFORCE advantage upweighting for thoughts that improve answer likelihood.",
     )
     p.add_argument(
         "--think-min-len",

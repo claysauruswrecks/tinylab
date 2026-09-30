@@ -19,11 +19,11 @@ SPECIAL_TOKENS: list[str] = [
     "<|scx:v1:final:start|>",
     "<|scx:v1:final:end|>",
     "<|scx:v1:eot|>",
-    # Quiet-STaR-Lite reasoning tokens
-    "<|think|>",
-    "<|/think|>",
-    "<|answer|>",
-    "<|/answer|>",
+    # Quiet-STaR-Lite reasoning tokens (namespaced under scx:v1)
+    "<|scx:v1:think|>",
+    "<|scx:v1:/think|>",
+    "<|scx:v1:answer|>",
+    "<|scx:v1:/answer|>",
 ]
 
 #: Mapping from special token string → its reserved integer ID (0-10).
