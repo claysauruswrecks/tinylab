@@ -708,7 +708,7 @@ def icl_probe_sum_mod_256(
             logits = logits + model.logit_bias
         # Predict from last position
         logit_z = logits[0, 1, :]  # [V]
-        loss = F.cross_entropy(logit_z.unsqueeze(0), target.squeeze())
+        loss = F.cross_entropy(logit_z.unsqueeze(0), target.reshape(-1))
         total_loss += loss.item()
         trials += 1
 
