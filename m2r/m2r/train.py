@@ -621,6 +621,20 @@ def icl_probe_reverse_string(
         example = source
         full_input = torch.cat(prefix_parts + [example], dim=1)
 
+        # Pad to a length divisible by the effective chunk size.
+        # Linear attention requires T % C == 0 where C = min(64, max(1, T//2)).
+        # We iterate: pad until the resulting length satisfies the constraint.
+        def _pad_to_chunk(x: torch.Tensor) -> torch.Tensor:
+            while True:
+                T = x.shape[1]
+                C = min(64, max(1, T // 2))
+                if T % C == 0:
+                    return x
+                pad = C - (T % C)
+                x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+
+        full_input = _pad_to_chunk(full_input)
+
         # Target = prefix targets + reversed source
         prefix_targets = torch.cat(
             [p[:, len(p[0] // 4):] for p in (prefix_parts[:2])], dim=1
