@@ -1,10 +1,11 @@
 ---
-title: dataset-engineering-lexical-graph
+title: Dataset Engineering — Lexical Graph
 created: 2026-09-25
 updated: 2026-09-25
-type: query
-tags: [dataset, data-curation, synthetic-data]
+type: concept
+tags: [dataset, data-curation, synthetic-data, lexical-graph]
 confidence: low
+sources: [raw/articles/dataset-engineering-lexical-graph.md]
 state: draft
 ---
 

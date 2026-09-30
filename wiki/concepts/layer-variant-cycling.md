@@ -1,5 +1,10 @@
 ---
-title: Layer Variant Cycling (TODO)
+title: Layer Variant Cycling
+type: concept
+tags: [benchmark, grid, architecture-search, layer-variants, training]
+created: 2026-09-29
+updated: 2026-09-29
+sources: [raw/articles/layer-variant-cycling.md]
 state: draft
 ---
 

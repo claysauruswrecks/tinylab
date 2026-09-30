@@ -5,6 +5,7 @@ updated: 2026-09-29
 type: concept
 tags: [benchmark, four-axis, grid, composition, l3-cache, architecture-search, throughput, loss-optimization]
 confidence: high
+sources: [raw/articles/4-axis-bench-compose-maxxing.md]
 state: draft
 ---
 

@@ -1,10 +1,11 @@
 ---
-title: concurrent-training-inference-l3
+title: Concurrent Training + Inference in L3
 created: 2026-09-25
 updated: 2026-09-25
-type: query
+type: concept
 tags: [training, inference, cpu-native, l3-cache, training-inference-mismatch]
 confidence: low
+sources: [raw/articles/concurrent-training-inference-l3.md]
 state: draft
 ---
 
