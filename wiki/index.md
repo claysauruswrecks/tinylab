@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-09-30 | Total pages: 114
+> Updated: 2026-09-30 | Total pages: 123
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -18,6 +18,12 @@
 - [[intel-emerald-rapids|Intel Emerald Rapids (5th Gen Xeon)]] — 64 cores (Platinum 8592 example)
 - [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL
 - [[klpo-littlecurriculum-6m-reasoning|KLPO on LittleCurriculum for 6M]] — Implementable 4-week recipe for 6M reasoning with KLPO
+- [[littlecurriculum|LittleCurriculum]] — K-5 filtered pretraining corpus (~88B tokens, 5-stage precision-first filter)
+- [[littlecurriculum-chat|LittleCurriculum-Chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash, filtered by LittleCurriculum pipeline
+- [[littlelearner|LittleLearner]] — Qwen3-dense models trained from scratch on LittleCurriculum at 0.6B, 1.3B, 5B
+- [[mathcamps|MathCAMPS]] — Synthetic word problems tied to 44 Common Core standards, grades K-8
+- [[gsm8k|GSM8K]] — Grade school math dataset (use filtered K-5 subset only)
+- [[tinystories|TinyStories]] — Prior that sub-10M decoders can produce fluent English and limited reasoning
 - [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545
 - [[mathodyssey|MathOdyssey]] — Small, high-quality held-out evaluation dataset; 387 expert problems with detailed solutions
 - [[nourya-cohen-solomonoff-paper|nourya-cohen/solomonoff-paper]] — **HF:** released learner checkpoints (100 k–24 M params) from self-play pretraining paper
@@ -96,6 +102,9 @@
 - [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary
 |- [[reasoning-architecture-research-plan|Reasoning Architecture Research Plan]] — Comprehensive plan for verifiable reasoning curriculum, contamination controls, evaluation battery, and architecture ablation experiments
 |- [[verifiable-reasoning-curriculum|Verifiable Reasoning Curriculum]] — Three-claim design (algorithmic reasoning, multistep solutions, cross-cognitive transfer) with synthetic generated tasks, OpenR1-Math-220k, and contamination-controlled evaluation
+- [[tiny-lm-reasoning|Tiny LM Reasoning]] — Sub-10M models reason only on short, bounded distributions; target 2-8 sentence CoT, K-3 arithmetic first
+- [[k5-knowledge-boundary|K-5 Knowledge Boundary]] — The capability ceiling is set by pretraining exposure, not by the RL algorithm
+- [[eliciting-invented-reasoning-traces|Eliciting Invented Reasoning Traces]] — STaR, TPT, Quiet-STaR, and outcome-RL as elicitation families for answer-only data
 |- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
 |- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
 
@@ -131,5 +140,8 @@
 ## Comparisons
 
 - [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner — Companion Experiments]] — **Damos:** Curation is the lever — isolate X, watch it appear
+- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
 
 ## Queries
+
+- [[6m-klpo-littlecurriculum-playbook|6M KLPO LittleCurriculum Playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning

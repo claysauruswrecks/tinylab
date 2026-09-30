@@ -196,3 +196,28 @@
 ### Index
 - Updated total pages from 111 to 114
 - Added 4 new entries to index (2 entities, 2 concepts)
+
+## [2026-09-30] ingest | Hermes LLM-Wiki Ingest Pack (message3.txt) — 6M KLPO playbook + entity/concept pages
+
+### New entity pages
+- [[littlecurriculum]] — K-5 filtered pretraining corpus (~88B tokens, 5-stage precision-first filter)
+- [[littlecurriculum-chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash, filtered by LittleCurriculum pipeline
+- [[littlelearner]] — Qwen3-dense models trained from scratch on LittleCurriculum at 0.6B, 1.3B, 5B
+- [[mathcamps]] — Synthetic word problems tied to 44 Common Core standards, grades K-8
+- [[gsm8k]] — Grade school math dataset (use filtered K-5 subset only)
+- [[tinystories]] — Prior that sub-10M decoders can produce fluent English and limited reasoning
+
+### New concept pages
+- [[eliciting-invented-reasoning-traces]] — STaR, TPT, Quiet-STaR, and outcome-RL as elicitation families for answer-only MathCAMPS data; full recipe with special tokens
+- [[k5-knowledge-boundary]] — The capability ceiling is set by pretraining exposure, not by the RL algorithm
+- [[tiny-lm-reasoning]] — Sub-10M models reason only on short, bounded distributions; target 2-8 sentence CoT, K-3 arithmetic first
+
+### New comparison page
+- [[klpo-vs-grpo-vs-flashreinforce]] — Rollouts, critics, baselines, and off-policy handling compared
+
+### New query page
+- [[6m-klpo-littlecurriculum-playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning for 6M decoder
+
+### Index
+- Updated total pages from 114 to 123
+- Added 9 new entries to index (6 entities, 3 concepts, 1 comparison, 1 query)

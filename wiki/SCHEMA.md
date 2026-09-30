@@ -34,13 +34,13 @@ contradictions: [other-page-slug]
 - **Attention:** architecture, transformer, attention, linear-attention, banded, sliding-window, swa, o-l-w, o-t, vectorized, chunked-scan, learned-pe, looped-transformer, recurrent-depth, recurrent-looped-transformer, sandwich-looping, test-time-compute, token-adaptive-recursion, deeploop, input-reinjection, iterative-supervision, curse-of-depth, fixed-point, latent-token-looping, recursive-reasoning, hierarchical, baseline, hybrid
 - **FFN & Normalization:** moe, block-routed-moe, cosmos-moe, bottleneck, ffn, parameter-reduction, qk-norm, spectral-norm, stability, bf16, memory-bandwidth, unigram, vocabulary, logit-bias, loss-optimization, checkpointing, efficiency
 - **Training:** training, pretrain, sft, distillation, sampled-softmax, grpo, score-centering, off-policy, correction, tim, drift, gradient-checkpointing, mixed-precision, optimization
-- **Data:** data, dataset, curation, synthetic-data, bounded-pretraining, k12, k5, k5-boundary, littlecurriculum, littlelearner, mathcamps, edu-datasets, evaluation, data-curation, science, math
+- **Data:** data, dataset, curation, synthetic-data, bounded-pretraining, k12, k5, k5-boundary, littlecurriculum, littlelearner, mathcamps, edu-datasets, evaluation, data-curation, science, math, contamination-control, curriculum-design, decontamination, cross-domain, verified, verification
 - **Tokenizer:** tokenizer, tokenization, bpe, unicode, character-level, embedding, token, protocol, special-tokens, tokenizer-free-models
-- **Reasoning:** reasoning, elicitation, elicitation-methods, answer-conditioned-chain-degradation, think-prune-train, quiet-star, klpo, critic-free, critic-free-rl, mc-kl, recursive-reasoning, puzzle-tasks, halting, token-primitives, elicitation-playbook, elicitation-not-acquisition
+- **Reasoning:** reasoning, elicitation, elicitation-methods, answer-conditioned-chain-degradation, think-prune-train, quiet-star, klpo, critic-free, critic-free-rl, mc-kl, recursive-reasoning, puzzle-tasks, halting, token-primitives, elicitation-playbook, elicitation-not-acquisition, deepseek-r1
 - **Capabilities:** emergent-behavior, induction, qa, induction-heads, in-context-learning, reasoning
 - **Performance:** throughput, roofline, l2-resident, memory
 - **Research:** tiny-models, tiny-lm, scaling-laws, cpu-native-training, bounded-pretrain, liquid-ai
-- **Meta:** comparison, benchmark, eval, model, person, open-source, safety, adversarial, v1, v2, method, residual-scaling, rl, time-looping, suite, grid, regression
+- **Meta:** comparison, benchmark, eval, model, person, open-source, safety, adversarial, v1, v2, method, residual-scaling, rl, time-looping, suite, grid, regression, architecture-ablation, experimental-design
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source
