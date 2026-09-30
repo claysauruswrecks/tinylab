@@ -5,7 +5,7 @@ updated: 2026-09-24
 type: concept
 tags: [architecture, optimization, baseline, v1, v2, gradient-checkpointing, mixed-precision, linear-attention]
 sources: [m2r/m2r/model/core.py, m2r/m2r/config.py]
-state: [CURRENT]
+state: current
 ---
 
 # V2 Optimization — Linear Attention Architecture
@@ -88,14 +88,14 @@ Keep transformer but optimize RoPE computation with looping. Moderate improvemen
 
 ## Related Concepts
 
-- `v2-model.md` — V2Model architecture details
-- `hybrid-model.md` — 3 SWA + 3 LinearAttention alternative
-- `roofline.md` — GEMM fusion advice, memory vs compute bound analysis
-- `cpu-native-training.md` — Training on CPU, threading setup
-- `l3-cache-optimization.md` — d_ff reduction rationale, activation tiling
-- `linear-attention.md` — Linear attention math and implementation
-- `block-routed-moe.md` — MoE dispatch optimization (future)
-- `sampled-softmax.md` — Vocab size implications for performance
-- `vocab-surgery.md` — Tokenizer/vocab optimization strategies
-- `liquid-ai.md` — Continuous-time SSM architecture
-- `structure-over-scale.md` — Design philosophy for CPU-native models
+- [[v2-model|V2Model]] — V2Model architecture details
+- [[hybrid-model|HybridModel]] — 3 SWA + 3 LinearAttention alternative
+- [[roofline|Roofline Analysis]] — GEMM fusion advice, memory vs compute bound analysis
+- [[cpu-native-training|CPU-Native Training]] — Training on CPU, threading setup
+- [[l3-cache-optimization|L3-Cache Optimization for CPU Training]] — d_ff reduction rationale, activation tiling
+- [[linear-attention|Linear Attention]] — Linear attention math and implementation
+- [[block-routed-moe|Block-Routed Mixture of Experts]] — MoE dispatch optimization (future)
+- [[sampled-softmax|Sampled Softmax]] — Vocab size implications for performance
+- [[vocab-surgery|Vocab Surgery]] — Tokenizer/vocab optimization strategies
+- [[liquid-ai|Liquid AI / Liquid Neural Nets]] — Continuous-time SSM architecture
+- [[structure-over-scale|Structure Over Scale]] — Design philosophy for CPU-native models

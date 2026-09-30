@@ -1,3 +1,13 @@
+---
+title: Composability Model
+created: 2026-09-29
+updated: 2026-09-30
+type: concept
+tags: [model, composition, component]
+sources: [raw/articles/grid.py]
+state: draft
+---
+
 # Composability Model
 
 ## Summary
@@ -42,3 +52,10 @@ Components are first-class benched units:
 - **best_block** is a superset of v0 — it adds MoEMLP and MoRRouter on top of v0's base composition.
 
 This enables mix-and-match: bench each component independently, then assemble models by combining benched parts. If a component improves loss per param, swap it into any model that uses it.
+
+## See Also
+
+- [[model-composition-hierarchy]] — 16 models with component tagging
+- [[component-assembly-hierarchy]] — 3-level hierarchy
+- [[grid-bench-overview]] — benchmark runner
+- [[factory-pattern]] — _min_cfg() unified factory

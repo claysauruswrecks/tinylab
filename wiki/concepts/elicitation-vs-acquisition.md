@@ -6,6 +6,7 @@ type: concept
 tags: [tiny-models, cpu-native, data, reasoning, emergent-behavior, elicitation, rl]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md, raw/articles/elicitation-playbook-star-tpt-quiet-star.md]
 confidence: high
+state: draft
 ---
 
 # Elicitation vs Acquisition
@@ -39,7 +40,7 @@ The central claim from [[littlelearner-project]]: post-training (SFT, RL, ICL) *
 | Answer | Yes, by ~259M tokens | No, not via scale/ICL/RL |
 
 ## See Also
-- [[littlelearner-project]] — the experiment
+-  — the experiment
 - [[bounded-pretraining]] — the methodology
 - [[grpo-training]] — why RL fails here
 - [[in-context-learning]] — why ICL fails here

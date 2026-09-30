@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, cpu-native, data]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Doc Isolation

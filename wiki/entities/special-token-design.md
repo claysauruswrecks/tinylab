@@ -6,6 +6,7 @@ type: entity
 tags: [token, protocol, reasoning, special-tokens]
 sources: [raw/articles/special-token-design-principles.md]
 confidence: high
+state: draft
 ---
 
 # Special Token Design

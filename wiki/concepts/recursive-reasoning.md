@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, recursive-reasoning, puzzle-tasks, looped-transformer]
 sources: [vendor/fprm/README.md, vendor/fprm/models/README.md]
 confidence: high
+state: draft
 ---
 
 # Recursive Reasoning Models

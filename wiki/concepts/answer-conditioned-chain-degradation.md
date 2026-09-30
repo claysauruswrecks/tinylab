@@ -6,6 +6,7 @@ type: concept
 tags: [elicitation, reasoning, distillation, tiny-lm]
 sources: [raw/articles/elicitation-playbook-star-tpt-quiet-star.md]
 confidence: high
+state: draft
 ---
 
 # Answer-Conditioned Chain Degradation

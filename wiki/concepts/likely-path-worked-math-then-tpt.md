@@ -6,6 +6,7 @@ type: concept
 tags: [elicitation, reasoning, tiny-lm, data-curation, k5]
 sources: [raw/articles/likely-path-worked-math-pretrain-then-tpt.md]
 confidence: high
+state: draft
 ---
 
 # Likely Path — Natural Worked Math Then TPT

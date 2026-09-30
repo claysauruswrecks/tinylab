@@ -6,6 +6,7 @@ type: concept
 tags: [l2-resident, cpu-native, throughput, roofline]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # L2-Cache-Resident Inference

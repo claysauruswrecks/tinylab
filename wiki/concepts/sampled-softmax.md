@@ -6,6 +6,7 @@ type: concept
 tags: [training, optimization, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Sampled Softmax
@@ -38,6 +39,6 @@ The ban list (800 token IDs) is a workaround for sampled-softmax ghost tokens. M
 - [[vocab-surgery]] — related research direction
 
 ## See Also
-- [[vocab-surgery]] — proposed improvement
-- [[amx-reasoning-v1-instruct]] — where this is used
+-  — proposed improvement
+-  — where this is used
 - [[data-curation-as-distillation]] — why tail tokens are sparse

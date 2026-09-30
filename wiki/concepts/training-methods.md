@@ -5,6 +5,7 @@ updated: 2026-09-29
 type: concept
 tags: [bench, training]
 sources: [raw/articles/grid.py]
+state: draft
 ---
 
 # Training Methods — Suite 5
@@ -42,3 +43,8 @@ Suite 5 runs automatically with `python -m m2r.bench.grid`. Each method is teste
 ## See Also
 
 - [[grid-bench-overview]] — Suite 5 context within the full benchmark
+- [[think-prune-train|Think–Prune–Train]] — TPT loop: sample, prune by gold match, SFT; no RL required
+- [[quiet-star|Quiet-STaR]] — Learnable thought tokens; REINFORCE on thoughts that help next-token prediction
+- [[grpo-training|GRPO Training]] — Large in-scope K-5 lift
+- [[critic-free-single-rollout-rl|Critic-free Single-Rollout RL]] — Why 6M cannot afford GRPO groups
+- [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL

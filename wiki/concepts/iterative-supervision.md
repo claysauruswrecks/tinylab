@@ -6,6 +6,7 @@ type: concept
 tags: [training, looped-transformer, recursive-reasoning]
 sources: [raw/articles/looped-recurrent-transformers-2026.md]
 confidence: high
+state: draft
 ---
 
 # Iterative Supervision

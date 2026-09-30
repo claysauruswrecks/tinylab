@@ -6,6 +6,7 @@ type: concept
 tags: [tokenizer, tokenization, character-level, bpe, embedding]
 sources: [raw/articles/bpe-tokenizer-adversarial-vulnerabilities-2026.md]
 confidence: high
+state: draft
 ---
 
 # Tokenizer-Free Models

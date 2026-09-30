@@ -6,6 +6,7 @@ type: comparison
 tags: [cpu-native, tiny-models, data, emergent-behavior, reasoning, scaling-laws, curation, elicitation]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md, raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Diamos Tiny Net vs LittleLearner — Companion Experiments

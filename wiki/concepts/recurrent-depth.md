@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, looped-transformer, recursive-reasoning, test-time-compute]
 sources: [raw/articles/looped-recurrent-transformers-2026.md]
 confidence: high
+state: draft
 ---
 
 # Recurrent Depth

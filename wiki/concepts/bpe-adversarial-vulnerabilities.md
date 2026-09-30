@@ -6,6 +6,7 @@ type: concept
 tags: [tokenizer, tokenization, adversarial, safety]
 sources: [raw/articles/bpe-tokenizer-adversarial-vulnerabilities-2026.md]
 confidence: high
+state: draft
 ---
 
 # BPE Adversarial Vulnerabilities
@@ -59,3 +60,10 @@ See [[tokenizer-free-models]] for details on CANINE, ByT5, T-FREE, and Byte Late
 - *TokenBreak* (HiddenLayer, 2025) — classifier/target tokenizer divergence
 - *Special-Character Adversarial Attacks* (2025) — systematic Unicode/encoding/homoglyph measurement
 - *Broken-Token / CPT-Filtering* — detect obfuscation from tokenizer fertility
+
+## See Also
+
+- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
+- [[special-token-design|Special Token Design]] — collision-resistant naming, atomic vs. string tokens
+- [[tokenizer-free-models|Tokenizer-Free Models]] — CANINE, ByT5, Byte Latent Transformer
+- [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary

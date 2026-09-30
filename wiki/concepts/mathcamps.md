@@ -6,6 +6,7 @@ type: concept
 tags: [benchmark, cpu-native, tiny-models, elicitation, reasoning, k5]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md, raw/articles/elicitation-playbook-star-tpt-quiet-star.md]
 confidence: high
+state: draft
 ---
 
 # MathCAMPS Eval Suite
@@ -40,7 +41,7 @@ See [[elicitation-playbook]] for the full protocol.
 Coverage is only ~19% of K-8 CC standards — another limitation to remember.
 
 ## See Also
-- [[littlelearner-project]] — where this is the primary eval
+-  — where this is the primary eval
 - [[bounded-pretraining]] — why grade-stratified eval matters
 - [[grpo-training]] — where Pass@k is the RL admission test
 - [[elicitation-playbook]] — elicitation pipeline for answer-only MathCAMPS

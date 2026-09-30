@@ -1,3 +1,13 @@
+---
+title: Training Grid Sweep
+created: 2026-09-29
+updated: 2026-09-30
+type: concept
+tags: [bench, training, grid]
+sources: [raw/articles/grid.py]
+state: draft
+---
+
 # Training Grid Sweep
 
 ## Summary
@@ -30,3 +40,9 @@ cd m2r && TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run
 ## Output
 
 The CSV output adds a `train_loss` column per config. Compare final losses across model families to select the best candidate for full-size training.
+
+## See Also
+
+- [[grid-bench-overview]] — full suite list
+- [[four-axis-benchmarking]] — how to interpret the results
+- [[model-composition-hierarchy]] — which models are tested

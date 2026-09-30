@@ -6,6 +6,7 @@ type: concept
 tags: [cpu-native, training, tiny-models]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # GRPO Training

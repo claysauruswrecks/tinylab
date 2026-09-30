@@ -6,6 +6,7 @@ type: concept
 tags: [cpu-native, architecture, tiny-models]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: medium
+state: draft
 ---
 
 # Structure Over Scale

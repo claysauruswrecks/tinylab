@@ -7,6 +7,7 @@ tags: [rl, training, tim, drift]
 sources: [raw/articles/score-centering-stabilizes-off-policy-rl.md]
 confidence: high
 contested: false
+state: draft
 ---
 
 # Training-Inference Mismatch (TIM)
@@ -72,7 +73,7 @@ TIM is referenced across 20+ wiki pages but was never defined as a standalone co
 ## See Also
 
 - [[score-centering]] — the correction method
-- [[grpo-training]] — GRPO results (TIM appears in results)
+-  — GRPO results (TIM appears in results)
 - [[klpo]] — KLPO (uses score centering)
 - [[elicitation-methods]] — RL as elicitation family
 - [[data-curation-as-distillation]] — curation before RL

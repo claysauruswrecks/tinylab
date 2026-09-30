@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, looped-transformer, test-time-compute, reasoning]
 sources: [raw/articles/looped-recurrent-transformers-2026.md]
 confidence: high
+state: draft
 ---
 
 # Test-Time Compute

@@ -5,6 +5,7 @@ updated: 2026-09-25
 type: query
 tags: [training, inference, cpu-native, l3-cache, training-inference-mismatch]
 confidence: low
+state: draft
 ---
 
 ## Status

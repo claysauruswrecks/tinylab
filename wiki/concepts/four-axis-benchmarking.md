@@ -5,6 +5,7 @@ updated: 2026-09-29
 type: concept
 tags: [bench, component]
 sources: [raw/articles/grid.py]
+state: draft
 ---
 
 # Four-Axis Benchmarking

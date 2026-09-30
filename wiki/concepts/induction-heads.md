@@ -6,6 +6,7 @@ type: concept
 tags: [emergent-behavior, reasoning, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Induction Heads / In-Context Learning

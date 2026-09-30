@@ -6,6 +6,7 @@ type: entity
 tags: [open-source, checkpoints, tiny-models, evaluation]
 sources: [raw/articles/self-play-pretraining-zero-data.md]
 confidence: high
+state: draft
 ---
 
 # nourya-cohen/solomonoff-paper (Hugging Face)
@@ -42,7 +43,7 @@ Each seed has its own directory (e.g., `24M/seed-40354564/learner_2816.pth` + `c
 
 ## See Also
 
-- [[self-play-pretraining]] — the paper
+-  — the paper
 - [[acowsik-self-play-pretraining]] — reproduction code with scoring utilities
 - [[kaplan-hoffmann-scaling]] — scaling law comparison
 - [[in-context-learning]] — ICL evaluation harness

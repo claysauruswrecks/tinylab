@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, recursive-reasoning, baseline, puzzle-tasks]
 sources: [vendor/fprm/models/README.md]
 confidence: high
+state: draft
 ---
 
 # TRM — Tiny Recursive Model

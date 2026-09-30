@@ -6,6 +6,7 @@ type: entity
 tags: [klpo, critic-free-rl, littlecurriculum, littlelearner, mathcamps, tiny-lm, k5-boundary, elicitation-not-acquisition]
 sources: [raw/articles/klpo-littlecurriculum-6m-reasoning.md]
 confidence: medium
+state: draft
 ---
 
 # KLPO on LittleCurriculum for 6M reasoning

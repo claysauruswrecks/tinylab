@@ -6,6 +6,7 @@ type: entity
 tags: [method, rl, critic-free, tiny-lm]
 sources: [raw/articles/klpo-littlecurriculum-6m-reasoning.md]
 confidence: high
+state: draft
 ---
 
 # KLPO

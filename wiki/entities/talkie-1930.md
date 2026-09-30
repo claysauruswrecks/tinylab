@@ -6,6 +6,7 @@ type: entity
 tags: [model, cpu-native, tiny-models, data, dataset]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Talkie-1930

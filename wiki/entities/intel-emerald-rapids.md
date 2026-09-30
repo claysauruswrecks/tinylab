@@ -6,6 +6,7 @@ type: entity
 tags: [cpu, accelerator, amx, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Intel Emerald Rapids (5th Gen Xeon)
@@ -46,7 +47,7 @@ One AMX core sustains ~2,231 GF/s of bf16 matmul at these dimensions but pays a 
 - [[liquid-ai]] — device-native foundation models
 
 ## See Also
-- [[cpu-native-training]] — methodology using this hardware
+-  — methodology using this hardware
 - [[roofline]] — performance analysis pattern
 - [[tiny-models-emergence]] — models trained on this hardware
 - [[l2-resident]] — L2 cache residency strategy

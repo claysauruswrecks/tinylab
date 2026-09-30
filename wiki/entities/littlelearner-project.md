@@ -6,6 +6,7 @@ type: entity
 tags: [model, cpu-native, tiny-models, data, dataset, curation]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # LittleLearner Project

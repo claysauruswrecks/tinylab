@@ -5,6 +5,7 @@ updated: 2026-09-29
 type: entity
 tags: [model, architecture]
 sources: [raw/articles/grid.py]
+state: draft
 ---
 
 # Model Inventory

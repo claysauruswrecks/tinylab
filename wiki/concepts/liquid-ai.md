@@ -6,6 +6,7 @@ type: concept
 tags: [cpu-native, architecture, tiny-models]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: medium
+state: draft
 ---
 
 # Liquid AI / Liquid Neural Nets
@@ -20,6 +21,6 @@ Stronger inductive bias compensates for smaller parameter counts. Not a transfor
 Shows that the "CPU-native tiny model" space includes non-transformer approaches. Diamos's approach is transformer-shaped; Liquid AI explores different architectures.
 
 ## See Also
-- [[cpu-native-training]] — the methodology
+-  — the methodology
 - [[structure-over-scale]] — parallel CPU-native work
 - [[m2r-architecture]] — Diamos's transformer approach

@@ -6,6 +6,7 @@ type: concept
 tags: [benchmark, k12, math, science, dataset, curation]
 sources: [raw/articles/edu-datasets-comparison-k12-math-science.md]
 confidence: high
+state: draft
 ---
 
 # Edu Datasets Comparison for K-12 Math and Science

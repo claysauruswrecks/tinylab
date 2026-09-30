@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, linear-attention, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Sliding Window Attention

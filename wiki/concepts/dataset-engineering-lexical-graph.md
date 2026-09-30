@@ -5,6 +5,7 @@ updated: 2026-09-25
 type: query
 tags: [dataset, data-curation, synthetic-data]
 confidence: low
+state: draft
 ---
 
 ## Status

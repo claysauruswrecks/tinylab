@@ -6,6 +6,7 @@ type: concept
 tags: [token, reasoning, protocol, special-tokens]
 sources: [raw/articles/special-token-categories-for-reasoning.md]
 confidence: high
+state: draft
 ---
 
 # Special Token Categories for Reasoning

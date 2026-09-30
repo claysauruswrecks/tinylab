@@ -6,6 +6,7 @@ type: concept
 tags: [pretrain, synthetic-data, in-context-learning, scaling-laws, training, data, tiny-models]
 sources: [raw/articles/self-play-pretraining-zero-data.md]
 confidence: medium
+state: draft
 ---
 
 # Self-Play Pretraining with Zero Data

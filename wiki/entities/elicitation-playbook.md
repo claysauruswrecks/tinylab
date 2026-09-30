@@ -6,6 +6,7 @@ type: entity
 tags: [elicitation, reasoning, tiny-lm, mathcamps, protocol]
 sources: [raw/articles/elicitation-playbook-star-tpt-quiet-star.md]
 confidence: high
+state: draft
 ---
 
 # MathCAMPS Elicitation Playbook

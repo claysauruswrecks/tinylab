@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, linear-attention, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Linear Attention
@@ -32,5 +33,5 @@ Full softmax attention at 4k context with d=256 is a dispatch/bandwidth loser on
 
 ## See Also
 - [[sliding-window-attention]] — the `swa` layer technique
-- [[m2r-architecture]] — where this is used
+-  — where this is used
 - [[cpu-native-training]] — where this is deployed

@@ -5,6 +5,7 @@ updated: 2026-09-29
 type: concept
 tags: [model, composition, component]
 sources: [raw/articles/grid.py]
+state: draft
 ---
 
 # Model Composition Hierarchy

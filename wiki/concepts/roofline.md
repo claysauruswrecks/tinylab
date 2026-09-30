@@ -6,6 +6,7 @@ type: concept
 tags: [roofline, cpu-native, amx, throughput]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Roofline Analysis

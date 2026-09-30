@@ -6,6 +6,7 @@ type: entity
 tags: [open-source, moe, tiny-models, training]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: medium
+state: draft
 ---
 
 # greg/tiny-moe-reasoning

@@ -1,5 +1,6 @@
 ---
 title: Layer Variant Cycling (TODO)
+state: draft
 ---
 
 # Layer Variant Cycling (TODO)
@@ -64,3 +65,9 @@ The `build_train_args` function in `launch.py` will pass all non-None override f
 1. Add all 14 layer variants to the training grid
 2. Consider whether v1/v2 should get their own layer variant systems
 3. Consider whether specialized models should get architecture sweeps
+
+## See Also
+
+- [[training-grid-sweep]] — Suite 18 training sweep
+- [[grid-bench-overview]] — full suite list
+- [[v0-model|V0 Model]] — base model architecture

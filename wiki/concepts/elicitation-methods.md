@@ -6,6 +6,7 @@ type: concept
 tags: [elicitation, rl, sft, reasoning, tiny-lm]
 sources: [raw/articles/elicitation-playbook-star-tpt-quiet-star.md, raw/articles/klpo-littlecurriculum-6m-reasoning.md]
 confidence: high
+state: draft
 ---
 
 # Elicitation Methods

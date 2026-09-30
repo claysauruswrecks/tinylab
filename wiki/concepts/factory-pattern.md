@@ -5,6 +5,7 @@ updated: 2026-09-29
 type: concept
 tags: [model, config, factory]
 sources: [raw/articles/grid.py]
+state: draft
 ---
 
 # Factory Pattern — _min_cfg()

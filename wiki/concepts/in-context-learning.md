@@ -6,6 +6,7 @@ type: concept
 tags: [cpu-native, tiny-models, reasoning]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # In-Context Learning (ICL)

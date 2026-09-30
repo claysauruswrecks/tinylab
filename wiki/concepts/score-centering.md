@@ -6,6 +6,7 @@ type: concept
 tags: [rl, training, tim, correction, off-policy]
 sources: [raw/articles/score-centering-stabilizes-off-policy-rl.md]
 confidence: medium
+state: draft
 ---
 
 # Score Centering
@@ -41,7 +42,7 @@ Score centering is relevant to any RL post-training recipe for LLMs. It appears 
 ## See Also
 
 - [[training-inference-mismatch]] — the problem this solves
-- [[klpo]] — critic-free RL method
+-  — critic-free RL method
 - [[critic-free-single-rollout-rl]] — why single-rollout fits 6M
 - [[grpo-training]] — what KLPO replaces
 - [[mc-kl]] — Monte Carlo KL estimator used in KLPO

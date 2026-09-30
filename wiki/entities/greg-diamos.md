@@ -6,6 +6,7 @@ type: entity
 tags: [person, cpu-native, accelerator, tiny-models]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Gregory Diamos

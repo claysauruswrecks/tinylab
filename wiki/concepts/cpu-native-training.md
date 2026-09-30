@@ -6,6 +6,7 @@ type: concept
 tags: [cpu-native, training, amx, roofline, throughput]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # CPU-Native Training

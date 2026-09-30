@@ -6,6 +6,7 @@ type: concept
 tags: [tiny-models, emergent-behavior, reasoning, scaling-laws]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Tiny Models — Emergence of Reasoning

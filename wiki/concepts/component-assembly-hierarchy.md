@@ -1,3 +1,13 @@
+---
+title: Component Assembly Hierarchy
+created: 2026-09-29
+updated: 2026-09-30
+type: concept
+tags: [model, composition, component, bench]
+sources: [raw/articles/grid.py]
+state: draft
+---
+
 # Component Assembly Hierarchy
 
 ## Summary
@@ -41,3 +51,10 @@ model,best_block,45.2,2.8,4096,"v0 + moe_mlp + mor_router","swa,casted_linear"
 4. Run 20m-token training sweep (Suite 18).
 5. Compare Pareto frontier of loss vs params vs L3 MB.
 6. Swap best-performing components into any model that uses them.
+
+## See Also
+
+- [[composability-model]] — component tracking
+- [[model-composition-hierarchy]] — 16 models with component tagging
+- [[grid-bench-overview]] — full suite list
+- [[factory-pattern]] — _min_cfg() unified factory

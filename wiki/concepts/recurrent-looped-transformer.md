@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, time-looping, recurrent-depth, test-time-compute]
 sources: [raw/articles/looped-recurrent-transformers-2026.md]
 confidence: high
+state: draft
 ---
 
 # Recurrent Looped Transformer
@@ -42,8 +43,7 @@ Formally: `h_0 = Encoder(x)`, `h_{t+1} = Decoder(h_t, x_t)`, where `h_t` is carr
 
 ## See Also
 
-- [[recurrent-depth]] — time-looping is the third of three axes
-- [[looped-transformer]] — depth-looping (different axis)
-- [[coconut-latent-cot]] — latent-token looping (different axis)
-- [[test-time-compute]] — scaling inference compute
-- [[recurrent-looped-transformer]] — time-looping (different axis)
+- [[recurrent-depth|Recurrent Depth]] — time-looping is the third of three axes
+- [[looped-transformer|Looped Transformer]] — depth-looping (different axis)
+- [[coconut-latent-cot|Coconut Latent-CoT]] — latent-token looping (different axis)
+- [[test-time-compute|Test-Time Compute]] — scaling inference compute

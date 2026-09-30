@@ -6,6 +6,7 @@ type: concept
 tags: [data, dataset, curation, tiny-models, cpu-native]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Bounded Pretraining

@@ -6,6 +6,7 @@ type: concept
 tags: [elicitation, rl, reasoning, tiny-lm]
 sources: [raw/articles/elicitation-playbook-star-tpt-quiet-star.md]
 confidence: high
+state: draft
 ---
 
 # Quiet-STaR

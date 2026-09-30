@@ -6,6 +6,7 @@ type: entity
 tags: [open-source, tiny-models, reproduction, evaluation]
 sources: [raw/articles/self-play-pretraining-zero-data.md]
 confidence: high
+state: draft
 ---
 
 # Self-Play Pretraining Reproduction (acowsik)
@@ -47,7 +48,7 @@ Figure/table reproduction code for the [[self-play-pretraining]] paper. Designed
 
 ## See Also
 
-- [[self-play-pretraining]] — the paper this reproduces
+-  — the paper this reproduces
 - [[nourya-cohen-solomonoff-paper]] — released checkpoints
 - [[kaplan-hoffmann-scaling]] — scaling law comparison
 - [[in-context-learning]] — ICL emergence

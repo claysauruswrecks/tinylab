@@ -6,6 +6,7 @@ type: concept
 tags: [scaling-laws, cpu-native, training]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Kaplan / Hoffmann Scaling Laws

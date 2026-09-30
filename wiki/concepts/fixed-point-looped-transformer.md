@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, fixed-point, looped-transformer, recursive-reasoning, halting]
 sources: [vendor/fprm/README.md, vendor/fprm/models/README.md]
 confidence: high
+state: draft
 ---
 
 # Fixed-Point Looped Transformer

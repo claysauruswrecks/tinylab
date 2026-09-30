@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, recursive-reasoning, hierarchical, baseline]
 sources: [vendor/fprm/models/README.md]
 confidence: high
+state: draft
 ---
 
 # HRM — Hierarchical Reasoning Model

@@ -6,6 +6,7 @@ type: entity
 tags: [architecture, fixed-point, looped-transformer, recursive-reasoning, puzzle-tasks]
 sources: [vendor/fprm/README.md, vendor/fprm/models/README.md]
 confidence: high
+state: draft
 ---
 
 # FPRM — Fixed-Point Reasoning Model

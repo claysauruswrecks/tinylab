@@ -6,6 +6,7 @@ type: concept
 tags: [architecture, looped-transformer, test-time-compute, training]
 sources: [raw/articles/looped-recurrent-transformers-2026.md]
 confidence: high
+state: draft
 ---
 
 # Token-Adaptive Recursion

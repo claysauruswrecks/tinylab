@@ -6,6 +6,7 @@ type: concept
 tags: [token, protocol, special-tokens]
 sources: [raw/articles/special-token-design-principles.md]
 confidence: high
+state: draft
 ---
 
 # Token Primitives and Atomicity

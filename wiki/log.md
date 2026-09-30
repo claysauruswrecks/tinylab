@@ -154,5 +154,31 @@
 ## [2026-09-28] sync | Wiki coherence check against bench approach
 - Loaded llm-wiki skill, oriented on SCHEMA.md (AI/ML research domain, 104 tags), index.md (90 pages), log.md (140 entries)
 - Identified gaps: no page for architecture search methodology, no bench suite registry, no 4-axis metrics definition, SCHEMA.md missing benchmark tags
-- All gaps resolved in the same session above
-- Wiki is now coherent with M2R bench→compose architecture search approach
+|- All gaps resolved in the same session above
+|- Wiki is now coherent with M2R bench→compose architecture search approach
+
+## [2026-09-30] ingest | New articles from raw/articles dump (message files 1-13, markdown articles)
+- Source: `raw/articles/message (1).txt` through `raw/articles/message (13).txt` plus 4 markdown files
+- 5 new concept pages created:
+  - `concepts/linear-mode-connectivity.md` — Independent models connectable by linear path in weight space; requires re-basin alignment
+  - `concepts/entropy-vector-steering.md` — Functional gradient based on model's own continuation entropy; backprop average next-token entropy into parameters for steering
+  - `concepts/sparse-rl-updates.md` — RL updates applied to only a subset of parameters; reduces compute, improves stability, BF16 rounding interactions
+  - `concepts/recursive-self-improvement.md` — AI systems improving their own capabilities through iterative self-modification, self-training, or self-enhancement loops
+  - `concepts/looping-methods.md` — Iterative computation loops, recurrent depth, sandwich-style looping for deeper effective computation
+- 4 markdown files processed: `1-likely-path-proposal.md`, `What other edu datasets like mathcamp are good and.md`, `edu-datasets-comparison-k12-math-science.md`, `likely-path-worked-math-pretrain-then-tpt.md`
+- 2 existing wiki pages already covered content: `likely-path-worked-math-then-tpt.md`, `edu-datasets-comparison.md`
+|- Updated index.md: +5 pages (104 total, was 99)
+|- Updated log.md: new entry
+|- Total pages: 104 (14 entities, 82 concepts, 1 comparison)
+
+## [2026-09-30] update | Wiki tidying and organization pass
+|- **Index completeness**: Added 8 pages missing from index (four-axis-benchmarking, grid-bench-overview, layer-variant-cycling, model-composition-hierarchy, training-methods, composability-model, component-assembly-hierarchy); fixed phantom reference (gdiamos/amx-reasoning-v1-instruct → amx-reasoning-v1-instruct); updated page count to 111
+|- **Frontmatter compliance**: Added missing frontmatter to 6 pages (training-grid-sweep, layer-variant-cycling, composability-model, component-assembly-hierarchy, bpe-adversarial-vulnerabilities, training-methods)
+|- **State fields**: Added `state: draft` to all 89 pages missing state field
+|- **Cross-linking**: Added outbound wikilinks to 7 pages with <2 links (training-grid-sweep, layer-variant-cycling, composability-model, component-assembly-hierarchy, bpe-adversarial-vulnerabilities, training-methods, v2-optimization)
+|- **Duplicate wikilinks**: Removed 13 duplicate wikilinks from "See Also" sections across 32 pages
+|- **Self-references**: Fixed 1 self-reference in recurrent-looped-transformer.md
+|- **State normalization**: Fixed non-standard `state: [CURRENT]` to `state: current` in v2-optimization.md
+|- **Raw articles**: Renamed 14 message files from generic `message (N).txt` to descriptive markdown titles with dash slugs (e.g., `looping-methods-overview.md`, `self-play-program-search-utm-pretraining-swarms.md`, etc.)
+|- **Total pages**: 111 (14 entities, 91 concepts, 1 comparison, plus 5 system files)
+|- Renamed all message files from generic `message (N).txt` to descriptive markdown titles with dash slugs

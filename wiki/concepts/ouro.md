@@ -6,6 +6,7 @@ type: entity
 tags: [model, looped-transformer, recurrent-depth, cpu-native]
 sources: [raw/articles/looped-recurrent-transformers-2026.md]
 confidence: high
+state: draft
 ---
 
 # Ouro

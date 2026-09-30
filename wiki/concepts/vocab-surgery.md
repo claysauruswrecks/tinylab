@@ -6,6 +6,7 @@ type: concept
 tags: [training, architecture, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: medium
+state: draft
 ---
 
 # Vocab Surgery

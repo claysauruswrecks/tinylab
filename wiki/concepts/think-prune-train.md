@@ -6,6 +6,7 @@ type: concept
 tags: [elicitation, sft, reasoning, tiny-lm]
 sources: [raw/articles/elicitation-playbook-star-tpt-quiet-star.md]
 confidence: high
+state: draft
 ---
 
 # Think–Prune–Train (TPT)

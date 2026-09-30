@@ -6,6 +6,7 @@ type: concept
 tags: [moe, architecture, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: medium
+state: draft
 ---
 
 # CoSMoEs
@@ -21,5 +22,5 @@ Meta's on-device MoE work. Relevant for understanding expert routing at small sc
 Related to [[block-routed-moe]] design. Shows that expert specialization + block routing works at small scale for device deployment.
 
 ## See Also
-- [[block-routed-moe]] — Diamos's routing scheme
+-  — Diamos's routing scheme
 - [[cpu-native-training]] — deployment context

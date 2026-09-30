@@ -6,6 +6,7 @@ type: concept
 tags: [rl, tiny-lm, klpo]
 sources: [raw/articles/klpo-littlecurriculum-6m-reasoning.md]
 confidence: high
+state: draft
 ---
 
 # Critic-free single-rollout RL
@@ -26,7 +27,7 @@ FlashREINFORCE (batch-mean baseline, still one rollout). See https://yifanzhang-
 
 ## See Also
 
-- [[klpo]] — the critic-free RL method
+-  — the critic-free RL method
 - [[mc-kl]] — the KL estimator used in KLPO
 - [[think-prune-train]] — TPT comes before RL in the pipeline
 - [[grpo-training]] — what 6M cannot afford

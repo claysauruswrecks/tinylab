@@ -6,6 +6,7 @@ type: entity
 tags: [model, architecture, amx, tiny-models, cpu-native, qa, reasoning]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # amx-reasoning-v1-instruct

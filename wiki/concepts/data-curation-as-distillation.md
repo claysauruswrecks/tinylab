@@ -6,6 +6,7 @@ type: concept
 tags: [data, distillation, curation, synthetic-data, dataset]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: draft
 ---
 
 # Data Curation as Distillation
