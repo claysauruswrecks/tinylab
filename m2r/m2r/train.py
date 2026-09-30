@@ -628,7 +628,8 @@ def icl_probe_reverse_string(
         def _pad_to_fit(x: torch.Tensor) -> torch.Tensor:
             # Determine SWA window if model has SWA layers
             swa_window = None
-            cfg = getattr(model, "config", None)
+            # Model stores config as self.c (not self.config)
+            cfg = getattr(model, "c", None)
             if cfg is not None:
                 lt = getattr(cfg, "layer_types", None)
                 if lt is not None:
