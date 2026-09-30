@@ -85,6 +85,12 @@ def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str
         slug_parts.append(f"d{experiment['d_model']}")
     if "n_layers" in experiment:
         slug_parts.append(f"l{experiment['n_layers']}")
+    if "encoder_layers" in experiment:
+        slug_parts.append(f"e{experiment['encoder_layers']}")
+    if "decoder_layers" in experiment:
+        slug_parts.append(f"dec{experiment['decoder_layers']}")
+    if "readout" in experiment:
+        slug_parts.append(experiment["readout"])
     if "window" in experiment:
         slug_parts.append(f"w{experiment['window']}")
     if "dff" in experiment:
@@ -136,6 +142,12 @@ def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str
         args.extend(["--d-model", str(experiment["d_model"])])
     if "n_layers" in experiment:
         args.extend(["--n-layers", str(experiment["n_layers"])])
+    if "encoder_layers" in experiment:
+        args.extend(["--encoder-layers", str(experiment["encoder_layers"])])
+    if "decoder_layers" in experiment:
+        args.extend(["--decoder-layers", str(experiment["decoder_layers"])])
+    if "readout" in experiment:
+        args.extend(["--readout", str(experiment["readout"])])
 
     # Architecture params
     if "dff" in experiment:

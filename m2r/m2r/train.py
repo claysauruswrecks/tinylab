@@ -831,6 +831,15 @@ def train(args: argparse.Namespace) -> None:
     if args.n_layers is not None:
         config.model.n_layers = args.n_layers
         print(f"n_layers override: {args.n_layers}")
+    if args.encoder_layers is not None:
+        print(f"encoder_layers override: {args.encoder_layers}")
+    if args.decoder_layers is not None:
+        print(f"decoder_layers override: {args.decoder_layers}")
+    if args.readout is not None:
+        config.model.readout = args.readout
+        print(f"readout override: {args.readout}")
+    if args.sliding_window is not None:
+        print(f"sliding_window override: {args.sliding_window}")
     if args.d_state is not None:
         config.model.d_state = args.d_state
         print(f"d_state override: {args.d_state}")
@@ -907,6 +916,14 @@ def train(args: argparse.Namespace) -> None:
         model_kwargs["d_model"] = args.d_model
     if args.n_layers is not None:
         model_kwargs["n_layers"] = args.n_layers
+    if args.encoder_layers is not None:
+        model_kwargs["encoder_layers"] = args.encoder_layers
+    if args.decoder_layers is not None:
+        model_kwargs["decoder_layers"] = args.decoder_layers
+    if args.sliding_window is not None:
+        model_kwargs["sliding_window"] = args.sliding_window
+    if args.readout is not None:
+        model_kwargs["readout"] = args.readout
 
     # Phase 15: Adaptive softmax routing
     if config.model.adaptive_softmax:
@@ -1652,6 +1669,31 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Override n_layers. Defaults to config value (6).",
+    )
+    p.add_argument(
+        "--encoder-layers",
+        type=int,
+        default=None,
+        help="Override encoder_layers for RLT models. Defaults to n_layers // 2.",
+    )
+    p.add_argument(
+        "--decoder-layers",
+        type=int,
+        default=None,
+        help="Override decoder_layers for RLT models. Defaults to n_layers - encoder_layers.",
+    )
+    p.add_argument(
+        "--readout",
+        type=str,
+        default=None,
+        choices=["tied", "factorized"],
+        help="Readout mode: 'tied' (default) or 'factorized' (separate head).",
+    )
+    p.add_argument(
+        "--sliding-window",
+        type=int,
+        default=None,
+        help="Override sliding_window for RLT models. Defaults to config value (32).",
     )
     p.add_argument(
         "--d-state",
