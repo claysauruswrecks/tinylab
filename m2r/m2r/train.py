@@ -668,10 +668,13 @@ def icl_probe_reverse_string(
         # reverse_start = position where source begins in full_input
         reverse_start = sum(p.shape[1] for p in prefix_parts)
         reverse_end = reverse_start + length
-        pred_logits = model.body(full_input, None)  # [1, L, D]
+        pred_logits = model.body(full_input, None)  # [1, L, D] or [1, D] for 2D-body models
+        if pred_logits.ndim == 2:
+            # Some models (coconut, rlt, lotus, codi, simcot) return [1, D]
+            pred_logits = pred_logits.unsqueeze(1)  # [1, 1, D]
         # Readout: emb @ hidden.T
-        logits_out = pred_logits @ model.emb.t()  # [1, L, V]
-        if model.logit_bias is not None:
+        logits_out = pred_logits @ model.emb.t()  # [1, L, V] or [1, 1, V]
+        if hasattr(model, "logit_bias") and model.logit_bias is not None:
             logits_out = logits_out + model.logit_bias
         logits_target = logits_out[0, reverse_start:reverse_end, :]  # [length, V]
         target_ids = reversed_src[0]  # [length]
@@ -723,9 +726,14 @@ def icl_probe_sum_mod_256(
         target = z_tok
 
         # Forward
-        hidden = model.body(full_input, None)  # [1, 2, D]
-        logits = hidden @ model.emb.t()  # [1, 2, V]
-        if model.logit_bias is not None:
+        hidden = model.body(full_input, None)  # [1, 2, D] or [1, D] for 2D-body models
+        if hidden.ndim == 2:
+            # 2D-body models (coconut, rlt, lotus, codi, simcot) return [1, D]
+            # For ICL sum probe, we need the last-position logit.
+            # Stack to [1, 2, D] by repeating the hidden state.
+            hidden = hidden.unsqueeze(1).expand(-1, 2, -1)
+        logits = hidden @ model.emb.t()  # [1, L, V]
+        if hasattr(model, "logit_bias") and model.logit_bias is not None:
             logits = logits + model.logit_bias
         # Predict from last position
         logit_z = logits[0, 1, :]  # [V]
