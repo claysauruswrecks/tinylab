@@ -581,8 +581,10 @@ def icl_probe_reverse_string(
 
     # Skip ICL probes for 2D-body models (coconut, rlt, lotus, codi, simcot)
     # These models return [B, d_model] from body(), not [B, T, d_model]
-    two_d_models = {"coconut", "rlt", "lotus", "codi", "simcot"}
-    if any(mt in model_type for mt in two_d_models):
+    # Detect by running a quick test forward pass
+    test_input = torch.randint(0, 100, (1, 16), device=device)
+    test_output = model.body(test_input, None)
+    if test_output.ndim == 2:
         print("  ICL probes: SKIPPED (2D-body model)")
         return {"icl_accuracy": 0.0, "icl_reverse_loss": 0.0, "icl_trials": 0}
 
