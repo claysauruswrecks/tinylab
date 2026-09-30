@@ -250,6 +250,52 @@ experiments:
   model: v0-rlt
   n_layers: 2
   name: all-v0-rlt
+  readout: tied
+  seq_len: 512
+  sliding_window: 32
+  tokenizer_type: unicode
+  total_tokens: 20000000
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decoder_layers: 1
+  encoder_layers: 1
+  grad_clip: 1.0
+  lr: 0.0003
+  model: v0-rlt
+  n_layers: 2
+  name: all-v0-rlt-fact
+  readout: factorized
+  seq_len: 512
+  sliding_window: 32
+  tokenizer_type: unicode
+  total_tokens: 20000000
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decoder_layers: 2
+  encoder_layers: 2
+  grad_clip: 1.0
+  lr: 0.0003
+  model: v0-rlt
+  n_layers: 2
+  name: all-v0-rlt-t2d2
+  readout: tied
+  seq_len: 512
+  sliding_window: 32
+  tokenizer_type: unicode
+  total_tokens: 20000000
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decoder_layers: 2
+  encoder_layers: 2
+  grad_clip: 1.0
+  lr: 0.0003
+  model: v0-rlt
+  n_layers: 2
+  name: all-v0-rlt-fact-t2d2
+  readout: factorized
   seq_len: 512
   sliding_window: 32
   tokenizer_type: unicode

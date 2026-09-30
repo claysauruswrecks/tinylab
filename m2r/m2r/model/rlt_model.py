@@ -88,6 +88,12 @@ class RLTModel(nn.Module):
         else:
             self.logit_bias = None
 
+        # Factorized readout head (when readout != "tied")
+        if c.readout == "factorized":
+            self.readout_head = nn.Linear(c.d_model, c.vocab_size)
+        else:
+            self.readout_head = None
+
     @property
     def emb(self) -> nn.Parameter:
         """Shared embedding for encoding input and tied readout."""
@@ -100,9 +106,17 @@ class RLTModel(nn.Module):
         return self.logit_bias.detach()
 
     def tied_logits(self, hidden: torch.Tensor) -> torch.Tensor:
-        """[N, d] → [N, vocab] via tied embedding matrix."""
+        """[B, d] → [B, vocab] via tied embedding or factorized head.
+
+        When ``readout == "tied"`` the output head shares weights with the
+        input embedding.  When ``readout == "factorized"`` a separate linear
+        layer is used.
+        """
         b = self.flat_bias()
-        out = hidden @ self._emb.t()
+        if self.readout_head is not None:
+            out = self.readout_head(hidden)
+        else:
+            out = hidden @ self._emb.t()
         if b is not None:
             out = out + b
         return out
@@ -235,7 +249,7 @@ class RLTModel(nn.Module):
 
         # Final decoder output after encoder state injected
         h = x_t.squeeze(1)  # [B, d_model]
-        logits = self.tied_logits(h)  # [B, vocab]
+        logits = self.tied_logits(h)  # [B, vocab] — tied or factorized
         target = tgt[:, -1]  # last target token
 
         if loss_mask is not None:
@@ -280,7 +294,9 @@ class RLTModel(nn.Module):
 
         total = emb + encoder + decoder + final_norm
 
-        if self.c.logit_bias != "none":
-            total += vocab
+        if self.c.readout == "factorized":
+            total += d * vocab  # factorized head
+        elif self.c.logit_bias != "none":
+            total += vocab  # logit bias only
 
         return total
