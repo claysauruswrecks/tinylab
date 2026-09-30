@@ -653,7 +653,7 @@ def icl_probe_reverse_string(
             logits_out = logits_out + model.logit_bias
         logits_target = logits_out[0, reverse_start:reverse_end, :]  # [length, V]
         target_ids = reversed_src[0]  # [length]
-        loss = F.cross_entropy(logits_target.T, target_ids)
+        loss = F.cross_entropy(logits_target, target_ids)
         total_reverse_loss += loss.item()
         trials += 1
 
