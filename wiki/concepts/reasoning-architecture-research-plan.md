@@ -475,4 +475,4 @@ The architecture has a credible reasoning advantage if it shows:
 - [[synthetic-data]] — Synthetic data generation principles
 - [[architecture-search-methodology]] — Two-tier bench→compose workflow
 - [[training-methods]] — Supervised fine-tuning, CoT, RL methods
-- [[contamination-control]] — Benchmark decontamination protocols
+-  — Benchmark decontamination protocols

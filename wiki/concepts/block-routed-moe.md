@@ -41,7 +41,7 @@ e_start: 0
 - MoX routing on direct-connect
 
 ## Note
-The shipped instruct checkpoint (`[[amx-reasoning-v1-instruct]]`) is dense, not MoE. The MoE variant exists in pretrain experiments described in thread/paper but weights not published. Publishing the MoE pretrain checkpoint is listed as a high-value next experiment.
+The shipped instruct checkpoint (``) is dense, not MoE. The MoE variant exists in pretrain experiments described in thread/paper but weights not published. Publishing the MoE pretrain checkpoint is listed as a high-value next experiment.
 
 ## See Also
 - [[m2r-architecture]] — the model family

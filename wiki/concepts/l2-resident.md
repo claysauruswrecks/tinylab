@@ -27,5 +27,5 @@ The strategy of fitting active model parameters entirely in L2 cache to maximize
 
 ## Related
 - [[roofline]] — performance analysis
-- [[cpu-native-training]] — where this is applied
+-  — where this is applied
 - [[block-routed-moe]] — MoE variant with expert affinity possibilities

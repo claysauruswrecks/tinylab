@@ -23,6 +23,6 @@ If reproducing the MoE pretrain (E=128, ~3.65M active), the training code is in 
 ## Related
 - [[block-routed-moe]] — the MoE variant used in pretrain experiments
 - [[m2r-architecture]] — the model family
-- [[amx-reasoning-v1-instruct]] — the shipped instruct checkpoint (dense, no MoE)
+-  — the shipped instruct checkpoint (dense, no MoE)
 - [[littlelearner-project]] — the LittleLearner companion experiment
 - [[diamos-vs-littlelearner]] — side-by-side comparison with LittleLearner

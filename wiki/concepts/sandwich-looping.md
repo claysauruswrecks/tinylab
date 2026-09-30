@@ -82,7 +82,7 @@ If the task is to add looping to a mid-size decoder with minimal risk:
 
 - [[looped-transformer]] — the broader concept
 - [[recurrent-depth]] — depth-looping is one axis
-- [[input-reinjection]] — why re-injection matters
+-  — why re-injection matters
 - [[iterative-supervision]] — training loop supervision
 - [[huginn]] — Huginn-0125 implementation
 - [[ouro]] — Ouro implementation

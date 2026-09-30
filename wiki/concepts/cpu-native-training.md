@@ -38,7 +38,7 @@ Operational need: ≥10k tok/s single-core CPU model to chew large private corpu
 - **Expert-parallel MoE:** possible but fights "L2-resident" thesis unless routing is sticky
 
 ## Key Papers/Work
-- [[amx-reasoning-v1-instruct]] — the canonical experiment
+-  — the canonical experiment
 - [[structure-over-scale]] — parallel 2026 CPU-native work on AMD EPYC
 - [[liquid-ai]] — device-native foundation models
 

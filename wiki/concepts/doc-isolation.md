@@ -26,5 +26,5 @@ Diamos lists this as an engineering tripwire: "Fuzz this." Linear attention carr
 ## Related
 - [[linear-attention]] — the layer that carries state
 - [[sliding-window-attention]] — the layer that leaks without isolation
-- [[m2r-architecture]] — where this is configured
+-  — where this is configured
 - [[cpu-native-training]] — where packed sequences are common

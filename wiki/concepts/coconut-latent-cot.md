@@ -50,5 +50,5 @@ Later work (LOTUS, CODI, SIM-CoT) tries to supervise those latent steps so they 
 - [[test-time-compute]] — scaling inference compute
 - [[looped-transformer]] — depth-looping (different axis)
 - [[recurrent-looped-transformer]] — time-looping (different axis)
-- [[recurrent-looped-transformer]] — time-looping (different axis)
-- [[recurrent-looped-transformer]] — time-looping (different axis)
+-  — time-looping (different axis)
+-  — time-looping (different axis)

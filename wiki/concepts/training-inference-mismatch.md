@@ -74,7 +74,7 @@ TIM is referenced across 20+ wiki pages but was never defined as a standalone co
 
 - [[score-centering]] — the correction method
 -  — GRPO results (TIM appears in results)
-- [[klpo]] — KLPO (uses score centering)
+-  — KLPO (uses score centering)
 - [[elicitation-methods]] — RL as elicitation family
-- [[data-curation-as-distillation]] — curation before RL
+-  — curation before RL
 - [[critic-free-single-rollout-rl]] — why single-rollout fits 6M

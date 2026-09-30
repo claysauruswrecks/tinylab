@@ -30,7 +30,7 @@ A proposed improvement direction for tiny LM vocabularies. The current setup (16
 At 3M active params, the vocab design is load-bearing. Ghost tokens are a first-class failure mode. BPE adversarial vulnerabilities show how these mismatches can be exploited through character-level perturbations.
 
 ## Related
-- [[sampled-softmax]] — why ghost tokens exist
+-  — why ghost tokens exist
 - [[data-curation-as-distillation]] — why tail tokens are sparse
 - [[amx-reasoning-v1-instruct]] — where this is a problem
 - [[bpe-adversarial-vulnerabilities]] — BPE exploitation via homoglyphs, variation selectors, and character perturbations

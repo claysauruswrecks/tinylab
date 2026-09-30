@@ -41,6 +41,6 @@ For serving FLOP-limited deployments, put a Mixture-of-Recursions router on the 
 
 - [[looped-transformer]] — looping mechanism
 - [[sandwich-looping]] — production template
-- [[token-adaptive-recursion]] — per-token FLOP allocation
+-  — per-token FLOP allocation
 - [[curse-of-depth]] — motivation for test-time compute
 - [[iterative-supervision]] — training for depth extrapolation

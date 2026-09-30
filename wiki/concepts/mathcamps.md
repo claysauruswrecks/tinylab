@@ -44,6 +44,6 @@ Coverage is only ~19% of K-8 CC standards — another limitation to remember.
 -  — where this is the primary eval
 - [[bounded-pretraining]] — why grade-stratified eval matters
 - [[grpo-training]] — where Pass@k is the RL admission test
-- [[elicitation-playbook]] — elicitation pipeline for answer-only MathCAMPS
+-  — elicitation pipeline for answer-only MathCAMPS
 - [[think-prune-train]] — TPT method for MathCAMPS
 - [[elicitation-methods]] — STaR, TPT, Quiet-STaR, outcome-RL families

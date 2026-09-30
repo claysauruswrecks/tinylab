@@ -65,5 +65,5 @@ See [[tokenizer-free-models]] for details on CANINE, ByT5, T-FREE, and Byte Late
 
 - [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
 - [[special-token-design|Special Token Design]] — collision-resistant naming, atomic vs. string tokens
-- [[tokenizer-free-models|Tokenizer-Free Models]] — CANINE, ByT5, Byte Latent Transformer
+-  — CANINE, ByT5, Byte Latent Transformer
 - [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary

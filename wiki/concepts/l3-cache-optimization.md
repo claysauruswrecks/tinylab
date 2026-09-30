@@ -131,9 +131,9 @@ from torch.cuda.amp import autocast  # works on CPU too for dtype casting
 ## Related
 
 - [[cpu-native-training]] — methodology for deriving architecture from AMX roofline
-- [[l2-resident]] — L2 cache residency strategy for inference
+-  — L2 cache residency strategy for inference
 - [[roofline]] — AMX core performance analysis
 - [[sliding-window-attention]] — SWA layer technique
-- [[doc-isolation]] — document boundary isolation
+-  — document boundary isolation
 - [[m2r-architecture]] — current model architecture specifications
 - [[fixed-point-looped-transformer]] — pre-norm and residual scaling patterns

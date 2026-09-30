@@ -95,9 +95,9 @@ Full softmax attention at 4k with d=256 is a dispatch/bandwidth loser on one cor
 
 ## Related
 
-- [[v1-improvements|V1 Improvements]] — six improvements on V0
-- [[v2-model|V2Model]] — pure linear attention
-- [[hybrid-model|HybridModel]] — 3 SWA + 3 LinearAttention
+-  — six improvements on V0
+-  — pure linear attention
+-  — 3 SWA + 3 LinearAttention
 - [[sandwich-looping|SandwichModel]] — LoopBlock with prelude/core/coda (documented in sandwich-looping)
 - [[banded-swa|Banded Sliding Window Attention]]
 - [[linear-attention-block|LinearAttentionBlock]]

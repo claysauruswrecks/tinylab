@@ -28,5 +28,5 @@ If someone claims "RL can create the primitive," they need a different recipe, n
 ## See Also
 - [[elicitation-vs-acquisition]] — the central finding
 - [[in-context-learning]] — the other failed post-training intervention
-- [[littlelearner-project]] — where this was tested
+-  — where this was tested
 - [[talkie-1930]] — where RL/SFT *did* work (different setup)

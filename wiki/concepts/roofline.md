@@ -27,7 +27,7 @@ The practice of deriving LM architecture from a single-core hardware roofline be
 5. `OMP_NUM_THREADS=1` — one physical core, AMX owned by that thread
 
 ## L2-Resident Inference
-When active params fit in L2: 14,572 tok/s inference. Cache geometry is a first-class hyperparameter in [[cpu-native-training]].
+When active params fit in L2: 14,572 tok/s inference. Cache geometry is a first-class hyperparameter in .
 
 ## Scaling
 - Per-core AMX ≈ new accelerator class, not "CPU inference of GPU models"
@@ -35,7 +35,7 @@ When active params fit in L2: 14,572 tok/s inference. Cache geometry is a first-
 - Weak scaling: N cores = N independent runs (perfect for mixture ablations)
 
 ## Related
-- [[cpu-native-training]] — the methodology
+-  — the methodology
 - [[intel-emerald-rapids]] — the hardware platform
 - [[amx-reasoning-v1-instruct]] — the trained model
 - [[l2-resident]] — L2 cache residency strategy

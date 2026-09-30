@@ -49,5 +49,5 @@ if GRADED_GRANULE and loss_mask is not None:
 ## Related
 
 - [[l3-cache-optimization|L3 Cache Optimization]] — memory reduction strategies
-- [[l3-cache-optimization|Gradient Checkpointing]] — another memory reduction technique
+-  — another memory reduction technique
 - [[v2-optimization|V2 Optimization]] — gradient checkpointing and mixed precision

@@ -28,4 +28,4 @@ Same pressure as linear attention: full softmax attention at 4k with d=256 is a 
 ## See Also
 - [[linear-attention]] — the `lin` layer technique
 - [[doc-isolation]] — critical for packed sequences
-- [[m2r-architecture]] — where this is used
+-  — where this is used

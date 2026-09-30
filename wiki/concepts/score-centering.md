@@ -43,7 +43,7 @@ Score centering is relevant to any RL post-training recipe for LLMs. It appears 
 
 - [[training-inference-mismatch]] — the problem this solves
 -  — critic-free RL method
-- [[critic-free-single-rollout-rl]] — why single-rollout fits 6M
+-  — why single-rollout fits 6M
 - [[grpo-training]] — what KLPO replaces
 - [[mc-kl]] — Monte Carlo KL estimator used in KLPO
 - [[think-prune-train]] — TPT loop, no RL required

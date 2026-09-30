@@ -56,4 +56,4 @@ At 3M active params, capability ≈ whether the behavior is dense in the mix, no
 - [[data-curation-as-distillation]] — why 2026 data differs from 2018
 - [[amx-reasoning-v1-instruct]] — the model showing this emergence
 - [[cpu-native-training]] — where these models are trained
-- [[littlelearner-project]] — inverse experiment: exclusion from pretrain
+-  — inverse experiment: exclusion from pretrain

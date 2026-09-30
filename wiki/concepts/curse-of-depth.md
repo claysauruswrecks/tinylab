@@ -43,5 +43,5 @@ The curse of depth interacts with [[training-inference-mismatch]] because models
 - [[looped-transformer]] — looping as the solution to depth waste
 - [[recurrent-depth]] — trading physical depth for serial compute
 - [[test-time-compute]] — scaling inference via looping
-- [[training-inference-mismatch]] — depth distribution mismatch
+-  — depth distribution mismatch
 - [[iterative-supervision]] — how to train so depth extrapolates

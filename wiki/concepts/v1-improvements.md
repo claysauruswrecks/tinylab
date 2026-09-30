@@ -70,10 +70,10 @@ Total: 6 layers, d_model=256, vocab_size=16384 (Unicode tokenizer).
 
 ## Related
 
-- [[banded-swa|Banded Sliding Window Attention]]
-- [[vectorized-linear-attention|Vectorized Linear Attention]]
-- [[bottleneck-ffn|Bottleneck FFN]]
-- [[qk-norm|QK Normalization]]
-- [[casted-linear|CastedLinear]]
-- [[spectral-norm|Spectral Norm]]
+- 
+- 
+- 
+- 
+- 
+- 
 - [[v1-tokenizer-comparison|V1 Tokenizer]] — V1 uses Unicode, not BPE

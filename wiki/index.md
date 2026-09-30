@@ -10,11 +10,11 @@
 - [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
 
 - [[acowsik-self-play-pretraining|Self-Play Pretraining Reproduction (acowsik)]] — **Repo:** github.com/acowsik/self_play_pretraining — figure/table reproduction code (offline, no GPU)
-- [[amx-reasoning-v1-instruct|amx-reasoning-v1-instruct]] — **Repo:** [[amx-reasoning-v1-instruct]] on Hugging Face (Apache-2.0)
+- [[amx-reasoning-v1-instruct|amx-reasoning-v1-instruct]] — **Repo:**  on Hugging Face (Apache-2.0)
 - [[elicitation-playbook|Elicitation Playbook]] — Staged 4-step protocol (STaR → TPT → GRPO → Quiet-STaR) for eliciting reasoning from answer-only MathCAMPS data
 - [[fprm|FPRM — Fixed-Point Reasoning Model]] — Non-hierarchical looped Transformer; adaptive halting via fixed-point convergence (Movahedi et al., 2026)
 - [[greg-diamos|Gregory Diamos]] — CUDA / SM architect at **NVIDIA**, worked on SIMT independent thread scheduling on Volta architecture
-- [[greg-tiny-moe-reasoning|greg/tiny-moe-reasoning]] — [[amx-reasoning-v1-instruct]] — trained model using this code
+- [[greg-tiny-moe-reasoning|greg/tiny-moe-reasoning]] —  — trained model using this code
 - [[intel-emerald-rapids|Intel Emerald Rapids (5th Gen Xeon)]] — 64 cores (Platinum 8592 example)
 - [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL
 - [[klpo-littlecurriculum-6m-reasoning|KLPO on LittleCurriculum for 6M]] — Implementable 4-week recipe for 6M reasoning with KLPO
@@ -68,7 +68,7 @@
 - [[l3-cache-optimization|L3-Cache Optimization for CPU Training]] — Activation checkpointing, mixed precision, d_ff reduction, RoPE looping to reduce memory pressure during training
 |- [[linear-attention|Linear Attention]] — Log-decay linear attention
 |- [[linear-mode-connectivity|Linear Mode Connectivity]] — Independent models with similar accuracy connectable by linear path in weight space; requires re-basin alignment
-|- [[liquid-ai|Liquid AI / Liquid Neural Nets]] — [[cpu-native-training]] — the methodology
+|- [[liquid-ai|Liquid AI / Liquid Neural Nets]] —  — the methodology
 |- [[likely-path-worked-math-then-tpt|Likely Path — Natural Worked Math Then TPT]] — Phase A (FineMath-4+) → Phase B (MathCAMPS TPT)
 |- [[looping-methods|Looping Methods]] — Iterative computation loops, recurrent depth, sandwich-style looping for deeper effective computation
 - [[littlecurriculum|LittleCurriculum Filter]] — **HF:** https://huggingface.co/datasets/littlelearner/LittleCurriculum — 88B tokens, 5-stage precision-first K-5 filter
@@ -102,7 +102,7 @@
 ## Looped Transformers (new 2026-09-24)
 
 - [[coconut-latent-cot|Coconut Latent-CoT]] — Feed last hidden state back as next embedding; continuous thought in latent space
-- [[fprm|FPRM — Fixed-Point Reasoning Model]] — Adaptive fixed-point convergence halting; det/gamma/expon training modes
+-  — Adaptive fixed-point convergence halting; det/gamma/expon training modes
 - [[recurrent-looped-transformer|Recurrent Looped Transformer (RLT)]] — Time-looping: carry state from token t to t+1; O(window) KV cache
 - [[curse-of-depth|Curse of Depth]] — Pre-LN stacks waste unique depth; Jacobians collapse toward identity
 - [[deeploop|DeepLoop]] — Residual scaling correction for looped Transformers; α=(2N)^{1/2} for shared weights

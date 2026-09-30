@@ -69,4 +69,4 @@ See [[v1-tokenizer-comparison]] for a head-to-head BPE vs Unicode comparison on 
 - [[vocab-surgery]] — BPE vocabulary optimization strategies
 - [[token-primitives]] — String delimiter vs. atomic tokenizer token
 - [[special-token-design]] — Collision-resistant special token naming
-- [[bpe-adversarial-vulnerabilities]] — BPE-specific attack surface
+-  — BPE-specific attack surface

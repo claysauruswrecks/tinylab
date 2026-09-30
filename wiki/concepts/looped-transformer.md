@@ -82,9 +82,9 @@ Naive looping often fails because residual scaling rules copied from untied Deep
 
 - [[recurrent-depth]] — broader concept covering all three axes
 - [[sandwich-looping]] — the Huginn/Ouro production pattern
-- [[input-reinjection]] — why re-injection is essential
-- [[iterative-supervision]] — how to train so depth extrapolates
-- [[curse-of-depth]] — motivation for looping
+-  — why re-injection is essential
+-  — how to train so depth extrapolates
+-  — motivation for looping
 - [[test-time-compute]] — scaling inference compute via looping
 - [[recursive-reasoning]] — FPRM, TRM, HRM implementations
 - [[fprm]] — fixed-point looped reasoning
