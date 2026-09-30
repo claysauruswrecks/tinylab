@@ -409,10 +409,9 @@ def top_k_samples(
     # Build a reverse lookup: special_token_string → set of candidate IDs
     special_id_candidates: dict[str, set[int]] = {}
     if tokenizer_type == "unicode" and special_tokens:
-        # For Unicode tokenizer: byte IDs start at reserved_offset
-        reserved_offset = 0  # computed per-tokenizer below
-        for st in special_tokens:
-            special_id_candidates[st] = set()
+        # For Unicode tokenizer: special tokens occupy IDs 0..len(special_tokens)-1
+        for i, st in enumerate(special_tokens):
+            special_id_candidates[st] = {i}
 
     if tokenizer_type in ("byte_only", "closed_vocab"):
         # Byte-only and closed-vocab: no special tokens needed.

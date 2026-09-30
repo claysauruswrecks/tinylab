@@ -1,7 +1,7 @@
 """Protocol special-token registry for the Unicode tokenizer.
 
-These atomic vocabulary entries are assigned fixed IDs 0-10 so that
-the Unicode byte-encoding starts at ID 11 instead of 0.  BPE tokenizers
+These atomic vocabulary entries are assigned fixed IDs 0-14 so that
+the Unicode byte-encoding starts at ID 15 instead of 0.  BPE tokenizers
 are unaffected — they remain 100% identical to the original paper.
 """
 
@@ -34,7 +34,7 @@ TOKEN_ID_MAP: dict[str, int] = TOKEN_IDS
 
 
 def register_special_tokens(tokenizer: object) -> None:
-    """Register all 11 protocol tokens on a tokenizer.
+    """Register all 15 protocol tokens on a tokenizer.
 
     Works with both HuggingFace ``PreTrainedTokenizerFast`` (BPE) and
     our built-in :class:`~m2r.data.tokenizer.UnicodeTokenizer`.
@@ -49,7 +49,7 @@ def register_special_tokens(tokenizer: object) -> None:
         tokenizer: A HuggingFace tokenizer or UnicodeTokenizer.
 
     Raises:
-        AssertionError: If a BPE tokenizer returns IDs outside [0, 10].
+        AssertionError: If a BPE tokenizer returns IDs outside [0, 14].
     """
     add_tokens = getattr(tokenizer, "add_tokens", None)
     if add_tokens is None:

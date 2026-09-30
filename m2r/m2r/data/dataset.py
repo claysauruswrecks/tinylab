@@ -233,6 +233,18 @@ class TokenizedDataset:
             def vocab_size(self) -> int:
                 return _tok.get_vocab_size()
 
+            def token_to_id(self, token: str) -> Optional[int]:
+                """Map a token string to its ID, or None if not in vocab."""
+                try:
+                    enc = _tok.encode(token)
+                    return enc.ids[0] if enc.ids else None
+                except Exception:
+                    return None
+
+            def convert_token_to_id(self, token: str) -> Optional[int]:
+                """Alias for token_to_id."""
+                return self.token_to_id(token)
+
             def __call__(
                 self,
                 texts: list[str],
