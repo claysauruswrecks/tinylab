@@ -644,7 +644,8 @@ def icl_probe_reverse_string(
         target_full = torch.cat([full_input[:, 1:], reversed_src], dim=1)
 
         # Compute loss on the reverse portion only
-        reverse_start = full_input.shape[1]
+        # reverse_start = position where source begins in full_input
+        reverse_start = sum(p.shape[1] for p in prefix_parts)
         reverse_end = reverse_start + length
         pred_logits = model.body(full_input, None)  # [1, L, D]
         # Readout: emb @ hidden.T
