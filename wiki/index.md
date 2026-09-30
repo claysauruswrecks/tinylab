@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-09-30 | Total pages: 111
+> Updated: 2026-09-30 | Total pages: 114
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -25,7 +25,9 @@
 - [[talkie-1930|Talkie-1930]] — **No** digital computers, Python, or post-1930 events in pretrain — contamination-free vs modern benchmarks
 - [[huginn|Huginn-0125]] — **Paper:** arXiv:2502.05171; 3.5B parameter sandwich looped Transformer (2+4+2)
 - [[nanbeige|Nanbeige 4.2]] — **Paper:** arXiv:2607.22083; 3B fixed R=2 looped Transformer — highest-confidence "just ship two passes"
-- [[ouro|Ouro]] — **Paper:** arXiv:2510.25741; ByteDance Seed; 1.4B/2.6B fixed R=4, 7.7T tokens at internet scale
+|- [[ouro|Ouro]] — **Paper:** arXiv:2510.25741; ByteDance Seed; 1.4B/2.6B fixed R=4, 7.7T tokens at internet scale
+|- [[open-r1-math-220k|OpenR1-Math-220k]] — **HF:** 220k math problems with 2-4 DeepSeek-R1 verified traces; core training dataset for verifiable reasoning
+|- [[open-thoughts-114k|OpenThoughts-114k]] — **GH:** 114k cross-domain CoT dataset (math, code, science, puzzles); verified with answer matching and unit tests
 
 ## Concepts
 
@@ -92,8 +94,8 @@
 - [[tokenizer-free-models|Tokenizer-Free Models]] — CANINE, ByT5, Byte Latent Transformer: drop BPE entirely, operate on raw bytes; minimal adversarial surface
 - [[trm|TRM — Tiny Recursive Model]] — Hierarchical baseline with multi-layer, singlez, and hier6 variants
 - [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary
-- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
-- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
+|- [[reasoning-architecture-research-plan|Reasoning Architecture Research Plan]] — Comprehensive plan for verifiable reasoning curriculum, contamination controls, evaluation battery, and architecture ablation experiments
+|- [[verifiable-reasoning-curriculum|Verifiable Reasoning Curriculum]] — Three-claim design (algorithmic, multistep, cross-cognitive) with synthetic generated tasks, OpenR1-Math-220k, and contamination-controlled evaluation
 
 ## Looped Transformers (new 2026-09-24)
 

@@ -180,5 +180,19 @@
 |- **Self-references**: Fixed 1 self-reference in recurrent-looped-transformer.md
 |- **State normalization**: Fixed non-standard `state: [CURRENT]` to `state: current` in v2-optimization.md
 |- **Raw articles**: Renamed 14 message files from generic `message (N).txt` to descriptive markdown titles with dash slugs (e.g., `looping-methods-overview.md`, `self-play-program-search-utm-pretraining-swarms.md`, etc.)
-|- **Total pages**: 111 (14 entities, 91 concepts, 1 comparison, plus 5 system files)
-|- Renamed all message files from generic `message (N).txt` to descriptive markdown titles with dash slugs
+||- **Total pages**: 111 (14 entities, 91 concepts, 1 comparison, plus 5 system files)
+||- Renamed all message files from generic `message (N).txt` to descriptive markdown titles with dash slugs
+
+## [2026-09-30] ingest | 2 messages from Discord — reasoning architecture research plan
+
+### New entity pages
+- [[open-r1-math-220k]] — OpenR1-Math-220k dataset: 220k math problems with 2-4 DeepSeek-R1 verified traces; core training dataset
+- [[open-thoughts-114k]] — OpenThoughts-114k cross-domain CoT dataset: 114k items (math, code, science, puzzles) with verified traces
+
+### New concept pages
+- [[reasoning-architecture-research-plan]] — Comprehensive reasoning architecture research plan: three-claim design, verifiable curriculum, contamination controls, evaluation battery (BBH, MuSR, ARC, GSM8K, MATH-500, GPQA), private benchmark, CoT format, minimal experiment plan
+- [[verifiable-reasoning-curriculum]] — Three-claim design (algorithmic reasoning, multistep solutions, cross-cognitive transfer) with synthetic generated tasks, OpenR1-Math-220k, contamination-controlled evaluation battery
+
+### Index
+- Updated total pages from 111 to 114
+- Added 4 new entries to index (2 entities, 2 concepts)
