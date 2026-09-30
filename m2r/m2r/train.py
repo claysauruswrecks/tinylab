@@ -553,7 +553,7 @@ def evaluate(
             break
         seq = seq.to(device)
         idx = seq[None, :seq_len]  # [1, seq_len]
-        tgt = seq[None, 1:seq_len + 1]  # [1, seq_len]
+        tgt = seq[None, :seq_len]  # [1, seq_len], same as idx
 
         loss = model.loss(idx, tgt, mask)
         total_loss += loss.item() * idx.shape[1]
