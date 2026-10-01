@@ -1,13 +1,13 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-09-30 | Total pages: 142
+> Updated: 2026-09-30 | Total pages: 123
 
 ## Entities
 <!-- Alphabetical within section -->
 
-- [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 14+ model types; rapid benchmarking
-- [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
+|- [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 14+ model types; rapid benchmarking
+|- [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
 
 |- [[acowsik-self-play-pretraining|Self-Play Pretraining Reproduction (acowsik)]] — **Repo:** github.com/acowsik/self_play_pretraining — figure/table reproduction code (offline, no GPU)
 |- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — Small reasoning model from AMX; benchmark target for <100M parameter regime
@@ -38,31 +38,27 @@
 
 ## Concepts
 
-- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
-- [[banded-swa|Banded Sliding Window Attention]] — Single SDPA call with banded causal mask (i >= j and i - j < window); O(L·W) memory, no chunk boundary overhead
-- [[bottleneck-ffn|Bottleneck FFN]] — Replaces dense GLU-MLP with bottleneck architecture (d_model → d_model/2 → d_model); ~4.2x parameter reduction
-- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
-- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
-- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
-- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking
-- [[logit-bias|LogitBias]] — Optional unigram vocabulary bias added to logits before softmax; corrects for frequency imbalance on rare tokens
-- [[qk-norm|QK Normalization]] — Query/key normalization after projection, before SDPA dot product; stabilizes attention gradients
-- [[spectral-norm|SpectralNorm]] — Spectral normalization on all Linear layers; constrains spectral radius for training stability
-- [[private-use-areas|Private Use Areas]] — Three PUA blocks (137,468 code points) for private agreement; known vendor assignments, collision-avoidance guidance, recommended allocation patterns
-- [[unicode-encoding|Unicode Encoding]] — Codespace (17 planes, 1.1M code points), UTF-8/16/32 encodings, combining marks, normalization forms (NFC/NFD/NFKC/NFKD), grapheme clusters, surrogates
-- [[utf-8|UTF-8]] — 1–4 byte variable-length encoding; ASCII-compatible, self-synchronizing, sort-preserving; byte map, error handling, overlong encoding attacks, adoption stats
-- [[v1-improvements|V1 Improvements]] — Six V1 features: BandedSWA, VectorizedLIN, BottleneckFFN, QKNorm, CastedLinear, SpectralNorm
-- [[v2-model|V2Model]] — Pure linear attention architecture: all layers are LinearAttentionBlock, O(T) forward and backward, no SWA
-- [[vectorized-linear-attention|Vectorized Linear Attention]] — Full-sequence vectorized linear attention: same formulas as V0 but block-diagonal, no Python loop
+|- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
+|- [[banded-swa|Banded Sliding Window Attention]] — Single SDPA call with banded causal mask (i >= j and i - j < window); O(L·W) memory, no chunk boundary overhead
+|- [[bottleneck-ffn|Bottleneck FFN]] — Replaces dense GLU-MLP with bottleneck architecture (d_model → d_model/2 → d_model); ~4.2x parameter reduction
+|- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
+|- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
+|- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
+|- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking
+|- [[logit-bias|LogitBias]] — Optional unigram vocabulary bias added to logits before softmax; corrects for frequency imbalance on rare tokens
+|- [[qk-norm|QK Normalization]] — Query/key normalization after projection, before SDPA dot product; stabilizes attention gradients
+|- [[spectral-norm|SpectralNorm]] — Spectral normalization on all Linear layers; constrains spectral radius for training stability
+|- [[private-use-areas|Private Use Areas]] — Three PUA blocks (137,468 code points) for private agreement; known vendor assignments, collision-avoidance guidance, recommended allocation patterns
+|- [[unicode-encoding|Unicode Encoding]] — Codespace (17 planes, 1.1M code points), UTF-8/16/32 encodings, combining marks, normalization forms (NFC/NFD/NFKC/NFKD), grapheme clusters, surrogates
+|- [[utf-8|UTF-8]] — 1–4 byte variable-length encoding; ASCII-compatible, self-synchronizing, sort-preserving; byte map, error handling, overlong encoding attacks, adoption stats
+|- [[v1-improvements|V1 Improvements]] — Six V1 features: BandedSWA, VectorizedLIN, BottleneckFFN, QKNorm, CastedLinear, SpectralNorm
+|- [[v2-model|V2Model]] — Pure linear attention architecture: all layers are LinearAttentionBlock, O(T) forward and backward, no SWA
+|- [[vectorized-linear-attention|Vectorized Linear Attention]] — Full-sequence vectorized linear attention: same formulas as V0 but block-diagonal, no Python loop
 |- [[answer-conditioned-chain-degradation|Answer-Conditioned Chain Degradation]] — STaR rationalization produces plausible-but-unfaithful chains; fade to >=70% answer-blind traces
-|- [[acowsik-self-play-pretraining|Acowsik Self-Play Pretraining]] — Two randomly initialized transformers co-evolve on synthetic UTM programs
 |- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — Small reasoning model from AMX; benchmark target for <100M parameter regime
-|- [[diamo-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — Companion experiments: architecture efficiency vs. data curation precision
-|- [[elicitation-playbook|Elicitation Playbook]] — Structured methods for drawing out reasoning, planning, tool use through data design and post-training
 |- [[gsm8k|GSM8K]] — Grade school math dataset (use filtered K-5 subset only) → see [[mathcamps|MathCAMPS]] for K-5 filtering guidance
 |- [[intel-emerald-rapids|Intel Emerald Rapids]] — 5th Gen Xeon server CPU; compute platform for CPU-native training and data preprocessing
 |- [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL → see [[critic-free-single-rollout-rl|Critic-Free Single-Rollout RL]] for full treatment
-|- [[klpo-littlecurriculum-6m-reasoning|KLPO LittleCurriculum 6M Reasoning]] — Implementable 4-week recipe: pretrain → SFT → KLPO on K-5 reasoning
 |- [[littlecurriculum-chat|LittleCurriculum-Chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash → see [[littlecurriculum|LittleCurriculum]] for pipeline details
 |- [[littlelearner|LittleLearner]] — Qwen3-dense models trained from scratch on LittleCurriculum → see [[littlecurriculum|LittleCurriculum]] for corpus details
 |- [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545 → see [[littlecurriculum|LittleCurriculum]] for project details
@@ -136,9 +132,9 @@
 
 ## Looped Transformers (new 2026-09-24)
 
-- [[coconut-latent-cot|Coconut Latent-CoT]] — Feed last hidden state back as next embedding; continuous thought in latent space
--  — Adaptive fixed-point convergence halting; det/gamma/expon training modes
-- [[recurrent-looped-transformer|Recurrent Looped Transformer (RLT)]] — Time-looping: carry state from token t to t+1; O(window) KV cache
+|- [[coconut-latent-cot|Coconut Latent-CoT]] — Feed last hidden state back as next embedding; continuous thought in latent space
+|- [[fixed-point-convergence|Fixed-Point Convergence]] — Adaptive fixed-point convergence halting; det/gamma/expon training modes
+|- [[recurrent-looped-transformer|Recurrent Looped Transformer (RLT)]] — Time-looping: carry state from token t to t+1; O(window) KV cache
 - [[curse-of-depth|Curse of Depth]] — Pre-LN stacks waste unique depth; Jacobians collapse toward identity
 - [[deeploop|DeepLoop]] — Residual scaling correction for looped Transformers; α=(2N)^{1/2} for shared weights
 - [[input-reinjection|Input Re-Injection]] — Re-inject original embedding at every loop step; prevents forgetting
@@ -165,8 +161,7 @@
 
 ## Comparisons
 
-- [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner — Companion Experiments]] — **Damos:** Curation is the lever — isolate X, watch it appear
-- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
+|- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
 
 ## Queries
 
