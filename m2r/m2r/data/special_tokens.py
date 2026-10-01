@@ -1,32 +1,45 @@
 """Protocol special-token registry for the Unicode tokenizer.
 
-These atomic vocabulary entries are assigned fixed IDs 0-14 so that
-the Unicode byte-encoding starts at ID 15 instead of 0.  BPE tokenizers
-are unaffected — they remain 100% identical to the original paper.
+These atomic vocabulary entries are appended at the end of the
+Unicode tokenizer's vocabulary (highest IDs) so that the byte-
+encoding always occupies 0..byte_max and special tokens never
+collide with ordinary byte values.
+
+Naming convention: <|atom:m2rlab:v0:category:name|>
+- ``atom`` — delimiter envelope (matches the ``<| ... |>`` syntax)
+- ``m2rlab`` — project namespace (collision-resistant prefix)
+- ``v0`` — protocol version (increment for breaking changes)
+- ASCII only, survives JSON/YAML/HTTP/terminals/databases
 """
 
 from __future__ import annotations
 
 SPECIAL_TOKENS: list[str] = [
-    "<|scx:v1:turn:user|>",
-    "<|scx:v1:turn:assistant|>",
-    "<|scx:v1:reasoning:start|>",
-    "<|scx:v1:reasoning:end|>",
-    "<|scx:v1:tool_call:start|>",
-    "<|scx:v1:tool_call:end|>",
-    "<|scx:v1:tool_result:start|>",
-    "<|scx:v1:tool_result:end|>",
-    "<|scx:v1:final:start|>",
-    "<|scx:v1:final:end|>",
-    "<|scx:v1:eot|>",
-    # Quiet-STaR-Lite reasoning tokens (namespaced under scx:v1)
-    "<|scx:v1:think|>",
-    "<|scx:v1:/think|>",
-    "<|scx:v1:answer|>",
-    "<|scx:v1:/answer|>",
+    # Turn boundaries
+    "<|atom:m2rlab:v0:turn:user|>",
+    "<|atom:m2rlab:v0:turn:assistant|>",
+    # Reasoning block
+    "<|atom:m2rlab:v0:reasoning:start|>",
+    "<|atom:m2rlab:v0:reasoning:end|>",
+    # Tool call block (reserved for future)
+    "<|atom:m2rlab:v0:tool_call:start|>",
+    "<|atom:m2rlab:v0:tool_call:end|>",
+    "<|atom:m2rlab:v0:tool_result:start|>",
+    "<|atom:m2rlab:v0:tool_result:end|>",
+    # Final answer block
+    "<|atom:m2rlab:v0:final:start|>",
+    "<|atom:m2rlab:v0:final:end|>",
+    # End-of-turn
+    "<|atom:m2rlab:v0:eot|>",
+    # Quiet-STaR-Lite reasoning tokens
+    "<|atom:m2rlab:v0:think|>",
+    "<|atom:m2rlab:v0:/think|>",
+    "<|atom:m2rlab:v0:answer|>",
+    "<|atom:m2rlab:v0:/answer|>",
 ]
 
-#: Mapping from special token string → its reserved integer ID (0-10).
+#: Mapping from special token string → its reserved integer ID.
+#: IDs are assigned at the end of the vocabulary (highest values).
 TOKEN_IDS: dict[str, int] = {token: i for i, token in enumerate(SPECIAL_TOKENS)}
 
 # Alias for callers that prefer TOKEN_ID_MAP (plan convention).
@@ -49,7 +62,8 @@ def register_special_tokens(tokenizer: object) -> None:
         tokenizer: A HuggingFace tokenizer or UnicodeTokenizer.
 
     Raises:
-        AssertionError: If a BPE tokenizer returns IDs outside [0, 14].
+        AssertionError: If a BPE tokenizer returns IDs outside the
+            expected range.
     """
     add_tokens = getattr(tokenizer, "add_tokens", None)
     if add_tokens is None:

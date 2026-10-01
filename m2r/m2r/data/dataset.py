@@ -392,7 +392,10 @@ class TokenizedDataset:
         while True:
             stream = self.dataset["train"]
             for item in stream:
-                if isinstance(item, dict):
+                if isinstance(item, dict) and "problem" in item and "solution" in item and "answer" in item:
+                    # Pass full dict for LC-style structured rows so _process_batch can format with special tokens
+                    token_buffer.append(item)
+                elif isinstance(item, dict):
                     token_buffer.append(item[self.text_column])
                 else:
                     token_buffer.append(item)
@@ -405,17 +408,69 @@ class TokenizedDataset:
                 yield from self._process_batch(token_buffer)
                 token_buffer = []
 
+    # -- formatting helpers ---------------------------------------------------
+
+    def _format_lc_row(self, problem: str, answer: str, solution: str) -> str:
+        """Format a structured LC row with namespace-special-token sequence.
+
+        Produces:
+            <|atom:m2rlab:v0:turn:user|>\n{problem}\n
+            <|atom:m2rlab:v0:turn:assistant|>\n
+            <|atom:m2rlab:v0:reasoning:start|>\n{solution}\n
+            <|atom:m2rlab:v0:reasoning:end|>\n
+            <|atom:m2rlab:v0:final:start|>\n{answer}\n
+            <|atom:m2rlab:v0:final:end|>\n
+            <|atom:m2rlab:v0:eot|>
+
+        Args:
+            problem: The question/problem text.
+            answer: The final answer.
+            solution: The step-by-step reasoning/solution.
+
+        Returns:
+            Formatted string ready for tokenisation.
+        """
+        return (
+            "<|atom:m2rlab:v0:turn:user|>\n"
+            f"{problem}\n"
+            "<|atom:m2rlab:v0:turn:assistant|>\n"
+            "<|atom:m2rlab:v0:reasoning:start|>\n"
+            f"{solution}\n"
+            "<|atom:m2rlab:v0:reasoning:end|>\n"
+            "<|atom:m2rlab:v0:final:start|>\n"
+            f"{answer}\n"
+            "<|atom:m2rlab:v0:final:end|>\n"
+            "<|atom:m2rlab:v0:eot|>"
+        )
+
     def _process_batch(self, batch_texts: list[str]) -> Iterator[torch.Tensor]:
         """Batch-tokenise *batch_texts* and yield full-length sequences.
 
         This is a generator helper.  The caller must iterate over it with
         ``yield from`` so that the yielded sequences propagate out to the
         training loop.
+
+        For datasets with ``problem``/``solution``/``answer`` columns
+        (e.g. LittleCurriculum-Chat), rows are formatted with the full
+        namespace-special-token sequence before tokenisation.
         """
+        # Check if this batch contains structured LC-style rows
+        has_lc_format = (
+            isinstance(batch_texts[0], dict)
+            and "problem" in batch_texts[0]
+            and "solution" in batch_texts[0]
+            and "answer" in batch_texts[0]
+        )
+
         # Extract text from messages list if needed
         texts_to_tokenize = []
         for item in batch_texts:
-            if isinstance(item, dict) and "text" in item:
+            if has_lc_format and isinstance(item, dict):
+                # Format with special tokens for structured LC data
+                texts_to_tokenize.append(
+                    self._format_lc_row(item["problem"], item.get("answer", ""), item.get("solution", ""))
+                )
+            elif isinstance(item, dict) and "text" in item:
                 texts_to_tokenize.append(item["text"])
             elif isinstance(item, dict):
                 # Extract from first user message in chat format

@@ -13,7 +13,7 @@ experiments:
     n_layers: 2
     name: train-littlecurriculum-chat
     readout: tied
-    seq_len: 512
+    seq_len: 4096
     sliding_window: 32
     tokenizer_type: unicode
     total_tokens: 500000000
@@ -31,14 +31,14 @@ experiments:
     n_layers: 2
     name: train-openr1-math-220k
     readout: tied
-    seq_len: 512
+    seq_len: 4096
     sliding_window: 32
     tokenizer_type: unicode
     total_tokens: 500000000
     warmup: 2000
     weight_decay: 0.1
     data_source: huggingface
-    dataset_name: OpenR1/OpenR1-Math-220k
+    dataset_name: open-r1/OpenR1-Math-220k
   - d_model: 128
     decoder_layers: 1
     encoder_layers: 1
@@ -48,11 +48,11 @@ experiments:
     n_layers: 2
     name: train-openthoughts-114k
     readout: tied
-    seq_len: 512
+    seq_len: 4096
     sliding_window: 32
     tokenizer_type: unicode
     total_tokens: 500000000
     warmup: 2000
     weight_decay: 0.1
     data_source: huggingface
-    dataset_name: OpenThoughts/OpenThoughts-114k
+    dataset_name: open-thoughts/OpenThoughts-114k

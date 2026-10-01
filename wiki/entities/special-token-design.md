@@ -32,22 +32,23 @@ Principles for designing collision-resistant special tokens for LLM reasoning pr
 ## Recommended naming convention
 
 ```text
-<|scx:v1:turn:user|>
-<|scx:v1:turn:assistant|>
-<|scx:v1:reasoning:start|>
-<|scx:v1:reasoning:end|>
-<|scx:v1:tool_call:start|>
-<|scx:v1:tool_call:end|>
-<|scx:v1:tool_result:start|>
-<|scx:v1:tool_result:end|>
-<|scx:v1:final:start|>
-<|scx:v1:final:end|>
-<|scx:v1:eot|>
+<|atom:m2rlab:v0:turn:user|>
+<|atom:m2rlab:v0:turn:assistant|>
+<|atom:m2rlab:v0:reasoning:start|>
+<|atom:m2rlab:v0:reasoning:end|>
+<|atom:m2rlab:v0:tool_call:start|>
+<|atom:m2rlab:v0:tool_call:end|>
+<|atom:m2rlab:v0:tool_result:start|>
+<|atom:m2rlab:v0:tool_result:end|>
+<|atom:m2rlab:v0:final:start|>
+<|atom:m2rlab:v0:final:end|>
+<|atom:m2rlab:v0:eot|>
 ```
 
 Design rationale:
-- `scx` prefix names the protocol namespace
-- `v1` enables versioned evolution (`v2`)
+- `atom` — delimiter envelope (matches `<| ... |>`)
+- `m2rlab` — project namespace (collision-resistant prefix)
+- `v0` — protocol version (increment for breaking changes)
 - `<|` and `|>` are visually distinctive, uncommon in prose
 - Colons organize fields cleanly
 - ASCII only — survives JSON, YAML, HTTP, terminals, databases

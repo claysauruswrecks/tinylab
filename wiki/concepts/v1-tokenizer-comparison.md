@@ -19,17 +19,17 @@ V1 uses `UnicodeTokenizer` with 16,384 vocab size and 11 special tokens:
 ```python
 # m2r/data/special_tokens.py
 SPECIAL_TOKENS = [
-    "<|scx:v1:turn:user|>",
-    "<|scx:v1:turn:assistant|>",
-    "<|scx:v1:reasoning:start|>",
-    "<|scx:v1:reasoning:end|>",
-    "<|scx:v1:tool_call:start|>",
-    "<|scx:v1:tool_call:end|>",
-    "<|scx:v1:tool_result:start|>",
-    "<|scx:v1:tool_result:end|>",
-    "<|scx:v1:final:start|>",
-    "<|scx:v1:final:end|>",
-    "<|scx:v1:eot|>",
+    "<|atom:m2rlab:v0:turn:user|>",
+    "<|atom:m2rlab:v0:turn:assistant|>",
+    "<|atom:m2rlab:v0:reasoning:start|>",
+    "<|atom:m2rlab:v0:reasoning:end|>",
+    "<|atom:m2rlab:v0:tool_call:start|>",
+    "<|atom:m2rlab:v0:tool_call:end|>",
+    "<|atom:m2rlab:v0:tool_result:start|>",
+    "<|atom:m2rlab:v0:tool_result:end|>",
+    "<|atom:m2rlab:v0:final:start|>",
+    "<|atom:m2rlab:v0:final:end|>",
+    "<|atom:m2rlab:v0:eot|>",
 ]
 ```
 
