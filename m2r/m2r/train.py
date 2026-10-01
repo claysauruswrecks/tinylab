@@ -648,13 +648,17 @@ def full_io_snapshot(
         The tokenizer uses UTF-8 byte encoding (UBE). PUA special tokens
         (U+F0000+) encode as 4 bytes: F3 B0 80 XX. We recognize these
         sequences and replace them with visible ``<|atom:...|>`` markers.
+
+        For plain byte sequences (no PUA), we reconstruct valid UTF-8 by
+        collecting consecutive bytes >= 128 into a multi-byte sequence.
         """
-        tid_list = ids.tolist()
+        tid_list = list(ids)  # already a list from tolist()
         parts = []
         i = 0
-        while i < len(tid_list):
+        n = len(tid_list)
+        while i < n:
             # Check for PUA 4-byte sequence: F3 B0 80 XX
-            if (i + 3 < len(tid_list) and
+            if (i + 3 < n and
                 tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
                 tid_list[i+2] == 0x80 and tid_list[i+3] in pua_to_name):
                 marker = pua_to_name[tid_list[i+3]]
@@ -665,24 +669,37 @@ def full_io_snapshot(
                     parts.append(chr(pua_code))
                 i += 4
             else:
-                tid = tid_list[i]
-                if tid < 128:
-                    parts.append(chr(tid))
-                else:
-                    # Non-ASCII byte token — skip (should be part of multi-byte UTF-8)
-                    parts.append('')
-                i += 1
+                # Collect a run of bytes and try to decode as UTF-8
+                byte_run = []
+                while i < n and tid_list[i] < 128:
+                    parts.append(chr(tid_list[i]))
+                    i += 1
+                # Now i points to a byte >= 128 (or end of list)
+                start = i
+                while i < n and tid_list[i] >= 128:
+                    byte_run.append(tid_list[i])
+                    i += 1
+                if byte_run:
+                    try:
+                        text = bytes(byte_run).decode('utf-8')
+                        parts.append(text)
+                    except (UnicodeDecodeError, ValueError):
+                        # If UTF-8 decode fails, skip the bad bytes
+                        pass
         return ''.join(parts)
 
     # Truncate input/target to first sample boundary (first PUA marker)
     # This avoids showing multiple LC samples smashed together.
     def truncate_to_first_sample(text):
         """Stop at the first special-token marker so we see one clean sample."""
+        # First: look for PUA special-token markers
         for marker in pua_to_name.values():
             idx = text.find(marker)
             if idx >= 0:
                 return text[:idx + len(marker)]
-        return text[:2000]
+        # No PUA markers found (plain byte-encoded text).
+        # Show the first ~800 chars which is usually one sample.
+        return text[:800]
 
     input_text = truncate_to_first_sample(ids_to_text(input_ids[0]))
     target_text = truncate_to_first_sample(ids_to_text(target_ids[0]))
