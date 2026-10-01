@@ -581,7 +581,17 @@ def full_io_snapshot(
         )
 
         # Greedy decode: feed input, generate new tokens one at a time
+        # Must pad to stay within SWA window constraints
         generated = input_ids.clone()
+        swa_window = None
+        cfg = getattr(model, "c", None)
+        if cfg is not None:
+            lt = getattr(cfg, "layer_types", None)
+            if lt is not None:
+                has_swa = any("swa" in t for t in lt)
+                if has_swa:
+                    swa_window = getattr(cfg, "window", 256)
+
         for _ in range(min(max_new_tokens, 128)):
             # Forward pass on current generation
             h = model.body(generated, None)
@@ -597,6 +607,14 @@ def full_io_snapshot(
             if eos_id > 0 and next_token.item() == eos_id:
                 break
             generated = torch.cat([generated, next_token], dim=1)
+
+            # Pad to window constraint if needed
+            if swa_window is not None:
+                T = generated.shape[1]
+                if T % swa_window != 0:
+                    pad = swa_window - (T % swa_window)
+                    pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
+                    generated = torch.cat([generated, pad_ids], dim=1)
 
     # Decode with special tokens visible
     input_text = tokenizer.decode(input_ids[0].cpu().numpy(), skip_special_tokens=False)
