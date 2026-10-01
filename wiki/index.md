@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-09-30 | Total pages: 126
+> Updated: 2026-09-30 | Total pages: 142
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -9,25 +9,26 @@
 - [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 14+ model types; rapid benchmarking
 - [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
 
-- [[acowsik-self-play-pretraining|Self-Play Pretraining Reproduction (acowsik)]] — **Repo:** github.com/acowsik/self_play_pretraining — figure/table reproduction code (offline, no GPU)
-- [[amx-reasoning-v1-instruct|amx-reasoning-v1-instruct]] — **Repo:**  on Hugging Face (Apache-2.0)
-- [[elicitation-playbook|Elicitation Playbook]] — Staged 4-step protocol (STaR → TPT → GRPO → Quiet-STaR) for eliciting reasoning from answer-only MathCAMPS data
+|- [[acowsik-self-play-pretraining|Self-Play Pretraining Reproduction (acowsik)]] — **Repo:** github.com/acowsik/self_play_pretraining — figure/table reproduction code (offline, no GPU)
+|- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — Small reasoning model from AMX; benchmark target for <100M parameter regime
+|- [[diamo-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — Companion experiments: architecture efficiency vs. data curation precision
+|- [[elicitation-playbook|Elicitation Playbook]] — Structured methods for drawing out reasoning, planning, tool use through data design and post-training
 - [[fprm|FPRM — Fixed-Point Reasoning Model]] — Non-hierarchical looped Transformer; adaptive halting via fixed-point convergence (Movahedi et al., 2026)
 - [[greg-diamos|Gregory Diamos]] — CUDA / SM architect at **NVIDIA**, worked on SIMT independent thread scheduling on Volta architecture
 - [[greg-tiny-moe-reasoning|greg/tiny-moe-reasoning]] —  — trained model using this code
 - [[intel-emerald-rapids|Intel Emerald Rapids (5th Gen Xeon)]] — 64 cores (Platinum 8592 example)
-- [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL
+|- [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL → see [[critic-free-single-rollout-rl|Critic-Free Single-Rollout RL]] for full treatment
 - [[klpo-littlecurriculum-6m-reasoning|KLPO on LittleCurriculum for 6M]] — Implementable 4-week recipe for 6M reasoning with KLPO
 - [[littlecurriculum|LittleCurriculum]] — K-5 filtered pretraining corpus (~88B tokens, 5-stage precision-first filter)
-- [[littlecurriculum-chat|LittleCurriculum-Chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash, filtered by LittleCurriculum pipeline
-- [[littlelearner|LittleLearner]] — Qwen3-dense models trained from scratch on LittleCurriculum at 0.6B, 1.3B, 5B
+|- [[littlecurriculum-chat|LittleCurriculum-Chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash, filtered by LittleCurriculum pipeline → see [[littlecurriculum|LittleCurriculum]] for pipeline details
+|- [[littlelearner|LittleLearner]] — Qwen3-dense models trained from scratch on LittleCurriculum at 0.6B, 1.3B, 5B → see [[littlecurriculum|LittleCurriculum]] for corpus details
 - [[mathcamps|MathCAMPS]] — Synthetic word problems tied to 44 Common Core standards, grades K-8
-- [[gsm8k|GSM8K]] — Grade school math dataset (use filtered K-5 subset only)
-- [[tinystories|TinyStories]] — Prior that sub-10M decoders can produce fluent English and limited reasoning
-- [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545
+|- [[gsm8k|GSM8K]] — Grade school math dataset (use filtered K-5 subset only) → see [[mathcamps|MathCAMPS]] for K-5 filtering guidance
+|- [[tinystories|TinyStories]] — Prior that sub-10M decoders can produce fluent English and limited reasoning → see [[tiny-lm-reasoning|Tiny LM Reasoning]] for context
+|- [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545 → see [[littlecurriculum|LittleCurriculum]] for project details
 - [[mathodyssey|MathOdyssey]] — Small, high-quality held-out evaluation dataset; 387 expert problems with detailed solutions
 - [[nourya-cohen-solomonoff-paper|nourya-cohen/solomonoff-paper]] — **HF:** released learner checkpoints (100 k–24 M params) from self-play pretraining paper
-- [[special-token-design|Special Token Design]] — Collision-resistant naming, atomic vs. string tokens, the `<|scx:v1:...|>` protocol
+|- [[special-token-design|Special Token Design]] — Collision-resistant naming, atomic vs. string tokens, the `<|scx:v1:...|>` protocol → see [[special-token-categories|Special Token Categories for Reasoning]] for full treatment
 - [[talkie-1930|Talkie-1930]] — **No** digital computers, Python, or post-1930 events in pretrain — contamination-free vs modern benchmarks
 - [[huginn|Huginn-0125]] — **Paper:** arXiv:2502.05171; 3.5B parameter sandwich looped Transformer (2+4+2)
 - [[nanbeige|Nanbeige 4.2]] — **Paper:** arXiv:2607.22083; 3B fixed R=2 looped Transformer — highest-confidence "just ship two passes"
@@ -53,7 +54,21 @@
 - [[v1-improvements|V1 Improvements]] — Six V1 features: BandedSWA, VectorizedLIN, BottleneckFFN, QKNorm, CastedLinear, SpectralNorm
 - [[v2-model|V2Model]] — Pure linear attention architecture: all layers are LinearAttentionBlock, O(T) forward and backward, no SWA
 - [[vectorized-linear-attention|Vectorized Linear Attention]] — Full-sequence vectorized linear attention: same formulas as V0 but block-diagonal, no Python loop
-- [[answer-conditioned-chain-degradation|Answer-Conditioned Chain Degradation]] — STaR rationalization produces plausible-but-unfaithful chains; fade to >=70% answer-blind traces
+|- [[answer-conditioned-chain-degradation|Answer-Conditioned Chain Degradation]] — STaR rationalization produces plausible-but-unfaithful chains; fade to >=70% answer-blind traces
+|- [[acowsik-self-play-pretraining|Acowsik Self-Play Pretraining]] — Two randomly initialized transformers co-evolve on synthetic UTM programs
+|- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — Small reasoning model from AMX; benchmark target for <100M parameter regime
+|- [[diamo-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — Companion experiments: architecture efficiency vs. data curation precision
+|- [[elicitation-playbook|Elicitation Playbook]] — Structured methods for drawing out reasoning, planning, tool use through data design and post-training
+|- [[gsm8k|GSM8K]] — Grade school math dataset (use filtered K-5 subset only) → see [[mathcamps|MathCAMPS]] for K-5 filtering guidance
+|- [[intel-emerald-rapids|Intel Emerald Rapids]] — 5th Gen Xeon server CPU; compute platform for CPU-native training and data preprocessing
+|- [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL → see [[critic-free-single-rollout-rl|Critic-Free Single-Rollout RL]] for full treatment
+|- [[klpo-littlecurriculum-6m-reasoning|KLPO LittleCurriculum 6M Reasoning]] — Implementable 4-week recipe: pretrain → SFT → KLPO on K-5 reasoning
+|- [[littlecurriculum-chat|LittleCurriculum-Chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash → see [[littlecurriculum|LittleCurriculum]] for pipeline details
+|- [[littlelearner|LittleLearner]] — Qwen3-dense models trained from scratch on LittleCurriculum → see [[littlecurriculum|LittleCurriculum]] for corpus details
+|- [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545 → see [[littlecurriculum|LittleCurriculum]] for project details
+|- [[nourya-cohen-solomonoff-paper|Nourya Cohen Solomonoff Paper]] — Self-Play Pretraining with Zero Data (arXiv:2609.30063); existence proof for Solomonoff-like induction
+|- [[special-token-design|Special Token Design]] — Collision-resistant naming, atomic vs. string tokens → see [[special-token-categories|Special Token Categories for Reasoning]] for full treatment
+|- [[tinystories|TinyStories]] — Prior that sub-10M decoders can produce fluent English → see [[tiny-lm-reasoning|Tiny LM Reasoning]] for context
 - [[block-routed-moe|Block-Routed Mixture of Experts]] — **Block routing:** one routing decision per block (e.g., 1024 tokens)
 - [[bounded-pretraining|Bounded Pretraining]] — **Validation:** filter quality must be checked against independent grade-labeled corpora
 - [[cosmos-moe|CoSMoEs]] — 200M / 1.4B active parameters
@@ -82,6 +97,14 @@
 |- [[looping-methods|Looping Methods]] — Iterative computation loops, recurrent depth, sandwich-style looping for deeper effective computation
 - [[littlecurriculum|LittleCurriculum Filter]] — **HF:** https://huggingface.co/datasets/littlelearner/LittleCurriculum — 88B tokens, 5-stage precision-first K-5 filter
 - [[m2r-architecture|M2R Architecture]] — 6 layers: `[lin, swa, swa, lin, swa, lin]`
+- [[m2r-250m-grid-results|M2R 250M Grid Results]] — 26 model variants trained at 250M tokens; speed, convergence, and generalization benchmarks
+- [[m2r-rlt-grid-results|M2R RLT Grid Results]] — 6 RLT experiments (tied vs factorized, layer configs); tied 1e1d is optimal
+- [[m2r-model-variants|M2R Model Variants]] — Coconut, Lotus, Codi, Simcot, FPRM, Looped Sandwich, Composition — non-standard model architectures
+- [[m2r-special-token-system|M2R Special Token System]] — 15 reserved tokens in `scx:v1` namespace; Quiet-STaR-Lite reasoning tokens
+- [[m2r-tokenizer-system|M2R Tokenizer System]] — AMX BPE (default) and Unicode character-level tokenizer; special token registration
+- [[m2r-evaluation-methodology|M2R Evaluation Methodology]] — Validation loss, ICL probes, throughput; padding constraints; known issues and fixes
+- [[m2r-launch-system|M2R Launch System]] — Grid launcher, slug builder, Makefile targets, W&B integration
+- [[m2r-training-empirics|M2R Training Empirics]] — Empirical patterns: convergence curves, dataset saturation, speed vs quality trade-offs
 - [[mathcamps|MathCAMPS Eval Suite]] — Grade-stratified synthetic math + strong candidate for elicitation methods (answer-only traces)
 - [[nemotron-datasets|NVIDIA Nemotron Datasets]] — **Nemotron-CC** (~6.3T, incl. 1.9T synthetic) — English language pretraining
 - [[mc-kl|Monte Carlo KL]] — KL estimator for KLPO, token vs sequence routes

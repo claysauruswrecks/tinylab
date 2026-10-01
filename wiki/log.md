@@ -235,3 +235,61 @@
 ### Index
 - Updated total pages from 123 to 126
 - Added 3 new entries to index (all concepts)
+
+## [2026-09-30] create | M2R Research Log — Training, Tokenizer, and Grid Results
+
+### Background
+- M2R is a small-language-model training project focused on CPU-native training, looped/recurrent architectures, and reasoning elicitation at sub-10M parameter scale
+- Primary hardware: Intel Emerald Rapids (5th Gen Xeon), ~6,616 tok/s on single core
+- Dataset: LittleCurriculum (K-5 filtered, ~88B tokens) and synthetic math dataset
+
+### Training Grid Results (250M tokens, 26 models)
+- **26/26 experiments succeeded** across 7 architecture families (V0, V1, V2, Hybrid, RLT, Coconut, Lotus, Codi, Simcot, Looped Sandwich, FPRM, Composition)
+- **Speed rankings**: RLT (375s, 666k tok/s) and Hybrid (384s, 651k tok/s) fastest; FPRM (4346s, 58k tok/s) and Looped Sandwich (2689s, 93k tok/s) slowest
+- **Best initial generalization**: RLT and Composition (val_loss 0.0038 at step 100)
+- **All models converged** to val_loss=0.0000 by end of training
+- **ICL probes**: 5 models (Coconut, RLT, Lotus, Codi, Simcot) skipped due to 2D-body architecture (body() returns [B, d_model], not [B, L, V])
+- **Key finding**: RLT is the "speed demon" — fastest training, best initial generalization, smallest model (5.3M params)
+
+### RLT Grid Results (50M and 500M tokens, 6 experiments)
+- **Tied embeddings always outperform factorized** — 10-15% faster, same final loss
+- **1 encoder / 1 decoder is optimal** — 729s for 500M tokens, tied with 2e2d on convergence speed
+- **Dataset saturation at ~10M tokens** — 50M vs 500M show identical curves; all models memorize by step 2000
+- **Last-token loss is insufficient** — all configs reach 0.0000 with no differentiation
+- **Need harder dataset** — synthetic math too simple; C4/WikiText/code needed
+
+### Tokenizer System Fixes
+- **Special token namespacing**: Quiet-STaR-Lite tokens renamed from `<|think|>` → `<|scx:v1:think|>` to match `scx:v1` namespace of 11 other tokens
+- **15 total special tokens** (IDs 0-14): 11 turn/reasoning/tool tokens + 4 Quiet-STaR-Lite tokens
+- **AMX tokenizer fix**: Added `token_to_id()` and `convert_token_to_id()` to `_AmxBpeWrapper`
+- **Unicode tokenizer fix**: Populated `special_id_candidates` dict for special token highlighting in training snapshots
+- **Reasoning token fallback**: Fixed out-of-range IDs (16384-16387 → 11-14)
+
+### Training System Fixes
+- **Identical W&B run names**: Slug builder missing `encoder_layers`, `decoder_layers`, `readout`; fixed by updating `build_run_slug()` and adding CLI args
+- **Slug collision**: `d{decoder_layers}` conflicted with `d_model`; changed prefix to `dec{decoder_layers}`
+- **CLP probing bugs**: Fixed `icl_probe_reverse_string` (cross-entropy transpose, batch_size 0), `icl_probe_sum_mod_256` (0D target), and SWA window padding (model.config → model.c)
+- **Evaluate function**: Fixed target calculation off-by-one in SandwichModel (`seq[1:seq_len+1]` → `seq[:seq_len]`)
+
+### New Wiki Pages Created (8 total)
+1. **m2r-250m-grid-results.md** — 26-model grid results with speed rankings, convergence data, ICL probe results
+2. **m2r-rlt-grid-results.md** — 6-RLT experiment results (tied vs factorized, layer configs)
+3. **m2r-model-variants.md** — Catalog of non-standard models (Coconut, Lotus, Codi, Simcot, FPRM, Looped Sandwich, Composition)
+4. **m2r-special-token-system.md** — 15 reserved tokens, namespacing, AMX vs Unicode integration
+5. **m2r-tokenizer-system.md** — AMX BPE and Unicode tokenizer backends, registration, known fixes
+6. **m2r-evaluation-methodology.md** — Validation loss, ICL probes, throughput, padding constraints
+7. **m2r-launch-system.md** — Grid launcher, slug builder, Makefile targets, W&B integration
+8. **m2r-training-empirics.md** — Empirical patterns: convergence curves, saturation, speed vs quality trade-offs
+
+### Next Steps (from plan)
+1. **Phase 2 first (cheap)** — Better metrics: ICL probes on v0, perplexity on held-out data, pattern generalization
+2. **Phase 1 (medium)** — Harder datasets: C4, WikiText, code
+3. **Phase 3 (expensive)** — Scale d_model=256/512 on harder data
+4. **Phase 4 (expensive)** — Architecture variants: linear attention decoder, GLU in encoder
+- Total: 12 experiments, ~7 GPU hours or ~21 CPU hours
+
+### See Also
+- [[m2r-architecture|M2R Architecture]] — Model definitions
+- [[recurrent-looped-transformer|Recurrent Looped Transformer]] — RLT architecture
+- [[cpu-native-training|CPU-Native Training]] — Hardware context
+- [[reasoning-architecture-research-plan|Reasoning Architecture Research Plan]] — Related work
