@@ -3,8 +3,10 @@
 # Usage:
 #   make train-all          # Run 20M-token training for every model type
 #   make train              # Alias for train-all
-#   make bench-quick        # Run the full suite of quick benchmarks
+#   make train-full         # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets
 #   make bench              # Alias for bench-quick
+#   make bench-quick        # Run the full suite of quick benchmarks
+#   make bench-smoke        # Speed/throughput smoke check (no eval benchmarks yet)
 #   make bench-speed        # v0 vs v1 forward/backward speed comparison
 #   make bench-layers       # Component-level latency benchmarks (v0)
 #   make bench-v1           # v1 component benchmarks + equivalence tests
@@ -30,13 +32,38 @@ TOTAL_TOKENS ?= 20000000
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all bench bench-quick bench-speed bench-layers bench-v1 dry-run rlt-grid rlt-grid-1m rlt-grid-smoke
+.PHONY: train train-all bench bench-quick bench-smoke bench-speed bench-layers bench-v1 dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full
 
 train train-all:
 	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
 	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
 	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
+
+# ---------------------------------------------------------------------------
+# Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets sequentially
+# ---------------------------------------------------------------------------
+
+.PHONY: train-full
+
+train-full:
+	@echo "=== M2R Training: v0-rlt-d128-l2-e1-dec1-tied-s512, 500M tokens per dataset ==="
+	@echo "Datasets: littlecurriculum-chat, OpenR1-Math-220k, OpenThoughts-114k"
+	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml"
+	@echo ""
+	$(PYTHON) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml --total-tokens $(TOTAL_TOKENS)
+
+# ---------------------------------------------------------------------------
+# Benchmark: speed/throughput smoke check (no eval benchmarks yet)
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-smoke
+
+bench-smoke: bench-speed bench-layers bench-v1
+	@echo ""
+	@echo "=== Benchmark smoke complete ==="
+	@echo "NOTE: BBH, MuSR, ARC-Challenge require lm-eval-harness integration."
+	@echo "      Current benches are speed/throughput only."
 
 # ---------------------------------------------------------------------------
 # RLT-only grid: tied vs factorized, 1e+1d / 2e+2d / 2e+1d variants
