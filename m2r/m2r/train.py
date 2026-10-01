@@ -629,17 +629,26 @@ def full_io_snapshot(
     # Decode token IDs to text (UnicodeTokenizer has no decode, so build manually)
     byte_max = getattr(tokenizer, 'byte_max', 16368)
 
-    def ids_to_text(ids):
-        """Decode a 1-D tensor of token IDs to text, preserving special tokens."""
+    # Build PUA-to-name mapping from tokenizer if available
+    pua_to_name: dict[int, str] = {}
+    special_names = ["turn", "think", "/think", "answer", "/answer", "reasoning"]
+    for i, name in enumerate(special_names):
+        pua_to_name[byte_max + 1 + i] = f"<|atom:m2rlab:v0:{name}|>"
+
+    def ids_to_text(ids, show_special=True):
+        """Decode a 1-D tensor of token IDs to text, with special tokens visible.
+
+        When show_special=True, PUA chars are replaced with their text
+        representation (e.g. ``<|atom:m2rlab:v0:turn:user|>``) so they
+        render clearly in logs and W&B tables.
+        """
         parts = []
         for tid in ids.tolist():
-            if tid > byte_max:
-                # Special token: map back to PUA marker
-                offset = tid - byte_max
-                if offset <= 15:
-                    parts.append(chr(0xF0000 + offset))
+            if tid > byte_max and tid in pua_to_name:
+                if show_special:
+                    parts.append(pua_to_name[tid])
                 else:
-                    parts.append(f"<|special:{tid}|>")
+                    parts.append(chr(0xF0000 + (tid - byte_max)))
             else:
                 # Byte token: decode back to UTF-8 char
                 parts.append(chr(tid) if tid < 128 else '')
@@ -649,24 +658,19 @@ def full_io_snapshot(
         except Exception:
             return repr(ids.tolist())
 
-    input_text = ids_to_text(input_ids[0])
-    target_text = ids_to_text(target_ids[0])
+    # Truncate input/target to first sample boundary (first PUA marker)
+    # This avoids showing multiple LC samples smashed together.
+    def truncate_to_first_sample(text):
+        """Stop at the first special-token marker so we see one clean sample."""
+        for marker in pua_to_name.values():
+            idx = text.find(marker)
+            if idx >= 0:
+                return text[:idx + len(marker)]
+        return text[:2000]
+
+    input_text = truncate_to_first_sample(ids_to_text(input_ids[0]))
+    target_text = truncate_to_first_sample(ids_to_text(target_ids[0]))
     gen_text = ids_to_text(generated[0])
-
-    # Highlight special token markers for visibility
-    def highlight_special(text):
-        """Wrap special token markers in brackets for visibility."""
-        result = text
-        for name in ["turn", "think", "/think", "answer", "/answer", "reasoning"]:
-            marker = f"<|atom:m2rlab:v0:{name}|>"
-            result = result.replace(marker, f"[[{marker}]]")
-        return result
-
-    # Truncate long outputs for readability
-    max_len = 2000
-    input_text = highlight_special(input_text[:max_len])
-    target_text = highlight_special(target_text[:max_len])
-    gen_text = highlight_special(gen_text[:max_len])
 
     lines = [
         "  [INPUT]",
