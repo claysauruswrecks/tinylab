@@ -629,11 +629,16 @@ def full_io_snapshot(
     # Decode token IDs to text (UnicodeTokenizer has no decode, so build manually)
     byte_max = getattr(tokenizer, 'byte_max', 16368)
 
-    # Build PUA-to-name mapping from tokenizer if available
+    # Build PUA-to-name mapping from special_tokens.py (14 tokens, U+F0000–U+F000E)
+    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA, PUA_TO_NAME, name_to_str
+
     pua_to_name: dict[int, str] = {}
-    special_names = ["turn", "think", "/think", "answer", "/answer", "reasoning"]
-    for i, name in enumerate(special_names):
-        pua_to_name[byte_max + 1 + i] = f"<|atom:m2rlab:v0:{name}|>"
+    for name, pua_code in SPECIAL_TOKEN_PUA.items():
+        # name is like "turn:user", pua_code is 0xF0000
+        # The token ID = byte_max + (pua_code - 0xF0000 + 1)
+        offset = pua_code - 0xF0000
+        tid = byte_max + 1 + offset
+        pua_to_name[tid] = f"<|atom:m2rlab:v0:{name}|>"
 
     def ids_to_text(ids, show_special=True):
         """Decode a 1-D tensor of token IDs to text, with special tokens visible.
