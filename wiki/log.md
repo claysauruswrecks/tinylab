@@ -219,5 +219,19 @@
 - [[6m-klpo-littlecurriculum-playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning for 6M decoder
 
 ### Index
-- Updated total pages from 114 to 123
-- Added 9 new entries to index (6 entities, 3 concepts, 1 comparison, 1 query)
+|- Updated total pages from 114 to 123
+|- Added 9 new entries to index (6 entities, 3 concepts, 1 comparison, 1 query)
+
+## [2026-09-30] ingest | Unicode Encoding, UTF-8, Private Use Areas
+
+### New concept pages
+- [[unicode-encoding|Unicode Encoding]] — Codespace (17 planes, 1.1M code points), UTF-8/16/32 encodings, combining marks, normalization forms (NFC/NFD/NFKC/NFKD), grapheme clusters, surrogates — sources: reedbeta.com, wikipedia.org/UTF-8, wikipedia.org/Private_Use_Areas
+- [[utf-8|UTF-8]] — 1–4 byte variable-length encoding; ASCII-compatible, self-synchronizing, sort-preserving; byte map, error handling, overlong encoding attacks, adoption stats — source: wikipedia.org/UTF-8
+- [[private-use-areas|Private Use Areas]] — Three PUA blocks (137,468 code points) for private agreement; known vendor assignments (CSUR, MUFI, Apple, IBM, Powerline, Font Awesome), collision-avoidance guidance, recommended allocation patterns — sources: wikipedia.org/Private_Use_Areas, reedbeta.com
+
+### Raw article
+- Renamed `raw/articles/what private use areas of utf-8 have not been clai.md` → `raw/articles/unicode-encoding-private-use-areas.md`; added frontmatter (source URL, ingestion date, SHA-256)
+
+### Index
+- Updated total pages from 123 to 126
+- Added 3 new entries to index (all concepts)
