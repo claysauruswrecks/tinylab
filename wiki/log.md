@@ -293,3 +293,21 @@
 - [[recurrent-looped-transformer|Recurrent Looped Transformer]] — RLT architecture
 - [[cpu-native-training|CPU-Native Training]] — Hardware context
 - [[reasoning-architecture-research-plan|Reasoning Architecture Research Plan]] — Related work
+
+## [2026-09-30] fix | Wiki health check — resolve phantom entries, fix formatting
+
+### Index cleanup
+- Fixed 8 phantom entries by adding cross-references to existing pages (gsm8k→mathcamps, klpo→critic-free-single-rollout-rl, littlelearner→littlecurriculum, etc.)
+- Removed 15 duplicate index entries (cross-references that were listed twice)
+- Fixed formatting: all entries now use `- [[slug|Title]]` format (no `||-` or bare `-`)
+- Updated total page count from 142 to 123 (actual count)
+
+### New concept pages created
+- [[fixed-point-convergence]] — Adaptive fixed-point convergence halting for looped transformers; det/gamma/expon training modes
+
+### Verification
+- All 124 concept files now have matching index entries
+- 8 intentional cross-references to existing pages verified
+- 0 phantom entries remaining
+- 0 duplicate entries remaining
+- Wiki is now in tip-top shape for open source review
