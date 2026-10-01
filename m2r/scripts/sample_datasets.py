@@ -7,8 +7,8 @@ Usage:
 Prints:
 1. Raw text from each dataset (first 3 samples)
 2. How dataset.py extracts text for training
-3. Token IDs after passing through our tokenizer
-4. Human-readable reconstruction with PUA character markers
+3. Token IDs after passing through our tokenizer (UTF-8 byte encoding)
+4. Human-readable reconstruction of token IDs
 5. Token count statistics to estimate needed seq_len
 """
 
@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "m2r"))
 
 from datasets import load_dataset
-from data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA
+from data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA, name_to_str
 from data.tokenizer import UnicodeTokenizer
 
 
@@ -36,8 +36,6 @@ def format_for_training(problem: str, answer: str, solution: str) -> str:
 
     Uses PUA characters for delimiters — each encodes as 4 UTF-8 bytes.
     """
-    from data.special_tokens import name_to_str
-
     return (
         name_to_str("turn:user") + "\n"
         + f"{problem}\n"
@@ -52,8 +50,8 @@ def format_for_training(problem: str, answer: str, solution: str) -> str:
     )
 
 
-def tokenize_and_show(tokenizer, text, label=""):
-    """Tokenize text and show raw IDs + human-readable with PUA markers."""
+def show_tokens(tokenizer, text, label=""):
+    """Tokenize text and show raw IDs + human-readable breakdown."""
     ids = tokenizer.encode(text)
 
     # Show a short preview (first 80 chars of text, first 30 token IDs)
@@ -62,6 +60,18 @@ def tokenize_and_show(tokenizer, text, label=""):
 
     print(f"  Text ({len(text)} chars): {repr(text_preview)}")
     print(f"  Token IDs ({len(ids)} tokens): {ids_preview}")
+
+    # Show first 40 tokens decoded
+    print(f"\n  First 40 tokens (byte value → character):")
+    for i, tid in enumerate(ids[:40]):
+        try:
+            char = bytes([tid]).decode("utf-8", errors="replace")
+            display = repr(char)
+        except Exception:
+            display = f"<byte:{tid}>"
+        print(f"    [{i:2d}] {tid:3d}  {display}")
+    if len(ids) > 40:
+        print(f"    ... ({len(ids) - 40} more tokens)")
     print()
 
 
@@ -70,11 +80,9 @@ def analyze_text_lengths(ds, limit=500):
     lengths = []
     for i in range(min(limit, len(ds))):
         row = ds[i]
-        # What dataset.py uses: just the 'problem' column
         problem = row.get("problem", "")
         lengths.append(("problem", len(problem)))
 
-        # Full formatted version (problem + solution + answer + PUA delimiters)
         if "solution" in row and "answer" in row:
             formatted = format_for_training(row["problem"], row["answer"], row["solution"])
             lengths.append(("full", len(formatted)))
@@ -105,21 +113,18 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
         if problem_lengths:
             avg_p = sum(problem_lengths) / len(problem_lengths)
             max_p = max(problem_lengths)
-            covered_p = sum(1 for l in problem_lengths if l <= 512)
+            covered_p = sum(1 for l in problem_lengths if l <= 4096)
             print(f"\n  Text length stats (from {len(ds['train'])} samples, sampled {len(lengths)//2}):")
             print(f"    Avg problem-only: ~{avg_p:.0f} chars (~{avg_p:.0f} tokens)")
             print(f"    Max problem-only: {max_p} chars (~{max_p} tokens)")
-            print(f"    seq_len=512 covers: {covered_p}/{len(problem_lengths)} problem-only samples")
+            print(f"    seq_len=4096 covers: {covered_p}/{len(problem_lengths)} problem-only samples")
         if full_lengths:
             avg_f = sum(full_lengths) / len(full_lengths)
             max_f = max(full_lengths)
-            covered_f = sum(1 for l in full_lengths if l <= 512)
+            covered_f = sum(1 for l in full_lengths if l <= 4096)
             print(f"    Avg full format: ~{avg_f:.0f} chars (~{avg_f:.0f} tokens)")
             print(f"    Max full format: {max_f} chars (~{max_f} tokens)")
-            print(f"    seq_len=512 covers: {covered_f}/{len(full_lengths)} full-format samples")
-            print(f"    seq_len=1024 covers: {sum(1 for l in full_lengths if l <= 1024)}/{len(full_lengths)}")
-            print(f"    seq_len=2048 covers: {sum(1 for l in full_lengths if l <= 2048)}/{len(full_lengths)}")
-            print(f"    seq_len=4096 covers: {sum(1 for l in full_lengths if l <= 4096)}/{len(full_lengths)}")
+            print(f"    seq_len=4096 covers: {covered_f}/{len(full_lengths)} full-format samples")
 
     for i in range(min(limit, len(ds["train"]))):
         row = ds["train"][i]
@@ -145,11 +150,11 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
                 if isinstance(content, str):
                     print(f"    [{role}] ({len(content)} chars): {content[:200]}")
 
-        # Show how dataset.py processes it (just the problem column)
+        # Show how dataset.py processes it
         problem = row.get("problem", "")
         if problem:
-            print(f"\n  -> How dataset.py sees it (problem column only):")
-            tokenize_and_show(tokenizer, problem, "problem")
+            print(f"\n  -> Tokenized (problem column only):")
+            show_tokens(tokenizer, problem, "problem")
 
         # Show full formatted version with PUA delimiters
         if "solution" in row and "answer" in row:
@@ -158,27 +163,16 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
             print(f"\n  -> Full training format (problem + solution + answer + PUA delimiters):")
             print(f"     Total chars: {len(formatted)}")
             print(f"     Token count: {len(ids)}")
-            print(f"\n     Token IDs (with PUA markers):")
-            byte_max = tokenizer.byte_max
-            for i, tid in enumerate(ids):
-                if tid > byte_max:
-                    # This is a PUA byte — look up which special token it belongs to
-                    pua_bytes = []
-                    for name in SPECIAL_TOKEN_NAMES:
-                        pua = SPECIAL_TOKEN_PUA[name]
-                        pua_bytes.extend(pua.to_bytes(4, 'big'))
-                        if pua_bytes and tid == pua_bytes[len(pua_bytes) - 4]:
-                            print(f"       [{i:4d}] {tid:4d}  PUA: {name} (U+{pua:05X})")
-                            break
-                    else:
-                        print(f"       [{i:4d}] {tid:4d}  PUA byte (unknown)")
-                else:
-                    try:
-                        char = bytes([tid]).decode("utf-8", errors="replace")
-                        display = repr(char)
-                    except Exception:
-                        display = f"<byte:{tid}>"
-                    print(f"       [{i:4d}] {tid:4d}  '{display}'")
+            print(f"\n     First 40 tokens (byte value → character):")
+            for i, tid in enumerate(ids[:40]):
+                try:
+                    char = bytes([tid]).decode("utf-8", errors="replace")
+                    display = repr(char)
+                except Exception:
+                    display = f"<byte:{tid}>"
+                print(f"       [{i:2d}] {tid:3d}  {display}")
+            if len(ids) > 40:
+                print(f"       ... ({len(ids) - 40} more tokens)")
             print()
 
 
@@ -189,7 +183,9 @@ def main():
     print(f"  byte_max: {tokenizer.byte_max}")
     print(f"  PUA special tokens ({len(SPECIAL_TOKEN_NAMES)}):")
     for name, pua in SPECIAL_TOKEN_PUA.items():
-        print(f"    {name:20s} → U+{pua:05X} (4 UTF-8 bytes)")
+        utf8_bytes = chr(pua).encode("utf-8")
+        hex_str = " ".join(f"{b:02X}" for b in utf8_bytes)
+        print(f"    {name:20s} → U+{pua:05X} ({hex_str})")
 
     # Load LC math from local parquet (no HF streaming)
     hf_cache = os.path.expanduser("~/.cache/huggingface/hub")
@@ -236,20 +232,16 @@ def main():
         print(f"First 300 chars of formatted text:")
         print(f"  {repr(formatted[:300])}")
 
-        byte_max = tokenizer.byte_max
         seq = next(iter(ds))
         print(f"\nStreamed sequence: {seq.shape[0]} tokens")
         print(f"First 40 token IDs (decoded):")
         for i, tid in enumerate(seq[:40]):
-            if tid > byte_max:
-                print(f"  [{i:2d}] {tid:>6d}  PUA byte")
-            else:
-                try:
-                    char = bytes([tid]).decode('utf-8', errors='replace')
-                    display = repr(char)
-                except Exception:
-                    display = f"<byte:{tid}>"
-                print(f"  [{i:2d}] {tid:>6d}  '{display}'")
+            try:
+                char = bytes([tid]).decode("utf-8", errors="replace")
+                display = repr(char)
+            except Exception:
+                display = f"<byte:{tid}>"
+            print(f"  [{i:2d}] {tid:>3d}  '{display}'")
     else:
         print(f"  LC parquet not found at {lc_parquet}")
 
