@@ -18,20 +18,26 @@ V1 uses `UnicodeTokenizer` with 16,384 vocab size and 11 special tokens:
 
 ```python
 # m2r/data/special_tokens.py
-SPECIAL_TOKENS = [
-    "<|atom:m2rlab:v0:turn:user|>",
-    "<|atom:m2rlab:v0:turn:assistant|>",
-    "<|atom:m2rlab:v0:reasoning:start|>",
-    "<|atom:m2rlab:v0:reasoning:end|>",
-    "<|atom:m2rlab:v0:tool_call:start|>",
-    "<|atom:m2rlab:v0:tool_call:end|>",
-    "<|atom:m2rlab:v0:tool_result:start|>",
-    "<|atom:m2rlab:v0:tool_result:end|>",
-    "<|atom:m2rlab:v0:final:start|>",
-    "<|atom:m2rlab:v0:final:end|>",
-    "<|atom:m2rlab:v0:eot|>",
-]
+SPECIAL_TOKEN_PUA: dict[str, int] = {
+    "turn:user": 0xF0000,
+    "turn:assistant": 0xF0001,
+    "reasoning:start": 0xF0002,
+    "reasoning:end": 0xF0003,
+    "tool_call:start": 0xF0004,
+    "tool_call:end": 0xF0005,
+    "tool_result:start": 0xF0006,
+    "tool_result:end": 0xF0007,
+    "final:start": 0xF0008,
+    "final:end": 0xF0009,
+    "eot": 0xF000A,
+    "think": 0xF000B,
+    "/think": 0xF000C,
+    "answer": 0xF000D,
+    "/answer": 0xF000E,
+}
 ```
+
+Each PUA code point encodes as 4 UTF-8 bytes (`F3 B0 80 XX`), which the UnicodeTokenizer byte-encodes naturally as 4 token IDs. No fixed-ID reservation needed — everything flows through the normal byte encoder.
 
 Tokens 0-10 are reserved for special tokens. UTF-8 byte encoding starts at ID 11 (reserved_offset = 11).
 

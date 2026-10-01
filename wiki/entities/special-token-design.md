@@ -32,26 +32,30 @@ Principles for designing collision-resistant special tokens for LLM reasoning pr
 ## Recommended naming convention
 
 ```text
-<|atom:m2rlab:v0:turn:user|>
-<|atom:m2rlab:v0:turn:assistant|>
-<|atom:m2rlab:v0:reasoning:start|>
-<|atom:m2rlab:v0:reasoning:end|>
-<|atom:m2rlab:v0:tool_call:start|>
-<|atom:m2rlab:v0:tool_call:end|>
-<|atom:m2rlab:v0:tool_result:start|>
-<|atom:m2rlab:v0:tool_result:end|>
-<|atom:m2rlab:v0:final:start|>
-<|atom:m2rlab:v0:final:end|>
-<|atom:m2rlab:v0:eot|>
+<|atom:m2rlab:v0:turn:user|>          → U+F0000
+<|atom:m2rlab:v0:turn:assistant|>     → U+F0001
+<|atom:m2rlab:v0:reasoning:start|>    → U+F0002
+<|atom:m2rlab:v0:reasoning:end|>      → U+F0003
+<|atom:m2rlab:v0:tool_call:start|>    → U+F0004
+<|atom:m2rlab:v0:tool_call:end|>      → U+F0005
+<|atom:m2rlab:v0:tool_result:start|>  → U+F0006
+<|atom:m2rlab:v0:tool_result:end|>    → U+F0007
+<|atom:m2rlab:v0:final:start|>        → U+F0008
+<|atom:m2rlab:v0:final:end|>          → U+F0009
+<|atom:m2rlab:v0:eot|>                → U+F000A
+<|atom:m2rlab:v0:think|>              → U+F000B
+<|atom:m2rlab:v0:/think|>             → U+F000C
+<|atom:m2rlab:v0:answer|>             → U+F000D
+<|atom:m2rlab:v0:/answer|>            → U+F000E
 ```
 
 Design rationale:
-- `atom` — delimiter envelope (matches `<| ... |>`)
+- `atom` — delimiter envelope (matches the ``<| ... |>`` syntax)
 - `m2rlab` — project namespace (collision-resistant prefix)
 - `v0` — protocol version (increment for breaking changes)
-- `<|` and `|>` are visually distinctive, uncommon in prose
-- Colons organize fields cleanly
-- ASCII only — survives JSON, YAML, HTTP, terminals, databases
+- Each code point is a PUA character (U+F0000+), encoded as 4 UTF-8 bytes
+- The UnicodeTokenizer byte-encodes everything naturally — no fixed-ID reservation
+- ASCII-only symbolic names for the mapping table (survives JSON/YAML/HTTP)
 
 ## Rules for a protocol
 

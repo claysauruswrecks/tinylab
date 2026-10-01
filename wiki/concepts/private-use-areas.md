@@ -76,7 +76,8 @@ There is no authority that allocates PUA code points. A code point can be unassi
 
 | Subrange | Role |
 |---|---|
-| U+F0000–U+F00FF | Control/sentinel tokens |
+| U+F0000–U+F000F | Reserved: m2rlab protocol special tokens (15 PUA chars) |
+| U+F0010–U+F00FF | Control/sentinel tokens |
 | U+F0100–U+F0FFF | Model, tool, or agent markers |
 | U+F1000–U+F7FFF | Private glyphs, diagrams, UI symbols |
 | U+F8000–U+FFFFD | Future allocation / experimental |
