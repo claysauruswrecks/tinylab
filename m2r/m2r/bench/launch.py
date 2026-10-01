@@ -36,7 +36,12 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 
-def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str]:
+def build_train_args(
+    experiment: dict[str, Any],
+    wandb_project: str,
+    global_data_source: str | None = None,
+    global_data_file: str | None = None,
+) -> list[str]:
     """Convert an experiment dict into CLI-style args for train.py."""
     args: list[str] = []
 
@@ -108,20 +113,20 @@ def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str
     args.extend(["--wandb-run-name", "-".join(slug_parts)])
 
     # Data overrides (optional)
-    # Default to local JSONL to avoid HF Hub streaming timeouts
+    # Top-level config defaults, then experiment-level override
+    data_source = global_data_source
+    data_file = global_data_file
     if "data_source" in experiment:
-        args.extend(["--data-source", str(experiment["data_source"])])
-    else:
-        # No data_source specified — use local synthetic data
-        local_data = Path(__file__).parents[1] / "data" / "data" / "synthetic_math.jsonl"
-        args.extend(["--data-source", "local"])
-        args.extend(["--data-file", str(local_data)])
-    if "dataset_name" in experiment:
-        args.extend(["--dataset-name", str(experiment["dataset_name"])])
-    if "dataset_config" in experiment:
-        args.extend(["--dataset-config", str(experiment["dataset_config"])])
+        data_source = experiment["data_source"]
     if "data_file" in experiment:
-        args.extend(["--data-file", str(experiment["data_file"])])
+        data_file = experiment["data_file"]
+    if data_source is None:
+        # No data_source specified anywhere — use local synthetic data
+        data_source = "local"
+        data_file = str(Path(__file__).parents[1] / "data" / "data" / "synthetic_math.jsonl")
+    args.extend(["--data-source", str(data_source)])
+    if data_file:
+        args.extend(["--data-file", str(data_file)])
 
     if "prelude_layers" in experiment:
         args.extend(["--prelude-layers", str(experiment["prelude_layers"])])
@@ -222,7 +227,13 @@ def build_train_args(experiment: dict[str, Any], wandb_project: str) -> list[str
     return args
 
 
-def run_experiment(experiment: dict[str, Any], exp_index: int, wandb_project: str) -> dict[str, Any]:
+def run_experiment(
+    experiment: dict[str, Any],
+    exp_index: int,
+    wandb_project: str,
+    global_data_source: str | None = None,
+    global_data_file: str | None = None,
+) -> dict[str, Any]:
     """Run a single experiment and return its result summary."""
     name = experiment["name"]
     model_type = experiment["model"]
@@ -233,7 +244,7 @@ def run_experiment(experiment: dict[str, Any], exp_index: int, wandb_project: st
     print(f"{'=' * 60}")
 
     # Build CLI args
-    cli_args = build_train_args(experiment, wandb_project)
+    cli_args = build_train_args(experiment, wandb_project, global_data_source, global_data_file)
     full_cmd = [
         sys.executable,
         "-m", "m2r.train",
@@ -304,6 +315,10 @@ def main() -> None:
         print(f"ERROR: No experiments defined in {config_path}")
         sys.exit(1)
 
+    # Top-level data defaults (applied to experiments that don't override)
+    global_data_source = config.get("data_source")
+    global_data_file = config.get("data_file")
+
     # Filter to requested experiment
     if args.name:
         experiments = [e for e in experiments if e["name"] == args.name]
@@ -332,13 +347,13 @@ def main() -> None:
     if args.dry_run:
         for exp in experiments:
             print(f"\n--- {exp['name']} ---")
-            print(" ".join(build_train_args(exp, grid_project)))
+            print(" ".join(build_train_args(exp, grid_project, global_data_source, global_data_file)))
         return
 
     # Run experiments sequentially
     results = []
     for i, exp in enumerate(experiments):
-        result = run_experiment(exp, i, grid_project)
+        result = run_experiment(exp, i, grid_project, global_data_source, global_data_file)
         results.append(result)
 
     # Print summary

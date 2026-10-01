@@ -1,3 +1,5 @@
+data_source: local
+data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
 experiments:
 - d_model: 128
   grad_clip: 1.0
