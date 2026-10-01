@@ -626,42 +626,50 @@ def full_io_snapshot(
                 break
             generated = torch.cat([generated, next_token], dim=1)
 
-    # Decode token IDs to text (UnicodeTokenizer has no decode, so build manually)
-    byte_max = getattr(tokenizer, 'byte_max', 16368)
+    # Decode token IDs to text (UTF-8 byte encoding, UBE).
+    # PUA special tokens (U+F0000+) encode as 4 UTF-8 bytes: F3 B0 80 XX.
+    # We recognize these 4-byte sequences and map to visible markers.
 
-    # Build PUA-to-name mapping from special_tokens.py (14 tokens, U+F0000–U+F000E)
-    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA, PUA_TO_NAME, name_to_str
+    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
 
+    # Build PUA byte-sequence -> name mapping
+    # U+F0000 = F3 B0 80 80, U+F0001 = F3 B0 80 81, etc.
     pua_to_name: dict[int, str] = {}
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
-        # name is like "turn:user", pua_code is 0xF0000
-        # The token ID = byte_max + (pua_code - 0xF0000 + 1)
-        offset = pua_code - 0xF0000
-        tid = byte_max + 1 + offset
-        pua_to_name[tid] = f"<|atom:m2rlab:v0:{name}|>"
+        fourth_byte = pua_code - 0xF0000
+        pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
 
     def ids_to_text(ids, show_special=True):
         """Decode a 1-D tensor of token IDs to text, with special tokens visible.
 
-        When show_special=True, PUA chars are replaced with their text
-        representation (e.g. ``<|atom:m2rlab:v0:turn:user|>``) so they
-        render clearly in logs and W&B tables.
+        The tokenizer uses UTF-8 byte encoding (UBE). PUA special tokens
+        (U+F0000+) encode as 4 bytes: F3 B0 80 XX. We recognize these
+        sequences and replace them with visible ``<|atom:...|>`` markers.
         """
+        tid_list = ids.tolist()
         parts = []
-        for tid in ids.tolist():
-            if tid > byte_max and tid in pua_to_name:
+        i = 0
+        while i < len(tid_list):
+            # Check for PUA 4-byte sequence: F3 B0 80 XX
+            if (i + 3 < len(tid_list) and
+                tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
+                tid_list[i+2] == 0x80 and tid_list[i+3] in pua_to_name):
+                marker = pua_to_name[tid_list[i+3]]
                 if show_special:
-                    parts.append(pua_to_name[tid])
+                    parts.append(marker)
                 else:
-                    parts.append(chr(0xF0000 + (tid - byte_max)))
+                    pua_code = 0xF0000 + tid_list[i+3]
+                    parts.append(chr(pua_code))
+                i += 4
             else:
-                # Byte token: decode back to UTF-8 char
-                parts.append(chr(tid) if tid < 128 else '')
-        try:
-            raw = ''.join(parts)
-            return raw.encode('utf-8', errors='replace').decode('utf-8', errors='replace')
-        except Exception:
-            return repr(ids.tolist())
+                tid = tid_list[i]
+                if tid < 128:
+                    parts.append(chr(tid))
+                else:
+                    # Non-ASCII byte token — skip (should be part of multi-byte UTF-8)
+                    parts.append('')
+                i += 1
+        return ''.join(parts)
 
     # Truncate input/target to first sample boundary (first PUA marker)
     # This avoids showing multiple LC samples smashed together.

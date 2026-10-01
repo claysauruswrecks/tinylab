@@ -34,6 +34,8 @@ class ByteTokenizer(UnicodeTokenizer):
             )
         # Always use empty special_tokens so reserved_offset is 0
         super().__init__(vocab_size=vocab_size)
+        self.special_tokens: list[str] = []
+        self.reserved_offset: int = 0
 
     def __repr__(self) -> str:
         return "ByteTokenizer()"
