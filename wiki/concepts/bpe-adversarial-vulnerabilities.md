@@ -54,6 +54,8 @@ NFKC alone is insufficient — variation selectors have no compatibility decompo
 
 See [[tokenizer-free-models]] for details on CANINE, ByT5, T-FREE, and Byte Latent Transformer.
 
+M2R v1 uses a byte-level Unicode tokenizer with sanitization (`UnicodeTokenizer` in `m2r/data/tokenizer.py`). It strips invisible codepoints (variation selectors, zero-width chars, bidi overrides, Unicode tags) and applies NFKC normalization before UTF-8 byte encoding. This eliminates **incomplete UTF-8 token artifacts**, **variation-selector suffixes**, and **Unicode tag smuggling** while keeping the simplicity of byte-level encoding.
+
 ## References
 
 - *Breaking Safety at the Token Boundary* (2026) — BPE fragmentation as an alignment hole

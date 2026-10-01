@@ -14,32 +14,40 @@ M2R v1 uses a character-level Unicode tokenizer instead of BPE. This document co
 
 ## Current V1 Tokenizer
 
-V1 uses `UnicodeTokenizer` with 16,384 vocab size and 11 special tokens:
+V1 uses `UnicodeTokenizer` with 16,384 vocab size:
 
 ```python
-# m2r/data/special_tokens.py
-SPECIAL_TOKEN_PUA: dict[str, int] = {
-    "turn:user": 0xF0000,
-    "turn:assistant": 0xF0001,
-    "reasoning:start": 0xF0002,
-    "reasoning:end": 0xF0003,
-    "tool_call:start": 0xF0004,
-    "tool_call:end": 0xF0005,
-    "tool_result:start": 0xF0006,
-    "tool_result:end": 0xF0007,
-    "final:start": 0xF0008,
-    "final:end": 0xF0009,
-    "eot": 0xF000A,
-    "think": 0xF000B,
-    "/think": 0xF000C,
-    "answer": 0xF000D,
-    "/answer": 0xF000E,
-}
+# m2r/data/tokenizer.py
+class UnicodeTokenizer:
+    def encode(self, text: str) -> list[int]:
+        text = _sanitize(text)  # strip invisible Unicode
+        ids = []
+        for ch in text:
+            for b in ch.encode("utf-8"):
+                ids.append(min(b, byte_max))
+        return ids
 ```
 
-Each PUA code point encodes as 4 UTF-8 bytes (`F3 B0 80 XX`), which the UnicodeTokenizer byte-encodes naturally as 4 token IDs. No fixed-ID reservation needed — everything flows through the normal byte encoder.
+Each character is UTF-8 byte-encoded after sanitization. PUA special tokens encode as 4 bytes each (`F3 B0 80 XX`), flowing through the normal byte encoder.
 
-Tokens 0-10 are reserved for special tokens. UTF-8 byte encoding starts at ID 11 (reserved_offset = 11).
+### Unicode sanitization
+
+`_sanitize()` strips invisible and adversarial codepoints before encoding:
+
+| Range | Description | Wiki Pitfall |
+|---|---|---|
+| U+FE00–FE0F | Variation selectors 1–16 | Invisible suffix → extra byte tokens |
+| U+E0100–E01EF | Variation selector overrides | Invisible suffix → extra byte tokens |
+| U+E0000–E007F | Unicode tags (ASCII smuggling) | Hidden payload still tokenized |
+| U+200B | Zero-width space | Fragments words |
+| U+200C | Zero-width non-joiner | Fragments words |
+| U+200D | Zero-width joiner | Fragments words |
+| U+202A–U+202E | Bidi overrides | Invisible reordering |
+| U+2066–U+2069 | Bidi isolates | Invisible reordering |
+| U+FEFF | Zero-width no-break space / BOM | Invisible padding |
+| U+FFFE, U+FFFF | Non-character codepoints | Glitch tokens |
+
+NFKC normalization is applied first to collapse compatibility forms. This prevents **incomplete UTF-8 token artifacts**, **variation-selector suffixes**, and **Unicode tag smuggling** documented in [[bpe-adversarial-vulnerabilities]].
 
 ## BPE vs Unicode Comparison
 
@@ -55,25 +63,29 @@ Tokens 0-10 are reserved for special tokens. UTF-8 byte encoding starts at ID 11
 
 ```python
 class UnicodeTokenizer:
-    # Each character encoded as its UTF-8 bytes
-    # Special tokens get fixed IDs 0..N-1
-    # Regular text: byte-by-byte encoding from reserved_offset
+    # NFKC normalize + strip invisible codepoints
+    # UTF-8 byte-by-byte encoding into 0..byte_max
+    # PUA special tokens flow through the same byte encoder
     
-    def __call__(self, texts):
-        for text in texts:
-            if text in special_tokens:
-                ids = [fixed_id]  # Special token → single ID
-            else:
-                ids = [reserved_offset + b for b in text.encode("utf-8")]
+    def encode(self, text: str) -> list[int]:
+        text = _sanitize(text)
+        ids = []
+        for ch in text:
+            for b in ch.encode("utf-8"):
+                ids.append(min(b, byte_max))
+        return ids
 ```
 
 ## Properties
 
 - **No merge tables:** simpler pipeline, no vocabulary-clipping artifacts
-- **Full byte coverage:** all 256 byte values mapped to IDs 11-266
+- **Full byte coverage:** all 256 byte values mapped to IDs 0-255 (clamped to vocab_size-1)
+- **Unicode sanitization:** NFKC normalization + invisible codepoint stripping before encoding
+- **PUA special tokens:** encoded as 4-byte UTF-8 sequences, flowing through the byte encoder
+- **Homoglyph-resistant:** NFKC normalization collapses compatibility forms; Cyrillic/Greek lookalikes remain distinct (model must learn equivalence through training)
+- **Adversarial-resistant:** variation selectors, zero-width chars, bidi overrides, and Unicode tags are stripped before encoding
 - **Clamped vocab:** IDs capped at `vocab_size - 1` for bytes outside range
-- **Special tokens:** registered separately with fixed IDs
-- **Transformers-compatible:** returns `{"input_ids": [[int, ...], ...]}` dict
+- **Transformers-compatible:** returns ``{"input_ids": [[int, ...], ...]}`` dict
 
 ## When to use
 

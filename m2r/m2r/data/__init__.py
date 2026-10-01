@@ -21,7 +21,7 @@ from m2r.data.special_tokens import (
     name_to_str,
     pua_to_str,
 )
-from m2r.data.tokenizer import UnicodeTokenizer
+from m2r.data.tokenizer import UnicodeTokenizer, _sanitize
 
 __all__ = [
     "ByteTokenizer",
