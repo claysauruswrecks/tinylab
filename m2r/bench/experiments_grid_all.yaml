@@ -7,9 +7,9 @@ experiments:
   model: v0
   n_layers: 2
   name: all-v0
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 64
@@ -18,9 +18,9 @@ experiments:
   lr: 0.0003
   model: v1
   name: all-v1
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 64
@@ -29,9 +29,9 @@ experiments:
   lr: 0.0003
   model: v2
   name: all-v2
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 64
@@ -41,9 +41,9 @@ experiments:
   model: hybrid
   n_layers: 2
   name: all-hybrid
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 64
@@ -51,9 +51,9 @@ experiments:
   lr: 0.0003
   model: v0-allswa
   name: all-v0-allswa
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - grad_clip: 1.0
@@ -61,9 +61,9 @@ experiments:
   model: v0-allswa-4l
   n_layers: 4
   name: all-v0-allswa-4l
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - grad_clip: 1.0
@@ -71,9 +71,9 @@ experiments:
   model: v0-allswa-3l
   n_layers: 3
   name: all-v0-allswa-3l
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - grad_clip: 1.0
@@ -81,9 +81,9 @@ experiments:
   model: v0-allswa-2l
   n_layers: 2
   name: all-v0-allswa-2l
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -93,9 +93,9 @@ experiments:
   model: v0-allswa-2l-d128
   n_layers: 2
   name: all-v0-allswa-2l-d128
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - dff: 1024
@@ -104,9 +104,9 @@ experiments:
   model: v0-allswa-2l-f1024
   n_layers: 2
   name: all-v0-allswa-2l-f1024
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - grad_clip: 1.0
@@ -114,9 +114,9 @@ experiments:
   model: v0-allswa-2l-w128
   n_layers: 2
   name: all-v0-allswa-2l-w128
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 128
@@ -126,9 +126,9 @@ experiments:
   lr: 0.0003
   model: v0-d192
   name: all-v0-d192
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - grad_clip: 1.0
@@ -136,9 +136,9 @@ experiments:
   model: v0-allswa-2l-w64
   n_layers: 2
   name: all-v0-allswa-2l-w64
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 64
@@ -148,9 +148,9 @@ experiments:
   model: v0-allswa-2l-w128-f1024
   n_layers: 2
   name: all-v0-allswa-2l-w128-f1024
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 128
@@ -159,9 +159,9 @@ experiments:
   model: v0-allswa-3l-w128
   n_layers: 3
   name: all-v0-allswa-3l-w128
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
   window: 128
@@ -172,9 +172,9 @@ experiments:
   model: v0-allswa-6l-d192
   n_layers: 6
   name: all-v0-allswa-6l-d192
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 192
@@ -183,9 +183,9 @@ experiments:
   model: v0-allswa-2l-d192
   n_layers: 2
   name: all-v0-allswa-2l-d192
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - grad_clip: 1.0
@@ -193,9 +193,9 @@ experiments:
   model: v0-allswa-1l
   n_layers: 1
   name: all-v0-allswa-1l
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - coda_layers: 2
@@ -208,9 +208,9 @@ experiments:
   n_layers: 2
   name: all-v0-looped-sandwich
   prelude_layers: 2
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - coconut: true
@@ -220,9 +220,9 @@ experiments:
   model: v0-coconut
   n_layers: 2
   name: all-v0-coconut
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -236,11 +236,11 @@ experiments:
   model: v0-fprm
   n_layers: 2
   name: all-v0-fprm
-  seq_len: 512
+  seq_len: 4096
   stepsize: 0.01
   stepsize_decay: 0.99
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   training_mode: det
   warmup: 2000
   weight_decay: 0.1
@@ -253,10 +253,10 @@ experiments:
   n_layers: 2
   name: all-v0-rlt
   readout: tied
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -268,10 +268,10 @@ experiments:
   n_layers: 2
   name: all-v0-rlt-fact
   readout: factorized
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -283,10 +283,10 @@ experiments:
   n_layers: 2
   name: all-v0-rlt-t2d2
   readout: tied
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -298,10 +298,10 @@ experiments:
   n_layers: 2
   name: all-v0-rlt-fact-t2d2
   readout: factorized
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - grad_clip: 1.0
@@ -310,9 +310,9 @@ experiments:
   n_chains: 4
   n_layers: 2
   name: all-lotus
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - discovery_lambda: 0.1
@@ -321,9 +321,9 @@ experiments:
   model: codi
   n_layers: 2
   name: all-codi
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - d_mem: 128
@@ -332,9 +332,9 @@ experiments:
   model: simcot
   n_layers: 2
   name: all-simcot
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1
 - depth_scale: 0.1
@@ -345,8 +345,8 @@ experiments:
   n_layers: 2
   n_rounds: 3
   name: all-composition
-  seq_len: 512
+  seq_len: 4096
   tokenizer_type: unicode
-  total_tokens: 20000000
+  total_tokens: 200000000
   warmup: 2000
   weight_decay: 0.1

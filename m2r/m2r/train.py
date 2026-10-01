@@ -524,6 +524,98 @@ def top_k_samples(
     return samples
 
 
+def full_io_snapshot(
+    model: torch.nn.Module,
+    input_ids: torch.Tensor,
+    target_ids: torch.Tensor,
+    tokenizer,
+    device: str | torch.device = "cpu",
+    max_new_tokens: int = 128,
+) -> str:
+    """Generate a full I/O snapshot: greedy decode of the prompt + next tokens, with special tokens visible.
+
+    Shows:
+      - Input: the prompt tokens decoded (special tokens visible)
+      - Target: the target tokens decoded (for comparison)
+      - Prediction: greedy model output decoded (special tokens visible)
+      - Loss: cross-entropy on the target tokens
+
+    Args:
+        model: The model to run inference on.
+        input_ids: Input tokens (1, seq_len).
+        target_ids: Target tokens (1, seq_len).
+        tokenizer: Tokenizer for decoding.
+        device: Device to run inference on.
+        max_new_tokens: Maximum new tokens to generate.
+
+    Returns:
+        Formatted snapshot string.
+    """
+    input_ids = input_ids.to(device)
+    target_ids = target_ids.to(device)
+    model.eval()
+
+    with torch.no_grad():
+        # Get logits for the input positions (predict next token)
+        hidden = model.body(input_ids, None)
+        logits = model.tied_logits(hidden)
+        # Shift: logits[i] predicts target[i+1]
+        if logits.ndim == 2:
+            # [1, V] → unsqueeze
+            shift_logits = logits.unsqueeze(1)
+        else:
+            shift_logits = logits[:, :-1, :]
+        shift_targets = target_ids[:, 1:]
+        loss = F.cross_entropy(
+            shift_logits.reshape(-1, shift_logits.size(-1)),
+            shift_targets.reshape(-1),
+            ignore_index=tokenizer.pad_token_id if hasattr(tokenizer, 'pad_token_id') else 0,
+        )
+
+        # Greedy decode: feed input, generate new tokens
+        generated = model.generate(
+            input_ids=input_ids,
+            max_new_tokens=min(max_new_tokens, 128),
+            do_sample=False,
+            pad_token_id=tokenizer.pad_token_id if hasattr(tokenizer, 'pad_token_id') else 0,
+            eos_token_id=tokenizer.eos_token_id if hasattr(tokenizer, 'eos_token_id') else 0,
+        )
+
+    # Decode with special tokens visible
+    input_text = tokenizer.decode(input_ids[0].cpu().numpy(), skip_special_tokens=False)
+    target_text = tokenizer.decode(target_ids[0].cpu().numpy(), skip_special_tokens=False)
+    gen_text = tokenizer.decode(generated[0].cpu().numpy(), skip_special_tokens=False)
+
+    # Highlight special token markers for visibility
+    def highlight_special(text):
+        """Wrap special token markers in brackets for visibility."""
+        result = text
+        for name in ["turn", "think", "/think", "answer", "/answer", "reasoning"]:
+            marker = f"<|atom:m2rlab:v0:{name}|>"
+            result = result.replace(marker, f"[[{marker}]]")
+        return result
+
+    # Truncate long outputs for readability
+    max_len = 2000
+    input_text = highlight_special(input_text[:max_len])
+    target_text = highlight_special(target_text[:max_len])
+    gen_text = highlight_special(gen_text[:max_len])
+
+    lines = [
+        "  [INPUT]",
+        f"  {input_text}",
+        "",
+        "  [TARGET]",
+        f"  {target_text}",
+        "",
+        "  [PREDICTION]",
+        f"  {gen_text}",
+        "",
+        f"  [loss={loss.item():.4f}]",
+    ]
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------------------
 # Evaluation
 # ---------------------------------------------------------------------------
@@ -1480,33 +1572,24 @@ def train(args: argparse.Namespace) -> None:
                     f"Elapsed {elapsed:.0f}s"
                 )
 
-                # Model I/O snapshots: show what the model predicts
-                # Build special tokens list for highlighting
-                special_tok_list = []
-                if hasattr(dataset.tokenizer, "special_tokens"):
-                    special_tok_list = dataset.tokenizer.special_tokens
-                    if not special_tok_list:
-                        special_tok_list = []
-
-                model_snapshot = top_k_samples(
+                # Model I/O snapshots: show full input/target/prediction with special tokens visible
+                model_snapshot = full_io_snapshot(
                     model,
                     input_ids,
-                    tokenizer_name_or_path=config.data.tokenizer,
-                    top_k=5,
-                    tokenizer_cache=tk_cache,
-                    tokenizer_type=args.tokenizer_type,
-                    special_tokens=special_tok_list,
+                    labels,
+                    dataset.tokenizer,
+                    device=device,
                 )
-                snapshot_str = "\n".join(model_snapshot)
+                snapshot_str = model_snapshot
                 wandb.log({
-                    "model_samples": wandb.Table(
-                        columns=["step", "top_k_predictions"],
-                        data=[[str(step), s] for s in model_snapshot],
+                    "model_snapshot": wandb.Table(
+                        columns=["step", "snapshot"],
+                        data=[[str(step), snapshot_str]],
                     ),
                 }, step=step)
 
                 if step % (effective_log_every * 20) == 0:
-                    print(f"\n  === Model Snapshot (step {step}) ===")
+                    print(f"\n  === Full I/O Snapshot (step {step}) ===")
                     print(snapshot_str)
                     print()
 
