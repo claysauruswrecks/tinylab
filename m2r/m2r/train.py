@@ -555,6 +555,14 @@ def full_io_snapshot(
     target_ids = target_ids.to(device)
     model.eval()
 
+    # Get pad/eos token IDs from tokenizer
+    pad_id = getattr(tokenizer, 'pad_token_id', None)
+    eos_id = getattr(tokenizer, 'eos_token_id', None)
+    if pad_id is None:
+        pad_id = 0
+    if eos_id is None:
+        eos_id = 0
+
     with torch.no_grad():
         # Get logits for the input positions (predict next token)
         hidden = model.body(input_ids, None)
@@ -569,17 +577,26 @@ def full_io_snapshot(
         loss = F.cross_entropy(
             shift_logits.reshape(-1, shift_logits.size(-1)),
             shift_targets.reshape(-1),
-            ignore_index=tokenizer.pad_token_id if hasattr(tokenizer, 'pad_token_id') else 0,
+            ignore_index=pad_id,
         )
 
-        # Greedy decode: feed input, generate new tokens
-        generated = model.generate(
-            input_ids=input_ids,
-            max_new_tokens=min(max_new_tokens, 128),
-            do_sample=False,
-            pad_token_id=tokenizer.pad_token_id if hasattr(tokenizer, 'pad_token_id') else 0,
-            eos_token_id=tokenizer.eos_token_id if hasattr(tokenizer, 'eos_token_id') else 0,
-        )
+        # Greedy decode: feed input, generate new tokens one at a time
+        generated = input_ids.clone()
+        for _ in range(min(max_new_tokens, 128)):
+            # Forward pass on current generation
+            h = model.body(generated, None)
+            l = model.tied_logits(h)
+            # Use last position logits
+            if l.ndim == 2:
+                next_logits = l  # [1, V]
+            else:
+                next_logits = l[:, -1, :]  # [1, V]
+            # Greedy: argmax
+            next_token = next_logits.argmax(dim=-1, keepdim=True)  # [1, 1]
+            # Check for EOS
+            if eos_id > 0 and next_token.item() == eos_id:
+                break
+            generated = torch.cat([generated, next_token], dim=1)
 
     # Decode with special tokens visible
     input_text = tokenizer.decode(input_ids[0].cpu().numpy(), skip_special_tokens=False)
