@@ -7,8 +7,8 @@ Usage:
 Prints:
 1. Raw text from each dataset (first 3 samples)
 2. How dataset.py extracts text for training
-3. Token IDs after passing through our tokenizer + special tokens
-4. Human-readable reconstruction with special token markers
+3. Token IDs after passing through our tokenizer
+4. Human-readable reconstruction with PUA character markers
 5. Token count statistics to estimate needed seq_len
 """
 
@@ -22,43 +22,38 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "m2r"))
 
 from datasets import load_dataset
-from data.special_tokens import SPECIAL_TOKENS, TOKEN_IDS
+from data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA
 from data.tokenizer import UnicodeTokenizer
 
 
 def build_tokenizer():
     """Build the tokenizer exactly as training does."""
-    return UnicodeTokenizer(
-        vocab_size=16384,
-        special_tokens=SPECIAL_TOKENS,
-    )
+    return UnicodeTokenizer(vocab_size=16384)
 
 
 def format_for_training(problem: str, answer: str, solution: str) -> str:
     """Format a single sample as dataset.py would present it to the model.
 
-    dataset.py _process_batch extracts the 'problem' column (via _find_text_column)
-    and tokenizes it. For the LC dataset, only the problem text is used.
-
-    This function shows a more complete format that includes the solution
-    (what we'd want for training reasoning).
+    Uses PUA characters for delimiters — each encodes as 4 UTF-8 bytes.
     """
+    from data.special_tokens import name_to_str
+
     return (
-        f"<|atom:m2rlab:v0:turn:user|>\n"
-        f"{problem}\n"
-        f"<|atom:m2rlab:v0:turn:assistant|>\n"
-        f"<|atom:m2rlab:v0:reasoning:start|>\n"
-        f"{solution}\n"
-        f"<|atom:m2rlab:v0:reasoning:end|>\n"
-        f"<|atom:m2rlab:v0:final:start|>\n"
-        f"{answer}\n"
-        f"<|atom:m2rlab:v0:final:end|>\n"
-        f"<|atom:m2rlab:v0:eot|>"
+        name_to_str("turn:user") + "\n"
+        + f"{problem}\n"
+        + name_to_str("turn:assistant") + "\n"
+        + name_to_str("reasoning:start") + "\n"
+        + f"{solution}\n"
+        + name_to_str("reasoning:end") + "\n"
+        + name_to_str("final:start") + "\n"
+        + f"{answer}\n"
+        + name_to_str("final:end") + "\n"
+        + name_to_str("eot")
     )
 
 
 def tokenize_and_show(tokenizer, text, label=""):
-    """Tokenize text and show raw IDs + human-readable with special token markers."""
+    """Tokenize text and show raw IDs + human-readable with PUA markers."""
     ids = tokenizer.encode(text)
 
     # Show a short preview (first 80 chars of text, first 30 token IDs)
@@ -79,7 +74,7 @@ def analyze_text_lengths(ds, limit=500):
         problem = row.get("problem", "")
         lengths.append(("problem", len(problem)))
 
-        # Full formatted version (problem + solution + answer + special tokens)
+        # Full formatted version (problem + solution + answer + PUA delimiters)
         if "solution" in row and "answer" in row:
             formatted = format_for_training(row["problem"], row["answer"], row["solution"])
             lengths.append(("full", len(formatted)))
@@ -156,24 +151,27 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
             print(f"\n  -> How dataset.py sees it (problem column only):")
             tokenize_and_show(tokenizer, problem, "problem")
 
-        # Show full formatted version with special tokens
+        # Show full formatted version with PUA delimiters
         if "solution" in row and "answer" in row:
             formatted = format_for_training(problem, row["answer"], row["solution"])
             ids = tokenizer.encode(formatted)
-            print(f"\n  -> Full training format (problem + solution + answer + special tokens):")
+            print(f"\n  -> Full training format (problem + solution + answer + PUA delimiters):")
             print(f"     Total chars: {len(formatted)}")
             print(f"     Token count: {len(ids)}")
-            print(f"     Formatted text (full):")
-            print(f"       {repr(formatted)}")
-            print(f"\n     Token IDs (full, with special token labels):")
+            print(f"\n     Token IDs (with PUA markers):")
             byte_max = tokenizer.byte_max
             for i, tid in enumerate(ids):
                 if tid > byte_max:
-                    sm = tokenizer._build_special_map()
-                    for tok, tok_id in sm.items():
-                        if tok_id == tid:
-                            print(f"       [{i:4d}] {tid:4d}  SPECIAL: {tok}")
+                    # This is a PUA byte — look up which special token it belongs to
+                    pua_bytes = []
+                    for name in SPECIAL_TOKEN_NAMES:
+                        pua = SPECIAL_TOKEN_PUA[name]
+                        pua_bytes.extend(pua.to_bytes(4, 'big'))
+                        if pua_bytes and tid == pua_bytes[len(pua_bytes) - 4]:
+                            print(f"       [{i:4d}] {tid:4d}  PUA: {name} (U+{pua:05X})")
                             break
+                    else:
+                        print(f"       [{i:4d}] {tid:4d}  PUA byte (unknown)")
                 else:
                     try:
                         char = bytes([tid]).decode("utf-8", errors="replace")
@@ -189,10 +187,9 @@ def main():
     tokenizer = build_tokenizer()
     print(f"  vocab_size: {tokenizer.vocab_size}")
     print(f"  byte_max: {tokenizer.byte_max}")
-    print(f"  reserved_offset: {tokenizer.vocab_size - len(tokenizer.special_tokens)}")
-    print(f"  special_tokens ({len(SPECIAL_TOKENS)}):")
-    for i, tok in enumerate(SPECIAL_TOKENS):
-        print(f"    [{i}] {tok}")
+    print(f"  PUA special tokens ({len(SPECIAL_TOKEN_NAMES)}):")
+    for name, pua in SPECIAL_TOKEN_PUA.items():
+        print(f"    {name:20s} → U+{pua:05X} (4 UTF-8 bytes)")
 
     # Load LC math from local parquet (no HF streaming)
     hf_cache = os.path.expanduser("~/.cache/huggingface/hub")
@@ -245,11 +242,7 @@ def main():
         print(f"First 40 token IDs (decoded):")
         for i, tid in enumerate(seq[:40]):
             if tid > byte_max:
-                sm = tokenizer._build_special_map()
-                for tok, tok_id in sm.items():
-                    if tok_id == tid:
-                        print(f"  [{i:2d}] {tid:>6d}  SPECIAL: {tok}")
-                        break
+                print(f"  [{i:2d}] {tid:>6d}  PUA byte")
             else:
                 try:
                     char = bytes([tid]).decode('utf-8', errors='replace')

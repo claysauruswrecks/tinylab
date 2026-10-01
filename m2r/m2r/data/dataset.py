@@ -163,13 +163,9 @@ class TokenizedDataset:
                 tokenizer_name, self.cache_dir / ".." / "tokenizer"
             )
         elif tokenizer_type == "unicode":
-            from .special_tokens import SPECIAL_TOKENS
             from .tokenizer import UnicodeTokenizer
 
-            self.tokenizer = UnicodeTokenizer(
-                vocab_size=vocab_size,
-                special_tokens=SPECIAL_TOKENS,
-            )
+            self.tokenizer = UnicodeTokenizer(vocab_size=vocab_size)
         elif tokenizer_type == "byte_only":
             from m2r.data import ByteTokenizer
 
@@ -411,16 +407,10 @@ class TokenizedDataset:
     # -- formatting helpers ---------------------------------------------------
 
     def _format_lc_row(self, problem: str, answer: str, solution: str) -> str:
-        """Format a structured LC row with namespace-special-token sequence.
+        """Format a structured LC row with PUA special-token characters.
 
-        Produces:
-            <|atom:m2rlab:v0:turn:user|>\n{problem}\n
-            <|atom:m2rlab:v0:turn:assistant|>\n
-            <|atom:m2rlab:v0:reasoning:start|>\n{solution}\n
-            <|atom:m2rlab:v0:reasoning:end|>\n
-            <|atom:m2rlab:v0:final:start|>\n{answer}\n
-            <|atom:m2rlab:v0:final:end|>\n
-            <|atom:m2rlab:v0:eot|>
+        Produces a string where each delimiter is a single PUA code point
+        (U+F0000+).  UTF-8 encodes each as 4 bytes → 4 token IDs.
 
         Args:
             problem: The question/problem text.
@@ -430,17 +420,19 @@ class TokenizedDataset:
         Returns:
             Formatted string ready for tokenisation.
         """
+        from .special_tokens import name_to_str
+
         return (
-            "<|atom:m2rlab:v0:turn:user|>\n"
-            f"{problem}\n"
-            "<|atom:m2rlab:v0:turn:assistant|>\n"
-            "<|atom:m2rlab:v0:reasoning:start|>\n"
-            f"{solution}\n"
-            "<|atom:m2rlab:v0:reasoning:end|>\n"
-            "<|atom:m2rlab:v0:final:start|>\n"
-            f"{answer}\n"
-            "<|atom:m2rlab:v0:final:end|>\n"
-            "<|atom:m2rlab:v0:eot|>"
+            name_to_str("turn:user") + "\n"
+            + f"{problem}\n"
+            + name_to_str("turn:assistant") + "\n"
+            + name_to_str("reasoning:start") + "\n"
+            + f"{solution}\n"
+            + name_to_str("reasoning:end") + "\n"
+            + name_to_str("final:start") + "\n"
+            + f"{answer}\n"
+            + name_to_str("final:end") + "\n"
+            + name_to_str("eot")
         )
 
     def _process_batch(self, batch_texts: list[str]) -> Iterator[torch.Tensor]:

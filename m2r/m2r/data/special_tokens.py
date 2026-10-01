@@ -1,11 +1,11 @@
-"""Protocol special-token registry for the Unicode tokenizer.
+"""Protocol special-token PUA code-point registry.
 
-These atomic vocabulary entries are appended at the end of the
-Unicode tokenizer's vocabulary (highest IDs) so that the byte-
-encoding always occupies 0..byte_max and special tokens never
-collide with ordinary byte values.
+Each atomic special token is mapped to a single PUA code point in
+the SPUA-A block (U+F0000–U+FFFFD).  UTF-8 encodes these as 4 bytes,
+so the UnicodeTokenizer's byte encoder handles them naturally — no
+fixed-ID reservation needed.
 
-Naming convention: <|atom:m2rlab:v0:category:name|>
+Naming convention: ``atom:m2rlab:v0:category:name``
 - ``atom`` — delimiter envelope (matches the ``<| ... |>`` syntax)
 - ``m2rlab`` — project namespace (collision-resistant prefix)
 - ``v0`` — protocol version (increment for breaking changes)
@@ -14,68 +14,49 @@ Naming convention: <|atom:m2rlab:v0:category:name|>
 
 from __future__ import annotations
 
-SPECIAL_TOKENS: list[str] = [
+#: Mapping from symbolic name → PUA code point (U+F0000+).
+#: Each code point encodes as 4 UTF-8 bytes → 4 token IDs.
+SPECIAL_TOKEN_PUA: dict[str, int] = {
     # Turn boundaries
-    "<|atom:m2rlab:v0:turn:user|>",
-    "<|atom:m2rlab:v0:turn:assistant|>",
+    "turn:user": 0xF0000,
+    "turn:assistant": 0xF0001,
     # Reasoning block
-    "<|atom:m2rlab:v0:reasoning:start|>",
-    "<|atom:m2rlab:v0:reasoning:end|>",
+    "reasoning:start": 0xF0002,
+    "reasoning:end": 0xF0003,
     # Tool call block (reserved for future)
-    "<|atom:m2rlab:v0:tool_call:start|>",
-    "<|atom:m2rlab:v0:tool_call:end|>",
-    "<|atom:m2rlab:v0:tool_result:start|>",
-    "<|atom:m2rlab:v0:tool_result:end|>",
+    "tool_call:start": 0xF0004,
+    "tool_call:end": 0xF0005,
+    "tool_result:start": 0xF0006,
+    "tool_result:end": 0xF0007,
     # Final answer block
-    "<|atom:m2rlab:v0:final:start|>",
-    "<|atom:m2rlab:v0:final:end|>",
+    "final:start": 0xF0008,
+    "final:end": 0xF0009,
     # End-of-turn
-    "<|atom:m2rlab:v0:eot|>",
+    "eot": 0xF000A,
     # Quiet-STaR-Lite reasoning tokens
-    "<|atom:m2rlab:v0:think|>",
-    "<|atom:m2rlab:v0:/think|>",
-    "<|atom:m2rlab:v0:answer|>",
-    "<|atom:m2rlab:v0:/answer|>",
-]
+    "think": 0xF000B,
+    "/think": 0xF000C,
+    "answer": 0xF000D,
+    "/answer": 0xF000E,
+}
 
-#: Mapping from special token string → its reserved integer ID.
-#: IDs are assigned at the end of the vocabulary (highest values).
-TOKEN_IDS: dict[str, int] = {token: i for i, token in enumerate(SPECIAL_TOKENS)}
+#: Mapping from PUA code point → symbolic name (reverse lookup).
+PUA_TO_NAME: dict[int, str] = {v: k for k, v in SPECIAL_TOKEN_PUA.items()}
 
-# Alias for callers that prefer TOKEN_ID_MAP (plan convention).
-TOKEN_ID_MAP: dict[str, int] = TOKEN_IDS
+#: Ordered list of symbolic names (same order as SPECIAL_TOKEN_PUA keys).
+SPECIAL_TOKEN_NAMES: list[str] = list(SPECIAL_TOKEN_PUA.keys())
 
 
-def register_special_tokens(tokenizer: object) -> None:
-    """Register all 15 protocol tokens on a tokenizer.
+def pua_to_str(code_point: int) -> str:
+    """Convert a PUA code point to its Unicode character."""
+    return chr(code_point)
 
-    Works with both HuggingFace ``PreTrainedTokenizerFast`` (BPE) and
-    our built-in :class:`~m2r.data.tokenizer.UnicodeTokenizer`.
 
-    For BPE tokenizers this calls ``add_tokens()`` and verifies the
-    returned IDs match ``TOKEN_ID_MAP``.  For UnicodeTokenizers the
-    special tokens are already reserved at construction time, so this
-    is a no-op (caller must pass special_tokens when creating the
-    tokenizer).
+def name_to_pua(name: str) -> int:
+    """Get the PUA code point for a symbolic name."""
+    return SPECIAL_TOKEN_PUA[name]
 
-    Args:
-        tokenizer: A HuggingFace tokenizer or UnicodeTokenizer.
 
-    Raises:
-        AssertionError: If a BPE tokenizer returns IDs outside the
-            expected range.
-    """
-    add_tokens = getattr(tokenizer, "add_tokens", None)
-    if add_tokens is None:
-        # Assume UnicodeTokenizer — special tokens already reserved.
-        return
-
-    # BPE path: register each token and verify IDs.
-    for token in SPECIAL_TOKENS:
-        ids = add_tokens(token)
-        if ids:
-            actual_id = ids[0]
-            expected_id = TOKEN_ID_MAP[token]
-            assert actual_id == expected_id, (
-                f"Token {token!r} got ID {actual_id}, expected {expected_id}"
-            )
+def name_to_str(name: str) -> str:
+    """Convert a symbolic name to its PUA character string."""
+    return chr(SPECIAL_TOKEN_PUA[name])
