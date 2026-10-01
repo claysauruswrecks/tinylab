@@ -84,7 +84,10 @@ def _wandb_login(offline: bool = False) -> None:
         return
     key = _loaded_env.get("WANDB_API_KEY", "")
     if key:
-        wandb.login(key=key, anonymous="allow")
+        try:
+            wandb.login(key=key, anonymous="allow")
+        except (AttributeError, Exception):
+            print("W&B: login API changed or unavailable, continuing without explicit login")
     else:
         print("WARNING: WANDB_API_KEY not found in .env — logging disabled")
 
