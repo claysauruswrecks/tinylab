@@ -530,7 +530,7 @@ def full_io_snapshot(
     target_ids: torch.Tensor,
     tokenizer,
     device: str | torch.device = "cpu",
-    max_new_tokens: int = 128,
+    max_new_tokens: int = 16,
 ) -> str:
     """Generate a full I/O snapshot: greedy decode of the prompt + next tokens, with special tokens visible.
 
@@ -581,18 +581,36 @@ def full_io_snapshot(
         )
 
         # Greedy decode: feed input, generate new tokens one at a time
-        # Must pad to stay within SWA window constraints
+        # Must pad to stay within SWA/linear-attention chunk constraints
         generated = input_ids.clone()
         swa_window = None
         cfg = getattr(model, "c", None)
         if cfg is not None:
+            # v0-allswa models: check layer_types
             lt = getattr(cfg, "layer_types", None)
             if lt is not None:
                 has_swa = any("swa" in t for t in lt)
                 if has_swa:
                     swa_window = getattr(cfg, "window", 256)
+            # v0/v1/v2/hybrid: check window/stride directly
+            if swa_window is None:
+                w = getattr(cfg, "window", None)
+                if w is not None:
+                    swa_window = w
+                else:
+                    ch = getattr(cfg, "chunk_size", None)
+                    if ch is not None:
+                        swa_window = ch
 
         for _ in range(min(max_new_tokens, 128)):
+            # Pad BEFORE forward pass so length is a multiple of window
+            if swa_window is not None:
+                T = generated.shape[1]
+                if T % swa_window != 0:
+                    pad = swa_window - (T % swa_window)
+                    pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
+                    generated = torch.cat([generated, pad_ids], dim=1)
+
             # Forward pass on current generation
             h = model.body(generated, None)
             l = model.tied_logits(h)
@@ -608,18 +626,32 @@ def full_io_snapshot(
                 break
             generated = torch.cat([generated, next_token], dim=1)
 
-            # Pad to window constraint if needed
-            if swa_window is not None:
-                T = generated.shape[1]
-                if T % swa_window != 0:
-                    pad = swa_window - (T % swa_window)
-                    pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
-                    generated = torch.cat([generated, pad_ids], dim=1)
+    # Decode token IDs to text (UnicodeTokenizer has no decode, so build manually)
+    byte_max = getattr(tokenizer, 'byte_max', 16368)
 
-    # Decode with special tokens visible
-    input_text = tokenizer.decode(input_ids[0].cpu().numpy(), skip_special_tokens=False)
-    target_text = tokenizer.decode(target_ids[0].cpu().numpy(), skip_special_tokens=False)
-    gen_text = tokenizer.decode(generated[0].cpu().numpy(), skip_special_tokens=False)
+    def ids_to_text(ids):
+        """Decode a 1-D tensor of token IDs to text, preserving special tokens."""
+        parts = []
+        for tid in ids.tolist():
+            if tid > byte_max:
+                # Special token: map back to PUA marker
+                offset = tid - byte_max
+                if offset <= 15:
+                    parts.append(chr(0xF0000 + offset))
+                else:
+                    parts.append(f"<|special:{tid}|>")
+            else:
+                # Byte token: decode back to UTF-8 char
+                parts.append(chr(tid) if tid < 128 else '')
+        try:
+            raw = ''.join(parts)
+            return raw.encode('utf-8', errors='replace').decode('utf-8', errors='replace')
+        except Exception:
+            return repr(ids.tolist())
+
+    input_text = ids_to_text(input_ids[0])
+    target_text = ids_to_text(target_ids[0])
+    gen_text = ids_to_text(generated[0])
 
     # Highlight special token markers for visibility
     def highlight_special(text):
