@@ -1,6 +1,5 @@
 # Single-run experiment configs for training v0-rlt-d128-l2-e1-dec1-tied-s512
-# Each experiment trains on a different dataset.
-# Usage: make train-full  (runs all 3 sequentially)
+# Usage: make train-full  (runs LC math training)
 # Override: make train-full TOTAL_TOKENS=1000000  (1M-token smoke test)
 
 experiments:
@@ -21,37 +20,3 @@ experiments:
     weight_decay: 0.1
     data_source: local
     data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
-  - d_model: 128
-    decoder_layers: 1
-    encoder_layers: 1
-    grad_clip: 1.0
-    lr: 0.0003
-    model: v0-rlt
-    n_layers: 2
-    name: train-openr1-math-220k
-    readout: tied
-    seq_len: 4096
-    sliding_window: 32
-    tokenizer_type: unicode
-    total_tokens: 500000000
-    warmup: 2000
-    weight_decay: 0.1
-    data_source: huggingface
-    dataset_name: open-r1/OpenR1-Math-220k
-  - d_model: 128
-    decoder_layers: 1
-    encoder_layers: 1
-    grad_clip: 1.0
-    lr: 0.0003
-    model: v0-rlt
-    n_layers: 2
-    name: train-openthoughts-114k
-    readout: tied
-    seq_len: 4096
-    sliding_window: 32
-    tokenizer_type: unicode
-    total_tokens: 500000000
-    warmup: 2000
-    weight_decay: 0.1
-    data_source: huggingface
-    dataset_name: open-thoughts/OpenThoughts-114k

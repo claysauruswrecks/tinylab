@@ -121,9 +121,9 @@ def build_train_args(
     if "data_file" in experiment:
         data_file = experiment["data_file"]
     if data_source is None:
-        # No data_source specified anywhere — use local synthetic data
-        data_source = "local"
-        data_file = str(Path(__file__).parents[1] / "data" / "data" / "synthetic_math.jsonl")
+        # No data_source specified anywhere — fail explicitly
+        print("ERROR: No data_source configured. Set top-level or per-experiment data_source + data_file.")
+        sys.exit(1)
     args.extend(["--data-source", str(data_source)])
     if data_file:
         args.extend(["--data-file", str(data_file)])
@@ -352,7 +352,12 @@ def main() -> None:
 
     # Run experiments sequentially
     results = []
+    skipped = []
     for i, exp in enumerate(experiments):
+        if exp.get("disabled"):
+            print(f"\n[SKIPPED] {exp.get('name', 'unnamed')} (disabled)")
+            skipped.append(exp.get("name", f"exp-{i}"))
+            continue
         result = run_experiment(exp, i, grid_project, global_data_source, global_data_file)
         results.append(result)
 
@@ -363,9 +368,12 @@ def main() -> None:
     for r in results:
         status = "PASS" if r["success"] else "FAIL"
         print(f"  {r['name']:30s} {status} ({r['elapsed_seconds']:6.1f}s)")
+    for s in skipped:
+        print(f"  {s:30s} SKIP")
 
     total_success = sum(1 for r in results if r["success"])
-    print(f"\n{total_success}/{len(results)} experiments succeeded")
+    total_run = len(results)
+    print(f"\n{total_success}/{total_run} experiments succeeded ({len(skipped)} skipped)")
 
     # Exit with non-zero if any failed
     if total_success != len(results):

@@ -16,9 +16,8 @@ bench: &bench
   warmup: 200
   tokenizer_type: amx_bpe
   wandb_project: m2r-bench
-  data_source: huggingface
-  dataset_name: littlelearner/LittleCurriculum-Chat
-  dataset_config: math
+  data_source: local
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
 
 experiments:
 
