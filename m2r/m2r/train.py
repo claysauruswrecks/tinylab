@@ -568,6 +568,21 @@ def full_io_snapshot(
     if eos_id is None:
         eos_id = 0
 
+    # Find the turn:assistant position in the input (for unicode tokenizer).
+    # This is the last token the model should see as context; everything after
+    # is what we want to predict.
+    assistant_pos = None
+    if tokenizer_type == "unicode":
+        input_list = input_ids[0].tolist() if hasattr(input_ids[0], 'tolist') else list(input_ids[0])
+        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+        if 0xF0001 in SPECIAL_TOKEN_PUA.values():
+            pass  # We look for the byte sequence [243, 176, 128, 1]
+        for i in range(len(input_list) - 3):
+            if (input_list[i] == 0xF3 and input_list[i+1] == 0xB0 and
+                input_list[i+2] == 0x80 and input_list[i+3] == 0x81):
+                assistant_pos = i + 4  # position after the 4-byte PUA marker
+                break
+
     with torch.no_grad():
         # Get logits for the input positions (predict next token)
         hidden = model.body(input_ids, None)
@@ -585,9 +600,13 @@ def full_io_snapshot(
             ignore_index=pad_id,
         )
 
-        # Greedy decode: feed input, generate new tokens one at a time
+        # Greedy decode: feed prompt only (up to turn:assistant), then generate
         # Must pad to stay within SWA/linear-attention chunk constraints
-        generated = input_ids.clone()
+        if assistant_pos is not None:
+            prompt_ids = input_ids[:, :assistant_pos]
+        else:
+            prompt_ids = input_ids
+        generated = prompt_ids.clone()
         swa_window = None
         cfg = getattr(model, "c", None)
         if cfg is not None:
@@ -750,45 +769,57 @@ def full_io_snapshot(
         target_text = ids_to_text_unicode(target_ids[0])
         gen_text = ids_to_text_unicode(generated[0])
 
-    # Truncate input/target to first sample boundary (first PUA marker).
-    # For amx_bpe: no PUA markers exist, so just show first ~800 chars.
-    # For unicode: stop at the first special-token marker.
-    def truncate_to_first_sample(text):
-        """Show content between the first and second turn:user markers.
-
-        For unicode tokenizer the data looks like:
-          <|turn:user|>Q1<|turn:assistant|>A1<|turn:user|>Q2<|turn:assistant|>A2...
-        We want to show one clean sample: Q1 + A1 (between the first and
-        second <|turn:user|> markers).
-        """
+    # Truncate input/target to show the intended training behavior:
+    # INPUT = prompt up to turn:assistant (what the model sees)
+    # TARGET = assistant response (what the model should predict)
+    # For unicode tokenizer, split at the first turn:assistant marker.
+    # For amx_bpe: no special markers, show first ~800 chars of each.
+    def split_prompt_and_response(text, tokenizer_type):
+        """Split decoded text into (prompt, response) at turn:assistant marker."""
         if tokenizer_type == "amx_bpe":
-            return text[:800]
-        # Unicode: find the first and second turn:user markers
+            return text[:800], ""
+        # Unicode: find turn:assistant marker
+        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        idx = text.find(assistant_marker)
+        if idx < 0:
+            # No assistant marker found — show first 800 chars as-is
+            return text[:800], ""
+        # Prompt = everything before turn:assistant (skip the marker itself)
+        # But we want to show the user prompt, so include up to turn:user
+        # Actually: prompt = content between turn:user and turn:assistant
         user_marker = "<|atom:m2rlab:v0:turn:user|>"
-        first = text.find(user_marker)
-        if first < 0:
-            return text[:800]
-        # Skip past the first marker to find content
-        content_start = first + len(user_marker)
-        second = text.find(user_marker, content_start)
-        if second >= 0:
-            return text[content_start:second + len(user_marker)]
-        # Only one turn:user found — show everything after it
-        return text[content_start:]
+        user_idx = text.find(user_marker)
+        if user_idx >= 0 and user_idx < idx:
+            prompt = text[user_idx + len(user_marker):idx]
+        else:
+            prompt = text[:idx]
+        # Response = everything after turn:assistant
+        response = text[idx + len(assistant_marker):]
+        return prompt[:800], response[:800]
 
-    input_text = truncate_to_first_sample(input_text)
-    target_text = truncate_to_first_sample(target_text)
-    gen_text = truncate_to_first_sample(gen_text)
+    # Split the decoded texts
+    input_prompt, input_response = split_prompt_and_response(input_text, tokenizer_type)
+    target_prompt, target_response = split_prompt_and_response(target_text, tokenizer_type)
+    gen_prompt, gen_response = split_prompt_and_response(gen_text, tokenizer_type)
+
+    # For the snapshot display:
+    # INPUT = the prompt that the model sees (content between turn:user and turn:assistant)
+    # TARGET = the assistant response (content after turn:assistant in the original sequence)
+    # PREDICTION = what the model generates when given just the prompt
+    snapshot_input = input_prompt if input_prompt else input_text[:400]
+    snapshot_target = target_response if target_response else target_text[:400]
+    # gen_response is what the model generated from the prompt
+    snapshot_gen = gen_response if gen_response else gen_text[:400]
 
     lines = [
         "  [INPUT]",
-        f"  {input_text}",
+        f"  {snapshot_input}",
         "",
         "  [TARGET]",
-        f"  {target_text}",
+        f"  {snapshot_target}",
         "",
         "  [PREDICTION]",
-        f"  {gen_text}",
+        f"  {snapshot_gen}",
         "",
         f"  [loss={loss.item():.4f}]",
     ]
