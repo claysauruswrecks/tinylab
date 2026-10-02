@@ -244,42 +244,13 @@ class LinearAttentionBlock(nn.Module):
         return x + self.d(F.silu(self.g(h2)) * self.u(h2))
 
 
-class Model(nn.Module):
-    """Body plus a tied flat readout. Only `readout: tied` is supported.
+class ModelMixin:
+    """Shared methods for Model, V2Model, and HybridModel.
 
-    The sampled loss with the log q correction is defined on the flat softmax
-    over the embedding; there is no factorized equivalent in this implementation.
+    Contains all methods that are identical (or nearly identical) across
+    the three model classes: flat_bias, _take_aux, tied_logits, sampled_loss,
+    full_loss, loss, adaptive_loss, and stored_params.
     """
-
-    def __init__(self, c: ModelConfig) -> None:
-        super().__init__()
-        if c.readout != "tied":
-            raise ValueError(
-                f"torch_model supports readout: tied, not {c.readout!r}. The "
-                "sampled loss with the log q correction is defined on the flat "
-                "softmax over the embedding; there is no factorized equivalent."
-            )
-        self.c = c
-        # Xavier-ish init: std = d_model^{-0.5}
-        self.emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
-        self.blocks = nn.ModuleList(
-            Block(c, k, moe=i in c.moe_layers)
-            for i, k in enumerate(c.layer_types)
-        )
-        # Collected during forward and consumed by the loss. A list rather
-        # than a module attribute because it must carry gradient, and Dynamo
-        # inlines it into the traced graph.
-        self._aux: List[torch.Tensor] = []
-        self.nf = RMSNorm(c.d_model, c.rms_eps)
-        if c.logit_bias != "none":
-            # Frozen: registered as a buffer so it is saved and loaded with the
-            # weights but never appears in parameters(), so no optimizer can
-            # touch it.
-            self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
-        else:
-            self.logit_bias = None
 
     def flat_bias(self) -> Optional[torch.Tensor]:
         """Returns the frozen logit bias, or None."""
@@ -287,58 +258,11 @@ class Model(nn.Module):
             return None
         return self.logit_bias.detach()
 
-    def moe_layers(self) -> List[MoEMLP]:
-        """Returns the MoEMLP instances, in order."""
-        return [b.moe for b in self.blocks if b.moe is not None]
-
-    def touched(self) -> list[torch.Tensor]:
-        """Expert ids the last forward routed to, per MoE layer."""
-        return [m.touched for m in self.moe_layers()]
-
     def _take_aux(self) -> Optional[torch.Tensor]:
         """Take and reset the aux loss terms collected during forward."""
         a = sum(self._aux) if self._aux else None
         self._aux = []
         return a
-
-    def body(
-        self,
-        idx: torch.Tensor,
-        mask: torch.Tensor,
-        use_checkpointing: bool = False,
-    ) -> torch.Tensor:
-        """Forward pass through embedding + blocks + final norm.
-
-        Resets the aux list at each call (it was only cleared by _take_aux(),
-        which sampled_loss calls and full_loss does not -- so a full_loss
-        forward left its balance terms behind and the NEXT sampled_loss added
-        them on top of its own).
-
-        Args:
-            idx: Token indices [B, T].
-            mask: Attention mask from swa_mask().
-            use_checkpointing: If True, wraps each Block in
-                ``torch.utils.checkpoint.checkpoint`` to save activation memory
-                at the cost of ~2x forward compute (recompute during backward).
-                Saves ~1693MB at seq=16384. Defaults to False for safety.
-
-        Returns:
-            Normalized hidden states [B, T, d_model].
-        """
-        self._aux = []
-        doc = doc_ids(idx) if DOC_ISOLATION else None
-        x = self.emb[idx]
-        for b in self.blocks:
-            if use_checkpointing:
-                # checkpoint() runs forward, keeps only x for backward.
-                # use_reentrant=False avoids autograd re-entry issues when
-                # Block.forward() mutates self._aux (MoE balance loss).
-                x = torch.utils.checkpoint.checkpoint(
-                    b, x, mask, doc, self._aux, use_reentrant=False,
-                )
-            else:
-                x = b(x, mask, doc, self._aux)
-        return self.nf(x)
 
     def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
         """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose.
@@ -514,6 +438,99 @@ class Model(nn.Module):
             return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing)
         return self.full_loss(idx, tgt, mask, use_checkpointing=use_checkpointing)
 
+    def stored_params(self) -> int:
+        """Parameter count: sum of all registered parameter sizes.
+
+        Returns actual count from model parameters, matching what
+        sum(p.numel() for p in self.parameters()) produces.
+        """
+        return sum(p.numel() for p in self.parameters())
+
+
+class Model(ModelMixin, nn.Module):
+    """Body plus a tied flat readout. Only `readout: tied` is supported.
+
+    The sampled loss with the log q correction is defined on the flat softmax
+    over the embedding; there is no factorized equivalent in this implementation.
+    """
+
+    def __init__(self, c: ModelConfig) -> None:
+        super().__init__()
+        if c.readout != "tied":
+            raise ValueError(
+                f"torch_model supports readout: tied, not {c.readout!r}. The "
+                "sampled loss with the log q correction is defined on the flat "
+                "softmax over the embedding; there is no factorized equivalent."
+            )
+        self.c = c
+        # Xavier-ish init: std = d_model^{-0.5}
+        self.emb = nn.Parameter(
+            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
+        )
+        self.blocks = nn.ModuleList(
+            Block(c, k, moe=i in c.moe_layers)
+            for i, k in enumerate(c.layer_types)
+        )
+        # Collected during forward and consumed by the loss. A list rather
+        # than a module attribute because it must carry gradient, and Dynamo
+        # inlines it into the traced graph.
+        self._aux: List[torch.Tensor] = []
+        self.nf = RMSNorm(c.d_model, c.rms_eps)
+        if c.logit_bias != "none":
+            # Frozen: registered as a buffer so it is saved and loaded with the
+            # weights but never appears in parameters(), so no optimizer can
+            # touch it.
+            self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
+        else:
+            self.logit_bias = None
+
+    def moe_layers(self) -> List[MoEMLP]:
+        """Returns the MoEMLP instances, in order."""
+        return [b.moe for b in self.blocks if b.moe is not None]
+
+    def touched(self) -> list[torch.Tensor]:
+        """Expert ids the last forward routed to, per MoE layer."""
+        return [m.touched for m in self.moe_layers()]
+
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Forward pass through embedding + blocks + final norm.
+
+        Resets the aux list at each call (it was only cleared by _take_aux(),
+        which sampled_loss calls and full_loss does not -- so a full_loss
+        forward left its balance terms behind and the NEXT sampled_loss added
+        them on top of its own).
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask from swa_mask().
+            use_checkpointing: If True, wraps each Block in
+                ``torch.utils.checkpoint.checkpoint`` to save activation memory
+                at the cost of ~2x forward compute (recompute during backward).
+                Saves ~1693MB at seq=16384. Defaults to False for safety.
+
+        Returns:
+            Normalized hidden states [B, T, d_model].
+        """
+        self._aux = []
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self.emb[idx]
+        for b in self.blocks:
+            if use_checkpointing:
+                # checkpoint() runs forward, keeps only x for backward.
+                # use_reentrant=False avoids autograd re-entry issues when
+                # Block.forward() mutates self._aux (MoE balance loss).
+                x = torch.utils.checkpoint.checkpoint(
+                    b, x, mask, doc, self._aux, use_reentrant=False,
+                )
+            else:
+                x = b(x, mask, doc, self._aux)
+        return self.nf(x)
+
     def adaptive_loss(
         self,
         idx: torch.Tensor,
@@ -615,15 +632,8 @@ class Model(nn.Module):
         """Return True if compiled_loss_fn is available."""
         return hasattr(self, "_compiled_loss_fn")
 
-    def stored_params(self) -> int:
-        """Parameter count: sum of all registered parameter sizes.
-        
-        Returns actual count from model parameters, matching what sum(p.numel() for p in self.parameters()) produces.
-        """
-        return sum(p.numel() for p in self.parameters())
 
-
-class V2Model(nn.Module):
+class V2Model(ModelMixin, nn.Module):
     """V2 model: all LinearAttentionBlock layers, no SWA.
 
     Reuses V0's architecture (embedding + blocks + final norm + tied readout)
@@ -641,6 +651,7 @@ class V2Model(nn.Module):
                 f"V2Model supports readout: tied, not {c.readout!r}."
             )
         self.c = c
+        self._max_seq_len = max_seq_len
         # Xavier-ish init: std = d_model^{-0.5}
         self.emb = nn.Parameter(
             torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
@@ -655,12 +666,6 @@ class V2Model(nn.Module):
         else:
             self.logit_bias = None
 
-    def flat_bias(self) -> Optional[torch.Tensor]:
-        """Returns the frozen logit bias, or None."""
-        if self.c.logit_bias == "none":
-            return None
-        return self.logit_bias.detach()
-
     def moe_layers(self) -> List[MoEMLP]:
         """Returns the MoEMLP instances, in order."""
         return []
@@ -668,12 +673,6 @@ class V2Model(nn.Module):
     def touched(self) -> list[torch.Tensor]:
         """Expert ids the last forward routed to, per MoE layer."""
         return []
-
-    def _take_aux(self) -> Optional[torch.Tensor]:
-        """Take and reset the aux loss terms collected during forward."""
-        a = sum(self._aux) if self._aux else None
-        self._aux = []
-        return a
 
     def body(
         self,
@@ -704,122 +703,6 @@ class V2Model(nn.Module):
             else:
                 x = b(x, None, doc)
         return self.nf(x)
-
-    def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
-        """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose."""
-        b = self.flat_bias()
-        out = []
-        for i in range(0, hidden.shape[0], chunk):
-            z = hidden[i: i + chunk] @ self.emb.t()
-            out.append(z if b is None else z + b)
-        return torch.cat(out) if len(out) > 1 else out[0]
-
-    def sampled_loss(
-        self,
-        idx: torch.Tensor,
-        tgt: torch.Tensor,
-        mask: torch.Tensor,
-        pool: torch.Tensor,
-        log_q: Optional[torch.Tensor] = None,
-        loss_mask: Optional[torch.Tensor] = None,
-    ) -> torch.Tensor:
-        """Sampled softmax over a shared pool of negatives.
-
-        Same as V0's sampled_loss — uses self.body and self.tied_logits.
-        """
-        c = self.c
-        h = self.body(idx, mask).reshape(-1, c.d_model)
-        t = tgt.reshape(-1)
-
-        w = None
-        if loss_mask is not None:
-            w = loss_mask.reshape(-1)
-        if GRADED_GRANULE and loss_mask is not None:
-            keep = torch.nonzero(w, as_tuple=True)[0]
-            n = int(keep.numel())
-            if 0 < n < w.numel():
-                cap = min(-(-n // GRADED_GRANULE) * GRADED_GRANULE, w.numel())
-                if cap > n:
-                    pad = torch.zeros(cap - n, dtype=keep.dtype, device=keep.device)
-                    sel = torch.cat([keep, pad])
-                    wt = torch.cat([w[keep], torch.zeros(cap - n, dtype=w.dtype, device=w.device)])
-                else:
-                    sel, wt = keep, w[keep]
-                h, t, w = h[sel], t[sel], wt
-
-        P = self.emb[pool]
-        fb = self.flat_bias()
-        bt = 0.0 if fb is None else fb[t]
-        bp = 0.0 if fb is None else fb[pool]
-        tl = (h * self.emb[t]).sum(-1) + bt
-
-        lk = math.log(float(pool.numel()))
-        col = None
-        if log_q is not None:
-            col = -(lk + log_q[pool]).to(h.dtype)
-        if fb is not None:
-            col = bp.to(h.dtype) if col is None else col + bp.to(h.dtype)
-        if col is None:
-            nl = h @ P.t()
-        else:
-            ones = torch.ones(h.shape[0], 1, dtype=h.dtype, device=h.device)
-            nl = torch.cat([h, ones], 1) @ torch.cat([P, col[:, None]], 1).t()
-
-        lse = torch.logsumexp(nl.float(), -1)
-
-        tally = torch.zeros(c.vocab_size, dtype=lse.dtype, device=h.device)
-        tally.scatter_add_(0, pool, torch.ones_like(pool, dtype=lse.dtype))
-        cnt = tally[t]
-        match = tl.float() - (lk + log_q[t].float()) if log_q is not None else tl.float()
-        frac = (cnt * torch.exp(match - lse)).clamp(max=1.0 - 1e-4)
-        lse = lse + torch.log1p(-frac)
-
-        lp = tl - torch.logaddexp(tl, lse.to(tl.dtype))
-        if w is None:
-            loss = -lp.mean()
-        else:
-            w = w.to(lp.dtype)
-            loss = -(lp * w).sum() / w.sum().clamp(min=1.0)
-
-        aux = self._take_aux()
-        return loss if aux is None else loss + c.balance_coef * aux
-
-    def full_loss(
-        self,
-        idx: torch.Tensor,
-        tgt: torch.Tensor,
-        mask: torch.Tensor,
-        loss_mask: Optional[torch.Tensor] = None,
-        use_checkpointing: bool = False,
-    ) -> torch.Tensor:
-        """Exact softmax over the whole vocabulary. Reference for validation."""
-        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
-        t = tgt.reshape(-1)
-        lp = []
-        for i in range(0, h.shape[0], 512):
-            z = self.tied_logits(h[i: i + 512]).float()
-            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
-        lp = torch.cat(lp)
-        if loss_mask is None:
-            return -lp.mean()
-        w = loss_mask.reshape(-1).to(lp.dtype)
-        return -(lp * w).sum() / w.sum().clamp(min=1.0)
-
-    def loss(
-        self,
-        idx: torch.Tensor,
-        tgt: torch.Tensor,
-        mask: torch.Tensor,
-        loss_mask: Optional[torch.Tensor] = None,
-        n_clusters: int = 8,
-        use_checkpointing: bool = False,
-    ) -> torch.Tensor:
-        """Dispatch to full or adaptive softmax loss based on config."""
-        if self.c.adaptive_softmax:
-            return self.adaptive_loss(idx, tgt, mask, n_clusters, use_checkpointing)
-        if loss_mask is not None:
-            return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing)
-        return self.full_loss(idx, tgt, mask, use_checkpointing=use_checkpointing)
 
     def adaptive_loss(
         self,
@@ -878,12 +761,8 @@ class V2Model(nn.Module):
         """Return True if compiled_loss_fn is available."""
         return hasattr(self, "_compiled_loss_fn")
 
-    def stored_params(self) -> int:
-        """Parameter count: sum of all registered parameter sizes."""
-        return sum(p.numel() for p in self.parameters())
 
-
-class HybridModel(nn.Module):
+class HybridModel(ModelMixin, nn.Module):
     """Hybrid model: 3 SWA blocks (learning) + 3 LinearAttentionBlock (speed).
 
     SWA layers provide softmax attention's learning capacity — selective
@@ -927,21 +806,11 @@ class HybridModel(nn.Module):
         else:
             self.logit_bias = None
 
-    def flat_bias(self) -> Optional[torch.Tensor]:
-        if self.c.logit_bias == "none":
-            return None
-        return self.logit_bias.detach()
-
     def moe_layers(self) -> List[MoEMLP]:
         return [b.moe for b in self.blocks if b.moe is not None]
 
     def touched(self) -> list[torch.Tensor]:
         return [m.touched for m in self.moe_layers()]
-
-    def _take_aux(self) -> Optional[torch.Tensor]:
-        a = sum(self._aux) if self._aux else None
-        self._aux = []
-        return a
 
     def body(
         self,
@@ -971,119 +840,6 @@ class HybridModel(nn.Module):
                 x = b(x, mask, doc, self._aux)
         return self.nf(x)
 
-    def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
-        """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose."""
-        b = self.flat_bias()
-        out = []
-        for i in range(0, hidden.shape[0], chunk):
-            z = hidden[i: i + chunk] @ self.emb.t()
-            out.append(z if b is None else z + b)
-        return torch.cat(out) if len(out) > 1 else out[0]
-
-    def sampled_loss(
-        self,
-        idx: torch.Tensor,
-        tgt: torch.Tensor,
-        mask: torch.Tensor,
-        pool: torch.Tensor,
-        log_q: Optional[torch.Tensor] = None,
-        loss_mask: Optional[torch.Tensor] = None,
-    ) -> torch.Tensor:
-        """Sampled softmax over a shared pool of negatives."""
-        c = self.c
-        h = self.body(idx, mask).reshape(-1, c.d_model)
-        t = tgt.reshape(-1)
-
-        w = None
-        if loss_mask is not None:
-            w = loss_mask.reshape(-1)
-        if GRADED_GRANULE and loss_mask is not None:
-            keep = torch.nonzero(w, as_tuple=True)[0]
-            n = int(keep.numel())
-            if 0 < n < w.numel():
-                cap = min(-(-n // GRADED_GRANULE) * GRADED_GRANULE, w.numel())
-                if cap > n:
-                    pad = torch.zeros(cap - n, dtype=keep.dtype, device=keep.device)
-                    sel = torch.cat([keep, pad])
-                    wt = torch.cat([w[keep], torch.zeros(cap - n, dtype=w.dtype, device=w.device)])
-                else:
-                    sel, wt = keep, w[keep]
-                h, t, w = h[sel], t[sel], wt
-
-        P = self.emb[pool]
-        fb = self.flat_bias()
-        bt = 0.0 if fb is None else fb[t]
-        bp = 0.0 if fb is None else fb[pool]
-        tl = (h * self.emb[t]).sum(-1) + bt
-
-        lk = math.log(float(pool.numel()))
-        col = None
-        if log_q is not None:
-            col = -(lk + log_q[pool]).to(h.dtype)
-        if fb is not None:
-            col = bp.to(h.dtype) if col is None else col + bp.to(h.dtype)
-        if col is None:
-            nl = h @ P.t()
-        else:
-            ones = torch.ones(h.shape[0], 1, dtype=h.dtype, device=h.device)
-            nl = torch.cat([h, ones], 1) @ torch.cat([P, col[:, None]], 1).t()
-
-        lse = torch.logsumexp(nl.float(), -1)
-
-        tally = torch.zeros(c.vocab_size, dtype=lse.dtype, device=h.device)
-        tally.scatter_add_(0, pool, torch.ones_like(pool, dtype=lse.dtype))
-        cnt = tally[t]
-        match = tl.float() - (lk + log_q[t].float()) if log_q is not None else tl.float()
-        frac = (cnt * torch.exp(match - lse)).clamp(max=1.0 - 1e-4)
-        lse = lse + torch.log1p(-frac)
-
-        lp = tl - torch.logaddexp(tl, lse.to(tl.dtype))
-        if w is None:
-            loss = -lp.mean()
-        else:
-            w = w.to(lp.dtype)
-            loss = -(lp * w).sum() / w.sum().clamp(min=1.0)
-
-        aux = self._take_aux()
-        return loss if aux is None else loss + c.balance_coef * aux
-
-    def full_loss(
-        self,
-        idx: torch.Tensor,
-        tgt: torch.Tensor,
-        mask: torch.Tensor,
-        loss_mask: Optional[torch.Tensor] = None,
-        use_checkpointing: bool = False,
-    ) -> torch.Tensor:
-        """Exact softmax over the whole vocabulary. Reference for validation."""
-        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
-        t = tgt.reshape(-1)
-        lp = []
-        for i in range(0, h.shape[0], 512):
-            z = self.tied_logits(h[i: i + 512]).float()
-            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
-        lp = torch.cat(lp)
-        if loss_mask is None:
-            return -lp.mean()
-        w = loss_mask.reshape(-1).to(lp.dtype)
-        return -(lp * w).sum() / w.sum().clamp(min=1.0)
-
-    def loss(
-        self,
-        idx: torch.Tensor,
-        tgt: torch.Tensor,
-        mask: torch.Tensor,
-        loss_mask: Optional[torch.Tensor] = None,
-        n_clusters: int = 8,
-        use_checkpointing: bool = False,
-    ) -> torch.Tensor:
-        """Dispatch to full or adaptive softmax loss based on config."""
-        if self.c.adaptive_softmax:
-            return self.adaptive_loss(idx, tgt, mask, n_clusters, use_checkpointing)
-        if loss_mask is not None:
-            return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing)
-        return self.full_loss(idx, tgt, mask, use_checkpointing=use_checkpointing)
-
     def adaptive_loss(
         self,
         idx: torch.Tensor,
@@ -1111,7 +867,3 @@ class HybridModel(nn.Module):
         loss = self._adaptive_head(h, t)
         aux = self._take_aux()
         return loss if aux is None else loss + self.c.balance_coef * aux
-
-    def stored_params(self) -> int:
-        """Parameter count: sum of all registered parameter sizes."""
-        return sum(p.numel() for p in self.parameters())
