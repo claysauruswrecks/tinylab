@@ -1,5 +1,6 @@
 data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+wandb_project: m2r-rlt-grid
 experiments:
 - d_model: 128
   decoder_layers: 1
@@ -10,10 +11,10 @@ experiments:
   n_layers: 2
   name: rlt-tied-1e1d
   readout: tied
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 1000000
+  total_tokens: 10000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -25,10 +26,10 @@ experiments:
   n_layers: 2
   name: rlt-fact-1e1d
   readout: factorized
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 1000000
+  total_tokens: 10000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -40,10 +41,10 @@ experiments:
   n_layers: 2
   name: rlt-tied-2e2d
   readout: tied
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 1000000
+  total_tokens: 10000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -55,10 +56,10 @@ experiments:
   n_layers: 2
   name: rlt-fact-2e2d
   readout: factorized
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 1000000
+  total_tokens: 10000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -70,10 +71,10 @@ experiments:
   n_layers: 2
   name: rlt-tied-2e1d
   readout: tied
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 1000000
+  total_tokens: 10000000
   warmup: 2000
   weight_decay: 0.1
 - d_model: 128
@@ -85,9 +86,9 @@ experiments:
   n_layers: 2
   name: rlt-fact-2e1d
   readout: factorized
-  seq_len: 512
+  seq_len: 4096
   sliding_window: 32
   tokenizer_type: unicode
-  total_tokens: 1000000
+  total_tokens: 10000000
   warmup: 2000
   weight_decay: 0.1
