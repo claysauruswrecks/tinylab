@@ -1,0 +1,49 @@
+"""Suite 7: Loss Functions.
+
+Tests cross-entropy loss and adaptive softmax loss on the same
+model configuration, comparing loss values and the gap between them.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+name: str = "loss_functions"
+description: str = "Loss functions: cross-entropy vs adaptive softmax comparison"
+
+
+def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Run loss functions benchmark and return results dict."""
+    if config is None:
+        config = {}
+
+    import torch
+    import torch.nn.functional as F
+    from m2r.config import ModelConfig
+    from m2r.model.core import Model
+    from m2r.model.swa import swa_mask
+
+    cfg_loss = ModelConfig(d_model=16, n_layers=1, layer_types=("swa",), vocab_size=64)
+    cfg_adaptive = ModelConfig(d_model=16, n_layers=1, layer_types=("swa",), vocab_size=64, adaptive_softmax=True)
+    mask = swa_mask(cfg_loss, dtype=torch.float32, device="cpu")
+    input_ids = torch.randint(0, 64, (16, 16), device="cpu")
+    tgt = input_ids.clone()
+
+    # 1. Cross-entropy loss (standard — full softmax)
+    model_ce = Model(cfg_loss)
+    model_ce.train()
+    loss_ce = model_ce.full_loss(input_ids, tgt, mask)
+    loss_ce.backward()
+
+    # 2. Adaptive softmax loss
+    model_ad = Model(cfg_adaptive)
+    model_ad.train()
+    loss_ad = model_ad.adaptive_loss(input_ids, tgt, mask, n_clusters=8)
+    loss_ad.backward()
+
+    return {
+        "cross_entropy": {"loss": float(loss_ce.item())},
+        "adaptive_softmax": {"loss": float(loss_ad.item()), "n_clusters": 8},
+        "loss_diff": abs(float(loss_ce.item()) - float(loss_ad.item())),
+    }
