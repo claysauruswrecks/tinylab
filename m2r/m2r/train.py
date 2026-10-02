@@ -611,7 +611,7 @@ def full_io_snapshot(
             shift_targets = target_ids[:, 1:]
             loss = F.cross_entropy(
                 shift_logits.reshape(-1, shift_logits.size(-1)),
-                target_ids.reshape(-1),
+                shift_targets.reshape(-1),
                 ignore_index=pad_id,
             )
 
