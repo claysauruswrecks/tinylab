@@ -259,6 +259,7 @@ experiments:
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
+  wandb_project: m2r-rlt-grid
 - d_model: 128
   decoder_layers: 1
   encoder_layers: 1
@@ -274,6 +275,7 @@ experiments:
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
+  wandb_project: m2r-rlt-grid
 - d_model: 128
   decoder_layers: 2
   encoder_layers: 2
@@ -289,6 +291,7 @@ experiments:
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
+  wandb_project: m2r-rlt-grid
 - d_model: 128
   decoder_layers: 2
   encoder_layers: 2
@@ -304,6 +307,7 @@ experiments:
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
+  wandb_project: m2r-rlt-grid
 - grad_clip: 1.0
   lr: 0.0003
   model: lotus

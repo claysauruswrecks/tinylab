@@ -825,10 +825,10 @@ def full_io_snapshot(
     # INPUT = the prompt that the model sees (content between turn:user and turn:assistant)
     # TARGET = the assistant response (content after turn:assistant in the original sequence)
     # PREDICTION = what the model generates when given just the prompt
-    snapshot_input = input_prompt if input_prompt else input_text[:400]
-    snapshot_target = target_response if target_response else target_text[:400]
+    snapshot_input = input_prompt if input_prompt else ""
+    snapshot_target = target_response if target_response else ""
     # gen_response is what the model generated from the prompt
-    snapshot_gen = gen_response if gen_response else gen_text[:400]
+    snapshot_gen = gen_response if gen_response else ""
 
     lines = [
         "  [INPUT]",

@@ -335,7 +335,7 @@ def main() -> None:
 
     # One W&B project for this entire grid run
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
-    default_project = experiments[0].get("wandb_project", "m2r-gridbench")
+    default_project = config.get("wandb_project") or experiments[0].get("wandb_project", "m2r-gridbench")
     actual_tokens = experiments[0].get("total_tokens", 20000000)
     if actual_tokens >= 1_000_000:
         token_label = f"{actual_tokens // 1_000_000}m"
@@ -347,7 +347,19 @@ def main() -> None:
     if args.dry_run:
         for exp in experiments:
             print(f"\n--- {exp['name']} ---")
-            print(" ".join(build_train_args(exp, grid_project, global_data_source, global_data_file)))
+            # Per-experiment wandb_project override
+            exp_project = exp.get("wandb_project")
+            if exp_project:
+                actual_tokens = exp.get("total_tokens", 20000000)
+                if actual_tokens >= 1_000_000:
+                    token_label = f"{actual_tokens // 1_000_000}m"
+                else:
+                    token_label = f"{actual_tokens // 1_000}k"
+                utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+                exp_project = f"{exp_project}-{token_label}-{utc_ts}"
+            else:
+                exp_project = grid_project
+            print(" ".join(build_train_args(exp, exp_project, global_data_source, global_data_file)))
         return
 
     # Run experiments sequentially
@@ -358,7 +370,19 @@ def main() -> None:
             print(f"\n[SKIPPED] {exp.get('name', 'unnamed')} (disabled)")
             skipped.append(exp.get("name", f"exp-{i}"))
             continue
-        result = run_experiment(exp, i, grid_project, global_data_source, global_data_file)
+        # Per-experiment wandb_project override
+        exp_project = exp.get("wandb_project")
+        if exp_project:
+            actual_tokens = exp.get("total_tokens", 20000000)
+            if actual_tokens >= 1_000_000:
+                token_label = f"{actual_tokens // 1_000_000}m"
+            else:
+                token_label = f"{actual_tokens // 1_000}k"
+            utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+            exp_project = f"{exp_project}-{token_label}-{utc_ts}"
+        else:
+            exp_project = grid_project
+        result = run_experiment(exp, i, exp_project, global_data_source, global_data_file)
         results.append(result)
 
     # Print summary
