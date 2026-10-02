@@ -500,22 +500,46 @@ class TokenizedDataset:
     # -- convenience ----------------------------------------------------------
 
     def create_training_batch(self, seq: torch.Tensor) -> Dict[str, torch.Tensor]:
-        """Wrap a raw token sequence into a ``{"input_ids", "labels"}`` dict.
+        """Wrap a raw token sequence into a training batch.
 
-        For causal-LM training ``labels == input_ids`` (the model predicts
-        each token given the previous ones; the loss mask is handled inside
-        the training loop).
+        For causal-LM training ``labels == input_ids``.  A ``loss_mask`` is
+        computed so that only tokens from the first ``turn:assistant`` marker
+        onward contribute to the loss — user prompts and turn delimiters are
+        masked out.  This matches standard chat-model training practice.
+
+        For BPE tokenizers (no PUA markers) the full sequence is used.
 
         Args:
             seq: ``[seq_length]`` token tensor.
 
         Returns:
-            Dict with keys ``input_ids`` and ``labels``, each ``[1, seq_length]``.
+            Dict with keys ``input_ids``, ``labels``, and ``loss_mask``,
+            each ``[1, seq_length]``.
         """
         batch = seq.unsqueeze(0)  # [1, seq_length]
+        loss_mask = torch.ones_like(batch, dtype=batch.dtype)
+
+        # For unicode tokenizer, mask out everything before the first
+        # turn:assistant PUA sequence (bytes F3 B0 80 01 = 243 176 128 1).
+        if hasattr(self.tokenizer, "vocab_size") and self.tokenizer.vocab_size <= 256:
+            ids = batch[0]  # [seq_length]
+            found = False
+            for i in range(len(ids) - 3):
+                if (ids[i] == 243 and ids[i+1] == 176 and
+                        ids[i+2] == 128 and ids[i+3] == 1):
+                    # Mask positions 0..i+3 (the PUA marker itself is also masked;
+                    # loss starts at the next token, which is the first assistant token)
+                    loss_mask[0, :i+4] = 0
+                    found = True
+                    break
+            if not found:
+                # No turn:assistant found — train on full sequence
+                loss_mask = torch.ones_like(batch, dtype=batch.dtype)
+
         return {
             "input_ids": batch.clone(),
             "labels": batch.clone(),
+            "loss_mask": loss_mask,
         }
 
 

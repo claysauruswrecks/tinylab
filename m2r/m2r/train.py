@@ -1425,6 +1425,10 @@ def train(args: argparse.Namespace) -> None:
         for batch in batch_iter:
             input_ids = batch["input_ids"].to(device)  # [1, seq_len]
             labels = batch["labels"].to(device)  # [1, seq_len]
+            loss_mask = batch.get("loss_mask", None)  # [1, seq_len] or None
+
+            if step % 10 == 0:
+                print(f"DEBUG: Entering loop body at step={step}, tokens_seen={tokens_seen}", flush=True)
 
             # Apply seq_len_cap: truncate sequences that exceed max length
             if args.seq_len_cap is not None:
@@ -1638,7 +1642,7 @@ def train(args: argparse.Namespace) -> None:
                                 loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
                             loss = loss / max(t.numel(), 1)
                         else:
-                            loss = model.loss(input_ids, labels, None, use_checkpointing=use_cp)
+                            loss = model.loss(input_ids, labels, None, loss_mask=loss_mask, use_checkpointing=use_cp)
                 else:
                     if args.compile and hasattr(model, "_compiled_logits"):
                         logits = model._compiled_logits(model, input_ids, None)
@@ -1652,7 +1656,7 @@ def train(args: argparse.Namespace) -> None:
                             loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
                         loss = loss / max(t.numel(), 1)
                     else:
-                        loss = model.loss(input_ids, labels, None, use_checkpointing=use_cp)
+                        loss = model.loss(input_ids, labels, None, loss_mask=loss_mask, use_checkpointing=use_cp)
 
             # Backward pass
             loss.backward()
@@ -1818,6 +1822,7 @@ def train(args: argparse.Namespace) -> None:
 
             step += 1
             tokens_seen += config.train.tokens_per_step
+            print(f"DEBUG: After step increment: step={step}, tokens_seen={tokens_seen}", flush=True)
 
             # Termination
             if tokens_seen >= config.train.total_tokens:
