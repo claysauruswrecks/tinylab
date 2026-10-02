@@ -155,150 +155,197 @@ def _variant_config(base: ModelConfig, spec: dict) -> ModelConfig:
     return cfg
 
 
-def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
-    """Instantiate the requested model (v0 or v1)."""
+# ---------------------------------------------------------------------------
+# Model type registry
+# ---------------------------------------------------------------------------
+
+MODEL_REGISTRY: dict[str, Any] = {}
+
+
+def register_model(name: str):
+    """Decorator to register a model factory function in MODEL_REGISTRY."""
+    def decorator(fn):
+        MODEL_REGISTRY[name] = fn
+        return fn
+    return decorator
+
+
+@register_model("v0")
+def _build_v0(config: Config, **kwargs) -> torch.nn.Module:
+    return Model(config.model)
+
+
+@register_model("v1")
+def _build_v1(config: Config, **kwargs) -> torch.nn.Module:
+    # V1Config defaults to vocab_size=16384 (Unicode), only override if
+    # the config explicitly changed V0's vocab (e.g., for experiments).
+    v1_cfg = V1Config(
+        d_model=config.model.d_model,
+        n_layers=config.model.n_layers,
+        layer_types=tuple("banded_swa" if t == "swa" else "vectorized_lin"
+                          for t in config.model.layer_types),
+        q_heads=config.model.q_heads,
+        d_head=config.model.d_head,
+        kv_heads=config.model.kv_heads,
+        window=config.model.window,
+        d_state=config.model.d_state,
+        d_ff=config.model.d_ff,
+        act=config.model.act,
+        vocab_size=config.model.vocab_size,
+        readout=config.model.readout,
+        logit_bias=config.model.logit_bias,
+        rms_eps=config.model.rms_eps,
+        rope_base=config.model.rope_base,
+    )
+    # If vocab_size is 131072 (BPE AMX), V1 shouldn't use it — fall back
+    # to V1's own default of 16384 (Unicode). Only keep AMX vocab if
+    # it was explicitly set via config (not just the default).
+    if v1_cfg.vocab_size == 131072:
+        # Check if config.model.vocab_size was explicitly changed from V0 default
+        # by comparing against what V0Config() would produce
+        default_v0 = ModelConfig()
+        if config.model.vocab_size != default_v0.vocab_size:
+            # Explicitly set — keep it
+            pass
+        else:
+            # Using default — V1 keeps its own 16k
+            v1_cfg.vocab_size = 16384
+    return V1Model(v1_cfg)
+
+
+@register_model("v2")
+def _build_v2(config: Config, **kwargs) -> torch.nn.Module:
+    # V2: all LinearAttentionBlock layers, same config as V0
+    return V2Model(config.model)
+
+
+@register_model("hybrid")
+def _build_hybrid(config: Config, **kwargs) -> torch.nn.Module:
+    # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
+    return HybridModel(config.model)
+
+
+@register_model("v0-looped-sandwich")
+def _build_v0_looped_sandwich(config: Config, **kwargs) -> torch.nn.Module:
     depth_sampler = kwargs.get("depth_sampler")
     early_exit = kwargs.get("early_exit", False)
     exit_threshold = kwargs.get("exit_threshold", 1e-4)
     exit_patience = kwargs.get("exit_patience", 2)
     max_r = kwargs.get("max_r", 64)
-    if model_type == "v0":
-        return Model(config.model)
-    elif model_type == "v1":
-        # V1Config defaults to vocab_size=16384 (Unicode), only override if
-        # the config explicitly changed V0's vocab (e.g., for experiments).
-        v1_cfg = V1Config(
-            d_model=config.model.d_model,
-            n_layers=config.model.n_layers,
-            layer_types=tuple("banded_swa" if t == "swa" else "vectorized_lin"
-                              for t in config.model.layer_types),
-            q_heads=config.model.q_heads,
-            d_head=config.model.d_head,
-            kv_heads=config.model.kv_heads,
-            window=config.model.window,
-            d_state=config.model.d_state,
-            d_ff=config.model.d_ff,
-            act=config.model.act,
-            vocab_size=config.model.vocab_size,
-            readout=config.model.readout,
-            logit_bias=config.model.logit_bias,
-            rms_eps=config.model.rms_eps,
-            rope_base=config.model.rope_base,
-        )
-        # If vocab_size is 131072 (BPE AMX), V1 shouldn't use it — fall back
-        # to V1's own default of 16384 (Unicode). Only keep AMX vocab if
-        # it was explicitly set via config (not just the default).
-        if v1_cfg.vocab_size == 131072:
-            # Check if config.model.vocab_size was explicitly changed from V0 default
-            # by comparing against what V0Config() would produce
-            default_v0 = ModelConfig()
-            if config.model.vocab_size != default_v0.vocab_size:
-                # Explicitly set — keep it
-                pass
-            else:
-                # Using default — V1 keeps its own 16k
-                v1_cfg.vocab_size = 16384
-        return V1Model(v1_cfg)
-    elif model_type == "v2":
-        # V2: all LinearAttentionBlock layers, same config as V0
-        return V2Model(config.model)
-    elif model_type == "hybrid":
-        # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
-        return HybridModel(config.model)
-    elif model_type == "v0-looped-sandwich":
-        prelude_layers = int(kwargs.get("prelude_layers", 2))
-        core_blocks = int(kwargs.get("core_blocks", 4))
-        loop_r = int(kwargs.get("loop_r", 4))
-        coda_layers = int(kwargs.get("coda_layers", 2))
-        model = SandwichModel(
-            config.model,
-            prelude_layers=prelude_layers,
-            core_blocks=core_blocks,
-            R=loop_r,
-            coda_layers=coda_layers,
-            depth_sampler=depth_sampler,
-            early_exit=early_exit,
-            exit_threshold=exit_threshold,
-            exit_patience=exit_patience,
-            max_r=max_r,
-            moe_routing=bool(kwargs.get("moe_routing", False)),
-            moe_routes=int(kwargs.get("moe_routes", 4)),
-        )
-        print(
-            f"SandwichModel: prelude={prelude_layers}, core={core_blocks}, "
-            f"R={loop_r}, coda={coda_layers}, params={model.stored_params():,}"
-        )
-        if depth_sampler is not None:
-            print(f"  Depth sampler: {depth_sampler}")
-        if early_exit:
-            print(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
-        return model
-    elif model_type == "v0-coconut":
-        n_layers = int(kwargs.get("n_layers", 6))
-        latent_tokens = int(kwargs.get("latent_tokens", 4))
-        model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
-        print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
-        return model
-    elif model_type == "v0-fprm":
-        # Filter kwargs to only FPRMModel-accepted fields
-        fprm_accept = {
-            "fp_thresh", "stepsize", "stepsize_decay", "stepsize_decay_eval",
-            "decay_patience", "max_iter", "max_iter_dist", "init_std",
-            "gamma_alpha", "gamma_scale", "expon_scale", "additive_noise_std",
-            "outlier_quantile", "eps", "fixed_init", "use_checkpointing",
-        }
-        fprm_kwargs = {k: v for k, v in kwargs.items() if k in fprm_accept}
-        model = FPRMModel(config.model, **fprm_kwargs)
-        print(f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
-              f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}")
-        return model
-    elif model_type == "v0-rlt":
-        encoder_layers = int(kwargs.get("encoder_layers", config.model.n_layers // 2))
-        decoder_layers = int(kwargs.get("decoder_layers", config.model.n_layers - encoder_layers))
-        sliding_window = int(kwargs.get("sliding_window", 32))
-        model = RLTModel(config.model, encoder_layers=encoder_layers, decoder_layers=decoder_layers, sliding_window=sliding_window)
-        print(f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}")
-        return model
+    prelude_layers = int(kwargs.get("prelude_layers", 2))
+    core_blocks = int(kwargs.get("core_blocks", 4))
+    loop_r = int(kwargs.get("loop_r", 4))
+    coda_layers = int(kwargs.get("coda_layers", 2))
+    model = SandwichModel(
+        config.model,
+        prelude_layers=prelude_layers,
+        core_blocks=core_blocks,
+        R=loop_r,
+        coda_layers=coda_layers,
+        depth_sampler=depth_sampler,
+        early_exit=early_exit,
+        exit_threshold=exit_threshold,
+        exit_patience=exit_patience,
+        max_r=max_r,
+        moe_routing=bool(kwargs.get("moe_routing", False)),
+        moe_routes=int(kwargs.get("moe_routes", 4)),
+    )
+    print(
+        f"SandwichModel: prelude={prelude_layers}, core={core_blocks}, "
+        f"R={loop_r}, coda={coda_layers}, params={model.stored_params():,}"
+    )
+    if depth_sampler is not None:
+        print(f"  Depth sampler: {depth_sampler}")
+    if early_exit:
+        print(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
+    return model
 
-    elif model_type == "lotus":
-        n_chains = int(kwargs.get("n_chains", 4))
-        model = LotusModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), n_chains=n_chains)
-        print("LotusModel: n_chains={}, params={:,}".format(n_chains, model.stored_params()))
-        return model
 
-    elif model_type == "codi":
-        discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
-        model = CodiModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), discovery_lambda=discovery_lambda)
-        print("CodiModel: discovery_lambda={}, params={:,}".format(discovery_lambda, model.stored_params()))
-        return model
+@register_model("v0-coconut")
+def _build_v0_coconut(config: Config, **kwargs) -> torch.nn.Module:
+    n_layers = int(kwargs.get("n_layers", 6))
+    latent_tokens = int(kwargs.get("latent_tokens", 4))
+    model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
+    print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
+    return model
 
-    elif model_type == "simcot":
-        d_mem = int(kwargs.get("d_mem", config.model.d_model))
-        model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
-        print("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
-        return model
 
-    elif model_type == "composition":
-        n_rounds = int(kwargs.get("n_rounds", 3))
-        n_experts = int(kwargs.get("n_experts", 4))
-        depth_scale = float(kwargs.get("depth_scale", 0.1))
-        model = CompositionModel(
-            config.model,
-            n_rounds=n_rounds,
-            n_experts=n_experts,
-            depth_scale=depth_scale,
-        )
-        print("CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
-            n_rounds, n_experts, depth_scale, model.stored_params()))
-        return model
+@register_model("v0-fprm")
+def _build_v0_fprm(config: Config, **kwargs) -> torch.nn.Module:
+    # Filter kwargs to only FPRMModel-accepted fields
+    fprm_accept = {
+        "fp_thresh", "stepsize", "stepsize_decay", "stepsize_decay_eval",
+        "decay_patience", "max_iter", "max_iter_dist", "init_std",
+        "gamma_alpha", "gamma_scale", "expon_scale", "additive_noise_std",
+        "outlier_quantile", "eps", "fixed_init", "use_checkpointing",
+    }
+    fprm_kwargs = {k: v for k, v in kwargs.items() if k in fprm_accept}
+    model = FPRMModel(config.model, **fprm_kwargs)
+    print(f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
+          f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}")
+    return model
 
+
+@register_model("v0-rlt")
+def _build_v0_rlt(config: Config, **kwargs) -> torch.nn.Module:
+    encoder_layers = int(kwargs.get("encoder_layers", config.model.n_layers // 2))
+    decoder_layers = int(kwargs.get("decoder_layers", config.model.n_layers - encoder_layers))
+    sliding_window = int(kwargs.get("sliding_window", 32))
+    model = RLTModel(config.model, encoder_layers=encoder_layers, decoder_layers=decoder_layers, sliding_window=sliding_window)
+    print(f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}")
+    return model
+
+
+@register_model("lotus")
+def _build_lotus(config: Config, **kwargs) -> torch.nn.Module:
+    n_chains = int(kwargs.get("n_chains", 4))
+    model = LotusModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), n_chains=n_chains)
+    print("LotusModel: n_chains={}, params={:,}".format(n_chains, model.stored_params()))
+    return model
+
+
+@register_model("codi")
+def _build_codi(config: Config, **kwargs) -> torch.nn.Module:
+    discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
+    model = CodiModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), discovery_lambda=discovery_lambda)
+    print("CodiModel: discovery_lambda={}, params={:,}".format(discovery_lambda, model.stored_params()))
+    return model
+
+
+@register_model("simcot")
+def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
+    d_mem = int(kwargs.get("d_mem", config.model.d_model))
+    model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
+    print("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
+    return model
+
+
+@register_model("composition")
+def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
+    n_rounds = int(kwargs.get("n_rounds", 3))
+    n_experts = int(kwargs.get("n_experts", 4))
+    depth_scale = float(kwargs.get("depth_scale", 0.1))
+    model = CompositionModel(
+        config.model,
+        n_rounds=n_rounds,
+        n_experts=n_experts,
+        depth_scale=depth_scale,
+    )
+    print("CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
+        n_rounds, n_experts, depth_scale, model.stored_params()))
+    return model
+
+
+def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
+    """Instantiate the requested model (v0 or v1)."""
+    if model_type in MODEL_REGISTRY:
+        return MODEL_REGISTRY[model_type](config, **kwargs)
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
         print(f"{model_type}: layer_types={cfg.layer_types}, n_layers={cfg.n_layers}, "
               f"d_model={cfg.d_model}, d_ff={cfg.d_ff}, window={cfg.window}")
         return Model(cfg)
-    else:
-        raise ValueError(f"Unknown model type: {model_type}")
+    raise ValueError(f"Unknown model type: {model_type}")
 
 def count_params(model: torch.nn.Module) -> tuple[int, int]:
     """Return (stored_params, trainable_params)."""
