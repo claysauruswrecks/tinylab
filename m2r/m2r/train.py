@@ -534,6 +534,8 @@ def full_io_snapshot(
     tokenizer,
     device: str | torch.device = "cpu",
     max_new_tokens: int = 16,
+    tokenizer_type: str = "unicode",
+    tokenizer_cache: Optional[dict] = None,
 ) -> str:
     """Generate a full I/O snapshot: greedy decode of the prompt + next tokens, with special tokens visible.
 
@@ -629,21 +631,28 @@ def full_io_snapshot(
                 break
             generated = torch.cat([generated, next_token], dim=1)
 
-    # Decode token IDs to text (UTF-8 byte encoding, UBE).
-    # PUA special tokens (U+F0000+) encode as 4 UTF-8 bytes: F3 B0 80 XX.
-    # We recognize these 4-byte sequences and map to visible markers.
+    # Decode token IDs to text based on tokenizer type.
+    # - amx_bpe: use the AMX tokenizer's decode() method
+    # - unicode/bpe: use byte-level or HF decoding
 
-    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+    # Lazy-load AMX tokenizer for snapshots
+    if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
+        if "amx_bpe" not in tokenizer_cache:
+            from tokenizers import Tokenizer
+            amx_path = Path(__file__).parents[0] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
+        amx_tok = tokenizer_cache.get("amx_bpe")
+    else:
+        amx_tok = None
 
-    # Build PUA byte-sequence -> name mapping
-    # U+F0000 = F3 B0 80 80, U+F0001 = F3 B0 80 81, etc.
-    pua_to_name: dict[int, str] = {}
-    for name, pua_code in SPECIAL_TOKEN_PUA.items():
-        fourth_byte = pua_code - 0xF0000
-        pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
+    def ids_to_text_amx(ids):
+        """Decode token IDs using the AMX BPE tokenizer."""
+        if amx_tok is None:
+            return "[no amx tokenizer]"
+        return amx_tok.decode(ids.tolist())
 
-    def ids_to_text(ids, show_special=True):
-        """Decode a 1-D tensor of token IDs to text, with special tokens visible.
+    def ids_to_text_unicode(ids, show_special=True):
+        """Decode a 1-D tensor of token IDs to text (UTF-8 byte encoding).
 
         The tokenizer uses UTF-8 byte encoding (UBE). PUA special tokens
         (U+F0000+) encode as 4 bytes: F3 B0 80 XX. We recognize these
@@ -651,23 +660,29 @@ def full_io_snapshot(
 
         For plain byte sequences (no PUA), we reconstruct valid UTF-8 by
         collecting consecutive bytes >= 128 into a multi-byte sequence.
+        ID=0 (pad token) is emitted as a space.
         """
-        tid_list = list(ids)  # already a list from tolist()
+        tid_list = [int(x) for x in ids]
         parts = []
         i = 0
         n = len(tid_list)
         while i < n:
-            # Check for PUA 4-byte sequence: F3 B0 80 XX
+            # Check for PUA 4-byte sequence BEFORE skipping pad tokens,
+            # because the fourth PUA byte can legitimately be 0.
             if (i + 3 < n and
                 tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-                tid_list[i+2] == 0x80 and tid_list[i+3] in pua_to_name):
-                marker = pua_to_name[tid_list[i+3]]
+                tid_list[i+2] == 0x80 and (tid_list[i+3] & 0x0F) in pua_to_name):
+                marker = pua_to_name[tid_list[i+3] & 0x0F]
                 if show_special:
                     parts.append(marker)
                 else:
                     pua_code = 0xF0000 + tid_list[i+3]
                     parts.append(chr(pua_code))
                 i += 4
+            # Pad token: skip null bytes (not part of PUA sequence)
+            elif tid_list[i] == 0:
+                i += 1
+                continue
             else:
                 # Collect a run of bytes and try to decode as UTF-8
                 byte_run = []
@@ -684,15 +699,34 @@ def full_io_snapshot(
                         text = bytes(byte_run).decode('utf-8')
                         parts.append(text)
                     except (UnicodeDecodeError, ValueError):
-                        # If UTF-8 decode fails, skip the bad bytes
                         pass
         return ''.join(parts)
 
-    # Truncate input/target to first sample boundary (first PUA marker)
-    # This avoids showing multiple LC samples smashed together.
+    if tokenizer_type == "amx_bpe":
+        input_text = ids_to_text_amx(input_ids[0])
+        target_text = ids_to_text_amx(target_ids[0])
+        gen_text = ids_to_text_amx(generated[0])
+    else:
+        # Unicode or BPE: use byte-level or HF decoding
+        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
+        pua_to_name: dict[int, str] = {}
+        for name, pua_code in SPECIAL_TOKEN_PUA.items():
+            fourth_byte = pua_code - 0xF0000
+            pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
+
+        input_text = ids_to_text_unicode(input_ids[0])
+        target_text = ids_to_text_unicode(target_ids[0])
+        gen_text = ids_to_text_unicode(generated[0])
+
+    # Truncate input/target to first sample boundary (first PUA marker).
+    # For amx_bpe: no PUA markers exist, so just show first ~800 chars.
+    # For unicode: stop at the first special-token marker.
     def truncate_to_first_sample(text):
         """Stop at the first special-token marker so we see one clean sample."""
-        # First: look for PUA special-token markers
+        if tokenizer_type == "amx_bpe":
+            return text[:800]
+        # Unicode: look for PUA special-token markers
         for marker in pua_to_name.values():
             idx = text.find(marker)
             if idx >= 0:
@@ -701,9 +735,9 @@ def full_io_snapshot(
         # Show the first ~800 chars which is usually one sample.
         return text[:800]
 
-    input_text = truncate_to_first_sample(ids_to_text(input_ids[0]))
-    target_text = truncate_to_first_sample(ids_to_text(target_ids[0]))
-    gen_text = ids_to_text(generated[0])
+    input_text = truncate_to_first_sample(input_text)
+    target_text = truncate_to_first_sample(target_text)
+    gen_text = truncate_to_first_sample(gen_text)
 
     lines = [
         "  [INPUT]",
@@ -1683,6 +1717,8 @@ def train(args: argparse.Namespace) -> None:
                     labels,
                     dataset.tokenizer,
                     device=device,
+                    tokenizer_type=args.tokenizer_type,
+                    tokenizer_cache=tk_cache,
                 )
                 snapshot_str = model_snapshot
                 wandb.log({
