@@ -22,16 +22,15 @@ if str(M2R_ROOT) not in sys.path:
     sys.path.insert(0, str(M2R_ROOT))
 
 from m2r.config import ModelConfig
-from m2r.data.reasoning import (
+from m2r.training.trainers import (
     ScoreCenter,
     TPTTrainer,
     QuietStarTrainer,
     CriticFreeRLTrainer,
-    TraceRecord,
-    ReasoningTracer,
     StarTrainer,
     GRPOTrainer,
 )
+from m2r.training.tracer import TraceRecord, ReasoningTracer
 from m2r.model.rlt_model import RLTModel
 
 # Small config for fast tests

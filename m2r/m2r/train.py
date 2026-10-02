@@ -117,7 +117,7 @@ from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
 # Training method trainers
 # ---------------------------------------------------------------------------
 
-from m2r.data.reasoning import (
+from m2r.training.trainers import (
     StarTrainer,
     GRPOTrainer,
     TPTTrainer,
