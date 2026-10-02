@@ -83,6 +83,8 @@ def build_train_args(
     # W&B — project name is set once per grid run
     args.extend(["--model", str(experiment["model"])])
     args.extend(["--wandb-project", wandb_project])
+    # Local W&B output dir — keep cwd clean
+    args.extend(["--wandb-dir", "wandb"])
     # Descriptive run slug: model + key arch params
     model_type = experiment["model"]
     slug_parts = [model_type]

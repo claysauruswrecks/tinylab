@@ -1386,6 +1386,7 @@ def train(args: argparse.Namespace) -> None:
             "dtype": config.train.dtype,
             "tokenizer_type": args.tokenizer_type,
         },
+        dir=args.wandb_dir,
         # Use default transport (avoid gRPC service crashes on macOS)
         settings=wandb.Settings(),
     )
@@ -1926,6 +1927,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--wandb-project", type=str, default=None)
     p.add_argument("--wandb-run-name", type=str, default=None)
     p.add_argument("--wandb-entity", type=str, default=None)
+    p.add_argument("--wandb-dir", type=str, default=None,
+                    help="Directory for local W&B run files (default: ./wandb)")
     p.add_argument("--ckpt-dir", type=str, default="checkpoints")
     p.add_argument("--seq-len", type=int, default=None, help="Override sequence length (default: config value)")
     p.add_argument(
