@@ -1295,8 +1295,8 @@ def train(args: argparse.Namespace) -> None:
             "dtype": config.train.dtype,
             "tokenizer_type": args.tokenizer_type,
         },
-        # Use gRPC transport to avoid W&B service thread crashes
-        settings=wandb.Settings(x_service_transport="grpc"),
+        # Use default transport (avoid gRPC service crashes on macOS)
+        settings=wandb.Settings(),
     )
 
     # ------------------------------------------------------------------
@@ -1380,7 +1380,8 @@ def train(args: argparse.Namespace) -> None:
     try:
         print("Starting training loop...", flush=True)
         dl = create_dataloader(dataset)
-        for batch in dl:
+        batch_iter = iter(dl)
+        for batch in batch_iter:
             input_ids = batch["input_ids"].to(device)  # [1, seq_len]
             labels = batch["labels"].to(device)  # [1, seq_len]
 
@@ -1721,12 +1722,6 @@ def train(args: argparse.Namespace) -> None:
                     tokenizer_cache=tk_cache,
                 )
                 snapshot_str = model_snapshot
-                wandb.log({
-                    "model_snapshot": wandb.Table(
-                        columns=["step", "snapshot"],
-                        data=[[str(step), snapshot_str]],
-                    ),
-                }, step=step)
 
                 if step % (effective_log_every * 20) == 0:
                     print(f"\n  === Full I/O Snapshot (step {step}) ===")
@@ -1786,6 +1781,11 @@ def train(args: argparse.Namespace) -> None:
 
     except KeyboardInterrupt:
         print(f"\nInterrupted at step {step}, tokens_seen={tokens_seen:,}")
+    except Exception as exc:
+        import traceback
+        print(f"\nFATAL ERROR at step {step}, tokens_seen={tokens_seen:,}: {exc}", flush=True)
+        traceback.print_exc()
+        raise
 
     # ------------------------------------------------------------------
     # Final
