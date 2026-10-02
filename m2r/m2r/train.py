@@ -584,71 +584,88 @@ def full_io_snapshot(
                 break
 
     with torch.no_grad():
+        # Check if this is an RLT model (body returns [B, d] not [B, T, d])
+        is_rlt = "RLTModel" in type(model).__name__
+        
         # Get logits for the input positions (predict next token)
-        hidden = model.body(input_ids, None)
-        logits = model.tied_logits(hidden)
-        # Shift: logits[i] predicts target[i+1]
-        if logits.ndim == 2:
-            # [1, V] → unsqueeze
-            shift_logits = logits.unsqueeze(1)
+        if is_rlt:
+            # RLT model: body returns [B, d_model], use full_loss for loss computation
+            hidden = model.body(input_ids, None)
+            logits = model.tied_logits(hidden)  # [B, V]
+            # For RLT, we can't compute per-token loss from body() output
+            # Use model.loss() instead
+            loss = model.loss(input_ids, target_ids, None)
+            # For generation, we'll use a simpler approach
+            shift_logits = logits.unsqueeze(1)  # [B, 1, V] for compatibility
         else:
-            shift_logits = logits[:, :-1, :]
-        shift_targets = target_ids[:, 1:]
-        loss = F.cross_entropy(
-            shift_logits.reshape(-1, shift_logits.size(-1)),
-            shift_targets.reshape(-1),
-            ignore_index=pad_id,
-        )
+            hidden = model.body(input_ids, None)
+            logits = model.tied_logits(hidden)
+            # Shift: logits[i] predicts target[i+1]
+            if logits.ndim == 2:
+                # [1, V] → unsqueeze
+                shift_logits = logits.unsqueeze(1)
+            else:
+                shift_logits = logits[:, :-1, :]
+            shift_targets = target_ids[:, 1:]
+            loss = F.cross_entropy(
+                shift_logits.reshape(-1, shift_logits.size(-1)),
+                target_ids.reshape(-1),
+                ignore_index=pad_id,
+            )
 
         # Greedy decode: feed prompt only (up to turn:assistant), then generate
         # Must pad to stay within SWA/linear-attention chunk constraints
-        if assistant_pos is not None:
-            prompt_ids = input_ids[:, :assistant_pos]
-        else:
-            prompt_ids = input_ids
-        generated = prompt_ids.clone()
-        swa_window = None
-        cfg = getattr(model, "c", None)
-        if cfg is not None:
-            # v0-allswa models: check layer_types
-            lt = getattr(cfg, "layer_types", None)
-            if lt is not None:
-                has_swa = any("swa" in t for t in lt)
-                if has_swa:
-                    swa_window = getattr(cfg, "window", 256)
-            # v0/v1/v2/hybrid: check window/stride directly
-            if swa_window is None:
-                w = getattr(cfg, "window", None)
-                if w is not None:
-                    swa_window = w
-                else:
-                    ch = getattr(cfg, "chunk_size", None)
-                    if ch is not None:
-                        swa_window = ch
-
-        for _ in range(min(max_new_tokens, 128)):
-            # Pad BEFORE forward pass so length is a multiple of window
-            if swa_window is not None:
-                T = generated.shape[1]
-                if T % swa_window != 0:
-                    pad = swa_window - (T % swa_window)
-                    pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
-                    generated = torch.cat([generated, pad_ids], dim=1)
-
-            # Forward pass on current generation
-            h = model.body(generated, None)
-            l = model.tied_logits(h)
-            # Use last position logits
-            if l.ndim == 2:
-                next_logits = l  # [1, V]
+        # Note: RLT models don't support standard autoregressive generation
+        # because body() returns final hidden state, not sequence
+        generated = None
+        if not is_rlt:
+            if assistant_pos is not None:
+                prompt_ids = input_ids[:, :assistant_pos]
             else:
-                next_logits = l[:, -1, :]  # [1, V]
-            # Greedy: argmax
-            next_token = next_logits.argmax(dim=-1, keepdim=True)  # [1, 1]
-            # Check for EOS
-            if eos_id > 0 and next_token.item() == eos_id:
-                break
-            generated = torch.cat([generated, next_token], dim=1)
+                prompt_ids = input_ids
+            generated = prompt_ids.clone()
+            swa_window = None
+            cfg = getattr(model, "c", None)
+            if cfg is not None:
+                # v0-allswa models: check layer_types
+                lt = getattr(cfg, "layer_types", None)
+                if lt is not None:
+                    has_swa = any("swa" in t for t in lt)
+                    if has_swa:
+                        swa_window = getattr(cfg, "window", 256)
+                # v0/v1/v2/hybrid: check window/stride directly
+                if swa_window is None:
+                    w = getattr(cfg, "window", None)
+                    if w is not None:
+                        swa_window = w
+                    else:
+                        ch = getattr(cfg, "chunk_size", None)
+                        if ch is not None:
+                            swa_window = ch
+
+            for _ in range(min(max_new_tokens, 128)):
+                # Pad BEFORE forward pass so length is a multiple of window
+                if swa_window is not None:
+                    T = generated.shape[1]
+                    if T % swa_window != 0:
+                        pad = swa_window - (T % swa_window)
+                        pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
+                        generated = torch.cat([generated, pad_ids], dim=1)
+
+                # Forward pass on current generation
+                h = model.body(generated, None)
+                l = model.tied_logits(h)
+                # Use last position logits
+                if l.ndim == 2:
+                    next_logits = l  # [1, V]
+                else:
+                    next_logits = l[:, -1, :]  # [1, V]
+                # Greedy: argmax
+                next_token = next_logits.argmax(dim=-1, keepdim=True)  # [1, 1]
+                # Check for EOS
+                if eos_id > 0 and next_token.item() == eos_id:
+                    break
+                generated = torch.cat([generated, next_token], dim=1)
 
     # Decode token IDs to text based on tokenizer type.
     # - amx_bpe: use the AMX tokenizer's decode() method
@@ -738,7 +755,7 @@ def full_io_snapshot(
     if tokenizer_type == "amx_bpe":
         input_text = ids_to_text_amx(input_ids[0])
         target_text = ids_to_text_amx(target_ids[0])
-        gen_text = ids_to_text_amx(generated[0])
+        gen_text = ids_to_text_amx(generated[0]) if generated is not None else "[RLT: no generation]"
     else:
         # Unicode or BPE: use byte-level or HF decoding
         from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
@@ -767,7 +784,7 @@ def full_io_snapshot(
         pua_count = sum(1 for c in input_text if ord(c) >= 0xF0000)
         print(f"DEBUG: input_text has {pua_count} PUA chars (should be 0 if PUA decoding works)", flush=True)
         target_text = ids_to_text_unicode(target_ids[0])
-        gen_text = ids_to_text_unicode(generated[0])
+        gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[RLT: no generation]"
 
     # Truncate input/target to show the intended training behavior:
     # INPUT = prompt up to turn:assistant (what the model sees)
