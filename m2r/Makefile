@@ -32,13 +32,19 @@ TOTAL_TOKENS ?= 20000000
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all bench bench-quick bench-smoke bench-speed bench-layers bench-v1 dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full
+.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-speed bench-layers bench-v1 dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full
 
 train train-all:
 	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
 	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
 	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
+
+train-all-smoke:
+	@echo "=== M2R Train-All: 1M tokens, smoke test ==="
+	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
+	@echo ""
+	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens 1000000
 
 # ---------------------------------------------------------------------------
 # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets sequentially
