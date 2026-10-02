@@ -1803,7 +1803,7 @@ def train(args: argparse.Namespace) -> None:
                     )
                     snapshot_str = model_snapshot
 
-                    if step % (effective_log_every * 20) == 0:
+                    if step % max(1, effective_log_every * 2) == 0:
                         print(f"\n  === Full I/O Snapshot (step {step}) ===", flush=True)
                         print(snapshot_str, flush=True)
                         print(flush=True)
