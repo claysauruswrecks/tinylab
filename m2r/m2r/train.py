@@ -671,20 +671,28 @@ def full_io_snapshot(
             # because the fourth PUA byte can legitimately be 0.
             if (i + 3 < n and
                 tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-                tid_list[i+2] == 0x80 and (tid_list[i+3] & 0x0F) in pua_to_name):
-                marker = pua_to_name[tid_list[i+3] & 0x0F]
-                if show_special:
-                    parts.append(marker)
+                tid_list[i+2] == 0x80):
+                fourth_byte_val = tid_list[i+3] & 0x0F
+                if fourth_byte_val in pua_to_name:
+                    marker = pua_to_name[fourth_byte_val]
+                    if show_special:
+                        parts.append(marker)
+                    else:
+                        pua_code = 0xF0000 + tid_list[i+3]
+                        parts.append(chr(pua_code))
+                    i += 4
+                    continue
                 else:
-                    pua_code = 0xF0000 + tid_list[i+3]
-                    parts.append(chr(pua_code))
-                i += 4
+                    # PUA prefix matched but offset not in dict - fall through to byte decode
+                    pass
             # Pad token: skip null bytes (not part of PUA sequence)
             elif tid_list[i] == 0:
                 i += 1
                 continue
             else:
-                # Collect a run of bytes and try to decode as UTF-8
+                # Collect a run of bytes and try to decode as UTF-8.
+                # But stop if we encounter a PUA prefix (F3 B0 80) so the
+                # PUA check at the top of the loop can handle it.
                 byte_run = []
                 while i < n and tid_list[i] < 128:
                     parts.append(chr(tid_list[i]))
@@ -692,6 +700,12 @@ def full_io_snapshot(
                 # Now i points to a byte >= 128 (or end of list)
                 start = i
                 while i < n and tid_list[i] >= 128:
+                    # Check if this byte starts a PUA sequence
+                    if (i + 3 < n and
+                        tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
+                        tid_list[i+2] == 0x80):
+                        # Stop here so the PUA check at the top handles it
+                        break
                     byte_run.append(tid_list[i])
                     i += 1
                 if byte_run:
@@ -715,7 +729,24 @@ def full_io_snapshot(
             fourth_byte = pua_code - 0xF0000
             pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
 
+        # Debug: verify pua_to_name is populated
+        print(f"DEBUG: pua_to_name has {len(pua_to_name)} entries, keys={list(pua_to_name.keys())[:3]}", flush=True)
+        # Debug: check first 50 tokens for PUA sequences
+        input_list = input_ids[0].tolist() if hasattr(input_ids[0], 'tolist') else list(input_ids[0])
+        pua_count = 0
+        for i in range(len(input_list) - 3):
+            if (input_list[i] == 0xF3 and input_list[i+1] == 0xB0 and
+                input_list[i+2] == 0x80):
+                fourth = input_list[i+3] & 0x0F
+                if fourth in pua_to_name:
+                    pua_count += 1
+                    if pua_count <= 3:
+                        print(f"DEBUG: PUA at i={i}: {pua_to_name[fourth]}", flush=True)
+        print(f"DEBUG: input_ids has {pua_count} PUA sequences in first {len(input_list)} tokens", flush=True)
         input_text = ids_to_text_unicode(input_ids[0])
+        # Debug: count PUA chars in output
+        pua_count = sum(1 for c in input_text if ord(c) >= 0xF0000)
+        print(f"DEBUG: input_text has {pua_count} PUA chars (should be 0 if PUA decoding works)", flush=True)
         target_text = ids_to_text_unicode(target_ids[0])
         gen_text = ids_to_text_unicode(generated[0])
 
@@ -723,17 +754,27 @@ def full_io_snapshot(
     # For amx_bpe: no PUA markers exist, so just show first ~800 chars.
     # For unicode: stop at the first special-token marker.
     def truncate_to_first_sample(text):
-        """Stop at the first special-token marker so we see one clean sample."""
+        """Show content between the first and second turn:user markers.
+
+        For unicode tokenizer the data looks like:
+          <|turn:user|>Q1<|turn:assistant|>A1<|turn:user|>Q2<|turn:assistant|>A2...
+        We want to show one clean sample: Q1 + A1 (between the first and
+        second <|turn:user|> markers).
+        """
         if tokenizer_type == "amx_bpe":
             return text[:800]
-        # Unicode: look for PUA special-token markers
-        for marker in pua_to_name.values():
-            idx = text.find(marker)
-            if idx >= 0:
-                return text[:idx + len(marker)]
-        # No PUA markers found (plain byte-encoded text).
-        # Show the first ~800 chars which is usually one sample.
-        return text[:800]
+        # Unicode: find the first and second turn:user markers
+        user_marker = "<|atom:m2rlab:v0:turn:user|>"
+        first = text.find(user_marker)
+        if first < 0:
+            return text[:800]
+        # Skip past the first marker to find content
+        content_start = first + len(user_marker)
+        second = text.find(user_marker, content_start)
+        if second >= 0:
+            return text[content_start:second + len(user_marker)]
+        # Only one turn:user found — show everything after it
+        return text[content_start:]
 
     input_text = truncate_to_first_sample(input_text)
     target_text = truncate_to_first_sample(target_text)
@@ -1711,22 +1752,26 @@ def train(args: argparse.Namespace) -> None:
                     f"Elapsed {elapsed:.0f}s"
                 )
 
+                # Debug: print tokenizer type
+                print(f"DEBUG: tokenizer_type={args.tokenizer_type}, dataset.tokenizer={dataset.tokenizer}", flush=True)
                 # Model I/O snapshots: show full input/target/prediction with special tokens visible
-                model_snapshot = full_io_snapshot(
-                    model,
-                    input_ids,
-                    labels,
-                    dataset.tokenizer,
-                    device=device,
-                    tokenizer_type=args.tokenizer_type,
-                    tokenizer_cache=tk_cache,
-                )
-                snapshot_str = model_snapshot
+                # Only call full_io_snapshot at logging intervals to avoid expensive forward pass every step
+                if step % effective_log_every == 0:
+                    model_snapshot = full_io_snapshot(
+                        model,
+                        input_ids,
+                        labels,
+                        dataset.tokenizer,
+                        device=device,
+                        tokenizer_type=args.tokenizer_type,
+                        tokenizer_cache=tk_cache,
+                    )
+                    snapshot_str = model_snapshot
 
-                if step % (effective_log_every * 20) == 0:
-                    print(f"\n  === Full I/O Snapshot (step {step}) ===")
-                    print(snapshot_str)
-                    print()
+                    if step % (effective_log_every * 20) == 0:
+                        print(f"\n  === Full I/O Snapshot (step {step}) ===", flush=True)
+                        print(snapshot_str, flush=True)
+                        print(flush=True)
 
             # Validation + ICL probes
             if step > 0 and step % config.train.val_every == 0:
