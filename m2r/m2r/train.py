@@ -584,15 +584,17 @@ def full_io_snapshot(
                 break
 
     with torch.no_grad():
-        # Check if this is an RLT model (body returns [B, d] not [B, T, d])
-        is_rlt = "RLTModel" in type(model).__name__
+        # Check if this is a 2D-body model (body returns [B, d] not [B, T, d])
+        # These include: RLTModel, CoconutModel, LotusModel, CodiModel, SimCoTModel
+        model_name = type(model).__name__
+        is_2d_body = any(name in model_name for name in ["RLTModel", "CoconutModel", "LotusModel", "CodiModel", "SimCoTModel"])
         
         # Get logits for the input positions (predict next token)
-        if is_rlt:
-            # RLT model: body returns [B, d_model], use full_loss for loss computation
+        if is_2d_body:
+            # 2D-body models: body returns [B, d_model], use full_loss for loss computation
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)  # [B, V]
-            # For RLT, we can't compute per-token loss from body() output
+            # For 2D-body models, we can't compute per-token loss from body() output
             # Use model.loss() instead
             loss = model.loss(input_ids, target_ids, None)
             # For generation, we'll use a simpler approach
@@ -615,10 +617,10 @@ def full_io_snapshot(
 
         # Greedy decode: feed prompt only (up to turn:assistant), then generate
         # Must pad to stay within SWA/linear-attention chunk constraints
-        # Note: RLT models don't support standard autoregressive generation
+        # Note: 2D-body models don't support standard autoregressive generation
         # because body() returns final hidden state, not sequence
         generated = None
-        if not is_rlt:
+        if not is_2d_body:
             if assistant_pos is not None:
                 prompt_ids = input_ids[:, :assistant_pos]
             else:
@@ -755,7 +757,7 @@ def full_io_snapshot(
     if tokenizer_type == "amx_bpe":
         input_text = ids_to_text_amx(input_ids[0])
         target_text = ids_to_text_amx(target_ids[0])
-        gen_text = ids_to_text_amx(generated[0]) if generated is not None else "[RLT: no generation]"
+        gen_text = ids_to_text_amx(generated[0]) if generated is not None else "[2D-body: no generation]"
     else:
         # Unicode or BPE: use byte-level or HF decoding
         from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
@@ -784,7 +786,7 @@ def full_io_snapshot(
         pua_count = sum(1 for c in input_text if ord(c) >= 0xF0000)
         print(f"DEBUG: input_text has {pua_count} PUA chars (should be 0 if PUA decoding works)", flush=True)
         target_text = ids_to_text_unicode(target_ids[0])
-        gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[RLT: no generation]"
+        gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[2D-body: no generation]"
 
     # Truncate input/target to show the intended training behavior:
     # INPUT = prompt up to turn:assistant (what the model sees)
