@@ -112,8 +112,8 @@ class TokenizedDataset:
 
     Example::
 
-        ds = TokenizedDataset()                      # BPE (default)
-        ds = TokenizedDataset(tokenizer_type="unicode", vocab_size=512)
+        ds = TokenizedDataset()                      # Unicode (default)
+        ds = TokenizedDataset(tokenizer_type="amx_bpe")  # BPE for V0 models
 
     """
 
@@ -124,7 +124,7 @@ class TokenizedDataset:
         seq_length: int = 16384,
         pad_token_id: int = 0,
         vocab_size: int = 16384,
-        tokenizer_type: str = "amx_bpe",
+        tokenizer_type: str = "unicode",
         dataset_name: str = "littlelearner/LittleCurriculum-Chat",
         dataset_config: str = "math",
         data_source: str = "huggingface",
