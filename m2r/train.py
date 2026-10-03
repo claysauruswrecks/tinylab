@@ -779,26 +779,30 @@ def full_io_snapshot(
                 # But stop if we encounter a PUA prefix (F3 B0 80) so the
                 # PUA check at the top of the loop can handle it.
                 byte_run = []
-                while i < n and tid_list[i] < 128:
-                    parts.append(chr(tid_list[i]))
-                    i += 1
-                # Now i points to a byte >= 128 (or end of list)
-                start = i
-                while i < n and tid_list[i] >= 128:
-                    # Check if this byte starts a PUA sequence
-                    if (i + 3 < n and
-                        tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-                        tid_list[i+2] == 0x80):
-                        # Stop here so the PUA check at the top handles it
-                        break
-                    byte_run.append(tid_list[i])
-                    i += 1
+                while i < n:
+                    if tid_list[i] == 0:
+                        # Skip pad tokens (not part of PUA sequence)
+                        i += 1
+                        continue
+                    if tid_list[i] < 128:
+                        parts.append(chr(tid_list[i]))
+                        i += 1
+                    else:
+                        # Check if this byte starts a PUA sequence
+                        if (i + 3 < n and
+                            tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
+                            tid_list[i+2] == 0x80):
+                            # Stop here so the PUA check at the top handles it
+                            break
+                        byte_run.append(tid_list[i])
+                        i += 1
                 if byte_run:
                     try:
                         text = bytes(byte_run).decode('utf-8')
                         parts.append(text)
                     except (UnicodeDecodeError, ValueError):
-                        pass
+                        # Invalid UTF-8: emit '?' for each invalid byte
+                        parts.append('?' * len(byte_run))
         return ''.join(parts)
 
     if tokenizer_type == "amx_bpe":
