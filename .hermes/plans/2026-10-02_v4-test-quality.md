@@ -5,7 +5,7 @@
 **Goal:** Audit existing tests for quality and substance, fix broken tests, add missing coverage, clean up stray files.
 
 **Date:** 2026-10-02
-**Status:** IN PROGRESS — Phase 1 done (structural fixes), Phase 2 done (12 pre-existing bugs fixed), Phase 3 done (35 new coverage tests), 249 tests total, 0 failures
+**Status:** IN PROGRESS — Phase 1-3 done, Phase 4 done (42 new tests), 291 tests total, 0 failures
 
 ---
 
@@ -64,6 +64,20 @@ Covers 5 previously uncovered model modules:
 - 35 new tests, all pass, 0 failures
 - Model module coverage improved from 6/25 to 11/25 files
 - Total test count: 249 test functions across 33 files
+
+## Phase 4: Add tracer, special_tokens, and trainer tests
+
+### New test files
+- ✅ **`m2r/tests/test_reasoning_tracer.py`** (25 tests): TraceRecord format, ReasoningTracer init/config, trace generation (addition/subtraction/generic), max traces enforcement, number extraction (integers/fractions), operation detection (5 types), filtering (heuristic/LLM modes), LLM mode error
+- ✅ **`m2r/tests/test_special_tokens.py`** (12 tests): PUA registry completeness, SPUA-A range validation, reverse lookup, pua_to_str/name_to_pua/name_to_str functions, name list integrity
+
+### Updated test file
+- ✅ **`m2r/tests/test_training_methods.py`**: TestStarTrainerCore (8 tests) — init, generate_traces (basic/multiple), trace cache, filter_traces, evaluate_traces (empty/with data), augment_dataset
+
+### Results
+- 42 new tests, all pass, 0 failures
+- Total test count: 291 test functions across 35 files
+- Coverage expanded from model internals to training infrastructure (tracer, tokens, trainers)
 
 ### Modules with no dedicated test file (still)
 - `moe` — no dedicated MoE tests (tested via v0 model tests)
