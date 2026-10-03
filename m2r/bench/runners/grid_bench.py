@@ -269,7 +269,7 @@ def run_grid_bench(
                 wandb.login(key=key, anonymous="allow")
             run = wandb.init(
                 project=wandb_project,
-                name=wandb_run_name or "grid-bench",
+                name=wandb_run_name or f"grid-bench__{time.strftime('%Y%m%d_%H%M')}",
                 entity=wandb_entity,
                 config={
                     "seq_lens": seq_lens,

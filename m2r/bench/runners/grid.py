@@ -274,7 +274,7 @@ def run_all(
                 wandb.login(key=key, anonymous="allow")
                 run = wandb.init(
                     project=wandb_project,
-                    name="grid-unified",
+                    name=f"grid-unified__{time.strftime('%Y%m%d_%H%M')}",
                     config={
                         "dry_run": dry_run,
                         "cert_total_tokens": cert_total_tokens,

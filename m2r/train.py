@@ -1389,9 +1389,15 @@ def train(args: argparse.Namespace) -> None:
     # W&B run
     # ------------------------------------------------------------------
     # Use UTC timestamp + experiment index for unique, sortable run names
+    # Slug format: {suite}__{model}__{size}l{d}__{tok}__{seq}__{ts}
+    # Example: train__v1__6l256__unicode__1024__20261003_1300
     utc_ts = datetime.now().strftime('%Y%m%d_%H%M')
     exp_idx = getattr(args, 'experiment_idx', None)
-    run_name = f"utc-{args.model}-{utc_ts}" if exp_idx is None else f"utc-{args.model}-{utc_ts}-{exp_idx:04d}"
+    size_tag = f"{config.model.n_layers}l{config.model.d_model}"
+    tok_tag = args.tokenizer_type
+    seq_tag = str(config.data.sequence_length)
+    base_run_name = f"train__{args.model}__{size_tag}__{tok_tag}__{seq_tag}__{utc_ts}"
+    run_name = base_run_name if exp_idx is None else f"{base_run_name}-{exp_idx:04d}"
 
     # Effective depth: unique transformations per token (key for self-play benchmaxxing)
     # Sandwich: effective_depth = R * n_layers (loop rounds × layer count)

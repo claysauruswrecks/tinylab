@@ -125,7 +125,7 @@ def run_certification_benchmark(
                 wandb.login(key=key, anonymous="allow")
                 run = wandb.init(
                     project=wandb_project or "m2r-certification",
-                    name="cert-bench",
+                    name=f"cert-bench__{time.strftime('%Y%m%d_%H%M')}",
                     entity=wandb_entity,
                     config={
                         "total_tokens": total_tokens,
