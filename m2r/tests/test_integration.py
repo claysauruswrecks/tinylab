@@ -12,11 +12,9 @@ import pytest
 import torch
 
 
-PARQUET = Path(
-    "/Users/couchard/.hermes/cache/huggingface/hub/"
-    "datasets--littlelearner--LittleCurriculum-Chat/"
+PARQUET = Path.home() / ".cache/huggingface/hub/" \
+    "datasets--littlelearner--LittleCurriculum-Chat/" \
     "snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"
-)
 
 
 def _make_small_model():
