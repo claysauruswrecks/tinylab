@@ -179,17 +179,6 @@ class TokenizedDataset:
             self.tokenizer = build_closed_vocab(
                 [], vocab_size=vocab_size, min_freq=1
             )
-        elif tokenizer_type == "byte_only":
-            from m2r.data import ByteTokenizer
-
-            self.tokenizer = ByteTokenizer(vocab_size=vocab_size)
-        elif tokenizer_type == "closed_vocab":
-            from m2r.data.closed_vocab import build_closed_vocab
-            # Build with empty texts — vocab is byte-fallback only (256 entries).
-            # For training, byte fallback handles all input; no vocabulary needed
-            # for basic convergence testing. For production closed-vocab training,
-            # pass actual training texts to build_closed_vocab().
-            self.tokenizer = build_closed_vocab([], vocab_size=vocab_size, min_freq=1)
         else:
             raise ValueError(
                 f"Unknown tokenizer_type: {tokenizer_type!r}. "
