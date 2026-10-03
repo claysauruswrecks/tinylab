@@ -5,62 +5,64 @@
 **Goal:** Audit existing tests for quality and substance, fix broken tests, add missing coverage, clean up stray files.
 
 **Date:** 2026-10-02
-**Status:** DRAFT
+**Status:** IN PROGRESS — Phase 1 done (structural fixes), 424 tests pass, 12 pre-existing failures
 
 ---
 
 ## 1. Current Test State
 
 ### Metrics
-- 34 test files in `m2r/m2r/tests/`
-- 506 test functions, 7226 LOC
-- 98 source files in `m2r/m2r/`
+- 34 test files in `m2r/tests/` (after merge of test_unicode_tokenizer.py)
+- 506 test functions
+- 98 source files in `m2r/`
 
-### Stray test files (outside test suite)
-- `m2r/test_stored_params.py` — duplicate of test in `m2r/m2r/tests/`
-- `m2r/test_suite4_composition.py` — should be in `m2r/m2r/tests/`
-- `test_stored_params.py` — root-level duplicate, should be deleted
+### Stray test files (resolved)
+- ~~`m2r/test_stored_params.py`~~ — deleted (redundant)
+- ~~`m2r/test_suite4_composition.py`~~ — moved to `m2r/bench/runners/suite4_smoke.py`
+- ~~`test_stored_params.py`~~ — deleted (root-level duplicate)
 
-### Modules with no dedicated test file
-- `config` — only tested indirectly through build_model tests
+### Modules with no dedicated test file (still)
 - `moe` — no dedicated MoE tests (tested via v0 model tests)
 - `swa` — no dedicated SWA tests (tested via v0 model tests)
 - `linear_attention` — no dedicated LA tests (tested via v2 model tests)
 - `rope` — no dedicated RoPE tests
 - `mlp` — no dedicated MLP tests
 - `training/trainers/` — no dedicated trainer tests (tested via test_elicitation.py)
-- `bench/runners/` — only 2 bench modules tested (certification_bench, model_variants)
+- `bench/runners/` — only certification_bench tested
 - `train.py` — only tested via test_build_model_variants.py (4 tests)
 
 ---
 
-## 2. Issues Found
+## 2. Issues Found & Resolved
 
-### 2.1 Stray files
-- 3 stray test files outside `m2r/m2r/tests/` directory
-- Need to consolidate into proper test directory or delete
+### 2.1 Stray files — ✅ RESOLVED
+- `test_suite4_composition.py` moved to `bench/runners/suite4_smoke.py`
+- `test_stored_params.py` deleted (duplicate)
 
-### 2.2 Missing test coverage
-- `config.py` (469L) — no dedicated tests for Config, V1Config, ModelConfig
-- `moe.py` (467L) — MoEMLP, MoRRouter, load_balancing loss
-- `swa.py` (SlidingWindowAttention) — attention mask, window behavior
-- `linear_attention.py` — linear attention forward pass
-- `rope.py` — RoPE positional encoding
-- `mlp.py` — RMSNorm, MLP layers
-- `training/trainers/` — individual trainer tests
-- `bench/runners/` — grid.py orchestrator, launch.py, grid_bench.py
+### 2.2 Structural issues — ✅ RESOLVED
+- Removed `if __name__ == '__main__'` blocks from 5 test files
+- Deleted `test_eval_agnostic.py` (tests Python stdlib, not m2r)
+- Merged `test_unicode_tokenizer.py` into `test_tokenizer.py`
+- Fixed negated `torch.allclose` assertions in 4 files (added explicit tolerances)
+- Removed all `sys.path.insert` hacks from source files
+- Fixed path references in `test_grid_launch.py` and `test_integration.py`
 
-### 2.3 Tests that may need review
-- `test_depth_sampler.py` (709L, 44 tests) — very large, may have redundancy
-- `test_elicitation.py` (497L, 32 tests) — large, may benefit from splitting
-- `test_training_methods.py` (416L, 31 tests) — large
-- `test_v1_model.py` (398L, 26 tests) — large
-- `test_sandwich_model.py` (413L, 34 tests) — large
+### 2.3 Pre-existing test failures (12) — NOT caused by refactor
+- `test_deeploop_gradients_stable`: NaN gradient (pre-existing)
+- `test_stored_params_matches_manual_count`: off-by-2 param count (pre-existing)
+- `test_looped_c_matches_stacked_plus_two`: off-by-2 assertion (pre-existing)
+- `test_default_params` (composition/coconut): assertion mismatch (pre-existing)
+- `test_simcot_stored_params_matches_actual`: param count mismatch (pre-existing)
+- `test_v1_config_latent_dim_must_be_less_than_d_model`: DID NOT RAISE (pre-existing)
+- `test_train_iteration` (TPT/QuietStar): trainer bug (pre-existing)
+- `test_special_tokens_in_dataset_text`, `test_model_handles_special_token_ids`, `test_greedy_decode_integration`: integration test failures (pre-existing)
 
-### 2.4 test_build_model_variants.py issues
-- Tests 20 model choices including LAYER_VARIANTS entries
-- Does NOT test the 12 named model types from the registry (v0, v1, v2, hybrid, v0-looped-sandwich, v0-coconut, v0-fprm, v0-rlt, lotus, codi, simcot, composition)
-- After registry refactor, need to verify all 12 registry entries work
+### 2.4 Remaining work
+- Add config.py tests
+- Add model component tests (swa, linear_attention, rope, mlp, moe)
+- Add trainer tests
+- Add bench runner tests
+- Fix 12 pre-existing test failures
 
 ---
 
