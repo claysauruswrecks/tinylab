@@ -1334,7 +1334,6 @@ def train(args: argparse.Namespace) -> None:
     print(f"  Dataset:    {config.data.dataset_name} (config={config.data.dataset_config})")
     print(f"  Tokenizer:  {args.tokenizer_type} (vocab={dataset.tokenizer.vocab_size:,})")
     print(f"  Seq len:    {config.data.sequence_length:,}")
-    print(f"  Batch size: {args.batch_size}")
     print(f"  Tokens/step: {config.train.tokens_per_step:,}")
     print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
     print(f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps")
