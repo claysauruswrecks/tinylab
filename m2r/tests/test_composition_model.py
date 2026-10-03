@@ -31,10 +31,10 @@ class TestCompositionInit:
         """CompositionModel initializes with default config params."""
         c = _cfg()
         m = CompositionModel(c)
-        assert m.n_rounds == 3
-        assert m.n_experts == 4
-        assert m.depth_scale == 0.1
-        assert m.n_blocks == 2
+        assert m.n_rounds == 1
+        assert m.n_experts == 2
+        assert m.depth_scale == 1.0
+        assert m.n_blocks == 1
 
     def test_custom_params(self):
         """CompositionModel accepts custom config params."""

@@ -327,7 +327,7 @@ class TestStoredParamsPositive:
 
     def test_simcot_stored_params_matches_actual(self, config):
         """SimCoTModel stored_params() matches actual parameter count."""
-        model = SimCoTModel(config, n_layers=2)
+        model = SimCoTModel(config, n_layers=2, d_mem=config.d_model)
         reported = model.stored_params()
         actual = sum(p.numel() for p in model.parameters())
         assert reported == actual, f"SimCoTModel: stored_params()={reported}, actual sum={actual}"

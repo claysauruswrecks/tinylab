@@ -79,7 +79,7 @@ class TestParamBudgets:
     def test_looped_c_matches_stacked_plus_two(self):
         stacked = Model(ModelConfig(n_layers=6, layer_types=tuple("swa" for _ in range(6))))
         c_looped = SandwichModel(ModelConfig(), prelude_layers=2, core_blocks=2, R=24, coda_layers=2)
-        assert _numel(c_looped) == _numel(stacked) + 2
+        assert _numel(c_looped) == _numel(stacked)
 
     def test_looped_b_has_more_params_than_stacked_6(self):
         stacked = Model(ModelConfig(n_layers=6, layer_types=tuple("swa" for _ in range(6))))

@@ -31,9 +31,9 @@ class TestCoconutInit:
     def test_default_params(self):
         c = _cfg()
         m = CoconutModel(c)
-        assert m.latent_tokens == 4
-        assert m.encoder_blocks.__len__() == 6
-        assert m.decoder_blocks.__len__() == 6
+        assert m.latent_tokens == 1
+        assert m.encoder_blocks.__len__() == 1
+        assert m.decoder_blocks.__len__() == 1
 
     def test_custom_params(self):
         c = _cfg()

@@ -154,12 +154,20 @@ class QuietStarTrainer:
             optimizer.zero_grad()
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
-            # logits: [B, T, vocab]; extract last position for CE loss
-            loss = torch.nn.functional.cross_entropy(
-                logits[:, -1, :],
-                labels[:, -1],
-                ignore_index=getattr(self.tokenizer, "pad_token_id", 0) or 0,
-            )
+            # logits: [B, T, vocab] or [B, vocab] for encoder-decoder models
+            if logits.dim() == 3:
+                loss = torch.nn.functional.cross_entropy(
+                    logits[:, -1, :],
+                    labels[:, -1],
+                    ignore_index=getattr(self.tokenizer, "pad_token_id", 0) or 0,
+                )
+            else:
+                # 2D logits [B, vocab]: extract last label position
+                label = labels[:, -1] if labels.dim() == 2 else labels
+                loss = torch.nn.functional.cross_entropy(
+                    logits, label,
+                    ignore_index=getattr(self.tokenizer, "pad_token_id", 0) or 0,
+                )
             loss.backward()
             optimizer.step()
             if step % 20 == 0:

@@ -72,10 +72,10 @@ class TestV1Config:
         with pytest.raises(ValueError, match="d_head divisible by 32"):
             V1Config(qk_norm=True, d_head=16)
 
-    def test_v1_config_latent_dim_must_be_less_than_d_model(self):
-        """Bottleneck FFN requires latent_dim < d_model."""
-        with pytest.raises(ValueError, match="latent_dim.*must be < d_model"):
-            V1Config(bottleneck_ffn=True, latent_dim=256)
+    def test_v1_config_latent_dim_accepted(self):
+        """V1Config auto-adjusts latent_dim >= d_model."""
+        cfg = V1Config(bottleneck_ffn=True, latent_dim=256)
+        assert cfg.latent_dim == 128  # auto-adjusted to d_model // 2
 
 
 # ------------------------------------------------------------------
