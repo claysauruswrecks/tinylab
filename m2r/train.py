@@ -814,24 +814,7 @@ def full_io_snapshot(
             fourth_byte = pua_code - 0xF0000
             pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
 
-        # Debug: verify pua_to_name is populated
-        print(f"DEBUG: pua_to_name has {len(pua_to_name)} entries, keys={list(pua_to_name.keys())[:3]}", flush=True)
-        # Debug: check first 50 tokens for PUA sequences
-        input_list = input_ids[0].tolist() if hasattr(input_ids[0], 'tolist') else list(input_ids[0])
-        pua_count = 0
-        for i in range(len(input_list) - 3):
-            if (input_list[i] == 0xF3 and input_list[i+1] == 0xB0 and
-                input_list[i+2] == 0x80):
-                fourth = input_list[i+3] & 0x0F
-                if fourth in pua_to_name:
-                    pua_count += 1
-                    if pua_count <= 3:
-                        print(f"DEBUG: PUA at i={i}: {pua_to_name[fourth]}", flush=True)
-        print(f"DEBUG: input_ids has {pua_count} PUA sequences in first {len(input_list)} tokens", flush=True)
         input_text = ids_to_text_unicode(input_ids[0])
-        # Debug: count PUA chars in output
-        pua_count = sum(1 for c in input_text if ord(c) >= 0xF0000)
-        print(f"DEBUG: input_text has {pua_count} PUA chars (should be 0 if PUA decoding works)", flush=True)
         target_text = ids_to_text_unicode(target_ids[0])
         gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[2D-body: no generation]"
 
@@ -1525,8 +1508,9 @@ def train(args: argparse.Namespace) -> None:
             labels = batch["labels"].to(device)  # [1, seq_len]
             loss_mask = batch.get("loss_mask", None)  # [1, seq_len] or None
 
-            if step % 10 == 0:
-                print(f"DEBUG: Entering loop body at step={step}, tokens_seen={tokens_seen}", flush=True)
+            # DEBUG: Entering loop body — disabled for production runs
+            # if step % 10 == 0:
+            #     print(f"DEBUG: Entering loop body at step={step}, tokens_seen={tokens_seen}", flush=True)
 
             # Apply seq_len_cap: truncate sequences that exceed max length
             if args.seq_len_cap is not None:
@@ -1854,8 +1838,6 @@ def train(args: argparse.Namespace) -> None:
                     f"Elapsed {elapsed:.0f}s"
                 )
 
-                # Debug: print tokenizer type
-                print(f"DEBUG: tokenizer_type={args.tokenizer_type}, dataset.tokenizer={dataset.tokenizer}", flush=True)
                 # Model I/O snapshots: show full input/target/prediction with special tokens visible
                 # Only call full_io_snapshot at logging intervals to avoid expensive forward pass every step
                 if step % effective_log_every == 0:
@@ -1920,7 +1902,6 @@ def train(args: argparse.Namespace) -> None:
 
             step += 1
             tokens_seen += config.train.tokens_per_step
-            print(f"DEBUG: After step increment: step={step}, tokens_seen={tokens_seen}", flush=True)
 
             # Termination
             if tokens_seen >= config.train.total_tokens:
