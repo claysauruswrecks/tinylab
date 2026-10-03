@@ -142,7 +142,7 @@ class TestRLTModel:
         # Check attention weights (not norms — norms init to ones identically)
         enc_wq = model.encoder_blocks[0].mixer.wq.weight
         dec_wq = model.decoder_blocks[0].mixer.wq.weight
-        assert not torch.allclose(enc_wq, dec_wq), "Encoder and decoder share weights"
+        assert not torch.allclose(enc_wq, dec_wq, atol=1e-5), "Encoder and decoder share weights"
 
     def test_multi_layer_sliding_cache(self):
         """All decoder layers maintain separate caches."""
@@ -161,8 +161,8 @@ class TestRLTModel:
         c0_data = model.decoder_caches[0].buffer.clone()
         c1_data = model.decoder_caches[1].buffer.clone()
         c2_data = model.decoder_caches[2].buffer.clone()
-        assert not torch.allclose(c0_data, c1_data)
-        assert not torch.allclose(c1_data, c2_data)
+        assert not torch.allclose(c0_data, c1_data, atol=1e-5)
+        assert not torch.allclose(c1_data, c2_data, atol=1e-5)
 
     def test_gradient_flow(self):
         """loss.backward() works without errors."""

@@ -98,24 +98,3 @@ def test_model_trains_with_reduced_d_ff():
     has_grad = any(p.grad is not None and p.grad.abs().sum() > 0
                    for p in model.parameters())
     assert has_grad, "No gradients computed with d_ff=64"
-
-
-if __name__ == "__main__":
-    tests = [
-        ("d_ff_override_default", test_d_ff_override_default),
-        ("d_ff_override_applied", test_d_ff_override_applied),
-        ("d_ff_override_512", test_d_ff_override_512),
-        ("d_ff_override_params", test_d_ff_override_params),
-        ("d_ff_override_roundtrip", test_d_ff_override_roundtrip),
-        ("model_trains_with_reduced_d_ff", test_model_trains_with_reduced_d_ff),
-    ]
-
-    for name, fn in tests:
-        try:
-            fn()
-            print(f"  {name}: PASS")
-        except Exception as e:
-            print(f"  {name}: FAIL — {e}")
-            raise
-
-    print("\nAll tests passed!")

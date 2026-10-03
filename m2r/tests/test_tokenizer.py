@@ -216,6 +216,17 @@ class TestUnknownTokenHandling:
         assert len(ids) > 0
         assert all(0 <= i < tok.vocab_size for i in ids)
 
+    def test_emoji_utf8_bytes(self):
+        """Encode handles UTF-8 correctly (emoji, accented chars) with byte-level assertions."""
+        tok = UnicodeTokenizer()
+        result = tok(["café", "😀", "日本語"])
+        # café → bytes 99, 97, 102, 195, 169
+        assert result["input_ids"][0] == [99, 97, 102, 195, 169]
+        # 😀 → bytes 240, 159, 152, 128
+        assert result["input_ids"][1] == [240, 159, 152, 128]
+        # 日 → bytes 230, 151, 165
+        assert result["input_ids"][2][0:3] == [230, 151, 165]
+
     def test_repr(self):
         tok = UnicodeTokenizer(vocab_size=512)
         assert "UnicodeTokenizer" in repr(tok)

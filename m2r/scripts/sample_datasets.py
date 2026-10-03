@@ -18,9 +18,6 @@ import os
 import sys
 from pathlib import Path
 
-# Add m2r to path
-sys.path.insert(0, str(Path(__file__).parent.parent / "m2r"))
-
 from datasets import load_dataset
 from data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA, name_to_str
 from data.tokenizer import UnicodeTokenizer

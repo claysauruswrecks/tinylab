@@ -99,21 +99,21 @@ class TestSandwichModelParameterIsolation:
         """Prelude and coda blocks have different parameter values."""
         prelude_wq = sandwich_model.prelude[0].mixer.wq.weight
         coda_wq = sandwich_model.coda[0].mixer.wq.weight
-        assert not torch.allclose(prelude_wq, coda_wq), \
+        assert not torch.allclose(prelude_wq, coda_wq, atol=1e-5), \
             "Prelude and coda should have different params"
 
     def test_core_params_differ_from_prelude(self, sandwich_model, x):
         """Core inner blocks have different parameters from prelude blocks."""
         prelude_wq = sandwich_model.prelude[0].mixer.wq.weight
         core_wq = sandwich_model._core_inner[0].mixer.wq.weight
-        assert not torch.allclose(prelude_wq, core_wq), \
+        assert not torch.allclose(prelude_wq, core_wq, atol=1e-5), \
             "Core should differ from prelude (independent init)"
 
     def test_core_params_differ_from_coda(self, sandwich_model, x):
         """Core inner blocks have different parameters from coda blocks."""
         core_wq = sandwich_model._core_inner[0].mixer.wq.weight
         coda_wq = sandwich_model.coda[0].mixer.wq.weight
-        assert not torch.allclose(core_wq, coda_wq), \
+        assert not torch.allclose(core_wq, coda_wq, atol=1e-5), \
             "Core should differ from coda (independent init)"
 
     def test_all_prelude_blocks_have_unique_params(self, sandwich_model):
@@ -121,7 +121,7 @@ class TestSandwichModelParameterIsolation:
         for i in range(1, len(sandwich_model.prelude)):
             p1 = sandwich_model.prelude[i - 1].mixer.wq.weight
             p2 = sandwich_model.prelude[i].mixer.wq.weight
-            assert not torch.allclose(p1, p2), \
+            assert not torch.allclose(p1, p2, atol=1e-5), \
                 f"Prelude blocks {i-1} and {i} should differ"
 
     def test_all_coda_blocks_have_unique_params(self, sandwich_model):
@@ -129,7 +129,7 @@ class TestSandwichModelParameterIsolation:
         for i in range(1, len(sandwich_model.coda)):
             p1 = sandwich_model.coda[i - 1].mixer.wq.weight
             p2 = sandwich_model.coda[i].mixer.wq.weight
-            assert not torch.allclose(p1, p2), \
+            assert not torch.allclose(p1, p2, atol=1e-5), \
                 f"Coda blocks {i-1} and {i} should differ"
 
     def test_core_blocks_have_unique_params(self, sandwich_model):
@@ -137,7 +137,7 @@ class TestSandwichModelParameterIsolation:
         for i in range(1, len(sandwich_model._core_inner)):
             p1 = sandwich_model._core_inner[i - 1].mixer.wq.weight
             p2 = sandwich_model._core_inner[i].mixer.wq.weight
-            assert not torch.allclose(p1, p2), \
+            assert not torch.allclose(p1, p2, atol=1e-5), \
                 f"Core inner blocks {i-1} and {i} should differ"
 
 

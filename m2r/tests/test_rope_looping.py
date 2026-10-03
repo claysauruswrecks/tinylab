@@ -23,7 +23,7 @@ class TestRoPELooping:
         
         result = rope(x, pos, rope_window=None)
         assert result.shape == x.shape
-        assert not torch.allclose(x, result), "RoPE should modify input"
+        assert not torch.allclose(x, result, atol=1e-5), "RoPE should modify input"
 
     def test_rope_with_window(self):
         """rope() wraps positions when rope_window is set."""
@@ -36,7 +36,7 @@ class TestRoPELooping:
         assert result.shape == x.shape
 
         # Verify RoPE actually modifies the input
-        assert not torch.allclose(x, result), "RoPE should modify input"
+        assert not torch.allclose(x, result, atol=1e-5), "RoPE should modify input"
 
     def test_rope_positions_wrap(self):
         """Positions wrap at rope_window boundary."""
@@ -89,7 +89,7 @@ class TestRoPELooping:
         r1 = rope(x, pos1)
         
         # Different positions should produce different rotations
-        assert not torch.allclose(r0, r1), (
+        assert not torch.allclose(r0, r1, atol=1e-5), (
             "Without window, different positions should get different rotations"
         )
 
@@ -179,30 +179,3 @@ class TestRoPEModelIntegration:
         has_grad = any(p.grad is not None and p.grad.abs().sum() > 0
                        for p in model.parameters())
         assert has_grad, "No gradients with rope_window on V1Model"
-
-
-if __name__ == "__main__":
-    test_rope = TestRoPELooping()
-    test_model = TestRoPEModelIntegration()
-
-    print("Testing RoPE looping...")
-    
-    tests = [
-        ("rope_without_window", test_rope.test_rope_without_window),
-        ("rope_with_window", test_rope.test_rope_with_window),
-        ("rope_positions_wrap", test_rope.test_rope_positions_wrap),
-        ("rope_window_256", test_rope.test_rope_window_256),
-        ("rope_no_window_different_positions", test_rope.test_rope_no_window_different_positions),
-        ("model_with_rope_window", test_model.test_model_with_rope_window),
-        ("v1_model_with_rope_window", test_model.test_v1_model_with_rope_window),
-    ]
-
-    for name, fn in tests:
-        try:
-            fn()
-            print(f"  {name}: PASS")
-        except Exception as e:
-            print(f"  {name}: FAIL — {e}")
-            raise
-
-    print("\nAll RoPE looping tests passed!")

@@ -254,26 +254,3 @@ class TestGradientCheckpointingV1:
                 has_grad = True
                 break
         assert has_grad, "No gradients computed with checkpointed V1 forward"
-
-
-if __name__ == "__main__":
-    # Run manually
-    import sys
-    test_v0 = TestGradientCheckpointingV0()
-    test_v1 = TestGradientCheckpointingV1()
-
-    print("Testing V0 ...")
-    test_v0.test_body_default_checkpointing_false()
-    print("  test_body_default_checkpointing_false: PASS")
-    test_v0.test_checkpointed_vs_normal_loss_match()
-    print("  test_checkpointed_vs_normal_loss_match: PASS")
-    test_v0.test_checkpointed_backward_produces_gradients()
-    print("  test_checkpointed_backward_produces_gradients: PASS")
-
-    print("\nTesting V1 ...")
-    test_v1.test_body_default_checkpointing_false()
-    print("  test_body_default_checkpointing_false: PASS")
-    test_v1.test_checkpointed_backward_produces_gradients()
-    print("  test_checkpointed_backward_produces_gradients: PASS")
-
-    print("\nAll tests passed!")

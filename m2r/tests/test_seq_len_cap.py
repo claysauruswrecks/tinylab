@@ -159,33 +159,3 @@ class TestSeqLenCapModelIntegration:
         has_grad = any(p.grad is not None and p.grad.abs().sum() > 0
                        for p in model.parameters())
         assert has_grad, "No gradients after forward/backward with truncated seq"
-
-
-if __name__ == "__main__":
-    test_config = TestSeqLenCapConfig()
-    test_training = TestSeqLenCapTraining()
-    test_model = TestSeqLenCapModelIntegration()
-
-    print("Testing seq_len_cap...")
-
-    tests = [
-        ("seq_len_cap_default", test_config.test_seq_len_cap_default),
-        ("seq_len_cap_set", test_config.test_seq_len_cap_set),
-        ("seq_len_cap_roundtrip", test_config.test_seq_len_cap_roundtrip),
-        ("seq_len_cap_from_dict", test_config.test_seq_len_cap_from_dict),
-        ("truncate_long_sequence", test_training.test_truncate_long_sequence),
-        ("no_truncate_short_sequence", test_training.test_no_truncate_short_sequence),
-        ("no_truncate_when_cap_none", test_training.test_no_truncate_when_cap_none),
-        ("exact_cap_sequence", test_training.test_exact_cap_sequence),
-        ("model_forward_with_truncated_seq", test_model.test_model_forward_with_truncated_seq),
-    ]
-
-    for name, fn in tests:
-        try:
-            fn()
-            print(f"  {name}: PASS")
-        except Exception as e:
-            print(f"  {name}: FAIL — {e}")
-            raise
-
-    print("\nAll seq_len_cap tests passed!")

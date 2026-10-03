@@ -1,8 +1,5 @@
 """Suite 4 composition metadata smoke test."""
 import os
-import sys
-
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines/m2r')
 
 os.environ['TORCH_COMPILE_DISABLE'] = '1'
 os.environ['OMP_NUM_THREADS'] = '1'

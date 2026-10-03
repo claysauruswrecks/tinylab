@@ -229,7 +229,3 @@ class TestSnapshotOutput:
         text = _ids_to_text_unicode(tokens, show_special=True)
         pua_count = sum(1 for ch in text if 0xF0000 <= ord(ch) <= 0xF000E)
         assert pua_count == 0, f"Found {pua_count} raw PUA characters"
-
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
