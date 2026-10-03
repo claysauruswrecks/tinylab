@@ -830,13 +830,13 @@ def full_io_snapshot(
     def split_prompt_and_response(text, tokenizer_type):
         """Split decoded text into (prompt, response) at turn:assistant marker."""
         if tokenizer_type == "amx_bpe":
-            return text[:2000], ""
+            return text, ""
         # Unicode: find turn:assistant marker
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)
         if idx < 0:
-            # No assistant marker found — show first 2000 chars as-is
-            return text[:2000], ""
+            # No assistant marker found — show everything as-is
+            return text, ""
         # Prompt = everything before turn:assistant (skip the marker itself)
         # But we want to show the user prompt, so include up to turn:user
         # Actually: prompt = content between turn:user and turn:assistant
@@ -848,7 +848,7 @@ def full_io_snapshot(
             prompt = text[:idx]
         # Response = everything after turn:assistant
         response = text[idx + len(assistant_marker):]
-        return prompt[:2000], response[:2000]
+        return prompt, response
 
     # Split the decoded texts
     input_prompt, input_response = split_prompt_and_response(input_text, tokenizer_type)
