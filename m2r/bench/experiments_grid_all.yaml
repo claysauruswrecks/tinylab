@@ -8,7 +8,7 @@ experiments:
   n_layers: 2
   name: all-v0
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -52,7 +52,7 @@ experiments:
   model: v0-allswa
   name: all-v0-allswa
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -62,7 +62,7 @@ experiments:
   n_layers: 4
   name: all-v0-allswa-4l
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -72,7 +72,7 @@ experiments:
   n_layers: 3
   name: all-v0-allswa-3l
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -82,7 +82,7 @@ experiments:
   n_layers: 2
   name: all-v0-allswa-2l
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -94,7 +94,7 @@ experiments:
   n_layers: 2
   name: all-v0-allswa-2l-d128
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -105,7 +105,7 @@ experiments:
   n_layers: 2
   name: all-v0-allswa-2l-f1024
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -115,7 +115,7 @@ experiments:
   n_layers: 2
   name: all-v0-allswa-2l-w128
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -127,7 +127,7 @@ experiments:
   model: v0-d192
   name: all-v0-d192
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -137,7 +137,7 @@ experiments:
   n_layers: 2
   name: all-v0-allswa-2l-w64
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -149,7 +149,7 @@ experiments:
   n_layers: 2
   name: all-v0-allswa-2l-w128-f1024
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -160,7 +160,7 @@ experiments:
   n_layers: 3
   name: all-v0-allswa-3l-w128
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -173,7 +173,7 @@ experiments:
   n_layers: 6
   name: all-v0-allswa-6l-d192
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -184,7 +184,7 @@ experiments:
   n_layers: 2
   name: all-v0-allswa-2l-d192
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -194,7 +194,7 @@ experiments:
   n_layers: 1
   name: all-v0-allswa-1l
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -209,7 +209,7 @@ experiments:
   name: all-v0-looped-sandwich
   prelude_layers: 2
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -221,7 +221,7 @@ experiments:
   n_layers: 2
   name: all-v0-coconut
   seq_len: 4096
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -239,7 +239,7 @@ experiments:
   seq_len: 4096
   stepsize: 0.01
   stepsize_decay: 0.99
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   training_mode: det
   warmup: 2000
@@ -255,7 +255,7 @@ experiments:
   readout: tied
   seq_len: 4096
   sliding_window: 32
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -271,7 +271,7 @@ experiments:
   readout: factorized
   seq_len: 4096
   sliding_window: 32
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -287,7 +287,7 @@ experiments:
   readout: tied
   seq_len: 4096
   sliding_window: 32
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
@@ -303,7 +303,7 @@ experiments:
   readout: factorized
   seq_len: 4096
   sliding_window: 32
-  tokenizer_type: unicode
+  tokenizer_type: amx_bpe
   total_tokens: 20000000
   warmup: 2000
   weight_decay: 0.1
