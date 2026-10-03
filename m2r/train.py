@@ -871,6 +871,8 @@ def full_io_snapshot(
         f"  {snapshot_gen}",
         "",
         f"  [loss={loss.item():.4f}]",
+        "",
+        f"  [input_tokens={len(input_ids[0])} | target_tokens={len(target_ids[0])} | gen_tokens={len(generated[0]) if generated is not None else 0}]",
     ]
     return "\n".join(lines)
 
@@ -1304,24 +1306,52 @@ def train(args: argparse.Namespace) -> None:
     model = build_model(config, args.model, **model_kwargs)
     model = model.to(device)
     stored, trainable = count_params(model)
-    print(f"Model: {args.model} | stored={stored:,} | trainable={trainable:,}")
+    # ------------------------------------------------------------------
+    # Experiment header — clear summary for data engineers / scientists
+    # ------------------------------------------------------------------
+    total_steps = config.train.total_tokens // config.train.tokens_per_step
+    # Adaptive log_every: cap at total_steps // 4 so short runs still get metrics
+    effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
+
+    # Build dataset early so header can show tokenizer info
+    dataset = TokenizedDataset(
+        seq_length=config.data.sequence_length,
+        vocab_size=config.model.vocab_size,
+        tokenizer_type=args.tokenizer_type,
+        dataset_name=config.data.dataset_name,
+        dataset_config=config.data.dataset_config,
+        data_source=config.data.data_source,
+        data_file=config.data.data_file,
+    )
+
+    print("\n" + "=" * 80)
+    run_label = args.wandb_run_name or args.model
+    print(f"  EXPERIMENT: {run_label}")
+    print(f"  Model:      {args.model}  (stored={stored:,} | trainable={trainable:,})")
+    print(f"  Data:       {args.data_source}")
+    if args.data_file:
+        print(f"  Data file:  {args.data_file}")
+    print(f"  Dataset:    {config.data.dataset_name} (config={config.data.dataset_config})")
+    print(f"  Tokenizer:  {args.tokenizer_type} (vocab={dataset.tokenizer.vocab_size:,})")
+    print(f"  Seq len:    {config.data.sequence_length:,}")
+    print(f"  Batch size: {args.batch_size}")
+    print(f"  Tokens/step: {config.train.tokens_per_step:,}")
+    print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
+    print(f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps")
+    print(f"  Seed:        {config.train.seed}")
+    use_amp = args.dtype is not None and args.dtype != "fp32"
+    use_cp = args.use_checkpointing
+    amp_dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16
+    if use_amp:
+        model = model.to(amp_dtype)
+        print(f"  Mixed precision: {args.dtype}")
+    if use_cp:
+        print(f"  Gradient checkpointing: ON")
+    print("=" * 80)
 
     # Make all parameters trainable
     for p in model.parameters():
         p.requires_grad = True
-
-    # ------------------------------------------------------------------
-    # Mixed precision / gradient checkpointing setup
-    # ------------------------------------------------------------------
-    use_amp = args.dtype is not None and args.dtype != "fp32"
-    amp_dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16
-    use_cp = args.use_checkpointing
-
-    if use_amp:
-        model = model.to(amp_dtype)
-        print(f"Mixed precision: {args.dtype} weights, fp32 optimizer state")
-    if use_cp:
-        print("Gradient checkpointing: ON (activation memory savings ~1693MB at seq=16384)")
 
     # ------------------------------------------------------------------
     # Optimizer
@@ -1336,32 +1366,11 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # LR scheduler
     # ------------------------------------------------------------------
-    total_steps = config.train.total_tokens // config.train.tokens_per_step
-    # Adaptive log_every: cap at total_steps // 4 so short runs still get metrics
-    effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
     scheduler = CosineWarmupScheduler(
         warmup_steps=config.optim.warmup_steps,
         total_steps=total_steps,
         base_lr=config.optim.lr,
     )
-
-    # ------------------------------------------------------------------
-    # Dataset
-    # ------------------------------------------------------------------
-    dataset = TokenizedDataset(
-        seq_length=config.data.sequence_length,
-        vocab_size=config.model.vocab_size,
-        tokenizer_type=args.tokenizer_type,
-        dataset_name=config.data.dataset_name,
-        dataset_config=config.data.dataset_config,
-        data_source=config.data.data_source,
-        data_file=config.data.data_file,
-    )
-    print(f"Model vocab (actual): {model.emb.shape[0]:,}")
-    print(f"Tokenizer vocab: {dataset.tokenizer.vocab_size:,}")
-    print(f"Sequence length: {config.data.sequence_length:,}")
-    print(f"Tokens per step: {config.train.tokens_per_step:,}")
-    print(f"Total steps: {total_steps:,}")
 
     # ------------------------------------------------------------------
     # W&B run
@@ -1853,8 +1862,11 @@ def train(args: argparse.Namespace) -> None:
                     snapshot_str = model_snapshot
 
                     if step % max(1, effective_log_every * 2) == 0:
-                        print(f"\n  === Full I/O Snapshot (step {step}) ===", flush=True)
+                        print(f"\n  {'─' * 76}", flush=True)
+                        print(f"  I/O SNAPSHOT — step {step}  |  tokens_seen={tokens_seen:,}", flush=True)
+                        print(f"  {'─' * 76}", flush=True)
                         print(snapshot_str, flush=True)
+                        print(f"  {'─' * 76}", flush=True)
                         print(flush=True)
 
             # Validation + ICL probes
@@ -1932,7 +1944,13 @@ def train(args: argparse.Namespace) -> None:
     print(f"Final checkpoint: {final_ckpt}")
 
     run.finish()
-    print(f"Done. {step} steps, {tokens_seen:,} tokens, best val_loss={best_val_loss:.4f}")
+    run_label = args.wandb_run_name or args.model
+    print("\n" + "=" * 80)
+    print(f"  EXPERIMENT COMPLETE: {run_label}")
+    print(f"  Status: SUCCESS")
+    print(f"  Steps: {step} | Tokens: {tokens_seen:,} | Best val_loss: {best_val_loss:.4f}")
+    print(f"  Final checkpoint: {final_ckpt}")
+    print("=" * 80 + "\n")
 
 
 # ---------------------------------------------------------------------------
