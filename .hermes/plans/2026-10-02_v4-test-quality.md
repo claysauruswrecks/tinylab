@@ -5,7 +5,7 @@
 **Goal:** Audit existing tests for quality and substance, fix broken tests, add missing coverage, clean up stray files.
 
 **Date:** 2026-10-02
-**Status:** IN PROGRESS — Phase 1-3 done, Phase 4 done (42 new tests), 291 tests total, 0 failures
+**Status:** IN PROGRESS — Phases 1-5 done (160 new tests), 334 tests total, 0 failures
 
 ---
 
@@ -78,6 +78,20 @@ Covers 5 previously uncovered model modules:
 - 42 new tests, all pass, 0 failures
 - Total test count: 291 test functions across 35 files
 - Coverage expanded from model internals to training infrastructure (tracer, tokens, trainers)
+
+## Phase 5: Add benchmark config factory tests
+
+### New test file
+- ✅ **`m2r/tests/test_min_cfg_factory.py`** (43 tests):
+  - TestMinCfgBase (11 tests): `_min_cfg()` returns correct types/values for all 14 model types, raises on unknown
+  - TestMinCfgWithKwargs (14 tests): `_min_cfg_with_kwargs()` returns correct config dicts and model kwargs
+  - TestConfigValidity (18 tests): All configs actually instantiate models and run forward passes
+
+### Results
+- 43 new tests, all pass, 0 failures
+- Total test count: 334 test functions across 36 files
+- Coverage expanded from training infrastructure to benchmark config system
+- All 14 model types now verified to instantiate from minimal configs
 
 ### Modules with no dedicated test file (still)
 - `moe` — no dedicated MoE tests (tested via v0 model tests)
