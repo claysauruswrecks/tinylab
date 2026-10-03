@@ -1,7 +1,7 @@
 """Quick forward/backward speed comparison for v0 vs v1.
 
 Run:
-    python -m m2r.bench.bench_speed --steps 50
+    python -m m2r.bench.suites.bench_speed --steps 50
 """
 from __future__ import annotations
 

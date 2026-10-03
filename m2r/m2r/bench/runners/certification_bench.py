@@ -5,8 +5,8 @@ and verifies loss convergence. Used to certify that the model
 architecture is tokenizer-agnostic.
 
 Usage:
-    python -m m2r.bench.certification_bench --data-file /path/to/data.jsonl
-    python -m m2r.bench.grid_bench --dry-run --wandb-project m2r-bench
+    python -m m2r.bench.runners.certification_bench --data-file /path/to/data.jsonl
+    python -m m2r.bench.runners.grid_bench --dry-run --wandb-project m2r-bench
 
 Expected output:
     tokenizer=unicode  loss=2.45  steps=16

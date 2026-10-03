@@ -6,13 +6,13 @@ Sets up multi-core threading before torch imports.
 Usage::
 
     # Run all experiments in the default config
-    python -m m2r.bench.launch
+    python -m m2r.bench.runners.launch
 
     # Run a single experiment by name
-    python -m m2r.bench.launch --name v0-bf16-cp
+    python -m m2r.bench.runners.launch --name v0-bf16-cp
 
     # Use a custom experiment file
-    python -m m2r.bench.launch --config experiments.yaml
+    python -m m2r.bench.runners.launch --config experiments.yaml
 """
 from __future__ import annotations
 

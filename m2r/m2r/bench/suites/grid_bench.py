@@ -22,7 +22,7 @@ def run(config: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     if config is None:
         config = {}
 
-    from m2r.bench.grid_bench import run_grid_bench
+    from m2r.bench.runners.grid_bench import run_grid_bench
 
     grid_results = run_grid_bench(
         seq_lens=config.get("grid_seq_lens", None),

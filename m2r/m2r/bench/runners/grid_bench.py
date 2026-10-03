@@ -12,13 +12,13 @@ All results logged to W&B sweep for direct comparison.
 
 Usage::
     # Run grid bench with W&B
-    python -m m2r.bench.grid_bench --wandb-project m2r-grid-bench
+    python -m m2r.bench.runners.grid_bench --wandb-project m2r-grid-bench
     
     # Dry run (no W&B, just print)
-    python -m m2r.bench.grid_bench --dry-run
+    python -m m2r.bench.runners.grid_bench --dry-run
     
     # Custom grid
-    python -m m2r.bench.grid_bench --seq-lens 64 128 256 --batch-sizes 1 2 --dry-run
+    python -m m2r.bench.runners.grid_bench --seq-lens 64 128 256 --batch-sizes 1 2 --dry-run
 """
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ for k, v in _loaded_env.items():
         os.environ[k] = v
 
 # Ensure m2r is importable
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from m2r.config import ModelConfig
 from m2r.model.core import Model

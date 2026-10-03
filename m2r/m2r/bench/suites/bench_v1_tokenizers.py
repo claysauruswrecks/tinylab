@@ -1,7 +1,7 @@
 """Quick comparison of v1 BPE vs Unicode training runs.
 
 Usage:
-    python -m m2r.bench.bench_v1_tokenizers --checkpoints-dir checkpoints
+    python -m m2r.bench.suites.bench_v1_tokenizers --checkpoints-dir checkpoints
 """
 
 from __future__ import annotations

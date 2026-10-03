@@ -37,7 +37,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     from m2r.model.spec_router_model import SpecRouterModel
     from m2r.model.ultra_model import UltraModel
     from m2r.model.swa import swa_mask
-    from m2r.bench.min_cfg_factory import _min_cfg
+    from m2r.bench.utils.min_cfg_factory import _min_cfg
 
     # --- Config factories ---
     def _v0_cfg():

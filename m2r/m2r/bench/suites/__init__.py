@@ -51,6 +51,13 @@ def discover_suites() -> list[Suite]:
         four_axis_component,
         composed_models,
         training_grid,
+        bench_layers,
+        bench_v1,
+        bench_v1_model,
+        bench_speed,
+        bench_v1_tokenizers,
+        model_bench,
+        model_variants,
     )
     return [
         grid_bench,
@@ -71,4 +78,11 @@ def discover_suites() -> list[Suite]:
         four_axis_component,
         composed_models,
         training_grid,
+        bench_layers,
+        bench_v1,
+        bench_v1_model,
+        bench_speed,
+        bench_v1_tokenizers,
+        model_bench,
+        model_variants,
     ]

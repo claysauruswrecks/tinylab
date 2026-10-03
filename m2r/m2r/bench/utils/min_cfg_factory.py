@@ -5,7 +5,7 @@ compose bench can instantiate every model in under 10 seconds.
 
 Usage::
 
-    from m2r.bench.min_cfg_factory import _min_cfg
+    from m2r.bench.utils.min_cfg_factory import _min_cfg
 
     cfg = _min_cfg("model")          # vanilla ModelConfig
     v1_cfg = _min_cfg("V1Model")     # V1Config
@@ -17,8 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Union
 
-from ..config import ModelConfig
-from ..model.v1.config import V1Config
+from ...config import ModelConfig
+from ...model.v1.config import V1Config
 
 # ---------------------------------------------------------------------------
 # Base configs — validated defaults (passed post_init checks)

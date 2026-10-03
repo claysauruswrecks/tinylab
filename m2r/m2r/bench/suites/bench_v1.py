@@ -5,7 +5,7 @@ Measures forward pass latency for v1 components at seq_lens=[64, 128, 256, 512],
 then runs equivalence tests comparing v1 components against v0 counterparts.
 
 Usage:
-    PYTHONPATH=. python3 m2r/bench/bench_v1.py --seq-len 64 128 256 512
+    PYTHONPATH=. python3 m2r/bench/suites/bench_v1.py --seq-len 64 128 256 512
 """
 import argparse
 import csv
@@ -17,7 +17,7 @@ import torch
 import torch.nn as nn
 
 # Ensure repo root is on path
-_root = Path(__file__).resolve().parents[2]
+_root = Path(__file__).resolve().parents[3]
 if str(_root) not in sys.path:
     sys.path.insert(0, str(_root))
 

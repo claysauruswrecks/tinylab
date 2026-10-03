@@ -12,7 +12,7 @@ Measures forward pass latency for:
 All times are in milliseconds. Results written to CSV.
 
 Usage:
-    python m2r/bench/bench_layers.py [--seq-len 64 128 256 512]
+    python m2r/bench/suites/bench_layers.py [--seq-len 64 128 256 512]
 """
 import argparse
 import csv
@@ -25,11 +25,11 @@ import torch
 import torch.nn as nn
 
 # Support running as __main__ (e.g. python m2r/bench/bench_layers.py)
-# and as a package (e.g. python -m m2r.bench.bench_layers).
+# and as a package (e.g. python -m m2r.bench.suites.bench_layers).
 if __package__ is None or "m2r.bench" in __package__:
     # Running directly as __main__ — add repo root to sys.path so
     # absolute imports into m2r.* resolve.
-    _root = Path(__file__).resolve().parents[2]  # m2r/bench → m2r → repo root
+    _root = Path(__file__).resolve().parents[3]  # m2r/bench/suites → m2r → repo root
     if str(_root) not in sys.path:
         sys.path.insert(0, str(_root))
     from m2r.config import ModelConfig
@@ -38,11 +38,11 @@ if __package__ is None or "m2r.bench" in __package__:
     from m2r.model.lin_attn import LinearAttention
     from m2r.model.mlp import RMSNorm
 else:
-    from ..config import ModelConfig
-    from ..model.core import Model, Block
-    from ..model.swa import SlidingWindowAttention
-    from ..model.lin_attn import LinearAttention
-    from ..model.mlp import RMSNorm
+    from ...config import ModelConfig
+    from ...model.core import Model, Block
+    from ...model.swa import SlidingWindowAttention
+    from ...model.lin_attn import LinearAttention
+    from ...model.mlp import RMSNorm
 
 
 def benchmark_swa(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> dict:

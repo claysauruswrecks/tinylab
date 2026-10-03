@@ -17,7 +17,7 @@ The `_min_cfg()` factory (in `m2r/bench/min_cfg_factory.py`) creates minimal mod
 ## Usage
 
 ```python
-from m2r.bench.min_cfg_factory import _min_cfg
+from m2r.bench.utils.min_cfg_factory import _min_cfg
 
 cfg = _min_cfg("model")      # minimal v0 config
 cfg = _min_cfg("V1Model")    # minimal v1 config (V1Config)

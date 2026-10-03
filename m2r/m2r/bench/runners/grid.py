@@ -24,9 +24,9 @@ Runs all benchmark suites in sequence:
 All results logged to CSV and W&B.
 
 Usage:
-    python -m m2r.bench.grid --dry-run
-    python -m m2r.bench.grid --wandb-project m2r-bench
-    python -m m2r.bench.grid --cert-total-tokens 1000 --dry-run
+    python -m m2r.bench.runners.grid --dry-run
+    python -m m2r.bench.runners.grid --wandb-project m2r-bench
+    python -m m2r.bench.runners.grid --cert-total-tokens 1000 --dry-run
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ for k, v in _loaded_env.items():
     if k not in os.environ:
         os.environ[k] = v
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 # ---------------------------------------------------------------------------
 # Suite metadata for reporting

@@ -19,7 +19,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     if config is None:
         config = {}
 
-    from m2r.bench.certification_bench import run_certification_benchmark
+    from m2r.bench.runners.certification_bench import run_certification_benchmark
 
     cert_results = run_certification_benchmark(
         data_file=config.get("data_file", ""),
