@@ -406,3 +406,83 @@ class TestRLTModelCompatibility:
         assert sc.count == 500
         # With many updates, EMA mean should be close to true mean of [-5,-4,...,4,5] ≈ 0
         assert abs(sc.mean) < 1.0
+
+
+# ===================================================================
+# StarTrainer tests
+# ===================================================================
+
+class TestStarTrainerCore:
+    """Test StarTrainer class."""
+
+    def test_star_trainer_init(self):
+        """StarTrainer initializes with dataset, model, tokenizer."""
+        trainer = StarTrainer()
+        assert trainer.max_traces_per_problem == 3
+        assert trainer.seed == 42
+        assert trainer.tracer is not None
+
+    def test_generate_traces_basic(self):
+        """StarTrainer generates traces for simple problems."""
+        trainer = StarTrainer()
+        traces = trainer.generate_traces(["What is 2+3?"], ["5"])
+        assert len(traces) > 0
+        assert traces[0].problem == "What is 2+3?"
+        assert traces[0].answer == "5"
+        assert traces[0].correct is True
+
+    def test_generate_traces_multiple_problems(self):
+        """StarTrainer handles multiple problems."""
+        trainer = StarTrainer()
+        traces = trainer.generate_traces(
+            ["What is 2+3?", "What is 10-4?"],
+            ["5", "6"],
+        )
+        assert len(traces) >= 2
+
+    def test_trace_cache(self):
+        """StarTrainer caches traces for repeated problems."""
+        trainer = StarTrainer()
+        traces1 = trainer.generate_traces(["What is 2+3?"], ["5"])
+        traces2 = trainer.generate_traces(["What is 2+3?"], ["5"])
+        # Should use cache for second call
+        assert len(traces1) == len(traces2)
+
+    def test_filter_traces(self):
+        """StarTrainer.filter_traces keeps valid chains."""
+        trainer = StarTrainer()
+        chains = [["chain 1", "chain 2"]]
+        records = trainer.filter_traces(["What is 2+3?"], ["5"], chains)
+        assert all(r.correct for r in records)
+
+    def test_evaluate_traces_empty(self):
+        """Evaluation returns zeros for empty traces."""
+        trainer = StarTrainer()
+        result = trainer.evaluate_traces(["p1"], ["a1"], [])
+        assert result["coverage"] == 0.0
+        assert result["valid_ratio"] == 0.0
+
+    def test_evaluate_traces_with_data(self):
+        """Evaluation computes correct metrics."""
+        trainer = StarTrainer()
+        traces = [
+            TraceRecord(problem="p1", reasoning="r1", answer="a1", correct=True),
+            TraceRecord(problem="p1", reasoning="r2", answer="a1", correct=True),
+            TraceRecord(problem="p2", reasoning="r3", answer="a2", correct=True),
+        ]
+        result = trainer.evaluate_traces(["p1", "p2"], ["a1", "a2"], traces)
+        assert result["coverage"] == 1.0  # Both problems covered
+        assert result["valid_ratio"] == 1.0
+        assert result["total_traces"] == 3
+
+    def test_augment_dataset(self):
+        """StarTrainer.augment_dataset creates dataset from traces."""
+        trainer = StarTrainer()
+        traces = [
+            TraceRecord(problem="p1", reasoning="r1", answer="a1", correct=True),
+        ]
+        ds = trainer.augment_dataset(None, traces)
+        assert len(ds) == 1
+        assert "reasoning" in ds.column_names
+        assert "problem" in ds.column_names
+        assert "answer" in ds.column_names
