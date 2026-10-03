@@ -828,25 +828,23 @@ def full_io_snapshot(
     # For unicode tokenizer, split at the first turn:assistant marker.
     # For amx_bpe: no special markers, show first ~800 chars of each.
     def split_prompt_and_response(text, tokenizer_type):
-        """Split decoded text into (prompt, response) at turn:assistant marker."""
+        """Split decoded text into (prompt, response) at turn:assistant marker.
+
+        For multi-turn sequences the target contains all turns concatenated.
+        We split at the **last** turn:assistant so the response shows the
+        final assistant turn (what the model should predict next).
+        """
         if tokenizer_type == "amx_bpe":
             return text, ""
-        # Unicode: find turn:assistant marker
+        # Unicode: find the LAST turn:assistant marker
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
-        idx = text.find(assistant_marker)
+        idx = text.rfind(assistant_marker)
         if idx < 0:
             # No assistant marker found — show everything as-is
             return text, ""
-        # Prompt = everything before turn:assistant (skip the marker itself)
-        # But we want to show the user prompt, so include up to turn:user
-        # Actually: prompt = content between turn:user and turn:assistant
-        user_marker = "<|atom:m2rlab:v0:turn:user|>"
-        user_idx = text.find(user_marker)
-        if user_idx >= 0 and user_idx < idx:
-            prompt = text[user_idx + len(user_marker):idx]
-        else:
-            prompt = text[:idx]
-        # Response = everything after turn:assistant
+        # Prompt = everything before the last turn:assistant
+        prompt = text[:idx]
+        # Response = everything after the last turn:assistant
         response = text[idx + len(assistant_marker):]
         return prompt, response
 
