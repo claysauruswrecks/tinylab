@@ -69,7 +69,7 @@ def _make_model(name):
     elif name == "best_block":
         return BestBlockModel(_v0_cfg(), n_layers=1, n_experts=2)
     elif name == "chain_pool":
-        return ChainPoolModel(_v0_cfg(), n_layers=1, latent_tokens=4, sliding_window=32)
+        return ChainPoolModel(_v0_cfg(), n_layers=1, pool_stride=4)
     elif name == "spec_router":
         return SpecRouterModel(_v0_cfg(), n_layers=1, n_experts=2)
     elif name == "ultra":
@@ -79,9 +79,11 @@ def _make_model(name):
 
 
 def _build_mask(cfg, device="cpu"):
-    lt = cfg.layer_types if hasattr(cfg, "layer_types") and cfg.layer_types else ("swa",)
-    tmp = ModelConfig(d_model=cfg.d_model, n_layers=cfg.n_layers, layer_types=lt, vocab_size=cfg.vocab_size)
-    return swa_mask(tmp, dtype=torch.float32, device=device)
+    """Build SWA mask from a model's config.
+
+    swa_mask returns a [d_model, 2*d_model] mask for the model's d_model.
+    """
+    return swa_mask(cfg, dtype=torch.float32, device=device)
 
 
 def _run_minimal(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cpu"):
@@ -90,7 +92,7 @@ def _run_minimal(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cp
     cfg = getattr(model, "config", None)
     mask = _build_mask(cfg, device) if cfg else _build_mask(_v0_cfg(), device)
     for step in range(num_steps):
-        input_ids = torch.randint(0, vocab_size, (seq_len, seq_len), device=device)
+        input_ids = torch.randint(0, vocab_size, (2, seq_len), device=device)
         try:
             body_out = model.body(input_ids, mask)
             logits = model.tied_logits(body_out)

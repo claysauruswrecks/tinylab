@@ -210,11 +210,13 @@ class ChainPoolModel(nn.Module):
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
-        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
-        t = tgt.reshape(-1)
-        logits = self.tied_logits(h)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+        # ChainPool pools tokens (e.g. 32 -> 8), so crop target to match.
+        T_out = h.size(1)
+        t = tgt[:, :T_out].reshape(-1)
+        logits = self.tied_logits(h.reshape(-1, self.c.d_model))
         if loss_mask is not None:
-            m = loss_mask.reshape(-1).bool()
+            m = loss_mask[:, :T_out].reshape(-1).bool()
             return F.cross_entropy(logits[m], t[m])
         return F.cross_entropy(logits, t)
 

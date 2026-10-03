@@ -131,9 +131,12 @@ class _SpectralSWA(nn.Module):
         k = self.wk(x).view(B, T, kvh, dh).transpose(1, 2)
         v = self.wv(x).view(B, T, kvh, dh).transpose(1, 2)
 
-        # Reuse SWA from existing implementation
+        # _swa_attention generates its own causal mask internally.
+        # The passed mask is [W, 2W] (from swa_mask) which is for
+        # chunked cross-chunk attention; _SpectralSWA has no chunking,
+        # so pass None and let _swa_attention handle causality.
         from .swa import _swa_attention as _swa_fn
-        out = _swa_fn(q, k, v, mask, self.window)
+        out = _swa_fn(q, k, v, None, self.window)
 
         out = out.transpose(1, 2).reshape(B, T, qh * dh)
         return self.wo(out)
