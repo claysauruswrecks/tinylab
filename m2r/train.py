@@ -197,9 +197,8 @@ def _build_v1(config: Config, **kwargs) -> torch.nn.Module:
         rms_eps=config.model.rms_eps,
         rope_base=config.model.rope_base,
     )
-    # If vocab_size is 131072 (BPE AMX), V1 shouldn't use it — fall back
-    # to V1's own default of 16384 (Unicode). Only keep AMX vocab if
-    # it was explicitly set via config (not just the default).
+    # V1 uses unicode tokenizer (vocab_size=16384), not BPE.
+    # Auto-selection in train.py enforces this.
     if v1_cfg.vocab_size == 131072:
         # Check if config.model.vocab_size was explicitly changed from V0 default
         # by comparing against what V0Config() would produce
