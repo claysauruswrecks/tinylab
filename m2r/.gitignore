@@ -14,8 +14,8 @@ venv/
 # Data & cache
 m2r/data/tokenizer/
 m2r/data/synthetic_data.txt
-m2r/m2r/data/local/
-m2r/m2r/data/data/
+m2r/data/local/
+m2r/data/data/
 
 # Checkpoints
 checkpoints/

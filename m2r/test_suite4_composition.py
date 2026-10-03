@@ -13,7 +13,7 @@ os.environ['NUMEXPR_NUM_THREADS'] = '1'
 import time
 import torch
 
-from m2r.bench.min_cfg_factory import _min_cfg
+from m2r.bench.utils.min_cfg_factory import _min_cfg
 from m2r.config import ModelConfig
 from m2r.model.core import Model, V2Model, HybridModel
 from m2r.model.v1.core import V1Model
