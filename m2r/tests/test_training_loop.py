@@ -139,65 +139,118 @@ class TestLossComputation:
 class TestFullIOSnapshot:
     """full_io_snapshot produces readable output."""
 
-    def _ids_to_text(self, ids: list[int]) -> str:
-        """Reproduce the ids_to_text logic from train.py (fixed).
+    def _make_unicode_decoder(self):
+        """Build the unicode decoder from train.py without running training.
 
-        Token IDs >= 256 are emitted as ``[N]`` so no token is silently
-        dropped or clamped during snapshot logging.
+        This must match ids_to_text_unicode in train.py exactly.
+        PUA tokens appear as 4-byte sequences (F3 B0 80 XX) in the token
+        stream, NOT as raw PUA code points.
         """
-        text = []
-        for tid in ids:
-            if tid in SPECIAL_TOKEN_PUA.values():
-                for name, pua in SPECIAL_TOKEN_PUA.items():
-                    if pua == tid:
-                        text.append(f"<|atom:m2rlab:v0:{name}|>")
-                        break
+        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
+        pua_to_name = {}
+        for name, pua_code in SPECIAL_TOKEN_PUA.items():
+            fourth_byte = pua_code - 0xF0000
+            pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
+
+        def decode(ids, show_special=True):
+            tid_list = [int(x) for x in ids]
+            parts = []
+            i = 0
+            n = len(tid_list)
+            while i < n:
+                # Check for PUA 4-byte sequence (F3 B0 80 XX)
+                if (i + 3 < n and
+                    tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
+                    tid_list[i+2] == 0x80):
+                    fourth_byte_val = tid_list[i+3] & 0x0F
+                    if fourth_byte_val in pua_to_name:
+                        marker = pua_to_name[fourth_byte_val]
+                        if show_special:
+                            parts.append(marker)
+                        else:
+                            pua_code = 0xF0000 + tid_list[i+3]
+                            parts.append(chr(pua_code))
+                        i += 4
+                        continue
+                elif tid_list[i] == 0:
+                    i += 1
+                    continue
                 else:
-                    text.append(f"[TOKEN:{tid}]")
-            elif tid < 128:
-                text.append(chr(tid))
-            elif tid < 256:
-                try:
-                    byte_seq = bytes([tid])
-                    text.append(byte_seq.decode("utf-8", errors="replace"))
-                except Exception:
-                    text.append(f"[{tid}]")
-            else:
-                # Token ID >= 256: cannot be a single byte.  Emit as [N]
-                # so the token is never silently dropped.
-                text.append(f"[{tid}]")
-        return "".join(text)
+                    byte_run = []
+                    while i < n:
+                        if tid_list[i] == 0:
+                            i += 1
+                            continue
+                        if tid_list[i] >= 256:
+                            parts.append(f"[{tid_list[i]}]")
+                            i += 1
+                            continue
+                        if tid_list[i] < 128:
+                            parts.append(chr(tid_list[i]))
+                            i += 1
+                        else:
+                            if (i + 3 < n and
+                                tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
+                                tid_list[i+2] == 0x80):
+                                break
+                            byte_run.append(tid_list[i])
+                            i += 1
+                    if byte_run:
+                        try:
+                            text = bytes(byte_run).decode('utf-8')
+                            parts.append(text)
+                        except (UnicodeDecodeError, ValueError):
+                            for b in byte_run:
+                                parts.append(f"[{b}]")
+            return ''.join(parts)
+        return decode
 
     def test_snapshot_text_contains_special_tokens(self):
-        """ids_to_text maps special token IDs to visible markers."""
-        for name, pua in SPECIAL_TOKEN_PUA.items():
-            text = self._ids_to_text([pua])
+        """ids_to_text maps PUA byte sequences to visible markers."""
+        decode = self._make_unicode_decoder()
+        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+        # PUA tokens appear as 4-byte sequences, not raw code points
+        for name, pua_code in SPECIAL_TOKEN_PUA.items():
+            fourth_byte = pua_code - 0xF0000
+            pua_seq = [0xF3, 0xB0, 0x80, fourth_byte]
+            text = decode(pua_seq)
             assert f"atom:m2rlab:v0:{name}" in text
 
     def test_snapshot_text_contains_ascii(self):
         """ids_to_text correctly decodes ASCII token IDs."""
-        text = self._ids_to_text([ord("H"), ord("e"), ord("l"), ord("l"), ord("o")])
+        decode = self._make_unicode_decoder()
+        text = decode([ord("H"), ord("e"), ord("l"), ord("l"), ord("o")])
         assert "Hello" in text
 
     def test_snapshot_text_mixed(self):
-        """ids_to_text handles mixed ASCII and special tokens."""
-        first_pua = list(SPECIAL_TOKEN_PUA.values())[0]
-        text = self._ids_to_text([ord("a"), first_pua, ord("b")])
+        """ids_to_text handles mixed ASCII and PUA byte sequences."""
+        decode = self._make_unicode_decoder()
+        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+        # First PUA as its 4-byte sequence
+        first_pua_code = list(SPECIAL_TOKEN_PUA.values())[0]
+        first_pua_byte = first_pua_code - 0xF0000
+        pua_seq = [0xF3, 0xB0, 0x80, first_pua_byte]
+        text = decode([ord("a")] + pua_seq + [ord("b")])
         assert "a" in text
         assert "b" in text
         assert "atom:m2rlab:v0" in text
 
     def test_snapshot_truncation(self):
         """Snapshot truncates to first sample boundary."""
-        first_pua = list(SPECIAL_TOKEN_PUA.values())[0]
-        long_text = self._ids_to_text([first_pua] + [ord("x")] * 20)
-        short_text = self._ids_to_text([first_pua])
+        decode = self._make_unicode_decoder()
+        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+        first_pua_code = list(SPECIAL_TOKEN_PUA.values())[0]
+        first_pua_byte = first_pua_code - 0xF0000
+        pua_seq = [0xF3, 0xB0, 0x80, first_pua_byte]
+        long_text = decode(pua_seq + [ord("x")] * 20)
+        short_text = decode(pua_seq)
         assert len(short_text) < len(long_text)
 
     def test_snapshot_high_token_ids_visible(self):
         """Token IDs >= 256 are visible, not silently dropped or clamped."""
-        text = self._ids_to_text([72, 101, 300, 500, 10000, 111])
-        # Each high-value token must appear as [N]
+        decode = self._make_unicode_decoder()
+        text = decode([72, 101, 300, 500, 10000, 111])
         for tid in [300, 500, 10000]:
             assert f"[{tid}]" in text, (
                 f"Token ID {tid} should be visible as [{tid}], "
