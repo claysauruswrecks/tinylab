@@ -29,31 +29,6 @@ from m2r.model.swa import swa_mask
 # ---------------------------------------------------------------------------
 
 @pytest.fixture
-def config():
-    return ModelConfig(
-        d_model=256,
-        n_layers=6,
-        q_heads=2,
-        d_head=32,
-        kv_heads=1,
-        window=256,
-        d_state=32,
-        d_ff=640,
-        vocab_size=16384,
-    )
-
-
-@pytest.fixture
-def mask(config):
-    return swa_mask(config)
-
-
-@pytest.fixture
-def x():
-    return torch.randn(2, 64, 256)
-
-
-@pytest.fixture
 def sampler():
     return DepthSampler(mu=3.0, sigma=0.5, lam=5, device="cpu")
 
