@@ -548,6 +548,25 @@ def ids_to_text_amx(ids, amx_tok):
     return text
 
 
+def truncate_to_first_sample(text):
+    """Truncate to content between first two turn:user markers.
+
+    Returns the content after the first turn:user marker and before
+    the second turn:user marker (or end of text if no second marker).
+    If no turn:user marker exists, returns the first 500 chars.
+    """
+    if "<|atom:m2rlab:v0:turn:user|>" not in text:
+        return text[:500]
+    first_pos = text.index("<|atom:m2rlab:v0:turn:user|>")
+    after_first = text[first_pos + len("<|atom:m2rlab:v0:turn:user|>"):]
+    second_pos = after_first.find("<|atom:m2rlab:v0:turn:user|>")
+    if second_pos >= 0:
+        truncated = after_first[:second_pos]
+    else:
+        truncated = after_first
+    return truncated
+
+
 # ---------------------------------------------------------------------------
 # Model snapshot helpers
 # ---------------------------------------------------------------------------

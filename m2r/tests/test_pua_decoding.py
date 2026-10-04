@@ -10,72 +10,8 @@ Covers:
 """
 import pytest
 from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
-
-
-# ── Extract the exact logic from train.py for testing ──────────────────
-
-def _ids_to_text_unicode(ids, show_special=True):
-    """Exact copy of ids_to_text_unicode from train.py (lines 654-747)."""
-    # Build pua_to_name mapping
-    pua_to_name = {}
-    for name, cp in SPECIAL_TOKEN_PUA.items():
-        offset = cp - 0xF0000
-        pua_to_name[offset] = f"<|atom:m2rlab:v0:{name}|>"
-
-    if isinstance(ids, list):
-        tid_list = ids
-    else:
-        tid_list = [int(x) for x in ids]
-
-    parts = []
-    i = 0
-    n = len(tid_list)
-    while i < n:
-        # Check for PUA 4-byte sequence BEFORE skipping pad tokens
-        if (i + 3 < n and
-            tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-            tid_list[i+2] == 0x80):
-            fourth_byte_val = tid_list[i+3] & 0x0F
-            if fourth_byte_val in pua_to_name:
-                marker = pua_to_name[fourth_byte_val]
-                if show_special:
-                    parts.append(marker)
-                i += 4
-                continue
-            else:
-                # Unknown PUA offset — emit as raw bytes
-                for j in range(4):
-                    parts.append(chr(tid_list[i+j]))
-                i += 4
-                continue
-
-        # Skip pad tokens
-        if tid_list[i] == 0:
-            i += 1
-            continue
-
-        # Regular byte token
-        parts.append(chr(tid_list[i]))
-        i += 1
-
-    return "".join(parts)
-
-
-def _truncate_to_first_sample(text):
-    """Exact copy of truncate_to_first_sample from train.py (lines 750-772)."""
-    if "turn:user" not in text:
-        return text[:500]
-
-    # Find first and second turn:user markers
-    first_pos = text.index("<|atom:m2rlab:v0:turn:user|>")
-    after_first = text[first_pos + len("<|atom:m2rlab:v0:turn:user|>"):]
-    second_pos = after_first.find("<|atom:m2rlab:v0:turn:user|>")
-    if second_pos >= 0:
-        truncated = after_first[:second_pos]
-    else:
-        truncated = after_first
-
-    return truncated
+from m2r.train import ids_to_text_unicode as _ids_to_text_unicode
+from m2r.train import truncate_to_first_sample as _truncate_to_first_sample
 
 
 # ── Test helpers ────────────────────────────────────────────────────────
