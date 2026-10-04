@@ -903,6 +903,8 @@ def full_io_snapshot(
         final assistant turn (what the model should predict next).
         """
         if tokenizer_type == "amx_bpe":
+            # BPE tokenizer strips special markers — return full text as prompt
+            # with empty response. The snapshot will show the truncated prompt.
             return text, ""
         # Unicode: find the LAST turn:assistant marker
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
@@ -923,19 +925,26 @@ def full_io_snapshot(
 
     # For amx_bpe: the full text is concatenated training samples.
     # Truncate to the first sample so the snapshot shows one record.
+    # Also, since BPE text has no turn:assistant markers, the split always
+    # returns (full_text, ""), so we need special handling.
     if tokenizer_type == "amx_bpe":
-        input_prompt = truncate_to_first_sample(input_prompt)
-        target_response = truncate_to_first_sample(target_response) if target_response else ""
-        gen_response = truncate_to_first_sample(gen_response) if gen_response else ""
-
-    # For the snapshot display:
-    # INPUT = the prompt that the model sees (content between turn:user and turn:assistant)
-    # TARGET = the assistant response (what the model should predict)
-    # PREDICTION = what the model generates when given just the prompt
-    snapshot_input = input_prompt if input_prompt else ""
-    snapshot_target = target_response if target_response else ""
-    # gen_response is what the model generated from the prompt
-    snapshot_gen = gen_response if gen_response else ""
+        # Truncate to first sample for display
+        snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
+        # Target: BPE has no structure markers, so we can't extract the target.
+        # Show a placeholder.
+        snapshot_target = "[amx_bpe: no target markers in decoded text]"
+        # Prediction: show the model's generated continuation (last N chars)
+        if gen_response:
+            snapshot_gen = gen_response[-500:]
+        elif generated is not None:
+            # Fall back to showing the last portion of the raw generation
+            snapshot_gen = ids_to_text_amx(generated[0][-200:], amx_tok) if amx_tok else "[generation unavailable]"
+        else:
+            snapshot_gen = ""
+    else:
+        snapshot_input = input_prompt if input_prompt else ""
+        snapshot_target = target_response if target_response else ""
+        snapshot_gen = gen_response if gen_response else ""
 
     lines = [
         "  [INPUT]",
