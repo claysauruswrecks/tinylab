@@ -110,6 +110,7 @@ from m2r.model.codi_model import CodiModel
 from m2r.model.simcot_model import SimCoTModel
 from m2r.model.composition_model import CompositionModel
 from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
+from m2r.catalog import tokenizer_for, trainable_names  # noqa: E402
 
 
 
@@ -1287,26 +1288,20 @@ def train(args: argparse.Namespace) -> None:
     if args.model == "v0-looped-sandwich" and model_kwargs:
         print(f"Model kwargs: {model_kwargs}")
 
-    # Auto-select tokenizer: FPRM and V0 use AMX vendor tokenizer, V1 uses Unicode
-    if args.tokenizer_type is None:
-        if args.model == "v0" or args.model == "v0-fprm":
-            args.tokenizer_type = "amx_bpe"
-            print("Tokenizer: auto-selected 'amx_bpe' (AMX vendor 16k ByteLevel BPE)")
-        else:
-            args.tokenizer_type = "unicode"
-            print("Tokenizer: auto-selected 'unicode' (built-in byte-level)")
-
-    # Tokenizer-model invariant: v0/v0-fprm/v0-rlt must use amx_bpe; all others must use unicode
-    v0_models = ("v0", "v0-fprm", "v0-rlt")
-    if args.model in v0_models and args.tokenizer_type != "amx_bpe":
+    # Tokenizer comes from the catalog. Do not keep a second name list here.
+    if args.model not in trainable_names():
         raise ValueError(
-            f"Model {args.model!r} requires amx_bpe tokenizer, got {args.tokenizer_type!r}. "
-            "V0 family is the only model group that uses BPE."
+            f"Model {args.model!r} is not in the catalog. "
+            "Add it to m2r/catalog.py before training."
         )
-    if args.model not in v0_models and args.tokenizer_type == "amx_bpe":
+    required = tokenizer_for(args.model)
+    if args.tokenizer_type is None:
+        args.tokenizer_type = required
+        print(f"Tokenizer: auto-selected {required!r} for model {args.model!r}")
+    elif args.tokenizer_type != required:
         raise ValueError(
-            f"Model {args.model!r} must use unicode tokenizer, got {args.tokenizer_type!r}. "
-            "Only v0/v0-fprm/v0-rlt may use amx_bpe."
+            f"Model {args.model!r} requires {required!r} tokenizer, "
+            f"got {args.tokenizer_type!r}. See m2r/catalog.py."
         )
 
     torch.manual_seed(config.train.seed)
