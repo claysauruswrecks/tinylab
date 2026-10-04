@@ -340,7 +340,10 @@ def run_all(
                 n_types = formatted["summary"].get("loss_types", 0)
                 print(f"\nSuite complete: {n_types} loss types, {suite_time:.1f}s")
             elif suite_key == "elicitation":
-                print(f"\nSuite complete, {suite_time:.1f}s")
+                if isinstance(formatted.get("summary"), dict) and formatted["summary"].get("error"):
+                    print(f"\nSuite failed: {formatted['summary']['error']}")
+                else:
+                    print(f"\nSuite complete, {suite_time:.1f}s")
             elif suite_key in ("moe_routing", "loop_block", "v2_model", "precision_scan",
                                "speed_benchmark", "component_benchmarks", "data_pipeline",
                                "four_axis_component", "training_grid"):
@@ -480,6 +483,13 @@ def run_all(
     return results
 
 
+def _cell(value, spec: str) -> str:
+    """Format a report cell. A missing value stays blank. It does not crash the run."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return ""
+    return format(value, spec)
+
+
 def _write_md_report(
     path: Path,
     results: dict[str, Any],
@@ -592,8 +602,8 @@ def _write_md_report(
             if res:
                 lines.append(
                     f"| {tok_type} | {res.get('status', '')} | "
-                    f"{res.get('first_loss', ''):.4f} | {res.get('last_loss', ''):.4f} | "
-                    f"{res.get('avg_loss', ''):.4f} | {res.get('training_tps', ''):.0f} | "
+                    f"{_cell(res.get('first_loss'), '.4f')} | {_cell(res.get('last_loss'), '.4f')} | "
+                    f"{_cell(res.get('avg_loss'), '.4f')} | {_cell(res.get('training_tps'), '.0f')} | "
                     f"{res.get('steps', '')} |"
                 )
         lines.append("")
@@ -990,4 +1000,11 @@ if __name__ == "__main__":
         grid_batch_sizes=args.grid_batch_sizes,
         wall_limit=args.wall_time,
     )
+    failed = [
+        key for key, value in results.items()
+        if isinstance(value, dict) and "error" in value
+    ]
+    if failed:
+        print(f"\nSuites with errors: {', '.join(failed)}")
+        sys.exit(1)
     sys.exit(0)

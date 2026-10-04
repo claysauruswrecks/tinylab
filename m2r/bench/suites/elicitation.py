@@ -21,6 +21,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
 
     suite8_results = {}
     try:
+        import torch
         import torch.nn.functional as F
         from m2r.elicitation.tracer import generate_traces, Trace
         from m2r.elicitation.filter import filter_traces, get_quality_summary, save_filtered_traces
