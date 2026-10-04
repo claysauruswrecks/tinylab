@@ -49,8 +49,9 @@ FAMILIES: tuple[Family, ...] = (
 )
 
 # Axes copied from the old grid YAML files. Do not invent new values.
+# YAML key for d_ff is "dff". The generator maps that name.
 AXES: dict[str, tuple] = {
-    "n_layers": (1, 2, 3, 4, 6),
+    "n_layers": (1, 2, 3, 4, 6, 12),
     "d_model": (128, 192, 256, 512),
     "window": (64, 128, 256),
     "d_ff": (512, 1024),
@@ -59,22 +60,70 @@ AXES: dict[str, tuple] = {
     "readout": ("tied", "factorized"),
     "encoder_layers": (1, 2),
     "decoder_layers": (1, 2),
+    "seq_len": (512, 1024, 4096),
+    "prelude_layers": (2, 4),
+    "core_blocks": (2, 4),
+    "loop_r": (2, 4, 8, 12, 24),
+    "coda_layers": (2, 4),
+    "sliding_window": (32,),
+    "moe_routing": (True,),
+    "reasoning_mode": (True,),
 }
 
 # Which axes a generated grid may cross for that family.
+# One row per axis value. Other axes stay at the first value.
 # The smoke profile ignores this table and emits one row per trainable family.
 FAMILY_AXES: dict[str, tuple[str, ...]] = {
-    "v0": ("n_layers", "d_model", "window", "lr"),
-    "v1": ("n_layers", "d_model", "window", "d_ff", "lr"),
-    "v2": ("n_layers", "d_model", "d_ff", "lr"),
-    "hybrid": ("n_layers", "d_model", "window", "d_ff"),
-    "v0-coconut": ("n_layers", "d_model", "latent_tokens"),
-    "v0-looped-sandwich": ("n_layers", "d_model"),
-    "v0-rlt": ("readout", "encoder_layers", "decoder_layers"),
+    "v0": ("n_layers", "d_model", "window", "lr", "seq_len", "reasoning_mode"),
+    "v1": ("n_layers", "d_model", "window", "d_ff", "lr", "seq_len", "reasoning_mode"),
+    "v2": ("n_layers", "d_model", "d_ff", "lr", "seq_len"),
+    "hybrid": ("n_layers", "d_model", "window", "d_ff", "seq_len"),
+    "v0-coconut": ("n_layers", "d_model", "latent_tokens", "seq_len"),
+    "v0-looped-sandwich": (
+        "n_layers",
+        "d_model",
+        "seq_len",
+        "prelude_layers",
+        "core_blocks",
+        "loop_r",
+        "coda_layers",
+        "moe_routing",
+    ),
+    "v0-rlt": ("readout", "encoder_layers", "decoder_layers", "sliding_window"),
     "lotus": ("n_layers", "window"),
     "codi": ("n_layers", "window"),
     "simcot": ("n_layers", "window"),
     "composition": ("n_layers", "window"),
+}
+
+# Fields that must ride with a flag. Copied from old grids. Not new sweeps.
+FLAG_FIELDS: dict[str, dict] = {
+    "reasoning_mode": {
+        "thought_min_length": 4,
+        "thought_max_length": 16,
+        "reinforcement_weight": 0.01,
+    },
+}
+
+# Dataset paths already used by the old grids. Do not add a new path here.
+DATA_FILES: tuple[str, ...] = (
+    "~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet",
+    "m2r/data/synthetic_worked.jsonl",
+)
+
+# Flags the trainer already reads. Values are copied from the old grids.
+MODEL_FIELDS: dict[str, dict] = {
+    "v0-coconut": {"coconut": True},
+    "v0-fprm": {
+        "fprm": True,
+        "fp_thresh": 0.0001,
+        "max_iter": 64,
+        "training_mode": "det",
+        "stepsize": 0.01,
+        "stepsize_decay": 0.99,
+        "decay_patience": 3,
+        "init_std": 0.02,
+    },
 }
 
 # Names already present in suite 14 or suite 16. Do not add a timer here.
@@ -97,6 +146,7 @@ COMPONENTS: tuple[str, ...] = (
 
 SMOKE_TOKENS = 1_000_000
 SMOKE_SEQ_LEN = 1024
+GRID_TOKENS = 20_000_000
 
 
 def family_by_name(name: str) -> Family:
