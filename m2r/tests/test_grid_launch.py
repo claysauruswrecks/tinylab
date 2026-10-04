@@ -16,9 +16,8 @@ import yaml
 # Helpers
 # ---------------------------------------------------------------------------
 
-GRID_DIR = Path(__file__).resolve().parent.parent / "bench"
+GRID_DIR = Path(__file__).resolve().parents[1] / "bench"
 GRID_FILE = GRID_DIR / "experiments_grid_all.yaml"
-GRID_FILE_LR = GRID_DIR / "experiments_grid_lr.yaml"
 
 
 def _load_grid(path: Path) -> dict:

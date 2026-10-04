@@ -153,11 +153,11 @@ for batch in dataloader:
 Run the benchmarking harness:
 
 ```bash
-# Single experiment
-python bench/launch.py bench/experiments.yaml
+# 1M smoke for every trainable family. Does not start the 20M grid.
+python -m m2r.bench.runners.launch --profile smoke --dry-run
 
-# Grid search
-python bench/launch.py bench/experiments_grid.yaml
+# Full grid from the catalog. 20M tokens per row.
+python -m m2r.bench.runners.launch --profile grid --dry-run
 ```
 
 ## License

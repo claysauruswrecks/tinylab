@@ -12,7 +12,7 @@ Usage::
     python -m m2r.bench.runners.launch --name v0-bf16-cp
 
     # Use a custom experiment file
-    python -m m2r.bench.runners.launch --config experiments.yaml
+    python -m m2r.bench.runners.launch --profile grid --dry-run
 """
 from __future__ import annotations
 
