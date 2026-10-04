@@ -15,6 +15,8 @@ from typing import Any
 
 name: str = "component_benchmarks"
 description: str = "Component benchmarks: SWA, LinearAttention, GLU-MLP, RMSNorm, ScalarRMSNorm forward timing"
+# Already timed in run(). The string must match m2r.catalog.COMPONENTS.
+catalog_components = ("linear_attention_block",)
 
 
 def run(config: dict[str, Any] | None = None) -> dict[str, Any]:

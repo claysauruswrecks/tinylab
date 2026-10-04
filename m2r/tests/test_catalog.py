@@ -49,3 +49,12 @@ def test_component_list_is_unique():
     assert len(COMPONENTS) == len(set(COMPONENTS))
     assert "loop_block" in COMPONENTS
     assert "banded_swa" in COMPONENTS
+
+
+def test_every_component_name_is_in_a_bench_suite():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "bench"
+    blob = "\n".join(path.read_text() for path in root.rglob("*.py"))
+    missing = [name for name in COMPONENTS if name not in blob]
+    assert missing == []

@@ -20,6 +20,8 @@ from typing import Any
 
 name: str = "four_axis_component"
 description: str = "4-Axis component benchmarks: 11 components with throughput, loss, L3 cache, TPS/LPS"
+# Already timed in run(). The string must match m2r.catalog.COMPONENTS.
+catalog_components = ("vectorized_linear_attention",)
 
 
 def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
