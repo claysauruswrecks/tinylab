@@ -28,6 +28,7 @@ import yaml
 
 from m2r.catalog import (
     AXES,
+    COMBOS,
     DATA_FILES,
     FAMILY_AXES,
     FLAG_FIELDS,
@@ -339,6 +340,20 @@ def grid_rows() -> list[dict[str, Any]]:
         if model in swept:
             continue
         rows.append(_family_row(model, f"grid-{model}", {}))
+    seen_lr: dict[str, set] = {}
+    for row in rows:
+        seen_lr.setdefault(row["model"], set()).add(row["lr"])
+    for model in trainable_names():
+        for value in AXES["lr"]:
+            if value in seen_lr.get(model, set()):
+                continue
+            slug = f"grid-{model}-lr-{value}".replace(".", "p")
+            rows.append(_family_row(model, slug, {"lr": value}))
+    for combo in COMBOS:
+        fields = dict(combo)
+        name = fields.pop("name")
+        model = fields.pop("model")
+        rows.append(_family_row(model, name, fields))
     rows.append(
         _family_row("v0", "grid-v0-data-synthetic", {"data_file": DATA_FILES[1]})
     )
@@ -401,6 +416,12 @@ def main() -> None:
         help="Run only this experiment by name (default: all)",
     )
     parser.add_argument(
+        "--model",
+        type=str,
+        default=None,
+        help="Run only experiments with this model name",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         default=False,
@@ -443,6 +464,12 @@ def main() -> None:
         experiments = [e for e in experiments if e["name"] == args.name]
         if not experiments:
             print(f"ERROR: Experiment '{args.name}' not found in {config_path}")
+            sys.exit(1)
+
+    if args.model:
+        experiments = [e for e in experiments if e["model"] == args.model]
+        if not experiments:
+            print(f"ERROR: Model '{args.model}' not found in {config_path}")
             sys.exit(1)
 
     # Override total_tokens across all experiments if specified
