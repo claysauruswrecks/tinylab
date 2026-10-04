@@ -23,6 +23,26 @@ from m2r.model.moe import MoEMLP
 from m2r.model.lin_attn import LinearAttention
 
 
+def _make_config(**overrides):
+    """Helper: build a small ModelConfig with overrides."""
+    defaults = dict(
+        d_model=32,
+        n_layers=2,
+        vocab_size=100,
+        q_heads=2,
+        d_head=16,
+        kv_heads=1,
+        window=32,
+        d_state=16,
+        d_ff=64,
+        rms_eps=1e-6,
+        rope_base=10000.0,
+        layer_types=("swa", "lin"),
+    )
+    defaults.update(overrides)
+    return ModelConfig(**defaults)
+
+
 # ---------------------------------------------------------------------------
 # TestModelCore — core.py: Model class shared functionality
 # ---------------------------------------------------------------------------
@@ -30,28 +50,9 @@ from m2r.model.lin_attn import LinearAttention
 class TestModelCore:
     """Tests for the Model class in core.py."""
 
-    def _make_config(self, **overrides):
-        """Helper: build a small ModelConfig with overrides."""
-        defaults = dict(
-            d_model=32,
-            n_layers=2,
-            vocab_size=100,
-            q_heads=2,
-            d_head=16,
-            kv_heads=1,
-            window=32,
-            d_state=16,
-            d_ff=64,
-            rms_eps=1e-6,
-            rope_base=10000.0,
-            layer_types=("swa", "lin"),
-        )
-        defaults.update(overrides)
-        return ModelConfig(**defaults)
-
     def test_model_init_default_config(self):
         """Model initializes with default config."""
-        model = Model(self._make_config())
+        model = Model(_make_config())
         assert model is not None
         assert model.emb is not None
         assert len(model.blocks) == 2
@@ -59,7 +60,7 @@ class TestModelCore:
 
     def test_model_forward_body(self):
         """Model body forward pass produces correct output shape."""
-        c = self._make_config()
+        c = _make_config()
         model = Model(c)
         x = torch.randint(0, c.vocab_size, (2, 10))
         mask = swa_mask(c)
@@ -68,7 +69,7 @@ class TestModelCore:
 
     def test_model_tied_logits(self):
         """Model tied_logits produces correct output shape."""
-        c = self._make_config()
+        c = _make_config()
         model = Model(c)
         x = torch.randint(0, c.vocab_size, (2, 10))
         mask = swa_mask(c)
@@ -78,7 +79,7 @@ class TestModelCore:
 
     def test_model_gradient_flow(self):
         """Model computes gradients correctly."""
-        c = self._make_config()
+        c = _make_config()
         model = Model(c)
         x = torch.randint(0, c.vocab_size, (2, 10))
         mask = swa_mask(c)
@@ -96,7 +97,7 @@ class TestModelCore:
 
     def test_model_device_transfer(self):
         """Model body runs on CPU and produces correct device."""
-        c = self._make_config()
+        c = _make_config()
         model = Model(c)
         x = torch.randint(0, c.vocab_size, (2, 10))
         mask = swa_mask(c)
@@ -105,19 +106,19 @@ class TestModelCore:
 
     def test_model_parameter_count(self):
         """Model stored_params matches sum of parameter sizes."""
-        c = self._make_config()
+        c = _make_config()
         model = Model(c)
         assert model.stored_params() == sum(p.numel() for p in model.parameters())
 
     def test_model_moe_layers_empty(self):
         """Non-MoE model returns empty list for moe_layers."""
-        c = self._make_config()
+        c = _make_config()
         model = Model(c)
         assert model.moe_layers() == []
 
     def test_model_touched_empty(self):
         """Non-MoE model returns empty list for touched."""
-        c = self._make_config()
+        c = _make_config()
         model = Model(c)
         assert model.touched() == []
 
@@ -129,27 +130,9 @@ class TestModelCore:
 class TestSlidingWindowAttention:
     """Tests for SlidingWindowAttention in swa.py."""
 
-    def _make_config(self, **overrides):
-        defaults = dict(
-            d_model=32,
-            n_layers=2,
-            vocab_size=100,
-            q_heads=2,
-            d_head=16,
-            kv_heads=1,
-            window=32,
-            d_state=16,
-            d_ff=64,
-            rms_eps=1e-6,
-            rope_base=10000.0,
-            layer_types=("swa", "lin"),
-        )
-        defaults.update(overrides)
-        return ModelConfig(**defaults)
-
     def test_swa_init(self):
         """SlidingWindowAttention initializes correctly."""
-        c = self._make_config()
+        c = _make_config()
         attn = SlidingWindowAttention(c)
         assert attn is not None
         assert attn.wq is not None
@@ -160,7 +143,7 @@ class TestSlidingWindowAttention:
 
     def test_swa_forward_same_shape(self):
         """SWA forward preserves input shape."""
-        c = self._make_config(window=8)
+        c = _make_config(window=8)
         attn = SlidingWindowAttention(c)
         x = torch.randn(2, 8, c.d_model)  # seq len == window
         mask = swa_mask(c)
@@ -169,7 +152,7 @@ class TestSlidingWindowAttention:
 
     def test_swa_forward_multiple_chunks(self):
         """SWA handles sequences that span multiple chunks."""
-        c = self._make_config(window=8)
+        c = _make_config(window=8)
         attn = SlidingWindowAttention(c)
         x = torch.randn(2, 16, c.d_model)  # 2 chunks
         mask = swa_mask(c)
@@ -178,7 +161,7 @@ class TestSlidingWindowAttention:
 
     def test_swa_window_constraint(self):
         """SWA respects window size constraint."""
-        c = self._make_config(window=8)
+        c = _make_config(window=8)
         attn = SlidingWindowAttention(c)
         x = torch.randn(1, 16, c.d_model)
         mask = swa_mask(c)
@@ -188,7 +171,7 @@ class TestSlidingWindowAttention:
 
     def test_swa_gradient_flow(self):
         """SWA computes gradients correctly."""
-        c = self._make_config(window=8)
+        c = _make_config(window=8)
         attn = SlidingWindowAttention(c)
         x = torch.randn(2, 8, c.d_model)
         mask = swa_mask(c)
@@ -200,7 +183,7 @@ class TestSlidingWindowAttention:
 
     def test_swa_mask_shape(self):
         """swa_mask produces correct mask shape."""
-        c = self._make_config(window=16)
+        c = _make_config(window=16)
         mask = swa_mask(c)
         W = c.window
         assert mask.shape == (W, 2 * W)
@@ -362,27 +345,9 @@ class TestMoE:
 class TestLinearAttention:
     """Tests for LinearAttention in lin_attn.py."""
 
-    def _make_config(self, **overrides):
-        defaults = dict(
-            d_model=32,
-            n_layers=2,
-            vocab_size=100,
-            q_heads=2,
-            d_head=16,
-            kv_heads=1,
-            window=32,
-            d_state=16,
-            d_ff=64,
-            rms_eps=1e-6,
-            rope_base=10000.0,
-            layer_types=("swa", "lin"),
-        )
-        defaults.update(overrides)
-        return ModelConfig(**defaults)
-
     def test_linear_attn_init(self):
         """LinearAttention initializes correctly."""
-        c = self._make_config()
+        c = _make_config()
         attn = LinearAttention(c)
         assert attn is not None
         assert attn.wq is not None
@@ -393,7 +358,7 @@ class TestLinearAttention:
 
     def test_linear_attn_forward_shape(self):
         """LinearAttention forward preserves input shape (output[0])."""
-        c = self._make_config()
+        c = _make_config()
         attn = LinearAttention(c)
         x = torch.randn(2, 16, c.d_model)  # 16 is multiple of chunk=8 (T//2)
         out, state = attn(x, None)
@@ -401,7 +366,7 @@ class TestLinearAttention:
 
     def test_linear_attn_forward_finite(self):
         """LinearAttention forward produces finite output."""
-        c = self._make_config()
+        c = _make_config()
         attn = LinearAttention(c)
         x = torch.randn(2, 16, c.d_model)
         out, state = attn(x, None)
@@ -409,7 +374,7 @@ class TestLinearAttention:
 
     def test_linear_attn_gradient_flow(self):
         """LinearAttention computes gradients correctly."""
-        c = self._make_config()
+        c = _make_config()
         attn = LinearAttention(c)
         x = torch.randn(2, 16, c.d_model)
         out, state = attn(x, None)
@@ -420,7 +385,7 @@ class TestLinearAttention:
 
     def test_linear_attn_state_return(self):
         """LinearAttention returns a state tuple with batch dimension."""
-        c = self._make_config()
+        c = _make_config()
         attn = LinearAttention(c)
         x = torch.randn(2, 16, c.d_model)
         out, state = attn(x, None)
@@ -437,27 +402,9 @@ class TestLinearAttention:
 class TestLinearAttentionBlock:
     """Tests for LinearAttentionBlock in core.py."""
 
-    def _make_config(self, **overrides):
-        defaults = dict(
-            d_model=32,
-            n_layers=2,
-            vocab_size=100,
-            q_heads=2,
-            d_head=16,
-            kv_heads=1,
-            window=32,
-            d_state=16,
-            d_ff=64,
-            rms_eps=1e-6,
-            rope_base=10000.0,
-            layer_types=("swa", "lin"),
-        )
-        defaults.update(overrides)
-        return ModelConfig(**defaults)
-
     def test_linear_attention_block_init(self):
         """LinearAttentionBlock initializes correctly."""
-        c = self._make_config()
+        c = _make_config()
         block = LinearAttentionBlock(c, max_seq_len=32)
         assert block is not None
         assert block.n1 is not None
@@ -465,7 +412,7 @@ class TestLinearAttentionBlock:
 
     def test_linear_attention_block_forward(self):
         """LinearAttentionBlock forward preserves input shape."""
-        c = self._make_config()
+        c = _make_config()
         block = LinearAttentionBlock(c, max_seq_len=32)
         x = torch.randn(2, 10, c.d_model)
         out = block(x, None)
@@ -473,7 +420,7 @@ class TestLinearAttentionBlock:
 
     def test_linear_attention_block_gradient_flow(self):
         """LinearAttentionBlock computes gradients correctly."""
-        c = self._make_config()
+        c = _make_config()
         block = LinearAttentionBlock(c, max_seq_len=32)
         x = torch.randn(2, 10, c.d_model)
         out = block(x, None)
