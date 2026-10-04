@@ -56,11 +56,11 @@ AXES: dict[str, tuple] = {
     "window": (64, 128, 256),
     "d_ff": (512, 1024),
     "latent_tokens": (2, 4, 8),
-    "lr": (0.0001, 0.0003, 0.001),
+    "lr": (0.0003, 0.0001, 0.0005, 0.001),
     "readout": ("tied", "factorized"),
     "encoder_layers": (1, 2),
     "decoder_layers": (1, 2),
-    "seq_len": (512, 1024, 4096),
+    "seq_len": (4096, 512, 1024),
     "prelude_layers": (2, 4),
     "core_blocks": (2, 4),
     "loop_r": (2, 4, 8, 12, 24),
@@ -76,13 +76,14 @@ AXES: dict[str, tuple] = {
 FAMILY_AXES: dict[str, tuple[str, ...]] = {
     "v0": ("n_layers", "d_model", "window", "lr", "seq_len", "reasoning_mode"),
     "v1": ("n_layers", "d_model", "window", "d_ff", "lr", "seq_len", "reasoning_mode"),
-    "v2": ("n_layers", "d_model", "d_ff", "lr", "seq_len"),
-    "hybrid": ("n_layers", "d_model", "window", "d_ff", "seq_len"),
-    "v0-coconut": ("n_layers", "d_model", "latent_tokens", "seq_len"),
+    "v2": ("n_layers", "d_model", "d_ff", "window", "lr", "seq_len"),
+    "hybrid": ("n_layers", "d_model", "window", "d_ff", "lr", "seq_len"),
+    "v0-coconut": ("n_layers", "d_model", "latent_tokens", "lr", "seq_len"),
     "v0-looped-sandwich": (
         "n_layers",
         "d_model",
         "seq_len",
+        "lr",
         "prelude_layers",
         "core_blocks",
         "loop_r",
@@ -116,6 +117,8 @@ MODEL_FIELDS: dict[str, dict] = {
     "v0-coconut": {"coconut": True},
     "v0-fprm": {
         "fprm": True,
+        "d_model": 128,
+        "n_layers": 2,
         "fp_thresh": 0.0001,
         "max_iter": 64,
         "training_mode": "det",
@@ -124,7 +127,47 @@ MODEL_FIELDS: dict[str, dict] = {
         "decay_patience": 3,
         "init_std": 0.02,
     },
+    "v0-rlt": {"d_model": 128, "n_layers": 2},
 }
+
+# Paired rows copied from experiments.yaml. One-factor sweeps do not build these pairs.
+COMBOS: tuple[dict, ...] = (
+    {
+        "name": "allswa-6l",
+        "model": "v0-allswa",
+        "dtype": "bf16",
+        "seq_len_cap": 4096,
+        "tokens_per_step": 16384,
+        "lr": 0.0005,
+        "warmup": 200,
+    },
+    {
+        "name": "looped-2-4-2-r12",
+        "model": "v0-looped-sandwich",
+        "prelude_layers": 2,
+        "core_blocks": 4,
+        "loop_r": 12,
+        "coda_layers": 2,
+        "dtype": "bf16",
+        "seq_len_cap": 4096,
+        "tokens_per_step": 16384,
+        "lr": 0.0005,
+        "warmup": 200,
+    },
+    {
+        "name": "looped-2-2-2-r24",
+        "model": "v0-looped-sandwich",
+        "prelude_layers": 2,
+        "core_blocks": 2,
+        "loop_r": 24,
+        "coda_layers": 2,
+        "dtype": "bf16",
+        "seq_len_cap": 4096,
+        "tokens_per_step": 16384,
+        "lr": 0.0005,
+        "warmup": 200,
+    },
+)
 
 # Names already present in suite 14 or suite 16. Do not add a timer here.
 COMPONENTS: tuple[str, ...] = (
