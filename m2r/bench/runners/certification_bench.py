@@ -25,6 +25,8 @@ from typing import Any
 
 import torch
 
+from m2r.catalog import ANALYSIS_TOKENIZERS
+
 
 def load_corpus(data_file: str, max_samples: int = 100) -> list[str]:
     """Load corpus from JSONL data file.
@@ -99,7 +101,7 @@ def run_certification_benchmark(
     from m2r.model.swa import swa_mask
 
     if tokenizer_types is None:
-        tokenizer_types = ["unicode", "byte_only", "closed_vocab"]
+        tokenizer_types = list(ANALYSIS_TOKENIZERS)
 
     # Load corpus
     corpus = load_corpus(data_file)
@@ -134,7 +136,7 @@ def run_certification_benchmark(
                         "seq_len": seq_len,
                         "vocab_size": vocab_size,
                         "lr": lr,
-                        "tokenizer_types": tokenizer_types or ["unicode", "byte_only", "closed_vocab"],
+                        "tokenizer_types": list(tokenizer_types),
                     },
                 )
             except Exception as e:
@@ -184,6 +186,11 @@ def run_certification_benchmark(
         if not tokenized or not tokenized["input_ids"]:
             print(f"  Skip: tokenizer '{tok_type}' produced no valid tokens.")
             results[tok_type] = {"status": "skip", "reason": "no valid tokens"}
+            continue
+        flat_ids = [tok for row in tokenized["input_ids"] for tok in row]
+        if flat_ids and max(flat_ids) >= vocab_size:
+            print(f"  Skip: tokenizer '{tok_type}' id exceeds model vocab {vocab_size}.")
+            results[tok_type] = {"status": "skip", "reason": "token id exceeds model vocab"}
             continue
 
         # Simple training loop: total_tokens / (batch * seq_len) steps
@@ -329,7 +336,7 @@ def main() -> None:
     """CLI entry point for certification benchmark."""
     parser = argparse.ArgumentParser(description="20m-token certification benchmark")
     parser.add_argument("--data-file", type=str, default="", help="JSONL data file")
-    parser.add_argument("--tokenizer-types", type=str, default="unicode,byte_only,closed_vocab",
+    parser.add_argument("--tokenizer-types", type=str, default=",".join(ANALYSIS_TOKENIZERS),
                         help="Comma-separated tokenizer types to test")
     parser.add_argument("--total-tokens", type=int, default=20_000_000, help="Total training tokens")
     parser.add_argument("--d-model", type=int, default=128, help="Model dimension")

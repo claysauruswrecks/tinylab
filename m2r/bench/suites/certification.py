@@ -10,8 +10,10 @@ from __future__ import annotations
 from typing import Any
 
 
+from m2r.catalog import ANALYSIS_TOKENIZERS
+
 name: str = "certification"
-description: str = "Certification benchmark verifying tokenizer-agnostic training across unicode, byte_only, closed_vocab"
+description: str = "Certification benchmark for the catalog analysis tokenizers"
 
 
 def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -23,7 +25,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
 
     cert_results = run_certification_benchmark(
         data_file=config.get("data_file", ""),
-        tokenizer_types=config.get("tokenizer_types", ["unicode", "byte_only", "closed_vocab"]),
+        tokenizer_types=config.get("tokenizer_types", list(ANALYSIS_TOKENIZERS)),
         total_tokens=config.get("cert_total_tokens", 64),
         d_model=config.get("cert_d_model", 32),
         n_layers=config.get("cert_n_layers", 1),

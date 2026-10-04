@@ -71,26 +71,10 @@ for k, v in _loaded_env.items():
 # Suite metadata for reporting
 # ---------------------------------------------------------------------------
 
-_SUITE_META = [
-    ("grid",             "Suite 1 (Grid):",             "grid_bench"),
-    ("certification",    "Suite 2 (Certification):",     "certification"),
-    ("bpe",              "Suite 3 (BPE):",               "bpe_vulnerability"),
-    ("model_architecture","Suite 4 (Model Arch):",       "model_architecture"),
-    ("training_methods", "Suite 5 (Training):",          "training_methods"),
-    ("optimization_features", "Suite 6 (Optimization):", "optimization_features"),
-    ("loss_functions",   "Suite 7 (Loss):",              "loss_functions"),
-    ("elicitation",      "Suite 8 (Elicitation):",       "elicitation"),
-    ("moe_routing",      "Suite 9 (MoE Routing):",       "moe_routing"),
-    ("loop_block",       "Suite 10 (LoopBlock):",        "loop_block"),
-    ("v2_model",         "Suite 11 (V2+Hybrid):",        "v2_hybrid"),
-    ("precision_scan",   "Suite 12 (Precision):",        "precision_scan"),
-    ("speed_benchmark",  "Suite 13 (Speed):",            "speed_benchmark"),
-    ("component_benchmarks", "Suite 14 (Components):",   "component_benchmarks"),
-    ("data_pipeline",    "Suite 15 (Data Pipeline):",    "data_pipeline"),
-    ("four_axis_component", "Suite 16 (4-Axis):",        "four_axis_component"),
-    ("composed_models",  "Suite 17 (Composed):",         "composed_models"),
-    ("training_grid",    "Suite 18 (Training Grid):",    "training_grid"),
-]
+from m2r.catalog import ANALYSIS_TOKENIZERS, runner_suites
+
+# Built from m2r.catalog.SUITES. Do not add a suite here.
+_SUITE_META = [(spec.key, spec.label, spec.module) for spec in runner_suites()]
 
 
 def _suite_label(suite_key: str) -> str:
@@ -603,7 +587,7 @@ def _write_md_report(
     if isinstance(cert, dict) and cert:
         lines.append("| Tokenizer | Status | First Loss | Last Loss | Avg Loss | Training TPS | Steps |")
         lines.append("|-----------|--------|------------|-----------|----------|--------------|-------|")
-        for tok_type in ["unicode", "byte_only", "closed_vocab"]:
+        for tok_type in ANALYSIS_TOKENIZERS:
             res = cert.get(tok_type, {})
             if res:
                 lines.append(

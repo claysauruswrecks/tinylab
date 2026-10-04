@@ -30,20 +30,14 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     from m2r.model.composition_model import CompositionModel
     from m2r.model.v1.config import V1Config
     from m2r.model.swa import swa_mask
+    from m2r.catalog import BENCH_TRAIN_ROWS, GRID_TOKENS
 
-    SUITE18_CONFIGS = [
-        {"name": "v0-small", "model": "v0", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
-        {"name": "v1-small", "model": "v1", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
-        {"name": "v1-medium", "model": "v1", "d_model": 64, "n_layers": 4, "seq_len": 128, "batch_size": 16, "total_tokens": 20_000_000},
-        {"name": "ultra-small", "model": "ultra", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
-        {"name": "best_block-small", "model": "best_block", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
-        {"name": "composition-small", "model": "composition", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32, "total_tokens": 20_000_000},
-    ]
+    SUITE18_CONFIGS = [dict(row) for row in BENCH_TRAIN_ROWS]
 
     dry_run = config.get("dry_run", True)
-    if dry_run:
-        for _cfg in SUITE18_CONFIGS:
-            _cfg["total_tokens"] = 1024
+    token_budget = 1024 if dry_run else config.get("total_tokens", GRID_TOKENS)
+    for _cfg in SUITE18_CONFIGS:
+        _cfg["total_tokens"] = token_budget
 
     suite18_results: dict[str, Any] = {}
 

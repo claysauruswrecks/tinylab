@@ -1,15 +1,20 @@
 """Benchmark suite protocol and discovery.
 
-Each suite module must export:
-    - name: str          — human-readable suite name
-    - description: str   — one-line description of what the suite tests
-    - run(config) -> dict[str, Any]  — execute the suite, return results dict
+Each runner suite module must export:
+    - name: str
+    - description: str
+    - run(config) -> dict
+
+The module list comes from m2r.catalog.SUITES. Do not copy it here.
 """
 
 from __future__ import annotations
 
+import importlib
 from abc import ABC, abstractmethod
 from typing import Any
+
+from m2r.catalog import SUITES, cli_suites, runner_suites
 
 
 class Suite(ABC):
@@ -30,59 +35,20 @@ class Suite(ABC):
         """Run this suite and return results dict."""
 
 
-def discover_suites() -> list[Suite]:
-    """Import and return all registered suite modules."""
-    from . import (
-        grid_bench,
-        certification,
-        bpe_vulnerability,
-        model_architecture,
-        training_methods,
-        optimization_features,
-        loss_functions,
-        elicitation,
-        moe_routing,
-        loop_block,
-        v2_hybrid,
-        precision_scan,
-        speed_benchmark,
-        component_benchmarks,
-        data_pipeline,
-        four_axis_component,
-        composed_models,
-        training_grid,
-        bench_layers,
-        bench_v1,
-        bench_v1_model,
-        bench_speed,
-        bench_v1_tokenizers,
-        model_bench,
-        model_variants,
-    )
-    return [
-        grid_bench,
-        certification,
-        bpe_vulnerability,
-        model_architecture,
-        training_methods,
-        optimization_features,
-        loss_functions,
-        elicitation,
-        moe_routing,
-        loop_block,
-        v2_hybrid,
-        precision_scan,
-        speed_benchmark,
-        component_benchmarks,
-        data_pipeline,
-        four_axis_component,
-        composed_models,
-        training_grid,
-        bench_layers,
-        bench_v1,
-        bench_v1_model,
-        bench_speed,
-        bench_v1_tokenizers,
-        model_bench,
-        model_variants,
-    ]
+def _load(module: str):
+    return importlib.import_module(f"m2r.bench.suites.{module}")
+
+
+def discover_suites() -> list:
+    """Import every suite in the catalog, runner and cli."""
+    return [_load(spec.module) for spec in SUITES]
+
+
+def discover_runner_suites() -> list:
+    """Import suites the unified runner executes."""
+    return [_load(spec.module) for spec in runner_suites()]
+
+
+def discover_cli_suites() -> list:
+    """Import CLI scripts the runner does not replace."""
+    return [_load(spec.module) for spec in cli_suites()]

@@ -1,6 +1,7 @@
 """Tests for m2r.bench.certification_bench.CertificationBenchmark."""
 
 from m2r.bench.runners.certification_bench import load_corpus, run_certification_benchmark
+from m2r.catalog import ANALYSIS_TOKENIZERS
 
 
 class TestCertificationBench:
@@ -74,7 +75,7 @@ class TestCertificationBench:
         assert "byte_only" in results
 
     def test_benchmark_default_tokenizers(self) -> None:
-        """Default tokenizer types are unicode, byte_only, closed_vocab."""
+        """Default tokenizer types come from the catalog analysis set."""
         results = run_certification_benchmark(
             data_file="",
             total_tokens=32,  # Minimal
@@ -84,7 +85,7 @@ class TestCertificationBench:
             vocab_size=256,
         )
         # All three should be in results
-        for tok_type in ["unicode", "byte_only", "closed_vocab"]:
+        for tok_type in ANALYSIS_TOKENIZERS:
             assert tok_type in results, f"Missing tokenizer type: {tok_type}"
 
     def test_csv_output_created(self) -> None:

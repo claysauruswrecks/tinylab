@@ -37,6 +37,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     from m2r.model.spec_router_model import SpecRouterModel
     from m2r.model.ultra_model import UltraModel
     from m2r.model.swa import swa_mask
+    from m2r.catalog import ARCH_BUILDERS
     from m2r.bench.utils.min_cfg_factory import _min_cfg
 
     # --- Config factories ---
@@ -86,11 +87,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         else:
             raise ValueError(f"Unknown model: {name}")
 
-    model_names = config.get("model_names", [
-        "v0", "v1", "v2", "hybrid", "sandwich", "composition",
-        "rlt", "coconut", "lotus", "codi", "simcot", "fprm",
-        "best_block", "chain_pool", "spec_router", "ultra",
-    ])
+    model_names = config.get("model_names", [key for key, _family in ARCH_BUILDERS])
 
     # --- Composition metadata ---
     _COMPONENTS = {
