@@ -130,5 +130,4 @@ class V1Config(ModelConfig):
         if self.casted_linear and self.spectral_norm:
             # Can't use both casted_linear and spectral_norm on the same layer
             # Spectral norm wraps the Linear, casted_linear replaces it
-            print("Warning: casted_linear and spectral_norm are mutually exclusive. Using casted_linear.")
             self.spectral_norm = False
