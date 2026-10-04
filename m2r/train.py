@@ -424,6 +424,131 @@ class CosineWarmupScheduler:
 
 
 # ---------------------------------------------------------------------------
+# Snapshot decode helpers (module-level so tests can import them)
+# ---------------------------------------------------------------------------
+
+
+def _build_pua_map():
+    """Return {fourth_byte: marker} for PUA special tokens."""
+    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+    pua_to_name: dict[int, str] = {}
+    for name, pua_code in SPECIAL_TOKEN_PUA.items():
+        fourth_byte = pua_code - 0xF0000
+        pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
+    return pua_to_name
+
+
+def ids_to_text_unicode(ids, show_special=True):
+    """Decode a 1-D tensor of token IDs to text (UTF-8 byte encoding).
+
+    The tokenizer uses UTF-8 byte encoding (UBE). PUA special tokens
+    (U+F0000+) encode as 4 bytes: F3 B0 80 XX. We recognize these
+    sequences and replace them with visible ``<|atom:...|>`` markers.
+
+    For plain byte sequences (no PUA), we reconstruct valid UTF-8 by
+    collecting consecutive bytes >= 128 into a multi-byte sequence.
+    ID=0 (pad token) is emitted as a space.
+
+    Token IDs >= 256 (possible when vocab_size > 256) cannot be
+    decoded as single bytes.  We emit them as ``[N]`` so no token
+    is silently dropped during snapshot logging.
+    """
+    pua_to_name = _build_pua_map()
+    tid_list = [int(x) for x in ids]
+    parts = []
+    i = 0
+    n = len(tid_list)
+    while i < n:
+        # Check for PUA 4-byte sequence BEFORE skipping pad tokens,
+        # because the fourth PUA byte can legitimately be 0.
+        if (i + 3 < n and
+            tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
+            tid_list[i+2] == 0x80):
+            fourth_byte_val = tid_list[i+3] & 0x0F
+            if fourth_byte_val in pua_to_name:
+                marker = pua_to_name[fourth_byte_val]
+                if show_special:
+                    parts.append(marker)
+                else:
+                    pua_code = 0xF0000 + tid_list[i+3]
+                    parts.append(chr(pua_code))
+                i += 4
+                continue
+            else:
+                # PUA prefix matched but offset not in dict - fall through to byte decode
+                pass
+        # Pad token: skip null bytes (not part of PUA sequence)
+        elif tid_list[i] == 0:
+            i += 1
+            continue
+        else:
+            # Collect a run of bytes and try to decode as UTF-8.
+            # But stop if we encounter a PUA prefix (F3 B0 80) so the
+            # PUA check at the top of the loop can handle it.
+            byte_run = []
+            while i < n:
+                if tid_list[i] == 0:
+                    # Skip pad tokens (not part of PUA sequence)
+                    i += 1
+                    continue
+                if tid_list[i] >= 256:
+                    # Token ID outside single-byte range – emit marker
+                    # so the token is never silently dropped.
+                    parts.append(f"[{tid_list[i]}]")
+                    i += 1
+                    continue
+                if tid_list[i] < 128:
+                    parts.append(chr(tid_list[i]))
+                    i += 1
+                else:
+                    # Check if this byte starts a PUA sequence
+                    if (i + 3 < n and
+                        tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
+                        tid_list[i+2] == 0x80):
+                        # Stop here so the PUA check at the top handles it
+                        break
+                    byte_run.append(tid_list[i])
+                    i += 1
+            if byte_run:
+                try:
+                    text = bytes(byte_run).decode('utf-8')
+                    parts.append(text)
+                except (UnicodeDecodeError, ValueError):
+                    # Invalid UTF-8: emit '[N]' for each invalid byte
+                    # so no token is silently dropped.
+                    for b in byte_run:
+                        parts.append(f"[{b}]")
+    return ''.join(parts)
+
+
+def ids_to_text_amx(ids, amx_tok):
+    """Decode token IDs using the AMX BPE tokenizer.
+
+    Falls back to per-token decode when the batch decode returns
+    an empty string (happens when all tokens map to whitespace or
+    are un-decodable), so no generated token is silently dropped.
+    """
+    if amx_tok is None:
+        return "[no amx tokenizer]"
+    flat = ids.tolist()
+    text = amx_tok.decode(flat)
+    # ByteLevel decode with trim_offsets=True can return '' when
+    # the tokens are pad/whitespace or when the subword pieces
+    # cancel out.  Fall back to per-token decode so every token
+    # gets a visible marker.
+    if not text.strip():
+        parts = []
+        for tok_id in flat:
+            t = amx_tok.decode([tok_id])
+            if t and t.strip():
+                parts.append(t)
+            else:
+                parts.append(f"[{tok_id}]")
+        text = ''.join(parts)
+    return text
+
+
+# ---------------------------------------------------------------------------
 # Model snapshot helpers
 # ---------------------------------------------------------------------------
 
@@ -737,126 +862,11 @@ def full_io_snapshot(
     else:
         amx_tok = None
 
-    def ids_to_text_amx(ids):
-        """Decode token IDs using the AMX BPE tokenizer.
-
-        Falls back to per-token decode when the batch decode returns
-        an empty string (happens when all tokens map to whitespace or
-        are un-decodable), so no generated token is silently dropped.
-        """
-        if amx_tok is None:
-            return "[no amx tokenizer]"
-        flat = ids.tolist()
-        text = amx_tok.decode(flat)
-        # ByteLevel decode with trim_offsets=True can return '' when
-        # the tokens are pad/whitespace or when the subword pieces
-        # cancel out.  Fall back to per-token decode so every token
-        # gets a visible marker.
-        if not text.strip():
-            parts = []
-            for tok_id in flat:
-                t = amx_tok.decode([tok_id])
-                if t and t.strip():
-                    parts.append(t)
-                else:
-                    parts.append(f"[{tok_id}]")
-            text = ''.join(parts)
-        return text
-
-    def ids_to_text_unicode(ids, show_special=True):
-        """Decode a 1-D tensor of token IDs to text (UTF-8 byte encoding).
-
-        The tokenizer uses UTF-8 byte encoding (UBE). PUA special tokens
-        (U+F0000+) encode as 4 bytes: F3 B0 80 XX. We recognize these
-        sequences and replace them with visible ``<|atom:...|>`` markers.
-
-        For plain byte sequences (no PUA), we reconstruct valid UTF-8 by
-        collecting consecutive bytes >= 128 into a multi-byte sequence.
-        ID=0 (pad token) is emitted as a space.
-
-        Token IDs >= 256 (possible when vocab_size > 256) cannot be
-        decoded as single bytes.  We emit them as ``[N]`` so no token
-        is silently dropped during snapshot logging.
-        """
-        tid_list = [int(x) for x in ids]
-        parts = []
-        i = 0
-        n = len(tid_list)
-        while i < n:
-            # Check for PUA 4-byte sequence BEFORE skipping pad tokens,
-            # because the fourth PUA byte can legitimately be 0.
-            if (i + 3 < n and
-                tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-                tid_list[i+2] == 0x80):
-                fourth_byte_val = tid_list[i+3] & 0x0F
-                if fourth_byte_val in pua_to_name:
-                    marker = pua_to_name[fourth_byte_val]
-                    if show_special:
-                        parts.append(marker)
-                    else:
-                        pua_code = 0xF0000 + tid_list[i+3]
-                        parts.append(chr(pua_code))
-                    i += 4
-                    continue
-                else:
-                    # PUA prefix matched but offset not in dict - fall through to byte decode
-                    pass
-            # Pad token: skip null bytes (not part of PUA sequence)
-            elif tid_list[i] == 0:
-                i += 1
-                continue
-            else:
-                # Collect a run of bytes and try to decode as UTF-8.
-                # But stop if we encounter a PUA prefix (F3 B0 80) so the
-                # PUA check at the top of the loop can handle it.
-                byte_run = []
-                while i < n:
-                    if tid_list[i] == 0:
-                        # Skip pad tokens (not part of PUA sequence)
-                        i += 1
-                        continue
-                    if tid_list[i] >= 256:
-                        # Token ID outside single-byte range – emit marker
-                        # so the token is never silently dropped.
-                        parts.append(f"[{tid_list[i]}]")
-                        i += 1
-                        continue
-                    if tid_list[i] < 128:
-                        parts.append(chr(tid_list[i]))
-                        i += 1
-                    else:
-                        # Check if this byte starts a PUA sequence
-                        if (i + 3 < n and
-                            tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-                            tid_list[i+2] == 0x80):
-                            # Stop here so the PUA check at the top handles it
-                            break
-                        byte_run.append(tid_list[i])
-                        i += 1
-                if byte_run:
-                    try:
-                        text = bytes(byte_run).decode('utf-8')
-                        parts.append(text)
-                    except (UnicodeDecodeError, ValueError):
-                        # Invalid UTF-8: emit '[N]' for each invalid byte
-                        # so no token is silently dropped.
-                        for b in byte_run:
-                            parts.append(f"[{b}]")
-        return ''.join(parts)
-
     if tokenizer_type == "amx_bpe":
-        input_text = ids_to_text_amx(input_ids[0])
-        target_text = ids_to_text_amx(target_ids[0])
-        gen_text = ids_to_text_amx(generated[0]) if generated is not None else "[2D-body: no generation]"
+        input_text = ids_to_text_amx(input_ids[0], amx_tok)
+        target_text = ids_to_text_amx(target_ids[0], amx_tok)
+        gen_text = ids_to_text_amx(generated[0], amx_tok) if generated is not None else "[2D-body: no generation]"
     else:
-        # Unicode or BPE: use byte-level or HF decoding
-        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
-
-        pua_to_name: dict[int, str] = {}
-        for name, pua_code in SPECIAL_TOKEN_PUA.items():
-            fourth_byte = pua_code - 0xF0000
-            pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
-
         input_text = ids_to_text_unicode(input_ids[0])
         target_text = ids_to_text_unicode(target_ids[0])
         gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[2D-body: no generation]"
