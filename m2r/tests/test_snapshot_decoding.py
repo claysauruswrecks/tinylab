@@ -180,6 +180,26 @@ class TestUnicodeSnapshot:
         # Check that the PUA marker appears in the decoded input/target.
         assert "atom:m2rlab:v0" in snapshot, f"PUA marker not found in snapshot: {snapshot[:200]}"
 
+    def test_unicode_high_token_ids_visible(self):
+        """Token IDs >= 256 are visible, not silently dropped."""
+        # Build input with high token IDs (>= 256) that the model
+        # can generate with vocab_size=16384.
+        slen = _valid_seq_len(64)
+        ids = [72, 101] + [300, 500, 10000, 16383] + [111] + [0] * (slen - 7)
+        inp = torch.tensor(ids, dtype=torch.long)
+        tgt = inp.clone()
+        snapshot = self.full_io_snapshot(
+            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
+            self.dataset.tokenizer, device=self.device,
+            tokenizer_type="unicode",
+        )
+        # Every high-value token must appear as [N] in the output
+        for tid in [300, 500, 10000, 16383]:
+            assert f"[{tid}]" in snapshot, (
+                f"Token ID {tid} should be visible as [{tid}] in snapshot. "
+                f"Got: {snapshot[:500]}"
+            )
+
 
 # ---------------------------------------------------------------------------
 # AMX BPE tokenizer — full_io_snapshot
@@ -259,3 +279,20 @@ class TestAmxBpeSnapshot:
             tokenizer_cache=cache,
         )
         assert "amx_bpe" in cache, "AMX tokenizer should be cached"
+
+    def test_amx_no_empty_snapshot(self):
+        """AMX snapshot is never empty even with all-pad input."""
+        # Build input that is all pad tokens (ID 0)
+        slen = _valid_seq_len(64)
+        ids = [0] * slen
+        inp = torch.tensor(ids, dtype=torch.long)
+        tgt = inp.clone()
+        snapshot = self.full_io_snapshot(
+            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
+            self.dataset.tokenizer, device=self.device,
+            tokenizer_type="amx_bpe",
+            tokenizer_cache={},
+        )
+        # The fix ensures per-token fallback when batch decode is empty
+        assert snapshot.strip(), "Snapshot should not be empty with all-pad input"
+        assert "[0]" in snapshot, "Pad token IDs should be visible as [0]"

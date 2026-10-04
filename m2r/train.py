@@ -738,10 +738,30 @@ def full_io_snapshot(
         amx_tok = None
 
     def ids_to_text_amx(ids):
-        """Decode token IDs using the AMX BPE tokenizer."""
+        """Decode token IDs using the AMX BPE tokenizer.
+
+        Falls back to per-token decode when the batch decode returns
+        an empty string (happens when all tokens map to whitespace or
+        are un-decodable), so no generated token is silently dropped.
+        """
         if amx_tok is None:
             return "[no amx tokenizer]"
-        return amx_tok.decode(ids.tolist())
+        flat = ids.tolist()
+        text = amx_tok.decode(flat)
+        # ByteLevel decode with trim_offsets=True can return '' when
+        # the tokens are pad/whitespace or when the subword pieces
+        # cancel out.  Fall back to per-token decode so every token
+        # gets a visible marker.
+        if not text.strip():
+            parts = []
+            for tok_id in flat:
+                t = amx_tok.decode([tok_id])
+                if t and t.strip():
+                    parts.append(t)
+                else:
+                    parts.append(f"[{tok_id}]")
+            text = ''.join(parts)
+        return text
 
     def ids_to_text_unicode(ids, show_special=True):
         """Decode a 1-D tensor of token IDs to text (UTF-8 byte encoding).
@@ -753,6 +773,10 @@ def full_io_snapshot(
         For plain byte sequences (no PUA), we reconstruct valid UTF-8 by
         collecting consecutive bytes >= 128 into a multi-byte sequence.
         ID=0 (pad token) is emitted as a space.
+
+        Token IDs >= 256 (possible when vocab_size > 256) cannot be
+        decoded as single bytes.  We emit them as ``[N]`` so no token
+        is silently dropped during snapshot logging.
         """
         tid_list = [int(x) for x in ids]
         parts = []
@@ -791,6 +815,12 @@ def full_io_snapshot(
                         # Skip pad tokens (not part of PUA sequence)
                         i += 1
                         continue
+                    if tid_list[i] >= 256:
+                        # Token ID outside single-byte range – emit marker
+                        # so the token is never silently dropped.
+                        parts.append(f"[{tid_list[i]}]")
+                        i += 1
+                        continue
                     if tid_list[i] < 128:
                         parts.append(chr(tid_list[i]))
                         i += 1
@@ -808,8 +838,10 @@ def full_io_snapshot(
                         text = bytes(byte_run).decode('utf-8')
                         parts.append(text)
                     except (UnicodeDecodeError, ValueError):
-                        # Invalid UTF-8: emit '?' for each invalid byte
-                        parts.append('?' * len(byte_run))
+                        # Invalid UTF-8: emit '[N]' for each invalid byte
+                        # so no token is silently dropped.
+                        for b in byte_run:
+                            parts.append(f"[{b}]")
         return ''.join(parts)
 
     if tokenizer_type == "amx_bpe":

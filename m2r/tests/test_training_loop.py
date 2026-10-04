@@ -140,7 +140,11 @@ class TestFullIOSnapshot:
     """full_io_snapshot produces readable output."""
 
     def _ids_to_text(self, ids: list[int]) -> str:
-        """Reproduce the ids_to_text logic from train.py."""
+        """Reproduce the ids_to_text logic from train.py (fixed).
+
+        Token IDs >= 256 are emitted as ``[N]`` so no token is silently
+        dropped or clamped during snapshot logging.
+        """
         text = []
         for tid in ids:
             if tid in SPECIAL_TOKEN_PUA.values():
@@ -152,12 +156,16 @@ class TestFullIOSnapshot:
                     text.append(f"[TOKEN:{tid}]")
             elif tid < 128:
                 text.append(chr(tid))
-            elif tid >= 128:
+            elif tid < 256:
                 try:
-                    byte_seq = bytes([min(tid, 255)])
+                    byte_seq = bytes([tid])
                     text.append(byte_seq.decode("utf-8", errors="replace"))
                 except Exception:
                     text.append(f"[{tid}]")
+            else:
+                # Token ID >= 256: cannot be a single byte.  Emit as [N]
+                # so the token is never silently dropped.
+                text.append(f"[{tid}]")
         return "".join(text)
 
     def test_snapshot_text_contains_special_tokens(self):
@@ -185,6 +193,16 @@ class TestFullIOSnapshot:
         long_text = self._ids_to_text([first_pua] + [ord("x")] * 20)
         short_text = self._ids_to_text([first_pua])
         assert len(short_text) < len(long_text)
+
+    def test_snapshot_high_token_ids_visible(self):
+        """Token IDs >= 256 are visible, not silently dropped or clamped."""
+        text = self._ids_to_text([72, 101, 300, 500, 10000, 111])
+        # Each high-value token must appear as [N]
+        for tid in [300, 500, 10000]:
+            assert f"[{tid}]" in text, (
+                f"Token ID {tid} should be visible as [{tid}], "
+                f"got: {text}"
+            )
 
 
 # ---------------------------------------------------------------------------
