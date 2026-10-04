@@ -153,9 +153,10 @@ class TestSeqLen:
         return data["experiments"]
 
     def test_all_experiments_have_seq_len(self):
+        allowed = {512, 1024, 4096}
         for cfg in self._get_all_experiments():
-            seq_len = cfg.get("seq_len", 4096)
-            assert seq_len == 4096, f"seq_len should be 4096, got {seq_len}"
+            seq_len = cfg.get("seq_len")
+            assert seq_len in allowed, f"seq_len should be a catalog value, got {seq_len}"
 
     def test_seq_len_is_positive(self):
         for cfg in self._get_all_experiments():

@@ -13,7 +13,7 @@ from m2r.model.sandwich_model import SandwichModel
 from m2r.train import build_model, parse_args
 
 
-REPO_YAML = Path(__file__).resolve().parents[1] / "bench" / "experiments.yaml"
+REPO_YAML = Path(__file__).resolve().parents[1] / "bench" / "experiments_grid_all.yaml"
 
 
 def _numel(m) -> int:
