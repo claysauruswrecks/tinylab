@@ -39,6 +39,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     from m2r.model.swa import swa_mask
     from m2r.catalog import ARCH_BUILDERS
     from m2r.bench.utils.min_cfg_factory import _min_cfg
+    from m2r.training.next_token import align_next_token, scores_last_position
 
     # --- Config factories ---
     def _v0_cfg():
@@ -138,13 +139,21 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
             try:
                 body_out = model.body(input_ids, mask)
                 logits = model.tied_logits(body_out)
+                idx, tgt, graded = align_next_token(
+                    input_ids,
+                    input_ids,
+                    None,
+                    last_position_only=scores_last_position(model),
+                )
                 if name == "v1":
-                    loss = model.loss(input_ids, input_ids, mask)
+                    loss = model.loss(idx, tgt, mask, loss_mask=graded)
                 elif name == "sandwich":
                     pool = torch.randint(0, vocab_size, (8,), device=device)
-                    loss = model.sampled_loss(input_ids, input_ids, mask, pool).mean()
+                    loss = model.sampled_loss(
+                        idx, tgt, mask, pool, loss_mask=graded,
+                    ).mean()
                 else:
-                    loss = model.full_loss(input_ids, input_ids, mask)
+                    loss = model.full_loss(idx, tgt, mask, loss_mask=graded)
                 loss.backward()
                 losses.append(loss.item())
             except Exception as e:

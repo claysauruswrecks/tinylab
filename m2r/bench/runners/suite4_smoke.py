@@ -28,6 +28,7 @@ from m2r.model.chain_pool_model import ChainPoolModel
 from m2r.model.spec_router_model import SpecRouterModel
 from m2r.model.ultra_model import UltraModel
 from m2r.model.swa import swa_mask
+from m2r.training.next_token import align_next_token, scores_last_position
 
 
 def _v0_cfg():
@@ -96,13 +97,21 @@ def _run_minimal(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cp
         try:
             body_out = model.body(input_ids, mask)
             logits = model.tied_logits(body_out)
+            idx, tgt, graded = align_next_token(
+                input_ids,
+                input_ids,
+                None,
+                last_position_only=scores_last_position(model),
+            )
             if name == "v1":
-                loss = model.loss(input_ids, input_ids, mask)
+                loss = model.loss(idx, tgt, mask, loss_mask=graded)
             elif name == "sandwich":
                 pool = torch.randint(0, vocab_size, (8,), device=device)
-                loss = model.sampled_loss(input_ids, input_ids, mask, pool).mean()
+                loss = model.sampled_loss(
+                    idx, tgt, mask, pool, loss_mask=graded,
+                ).mean()
             else:
-                loss = model.full_loss(input_ids, input_ids, mask)
+                loss = model.full_loss(idx, tgt, mask, loss_mask=graded)
             loss.backward()
             losses.append(loss.item())
         except Exception as e:

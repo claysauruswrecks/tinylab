@@ -18,6 +18,7 @@ import torch.nn as nn
 from m2r.config import ModelConfig
 from m2r.model.v1.core import V1Model, V1Config
 from m2r.model.swa import swa_mask
+from m2r.training.next_token import align_next_token
 from m2r.train import _load_env, CosineWarmupScheduler, count_params
 
 # Load .env for W&B key
@@ -96,12 +97,12 @@ def main():
     t0 = time.time()
     for step in range(20):
         # Synthetic batch
-        idx = torch.randint(0, v1c.vocab_size, (B, seq_len))
-        tgt = torch.randint(0, v1c.vocab_size, (B, seq_len))
+        tokens = torch.randint(0, v1c.vocab_size, (B, seq_len))
+        idx, tgt, graded = align_next_token(tokens, tokens, None)
         mask = swa_mask(c, dtype=torch.float32, device=device)
 
         optimizer.zero_grad()
-        loss = model.full_loss(idx, tgt, mask)
+        loss = model.full_loss(idx, tgt, mask, loss_mask=graded)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
 

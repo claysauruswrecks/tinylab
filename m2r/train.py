@@ -118,6 +118,7 @@ from m2r.catalog import tokenizer_for, trainable_names  # noqa: E402
 # Training method trainers
 # ---------------------------------------------------------------------------
 
+from m2r.training.next_token import align_next_token, scores_last_position
 from m2r.training.trainers import (
     StarTrainer,
     GRPOTrainer,
@@ -643,7 +644,13 @@ def full_io_snapshot(
             logits = model.tied_logits(hidden)  # [B, V]
             # For 2D-body models, we can't compute per-token loss from body() output
             # Use model.loss() instead
-            loss = model.loss(input_ids, target_ids, None)
+            idx, tgt, graded = align_next_token(
+                input_ids,
+                target_ids,
+                None,
+                last_position_only=True,
+            )
+            loss = model.loss(idx, tgt, None, loss_mask=graded)
             # For generation, we'll use a simpler approach
             shift_logits = logits.unsqueeze(1)  # [B, 1, V] for compatibility
         else:
@@ -892,7 +899,7 @@ def evaluate(
     val_tokens: int,
     device: torch.device,
 ) -> float:
-    """Run validation: compute full_loss on val_tokens of data."""
+    """Run validation. The score is next-token loss."""
     model.eval()
     total_loss = 0.0
     count = 0
@@ -906,10 +913,15 @@ def evaluate(
         except StopIteration:
             break
         seq = seq.to(device)
-        idx = seq[None, :seq_len]  # [1, seq_len]
-        tgt = seq[None, :seq_len]  # [1, seq_len], same as idx
+        ids = seq[None, :seq_len]
+        idx, tgt, graded = align_next_token(
+            ids,
+            ids,
+            None,
+            last_position_only=scores_last_position(model),
+        )
 
-        loss = model.loss(idx, tgt, mask)
+        loss = model.loss(idx, tgt, mask, loss_mask=graded)
         total_loss += loss.item() * idx.shape[1]
         count += idx.shape[1]
 
@@ -1530,6 +1542,8 @@ def train(args: argparse.Namespace) -> None:
             input_ids = batch["input_ids"].to(device)  # [1, seq_len]
             labels = batch["labels"].to(device)  # [1, seq_len]
             loss_mask = batch.get("loss_mask", None)  # [1, seq_len] or None
+            if loss_mask is not None:
+                loss_mask = loss_mask.to(device)
 
             # DEBUG: Entering loop body — disabled for production runs
             # if step % 10 == 0:
@@ -1541,6 +1555,8 @@ def train(args: argparse.Namespace) -> None:
                 if input_ids.shape[1] > cap:
                     input_ids = input_ids[:, :cap]
                     labels = labels[:, :cap]
+                    if loss_mask is not None:
+                        loss_mask = loss_mask[:, :cap]
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
@@ -1729,39 +1745,50 @@ def train(args: argparse.Namespace) -> None:
                     loss = total_loss
 
             else:
-                # Standard training loop (no reasoning mode)
+                # Standard training. Position i scores token i+1.
                 optimizer.zero_grad()
+                idx, tgt, graded = align_next_token(
+                    input_ids,
+                    labels,
+                    loss_mask,
+                    last_position_only=scores_last_position(model),
+                )
+
+                def _compiled_next_token_loss():
+                    hidden = model._compiled_logits(model, idx, None)
+                    h = hidden.reshape(-1, config.model.d_model)
+                    t = tgt.reshape(-1)
+                    w = graded.reshape(-1).to(h.dtype)
+                    total = h.new_zeros(())
+                    for i in range(0, h.shape[0], 512):
+                        z = h[i: i + 512] @ model.emb.t()
+                        if model.logit_bias is not None:
+                            z = z + model.logit_bias
+                        nll = -F.log_softmax(z.float(), -1).gather(
+                            1, t[i: i + 512, None],
+                        )[:, 0]
+                        total = total + (nll * w[i: i + 512]).sum()
+                    return total / w.sum().clamp(min=1.0)
 
                 if use_amp:
                     with torch.autocast(device_type="cpu", dtype=amp_dtype):
                         if args.compile and hasattr(model, "_compiled_logits"):
-                            # Compiled path: body + tied_logits in one graph
-                            logits = model._compiled_logits(model, input_ids, None)
-                            h = logits.reshape(-1, config.model.d_model)
-                            t = labels.reshape(-1)
-                            loss = 0.0
-                            for i in range(0, h.shape[0], 512):
-                                z = h[i: i + 512] @ model.emb.t()
-                                if model.logit_bias is not None:
-                                    z = z + model.logit_bias
-                                loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
-                            loss = loss / max(t.numel(), 1)
+                            loss = _compiled_next_token_loss()
                         else:
-                            loss = model.loss(input_ids, labels, None, loss_mask=loss_mask, use_checkpointing=use_cp)
+                            loss = model.loss(
+                                idx, tgt, None,
+                                loss_mask=graded,
+                                use_checkpointing=use_cp,
+                            )
                 else:
                     if args.compile and hasattr(model, "_compiled_logits"):
-                        logits = model._compiled_logits(model, input_ids, None)
-                        h = logits.reshape(-1, config.model.d_model)
-                        t = labels.reshape(-1)
-                        loss = 0.0
-                        for i in range(0, h.shape[0], 512):
-                            z = h[i: i + 512] @ model.emb.t()
-                            if model.logit_bias is not None:
-                                z = z + model.logit_bias
-                            loss += -F.log_softmax(z.float(), -1).gather(1, t[i: i + 512, None])[:, 0].sum()
-                        loss = loss / max(t.numel(), 1)
+                        loss = _compiled_next_token_loss()
                     else:
-                        loss = model.loss(input_ids, labels, None, loss_mask=loss_mask, use_checkpointing=use_cp)
+                        loss = model.loss(
+                            idx, tgt, None,
+                            loss_mask=graded,
+                            use_checkpointing=use_cp,
+                        )
 
             # Backward pass
             loss.backward()

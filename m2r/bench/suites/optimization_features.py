@@ -24,6 +24,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     from m2r.model.core import Model
     from m2r.model.sandwich_model import SandwichModel
     from m2r.model.swa import swa_mask
+    from m2r.training.next_token import align_next_token
 
     def _baseline_cfg():
         return ModelConfig(
@@ -43,15 +44,16 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         model_ckpt.train()
         mask = swa_mask(_baseline_cfg(), dtype=torch.float32, device="cpu")
         input_ids = torch.randint(0, 64, (16, 16), device="cpu")
+        idx, tgt, graded = align_next_token(input_ids, input_ids, None)
         out_no = model_ckpt.body(input_ids, mask, use_checkpointing=False)
-        loss_no = model_ckpt.loss(input_ids, input_ids, mask)
+        loss_no = model_ckpt.loss(idx, tgt, mask, loss_mask=graded)
         out_no.sum().backward()
         grad_no = {n: p.grad.clone() for n, p in model_ckpt.named_parameters() if p.grad is not None}
 
         model_ckpt2 = V1Model(v1_cfg)
         model_ckpt2.train()
         out_ckpt = model_ckpt2.body(input_ids, mask, use_checkpointing=True)
-        loss_ckpt = model_ckpt2.loss(input_ids, input_ids, mask)
+        loss_ckpt = model_ckpt2.loss(idx, tgt, mask, loss_mask=graded)
         loss_ckpt.backward()
         grad_ckpt = {n: p.grad.clone() for n, p in model_ckpt2.named_parameters() if p.grad is not None}
 
@@ -74,8 +76,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         model_df.train()
         mask = swa_mask(_baseline_cfg(), dtype=torch.float32, device="cpu")
         input_ids = torch.randint(0, 64, (16, 16), device="cpu")
+        idx, tgt, graded = align_next_token(input_ids, input_ids, None)
         body_out = model_df.body(input_ids, mask)
-        loss = model_df.full_loss(input_ids, input_ids, mask)
+        loss = model_df.full_loss(idx, tgt, mask, loss_mask=graded)
         loss.backward()
         opt_tests["d_ff_override"] = {
             "d_ff": 8,
@@ -92,8 +95,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         model_rope.train()
         mask = swa_mask(cfg_rope, dtype=torch.float32, device="cpu")
         input_ids = torch.randint(0, 64, (16, 16), device="cpu")
+        idx, tgt, graded = align_next_token(input_ids, input_ids, None)
         body_out = model_rope.body(input_ids, mask)
-        loss = model_rope.full_loss(input_ids, input_ids, mask)
+        loss = model_rope.full_loss(idx, tgt, mask, loss_mask=graded)
         loss.backward()
         opt_tests["rope_looping"] = {
             "rope_window": 8,
@@ -113,9 +117,12 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         sandwich_iter.train()
         mask = swa_mask(_baseline_cfg(), dtype=torch.float32, device="cpu")
         input_ids = torch.randint(0, 64, (16, 16), device="cpu")
+        idx, tgt, graded = align_next_token(input_ids, input_ids, None)
         body_out = sandwich_iter.body(input_ids, mask)
         logits = sandwich_iter.tied_logits(body_out)
-        loss = F.cross_entropy(logits.view(-1, logits.size(-1)), input_ids.view(-1))
+        flat = logits.reshape(-1, logits.size(-1))
+        keep = graded.reshape(-1).bool()
+        loss = F.cross_entropy(flat[keep], tgt.reshape(-1)[keep])
         loss.backward()
         opt_tests["iterative_supervision"] = {
             "mode": "all",
@@ -131,16 +138,21 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         model_bf16.train()
         mask = swa_mask(cfg_bf16, dtype=torch.float32, device="cpu")
         input_ids = torch.randint(0, 64, (16, 16), device="cpu")
-        tgt = input_ids.clone()
-        body_out = model_bf16.body(input_ids, mask)
-        loss_fp32 = F.cross_entropy(model_bf16.tied_logits(body_out).float().view(-1, 64), tgt.view(-1))
+        idx, tgt, graded = align_next_token(input_ids, input_ids, None)
+        body_out = model_bf16.body(idx, mask)
+        flat = model_bf16.tied_logits(body_out).float().reshape(-1, 64)
+        keep = graded.reshape(-1).bool()
+        loss_fp32 = F.cross_entropy(flat[keep], tgt.reshape(-1)[keep])
         loss_fp32.backward()
         model_bf16_2 = Model(cfg_bf16)
         model_bf16_2.train()
-        body_out = model_bf16_2.body(input_ids, mask)
+        body_out = model_bf16_2.body(idx, mask)
         logits_fp32 = model_bf16_2.tied_logits(body_out).float()
         logits_bf16 = logits_fp32.to(torch.bfloat16).float()
-        loss_bf16 = F.cross_entropy(logits_bf16.view(-1, 64), tgt.view(-1).long())
+        loss_bf16 = F.cross_entropy(
+            logits_bf16.reshape(-1, 64)[keep],
+            tgt.reshape(-1)[keep].long(),
+        )
         loss_bf16.backward()
         opt_tests["bf16"] = {
             "loss_fp32": float(loss_fp32.item()),
@@ -163,9 +175,12 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         model_depth.train()
         mask = swa_mask(cfg_depth, dtype=torch.float32, device="cpu")
         input_ids = torch.randint(0, 64, (16, 16), device="cpu")
+        idx, tgt, graded = align_next_token(input_ids, input_ids, None)
         body_out = model_depth.body(input_ids, mask)
         pool = torch.randint(0, 64, (8,), device="cpu")
-        loss = model_depth.sampled_loss(input_ids, input_ids, mask, pool).mean()
+        loss = model_depth.sampled_loss(
+            idx, tgt, mask, pool, loss_mask=graded,
+        ).mean()
         loss.backward()
         opt_tests["depth_sampling"] = {
             "min_r": 1, "max_r": 4,

@@ -491,10 +491,10 @@ class TokenizedDataset:
     def create_training_batch(self, seq: torch.Tensor) -> Dict[str, torch.Tensor]:
         """Wrap a raw token sequence into a training batch.
 
-        For causal-LM training ``labels == input_ids``.  A ``loss_mask`` is
-        computed so that only tokens from the first ``turn:assistant`` marker
-        onward contribute to the loss — user prompts and turn delimiters are
-        masked out.  This matches standard chat-model training practice.
+        The batch stores the tokens. ``labels`` equals ``input_ids``.
+        The trainer shifts the target. Position i scores token i+1.
+        A ``loss_mask`` marks the graded tokens. The trainer moves that
+        mask onto the position that predicts each graded token.
 
         For BPE tokenizers (no PUA markers) the full sequence is used.
 

@@ -31,6 +31,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     from m2r.model.v1.config import V1Config
     from m2r.model.swa import swa_mask
     from m2r.catalog import BENCH_TRAIN_ROWS, GRID_TOKENS
+    from m2r.training.next_token import align_next_token, scores_last_position
 
     SUITE18_CONFIGS = [dict(row) for row in BENCH_TRAIN_ROWS]
 
@@ -91,10 +92,16 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
             _t0 = time.perf_counter()
             for _step in range(_steps):
                 _input_ids = torch.randint(0, 128, (_seq_len, _seq_len), device="cpu")
+                _idx, _tgt, _graded = align_next_token(
+                    _input_ids,
+                    _input_ids,
+                    None,
+                    last_position_only=scores_last_position(_model),
+                )
                 if _model_type == "v1":
-                    _loss = _model.loss(_input_ids, _input_ids, _mask)
+                    _loss = _model.loss(_idx, _tgt, _mask, loss_mask=_graded)
                 else:
-                    _loss = _model.full_loss(_input_ids, _input_ids, _mask)
+                    _loss = _model.full_loss(_idx, _tgt, _mask, loss_mask=_graded)
                 _loss.backward()
                 _optimizer.step()
                 _optimizer.zero_grad()
