@@ -26,6 +26,19 @@ from typing import Any
 
 import yaml
 
+from m2r.catalog import (
+    AXES,
+    DATA_FILES,
+    FAMILY_AXES,
+    FLAG_FIELDS,
+    GRID_TOKENS,
+    MODEL_FIELDS,
+    SMOKE_SEQ_LEN,
+    SMOKE_TOKENS,
+    tokenizer_for,
+    trainable_names,
+)
+
 # ---------------------------------------------------------------------------
 # Multi-core threading BEFORE any torch imports
 # ---------------------------------------------------------------------------
@@ -153,6 +166,8 @@ def build_train_args(
         args.extend(["--encoder-layers", str(experiment["encoder_layers"])])
     if "decoder_layers" in experiment:
         args.extend(["--decoder-layers", str(experiment["decoder_layers"])])
+    if "sliding_window" in experiment:
+        args.extend(["--sliding-window", str(experiment["sliding_window"])])
     if "readout" in experiment:
         args.extend(["--readout", str(experiment["readout"])])
 
@@ -220,12 +235,6 @@ def build_train_args(
     if rl is not None:
         args.extend(["--reinforce-lambda", str(rl)])
 
-    # Data / training budget
-    if "seq_len" in experiment:
-        args.extend(["--seq-len", str(experiment["seq_len"])])
-    if "total_tokens" in experiment:
-        args.extend(["--total-tokens", str(experiment["total_tokens"])])
-
     return args
 
 
@@ -274,13 +283,116 @@ def run_experiment(
     return result
 
 
+_YAML_KEY = {"d_ff": "dff"}
+
+
+def _yaml_key(axis: str) -> str:
+    return _YAML_KEY.get(axis, axis)
+
+
+def _is_flag(axis: str) -> bool:
+    return AXES[axis] == (True,)
+
+
+def _family_row(model: str, slug: str, overrides: dict[str, Any]) -> dict[str, Any]:
+    """One grid row. Tokenizer always comes from the catalog."""
+    row: dict[str, Any] = {
+        "name": slug,
+        "model": model,
+        "total_tokens": GRID_TOKENS,
+        "tokenizer_type": tokenizer_for(model),
+        "lr": AXES["lr"][0],
+        "warmup": 2000,
+        "weight_decay": 0.1,
+        "grad_clip": 1.0,
+        "seq_len": AXES["seq_len"][0],
+    }
+    for axis in FAMILY_AXES.get(model, ()):
+        if _is_flag(axis):
+            continue
+        row[_yaml_key(axis)] = AXES[axis][0]
+    row.update(MODEL_FIELDS.get(model, {}))
+    for key, value in overrides.items():
+        row[_yaml_key(key)] = value
+        if value is True and key in FLAG_FIELDS:
+            row.update(FLAG_FIELDS[key])
+    return row
+
+
+def grid_rows() -> list[dict[str, Any]]:
+    """One row per axis value. Not the full cross product."""
+    rows: list[dict[str, Any]] = []
+    swept = set(FAMILY_AXES)
+    for model, axes in FAMILY_AXES.items():
+        rows.append(_family_row(model, f"grid-{model}-base", {}))
+        for axis in axes:
+            values = AXES[axis]
+            if _is_flag(axis):
+                rows.append(
+                    _family_row(model, f"grid-{model}-{axis}", {axis: values[0]})
+                )
+                continue
+            for value in values[1:]:
+                slug = f"grid-{model}-{axis}-{value}".replace(".", "p")
+                rows.append(_family_row(model, slug, {axis: value}))
+    for model in trainable_names():
+        if model in swept:
+            continue
+        rows.append(_family_row(model, f"grid-{model}", {}))
+    rows.append(
+        _family_row("v0", "grid-v0-data-synthetic", {"data_file": DATA_FILES[1]})
+    )
+    return rows
+
+
+def grid_config() -> dict[str, Any]:
+    return {
+        "wandb_project": "m2r-grid",
+        "data_source": "local",
+        "data_file": DATA_FILES[0],
+        "experiments": grid_rows(),
+    }
+
+
+def smoke_config() -> dict[str, Any]:
+    rows = []
+    for name in trainable_names():
+        row: dict[str, Any] = {
+            "name": f"smoke-{name}",
+            "model": name,
+            "total_tokens": SMOKE_TOKENS,
+            "seq_len": SMOKE_SEQ_LEN,
+            "tokenizer_type": tokenizer_for(name),
+            "lr": 0.0003,
+            "warmup": 100,
+        }
+        row.update(MODEL_FIELDS.get(name, {}))
+        if name == "v0-rlt":
+            row["encoder_layers"] = 2
+            row["decoder_layers"] = 2
+            row["sliding_window"] = AXES["sliding_window"][0]
+        rows.append(row)
+    return {
+        "wandb_project": "m2r-smoke",
+        "data_source": "local",
+        "data_file": DATA_FILES[0],
+        "experiments": rows,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="M2R experiment launcher")
     parser.add_argument(
         "--config",
         type=str,
-        default="bench/experiments.yaml",
-        help="Path to experiment YAML file (default: bench/experiments.yaml)",
+        default="bench/experiments_grid_all.yaml",
+        help="Path to experiment YAML file (default: bench/experiments_grid_all.yaml)",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=("smoke", "grid"),
+        default=None,
+        help="Build rows from m2r/catalog.py instead of a YAML file",
     )
     parser.add_argument(
         "--name",
@@ -302,15 +414,20 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # Load experiment definitions
-    config_path = Path(args.config)
-    if not config_path.exists():
-        print(f"ERROR: Config file not found: {config_path}")
-        print("Create a YAML file with experiment definitions and re-run.")
-        sys.exit(1)
-
-    with open(config_path) as f:
-        config = yaml.safe_load(f)
+    if args.profile == "smoke":
+        config = smoke_config()
+        config_path = Path("<catalog:smoke>")
+    elif args.profile == "grid":
+        config = grid_config()
+        config_path = Path("<catalog:grid>")
+    else:
+        config_path = Path(args.config)
+        if not config_path.exists():
+            print(f"ERROR: Config file not found: {config_path}")
+            print("Create a YAML file with experiment definitions and re-run.")
+            sys.exit(1)
+        with open(config_path) as f:
+            config = yaml.safe_load(f)
 
     experiments: list[dict[str, Any]] = config.get("experiments", [])
     if not experiments:
