@@ -1296,16 +1296,17 @@ def train(args: argparse.Namespace) -> None:
             args.tokenizer_type = "unicode"
             print("Tokenizer: auto-selected 'unicode' (built-in byte-level)")
 
-    # Tokenizer-model invariant: v0/v0-fprm must use amx_bpe; all others must use unicode
-    if args.model in ("v0", "v0-fprm") and args.tokenizer_type != "amx_bpe":
+    # Tokenizer-model invariant: v0/v0-fprm/v0-rlt must use amx_bpe; all others must use unicode
+    v0_models = ("v0", "v0-fprm", "v0-rlt")
+    if args.model in v0_models and args.tokenizer_type != "amx_bpe":
         raise ValueError(
             f"Model {args.model!r} requires amx_bpe tokenizer, got {args.tokenizer_type!r}. "
-            "V0 is the only model that uses BPE."
+            "V0 family is the only model group that uses BPE."
         )
-    if args.model not in ("v0", "v0-fprm") and args.tokenizer_type == "amx_bpe":
+    if args.model not in v0_models and args.tokenizer_type == "amx_bpe":
         raise ValueError(
             f"Model {args.model!r} must use unicode tokenizer, got {args.tokenizer_type!r}. "
-            "Only v0/v0-fprm may use amx_bpe."
+            "Only v0/v0-fprm/v0-rlt may use amx_bpe."
         )
 
     torch.manual_seed(config.train.seed)
