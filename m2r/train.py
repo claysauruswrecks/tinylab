@@ -921,9 +921,16 @@ def full_io_snapshot(
     target_prompt, target_response = split_prompt_and_response(target_text, tokenizer_type)
     gen_prompt, gen_response = split_prompt_and_response(gen_text, tokenizer_type)
 
+    # For amx_bpe: the full text is concatenated training samples.
+    # Truncate to the first sample so the snapshot shows one record.
+    if tokenizer_type == "amx_bpe":
+        input_prompt = truncate_to_first_sample(input_prompt)
+        target_response = truncate_to_first_sample(target_response) if target_response else ""
+        gen_response = truncate_to_first_sample(gen_response) if gen_response else ""
+
     # For the snapshot display:
     # INPUT = the prompt that the model sees (content between turn:user and turn:assistant)
-    # TARGET = the assistant response (content after turn:assistant in the original sequence)
+    # TARGET = the assistant response (what the model should predict)
     # PREDICTION = what the model generates when given just the prompt
     snapshot_input = input_prompt if input_prompt else ""
     snapshot_target = target_response if target_response else ""
