@@ -25,6 +25,7 @@ import torch.nn.functional as F
 
 from ..config import ModelConfig
 from ..model.core import Block
+from ..model.mixin import TiedReadoutMixin
 from ..model.mlp import RMSNorm
 from ..model.swa import doc_ids, DOC_ISOLATION
 
@@ -80,7 +81,7 @@ class PoolAttention(nn.Module):
         return self.wo(out)  # [B, n, d_model]
 
 
-class LotusModel(nn.Module):
+class LotusModel(TiedReadoutMixin, nn.Module):
     """Lotus-style multi-chain latent token looping.
 
     Args:
@@ -124,25 +125,6 @@ class LotusModel(nn.Module):
             self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
         else:
             self.logit_bias = None
-
-    @property
-    def emb(self) -> nn.Parameter:
-        """Shared embedding for encoding input and tied readout."""
-        return self._emb
-
-    def flat_bias(self) -> Optional[torch.Tensor]:
-        """Logit bias buffer or None."""
-        if self.c.logit_bias == "none":
-            return None
-        return self.logit_bias.detach()
-
-    def tied_logits(self, hidden: torch.Tensor) -> torch.Tensor:
-        """[N, d] → [N, vocab] via tied embedding matrix."""
-        b = self.flat_bias()
-        out = hidden @ self._emb.t()
-        if b is not None:
-            out = out + b
-        return out
 
     def encode(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """Encode input sequence → last hidden state [B, d_model]."""
