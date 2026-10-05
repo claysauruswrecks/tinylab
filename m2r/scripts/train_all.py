@@ -71,6 +71,36 @@ SKIP_MODELS = {
     "v0-looped-sandwich",  # Sandwich is very expensive
 }
 
+# Per-model grid overrides: which (seq_len, d_model, n_layers) combos are valid
+# Key: model name -> list of (seq_len, d_model, n_layers) tuples
+# If a model is not in this dict, it uses the default grid params
+MODEL_CONFIGS = {
+    "v0": [(4096, 128, 1), (4096, 256, 1), (4096, 128, 2), (4096, 128, 6)],
+    "v1": [(4096, 128, 1)],  # v1 needs specific layer config, only 1 layer works
+    "v2": [(4096, 128, 1)],  # v2 needs specific layer config
+    "hybrid": [(4096, 128, 1)],  # hybrid needs specific layer config
+    "lotus": [(4096, 128, 1)],  # lotus needs specific layer config
+    "codi": [(4096, 128, 1)],  # codi needs specific layer config
+    "simcot": [(4096, 128, 1)],  # simcot needs specific layer config
+    "composition": [(4096, 128, 1)],  # composition needs specific layer config
+    "v0-coconut": [(4096, 128, 1), (4096, 256, 1), (4096, 128, 2)],  # coconut variants
+    "v0-allswa": [(4096, 128, 1), (4096, 256, 2)],  # allswa variants
+    "v0-allswa-1l": [(4096, 128, 1)],
+    "v0-allswa-2l": [(4096, 128, 2), (4096, 256, 2)],
+    "v0-allswa-3l": [(4096, 128, 3)],
+    "v0-allswa-4l": [(4096, 128, 4)],
+    "v0-allswa-2l-d128": [(4096, 128, 2)],
+    "v0-allswa-2l-d192": [(4096, 192, 2)],
+    "v0-allswa-2l-w64": [(4096, 64, 2)],
+    "v0-allswa-2l-w128": [(4096, 128, 2)],
+    "v0-allswa-2l-w128-f1024": [(4096, 128, 2)],
+    "v0-allswa-2l-f1024": [(4096, 128, 2)],
+    "v0-allswa-3l-w128": [(4096, 128, 3)],
+    "v0-allswa-6l-d192": [(4096, 192, 6)],
+    "v0-d192": [(4096, 192, 1)],
+    "v0-rlt": [(4096, 128, 1)],  # RLT needs specific config
+}
+
 # 100M train-all: only v0-coconut is fast enough on CPU (~321K tok/s)
 # Standard v0 is ~1500x slower (~209 tok/s) and would take ~93 hours for 100M
 TRAIN_ALL_MODEL = "v0-coconut"
@@ -299,44 +329,80 @@ def main():
         for model in models:
             if model in SKIP_MODELS or model in args.skip:
                 continue
-            for seq_len in args.seq_lens:
-                for d_model in args.d_models:
-                    for n_layers in args.n_layers:
-                        grid_points.append({
-                            "model": model,
-                            "total_tokens": args.total_tokens,
-                            "seq_len": seq_len,
-                            "d_model": d_model,
-                            "n_layers": n_layers,
-                            "dtype": args.dtype,
-                            "lr": args.lr,
-                            "warmup": args.warmup,
-                            "wandb_project": args.wandb_project,
-                            "data_file": args.data_file,
-                            "compile": args.compile,
-                        })
+            # Use model-specific configs if available, otherwise use defaults
+            if model in MODEL_CONFIGS:
+                configs = MODEL_CONFIGS[model]
+                for seq_len, d_model, n_layers in configs:
+                    grid_points.append({
+                        "model": model,
+                        "total_tokens": args.total_tokens,
+                        "seq_len": seq_len,
+                        "d_model": d_model,
+                        "n_layers": n_layers,
+                        "dtype": args.dtype,
+                        "lr": args.lr,
+                        "warmup": args.warmup,
+                        "wandb_project": args.wandb_project,
+                        "data_file": args.data_file,
+                        "compile": args.compile,
+                    })
+            else:
+                for seq_len in args.seq_lens:
+                    for d_model in args.d_models:
+                        for n_layers in args.n_layers:
+                            grid_points.append({
+                                "model": model,
+                                "total_tokens": args.total_tokens,
+                                "seq_len": seq_len,
+                                "d_model": d_model,
+                                "n_layers": n_layers,
+                                "dtype": args.dtype,
+                                "lr": args.lr,
+                                "warmup": args.warmup,
+                                "wandb_project": args.wandb_project,
+                                "data_file": args.data_file,
+                                "compile": args.compile,
+                            })
     else:
         # Default: sweep ALL models (not just v0-coconut)
         models = ALL_MODELS
         models = [m for m in models if m not in SKIP_MODELS and m not in args.skip]
         grid_points = []
         for model in models:
-            for seq_len in args.seq_lens:
-                for d_model in args.d_models:
-                    for n_layers in args.n_layers:
-                        grid_points.append({
-                            "model": model,
-                            "total_tokens": args.total_tokens,
-                            "seq_len": seq_len,
-                            "d_model": d_model,
-                            "n_layers": n_layers,
-                            "dtype": args.dtype,
-                            "lr": args.lr,
-                            "warmup": args.warmup,
-                            "wandb_project": args.wandb_project,
-                            "data_file": args.data_file,
-                            "compile": args.compile,
-                        })
+            # Use model-specific configs if available, otherwise use defaults
+            if model in MODEL_CONFIGS:
+                configs = MODEL_CONFIGS[model]
+                for seq_len, d_model, n_layers in configs:
+                    grid_points.append({
+                        "model": model,
+                        "total_tokens": args.total_tokens,
+                        "seq_len": seq_len,
+                        "d_model": d_model,
+                        "n_layers": n_layers,
+                        "dtype": args.dtype,
+                        "lr": args.lr,
+                        "warmup": args.warmup,
+                        "wandb_project": args.wandb_project,
+                        "data_file": args.data_file,
+                        "compile": args.compile,
+                    })
+            else:
+                for seq_len in args.seq_lens:
+                    for d_model in args.d_models:
+                        for n_layers in args.n_layers:
+                            grid_points.append({
+                                "model": model,
+                                "total_tokens": args.total_tokens,
+                                "seq_len": seq_len,
+                                "d_model": d_model,
+                                "n_layers": n_layers,
+                                "dtype": args.dtype,
+                                "lr": args.lr,
+                                "warmup": args.warmup,
+                                "wandb_project": args.wandb_project,
+                                "data_file": args.data_file,
+                                "compile": args.compile,
+                            })
 
     print(f"\n{'='*70}")
     if args.smoke:
