@@ -339,13 +339,15 @@ def main():
                         })
 
     print(f"\n{'='*70}")
-    print(f"GRID SWEEP: {len(grid_points)} configurations")
+    if args.smoke:
+        print(f"SMOKE SWEEP: {len(grid_points)} configurations (100K tokens each)")
+    else:
+        print(f"GRID SWEEP: {len(grid_points)} configurations")
     print(f"Models: {len(models)}")
-    print(f"Seq lenses: {args.seq_lens}")
-    print(f"d_models: {args.d_models}")
-    print(f"n_layers: {args.n_layers}")
-    print(f"Total tokens: {args.total_tokens:,}")
-    print(f"Workers: {args.workers}")
+    if args.smoke:
+        print(f"Tokens per run: 100,000")
+    else:
+        print(f"Total tokens: {args.total_tokens:,}")
     print(f"{'='*70}")
 
     # Run sequentially (workers=1) or in parallel
