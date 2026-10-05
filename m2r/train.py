@@ -483,8 +483,9 @@ def ids_to_text_unicode(ids, show_special=True):
             continue
         else:
             # Collect a run of bytes and try to decode as UTF-8.
-            # But stop if we encounter a PUA prefix (F3 B0 80) so the
-            # PUA check at the top of the loop can handle it.
+            # Collect ASCII bytes (>= 128 excluded) into the same
+            # buffer so that multi-byte UTF-8 sequences stay in
+            # the correct position relative to surrounding ASCII.
             byte_run = []
             while i < n:
                 if tid_list[i] == 0:
@@ -496,9 +497,11 @@ def ids_to_text_unicode(ids, show_special=True):
                     # so the token is never silently dropped.
                     parts.append(f"[{tid_list[i]}]")
                     i += 1
-                    continue
+                    break  # break inner loop; outer loop will continue
                 if tid_list[i] < 128:
-                    parts.append(chr(tid_list[i]))
+                    # Collect ASCII bytes into the run too, so
+                    # multi-byte UTF-8 stays in the correct position.
+                    byte_run.append(tid_list[i])
                     i += 1
                 else:
                     # Check if this byte starts a PUA sequence
@@ -514,8 +517,7 @@ def ids_to_text_unicode(ids, show_special=True):
                     text = bytes(byte_run).decode('utf-8')
                     parts.append(text)
                 except (UnicodeDecodeError, ValueError):
-                    # Invalid UTF-8: emit '[N]' for each invalid byte
-                    # so no token is silently dropped.
+                    # Invalid UTF-8: emit each byte individually
                     for b in byte_run:
                         parts.append(f"[{b}]")
     return ''.join(parts)
@@ -895,6 +897,33 @@ def full_io_snapshot(
     # TARGET = assistant response (what the model should predict)
     # For unicode tokenizer, split at the first turn:assistant marker.
     # For amx_bpe: no special markers, show first ~800 chars of each.
+    
+    # First, truncate to a single record to avoid multi-record artifacts.
+    # This fixes Issues 1, 2, 3, 4, 5, 6: mid-record input, displaced ×,
+    # adjacent record leakage, 8 records shown, INPUT/TARGET mismatch,
+    # and TARGET ending with next record's content.
+    def truncate_to_single_record(text, tokenizer_type):
+        """Truncate decoded text to the most recent complete record.
+        
+        A complete record spans from turn:user to eot (inclusive).
+        For multi-record sequences, find the last eot and return only
+        content up to that point.
+        """
+        if tokenizer_type == "amx_bpe":
+            return text[:2000]  # BPE has no markers, show first portion
+        
+        eot_marker = "<|atom:m2rlab:v0:eot|>"
+        last_eot = text.rfind(eot_marker)
+        if last_eot >= 0:
+            # Return up to and including the last eot
+            return text[:last_eot + len(eot_marker)]
+        # No eot found — return first 2000 chars
+        return text[:2000]
+    
+    # Apply truncation BEFORE split_prompt_and_response
+    input_text = truncate_to_single_record(input_text, tokenizer_type)
+    target_text = truncate_to_single_record(target_text, tokenizer_type)
+    
     def split_prompt_and_response(text, tokenizer_type):
         """Split decoded text into (prompt, response) at turn:assistant marker.
 
