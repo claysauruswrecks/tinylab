@@ -114,10 +114,11 @@ def build_command(
     # Add model-specific overrides
     overrides = MODEL_OVERRIDES.get(model, {})
     for flag, val in overrides.items():
+        arg_name = flag.replace("_", "-")
         if isinstance(val, bool) and val:
-            cmd.append(f"--{flag}")
+            cmd.append(f"--{arg_name}")
         elif isinstance(val, (int, float)):
-            cmd.extend([f"--{flag}", str(val)])
+            cmd.extend([f"--{arg_name}", str(val)])
 
     # Data source
     if data_file:
