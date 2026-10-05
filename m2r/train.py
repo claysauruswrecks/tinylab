@@ -955,13 +955,13 @@ def full_io_snapshot(
         raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], 'tolist') else list(input_ids_tensor[0])
 
         if tokenizer_type == "amx_bpe":
-            # EOT PUA = U+F000A → 4-byte sequence [184, 117, 231, 241]
+            # EOT PUA = U+F000A → UTF-8 4-byte sequence [243, 176, 128, 138]
             # Find the FIRST EOT to isolate the first complete record.
-            eot_suffix = 241
+            eot_suffix = 138  # 0x8A = lower nibble of 0xF000A
             first_eot_idx = None
             for i in range(len(raw_ids) - 3):
-                if (raw_ids[i] == 184 and raw_ids[i+1] == 117 and
-                        raw_ids[i+2] == 231 and raw_ids[i+3] == eot_suffix):
+                if (raw_ids[i] == 243 and raw_ids[i+1] == 176 and
+                        raw_ids[i+2] == 128 and raw_ids[i+3] == eot_suffix):
                     first_eot_idx = i + 4  # one past the 4-byte marker
                     break
             if first_eot_idx is not None:
@@ -970,8 +970,16 @@ def full_io_snapshot(
                 # No eot found — take first 2048 tokens
                 sliced = raw_ids[:2048]
             # Decode the sliced IDs using ids_to_text_amx for per-token fallback
+            # Replace PUA characters with readable markers
             if amx_tok is not None:
                 decoded = ids_to_text_amx(torch.tensor(sliced), amx_tok)
+                # Replace PUA characters (U+F0000+) with readable markers
+                # using the canonical SPECIAL_TOKEN_PUA mapping.
+                from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+                for name, pua_code in SPECIAL_TOKEN_PUA.items():
+                    pua_char = chr(pua_code)
+                    marker = f"<|atom:m2rlab:v0:{name}|>"
+                    decoded = decoded.replace(pua_char, marker)
             else:
                 decoded = "[amx tokenizer unavailable]"
             return sliced, decoded
@@ -1028,12 +1036,26 @@ def full_io_snapshot(
         # Target: BPE has no structure markers, so show the full decoded target
         # (truncated to a reasonable length for readability)
         snapshot_target = target_text[:2000] if target_text else "[no target text]"
-        # Prediction: show the model's generated continuation (last N chars)
+        # Prediction: show the model's generated continuation as decoded text
         if gen_response:
             snapshot_gen = gen_response[-500:]
         elif generated is not None:
-            # Fall back to showing the last portion of the raw generation
-            snapshot_gen = ids_to_text_amx(generated[0][-200:], amx_tok) if amx_tok else "[generation unavailable]"
+            # For amx_bpe, decode the generated portion using ids_to_text_amx
+            prompt_len = len(input_ids[0])
+            gen_ids = generated[0][prompt_len:].tolist()
+            if gen_ids and amx_tok is not None:
+                # Decode generated tokens as text, with per-token [ID] fallback
+                gen_text = ids_to_text_amx(torch.tensor(gen_ids), amx_tok)
+                snapshot_gen = gen_text[-500:] if gen_text else ""
+                if not snapshot_gen.strip():
+                    # Fallback to token IDs if decode produces nothing
+                    snapshot_gen = " ".join(f"[{tid}]" for tid in gen_ids[:50])
+                    if len(gen_ids) > 50:
+                        snapshot_gen += f" ... ({len(gen_ids)} total tokens)"
+            else:
+                snapshot_gen = " ".join(f"[{tid}]" for tid in gen_ids[:50])
+                if len(gen_ids) > 50:
+                    snapshot_gen += f" ... ({len(gen_ids)} total tokens)"
         else:
             snapshot_gen = ""
     else:

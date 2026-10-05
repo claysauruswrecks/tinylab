@@ -296,3 +296,43 @@ class TestAmxBpeSnapshot:
         # The fix ensures per-token fallback when batch decode is empty
         assert snapshot.strip(), "Snapshot should not be empty with all-pad input"
         assert "[0]" in snapshot, "Pad token IDs should be visible as [0]"
+
+    def test_amx_prediction_is_decoded_text(self):
+        """AMX prediction shows decoded text, not raw token IDs like [N].
+
+        Regression test: the prediction section must contain BPE-decoded
+        text (via ids_to_text_amx), not a list of raw token IDs in brackets.
+        """
+        inp, tgt = _make_batch(self.dataset)
+        inp = inp[:_valid_seq_len(64)]
+        tgt = tgt[:_valid_seq_len(64)]
+        snapshot = self.full_io_snapshot(
+            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
+            self.dataset.tokenizer, device=self.device,
+            tokenizer_type="amx_bpe",
+            tokenizer_cache={},
+        )
+        # Extract the PREDICTION section
+        parts = snapshot.split("[PREDICTION]")
+        assert len(parts) >= 2, "PREDICTION section not found"
+        pred_section = parts[1].split("\n\n")[0]  # up to next blank line
+
+        # The prediction should NOT be a list of raw token IDs like
+        # "[12345] [0] [0] ...". It should contain decoded text.
+        # A raw-token-ID list starts with "[" immediately after whitespace.
+        pred_text = pred_section.strip()
+        # If the entire prediction is bracketed numbers, that's the old bug.
+        # Count how many lines look like "[N] [N] [N]"
+        import re
+        bracket_tokens = re.findall(r"\[\d+\]", pred_text)
+        # Allow some bracket tokens (e.g. [0] for pad), but the majority
+        # should be decoded text, not pure token ID lists.
+        total_words = len(pred_text.split())
+        if total_words > 0:
+            bracket_ratio = len(bracket_tokens) / total_words
+            # If more than 80% of the prediction is bracketed token IDs,
+            # the decode is failing and we're falling back to raw IDs.
+            assert bracket_ratio < 0.8, (
+                f"Prediction is mostly raw token IDs ({bracket_ratio:.0%}). "
+                f"Expected decoded text. Got: {pred_text[:200]}"
+            )

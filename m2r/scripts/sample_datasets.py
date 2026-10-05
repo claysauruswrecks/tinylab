@@ -330,6 +330,55 @@ def main():
     else:
         print(f"  LC parquet not found at {lc_parquet}")
 
+    # ------------------------------------------------------------------
+    # AMX BPE tokenizer pipeline test
+    # ------------------------------------------------------------------
+    print(f"\n{'='*70}")
+    print("AMX BPE TOKENIZER PIPELINE TEST")
+    print(f"{'='*70}")
+
+    from tokenizers import Tokenizer as HfTokenizer
+    from m2r.train import ids_to_text_amx
+
+    amx_path = _m2r_root / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+    if amx_path.exists():
+        amx_tok = HfTokenizer.from_file(str(amx_path))
+        print(f"  AMX BPE tokenizer loaded: {amx_path}")
+        print(f"  Vocab size: {amx_tok.get_vocab_size()}")
+        print(f"  Decoder: {amx_tok.decoder}")
+
+        # Test encode/decode round trip on sample text
+        test_texts = ["22 220 162", "Hello world", "1/3 × 3/4"]
+        print(f"\n  Encode/decode round-trip:")
+        for txt in test_texts:
+            enc = amx_tok.encode(txt)
+            dec = amx_tok.decode(enc.ids)
+            match = "✓" if txt == dec else "✗"
+            print(f"    {match} '{txt}' → {enc.ids} → '{dec}'")
+
+        # Test with arithmetic dataset via TokenizedDataset
+        print(f"\n  Arithmetic dataset (amx_bpe):")
+        bpe_ds = TokenizedDataset(
+            tokenizer_type="amx_bpe",
+            vocab_size=131072,
+            seq_length=64,
+            data_source="arithmetic",
+            seed=42,
+            num_samples=16,
+            window=512,
+        )
+        for i, seq in enumerate(bpe_ds):
+            if i >= 3:
+                break
+            batch = bpe_ds.create_training_batch(seq)
+            inp = batch["input_ids"][0][:64]
+            decoded = ids_to_text_amx(inp, amx_tok)
+            print(f"\n    Sample {i+1}:")
+            print(f"      Token IDs (first 20): {inp[:20].tolist()}")
+            print(f"      Decoded text (first 200): {decoded[:200]}")
+    else:
+        print(f"  AMX tokenizer not found at {amx_path}")
+
     print(f"\n{'='*70}")
     print("DONE")
     print(f"{'='*70}")
