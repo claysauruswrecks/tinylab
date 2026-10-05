@@ -306,8 +306,12 @@
 - [[fixed-point-convergence]] — Adaptive fixed-point convergence halting for looped transformers; det/gamma/expon training modes
 
 ### Verification
-- All 124 concept files now have matching index entries
-- 8 intentional cross-references to existing pages verified
-- 0 phantom entries remaining
-- 0 duplicate entries remaining
-- Wiki is now in tip-top shape for open source review
+|- All 124 concept files now have matching index entries
+|- 8 intentional cross-references to existing pages verified
+|- 0 phantom entries remaining
+|- 0 duplicate entries remaining
+|- Wiki is now in tip-top shape for open source review
+
+## [2026-10-05] create | AMX BPE Snapshot Decoding Bug
+- Created concept: `amx-bpe-snapshot-bug.md` — documents three bugs in `full_io_snapshot()` for the AMX BPE tokenizer path: corrupted PUA replacement map (line 983: `'Learner'` instead of `'<|tool_call:end|>'`), wrong EOT search pattern (`[184,117,231,241]` vs actual UTF-8 `[243,176,128,X]`), and raw token IDs in prediction instead of decoded text. All fixed in commit 0a42567.
+- Also updated `index.md` with the new page entry and bumped total pages to 152.

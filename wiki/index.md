@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-02 | Total pages: 151
+> Updated: 2026-10-05 | Total pages: 152
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -38,7 +38,8 @@
 
 ## Concepts
 
-|- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
+||- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
+||- [[amx-bpe-snapshot-bug|AMX BPE Snapshot Decoding Bug]] — Three bugs in full_io_snapshot(): corrupted PUA map, wrong EOT pattern, raw token IDs in prediction. Fixed in commit 0a42567.
 |- [[banded-swa|Banded Sliding Window Attention]] — Single SDPA call with banded causal mask (i >= j and i - j < window); O(L·W) memory, no chunk boundary overhead
 |- [[bottleneck-ffn|Bottleneck FFN]] — Replaces dense GLU-MLP with bottleneck architecture (d_model → d_model/2 → d_model); ~4.2x parameter reduction
 |- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
