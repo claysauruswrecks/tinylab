@@ -529,10 +529,17 @@ def ids_to_text_amx(ids, amx_tok):
     Falls back to per-token decode when the batch decode returns
     an empty string (happens when all tokens map to whitespace or
     are un-decodable), so no generated token is silently dropped.
+
+    PUA special tokens (U+F0000+) are replaced with readable
+    ``<|atom:m2rlab:v0:NAME|>`` markers, matching the unicode
+    tokenizer output format.
     """
     if amx_tok is None:
         return "[no amx tokenizer]"
-    flat = ids.tolist()
+    if hasattr(ids, 'tolist'):
+        flat = ids.tolist()
+    else:
+        flat = list(ids)
     text = amx_tok.decode(flat)
     # ByteLevel decode with trim_offsets=True can return '' when
     # the tokens are pad/whitespace or when the subword pieces
@@ -547,6 +554,15 @@ def ids_to_text_amx(ids, amx_tok):
             else:
                 parts.append(f"[{tok_id}]")
         text = ''.join(parts)
+    # Replace PUA special token characters with readable markers.
+    # The AMX BPE tokenizer preserves PUA chars in the decoded text,
+    # but they render as invisible/symbol boxes. Replace them for
+    # snapshot readability (same format as ids_to_text_unicode).
+    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+    for name, pua_code in SPECIAL_TOKEN_PUA.items():
+        pua_char = chr(pua_code)
+        marker = f"<|atom:m2rlab:v0:{name}|>"
+        text = text.replace(pua_char, marker)
     return text
 
 
@@ -932,11 +948,8 @@ def full_io_snapshot(
         We split at the **last** turn:assistant so the response shows the
         final assistant turn (what the model should predict next).
         """
-        if tokenizer_type == "amx_bpe":
-            # BPE tokenizer strips special markers — return full text as prompt
-            # with empty response. The snapshot will show the truncated prompt.
-            return text, ""
-        # Unicode: find the LAST turn:assistant marker
+        # Both unicode and amx_bpe now output readable <|atom:...|> markers
+        # after ids_to_text_unicode() / ids_to_text_amx() decode them.
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
         idx = text.rfind(assistant_marker)
         if idx < 0:
@@ -960,15 +973,13 @@ def full_io_snapshot(
     if tokenizer_type == "amx_bpe":
         # Truncate to first sample for display
         snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
-        # Target: BPE has no structure markers, so we can't extract the target.
-        # Show a placeholder.
-        snapshot_target = "[amx_bpe: no target markers in decoded text]"
-        # Prediction: show the model's generated continuation (last N chars)
+        # Now that ids_to_text_amx outputs readable <|atom:...|> markers,
+        # we can split prompt/response just like the unicode tokenizer.
+        snapshot_target = target_response if target_response else ""
         if gen_response:
-            snapshot_gen = gen_response[-500:]
+            snapshot_gen = gen_response
         elif generated is not None:
-            # Fall back to showing the last portion of the raw generation
-            snapshot_gen = ids_to_text_amx(generated[0][-200:], amx_tok) if amx_tok else "[generation unavailable]"
+            snapshot_gen = ids_to_text_amx(generated[0], amx_tok) if amx_tok else "[generation unavailable]"
         else:
             snapshot_gen = ""
     else:
