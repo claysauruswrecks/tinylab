@@ -51,26 +51,35 @@ Analyze the results of the 100M token train-all run using `v0-coconut` and formu
 
 5. **No errors or crashes**: The training completed successfully without any issues.
 
+## Snapshot Fixes (Committed `70fb44e`)
+
+All snapshot logging bugs were fixed before the 100M run:
+- **Single-record truncation**: INPUT/TARGET now show only the first record (EOT boundary)
+- **Coconut generation**: Predictions are now generated correctly (was 0 tokens before)
+- **Token counts**: Accurate counts (50 generated, not 13,057 padding-inflated)
+- **amx_bpe support**: PUA tokens decoded to readable `<|atom:...|>` markers
+
 ## Next Steps
 
-### Phase 1: Model Expansion
-1. **Test larger models**: Increase d_model to 256 and n_layers to 2 to see how performance scales.
-2. **Test different latent_tokens**: Compare latent_tokens=4 vs latent_tokens=8 to find the optimal balance between performance and model capacity.
-3. **Test different seq_lens**: Compare seq_len=2048 vs seq_len=4096 to see how sequence length affects performance.
+### Phase 1: Model Expansion (Priority: High)
+1. **Run train-all with all models** — now that snapshots are fixed, launch full grid sweep
+2. **Test larger coconut models**: d_model=256, n_layers=2 with coconut architecture
+3. **Test different latent_tokens**: Compare 4 vs 8 to find optimal balance
+4. **Test different seq_lens**: Compare 2048 vs 4096
 
-### Phase 2: Hyperparameter Tuning
-1. **Learning rate schedule**: Experiment with different warmup steps and LR schedules.
-2. **Weight decay**: Try different weight decay values to see if it improves generalization.
-3. **Gradient clipping**: Experiment with different gradient clipping values.
+### Phase 2: Hyperparameter Tuning (Priority: Medium)
+1. **Learning rate schedule**: Experiment with different warmup steps and LR schedules
+2. **Weight decay**: Try different values to see if it improves generalization
+3. **Gradient clipping**: Experiment with different gradient clipping values
 
-### Phase 3: Data Expansion
-1. **Larger dataset**: Test with a larger dataset to see if the model can learn more complex patterns.
-2. **Different data sources**: Experiment with different data sources to see which ones provide the best learning signal.
+### Phase 3: Evaluation (Priority: High)
+1. **Inference testing**: Test the trained model on held-out math problems
+2. **Ablation studies**: Compare coconut vs standard v0 to quantify latent reasoning benefit
+3. **Benchmarking**: Run standardized benchmarks
 
-### Phase 4: Evaluation
-1. **Inference testing**: Test the trained model on held-out math problems to evaluate its performance.
-2. **Ablation studies**: Compare the coconut model with the standard v0 model to quantify the benefit of latent reasoning.
-3. **Benchmarking**: Run standardized benchmarks to compare with other models.
+### Phase 4: Data Expansion (Priority: Low)
+1. **Larger dataset**: Test with a larger dataset for more complex patterns
+2. **Different data sources**: Experiment with different data sources
 
 ## Trade-offs
 
