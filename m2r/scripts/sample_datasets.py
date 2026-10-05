@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import os
 import sys
+import torch
 from pathlib import Path
 
 # Add the m2r package root to sys.path so relative imports work
@@ -26,129 +27,15 @@ sys.path.insert(0, str(_m2r_root))
 from datasets import load_dataset
 from m2r.data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA, name_to_str
 
-
-def _build_pua_map():
-    """Return {fourth_byte: marker} for PUA special tokens."""
-    pua_to_name = {}
-    for name, pua_code in SPECIAL_TOKEN_PUA.items():
-        fourth_byte = pua_code - 0xF0000
-        pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
-    return pua_to_name
-
-
-def ids_to_readable(ids):
-    """Decode a list of token IDs to human-readable text with special tokens visible.
-
-    PUA 4-byte sequences (F3 B0 80 XX) are replaced with <|atom:m2rlab:v0:name|>.
-    ASCII bytes (0-127) are decoded as-is.
-    Multi-byte UTF-8 sequences (128-255) are collected and decoded.
-    Token IDs >= 256 are emitted as [N].
-    """
-    pua_map = _build_pua_map()
-    parts = []
-    i = 0
-    n = len(ids)
-    while i < n:
-        # Check for PUA 4-byte sequence
-        if (i + 3 < n and
-            ids[i] == 0xF3 and ids[i+1] == 0xB0 and
-            ids[i+2] == 0x80):
-            fourth_byte_val = ids[i+3] & 0x0F
-            if fourth_byte_val in pua_map:
-                parts.append(pua_map[fourth_byte_val])
-                i += 4
-                continue
-        # Skip pad token (ID 0)
-        if ids[i] == 0:
-            i += 1
-            continue
-        # Collect a run of bytes and decode as UTF-8
-        byte_run = []
-        while i < n:
-            if ids[i] == 0:
-                i += 1
-                continue
-            if ids[i] >= 256:
-                parts.append(f"[{ids[i]}]")
-                i += 1
-                break
-            if ids[i] < 128:
-                byte_run.append(ids[i])
-                i += 1
-            else:
-                # Check if this starts a PUA sequence
-                if (i + 3 < n and
-                    ids[i] == 0xF3 and ids[i+1] == 0xB0 and
-                    ids[i+2] == 0x80):
-                    break
-                byte_run.append(ids[i])
-                i += 1
-        if byte_run:
-            try:
-                text = bytes(byte_run).decode("utf-8")
-                parts.append(text)
-            except (UnicodeDecodeError, ValueError):
-                for b in byte_run:
-                    parts.append(f"[{b}]")
-    return "".join(parts)
+# Import core logic from codebase — no duplication
+# ids_to_text_unicode is the single source of truth for PUA→marker decoding
+from m2r.train import ids_to_text_unicode  # noqa: E402
 
 
 def build_tokenizer():
     """Build the tokenizer exactly as training does."""
     from m2r.data.tokenizer import UnicodeTokenizer
     return UnicodeTokenizer(vocab_size=16384)
-
-
-def format_for_training(problem: str, answer: str, solution: str) -> str:
-    """Format a single sample as dataset.py would present it to the model.
-
-    Uses PUA characters for delimiters — each encodes as 4 UTF-8 bytes.
-    """
-    return (
-        name_to_str("turn:user") + "\n"
-        + f"{problem}\n"
-        + name_to_str("turn:assistant") + "\n"
-        + name_to_str("reasoning:start") + "\n"
-        + f"{solution}\n"
-        + name_to_str("reasoning:end") + "\n"
-        + name_to_str("final:start") + "\n"
-        + f"{answer}\n"
-        + name_to_str("final:end") + "\n"
-        + name_to_str("eot")
-    )
-
-
-def show_tokens(tokenizer, text, label=""):
-    """Tokenize text and show raw IDs + human-readable breakdown (full, no truncation)."""
-    ids = tokenizer.encode(text)
-
-    # Full text preview (no truncation)
-    print(f"  Text ({len(text)} chars):")
-    print(f"    {repr(text)}")
-
-    # Full token IDs (no truncation)
-    print(f"  Token IDs ({len(ids)} tokens): {ids}")
-
-    # Full human-readable reconstruction with special tokens visible
-    readable = ids_to_readable(ids)
-    print(f"\n  Human-readable (special tokens visible):")
-    print(f"    {readable}")
-    print()
-
-
-def analyze_text_lengths(ds, limit=500):
-    """Analyze text lengths to estimate needed seq_len."""
-    lengths = []
-    for i in range(min(limit, len(ds))):
-        row = ds[i]
-        problem = row.get("problem", "")
-        lengths.append(("problem", len(problem)))
-
-        if "solution" in row and "answer" in row:
-            formatted = format_for_training(row["problem"], row["answer"], row["solution"])
-            lengths.append(("full", len(formatted)))
-
-    return lengths
 
 
 def sample_dataset(name, data_files, tokenizer, limit=3):
@@ -166,8 +53,17 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
     print(f"  Total samples: {len(ds['train'])}")
     print(f"  Columns: {ds['train'].column_names}")
 
-    # Analyze text lengths
-    lengths = analyze_text_lengths(ds["train"], limit=500)
+    # Analyze text lengths (inline — uses codebase _format_lc_row)
+    lengths = []
+    for i in range(min(500, len(ds["train"]))):
+        row = ds["train"][i]
+        problem = row.get("problem", "")
+        lengths.append(("problem", len(problem)))
+
+        if "solution" in row and "answer" in row:
+            formatted = name_to_str("turn:user") + "\n" + problem + "\n" + name_to_str("turn:assistant") + "\n" + name_to_str("reasoning:start") + "\n" + row["solution"] + "\n" + name_to_str("reasoning:end") + "\n" + name_to_str("final:start") + "\n" + row["answer"] + "\n" + name_to_str("final:end") + "\n" + name_to_str("eot")
+            lengths.append(("full", len(formatted)))
+
     if lengths:
         problem_lengths = [l for t, l in lengths if t == "problem"]
         full_lengths = [l for t, l in lengths if t == "full"]
@@ -213,22 +109,30 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
                     print(f"    [{role}] ({len(content)} chars):")
                     print(f"      {repr(content)}")
 
-        # Show how dataset.py processes it
+        # Show how dataset.py processes it (inline — no duplicate show_tokens)
         problem = row.get("problem", "")
         if problem:
             print(f"\n  -> Tokenized (problem column only):")
-            show_tokens(tokenizer, problem, "problem")
+            ids = tokenizer.encode(problem)
+            print(f"    Text ({len(problem)} chars):")
+            print(f"      {repr(problem)}")
+            print(f"    Token IDs ({len(ids)} tokens): {ids}")
+            readable = ids_to_text_unicode(torch.tensor(ids, dtype=torch.long))
+            print(f"\n    Human-readable (special tokens visible):")
+            print(f"      {readable}")
+            print()
 
         # Show full formatted version with PUA delimiters (no truncation)
         if "solution" in row and "answer" in row:
-            formatted = format_for_training(problem, row["answer"], row["solution"])
+            # Inline format_for_training — matches dataset.py._format_lc_row
+            formatted = name_to_str("turn:user") + "\n" + problem + "\n" + name_to_str("turn:assistant") + "\n" + name_to_str("reasoning:start") + "\n" + row["solution"] + "\n" + name_to_str("reasoning:end") + "\n" + name_to_str("final:start") + "\n" + row["answer"] + "\n" + name_to_str("final:end") + "\n" + name_to_str("eot")
             ids = tokenizer.encode(formatted)
             print(f"\n  -> Full training format (problem + solution + answer + PUA delimiters):")
             print(f"     Total chars: {len(formatted)}")
             print(f"     Token count: {len(ids)}")
 
-            # Full human-readable reconstruction with special tokens visible
-            readable = ids_to_readable(ids)
+            # Full human-readable using codebase function
+            readable = ids_to_text_unicode(torch.tensor(ids, dtype=torch.long))
             print(f"\n     Human-readable (special tokens visible):")
             print(f"       {readable}")
             print()
@@ -299,8 +203,8 @@ def show_training_batch(seq_ids, seq_length, vocab_size=16384):
     # Find assistant position for annotation
     assistant_pos = find_turn_assistant_pos(clamped_ids)
 
-    # Human-readable with mask overlay
-    readable = ids_to_readable(clamped_ids)
+    # Human-readable with mask overlay (using codebase function)
+    readable = ids_to_text_unicode(torch.tensor(clamped_ids, dtype=torch.long))
 
     # Count masked vs graded tokens
     masked_count = mask.count(0)
@@ -406,7 +310,7 @@ def main():
             row = ds.dataset["train"][i]
             formatted = ds._format_lc_row(row["problem"], row["answer"], row["solution"])
             ids = tokenizer.encode(formatted)
-            readable = ids_to_readable(ids)
+            readable = ids_to_text_unicode(torch.tensor(ids, dtype=torch.long))
 
             print(f"\n  Pipeline Sample {i+1}:")
             print(f"    Formatted length: {len(formatted)} chars, {len(ids)} tokens")
