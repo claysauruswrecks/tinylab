@@ -525,23 +525,6 @@ class TokenizedDataset:
                 # No turn:assistant found — train on full sequence
                 loss_mask = torch.ones_like(batch, dtype=batch.dtype)
 
-        # For amx_bpe tokenizer, mask out PUA special token sequences.
-        # PUA chars are encoded as 4-byte sequences: [184, 117, 231, XX]
-        # where XX identifies the token. Mask everything before turn:assistant.
-        elif hasattr(self.tokenizer, "vocab_size") and self.tokenizer.vocab_size >= 10000:
-            ids = batch[0]  # [seq_length]
-            found = False
-            for i in range(len(ids) - 3):
-                if (ids[i] == 184 and ids[i+1] == 117 and
-                        ids[i+2] == 231 and ids[i+3] == 1):
-                    # Mask positions 0..i+3 (before turn:assistant)
-                    loss_mask[0, :i+4] = 0
-                    found = True
-                    break
-            if not found:
-                # No turn:assistant found — train on full sequence
-                loss_mask = torch.ones_like(batch, dtype=batch.dtype)
-
         return {
             "input_ids": batch.clone(),
             "labels": batch.clone(),
