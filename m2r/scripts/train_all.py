@@ -224,11 +224,11 @@ def main():
                         help="Number of parallel workers (default: 1)")
     parser.add_argument("--models", nargs="+", default=None,
                         help="Specific models to run (default: all)")
-    parser.add_argument("--seq-lens", nargs="+", type=int, default=[4096],
+    parser.add_argument("--seq-lens", nargs="+", type=int, default=[4096, 16384],
                         help="Sequence lengths to sweep")
-    parser.add_argument("--d-models", nargs="+", type=int, default=[128],
+    parser.add_argument("--d-models", nargs="+", type=int, default=[128, 256],
                         help="d_model values to sweep")
-    parser.add_argument("--n-layers", nargs="+", type=int, default=[1],
+    parser.add_argument("--n-layers", nargs="+", type=int, default=[1, 2, 6],
                         help="n_layers values to sweep")
     parser.add_argument("--dtype", default="bf16", choices=["bf16", "fp32"],
                         help="Training dtype")
@@ -246,10 +246,33 @@ def main():
                         help="Models to skip")
     parser.add_argument("--coconut-grid", action="store_true",
                         help="Use focused coconut grid (d_model, n_layers, latent_tokens)")
+    parser.add_argument("--smoke", action="store_true",
+                        help="Quick smoke test: 100K tokens, all models, single config")
     args = parser.parse_args()
 
     # Determine models to run
-    if args.coconut_grid:
+    if args.smoke:
+        # Quick smoke test: all models, single config, 100K tokens
+        print(f"\n{'='*70}")
+        print(f"SMOKE TEST: {len(ALL_MODELS) - len(SKIP_MODELS)} models, 100K tokens each")
+        print(f"{'='*70}")
+        grid_points = []
+        models = [m for m in ALL_MODELS if m not in SKIP_MODELS and m not in args.skip]
+        for model in models:
+            grid_points.append({
+                "model": model,
+                "total_tokens": 100_000,
+                "seq_len": 4096,
+                "d_model": 128,
+                "n_layers": 1,
+                "dtype": args.dtype,
+                "lr": args.lr,
+                "warmup": args.warmup,
+                "wandb_project": args.wandb_project,
+                "data_file": args.data_file,
+                "compile": args.compile,
+            })
+    elif args.coconut_grid:
         # Use focused coconut grid with specific hyperparameters
         print(f"\n{'='*70}")
         print(f"COCONUT GRID: {len(COCONUT_GRID)} configurations")
