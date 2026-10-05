@@ -75,6 +75,14 @@ SKIP_MODELS = {
 # Standard v0 is ~1500x slower (~209 tok/s) and would take ~93 hours for 100M
 TRAIN_ALL_MODEL = "v0-coconut"
 
+# Coconut-focused grid for rapid iteration (all fast models)
+COCONUT_GRID = [
+    {"model": "v0-coconut", "d_model": 128, "n_layers": 1, "latent_tokens": 8},
+    {"model": "v0-coconut", "d_model": 256, "n_layers": 1, "latent_tokens": 8},
+    {"model": "v0-coconut", "d_model": 128, "n_layers": 2, "latent_tokens": 8},
+    {"model": "v0-coconut", "d_model": 128, "n_layers": 1, "latent_tokens": 4},
+]
+
 
 def build_command(
     model: str,
@@ -236,35 +244,76 @@ def main():
                         help="Enable torch.compile")
     parser.add_argument("--skip", nargs="+", default=[],
                         help="Models to skip")
+    parser.add_argument("--coconut-grid", action="store_true",
+                        help="Use focused coconut grid (d_model, n_layers, latent_tokens)")
     args = parser.parse_args()
 
     # Determine models to run
-    if args.models:
+    if args.coconut_grid:
+        # Use focused coconut grid with specific hyperparameters
+        print(f"\n{'='*70}")
+        print(f"COCONUT GRID: {len(COCONUT_GRID)} configurations")
+        print(f"{'='*70}")
+        grid_points = []
+        models = [cfg["model"] for cfg in COCONUT_GRID]
+        for cfg in COCONUT_GRID:
+            grid_points.append({
+                "model": cfg["model"],
+                "total_tokens": args.total_tokens,
+                "seq_len": args.seq_lens[0],  # Use first seq_len
+                "d_model": cfg["d_model"],
+                "n_layers": cfg["n_layers"],
+                "dtype": args.dtype,
+                "lr": args.lr,
+                "warmup": args.warmup,
+                "wandb_project": args.wandb_project,
+                "data_file": args.data_file,
+                "compile": args.compile,
+            })
+    elif args.models:
         models = args.models
+        grid_points = []
+        for model in models:
+            if model in SKIP_MODELS or model in args.skip:
+                continue
+            for seq_len in args.seq_lens:
+                for d_model in args.d_models:
+                    for n_layers in args.n_layers:
+                        grid_points.append({
+                            "model": model,
+                            "total_tokens": args.total_tokens,
+                            "seq_len": seq_len,
+                            "d_model": d_model,
+                            "n_layers": n_layers,
+                            "dtype": args.dtype,
+                            "lr": args.lr,
+                            "warmup": args.warmup,
+                            "wandb_project": args.wandb_project,
+                            "data_file": args.data_file,
+                            "compile": args.compile,
+                        })
     else:
         # Default: sweep ALL models (not just v0-coconut)
         models = ALL_MODELS
-    models = [m for m in models if m not in SKIP_MODELS and m not in args.skip]
-
-    # Build grid points
-    grid_points = []
-    for model in models:
-        for seq_len in args.seq_lens:
-            for d_model in args.d_models:
-                for n_layers in args.n_layers:
-                    grid_points.append({
-                        "model": model,
-                        "total_tokens": args.total_tokens,
-                        "seq_len": seq_len,
-                        "d_model": d_model,
-                        "n_layers": n_layers,
-                        "dtype": args.dtype,
-                        "lr": args.lr,
-                        "warmup": args.warmup,
-                        "wandb_project": args.wandb_project,
-                        "data_file": args.data_file,
-                        "compile": args.compile,
-                    })
+        models = [m for m in models if m not in SKIP_MODELS and m not in args.skip]
+        grid_points = []
+        for model in models:
+            for seq_len in args.seq_lens:
+                for d_model in args.d_models:
+                    for n_layers in args.n_layers:
+                        grid_points.append({
+                            "model": model,
+                            "total_tokens": args.total_tokens,
+                            "seq_len": seq_len,
+                            "d_model": d_model,
+                            "n_layers": n_layers,
+                            "dtype": args.dtype,
+                            "lr": args.lr,
+                            "warmup": args.warmup,
+                            "wandb_project": args.wandb_project,
+                            "data_file": args.data_file,
+                            "compile": args.compile,
+                        })
 
     print(f"\n{'='*70}")
     print(f"GRID SWEEP: {len(grid_points)} configurations")
