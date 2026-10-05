@@ -817,8 +817,6 @@ def full_io_snapshot(
 
         # Greedy decode: feed prompt only (up to turn:assistant), then generate
         # Must pad to stay within SWA/linear-attention chunk constraints
-        # Note: 2D-body models don't support standard autoregressive generation
-        # because body() returns final hidden state, not sequence
         generated = None
         prompt_ids = input_ids  # default: full input is the prompt
         if not is_2d_body:
@@ -827,6 +825,7 @@ def full_io_snapshot(
             else:
                 prompt_ids = input_ids
             generated = prompt_ids.clone()
+            actual_gen_count = 0
             swa_window = None
             cfg = getattr(model, "c", None)
             if cfg is not None:
@@ -869,6 +868,49 @@ def full_io_snapshot(
                 if eos_id > 0 and next_token.item() == eos_id:
                     break
                 generated = torch.cat([generated, next_token], dim=1)
+                actual_gen_count += 1
+                if actual_gen_count >= max_new_tokens:
+                    break
+        else:
+            # 2D-body models (Coconut, RLT, etc.): body returns [B, d_model].
+            # Generate by feeding the final hidden state back through the
+            # logit head to sample the next token, then use that token ID
+            # as context for the next step.
+            #
+            # For coconut models the body consumes the full sequence and
+            # returns one hidden vector.  We use that to predict one token,
+            # then append it and call body() again.
+            # Must pad to stay within SWA/linear-attention chunk constraints.
+            prompt_ids = input_ids
+            generated = prompt_ids.clone()
+            actual_gen_count = 0
+            swa_window = None
+            cfg = getattr(model, "c", None)
+            if cfg is not None:
+                w = getattr(cfg, "window", None)
+                if w is not None:
+                    swa_window = w
+                if swa_window is None:
+                    ch = getattr(cfg, "chunk_size", None)
+                    if ch is not None:
+                        swa_window = ch
+            for _ in range(min(max_new_tokens, 128)):
+                # Pad BEFORE forward pass so length is a multiple of window
+                if swa_window is not None:
+                    T = generated.shape[1]
+                    if T % swa_window != 0:
+                        pad = swa_window - (T % swa_window)
+                        pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
+                        generated = torch.cat([generated, pad_ids], dim=1)
+                h = model.body(generated, None)  # [B, d_model]
+                l = model.tied_logits(h)        # [B, V]
+                next_token = l.argmax(dim=-1, keepdim=True)  # [1, 1]
+                if eos_id > 0 and next_token.item() == eos_id:
+                    break
+                generated = torch.cat([generated, next_token], dim=1)
+                actual_gen_count += 1
+                if actual_gen_count >= max_new_tokens:
+                    break
 
     # Decode token IDs to text based on tokenizer type.
     # - amx_bpe: use the AMX tokenizer's decode() method
@@ -900,30 +942,53 @@ def full_io_snapshot(
     # For amx_bpe: no special markers, show first ~800 chars of each.
     
     # First, truncate to a single record to avoid multi-record artifacts.
-    # This fixes Issues 1, 2, 3, 4, 5, 6: mid-record input, displaced ×,
-    # adjacent record leakage, 8 records shown, INPUT/TARGET mismatch,
-    # and TARGET ending with next record's content.
-    def truncate_to_single_record(text, tokenizer_type):
-        """Truncate decoded text to the most recent complete record.
-        
-        A complete record spans from turn:user to eot (inclusive).
-        For multi-record sequences, find the last eot and return only
-        content up to that point.
+    # For amx_bpe: find the last EOT token (4-byte PUA prefix [184,117,231,241])
+    # in the raw token IDs and slice there.  For unicode: find the last eot
+    # marker in the decoded text.
+    def truncate_to_single_record(input_ids_tensor, tokenizer_type):
+        """Return (sliced_ids, decoded_text) for one complete record.
+
+        A complete record spans from the start up to and including the last
+        eot marker.  For multi-record sequences this removes trailing
+        records that bled into the buffer.
         """
+        raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], 'tolist') else list(input_ids_tensor[0])
+
         if tokenizer_type == "amx_bpe":
-            return text[:2000]  # BPE has no markers, show first portion
-        
-        eot_marker = "<|atom:m2rlab:v0:eot|>"
-        last_eot = text.rfind(eot_marker)
-        if last_eot >= 0:
-            # Return up to and including the last eot
-            return text[:last_eot + len(eot_marker)]
-        # No eot found — return first 2000 chars
-        return text[:2000]
-    
-    # Apply truncation BEFORE split_prompt_and_response
-    input_text = truncate_to_single_record(input_text, tokenizer_type)
-    target_text = truncate_to_single_record(target_text, tokenizer_type)
+            # EOT PUA = U+F000A → 4-byte sequence [184, 117, 231, 241]
+            # Find the FIRST EOT to isolate the first complete record.
+            eot_suffix = 241
+            first_eot_idx = None
+            for i in range(len(raw_ids) - 3):
+                if (raw_ids[i] == 184 and raw_ids[i+1] == 117 and
+                        raw_ids[i+2] == 231 and raw_ids[i+3] == eot_suffix):
+                    first_eot_idx = i + 4  # one past the 4-byte marker
+                    break
+            if first_eot_idx is not None:
+                sliced = raw_ids[:first_eot_idx]
+            else:
+                # No eot found — take first 2048 tokens
+                sliced = raw_ids[:2048]
+            # Decode the sliced IDs using ids_to_text_amx for per-token fallback
+            if amx_tok is not None:
+                decoded = ids_to_text_amx(torch.tensor(sliced), amx_tok)
+            else:
+                decoded = "[amx tokenizer unavailable]"
+            return sliced, decoded
+        else:
+            # Unicode: find last eot marker in decoded text
+            text = ids_to_text_unicode(raw_ids)
+            eot_marker = "<|atom:m2rlab:v0:eot|>"
+            last_eot = text.rfind(eot_marker)
+            if last_eot >= 0:
+                return raw_ids[:last_eot + len(eot_marker)], text[:last_eot + len(eot_marker)]
+            return raw_ids[:2000], text[:2000]
+
+    # Truncate input and target to single records BEFORE splitting.
+    # This fixes: multi-record artifacts, displaced ×, adjacent record leakage,
+    # and target cut off at record boundary.
+    input_sliced, input_text = truncate_to_single_record(input_ids, tokenizer_type)
+    target_sliced, target_text = truncate_to_single_record(target_ids, tokenizer_type)
     
     def split_prompt_and_response(text, tokenizer_type):
         """Split decoded text into (prompt, response) at turn:assistant marker.
@@ -1007,7 +1072,7 @@ def full_io_snapshot(
         "",
         f"  [loss={loss.item():.4f}]",
         "",
-        f"  [total_input_tokens={len(input_ids[0])} | total_target_tokens={len(target_ids[0])} | total_generated_tokens={len(generated[0]) if generated is not None else 0} | prompt_length_tokens={len(prompt_ids[0])} | newly_generated_tokens={len(generated[0]) - len(prompt_ids[0]) if generated is not None else 0}]",
+        f"  [total_input_tokens={len(input_ids[0])} | total_target_tokens={len(target_ids[0])} | total_generated_tokens={actual_gen_count if generated is not None else 0} | prompt_length_tokens={len(prompt_ids[0])} | newly_generated_tokens={actual_gen_count if generated is not None else 0}]",
     ]
     return "\n".join(lines)
 

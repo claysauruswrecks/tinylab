@@ -242,8 +242,8 @@ def main():
     if args.models:
         models = args.models
     else:
-        # 100M train-all: use TRAIN_ALL_MODEL (v0-coconut) which is fast enough on CPU
-        models = [TRAIN_ALL_MODEL]
+        # Default: sweep ALL models (not just v0-coconut)
+        models = ALL_MODELS
     models = [m for m in models if m not in SKIP_MODELS and m not in args.skip]
 
     # Build grid points
