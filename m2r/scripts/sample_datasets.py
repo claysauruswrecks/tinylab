@@ -8,7 +8,7 @@ Prints:
 1. Raw text from each dataset (first 3 samples)
 2. How dataset.py extracts text for training
 3. Token IDs after passing through our tokenizer (UTF-8 byte encoding)
-4. Human-readable reconstruction of token IDs
+4. Human-readable reconstruction of token IDs (with special tokens visible)
 5. Token count statistics to estimate needed seq_len
 """
 
@@ -24,11 +24,77 @@ sys.path.insert(0, str(_m2r_root))
 
 from datasets import load_dataset
 from m2r.data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA, name_to_str
-from m2r.data.tokenizer import UnicodeTokenizer
+
+
+def _build_pua_map():
+    """Return {fourth_byte: marker} for PUA special tokens."""
+    pua_to_name = {}
+    for name, pua_code in SPECIAL_TOKEN_PUA.items():
+        fourth_byte = pua_code - 0xF0000
+        pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
+    return pua_to_name
+
+
+def ids_to_readable(ids):
+    """Decode a list of token IDs to human-readable text with special tokens visible.
+
+    PUA 4-byte sequences (F3 B0 80 XX) are replaced with <|atom:m2rlab:v0:name|>.
+    ASCII bytes (0-127) are decoded as-is.
+    Multi-byte UTF-8 sequences (128-255) are collected and decoded.
+    Token IDs >= 256 are emitted as [N].
+    """
+    pua_map = _build_pua_map()
+    parts = []
+    i = 0
+    n = len(ids)
+    while i < n:
+        # Check for PUA 4-byte sequence
+        if (i + 3 < n and
+            ids[i] == 0xF3 and ids[i+1] == 0xB0 and
+            ids[i+2] == 0x80):
+            fourth_byte_val = ids[i+3] & 0x0F
+            if fourth_byte_val in pua_map:
+                parts.append(pua_map[fourth_byte_val])
+                i += 4
+                continue
+        # Skip pad token (ID 0)
+        if ids[i] == 0:
+            i += 1
+            continue
+        # Collect a run of bytes and decode as UTF-8
+        byte_run = []
+        while i < n:
+            if ids[i] == 0:
+                i += 1
+                continue
+            if ids[i] >= 256:
+                parts.append(f"[{ids[i]}]")
+                i += 1
+                break
+            if ids[i] < 128:
+                byte_run.append(ids[i])
+                i += 1
+            else:
+                # Check if this starts a PUA sequence
+                if (i + 3 < n and
+                    ids[i] == 0xF3 and ids[i+1] == 0xB0 and
+                    ids[i+2] == 0x80):
+                    break
+                byte_run.append(ids[i])
+                i += 1
+        if byte_run:
+            try:
+                text = bytes(byte_run).decode("utf-8")
+                parts.append(text)
+            except (UnicodeDecodeError, ValueError):
+                for b in byte_run:
+                    parts.append(f"[{b}]")
+    return "".join(parts)
 
 
 def build_tokenizer():
     """Build the tokenizer exactly as training does."""
+    from m2r.data.tokenizer import UnicodeTokenizer
     return UnicodeTokenizer(vocab_size=16384)
 
 
@@ -52,27 +118,20 @@ def format_for_training(problem: str, answer: str, solution: str) -> str:
 
 
 def show_tokens(tokenizer, text, label=""):
-    """Tokenize text and show raw IDs + human-readable breakdown."""
+    """Tokenize text and show raw IDs + human-readable breakdown (full, no truncation)."""
     ids = tokenizer.encode(text)
 
-    # Show a short preview (first 80 chars of text, first 30 token IDs)
-    text_preview = (text[:80] + "...") if len(text) > 80 else text
-    ids_preview = ids[:30] + (["..."] if len(ids) > 30 else [])
+    # Full text preview (no truncation)
+    print(f"  Text ({len(text)} chars):")
+    print(f"    {repr(text)}")
 
-    print(f"  Text ({len(text)} chars): {repr(text_preview)}")
-    print(f"  Token IDs ({len(ids)} tokens): {ids_preview}")
+    # Full token IDs (no truncation)
+    print(f"  Token IDs ({len(ids)} tokens): {ids}")
 
-    # Show first 40 tokens decoded
-    print(f"\n  First 40 tokens (byte value → character):")
-    for i, tid in enumerate(ids[:40]):
-        try:
-            char = bytes([tid]).decode("utf-8", errors="replace")
-            display = repr(char)
-        except Exception:
-            display = f"<byte:{tid}>"
-        print(f"    [{i:2d}] {tid:3d}  {display}")
-    if len(ids) > 40:
-        print(f"    ... ({len(ids) - 40} more tokens)")
+    # Full human-readable reconstruction with special tokens visible
+    readable = ids_to_readable(ids)
+    print(f"\n  Human-readable (special tokens visible):")
+    print(f"    {readable}")
     print()
 
 
@@ -92,7 +151,7 @@ def analyze_text_lengths(ds, limit=500):
 
 
 def sample_dataset(name, data_files, tokenizer, limit=3):
-    """Sample a dataset and show raw text + tokenized form."""
+    """Sample a dataset and show raw text + tokenized form (all samples, no truncation)."""
     print(f"\n{'='*70}")
     print(f"DATASET: {name}")
     print(f"{'='*70}")
@@ -132,12 +191,13 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
         print(f"\n--- Sample {i+1} ---")
         print(f"  Keys: {list(row.keys())}")
 
-        # Show raw columns
+        # Show raw columns (full content, no truncation for short fields)
         for k in ("problem", "answer", "solution", "n_steps"):
             if k in row:
                 v = row[k]
                 if isinstance(v, str):
-                    print(f"  {k} ({len(v)} chars): {repr(v[:250])}")
+                    print(f"  {k} ({len(v)} chars):")
+                    print(f"    {repr(v)}")
                 else:
                     print(f"  {k}: {v}")
 
@@ -149,7 +209,8 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
                 role = msg.get("role", "?")
                 content = msg.get("content", "")
                 if isinstance(content, str):
-                    print(f"    [{role}] ({len(content)} chars): {content[:200]}")
+                    print(f"    [{role}] ({len(content)} chars):")
+                    print(f"      {repr(content)}")
 
         # Show how dataset.py processes it
         problem = row.get("problem", "")
@@ -157,23 +218,18 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
             print(f"\n  -> Tokenized (problem column only):")
             show_tokens(tokenizer, problem, "problem")
 
-        # Show full formatted version with PUA delimiters
+        # Show full formatted version with PUA delimiters (no truncation)
         if "solution" in row and "answer" in row:
             formatted = format_for_training(problem, row["answer"], row["solution"])
             ids = tokenizer.encode(formatted)
             print(f"\n  -> Full training format (problem + solution + answer + PUA delimiters):")
             print(f"     Total chars: {len(formatted)}")
             print(f"     Token count: {len(ids)}")
-            print(f"\n     First 40 tokens (byte value → character):")
-            for i, tid in enumerate(ids[:40]):
-                try:
-                    char = bytes([tid]).decode("utf-8", errors="replace")
-                    display = repr(char)
-                except Exception:
-                    display = f"<byte:{tid}>"
-                print(f"       [{i:2d}] {tid:3d}  {display}")
-            if len(ids) > 40:
-                print(f"       ... ({len(ids) - 40} more tokens)")
+
+            # Full human-readable reconstruction with special tokens visible
+            readable = ids_to_readable(ids)
+            print(f"\n     Human-readable (special tokens visible):")
+            print(f"       {readable}")
             print()
 
 
@@ -186,7 +242,8 @@ def main():
     for name, pua in SPECIAL_TOKEN_PUA.items():
         utf8_bytes = chr(pua).encode("utf-8")
         hex_str = " ".join(f"{b:02X}" for b in utf8_bytes)
-        print(f"    {name:20s} → U+{pua:05X} ({hex_str})")
+        readable_marker = f"<|atom:m2rlab:v0:{name}|>"
+        print(f"    {name:20s} → U+{pua:05X} ({hex_str}) → {readable_marker}")
 
     # Load LC math from local parquet (no HF streaming)
     hf_cache = os.path.expanduser("~/.cache/huggingface/hub")
@@ -210,7 +267,7 @@ def main():
     for name, data_files in datasets:
         sample_dataset(name, data_files, tokenizer)
 
-    # Full pipeline test: show how dataset.py streams formatted data
+    # Full pipeline test: show how dataset.py streams formatted data (all 3 samples)
     print(f"\n{'='*70}")
     print("FULL PIPELINE TEST (via TokenizedDataset)")
     print(f"{'='*70}")
@@ -226,23 +283,26 @@ def main():
             data_file=lc_parquet,
         )
 
-        # Get one raw row and show formatted version
-        row = ds.dataset["train"][0]
-        formatted = ds._format_lc_row(row["problem"], row["answer"], row["solution"])
-        print(f"\nSample 1 formatted length: {len(formatted)} chars, {len(tokenizer.encode(formatted))} tokens")
-        print(f"First 300 chars of formatted text:")
-        print(f"  {repr(formatted[:300])}")
+        # Process all 3 samples
+        for i in range(3):
+            row = ds.dataset["train"][i]
+            formatted = ds._format_lc_row(row["problem"], row["answer"], row["solution"])
+            ids = tokenizer.encode(formatted)
+            readable = ids_to_readable(ids)
 
-        seq = next(iter(ds))
-        print(f"\nStreamed sequence: {seq.shape[0]} tokens")
-        print(f"First 40 token IDs (decoded):")
-        for i, tid in enumerate(seq[:40]):
-            try:
-                char = bytes([tid]).decode("utf-8", errors="replace")
-                display = repr(char)
-            except Exception:
-                display = f"<byte:{tid}>"
-            print(f"  [{i:2d}] {tid:>3d}  '{display}'")
+            print(f"\n  Pipeline Sample {i+1}:")
+            print(f"    Formatted length: {len(formatted)} chars, {len(ids)} tokens")
+            print(f"    Human-readable:")
+            print(f"      {readable}")
+
+        # Show streamed sequences
+        dl_iter = iter(ds)
+        for i in range(3):
+            seq = next(dl_iter)
+            readable = ids_to_readable(seq.tolist())
+            print(f"\n  Streamed sequence {i+1}: {seq.shape[0]} tokens")
+            print(f"    Human-readable:")
+            print(f"      {readable}")
     else:
         print(f"  LC parquet not found at {lc_parquet}")
 
