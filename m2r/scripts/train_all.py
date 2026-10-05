@@ -155,13 +155,17 @@ def run_config(
     print(f"LOG: {log_file}")
 
     start = time.time()
+    # Open log file unbuffered so child process output appears in real time
+    log_fh = open(log_file, "w", buffering=1)  # line-buffered
     result = subprocess.run(
         cmd,
-        stdout=open(log_file, "w"),
+        stdout=log_fh,
         stderr=subprocess.STDOUT,
         cwd=str(Path(__file__).resolve().parent.parent.parent),
-        env={**os.environ, "OMP_NUM_THREADS": "16", "MKL_NUM_THREADS": "16"},
+        env={**os.environ, "OMP_NUM_THREADS": "4", "MKL_NUM_THREADS": "4",
+             "PYTHONUNBUFFERED": "1"},
     )
+    log_fh.close()
     elapsed = time.time() - start
 
     # Parse final loss from log
