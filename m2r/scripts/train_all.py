@@ -92,7 +92,7 @@ def build_command(
 ) -> list[str]:
     """Build the CLI command for one grid point."""
     cmd = [
-        str(Path(__file__).resolve().parent.parent / "m2r" / ".venv" / "bin" / "python3"),
+        str(Path(__file__).resolve().parent.parent / ".venv" / "bin" / "python3"),
         "-m", "m2r.train",
         "--model", model,
         "--total-tokens", str(total_tokens),
