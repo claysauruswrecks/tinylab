@@ -71,6 +71,10 @@ SKIP_MODELS = {
     "v0-looped-sandwich",  # Sandwich is very expensive
 }
 
+# 100M train-all: only v0-coconut is fast enough on CPU (~321K tok/s)
+# Standard v0 is ~1500x slower (~209 tok/s) and would take ~93 hours for 100M
+TRAIN_ALL_MODEL = "v0-coconut"
+
 
 def build_command(
     model: str,
@@ -204,7 +208,7 @@ def run_config(
 
 def main():
     parser = argparse.ArgumentParser(description="Grid sweep all models")
-    parser.add_argument("--total-tokens", type=int, default=50_000_000,
+    parser.add_argument("--total-tokens", type=int, default=100_000_000,
                         help="Total training tokens per run")
     parser.add_argument("--workers", type=int, default=1,
                         help="Number of parallel workers (default: 1)")
@@ -233,7 +237,11 @@ def main():
     args = parser.parse_args()
 
     # Determine models to run
-    models = args.models or ALL_MODELS
+    if args.models:
+        models = args.models
+    else:
+        # 100M train-all: use TRAIN_ALL_MODEL (v0-coconut) which is fast enough on CPU
+        models = [TRAIN_ALL_MODEL]
     models = [m for m in models if m not in SKIP_MODELS and m not in args.skip]
 
     # Build grid points
