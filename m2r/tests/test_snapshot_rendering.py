@@ -273,4 +273,4 @@ def test_snapshot_has_sections(snapshot_output):
     assert "[TARGET]" in snapshot_output
     assert "[PREDICTION]" in snapshot_output
     assert "[loss=" in snapshot_output
-    assert "[input_tokens=" in snapshot_output
+    assert "[total_input_tokens=" in snapshot_output

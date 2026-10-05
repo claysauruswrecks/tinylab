@@ -820,6 +820,7 @@ def full_io_snapshot(
         # Note: 2D-body models don't support standard autoregressive generation
         # because body() returns final hidden state, not sequence
         generated = None
+        prompt_ids = input_ids  # default: full input is the prompt
         if not is_2d_body:
             if assistant_pos is not None:
                 prompt_ids = input_ids[:, :assistant_pos]
@@ -975,6 +976,25 @@ def full_io_snapshot(
         snapshot_target = target_response if target_response else ""
         snapshot_gen = gen_response if gen_response else ""
 
+    # Show the full generated sequence with EOT boundary clearly marked.
+    # No caps, no truncations — show everything the model produced.
+    if generated is not None and tokenizer_type != "amx_bpe":
+        full_gen_text = ids_to_text_unicode(generated[0])
+        eot_marker = "<|atom:m2rlab:v0:eot|>"
+        eot_pos = full_gen_text.find(eot_marker)
+        if eot_pos >= 0:
+            gen_before_eot = full_gen_text[:eot_pos + len(eot_marker)]
+            gen_after_eot = full_gen_text[eot_pos + len(eot_marker):]
+            gen_display = f"  [before_eot]\n  {gen_before_eot}"
+            if gen_after_eot.strip():
+                gen_display += f"\n\n  [after_eot] ({len(gen_after_eot.strip())} chars)\n  {gen_after_eot}"
+        else:
+            gen_display = f"  [no_eot_seen]\n  {full_gen_text}"
+    elif generated is not None and tokenizer_type == "amx_bpe":
+        gen_display = f"  [amx_bpe generation]\n  {ids_to_text_amx(generated[0], amx_tok) if amx_tok else '[generation unavailable]'}"
+    else:
+        gen_display = "  [2D-body model: no generation]"
+
     lines = [
         "  [INPUT]",
         f"  {snapshot_input}",
@@ -987,7 +1007,7 @@ def full_io_snapshot(
         "",
         f"  [loss={loss.item():.4f}]",
         "",
-        f"  [input_tokens={len(input_ids[0])} | target_tokens={len(target_ids[0])} | gen_tokens={len(generated[0]) if generated is not None else 0}]",
+        f"  [total_input_tokens={len(input_ids[0])} | total_target_tokens={len(target_ids[0])} | total_generated_tokens={len(generated[0]) if generated is not None else 0} | prompt_length_tokens={len(prompt_ids[0])} | newly_generated_tokens={len(generated[0]) - len(prompt_ids[0]) if generated is not None else 0}]",
     ]
     return "\n".join(lines)
 

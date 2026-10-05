@@ -18,9 +18,13 @@ import os
 import sys
 from pathlib import Path
 
+# Add the m2r package root to sys.path so relative imports work
+_m2r_root = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_m2r_root))
+
 from datasets import load_dataset
-from data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA, name_to_str
-from data.tokenizer import UnicodeTokenizer
+from m2r.data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA, name_to_str
+from m2r.data.tokenizer import UnicodeTokenizer
 
 
 def build_tokenizer():
@@ -211,7 +215,7 @@ def main():
     print("FULL PIPELINE TEST (via TokenizedDataset)")
     print(f"{'='*70}")
 
-    from data.dataset import TokenizedDataset
+    from m2r.data.dataset import TokenizedDataset
 
     if os.path.exists(lc_parquet):
         ds = TokenizedDataset(
