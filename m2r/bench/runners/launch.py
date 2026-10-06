@@ -43,11 +43,13 @@ from m2r.catalog import (
 # ---------------------------------------------------------------------------
 # Multi-core threading BEFORE any torch imports
 # ---------------------------------------------------------------------------
-os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
-os.environ.setdefault("MKL_NUM_THREADS", str(os.cpu_count()))
-os.environ.setdefault("OPENBLAS_NUM_THREADS", str(os.cpu_count()))
-os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
-os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
+# Single-thread per experiment to avoid L3 cache contention across runs.
+# Each experiment gets one core; experiments run sequentially.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 
 
 def build_train_args(
@@ -479,8 +481,9 @@ def main() -> None:
 
     print(f"Loaded {len(experiments)} experiment(s) from {config_path}")
 
-    # One W&B project for this entire grid run
-    utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+    # One W&B project for this entire grid run.
+    # Use second-level UTC timestamp for uniqueness across concurrent make runs.
+    utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     default_project = config.get("wandb_project") or experiments[0].get("wandb_project", "m2r-gridbench")
     actual_tokens = experiments[0].get("total_tokens", 20000000)
     if actual_tokens >= 1_000_000:
@@ -501,7 +504,7 @@ def main() -> None:
                     token_label = f"{actual_tokens // 1_000_000}m"
                 else:
                     token_label = f"{actual_tokens // 1_000}k"
-                utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+                utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
                 exp_project = f"{exp_project}-{token_label}-{utc_ts}"
             else:
                 exp_project = grid_project
@@ -524,7 +527,7 @@ def main() -> None:
                 token_label = f"{actual_tokens // 1_000_000}m"
             else:
                 token_label = f"{actual_tokens // 1_000}k"
-            utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+            utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
             exp_project = f"{exp_project}-{token_label}-{utc_ts}"
         else:
             exp_project = grid_project
