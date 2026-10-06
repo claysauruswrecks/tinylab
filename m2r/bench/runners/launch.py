@@ -43,13 +43,12 @@ from m2r.catalog import (
 # ---------------------------------------------------------------------------
 # Multi-core threading BEFORE any torch imports
 # ---------------------------------------------------------------------------
-# Single-thread per experiment to avoid L3 cache contention across runs.
-# Each experiment gets one core; experiments run sequentially.
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
-os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
+# Each training session uses all available cores; sessions run sequentially.
+os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("MKL_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 
 def build_train_args(

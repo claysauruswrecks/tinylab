@@ -52,12 +52,12 @@ def _load_env(path: Path) -> dict[str, str]:
 
 _loaded_env = _load_env(_ENV_PATH)
 
-# Set threading constraints BEFORE torch imports
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
-os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
+# Each training session uses all available cores; sessions run sequentially.
+os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("MKL_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 # Set W&B env vars BEFORE wandb imports
 for k, v in _loaded_env.items():
