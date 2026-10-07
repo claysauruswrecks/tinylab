@@ -225,11 +225,8 @@ def run_config(
         stderr=subprocess.STDOUT,
         cwd=str(Path(__file__).resolve().parent.parent.parent),
         env={**os.environ,
-             "OMP_NUM_THREADS": "1",
-             "MKL_NUM_THREADS": "1",
-             "OPENBLAS_NUM_THREADS": "1",
-             "VECLIB_MAXIMUM_THREADS": "4",
-             "NUMEXPR_NUM_THREADS": "1",
+             "OMP_NUM_THREADS": "16",
+             "MKL_NUM_THREADS": "16",
              "PYTHONUNBUFFERED": "1"},
     )
     log_fh.close()
@@ -290,7 +287,7 @@ def main():
     parser.add_argument("--warmup", type=int, default=2000,
                         help="Warmup steps")
     parser.add_argument("--wandb-project", default=None,
-                        help="W&B project name (auto-generated unique name per run if omitted)")
+                        help="W&B project name (auto-generated from total_tokens if omitted)")
     parser.add_argument("--data-file", default=None,
                         help="Local parquet file path")
     parser.add_argument("--compile", action="store_true",
@@ -302,6 +299,12 @@ def main():
     parser.add_argument("--smoke", action="store_true",
                         help="Quick smoke test: 100K tokens, all models, single config")
     args = parser.parse_args()
+
+    # Auto-generate wandb project from total_tokens if not specified
+    if args.wandb_project is None:
+        tokens_m = args.total_tokens // 1_000_000
+        args.wandb_project = f"m2r-{tokens_m}M"
+    wandb_project = args.wandb_project
 
     # Determine models to run
     if args.smoke:
@@ -321,7 +324,7 @@ def main():
                 "dtype": args.dtype,
                 "lr": args.lr,
                 "warmup": args.warmup,
-                "wandb_project": args.wandb_project,
+                "wandb_project": wandb_project,
                 "data_file": args.data_file,
                 "compile": args.compile,
             })
@@ -342,7 +345,7 @@ def main():
                 "dtype": args.dtype,
                 "lr": args.lr,
                 "warmup": args.warmup,
-                "wandb_project": args.wandb_project,
+                "wandb_project": wandb_project,
                 "data_file": args.data_file,
                 "compile": args.compile,
             })
@@ -365,7 +368,7 @@ def main():
                         "dtype": args.dtype,
                         "lr": args.lr,
                         "warmup": args.warmup,
-                        "wandb_project": args.wandb_project,
+                        "wandb_project": wandb_project,
                         "data_file": args.data_file,
                         "compile": args.compile,
                     })
@@ -382,7 +385,7 @@ def main():
                                 "dtype": args.dtype,
                                 "lr": args.lr,
                                 "warmup": args.warmup,
-                                "wandb_project": args.wandb_project,
+                                "wandb_project": wandb_project,
                                 "data_file": args.data_file,
                                 "compile": args.compile,
                             })
@@ -405,7 +408,7 @@ def main():
                         "dtype": args.dtype,
                         "lr": args.lr,
                         "warmup": args.warmup,
-                        "wandb_project": args.wandb_project,
+                        "wandb_project": wandb_project,
                         "data_file": args.data_file,
                         "compile": args.compile,
                     })
@@ -422,7 +425,7 @@ def main():
                                 "dtype": args.dtype,
                                 "lr": args.lr,
                                 "warmup": args.warmup,
-                                "wandb_project": args.wandb_project,
+                                "wandb_project": wandb_project,
                                 "data_file": args.data_file,
                                 "compile": args.compile,
                             })

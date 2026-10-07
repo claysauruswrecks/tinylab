@@ -1628,9 +1628,9 @@ def train(args: argparse.Namespace) -> None:
         _effective_depth = _loop_r * config.model.n_layers
 
     # Auto-generate unique project name per run when no project specified
+    # (falls back to config.train.wandb_project if still None)
     if args.wandb_project is None:
-        ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-        args.wandb_project = f"m2r-{args.model}-{ts}"
+        args.wandb_project = config.train.wandb_project
     run = wandb.init(
         project=args.wandb_project,
         name=args.wandb_run_name or run_name,
