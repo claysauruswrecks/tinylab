@@ -206,7 +206,10 @@ def run_config(
         stdout=log_fh,
         stderr=subprocess.STDOUT,
         cwd=str(Path(__file__).resolve().parent.parent.parent),
-        env={**os.environ, "OMP_NUM_THREADS": "4", "MKL_NUM_THREADS": "4",
+        env={**os.environ,
+             "OMP_NUM_THREADS": "",
+             "MKL_NUM_THREADS": "",
+             "OPENBLAS_NUM_THREADS": "",
              "PYTHONUNBUFFERED": "1"},
     )
     log_fh.close()
