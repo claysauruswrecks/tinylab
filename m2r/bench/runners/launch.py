@@ -12,7 +12,7 @@ Usage::
     python -m m2r.bench.runners.launch --name v0-bf16-cp
 
     # Use a custom experiment file
-    python -m m2r.bench.runners.launch --profile grid --dry-run
+    python -m m2r.bench.runners.launch --config experiments.yaml
 """
 from __future__ import annotations
 
@@ -43,7 +43,6 @@ from m2r.catalog import (
 # ---------------------------------------------------------------------------
 # Multi-core threading BEFORE any torch imports
 # ---------------------------------------------------------------------------
-# Each training session uses all available cores; sessions run sequentially.
 os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("MKL_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("OPENBLAS_NUM_THREADS", str(os.cpu_count()))
@@ -168,8 +167,6 @@ def build_train_args(
         args.extend(["--encoder-layers", str(experiment["encoder_layers"])])
     if "decoder_layers" in experiment:
         args.extend(["--decoder-layers", str(experiment["decoder_layers"])])
-    if "sliding_window" in experiment:
-        args.extend(["--sliding-window", str(experiment["sliding_window"])])
     if "readout" in experiment:
         args.extend(["--readout", str(experiment["readout"])])
 
@@ -237,6 +234,15 @@ def build_train_args(
     if rl is not None:
         args.extend(["--reinforce-lambda", str(rl)])
 
+    if "sliding_window" in experiment:
+        args.extend(["--sliding-window", str(experiment["sliding_window"])])
+
+    # Data / training budget
+    if "seq_len" in experiment:
+        args.extend(["--seq-len", str(experiment["seq_len"])])
+    if "total_tokens" in experiment:
+        args.extend(["--total-tokens", str(experiment["total_tokens"])])
+
     return args
 
 
@@ -283,6 +289,7 @@ def run_experiment(
         print(f"Experiment {name} completed in {elapsed:.1f}s")
 
     return result
+
 
 
 _YAML_KEY = {"d_ff": "dff"}
@@ -480,8 +487,7 @@ def main() -> None:
 
     print(f"Loaded {len(experiments)} experiment(s) from {config_path}")
 
-    # One W&B project for this entire grid run.
-    # Use second-level UTC timestamp for uniqueness across concurrent make runs.
+    # One W&B project for this entire grid run
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     default_project = config.get("wandb_project") or experiments[0].get("wandb_project", "m2r-gridbench")
     actual_tokens = experiments[0].get("total_tokens", 20000000)

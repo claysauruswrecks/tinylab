@@ -1,5 +1,4 @@
-# Generated from m2r/catalog.py. Do not edit by hand.
-# Run: python -m m2r.bench.runners.launch --profile smoke --dry-run
+# Auto-generated from m2r/catalog.py — do not edit manually
 wandb_project: m2r-smoke
 data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet

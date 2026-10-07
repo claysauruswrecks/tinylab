@@ -20,7 +20,7 @@ SHELL := /bin/bash
 PYTHON := .venv/bin/python3
 M2R_MODULE := m2r.bench.launch
 GRID_CONFIG := bench/experiments_grid_all.yaml
-RLT_CONFIG := bench/experiments_grid_all.yaml
+RLT_CONFIG := bench/experiments_rlt_grid.yaml
 
 # Override total tokens per run (default 20M). Use short values for quick tests:
 #   make train-all TOTAL_TOKENS=100000   # 100k tokens (~30s per model)
@@ -77,21 +77,21 @@ bench-smoke: bench-speed bench-layers bench-v1
 
 rlt-grid-smoke:
 	@echo "=== M2R RLT Grid: 1M tokens, smoke test ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --model v0-rlt"
+	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --model v0-rlt --total-tokens 1000000
+	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens 1000000
 
 rlt-grid-1m:
 	@echo "=== M2R RLT Grid: 1M tokens ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --model v0-rlt"
+	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --model v0-rlt --total-tokens 1000000
+	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens 1000000
 
 rlt-grid:
 	@echo "=== M2R RLT Grid: $(TOTAL_TOKENS) tokens ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --model v0-rlt"
+	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --model v0-rlt --total-tokens $(TOTAL_TOKENS)
+	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens $(TOTAL_TOKENS)
 
 dry-run:
 	@echo "=== M2R Training: dry-run (no execution) ==="
@@ -108,14 +108,14 @@ bench bench-quick: bench-speed bench-layers bench-v1
 bench-speed:
 	@echo ""
 	@echo "=== Speed benchmark: v0 vs v1 ==="
-	$(PYTHON) -m m2r.bench.bench_speed
+	$(PYTHON) -m m2r.bench.suites.bench_speed
 
 bench-layers:
 	@echo ""
 	@echo "=== Layer benchmarks: v0 components ==="
-	$(PYTHON) -m m2r.bench.bench_layers
+	$(PYTHON) -m m2r.bench.suites.bench_layers
 
 bench-v1:
 	@echo ""
 	@echo "=== v1 benchmarks + equivalence tests ==="
-	$(PYTHON) -m m2r.bench.bench_v1
+	$(PYTHON) -m m2r.bench.suites.bench_v1
