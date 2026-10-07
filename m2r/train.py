@@ -1627,8 +1627,12 @@ def train(args: argparse.Namespace) -> None:
     if args.model == "v0-looped-sandwich" and _loop_r:
         _effective_depth = _loop_r * config.model.n_layers
 
+    # Auto-generate unique project name per run when no project specified
+    if args.wandb_project is None:
+        ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+        args.wandb_project = f"m2r-{args.model}-{ts}"
     run = wandb.init(
-        project=args.wandb_project or config.train.wandb_project,
+        project=args.wandb_project,
         name=args.wandb_run_name or run_name,
         config={
             "model_type": args.model,

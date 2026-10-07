@@ -225,11 +225,11 @@ def run_config(
         stderr=subprocess.STDOUT,
         cwd=str(Path(__file__).resolve().parent.parent.parent),
         env={**os.environ,
-             "OMP_NUM_THREADS": str(_CORES),
-             "MKL_NUM_THREADS": str(_CORES),
-             "OPENBLAS_NUM_THREADS": str(_CORES),
-             "VECLIB_MAXIMUM_THREADS": str(_CORES),
-             "NUMEXPR_NUM_THREADS": str(_CORES),
+             "OMP_NUM_THREADS": "1",
+             "MKL_NUM_THREADS": "1",
+             "OPENBLAS_NUM_THREADS": "1",
+             "VECLIB_MAXIMUM_THREADS": "4",
+             "NUMEXPR_NUM_THREADS": "1",
              "PYTHONUNBUFFERED": "1"},
     )
     log_fh.close()
@@ -290,7 +290,7 @@ def main():
     parser.add_argument("--warmup", type=int, default=2000,
                         help="Warmup steps")
     parser.add_argument("--wandb-project", default=None,
-                        help="W&B project name (auto-generated if omitted)")
+                        help="W&B project name (auto-generated unique name per run if omitted)")
     parser.add_argument("--data-file", default=None,
                         help="Local parquet file path")
     parser.add_argument("--compile", action="store_true",
