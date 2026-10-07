@@ -101,5 +101,7 @@ Full softmax attention at 4k with d=256 is a dispatch/bandwidth loser on one cor
 - [[sandwich-looping|SandwichModel]] — LoopBlock with prelude/core/coda (documented in sandwich-looping)
 - [[banded-swa|Banded Sliding Window Attention]]
 - [[linear-attention-block|LinearAttentionBlock]]
+- [[linear-attention|Linear Attention]] — FWP equivalence and delta-rule family
+- [[fast-weight-programmers-and-linear-transformers]] — outer-product memory implementation guide
 - [[cpu-native-training|CPU-Native Training]] — where this architecture is trained
 - [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — trained model using this architecture

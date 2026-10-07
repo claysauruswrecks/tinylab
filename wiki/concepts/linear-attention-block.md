@@ -60,4 +60,5 @@ V2's LinearAttentionBlock processes the sequence sequentially, maintaining state
 - [[hybrid-model|HybridModel]] — uses LinearAttentionBlock for 3 of 6 layers
 - [[linear-attention|Linear Attention]] — V0's chunked linear attention (precursor)
 - [[vectorized-linear-attention|Vectorized Linear Attention]] — V1's version of the same math
+- [[fast-weight-programmers-and-linear-transformers]] — FWP/delta-rule update rules
 - [[m2r-architecture|Architecture Overview]] — LinearAttentionBlock is used in V2 and Hybrid

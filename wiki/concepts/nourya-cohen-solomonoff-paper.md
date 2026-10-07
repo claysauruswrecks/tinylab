@@ -28,7 +28,8 @@ Under a fixed 34-billion-token budget:
 - **Solomonoff (1964):** Idealized, uncomputable predictor considering every program weighted by length
 - **Grau-Moya et al. (2024):** "Learning Universal Predictors" — transformers meta-trained on UTM traces can amortize Solomonoff-like induction
 - **Bloem (2025):** "Universal pre-training by iterated random computation" — training on traces of random computation yields zero-shot ICL
-- **Finzi et al. (2026):** Introduced epiplexity as a compute-bounded measure of reusable structure
+|- **Finzi et al. (2026):** Introduced epiplexity as a compute-bounded measure of reusable structure
+|- **Bennett (2023–2026):** "Bennett Weakness" — argues that generalisation comes from weakness (low overconstraint), not simplicity. The RL reward design in self-play (learning progress) sits at the junction of curriculum learning and weakness maximisation. [[bennett-weakness]]
 
 ## Interpretation
 

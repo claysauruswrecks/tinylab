@@ -127,7 +127,8 @@ Criteria: hit must start at offset ≤30, run to end of tape, minimal period ≥
 - **Grau-Moya et al. (2024)** "Learning Universal Predictors" [[arXiv:2401.14953]] — transformers meta-trained on UTM traces exhibit in-context algorithmic learning. [[google-deepmind/neural_networks_solomonoff_induction]]
 - **Bloem (2025)** "Universal pre-training by iterated random computation" [[arXiv:2506.20057]] — training on traces of random computation yields zero-shot ICL. This paper replaces the fixed random generator with an adaptive, learner-aware generator.
 - **Finzi, Qiu, Jiang, Izmailov, Kolter & Wilson (2026)** introduced *epiplexity* (compute-bounded reusable structure measure) [[arXiv:2601.03220]]. [[shikaiqiu/epiplexity]]
-- Schmidhuber's intrinsic-motivation papers; recent self-play in formal math / reasoning / coding.
+|- Schmidhuber's intrinsic-motivation papers; recent self-play in formal math / reasoning / coding.
+|- **Bennett (2023–2026)**: "Bennett Weakness" — generalisation driven by hypothesis weakness (low overconstraint), not simplicity or description length. The search objective for UTM generators should maximise optionality, not minimise program length. [[bennett-weakness]]
 
 ## Resources
 

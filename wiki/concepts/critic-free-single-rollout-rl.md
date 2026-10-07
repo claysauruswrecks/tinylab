@@ -1,9 +1,9 @@
----
+|---
 title: Critic-free single-rollout RL
 created: 2026-09-21
-updated: 2026-09-21
+updated: 2026-10-06
 type: concept
-tags: [rl, tiny-lm, klpo]
+tags: [rl, tiny-lm, klpo, token-cues, early-token, grpo]
 sources: [raw/articles/klpo-littlecurriculum-6m-reasoning.md]
 confidence: high
 state: draft
@@ -27,7 +27,8 @@ FlashREINFORCE (batch-mean baseline, still one rollout). See https://yifanzhang-
 
 ## See Also
 
--  — the critic-free RL method
+- [[klpo]] — the critic-free RL method
 - [[mc-kl]] — the KL estimator used in KLPO
+- [[token-cues-for-reasoning]] — token cues recover most of the RL gain without training
 - [[think-prune-train]] — TPT comes before RL in the pipeline
 - [[grpo-training]] — what 6M cannot afford

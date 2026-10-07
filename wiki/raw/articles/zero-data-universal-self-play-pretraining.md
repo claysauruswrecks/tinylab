@@ -4,6 +4,8 @@ title: Zero-Data and Universal Self-Play Pretraining
 type: concept
 tags: [pretraining, self-play, solomonoff, synthetic-data, generalization, weakness, UTM, ICL]
 updated: 2026-09-30
+ingested: 2026-10-06
+sha256: 84fd6867e8ca89c3851b9b83071d984e7e7f9d49433165707bf2323d340c1e8a
 status: synthesis
 related:
   - [[Solomonoff Induction]]

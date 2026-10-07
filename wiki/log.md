@@ -315,3 +315,92 @@
 ## [2026-10-05] create | AMX BPE Snapshot Decoding Bug
 - Created concept: `amx-bpe-snapshot-bug.md` — documents three bugs in `full_io_snapshot()` for the AMX BPE tokenizer path: corrupted PUA replacement map (line 983: `'Learner'` instead of `'<|tool_call:end|>'`), wrong EOT search pattern (`[184,117,231,241]` vs actual UTF-8 `[243,176,128,X]`), and raw token IDs in prediction instead of decoded text. All fixed in commit 0a42567.
 - Also updated `index.md` with the new page entry and bumped total pages to 152.
+
+## [2026-10-06] ingest | Bennett Weakness — weakness vs. simplicity in hypothesis selection
+- Ingested raw: `raw/articles/zero-data-universal-self-play-pretraining.md` — comprehensive technical survey of zero-data pretraining, Solomonoff induction, self-play, and Bennett's theoretical counterweight
+- Added frontmatter to raw article: ingested date, SHA-256
+- Created concept: `bennett-weakness.md` — Michael Timothy Bennett argues generalisation is driven by hypothesis weakness (low overconstraint, high cardinality of compatible extensions), not simplicity or description length. Covers three papers: "The Optimal Choice of Hypothesis Is the Weakest, Not the Shortest" (arXiv:2301.12987), "Is Complexity an Illusion?" (arXiv:2404.07227), "Are Flat Minima an Illusion?" (arXiv:2605.05209). Direct relevance to UTM self-play reward design: frontier/learning-progress reward vs. explicit weakness maximisation.
+- Updated `self-play-pretraining.md` — added Bennett (2023-2026) to Relation to Prior Work section with [[bennett-weakness]] cross-link
+- Updated `nourya-cohen-solomonoff-paper.md` — added Bennett to Intellectual Lineage section with [[bennett-weakness]] cross-link
+- Updated `index.md` — added bennett-weakness entry to Concepts section (alphabetical), bumped total pages to 153
+
+## [2026-10-06] ingest | solidSF / BRCE — Bayesian RSI announcement and low-resource deployment
+- Created entity: `solidSF.md` — Bayesian agentic systems group; presented BRCE as "our" Bayesian RSI paper; low-resource RSI agents on Raspberry Pi 5 capable of self-directed tool creation; weightless Bayesian agent "Jesse" with Dirichlet–multinomial memory, AST synthesis, compiler/test verifiers
+- Created concept: `bayesian-recursive-capability-evolution.md` — BRCE formalism (Huang, 2026-09-23, Preprints.org DOI:10.20944/preprints202609.2073.v1); Bayesian inference over latent self-world state for capability routing/retention/self-modification; mathematical substrate: POMDP belief tracking, Bayesian experimental design, Bayes factors, real-options reasoning; practical details from solidSF Oct 2026 announcement: Raspberry Pi 5 deployment, deterministic non-weight-based logic, compute critique of response-stage token waste
+- Updated `recursive-self-improvement.md` (concept) — added tags `rsi, bayesian, self-improvement`; added 3 new cross-links (BRCE, solidSF, bennett-weakness); added BRCE DOI and solidSF X post to References
+- Updated `raw/articles/recursive-self-improvement-overview.md` — added frontmatter (source_url, ingested, sha256); added solidSF Oct 2026 announcement details (Raspberry Pi 5, deterministic logic, compute critique)
+- Updated `raw/articles/recursive-self-improvement-working-definition.md` — added solidSF Oct 2026 announcement details to BRCE/solidSF paragraph
+- Updated `index.md` — added solidSF entity entry, added bayesian-recursive-capability-evolution concept entry (alphabetical), bumped total pages to 155
+
+## [2026-10-06] ingest | Fast Weight Programmers and Linear Transformers — outer-product memory, delta-rule, and historical lineage
+- Created raw article: `raw/articles/fast-weight-programmers-and-linear-transformers.md` — implementation-oriented report covering additive FWP, delta-rule FWP, gated delta; equivalence to linear attention; 10 M CPU recipe; failure modes; implementation checklist; full source index
+- Added frontmatter to raw article: source_url, ingested date, sha256 placeholder
+- Created concept: `fast-weight-programmers-and-linear-transformers.md` — full implementation guide: additive, delta-rule, gated delta update rules; feature maps (elu+1, ReLU, DPFP); complexity analysis; small-CPU recipe (10 M, L3-resident); failure modes; implementation checklist
+- Created concept: `fast-weight-programmer-historical-lineage.md` — complete timeline from von der Malsburg (1981) through Schmidhuber's ULTRA (1991) to modern linear attention (2020–2025); "Schmidhubered" slang explanation; full source links
+- Updated `linear-attention.md` (concept) — expanded with FWP equivalence explanation, delta-rule family overview, complexity analysis, new tags (fast-weight, delta-rule, outer-product), new cross-links to both new FWP pages
+|- Updated `linear-attention-block.md` (concept) — added cross-link to fast-weight-programmers-and-linear-transformers
+|- Updated `index.md` — added fast-weight-programmers-and-linear-transformers and fast-weight-programmer-historical-lineage concept entries (alphabetical), bumped total pages to 157
+
+## [2026-10-06] ingest | CorpusMap — Entity-Centric Navigation for Agentic Document Search
+
+- Created raw article: `raw/articles/corpusmap-entity-centric-navigation.md` — comprehensive briefing on CorpusMap (Jeong et al., KAIST + Microsoft, arXiv:2609.37226); covers offline pipeline (type catalog, local extraction, cross-document resolution, filtering/rendering); results (+6.4–11.7 pts quality, 34–57% fewer tokens); related work taxonomy (GraphRAG, HippoRAG, Corpus2Skill, LLM Wiki, ReAct); implementation sketch; research gaps
+- Added frontmatter to raw article: source_url, ingested date, sha256 placeholder
+- Created concept: `corpusmap.md` — entity-centric navigation layer; precomputes cross-document entity links as source-grounded Entity Pages; beats raw search +6.4–11.7 pts, 34–57% fewer tokens; GLiNER/GLinker non-LLM construction path viable; entity–entity edges found unnecessary
+- Created Raw Articles section in `index.md` (new section for raw article catalog)
+- Added CorpusMap concept entry and raw article entry to `index.md` (alphabetical), bumped total pages to 158
+
+## [2026-10-06] ingest | Token Cues for Eliciting Reasoning in Base Models (arXiv:2610.06851)
+
+- Created raw article: `raw/articles/token-cues-eliciting-reasoning-base-models.md` — comprehensive briefing on Wang et al. token cues paper; covers core claim (base models already contain reasoning trajectories), quantitative results across 4 model families, cue discovery procedure (beam search + answer entropy), prefill implementation recipe, causal data interventions (Okay→Chicken), relation to RLVR/GRPO, safety case study (XSTest), related work taxonomy, replication checklist
+- Added frontmatter to raw article: source_url, ingested date, sha256 placeholder
+- Created concept: `token-cues-for-reasoning.md` — 1–2 token openings elicit 1.1–3× base accuracy on math; RL reweights these openings; causal data edits (Okay→Chicken) prove training-data co-occurrence; safety side effects on refusal; KL peaks at first 1–2 tokens
+- Updated `critic-free-single-rollout-rl.md` (concept) — added tags (token-cues, early-token, grpo); updated date; added cross-links to klpo and token-cues-for-reasoning
+- Updated `index.md` — added token-cues-for-reasoning concept entry and raw article entry (alphabetical), bumped total pages to 160
+
+## [2026-10-06] ingest | Sliding-Window Beats Linear Attention (arXiv:2608.28444)
+
+- Created raw article: `raw/articles/sliding-window-beats-linear-attention.md` — Jolicoeur-Martineau et al. paper briefing; SWA(w,s) mechanism (sliding window + 4 sink tokens); empirical results across 1.3B–70B models; comparison to QRWKV6, LoLCATs, Liger-GLA; prior work (StreamingLLM, Longformer, BigBird, Mistral, linear attention retrofits); implementation notes; caveats
+- Added frontmatter to raw article: source_url, ingested date, sha256 placeholder
+- Created concept: `sliding-window-vs-linear-attention.md` — static sink+window mask (SWA(64,4)) recovers 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context (needle-in-a-haystack, BABILong); O(w) memory; no weight updates
+- Updated `linear-attention.md` (concept) — added tags (swa, streaming-llm), new source (sliding-window-beats-linear-attention), new cross-link to sliding-window-vs-linear-attention
+- Updated `banded-swa.md` (concept) — added cross-link to sliding-window-vs-linear-attention
+- Updated `index.md` — added sliding-window-vs-linear-attention concept entry and raw article entry (alphabetical), bumped total pages to 162
+
+## [2026-10-06] ingest | Frontier Learning — Training LLM Reasoners at the Edge of Capability (arXiv:2609.35426)
+
+- Created raw article: `raw/articles/faro-2026-frontier-learning.md` — source card for Faro et al. paper; claims, GRPO/DeepSeekMath clarification, Reasoning Gym generators
+- Created concept: `frontier-learning.md` — open-ended GRPO with procedural generator; regret score \(\rho=\mathbf{1}[s\ge 1]-s\); buffer + Zipf sampling + state-dependent mutation + exploration; evidence table (5 tasks, 3 model families); limits (requires parameterized generator, model-dependent difficulty)
+- Created concept: `grpo-gradient-starvation.md` — group-mean advantage is zero on all-correct/all-wrong groups under binary rewards; Frontier Learning's regret escapes this; sibling fixes (sign advantage, zero-reward barrier, lazy likelihood displacement, multi-task GRPO)
+- Created comparison: `frontier-learning-vs-curriculum-baselines.md` — Frontier learning expands support via mutation+exploration vs fixed-pool reweighting; PLR closest prior art; verdict per task type
+- Created query: `implement-frontier-learning.md` — full implementation guide with controller pseudocode, defaults (B_max=100, grid seed 8, n_l=4, Zipf T_z=1.0, window n_w=16, phi=0.3, mutation probs), baselines (Uniform, Domain Randomization, SEC, PLR), evaluation protocol, failure checks, source stack
+- Updated `index.md` — added frontier-learning and grpo-gradient-starvation concept entries, frontier-learning-vs-curriculum-baselines comparison entry, implement-frontier-learning query entry, faro-2026-frontier-learning raw article entry (alphabetical), bumped total pages to 167
+
+## [2026-10-06] ingest | Reasoning with Neural Cellular Automata (arXiv:2609.36126)
+
+- Created raw article: `raw/articles/reasoning-with-neural-cellular-automata.md` — full paper brief: architecture (Moore 3×3 perception, async residual updates, group normalization), training recipe (sample replay pool, async p_fire, stochastic perturbations), test-time scaling (space/time/trial), niche-capped diversity pruning, self-repair, results (Maze-OOD 100% at 201×201, ARC-AGI-1 60.3% Pass@64), lineage (Growing NCA → Pathfinding NCA → ARC-NCA), implementation checklist
+- Created concept: `neural-cellular-automata-reasoning.md` — async 3×3 grid cells with shared local rule producing visible "chain-of-thought" dynamics; spatial/time/trial scaling at test time without weight changes; critical regularizers (sample replay, async updates, stochastic perturbations); niche-capped diversity pruning; Growing NCA lineage; limitations (pixel-space OOD weak)
+- Updated `index.md` — added neural-cellular-automata-reasoning concept entry and raw article entry (alphabetical), bumped total pages to 169
+
+## [2026-10-06] ingest | SYNTH — PleIAs "It's All Training" (arXiv:2609.37891, NeurIPS 2026)
+
+- Created raw article: `raw/articles/synth-pleias-its-all-training.md` — fully synthetic single-stage corpus from 58.7k Wikipedia Vital Articles → 80B tokens; two-stage generation (query model LoRA on Gemma-3-12B + reasoning model from Gemini 2.5 Pro, frozen bge-m3 retriever); stenographic reasoning traces (logical, epistemic, verification, tree markers); architectures (Monad 56M, Baguettotron 321M/594M, MoE 13B/1B active); results (Baguettotron-600M competitive with Qwen3-0.6B at 80–700× fewer tokens; in-seed precision ~82%; held-out abstention ~67%); prior art (Phi series, Cosmopedia, FinePhrase, Demystifying Synthetic Data); implementation notes (seed construction, amplification loop, training, evaluation protocol)
+- Created concept: `synth-training.md` — single-stage training collapsing pre/mid/post; 58.7k encyclopedic seeds → 80B synthetic tokens with stenographic reasoning traces; 10–140× fewer tokens vs web baselines; abstention calibration at ~300M; design against model collapse (grounded examples, heterogeneous priors, task mixing); known limits (parametric knowledge bounded by seed, English Wikipedia skew)
+- Updated `index.md` — added synth-training concept entry and synth-pleias-its-all-training raw article entry (alphabetical), bumped total pages to 171
+
+## [2026-10-06] ingest | Context Language Models (arXiv:2609.37725)
+
+- Created raw article: `raw/articles/context-language-models.md` — CLMs treat agent context as editable file via Bash; model prunes, defines functions, tracks state, orchestrates subagents; zero-shot BrowseComp-Plus 59.4% (+11.4% vs summary baseline, 21.5% fewer prefix-reuse FLOPs); 12hr EdgeBench +5%, 59% fewer FLOPs; 24hr swarm +65% speedup; online RL (stepwise GRPO + success-gated efficiency) 28.8%→42.5%, 12% fewer FLOPs; in-context skill evolution +35.9 points; Suffix Cache Reuse ~35% lower server compute; ContextBench diagnostic; prior work (Codex/Cursor compaction, RLMs, MemGPT, GCC, ACON, ReCAP, ARC, ContextWeaver); safety note (unrestricted self-edits can implant instructions)
+- Created concept: `context-language-models.md` — model-controlled context edits (c_{t+1} = f_θ^{CLM}(c_t)) vs standard append; emergent zero-shot behaviors (loops, state ledgers, compaction functions); prefix-reuse FLOPs metric; ContextBench diagnostic; Suffix Cache Reuse serving optimization; comparison table vs harness-scheduled compaction, action-constrained tools, RLMs, MemGPT, GCC; implementation loop (serialize, edit, sync, swarm, audit)
+- Updated `index.md` — added context-language-models concept entry and raw article entry (alphabetical), bumped total pages to 173
+
+## [2026-10-06] ingest | Nanochat — Time to GPT-2, Autoresearch (Karpathy, 2025–26)
+
+- Created raw article: `raw/articles/nanochat-time-to-gpt2-autoresearch.md` — full research brief: metric (time-to-GPT-2 via DCLM CORE ≥ 0.256525 on 8×H100), leaderboard progression (168h→1.65h, ~600× cost drop), autoresearch protocol (5-min d12 proxy → d24 transfer, ~20 additive changes from round 1), architectural ingredients (FA3, Muon, scalar-gated residuals, fp8, QK-norm scale, RoPE, ReLU²), ClimbMix/Nemotron-CLIMB data swap (+27% speedup), modded-nanogpt lineage, Raven RSI proxy (5.8% val_bpb at 20-min single-GPU), implementation checklist, failure modes, reference list
+- Created concept: `nanochat-speedrun-autoresearch.md` — depth as single complexity dial; autoresearch agent protocol (human edits `program.md`, agent edits `train.py`, immutable `prepare.py`); proxy-transfer rule (d12 val_bpb → d24 CORE multi-seed); key findings (QK-norm scaler, value embedding regularization, banded attention window, AdamW betas, weight-decay schedule); ClimbMix method (embed+cluster+score+mix); failure modes (Goodharting, proxy overfit, non-determinism, dataset-relative bpb, inference drift)
+- Updated `index.md` — added nanochat-speedrun-autoresearch concept entry and raw article entry (alphabetical), bumped total pages to 175
+
+## [2026-10-06] ingest | Limite 1B-Violetto — Paradigma (October 2026)
+
+- Created raw article: `raw/articles/limite-1b-violetto.md` — full technical brief: architecture (48-layer RMS-pre-norm, d=1280, tied embeddings, 3+1 local/global pattern, XSA attention orthogonalizing to self-value, MUDD mixers at ℓ∈{24,47}, gated value embeddings every 3rd layer, SwiGLU, soft-capped logits 23·σ((z+5)/7.5)), NorMuon optimizer (Newton–Schulz/Polar Express + neuron-wise normalization) + AdamW split, 237B tokens (46% QA, 19% synthetic math, 35% filtered web), post-training pipeline (distillation→DPO→SFT souping→3-stage DPPO with late critic, context 8192→131k), evaluation (AIME 2026 94.01%, HMMT 83.62%, BeyondAIME 74.25%, 1.71×10²¹ FLOPs), adaptation notes for frontier implementations, Apache 2.0 license
+- Created concept: `limite-1b-violetto.md` — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention (z_i = y_i - (y_i^⊤v_i/||v_i||²)v_i) orthogonalizes context; MUDD residual mixers at ℓ∈{24,47}; NorMuon+AdamW optimizer split; 237B math-centric tokens; distillation→DPO→SFT souping→DPPO with progressive context; intended use: single-turn math specialist, not chat model; serving via vLLM plugin
+- Updated `index.md` — added limite-1b-violetto concept entry and raw article entry (alphabetical), bumped total pages to 177

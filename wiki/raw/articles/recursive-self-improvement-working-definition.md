@@ -158,7 +158,7 @@ $$
 \mathbb{E}[\theta_k \mid \mathcal{D}_N] = \frac{\alpha_k + n_k}{\sum_j (\alpha_j + n_j)}
 $$
 
-with compiler and test-suite feedback as the likelihood channel. That page later 404’d. Do not merge BRCE and Jesse into one system without the PDFs. They share a Bayesian vocabulary and a hostility to token-level waste. They may not share an author list or an implementation.
+with compiler and test-suite feedback as the likelihood channel. That page later 404’d. **Additional details from solidSF's October 2026 announcement:** solidSF presented BRCE as "our" Bayesian RSI paper and highlighted practical low-resource RSI agents capable of self-directed tool creation and operation on a Raspberry Pi 5, emphasizing deterministic, non-weight-based logic. Their compute critique argues labs waste substantial electricity, tokens, and resources at the response stage. They align with their broader focus on Bayesian agents and agentic systems for superintelligence development. Do not merge BRCE and Jesse into one system without the PDFs. They share a Bayesian vocabulary and a hostility to token-level waste. They may not share an author list or an implementation.
 
 The Bayesian line is not currently winning public leaderboards. It is the right language for questions the evolutionary methods handle with heuristics: when to retain a capability that is unused today, when to spend compute on a self-test, when a harness edit is noise, and when the controller should change. RRSI’s critic and pruner, Recuris’s validation gate, Dream-RSI’s off-policy scoring, and RQGM’s epoch-frozen utility are all partial operationalizations of those questions.
 

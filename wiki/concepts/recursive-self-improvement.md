@@ -3,7 +3,7 @@ title: Recursive Self-Improvement
 created: 2026-09-30
 updated: 2026-09-30
 type: concept
-tags: [training, alignment, optimization, fine-tuning]
+tags: [training, alignment, optimization, fine-tuning, rsi, bayesian, self-improvement]
 sources: [raw/articles/looping-methods-what-it-is.md, raw/articles/looping-methods-empirical-findings.md, raw/articles/looping-methods-how-it-works.md, raw/articles/self-play-program-search-utm-pretraining-swarms.md, raw/articles/sparse-rl-updates-rl-techniques.md, raw/articles/score-centering-stabilizes-off-policy-rl.md, raw/articles/recursive-self-improvement-overview.md, raw/articles/recursive-self-improvement-working-definition.md]
 confidence: medium
 state: draft
@@ -43,9 +43,13 @@ Recursive Self-Improvement (RSI) refers to the concept of AI systems improving t
 - [[think-prune-train]] — self-tracing methods
 - [[in-context-learning]] — learning from examples without weight updates
 - [[training-methods]] — general training approaches
+- [[bayesian-recursive-capability-evolution|BRCE]] — Bayesian RSI as inference over latent self-world state
+- [[solidSF]] — group that presented BRCE; low-resource Bayesian agents
+- [[bennett-weakness]] — weakness vs. simplicity in hypothesis selection
 
 ## References
 
 - Source: Discord discussion, September 2026
-- Bayesian RSI paper (solidSF reference)
+- Bayesian RSI paper (solidSF reference): [BRCE on Preprints.org](https://doi.org/10.20944/preprints202609.2073.v1)
 - X and arXiv literature sweep on RSI methods
+- solidSF announcement: [x.com/solidSF/status/2104932696900387220](https://x.com/solidSF/status/2104932696900387220)

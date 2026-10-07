@@ -49,6 +49,7 @@ class BandedSlidingWindowAttention(nn.Module):
 ## Related
 
 - [[linear-attention|Linear Attention]] — O(T) alternative with no window parameter
+- [[sliding-window-vs-linear-attention]] — static sink+window mask outperforms linear retrofits on long-context with zero training
 - [[sliding-window-attention|Sliding Window Attention]] — V0 chunked SDPA approach
 - [[v1-improvements|V1 Improvements]] — BandedSWA is the primary attention improvement in V1
 - [[cpu-native-training|CPU-Native Training]] — BandedSWA is AMX-optimized

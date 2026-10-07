@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-05 | Total pages: 152
+> Updated: 2026-10-06 | Total pages: 177
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -13,7 +13,9 @@
 |- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — Small reasoning model from AMX; benchmark target for <100M parameter regime
 |- [[diamo-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — Companion experiments: architecture efficiency vs. data curation precision
 |- [[elicitation-playbook|Elicitation Playbook]] — Structured methods for drawing out reasoning, planning, tool use through data design and post-training
-- [[fprm|FPRM — Fixed-Point Reasoning Model]] — Non-hierarchical looped Transformer; adaptive halting via fixed-point convergence (Movahedi et al., 2026)
+||- [[fast-weight-programmers-and-linear-transformers|Fast Weight Programmers & Linear Transformers]] — Outer-product memory: additive, delta-rule, and gated delta FWP; equivalence to linear attention; 10 M CPU recipe
+||- [[fast-weight-programmer-historical-lineage|Fast Weight Programmer Historical Lineage]] — von der Malsburg (1981) → Schmidhuber ULTRA (1991) → Schlag et al. (2021) → DeltaNet/GLA (2023–24); "Schmidhubered" slang
+||- [[fprm|FPRM — Fixed-Point Reasoning Model]] — Non-hierarchical looped Transformer; adaptive halting via fixed-point convergence (Movahedi et al., 2026)
 - [[greg-diamos|Gregory Diamos]] — CUDA / SM architect at **NVIDIA**, worked on SIMT independent thread scheduling on Volta architecture
 - [[greg-tiny-moe-reasoning|greg/tiny-moe-reasoning]] —  — trained model using this code
 - [[intel-emerald-rapids|Intel Emerald Rapids (5th Gen Xeon)]] — 64 cores (Platinum 8592 example)
@@ -34,15 +36,19 @@
 - [[nanbeige|Nanbeige 4.2]] — **Paper:** arXiv:2607.22083; 3B fixed R=2 looped Transformer — highest-confidence "just ship two passes"
 |- [[ouro|Ouro]] — **Paper:** arXiv:2510.25741; ByteDance Seed; 1.4B/2.6B fixed R=4, 7.7T tokens at internet scale
 |- [[open-r1-math-220k|OpenR1-Math-220k]] — **HF:** 220k math problems with 2-4 DeepSeek-R1 verified traces; core training dataset for verifiable reasoning
-|- [[open-thoughts-114k|OpenThoughts-114k]] — **GH:** 114k cross-domain CoT dataset (math, code, science, puzzles); verified with answer matching and unit tests
+||- [[open-thoughts-114k|OpenThoughts-114k]] — **GH:** 114k cross-domain CoT dataset (math, code, science, puzzles); verified with answer matching and unit tests
+||- [[solidSF|solidSF]] — Bayesian agentic systems group; presented BRCE (Bayesian Recursive Capability Evolution); low-resource RSI on Raspberry Pi 5
 
 ## Concepts
 
-||- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
+|||- [[bayesian-recursive-capability-evolution|BRCE]] — Bayesian RSI as inference over latent self-world state; solidSF's October 2026 announcement; low-resource RSI on Raspberry Pi 5
+|||- [[bpe-adversarial-vulnerabilities|BPE Adversarial Vulnerabilities]] — BPE tokenization creates mismatches between human input, guardrail tokenization, and model embeddings; exploitable via character-level perturbations
 ||- [[amx-bpe-snapshot-bug|AMX BPE Snapshot Decoding Bug]] — Three bugs in full_io_snapshot(): corrupted PUA map, wrong EOT pattern, raw token IDs in prediction. Fixed in commit 0a42567.
-|- [[banded-swa|Banded Sliding Window Attention]] — Single SDPA call with banded causal mask (i >= j and i - j < window); O(L·W) memory, no chunk boundary overhead
-|- [[bottleneck-ffn|Bottleneck FFN]] — Replaces dense GLU-MLP with bottleneck architecture (d_model → d_model/2 → d_model); ~4.2x parameter reduction
-|- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
+||- [[banded-swa|Banded Sliding Window Attention]] — Single SDPA call with banded causal mask (i >= j and i - j < window); O(L·W) memory, no chunk boundary overhead
+||- [[bennett-weakness|Bennett Weakness]] — Generalisation driven by hypothesis weakness (low overconstraint), not simplicity or description length; three papers from Bennett (2023–2026)
+||- [[bottleneck-ffn|Bottleneck FFN]] — Replaces dense GLU-MLP with bottleneck architecture (d_model → d_model/2 → d_model); ~4.2x parameter reduction
+||- [[sliding-window-vs-linear-attention|Sliding-Window vs Linear Attention]] — Static sink+window mask (SWA(64,4)) recovers 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory, no weight updates
+||- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
 |- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
 |- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
 |- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking
@@ -70,8 +76,12 @@
 - [[bounded-pretraining|Bounded Pretraining]] — **Validation:** filter quality must be checked against independent grade-labeled corpora
 - [[cosmos-moe|CoSMoEs]] — 200M / 1.4B active parameters
 |- [[cpu-native-training|CPU-Native Training]] — Train: **6,616 tok/s** on one Emerald Rapids AMX core
-|- [[concurrent-training-inference-l3|Concurrent Training + Inference in L3]] — TODO: inference reads live training weights from L3 without waiting for full checkpoint; double-buffering or per-request snapshot options
-|- [[critic-free-single-rollout-rl|Critic-free Single-Rollout RL]] — Why 6M cannot afford GRPO groups
+||- [[concurrent-training-inference-l3|Concurrent Training + Inference in L3]] — TODO: inference reads live training weights from L3 without waiting for full checkpoint; double-buffering or per-request snapshot options
+|||- [[corpusmap|CorpusMap]] — Entity-centric navigation layer for agentic document search; precomputes cross-document entity links as source-grounded Entity Pages; beats raw search +6.4–11.7 pts, 34–57% fewer tokens
+|||- [[context-language-models|Context Language Models (CLMs)]] — Editable context file: model prunes, defines functions, tracks state; +11.4% BrowseComp-Plus, 59% fewer FLOPs on 12hr EdgeBench; Suffix Cache Reuse serving optimization
+||- [[critic-free-single-rollout-rl|Critic-free Single-Rollout RL]] — Why 6M cannot afford GRPO groups
+||- [[nanochat-speedrun-autoresearch|Nanochat Speedrun and Autoresearch]] — Karpathy: 1.65h to GPT-2 on 8×H100 (~600× cost drop); autoresearch agent protocol (d12 proxy → d24 transfer); ClimbMix data swap +27%; Raven RSI proxy 5.8% val_bpb down
+||- [[limite-1b-violetto|Limite 1B-Violetto]] — Paradigma: 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global; 3+1 layer pattern; distillation→DPO→SFT souping→DPPO
 |- [[data-curation-as-distillation|Data Curation as Distillation]] — Hold the mix fixed when you change architecture
 |- [[dataset-engineering-lexical-graph|Dataset Engineering — Lexical Graph]] — TODO: exhaustive English dictionary + word-to-definition graph to resolve unknown terms in synthetic definitions
 - [[doc-isolation|Doc Isolation]] — Training window packs many documents
@@ -79,8 +89,10 @@
 |- [[elicitation-methods|Elicitation Methods]] — STaR, Think-Prune-Train, Quiet-STaR, outcome-rl as elicitation families
 |- [[elicitation-vs-acquisition|Elicitation vs Acquisition]] — 5B Qwen3-dense trained on 88B tokens of K-5-filtered FineWeb-Edu becomes fluent with a measurable knowledge boundary
 |- [[entropy-vector-steering|Entropy Vector Steering]] — Functional gradient based on model's own continuation entropy; backprop average next-token entropy into parameters for steering
-- [[fixed-point-looped-transformer|Fixed-Point Looped Transformer]] — Single block repeated to fixed point; adaptive halving via fp_thresh
-- [[grpo-training|GRPO Training]] — Large in-scope K-5 lift
+|- [[fixed-point-looped-transformer|Fixed-Point Looped Transformer]] — Single block repeated to fixed point; adaptive halving via fp_thresh
+||- [[frontier-learning|Frontier Learning]] — Open-ended GRPO: procedural generator levels scored by regret (positive only in mixed-success band); priority sampling + state-dependent mutation + exploration keeps training on the informative frontier
+||- [[grpo-gradient-starvation|GRPO Gradient Starvation]] — Group-mean advantage is zero on all-correct or all-wrong groups under binary rewards; Frontier Learning's regret escapes this; sibling fixes (sign advantage, zero-reward barrier, lazy likelihood displacement)
+|- [[grpo-training|GRPO Training]] — Large in-scope K-5 lift
 - [[hrm|HRM — Hierarchical Reasoning Model]] — Hierarchical baseline; compares against non-hierarchical FPRM
 - [[in-context-learning|In-Context Learning (ICL)]] — Zero-shot ~34.0% in-scope; spontaneously emerges with zero natural data via self-play pretraining
 - [[induction-heads|Induction Heads / In-Context Learning]] — Olsson et al., Anthropic: induction heads and ICL circuits
@@ -93,7 +105,8 @@
 |- [[likely-path-worked-math-then-tpt|Likely Path — Natural Worked Math Then TPT]] — Phase A (FineMath-4+) → Phase B (MathCAMPS TPT)
 |- [[looping-methods|Looping Methods]] — Iterative computation loops, recurrent depth, sandwich-style looping for deeper effective computation
 - [[littlecurriculum|LittleCurriculum Filter]] — **HF:** https://huggingface.co/datasets/littlelearner/LittleCurriculum — 88B tokens, 5-stage precision-first K-5 filter
-- [[m2r-architecture|M2R Architecture]] — 6 layers: `[lin, swa, swa, lin, swa, lin]`
+|- [[m2r-architecture|M2R Architecture]] — 6 layers: `[lin, swa, swa, lin, swa, lin]`
+||- [[neural-cellular-automata-reasoning|Neural Cellular Automata for Reasoning]] — Local 3×3 grid cells, async updates; spatial/time/trial scaling at test time without weight changes
 - [[m2r-250m-grid-results|M2R 250M Grid Results]] — 26 model variants trained at 250M tokens; speed, convergence, and generalization benchmarks
 - [[m2r-rlt-grid-results|M2R RLT Grid Results]] — 6 RLT experiments (tied vs factorized, layer configs); tied 1e1d is optimal
 - [[m2r-model-variants|M2R Model Variants]] — Coconut, Lotus, Codi, Simcot, FPRM, Looped Sandwich, Composition — non-standard model architectures
@@ -113,6 +126,7 @@
 |- [[score-centering|Score Centering]] — Additive correction for RL drift under training-inference mismatch
 |- [[sliding-window-attention|Sliding Window Attention]] — Window size: 256 tokens
 |- [[sparse-rl-updates|Sparse RL Updates]] — RL updates applied to only a subset of parameters; reduces compute, improves stability, BF16 rounding interactions
+||- [[synth-training|SYNTH Training — Fully Synthetic Single-Stage LLM Training]] — PleIAs: 58.7k encyclopedic seeds → 80B synthetic tokens; stenographic reasoning traces; 10–140× fewer tokens vs web baselines; abstention calibration at ~300M
 - [[special-token-categories|Special Token Categories for Reasoning]] — High-value token types: reasoning boundary, verification, tool calls, planning, uncertainty
 - [[structure-over-scale|Structure Over Scale]] — Same "CPU is the cluster" bet
 - [[self-play-pretraining|Self-Play Pretraining with Zero Data]] — Randomly initialized transformers co-evolve on synthetic UTM programs; power-law transfer to natural modalities without ever seeing natural data
@@ -125,8 +139,9 @@
 - [[vocab-surgery|Vocab Surgery]] — 16,384 BPE vocabulary
 |- [[reasoning-architecture-research-plan|Reasoning Architecture Research Plan]] — Comprehensive plan for verifiable reasoning curriculum, contamination controls, evaluation battery, and architecture ablation experiments
 |- [[verifiable-reasoning-curriculum|Verifiable Reasoning Curriculum]] — Three-claim design (algorithmic reasoning, multistep solutions, cross-cognitive transfer) with synthetic generated tasks, OpenR1-Math-220k, and contamination-controlled evaluation
-- [[tiny-lm-reasoning|Tiny LM Reasoning]] — Sub-10M models reason only on short, bounded distributions; target 2-8 sentence CoT, K-3 arithmetic first
-- [[k5-knowledge-boundary|K-5 Knowledge Boundary]] — The capability ceiling is set by pretraining exposure, not by the RL algorithm
+|- [[tiny-lm-reasoning|Tiny LM Reasoning]] — Sub-10M models reason only on short, bounded distributions; target 2-8 sentence CoT, K-3 arithmetic first
+||- [[token-cues-for-reasoning|Token Cues for Reasoning]] — 1–2 token openings elicit 1.1–3× base accuracy on math; RL reweights these; causal data edits (Okay→Chicken) prove training-data co-occurrence; safety side effects on refusal
+||- [[k5-knowledge-boundary|K-5 Knowledge Boundary]] — The capability ceiling is set by pretraining exposure, not by the RL algorithm
 - [[eliciting-invented-reasoning-traces|Eliciting Invented Reasoning Traces]] — STaR, TPT, Quiet-STaR, and outcome-RL as elicitation families for answer-only data
 |- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
 |- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
@@ -162,8 +177,22 @@
 
 ## Comparisons
 
-|- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
+||- [[frontier-learning-vs-curriculum-baselines|Frontier Learning vs Curriculum Baselines]] — Frontier learning expands support via mutation+exploration; fixed-pool methods only reweight; PLR is closest prior art; verdict: use frontier learning if task has a parameter vector, AdaRFT/CoDaPO if static set
+||- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
+
+## Raw Articles
+
+||- [[corpusmap-entity-centric-navigation|CorpusMap — Entity-Centric Navigation for Agentic Document Search]] — Precomputes cross-document entity links as source-grounded Entity Pages; +6.4–11.7 pts quality, 34–57% fewer tokens; beats raw search, LLM Wiki, Corpus2Skill; GLiNER/GLinker non-LLM path viable
+||- [[token-cues-eliciting-reasoning-base-models|Token Cues for Eliciting Reasoning in Base Models]] — 1–2 token openings recover most RL accuracy gain; causal data edits (Okay→Chicken); KL peaks at first 1–2 tokens; safety side effects on refusal
+||- [[sliding-window-beats-linear-attention|Sliding-Window Beats Linear Attention]] — Static sink+window mask (SWA(64,4)) matches 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory
+||- [[faro-2026-frontier-learning|Frontier Learning — Training LLM Reasoners at the Edge of Capability]] — Open-ended GRPO: procedural generator levels scored by regret; priority sampling + mutation + exploration keeps training on the informative frontier; 5 tasks, 3 model families
+||- [[reasoning-with-neural-cellular-automata|Reasoning with Neural Cellular Automata]] — Etcheverry et al.: async 3×3 grid cells for multi-step visual reasoning; spatial/time/trial scaling at test time; Maze-OOD 100% at 201×201; ARC-AGI-1 60.3% Pass@64
+|||- [[synth-pleias-its-all-training|SYNTH — PleIAs "It's All Training"]]: Fully synthetic single-stage corpus from 58.7k Wikipedia seeds → 80B tokens; stenographic reasoning traces; Baguettotron-600M competitive with Qwen3-0.6B at 80–700× fewer tokens
+|||- [[context-language-models|Context Language Models (CLMs)]] — Shao et al.: model-controlled arbitrary context edits via Bash; emergent compaction policies; BrowseComp-Plus +11.4%, 24hr swarm +65% speedup; SCR ~35% lower serving cost
+|||- [[nanochat-time-to-gpt2-autoresearch|Nanochat — Time to GPT-2, Autoresearch, and Related Agentic Training Research]] — Karpathy: 1.65h to beat GPT-2 CORE on 8×H100; autoresearch protocol (5-min d12 proxy → d24 transfer); ClimbMix data swap largest single jump; Raven RSI proxy; modded-nanogpt lineage
+|||- [[limite-1b-violetto|Limite 1B-Violetto — Paradigma]] — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global (3+1 pattern); distillation→DPO→SFT souping→DPPO; Apache 2.0
 
 ## Queries
 
-- [[6m-klpo-littlecurriculum-playbook|6M KLPO LittleCurriculum Playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning
+|- [[implement-frontier-learning|Implement Frontier Learning]] — Reproduce the training distribution controller (buffer, Zipf sampling, regret-guided mutation, exploration); do not start by changing the GRPO loss; hyperparameter defaults from paper
+|- [[6m-klpo-littlecurriculum-playbook|6M KLPO LittleCurriculum Playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning
