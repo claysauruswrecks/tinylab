@@ -23,7 +23,7 @@ import os
 import random
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -1629,7 +1629,7 @@ def train(args: argparse.Namespace) -> None:
 
     # Auto-generate unique project name per run when no project specified
     if args.wandb_project is None:
-        ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+        ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         args.wandb_project = f"m2r-{args.model}-{ts}"
     run = wandb.init(
         project=args.wandb_project,
