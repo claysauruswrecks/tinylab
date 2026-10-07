@@ -32,6 +32,22 @@ import time
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
+# Auto-detect physical core count for BLAS parallelism
+# ---------------------------------------------------------------------------
+_CORES = 1
+try:
+    import subprocess as _sub
+    _n = int(_sub.check_output(["sysctl", "-n", "hw.physicalcpu"]).strip())
+    if _n > 0:
+        _CORES = _n
+except Exception:
+    try:
+        import multiprocessing
+        _CORES = multiprocessing.cpu_count()
+    except Exception:
+        pass
+
+# ---------------------------------------------------------------------------
 # Grid definitions
 # ---------------------------------------------------------------------------
 
@@ -207,9 +223,11 @@ def run_config(
         stderr=subprocess.STDOUT,
         cwd=str(Path(__file__).resolve().parent.parent.parent),
         env={**os.environ,
-             "OMP_NUM_THREADS": "",
-             "MKL_NUM_THREADS": "",
-             "OPENBLAS_NUM_THREADS": "",
+             "OMP_NUM_THREADS": str(_CORES),
+             "MKL_NUM_THREADS": str(_CORES),
+             "OPENBLAS_NUM_THREADS": str(_CORES),
+             "VECLIB_MAXIMUM_THREADS": str(_CORES),
+             "NUMEXPR_NUM_THREADS": str(_CORES),
              "PYTHONUNBUFFERED": "1"},
     )
     log_fh.close()
