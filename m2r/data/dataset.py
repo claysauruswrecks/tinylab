@@ -509,13 +509,13 @@ class TokenizedDataset:
         loss_mask = torch.ones_like(batch, dtype=batch.dtype)
 
         # For unicode tokenizer, mask out everything before the first
-        # turn:assistant PUA sequence (bytes F3 B0 80 01 = 243 176 128 1).
-        if hasattr(self.tokenizer, "vocab_size") and self.tokenizer.vocab_size <= 256:
+        # turn:assistant PUA sequence (bytes F3 B0 80 81 = 243 176 128 129).
+        if hasattr(self.tokenizer, "vocab_size") and self.tokenizer.vocab_size > 256:
             ids = batch[0]  # [seq_length]
             found = False
             for i in range(len(ids) - 3):
                 if (ids[i] == 243 and ids[i+1] == 176 and
-                        ids[i+2] == 128 and ids[i+3] == 1):
+                        ids[i+2] == 128 and ids[i+3] == 129):
                     # Mask positions 0..i+3 (the PUA marker itself is also masked;
                     # loss starts at the next token, which is the first assistant token)
                     loss_mask[0, :i+4] = 0

@@ -141,14 +141,14 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
 def find_turn_assistant_pos(ids):
     """Find the position of the first turn:assistant PUA sequence in token IDs.
 
-    The turn:assistant PUA is encoded as 4 bytes: [243, 176, 128, 1]
-    (0xF3, 0xB0, 0x80, 0x01).
+    The turn:assistant PUA is encoded as 4 bytes: [243, 176, 128, 129]
+    (0xF3, 0xB0, 0x80, 0x81).
 
     Returns the index of the 4th byte (the position after the full PUA marker).
     """
     for i in range(len(ids) - 3):
         if (ids[i] == 243 and ids[i+1] == 176 and
-            ids[i+2] == 128 and ids[i+3] == 1):
+            ids[i+2] == 128 and ids[i+3] == 129):
             return i + 4  # position after the PUA marker
     return None
 
@@ -156,7 +156,7 @@ def find_turn_assistant_pos(ids):
 def build_loss_mask(ids, vocab_size=16384):
     """Build a loss mask for a token sequence, matching dataset.py logic.
 
-    For unicode tokenizer (byte-level, vocab <= 256), mask out everything
+    For unicode tokenizer (byte-level, vocab > 256), mask out everything
     before the first turn:assistant PUA sequence. The PUA marker itself and
     all preceding tokens are masked (loss=0). Loss starts at the first token
     after the turn:assistant marker (the first assistant token).
@@ -174,8 +174,8 @@ def build_loss_mask(ids, vocab_size=16384):
     clamped_ids = [min(id, vocab_size - 1) for id in ids]
     mask = [1] * len(clamped_ids)
 
-    # Check if this is a unicode tokenizer (byte-level, vocab <= 256)
-    if vocab_size <= 256:
+    # Check if this is a unicode tokenizer (byte-level, vocab > 256)
+    if vocab_size > 256:
         assistant_pos = find_turn_assistant_pos(clamped_ids)
         if assistant_pos is not None:
             # Mask positions 0..assistant_pos-1 (the PUA marker + everything before it)
