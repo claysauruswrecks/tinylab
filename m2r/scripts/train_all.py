@@ -139,7 +139,7 @@ def build_command(
     dtype: str = "bf16",
     lr: float = 3e-4,
     warmup: int = 2000,
-    wandb_project: str = "m2r-grid",
+    wandb_project: str | None = None,
     data_file: str | None = None,
     compile: bool = False,
     experiment_idx: int = 0,
@@ -158,9 +158,11 @@ def build_command(
         "--warmup", str(warmup),
         "--weight-decay", "0.1",
         "--grad-clip", "1.0",
-        "--wandb-project", wandb_project,
-        "--wandb-dir", "wandb",
     ]
+
+    if wandb_project is not None:
+        cmd.extend(["--wandb-project", wandb_project])
+        cmd.extend(["--wandb-dir", "wandb"])
 
     if compile:
         cmd.extend(["--compile"])
@@ -194,7 +196,7 @@ def run_config(
     dtype: str,
     lr: float,
     warmup: int,
-    wandb_project: str,
+    wandb_project: str | None,
     data_file: str | None,
     compile: bool,
     experiment_idx: int,
@@ -287,8 +289,8 @@ def main():
                         help="Learning rate")
     parser.add_argument("--warmup", type=int, default=2000,
                         help="Warmup steps")
-    parser.add_argument("--wandb-project", default="m2r-grid",
-                        help="W&B project name")
+    parser.add_argument("--wandb-project", default=None,
+                        help="W&B project name (auto-generated if omitted)")
     parser.add_argument("--data-file", default=None,
                         help="Local parquet file path")
     parser.add_argument("--compile", action="store_true",
