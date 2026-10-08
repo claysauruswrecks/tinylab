@@ -99,25 +99,31 @@ def build_train_args(
     args.extend(["--wandb-project", wandb_project])
     # Local W&B output dir — keep cwd clean
     args.extend(["--wandb-dir", "wandb"])
-    # Descriptive run slug: model + key arch params
+    # Descriptive run slug: model + all sweep params (ensures unique W&B run names)
     model_type = experiment["model"]
     slug_parts = [model_type]
-    if "d_model" in experiment:
-        slug_parts.append(f"d{experiment['d_model']}")
-    if "n_layers" in experiment:
-        slug_parts.append(f"l{experiment['n_layers']}")
-    if "encoder_layers" in experiment:
-        slug_parts.append(f"e{experiment['encoder_layers']}")
-    if "decoder_layers" in experiment:
-        slug_parts.append(f"dec{experiment['decoder_layers']}")
-    if "readout" in experiment:
-        slug_parts.append(experiment["readout"])
-    if "window" in experiment:
-        slug_parts.append(f"w{experiment['window']}")
-    if "dff" in experiment:
-        slug_parts.append(f"dff{experiment['dff']}")
-    if "seq_len" in experiment:
-        slug_parts.append(f"s{experiment['seq_len']}")
+
+    # Fields that uniquely identify a sweep dimension
+    sweep_keys = {
+        "d_model", "n_layers", "encoder_layers", "decoder_layers", "readout",
+        "window", "dff", "seq_len", "lr", "latent_tokens", "fp_thresh",
+        "max_iter", "prelude_layers", "core_blocks", "loop_r", "coda_layers",
+        "moe_routes", "d_state", "act", "layer_types", "training_mode",
+        "stepsize", "stepsize_decay", "decay_patience", "init_std",
+        "warmup", "dtype", "seq_len_cap", "tokens_per_step",
+    }
+
+    for key in sorted(sweep_keys):
+        if key in experiment:
+            val = experiment[key]
+            if isinstance(val, bool):
+                slug_parts.append(f"{key}" if val else None)
+            elif isinstance(val, list):
+                slug_parts.append(f"{key}{'-'.join(str(v) for v in val)}")
+            else:
+                slug_parts.append(f"{key}{val}")
+
+    # Flag fields (True = include suffix)
     if experiment.get("coconut"):
         lt = experiment.get("latent_tokens", 4)
         slug_parts.append(f"lat{lt}")
@@ -126,6 +132,20 @@ def build_train_args(
             slug_parts.append(f"q{experiment['fp_thresh']}")
         if "max_iter" in experiment:
             slug_parts.append(f"iter{experiment['max_iter']}")
+    if experiment.get("reasoning_mode"):
+        slug_parts.append("reason")
+    if experiment.get("moe_routing"):
+        slug_parts.append("moe")
+    if experiment.get("fixed_init"):
+        slug_parts.append("fixed_init")
+
+    # Data file hash for data swap experiments
+    if "data_file" in experiment:
+        df = experiment["data_file"]
+        if "synthetic" in str(df):
+            slug_parts.append("synthetic")
+
+    slug_parts = [p for p in slug_parts if p is not None]
     args.extend(["--wandb-run-name", "-".join(slug_parts)])
 
     # Data overrides (optional)
