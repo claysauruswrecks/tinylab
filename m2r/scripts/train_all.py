@@ -219,7 +219,7 @@ def run_config(
     start = time.time()
     # Open log file unbuffered so child process output appears in real time
     log_fh = open(log_file, "w", buffering=1)  # line-buffered
-    result = subprocess.run(
+    proc = subprocess.Popen(
         cmd,
         stdout=log_fh,
         stderr=subprocess.STDOUT,
@@ -229,6 +229,13 @@ def run_config(
              "MKL_NUM_THREADS": "16",
              "PYTHONUNBUFFERED": "1"},
     )
+    try:
+        exit_code = proc.wait()
+    except KeyboardInterrupt:
+        print(f"\nINTERRUPT: killing child process (pid={proc.pid})")
+        proc.kill()
+        proc.wait()
+        exit_code = -2
     log_fh.close()
     elapsed = time.time() - start
 
@@ -259,10 +266,10 @@ def run_config(
         "experiment_idx": experiment_idx,
         "run_name": run_name,
         "log_file": log_file,
-        "exit_code": result.returncode,
+        "exit_code": exit_code,
         "elapsed_s": elapsed,
         "final_loss": final_loss,
-        "status": "ok" if result.returncode == 0 else "failed",
+        "status": "ok" if exit_code == 0 else "failed",
     }
 
 
@@ -444,6 +451,7 @@ def main():
 
     # Run sequentially (workers=1) or in parallel
     results = []
+    interrupted = False
     for i, point in enumerate(grid_points):
         point["experiment_idx"] = i
         result = run_config(**point)
@@ -451,6 +459,13 @@ def main():
         print(f"\n[{i+1}/{len(grid_points)}] {result['run_name']}: "
               f"exit={result['exit_code']}, loss={result['final_loss']}, "
               f"time={result['elapsed_s']:.0f}s")
+        if result['exit_code'] == -2:
+            interrupted = True
+            break
+
+    # If interrupted, don't proceed to next experiment
+    if interrupted:
+        print("\n\nGrid sweep interrupted by user (Ctrl-C).")
 
     # Print summary table
     print(f"\n{'='*70}")
