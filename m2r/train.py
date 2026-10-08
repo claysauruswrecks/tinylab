@@ -1838,6 +1838,11 @@ def train(args: argparse.Namespace) -> None:
                         # Generate thought tokens (4-16 tokens)
                         think_tokens = [think_token_id]
                         for _ in range(think_max):
+                            # Apply seq_len_cap BEFORE forward pass to prevent OOB
+                            if args.seq_len_cap is not None:
+                                cap = args.seq_len_cap
+                                if generated_ids.shape[1] >= cap:
+                                    break  # Stop generating, we've hit the cap
                             # Sample next token
                             hidden = model.body(generated_ids, None)  # [1, L, D]
                             logits = model.tied_logits(hidden)  # [1, L, V]
@@ -1876,6 +1881,11 @@ def train(args: argparse.Namespace) -> None:
                         # Generate answer tokens (until end of sequence or answer-end token)
                         max_total_len = input_ids.shape[1] + think_max + 1 + 64  # generous answer budget
                         while generated_ids.shape[1] < max_total_len:
+                            # Apply seq_len_cap BEFORE forward pass to prevent OOB
+                            if args.seq_len_cap is not None:
+                                cap = args.seq_len_cap
+                                if generated_ids.shape[1] >= cap:
+                                    break  # Stop generating, we've hit the cap
                             hidden = model.body(generated_ids, None)
                             logits = model.tied_logits(hidden)
                             last_logits = logits[0, -1, :] / think_temp
@@ -1896,7 +1906,7 @@ def train(args: argparse.Namespace) -> None:
                         generated_ids = torch.cat([generated_ids, answer_end_tensor], dim=1)
 
                         # Apply seq_len_cap to the generated sequence before loss computation
-                        # This ensures the sequence fits within the model's chunk constraints
+                        # (already enforced in the loop, but keep for safety)
                         if args.seq_len_cap is not None:
                             cap = args.seq_len_cap
                             if generated_ids.shape[1] > cap:
