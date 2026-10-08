@@ -233,9 +233,16 @@ def run_config(
         exit_code = proc.wait()
     except KeyboardInterrupt:
         print(f"\nINTERRUPT: killing child process (pid={proc.pid})")
-        proc.kill()
-        proc.wait()
-        exit_code = -2
+        proc.terminate()  # graceful first
+        try:
+            exit_code = proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            print("Child didn't stop gracefully, forcing kill")
+            proc.kill()
+            exit_code = proc.wait()
+        finally:
+            log_fh.close()
+        raise  # re-raise to stop the main loop
     log_fh.close()
     elapsed = time.time() - start
 
@@ -451,20 +458,15 @@ def main():
 
     # Run sequentially (workers=1) or in parallel
     results = []
-    interrupted = False
-    for i, point in enumerate(grid_points):
-        point["experiment_idx"] = i
-        result = run_config(**point)
-        results.append(result)
-        print(f"\n[{i+1}/{len(grid_points)}] {result['run_name']}: "
-              f"exit={result['exit_code']}, loss={result['final_loss']}, "
-              f"time={result['elapsed_s']:.0f}s")
-        if result['exit_code'] == -2:
-            interrupted = True
-            break
-
-    # If interrupted, don't proceed to next experiment
-    if interrupted:
+    try:
+        for i, point in enumerate(grid_points):
+            point["experiment_idx"] = i
+            result = run_config(**point)
+            results.append(result)
+            print(f"\n[{i+1}/{len(grid_points)}] {result['run_name']}: "
+                  f"exit={result['exit_code']}, loss={result['final_loss']}, "
+                  f"time={result['elapsed_s']:.0f}s")
+    except KeyboardInterrupt:
         print("\n\nGrid sweep interrupted by user (Ctrl-C).")
 
     # Print summary table
