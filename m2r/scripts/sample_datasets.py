@@ -449,7 +449,13 @@ def main():
                 else:
                     # Show the first 80 tokens as a compact reference
                     readable = ids_to_text_unicode(torch.tensor(seq_ids[:80], dtype=torch.long))
-                    print(f"    First 80 tokens: {readable[:200]}")
+                    has_turn = find_turn_assistant_pos(seq_ids) is not None
+                    if not has_turn:
+                        print(f"    First 80 tokens: (no turn:assistant — window spans LC record boundary)")
+                        print(f"    Content: {readable[:200]}")
+                    else:
+                        print(f"    First 80 tokens: {readable[:200]}")
+                        print(f"    (Note: this is a sliding window — content may start mid-sentence)")
 
     else:
         print(f"  LC parquet not found at {lc_parquet}")
