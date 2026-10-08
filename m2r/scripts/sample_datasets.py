@@ -181,25 +181,10 @@ def build_loss_mask(ids, vocab_size=16384):
             if (clamped_ids[i] == 243 and clamped_ids[i+1] == 176 and
                     clamped_ids[i+2] == 128 and clamped_ids[i+3] == 129):
                 # Found turn:assistant PUA at position i..i+3
-                # Mask the marker and any following newline + reasoning:start marker
-                # + the newline after reasoning:start (structural delimiters)
-                mask_end = i + 4  # past turn:assistant
-                j = mask_end
-                while j < len(clamped_ids):
-                    if clamped_ids[j] == ord('\n'):
-                        j += 1  # skip the newline
-                        # Check for reasoning:start PUA marker (243 176 128 130)
-                        if (j + 3 < len(clamped_ids) and
-                                clamped_ids[j] == 243 and clamped_ids[j+1] == 176 and
-                                clamped_ids[j+2] == 128 and clamped_ids[j+3] == 130):
-                            j += 4  # skip reasoning:start marker
-                            # Also skip the newline after reasoning:start
-                            if j < len(clamped_ids) and clamped_ids[j] == ord('\n'):
-                                j += 1
-                        break
-                    else:
-                        break
-                for k in range(j):
+                # Mask only up to and including the marker.  Everything
+                # after is graded so the model learns to generate the
+                # newline, reasoning:start marker, and reasoning content.
+                for k in range(i + 4):
                     mask[k] = 0
                 break
 
