@@ -151,6 +151,36 @@ def test_build_loss_mask_basic():
     assert all(m == 1 for m in mask[13:]), "Positions after turn:assistant should be graded"
 
 
+def test_build_loss_mask_with_reasoning_start():
+    """build_loss_mask also masks newline + reasoning:start after turn:assistant."""
+    turn_user_pua = chr(SPECIAL_TOKEN_PUA["turn:user"]).encode("utf-8")
+    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
+    reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["reasoning:start"]).encode("utf-8")
+
+    ids = list(turn_user_pua) + [ord('h'), ord('e'), ord('l')]
+    ids.extend(list(turn_assistant_pua))
+    ids.append(ord('\n'))  # newline after turn:assistant
+    ids.extend(list(reasoning_start_pua))  # reasoning:start marker
+    ids.append(ord('\n'))  # newline after reasoning:start
+    ids.extend([ord('W'), ord('e'), ord(' ')])  # actual content
+
+    mask = build_loss_mask(ids)
+    assert len(mask) == len(ids), "Mask should have same length as input"
+
+    # turn:user PUA (0-3) + 'hel' (4-6) should be masked
+    assert all(m == 0 for m in mask[:7]), "turn:user and content before turn:assistant should be masked"
+    # turn:assistant PUA (7-10) should be masked
+    assert all(m == 0 for m in mask[7:11]), "turn:assistant PUA should be masked"
+    # newline (11) after turn:assistant should be masked
+    assert mask[11] == 0, "newline after turn:assistant should be masked"
+    # reasoning:start PUA (12-15) should be masked
+    assert all(m == 0 for m in mask[12:16]), "reasoning:start PUA should be masked"
+    # newline (16) after reasoning:start should be masked
+    assert mask[16] == 0, "newline after reasoning:start should be masked"
+    # actual content (17-19) should be graded
+    assert all(m == 1 for m in mask[17:]), "Actual content should be graded"
+
+
 def test_build_loss_mask_consistency_with_dataset(dataset):
     """build_loss_mask should match dataset.py.create_training_batch mask."""
     from m2r.data.dataset import create_dataloader  # noqa: E402
@@ -190,6 +220,7 @@ def test_build_loss_mask_multiple_turn_assistant():
     assert mask[1] == 0  # first PUA marker masked
     assert mask[2] == 0  # first PUA marker masked
     assert mask[3] == 0  # first PUA marker masked
+    # After first PUA: 'a', 'n', 's' are NOT newline or reasoning:start, so grading starts
     assert mask[4] == 1  # 'a' after first PUA should be graded
     assert mask[5] == 1  # 'n' should be graded
     assert mask[6] == 1  # 's' should be graded
@@ -265,7 +296,7 @@ def test_batch_mask_matches_labels(dataset):
 
 
 def test_dataset_mask_starts_after_turn_assistant(dataset):
-    """The first graded position should be right after turn:assistant PUA."""
+    """The first graded position should be right after turn:assistant + newline + reasoning:start PUA."""
     dl = create_dataloader(dataset)
     batch = next(iter(dl))  # Already a dict from dataset
     labels = batch["labels"][0].tolist()
@@ -278,8 +309,10 @@ def test_dataset_mask_starts_after_turn_assistant(dataset):
     ta_pos = find_turn_assistant_pos(labels)
     assert ta_pos is not None, "Should find turn:assistant in dataset batch"
 
-    # First graded position should be right after the 4-byte PUA marker
-    assert first_graded == ta_pos, (
-        f"First graded position ({first_graded}) should equal "
+    # First graded position should be after turn:assistant + newline + reasoning:start (if present)
+    # or right after turn:assistant (if no newline follows)
+    # The mask covers: turn:assistant (4 bytes) + optional newline + optional reasoning:start (4 bytes)
+    assert first_graded > ta_pos, (
+        f"First graded position ({first_graded}) should be after "
         f"turn:assistant position ({ta_pos})"
     )

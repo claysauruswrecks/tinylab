@@ -985,12 +985,14 @@ def full_io_snapshot(
                 decoded = "[amx tokenizer unavailable]"
             return sliced, decoded
         else:
-            # Unicode: find last eot marker in decoded text
+            # Unicode: find first eot marker to isolate the first complete record.
+            # Using rfind (last) would include all records in the sequence,
+            # which produces the "multiple records smashed together" artifact.
             text = ids_to_text_unicode(raw_ids)
             eot_marker = "<|atom:m2rlab:v0:eot|>"
-            last_eot = text.rfind(eot_marker)
-            if last_eot >= 0:
-                return raw_ids[:last_eot + len(eot_marker)], text[:last_eot + len(eot_marker)]
+            first_eot = text.find(eot_marker)
+            if first_eot >= 0:
+                return raw_ids[:first_eot + len(eot_marker)], text[:first_eot + len(eot_marker)]
             return raw_ids[:2000], text[:2000]
 
     # Truncate input and target to single records BEFORE splitting.

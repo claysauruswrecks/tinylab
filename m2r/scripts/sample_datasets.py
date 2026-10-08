@@ -158,9 +158,9 @@ def build_loss_mask(ids, vocab_size=16384):
     """Build a loss mask for a token sequence, matching dataset.py logic.
 
     For unicode tokenizer (byte-level, vocab > 256), mask out everything
-    before the first turn:assistant PUA sequence. The PUA marker itself and
-    all preceding tokens are masked (loss=0). Loss starts at the first token
-    after the turn:assistant marker (the first assistant token).
+    before the first turn:assistant PUA sequence. The PUA marker itself,
+    the following newline, and the reasoning:start marker (if present)
+    are all masked. Loss starts at the first assistant content token.
 
     For all other tokenizers, the full sequence is graded (loss_mask=1 everywhere).
 
@@ -177,11 +177,31 @@ def build_loss_mask(ids, vocab_size=16384):
 
     # Check if this is a unicode tokenizer (byte-level, vocab > 256)
     if vocab_size > 256:
-        assistant_pos = find_turn_assistant_pos(clamped_ids)
-        if assistant_pos is not None:
-            # Mask positions 0..assistant_pos-1 (the PUA marker + everything before it)
-            for i in range(assistant_pos):
-                mask[i] = 0
+        for i in range(len(clamped_ids) - 3):
+            if (clamped_ids[i] == 243 and clamped_ids[i+1] == 176 and
+                    clamped_ids[i+2] == 128 and clamped_ids[i+3] == 129):
+                # Found turn:assistant PUA at position i..i+3
+                # Mask the marker and any following newline + reasoning:start marker
+                # + the newline after reasoning:start (structural delimiters)
+                mask_end = i + 4  # past turn:assistant
+                j = mask_end
+                while j < len(clamped_ids):
+                    if clamped_ids[j] == ord('\n'):
+                        j += 1  # skip the newline
+                        # Check for reasoning:start PUA marker (243 176 128 130)
+                        if (j + 3 < len(clamped_ids) and
+                                clamped_ids[j] == 243 and clamped_ids[j+1] == 176 and
+                                clamped_ids[j+2] == 128 and clamped_ids[j+3] == 130):
+                            j += 4  # skip reasoning:start marker
+                            # Also skip the newline after reasoning:start
+                            if j < len(clamped_ids) and clamped_ids[j] == ord('\n'):
+                                j += 1
+                        break
+                    else:
+                        break
+                for k in range(j):
+                    mask[k] = 0
+                break
 
     return mask
 

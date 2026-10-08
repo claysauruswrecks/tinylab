@@ -516,9 +516,28 @@ class TokenizedDataset:
             for i in range(len(ids) - 3):
                 if (ids[i] == 243 and ids[i+1] == 176 and
                         ids[i+2] == 128 and ids[i+3] == 129):
-                    # Mask positions 0..i+3 (the PUA marker itself is also masked;
-                    # loss starts at the next token, which is the first assistant token)
-                    loss_mask[0, :i+4] = 0
+                    # Mask positions 0..i+3 (the turn:assistant PUA marker).
+                    # Also mask the newline and reasoning:start marker that
+                    # follow, since these are structural delimiters, not
+                    # content the model should be graded on.
+                    mask_end = i + 4  # past turn:assistant
+                    # Check for newline + reasoning:start after turn:assistant
+                    j = mask_end
+                    while j < len(ids):
+                        if ids[j] == ord('\n'):
+                            j += 1  # skip the newline
+                            # Check for reasoning:start PUA marker (243 176 128 130)
+                            if (j + 3 < len(ids) and
+                                    ids[j] == 243 and ids[j+1] == 176 and
+                                    ids[j+2] == 128 and ids[j+3] == 130):
+                                j += 4  # skip reasoning:start marker
+                                # Also skip the newline after reasoning:start
+                                if j < len(ids) and ids[j] == ord('\n'):
+                                    j += 1
+                            break
+                        else:
+                            break
+                    loss_mask[0, :j] = 0
                     found = True
                     break
             if not found:
