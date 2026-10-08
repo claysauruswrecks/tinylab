@@ -15,12 +15,14 @@
 #   make rlt-grid-1m        # RLT grid: 1M tokens (6 exp)
 #   make rlt-grid           # RLT grid: $(TOTAL_TOKENS) tokens (6 exp)
 #   make rlt-grid-smoke-all # Full grid + all models: 1M tokens
+#
+# All targets use `uv run` from the m2r/ directory.
 
 SHELL := /bin/bash
-PYTHON := .venv/bin/python3
 M2R_MODULE := m2r.bench.launch
 GRID_CONFIG := bench/experiments_grid_all.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
+UV_RUN := PYTHONPATH=.. uv run
 
 # Override total tokens per run (default 20M). Use short values for quick tests:
 #   make train-all TOTAL_TOKENS=100000   # 100k tokens (~30s per model)
@@ -36,15 +38,15 @@ TOTAL_TOKENS ?= 20000000
 
 train train-all:
 	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
+	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
 
 train-all-smoke:
 	@echo "=== M2R Train-All: 1M tokens, smoke test ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens 1000000
+	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens 1000000
 
 # ---------------------------------------------------------------------------
 # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets sequentially
@@ -55,9 +57,9 @@ train-all-smoke:
 train-full:
 	@echo "=== M2R Training: v0-rlt-d128-l2-e1-dec1-tied-s512, 500M tokens per dataset ==="
 	@echo "Datasets: littlecurriculum-chat, OpenR1-Math-220k, OpenThoughts-114k"
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml"
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml --total-tokens $(TOTAL_TOKENS)
+	$(UV_RUN) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml --total-tokens $(TOTAL_TOKENS)
 
 # ---------------------------------------------------------------------------
 # Benchmark: speed/throughput smoke check (no eval benchmarks yet)
@@ -77,25 +79,25 @@ bench-smoke: bench-speed bench-layers bench-v1
 
 rlt-grid-smoke:
 	@echo "=== M2R RLT Grid: 1M tokens, smoke test ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens 1000000
+	$(UV_RUN) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens 1000000
 
 rlt-grid-1m:
 	@echo "=== M2R RLT Grid: 1M tokens ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens 1000000
+	$(UV_RUN) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens 1000000
 
 rlt-grid:
 	@echo "=== M2R RLT Grid: $(TOTAL_TOKENS) tokens ==="
-	@echo "Running via: $(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(RLT_CONFIG)"
 	@echo ""
-	$(PYTHON) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens $(TOTAL_TOKENS)
+	$(UV_RUN) -m $(M2R_MODULE) --config $(RLT_CONFIG) --total-tokens $(TOTAL_TOKENS)
 
 dry-run:
 	@echo "=== M2R Training: dry-run (no execution) ==="
-	$(PYTHON) -m $(M2R_MODULE) --config $(GRID_CONFIG) --dry-run
+	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --dry-run
 
 # ---------------------------------------------------------------------------
 # Quick benchmarks: full suite (speed + layers + v1)
@@ -108,14 +110,14 @@ bench bench-quick: bench-speed bench-layers bench-v1
 bench-speed:
 	@echo ""
 	@echo "=== Speed benchmark: v0 vs v1 ==="
-	$(PYTHON) -m m2r.bench.suites.bench_speed
+	$(UV_RUN) -m m2r.bench.suites.bench_speed
 
 bench-layers:
 	@echo ""
 	@echo "=== Layer benchmarks: v0 components ==="
-	$(PYTHON) -m m2r.bench.suites.bench_layers
+	$(UV_RUN) -m m2r.bench.suites.bench_layers
 
 bench-v1:
 	@echo ""
 	@echo "=== v1 benchmarks + equivalence tests ==="
-	$(PYTHON) -m m2r.bench.suites.bench_v1
+	$(UV_RUN) -m m2r.bench.suites.bench_v1
