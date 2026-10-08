@@ -349,18 +349,19 @@ def main():
 
   3. Special tokens (PUA codes U+F0000+):
      Each special token is encoded as a 4-byte UTF-8 sequence:
-       F3 B0 80 XX  where XX = special_token_index & 0x0F
-     Example: turn:assistant (index 129) → [243, 176, 128, 129]
+       F3 B0 80 (0x80+index)  where index = pua_code - 0xF0000
+     Example: turn:assistant (index 1) → [243, 176, 128, 129]
 
   4. Padding:
      Token ID 0 is used as the pad token. It is silently skipped during
      text reconstruction (ids_to_text_unicode).
 
   5. Vocab size:
-     vocab_size=16384 provides 16384 special tokens (U+F0000 to U+F3FFF)
-     plus 256 byte values (0-255). The tokenizer emits token IDs in the
-     range [0, 255] for byte values and uses the first 16384 entries for
-     special tokens.
+     vocab_size=16384 is the total vocabulary. The tokenizer uses token
+     IDs in the range [0, 255] for byte values (all possible byte values)
+     and reserves the PUA space (U+F0000+) for special tokens. The
+     tokenizer's internal table maps byte values 0-255 directly to token
+     IDs 0-255, and special tokens map to their PUA code point.
 
   During training, the loss mask uses the byte-level token IDs to find
   the first turn:assistant PUA sequence ([243, 176, 128, 129]) and masks
