@@ -29,6 +29,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -220,6 +221,10 @@ def run_config(
     start = time.time()
     # Open log file unbuffered so child process output appears in real time
     log_fh = open(log_file, "w", buffering=1)  # line-buffered
+
+    # Use process groups so we can kill the entire child tree on Ctrl-C.
+    # This is critical on macOS where child processes (PyTorch/BLAS) spend
+    # long periods in C-level code that doesn't check Python signals.
     proc = subprocess.Popen(
         cmd,
         stdout=log_fh,
@@ -229,18 +234,16 @@ def run_config(
              "OMP_NUM_THREADS": "16",
              "MKL_NUM_THREADS": "16",
              "PYTHONUNBUFFERED": "1"},
+        start_new_session=True,  # new process group
     )
 
     def _handle_sigint(signum, frame):
-        """Kill the child process on Ctrl-C."""
-        print(f"\nINTERRUPT: killing child process (pid={proc.pid})")
-        proc.terminate()
+        """Kill the entire child process group on Ctrl-C."""
+        print(f"\nINTERRUPT: killing process group (pgid={proc.pid})")
         try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            print("Child didn't stop gracefully, forcing kill")
-            proc.kill()
-            proc.wait()
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
         finally:
             log_fh.close()
         sys.exit(1)
