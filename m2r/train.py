@@ -727,7 +727,7 @@ def full_io_snapshot(
     target_ids: torch.Tensor,
     tokenizer,
     device: str | torch.device = "cpu",
-    max_new_tokens: int = 16,
+    max_new_tokens: int = 64,
     tokenizer_type: str = "unicode",
     tokenizer_cache: Optional[dict] = None,
 ) -> str:
@@ -802,18 +802,15 @@ def full_io_snapshot(
         else:
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
-            # Shift: logits[i] predicts target[i+1]
-            if logits.ndim == 2:
-                # [1, V] → unsqueeze
-                shift_logits = logits.unsqueeze(1)
-            else:
-                shift_logits = logits[:, :-1, :]
-            shift_targets = target_ids[:, 1:]
-            loss = F.cross_entropy(
-                shift_logits.reshape(-1, shift_logits.size(-1)),
-                shift_targets.reshape(-1),
-                ignore_index=pad_id,
+            # Use model.loss() with align_next_token for masked loss,
+            # matching the training loop exactly.
+            idx, tgt, graded = align_next_token(
+                input_ids,
+                target_ids,
+                None,
+                last_position_only=scores_last_position(model),
             )
+            loss = model.loss(idx, tgt, None, loss_mask=graded)
 
         # Greedy decode: feed prompt only (up to turn:assistant), then generate
         # Must pad to stay within SWA/linear-attention chunk constraints
@@ -998,6 +995,21 @@ def full_io_snapshot(
     input_sliced, input_text = truncate_to_single_record(input_ids, tokenizer_type)
     target_sliced, target_text = truncate_to_single_record(target_ids, tokenizer_type)
     
+    def split_prompt_and_response_first(text, tokenizer_type):
+        """Split at the FIRST turn:assistant marker for INPUT display.
+
+        INPUT should show only what the model sees as context (before
+        turn:assistant).  Use the first marker so we don't pull content
+        from a later record.
+        """
+        if tokenizer_type == "amx_bpe":
+            return text, ""
+        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        idx = text.find(assistant_marker)  # FIRST marker
+        if idx < 0:
+            return text, ""
+        return text[:idx], text[idx + len(assistant_marker):]
+
     def split_prompt_and_response(text, tokenizer_type):
         """Split decoded text into (prompt, response) at turn:assistant marker.
 
@@ -1022,8 +1034,10 @@ def full_io_snapshot(
         return prompt, response
 
     # Split the decoded texts
-    input_prompt, input_response = split_prompt_and_response(input_text, tokenizer_type)
-    target_prompt, target_response = split_prompt_and_response(target_text, tokenizer_type)
+    input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+    # TARGET: show the full decoded target (already truncated to single record).
+    # Don't split at turn:assistant — the entire target is what the model should predict.
+    snapshot_target = target_text
     gen_prompt, gen_response = split_prompt_and_response(gen_text, tokenizer_type)
 
     # For amx_bpe: the full text is concatenated training samples.
@@ -1060,7 +1074,7 @@ def full_io_snapshot(
             snapshot_gen = ""
     else:
         snapshot_input = input_prompt if input_prompt else ""
-        snapshot_target = target_response if target_response else ""
+        snapshot_target = snapshot_target if snapshot_target else ""
         snapshot_gen = gen_response if gen_response else ""
 
     # Show the full generated sequence with EOT boundary clearly marked.
