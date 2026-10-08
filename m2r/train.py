@@ -727,7 +727,7 @@ def full_io_snapshot(
     target_ids: torch.Tensor,
     tokenizer,
     device: str | torch.device = "cpu",
-    max_new_tokens: int = 64,
+    max_new_tokens: int | None = None,
     tokenizer_type: str = "unicode",
     tokenizer_cache: Optional[dict] = None,
 ) -> str:
@@ -753,6 +753,10 @@ def full_io_snapshot(
     input_ids = input_ids.to(device)
     target_ids = target_ids.to(device)
     model.eval()
+
+    # Resolve max_new_tokens: use provided value, or fall back to sequence length
+    if max_new_tokens is None:
+        max_new_tokens = input_ids.shape[1]
 
     # Get pad/eos token IDs from tokenizer
     pad_id = getattr(tokenizer, 'pad_token_id', None)
@@ -2136,6 +2140,7 @@ def train(args: argparse.Namespace) -> None:
                         labels,
                         dataset.tokenizer,
                         device=device,
+                        max_new_tokens=config.data.sequence_length,
                         tokenizer_type=args.tokenizer_type,
                         tokenizer_cache=tk_cache,
                     )
