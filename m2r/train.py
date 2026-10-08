@@ -1041,9 +1041,14 @@ def full_io_snapshot(
 
     # Split the decoded texts
     input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-    # TARGET: show the full decoded target (already truncated to single record).
-    # Don't split at turn:assistant — the entire target is what the model should predict.
-    snapshot_target = target_text
+    # TARGET: show only the assistant response (after turn:assistant).
+    # The target text contains the full sliding-window sequence.  We first
+    # truncate to one record, then show only the assistant portion so the
+    # snapshot displays what the model is actually learning to produce.
+    if tokenizer_type == "amx_bpe":
+        snapshot_target = target_text
+    else:
+        _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
     gen_prompt, gen_response = split_prompt_and_response(gen_text, tokenizer_type)
 
     # For amx_bpe: the full text is concatenated training samples.
