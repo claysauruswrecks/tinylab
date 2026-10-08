@@ -20,9 +20,10 @@ import sys
 import torch
 from pathlib import Path
 
-# Add the m2r package root to sys.path so relative imports work
-_m2r_root = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_m2r_root))
+# Add the m2r package root's parent to sys.path so `import m2r` works
+_m2r_root = Path(__file__).resolve().parent.parent  # m2r/
+_m2r_parent = _m2r_root.parent  # littlemachines/
+sys.path.insert(0, str(_m2r_parent))
 
 from datasets import load_dataset
 from m2r.data.special_tokens import SPECIAL_TOKEN_NAMES, SPECIAL_TOKEN_PUA, name_to_str
@@ -191,7 +192,7 @@ def show_training_batch(seq_ids, seq_length, vocab_size=16384):
     Displays:
     - Raw token sequence (clamped to vocab_size)
     - Loss mask (0 = ungraded, 1 = graded)
-    - Human-readable with mask overlay
+    - Per-token human-readable with mask overlay
     - How the batch wraps into {input_ids, labels, loss_mask}
     """
     # Clamp IDs to vocab size
@@ -202,9 +203,6 @@ def show_training_batch(seq_ids, seq_length, vocab_size=16384):
 
     # Find assistant position for annotation
     assistant_pos = find_turn_assistant_pos(clamped_ids)
-
-    # Human-readable with mask overlay (using codebase function)
-    readable = ids_to_text_unicode(torch.tensor(clamped_ids, dtype=torch.long))
 
     # Count masked vs graded tokens
     masked_count = mask.count(0)
@@ -224,18 +222,84 @@ def show_training_batch(seq_ids, seq_length, vocab_size=16384):
     else:
         print(f"    turn:assistant NOT found — full sequence graded")
 
-    # Show human-readable with mask annotations
-    print(f"\n    Human-readable with mask overlay:")
-    for i, (char, m) in enumerate(zip(readable, mask)):
-        if m == 0:
-            sys.stdout.write(f"[\u001b[90m{char}\u001b[0m]")  # dim = masked
+    # Per-token display: decode each token individually and show mask overlay
+    print(f"\n    Token-by-token with mask overlay:")
+    print(f"    (mask=0 shown dim [ESC[90m], mask=1 shown normal)")
+    print(f"    First 200 tokens (of {len(clamped_ids)}):")
+
+    import sys
+    line = "    "
+    i = 0
+    n = min(200, len(clamped_ids))
+    while i < n:
+        token_id = clamped_ids[i]
+        m = mask[i]
+
+        # Check for PUA 4-byte sequence before processing
+        if (i + 3 < n and
+            token_id == 0xF3 and clamped_ids[i+1] == 0xB0 and
+            clamped_ids[i+2] == 0x80):
+            # PUA sequence — decode it
+            fourth_byte = clamped_ids[i+3] & 0x0F
+            from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+            pua_name = None
+            for name, pua_code in SPECIAL_TOKEN_PUA.items():
+                if (pua_code - 0xF0000) & 0x0F == fourth_byte:
+                    pua_name = name
+                    break
+
+            if pua_name:
+                marker = f"<|atom:m2rlab:v0:{pua_name}|>"
+                # Check if the whole PUA sequence is masked
+                pua_all_masked = all(mask[i+j] == 0 for j in range(4) if i+j < len(mask))
+                if pua_all_masked:
+                    line += f"[\u001b[90m{marker}\u001b[0m]"
+                else:
+                    line += marker
+                i += 4
+            else:
+                # Unknown PUA — show as raw bytes
+                if m == 0:
+                    line += f"[\u001b[90m\\xf3\\xb0\\x80\\x{fourth_byte:02x}\u001b[0m]"
+                else:
+                    line += f"\\xf3\\xb0\\x80\\x{fourth_byte:02x}"
+                i += 4
+            continue
+
+        # Decode this single token
+        if token_id == 0:
+            # Pad token — skip
+            if m == 0:
+                line += "[\u001b[90m  \u001b[0m]"
+            else:
+                line += "[  ]"
+        elif token_id >= 256:
+            # Special token ID (shouldn't happen with vocab_size=16384)
+            if m == 0:
+                line += f"[\u001b[90m[{token_id}]\u001b[0m]"
+            else:
+                line += f"[{token_id}]"
         else:
-            sys.stdout.write(char)
-    print()  # newline after the readable text
+            # Byte token: decode as single character
+            ch = chr(token_id) if 32 <= token_id <= 126 else f"\\x{token_id:02x}"
+            if m == 0:
+                line += f"[\u001b[90m{ch}\u001b[0m]"
+            else:
+                line += ch
+
+        i += 1
+
+        # Wrap lines every 80 display columns
+        if len(line) > 120:
+            print(line)
+            line = "    "
+    if line.strip():
+        print(line)
+
+    print(f"\n    ... ({len(clamped_ids) - 200} more tokens)")
 
     # Show mask as a compact visual
     print(f"\n    Mask (0=ungraded, 1=graded):")
-    # Show first 100 tokens of mask, then summary
     mask_preview = mask[:100]
     mask_str = "".join("0" if m == 0 else "1" for m in mask_preview)
     if len(mask) > 100:
@@ -264,6 +328,44 @@ def main():
         hex_str = " ".join(f"{b:02X}" for b in utf8_bytes)
         readable_marker = f"<|atom:m2rlab:v0:{name}|>"
         print(f"    {name:20s} → U+{pua:05X} ({hex_str}) → {readable_marker}")
+
+    # ------------------------------------------------------------------
+    # UBE (Unicode Byte Encoder) mechanics
+    # ------------------------------------------------------------------
+    print(f"\n{'='*70}")
+    print("TOKENIZER MECHANICS: UBE (Unicode Byte Encoder)")
+    print(f"{'='*70}")
+    print(f"""
+  The Unicode tokenizer uses byte-level encoding (UBE) to map text to
+  token IDs in a vocabulary of 16384 entries:
+
+  1. ASCII characters (U+0020 to U+007E, codes 32-126):
+     Each character maps to its byte value as a single token ID.
+     Example: 'A' → 65, ' ' → 32, '?' → 63
+
+  2. Multi-byte UTF-8 characters (non-ASCII):
+     Each byte of the UTF-8 encoding maps to a separate token ID.
+     Example: 'ñ' (U+00F1) → UTF-8 [0xC3, 0xB1] → token IDs [195, 177]
+
+  3. Special tokens (PUA codes U+F0000+):
+     Each special token is encoded as a 4-byte UTF-8 sequence:
+       F3 B0 80 XX  where XX = special_token_index & 0x0F
+     Example: turn:assistant (index 129) → [243, 176, 128, 129]
+
+  4. Padding:
+     Token ID 0 is used as the pad token. It is silently skipped during
+     text reconstruction (ids_to_text_unicode).
+
+  5. Vocab size:
+     vocab_size=16384 provides 16384 special tokens (U+F0000 to U+F3FFF)
+     plus 256 byte values (0-255). The tokenizer emits token IDs in the
+     range [0, 255] for byte values and uses the first 16384 entries for
+     special tokens.
+
+  During training, the loss mask uses the byte-level token IDs to find
+  the first turn:assistant PUA sequence ([243, 176, 128, 129]) and masks
+  all tokens before it (including the 4-byte PUA marker itself).
+""")
 
     # Load LC math from local parquet (no HF streaming)
     hf_cache = os.path.expanduser("~/.cache/huggingface/hub")
@@ -319,13 +421,34 @@ def main():
 
         # Step 2: Show streamed sequences with full training batch
         print(f"\n--- Step 2: Streamed sequences → Training batch ---")
+        print(f"  (The sliding window produces overlapping sequences of {ds.seq_length} tokens.")
+        print(f"   Tokens carry over between sequences. Each sequence may span multiple")
+        print(f"   LC records or be split across records.)")
         dl_iter = iter(ds)
         for i in range(3):
             seq = next(dl_iter)
             seq_ids = seq.tolist()
 
-            print(f"\n  Streamed sequence {i+1}: {seq.shape[0]} tokens")
-            show_training_batch(seq_ids, seq.shape[0])
+            if i == 0:
+                # First sequence: show full details
+                print(f"\n  Streamed sequence {i+1}: {seq.shape[0]} tokens (FULL DETAILS)")
+                show_training_batch(seq_ids, seq.shape[0])
+            else:
+                # Remaining sequences: summary only
+                masked = build_loss_mask(seq_ids).count(0)
+                graded = build_loss_mask(seq_ids).count(1)
+                has_turn_assistant = find_turn_assistant_pos(seq_ids) is not None
+                print(f"\n  Streamed sequence {i+1}: {seq.shape[0]} tokens")
+                print(f"    Masked: {masked} | Graded: {graded}")
+                print(f"    turn:assistant found: {has_turn_assistant}")
+                if not has_turn_assistant:
+                    print(f"    NOTE: No turn:assistant in this window — full sequence is graded.")
+                    print(f"    This is normal: the sliding window may capture content between")
+                    print(f"    LC records where no prompt/response split exists.")
+                else:
+                    # Show the first 80 tokens as a compact reference
+                    readable = ids_to_text_unicode(torch.tensor(seq_ids[:80], dtype=torch.long))
+                    print(f"    First 80 tokens: {readable[:200]}")
 
     else:
         print(f"  LC parquet not found at {lc_parquet}")
@@ -373,9 +496,15 @@ def main():
             batch = bpe_ds.create_training_batch(seq)
             inp = batch["input_ids"][0][:64]
             decoded = ids_to_text_amx(inp, amx_tok)
+            loss_mask = batch["loss_mask"][0][:64]
+            masked_count = (loss_mask == 0).sum().item()
+            graded_count = (loss_mask == 1).sum().item()
             print(f"\n    Sample {i+1}:")
             print(f"      Token IDs (first 20): {inp[:20].tolist()}")
             print(f"      Decoded text (first 200): {decoded[:200]}")
+            print(f"      Loss mask: {masked_count} masked, {graded_count} graded")
+            print(f"      NOTE: BPE tokenizers have no PUA markers, so the full")
+            print(f"      sequence is graded (loss_mask=1 everywhere).")
     else:
         print(f"  AMX tokenizer not found at {amx_path}")
 
