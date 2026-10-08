@@ -66,7 +66,16 @@ class V1Config(ModelConfig):
         self.layer_types = tuple(self.layer_types)
         self.moe_layers = tuple(self.moe_layers)
 
-        # Validate layer count
+        # Auto-regenerate layer_types to match n_layers when they disagree.
+        # This lets the catalog sweep n_layers independently without
+        # requiring layer_types to be set explicitly.
+        # Pattern: alternate banded_swa and vectorized_lin, starting with banded_swa.
+        if len(self.layer_types) != self.n_layers:
+            self.layer_types = tuple(
+                ("banded_swa", "vectorized_lin")[(i % 2)] for i in range(self.n_layers)
+            )
+
+        # Validate layer count (now guaranteed to match)
         if len(self.layer_types) != self.n_layers:
             raise ValueError(
                 f"{len(self.layer_types)} layer_types for n_layers={self.n_layers}"

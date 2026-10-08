@@ -1,4 +1,3 @@
-# Auto-generated from m2r/catalog.py — do not edit manually
 wandb_project: m2r-gridbench
 data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet

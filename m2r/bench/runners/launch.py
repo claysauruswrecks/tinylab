@@ -370,7 +370,7 @@ def grid_rows() -> list[dict[str, Any]]:
 
 def grid_config() -> dict[str, Any]:
     return {
-        "wandb_project": "m2r-grid",
+        "wandb_project": "m2r-gridbench",
         "data_source": "local",
         "data_file": DATA_FILES[0],
         "experiments": grid_rows(),

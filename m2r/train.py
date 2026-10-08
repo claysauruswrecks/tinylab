@@ -1877,8 +1877,15 @@ def train(args: argparse.Namespace) -> None:
                         answer_end_tensor = torch.tensor([[answer_end_token_id]], dtype=torch.long, device=device)
                         generated_ids = torch.cat([generated_ids, answer_end_tensor], dim=1)
 
-                    # Now we have the full augmented sequence in generated_ids
-                    # Split into thought portion and answer portion for loss computation
+                        # Apply seq_len_cap to the generated sequence before loss computation
+                        # This ensures the sequence fits within the model's chunk constraints
+                        if args.seq_len_cap is not None:
+                            cap = args.seq_len_cap
+                            if generated_ids.shape[1] > cap:
+                                generated_ids = generated_ids[:, :cap]
+
+                        # Now we have the full augmented sequence in generated_ids
+                        # Split into thought portion and answer portion for loss computation
 
                     # Find token positions
                     think_start_pos = input_ids.shape[1]  # right after input
