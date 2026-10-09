@@ -1008,8 +1008,6 @@ def full_io_snapshot(
         turn:assistant).  Use the first marker so we don't pull content
         from a later record.
         """
-        if tokenizer_type == "amx_bpe":
-            return text, ""
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)  # FIRST marker
         if idx < 0:
@@ -1053,14 +1051,14 @@ def full_io_snapshot(
 
     # For amx_bpe: the full text is concatenated training samples.
     # Truncate to the first sample so the snapshot shows one record.
-    # Also, since BPE text has no turn:assistant markers, the split always
-    # returns (full_text, ""), so we need special handling.
+    # PUA markers are still present in the decoded text (ids_to_text_amx
+    # replaces them with readable strings), so we can split at turn:assistant.
     if tokenizer_type == "amx_bpe":
         # Truncate to first sample for display
         snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
-        # Target: BPE has no structure markers, so show the full decoded target
-        # (truncated to a reasonable length for readability)
-        snapshot_target = target_text[:2000] if target_text else "[no target text]"
+        # Target: show only the assistant response (after turn:assistant).
+        _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+        snapshot_target = snapshot_target[:2000] if snapshot_target else ""
         # Prediction: show the model's generated continuation as decoded text
         if gen_response:
             snapshot_gen = gen_response[-500:]
