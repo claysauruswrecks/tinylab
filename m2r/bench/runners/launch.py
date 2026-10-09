@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import os
+import signal
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -292,7 +294,37 @@ def run_experiment(
     print(f"Command: {' '.join(full_cmd)}")
 
     start = time.time()
-    exit_code = os.system(" ".join(full_cmd))
+
+    # Use Popen with process groups so Ctrl-C kills the child instantly.
+    # os.system() blocks in C-level wait and doesn't respond to Python signals.
+    proc = subprocess.Popen(
+        full_cmd,
+        start_new_session=True,  # new process group for instant kill
+        env={**os.environ,
+             "OMP_NUM_THREADS": str(os.cpu_count()),
+             "MKL_NUM_THREADS": str(os.cpu_count()),
+             "OPENBLAS_NUM_THREADS": str(os.cpu_count()),
+             "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
+             "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
+             "PYTHONUNBUFFERED": "1"},
+    )
+
+    def _handle_sigint(signum, frame):
+        """Kill the entire child process group on Ctrl-C."""
+        print(f"\nINTERRUPT: killing process group (pgid={proc.pid})")
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        sys.exit(1)
+
+    old_handler = signal.signal(signal.SIGINT, _handle_sigint)
+
+    try:
+        exit_code = proc.wait()
+    finally:
+        signal.signal(signal.SIGINT, old_handler)
+
     elapsed = time.time() - start
 
     result = {
@@ -539,6 +571,7 @@ def main() -> None:
     # Run experiments sequentially
     results = []
     skipped = []
+    interrupted = False
     for i, exp in enumerate(experiments):
         if exp.get("disabled"):
             print(f"\n[SKIPPED] {exp.get('name', 'unnamed')} (disabled)")
@@ -556,7 +589,11 @@ def main() -> None:
             exp_project = f"{exp_project}-{token_label}-{utc_ts}"
         else:
             exp_project = grid_project
-        result = run_experiment(exp, i, exp_project, global_data_source, global_data_file)
+        try:
+            result = run_experiment(exp, i, exp_project, global_data_source, global_data_file)
+        except SystemExit:
+            interrupted = True
+            break
         results.append(result)
 
     # Print summary
@@ -568,6 +605,9 @@ def main() -> None:
         print(f"  {r['name']:30s} {status} ({r['elapsed_seconds']:6.1f}s)")
     for s in skipped:
         print(f"  {s:30s} SKIP")
+
+    if interrupted:
+        print("\n\nGrid sweep interrupted by user (Ctrl-C).")
 
     total_success = sum(1 for r in results if r["success"])
     total_run = len(results)
