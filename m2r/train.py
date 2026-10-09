@@ -1792,13 +1792,12 @@ def train(args: argparse.Namespace) -> None:
             #     print(f"DEBUG: Entering loop body at step={step}, tokens_seen={tokens_seen}", flush=True)
 
             # Apply seq_len_cap: truncate sequences that exceed max length
-            if args.seq_len_cap is not None:
-                cap = args.seq_len_cap
-                if input_ids.shape[1] > cap:
-                    input_ids = input_ids[:, :cap]
-                    labels = labels[:, :cap]
-                    if loss_mask is not None:
-                        loss_mask = loss_mask[:, :cap]
+            cap = args.seq_len_cap or config.data.sequence_length
+            if input_ids.shape[1] > cap:
+                input_ids = input_ids[:, :cap]
+                labels = labels[:, :cap]
+                if loss_mask is not None:
+                    loss_mask = loss_mask[:, :cap]
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
@@ -1846,10 +1845,9 @@ def train(args: argparse.Namespace) -> None:
                         think_tokens = [think_token_id]
                         for _ in range(think_max):
                             # Apply seq_len_cap BEFORE forward pass to prevent OOB
-                            if args.seq_len_cap is not None:
-                                cap = args.seq_len_cap
-                                if generated_ids.shape[1] >= cap:
-                                    break  # Stop generating, we've hit the cap
+                            cap = args.seq_len_cap or config.data.sequence_length
+                            if generated_ids.shape[1] >= cap:
+                                break  # Stop generating, we've hit the cap
                             # Sample next token
                             hidden = model.body(generated_ids, None)  # [1, L, D]
                             logits = model.tied_logits(hidden)  # [1, L, V]
@@ -1889,10 +1887,9 @@ def train(args: argparse.Namespace) -> None:
                         max_total_len = input_ids.shape[1] + think_max + 1 + 64  # generous answer budget
                         while generated_ids.shape[1] < max_total_len:
                             # Apply seq_len_cap BEFORE forward pass to prevent OOB
-                            if args.seq_len_cap is not None:
-                                cap = args.seq_len_cap
-                                if generated_ids.shape[1] >= cap:
-                                    break  # Stop generating, we've hit the cap
+                            cap = args.seq_len_cap or config.data.sequence_length
+                            if generated_ids.shape[1] >= cap:
+                                break  # Stop generating, we've hit the cap
                             hidden = model.body(generated_ids, None)
                             logits = model.tied_logits(hidden)
                             last_logits = logits[0, -1, :] / think_temp
@@ -1914,10 +1911,9 @@ def train(args: argparse.Namespace) -> None:
 
                         # Apply seq_len_cap to the generated sequence before loss computation
                         # (already enforced in the loop, but keep for safety)
-                        if args.seq_len_cap is not None:
-                            cap = args.seq_len_cap
-                            if generated_ids.shape[1] > cap:
-                                generated_ids = generated_ids[:, :cap]
+                        cap = args.seq_len_cap or config.data.sequence_length
+                        if generated_ids.shape[1] > cap:
+                            generated_ids = generated_ids[:, :cap]
 
                         # Now we have the full augmented sequence in generated_ids
                         # Split into thought portion and answer portion for loss computation
