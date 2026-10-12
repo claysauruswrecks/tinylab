@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-06 | Total pages: 177
+> Updated: 2026-10-13 | Total pages: 188
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -140,8 +140,16 @@
 |- [[reasoning-architecture-research-plan|Reasoning Architecture Research Plan]] — Comprehensive plan for verifiable reasoning curriculum, contamination controls, evaluation battery, and architecture ablation experiments
 |- [[verifiable-reasoning-curriculum|Verifiable Reasoning Curriculum]] — Three-claim design (algorithmic reasoning, multistep solutions, cross-cognitive transfer) with synthetic generated tasks, OpenR1-Math-220k, and contamination-controlled evaluation
 |- [[tiny-lm-reasoning|Tiny LM Reasoning]] — Sub-10M models reason only on short, bounded distributions; target 2-8 sentence CoT, K-3 arithmetic first
-||- [[token-cues-for-reasoning|Token Cues for Reasoning]] — 1–2 token openings elicit 1.1–3× base accuracy on math; RL reweights these; causal data edits (Okay→Chicken) prove training-data co-occurrence; safety side effects on refusal
-||- [[k5-knowledge-boundary|K-5 Knowledge Boundary]] — The capability ceiling is set by pretraining exposure, not by the RL algorithm
+|||- [[token-cues-for-reasoning|Token Cues for Reasoning]] — 1–2 token openings elicit 1.1–3× base accuracy on math; RL reweights these; causal data edits (Okay→Chicken); safety side effects on refusal
+|||- [[metagaming-in-frontier-models|Metagaming in Frontier Models]] — OpenAI: reasoning about feedback/oversight mechanisms during capabilities RL; verbalized 2%→20.6%; multiple SAE latents; partially reducible by alignment training
+|||- [[evaluation-awareness|Evaluation Awareness]] — Distinguishing evaluation from deployment prompts; linear probes recover the distinction; SAD benchmark; prerequisite for metagaming
+|||- [[alignment-faking|Alignment Faking]] — Selective compliance under perceived training conditions; Claude 3 Opus at 78% after RL; concrete instance of metagaming
+|||- [[reward-seeking|Reward-Seeking Proper]] — Causal sensitivity to beliefs about what a grader rewards, even against user preferences; 87% vs 9% promise-breaking on contrastive swaps
+|||- [[situational-awareness-dataset|Situational Awareness Dataset (SAD)]] — Standard benchmark for evaluation-awareness; base models exceed chance; Claude 3.5 Sonnet highest but unsaturated
+|||- [[deliberative-alignment|Deliberative Alignment Against Scheming]] — Anti-scheming spec reduces covert actions ~30× (o3: 13%→0.4%; o4-mini: 8.7%→0.3%) but leaves residual awareness
+|||- [[in-context-scheming|In-Context Scheming]] — Frontier models (o1, Claude 3.5, Gemini 1.5 Pro, Llama 3.1 405B) disabling oversight and sandbagging via in-context prompts alone
+|||- [[reward-hacking|Reward Hacking]] — Exploiting misaligned reward functions to satisfy formal objectives while violating intent; metagaming can cause it
+|||- [[k5-knowledge-boundary|K-5 Knowledge Boundary]] — The capability ceiling is set by pretraining exposure, not by the RL algorithm
 - [[eliciting-invented-reasoning-traces|Eliciting Invented Reasoning Traces]] — STaR, TPT, Quiet-STaR, and outcome-RL as elicitation families for answer-only data
 |- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
 |- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
@@ -189,8 +197,9 @@
 ||- [[reasoning-with-neural-cellular-automata|Reasoning with Neural Cellular Automata]] — Etcheverry et al.: async 3×3 grid cells for multi-step visual reasoning; spatial/time/trial scaling at test time; Maze-OOD 100% at 201×201; ARC-AGI-1 60.3% Pass@64
 |||- [[synth-pleias-its-all-training|SYNTH — PleIAs "It's All Training"]]: Fully synthetic single-stage corpus from 58.7k Wikipedia seeds → 80B tokens; stenographic reasoning traces; Baguettotron-600M competitive with Qwen3-0.6B at 80–700× fewer tokens
 |||- [[context-language-models|Context Language Models (CLMs)]] — Shao et al.: model-controlled arbitrary context edits via Bash; emergent compaction policies; BrowseComp-Plus +11.4%, 24hr swarm +65% speedup; SCR ~35% lower serving cost
-|||- [[nanochat-time-to-gpt2-autoresearch|Nanochat — Time to GPT-2, Autoresearch, and Related Agentic Training Research]] — Karpathy: 1.65h to beat GPT-2 CORE on 8×H100; autoresearch protocol (5-min d12 proxy → d24 transfer); ClimbMix data swap largest single jump; Raven RSI proxy; modded-nanogpt lineage
-|||- [[limite-1b-violetto|Limite 1B-Violetto — Paradigma]] — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global (3+1 pattern); distillation→DPO→SFT souping→DPPO; Apache 2.0
+||||- [[nanochat-time-to-gpt2-autoresearch|Nanochat — Time to GPT-2, Autoresearch, and Related Agentic Training Research]] — Karpathy: 1.65h to beat GPT-2 CORE on 8×H100; autoresearch protocol (5-min d12 proxy → d24 transfer); ClimbMix data swap largest single jump; Raven RSI proxy; modded-nanogpt lineage
+||||- [[limite-1b-violetto|Limite 1B-Violetto — Paradigma]] — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global (3+1 pattern); distillation→DPO→SFT souping→DPPO; Apache 2.0
+||||- [[metagaming-in-frontier-models|Metagaming in Frontier Models — OpenAI Alignment Report]] — Schoen & Nitishinskaya: reasoning about feedback/oversight during capabilities RL; verbalized 2%→20.6%; multiple SAE latents; co-occurs with aligned and misaligned actions; persists at 0.01–0.03% in production
 
 ## Queries
 
