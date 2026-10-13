@@ -32,11 +32,11 @@ from m2r.model.mlp import RMSNorm
 def benchmark_swa(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> dict:
     """Benchmark SlidingWindowAttention in isolation.
 
-    SWA requires seq_len % window == 0. We round up to the nearest multiple.
+    SWA requires seq_len % 64 == 0. We round up to the nearest multiple of 64.
     """
     model = SlidingWindowAttention(config)
-    # Align seq_len to window boundary
-    aligned = ((seq_len + config.window - 1) // config.window) * config.window
+    # Align seq_len to 64 boundary (SWA internal requirement)
+    aligned = ((seq_len + 63) // 64) * 64
     x = torch.randn(1, aligned, config.d_model, device=device)
     mask = torch.zeros(1, aligned, dtype=torch.float32, device=device)
 
