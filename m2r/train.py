@@ -1789,13 +1789,53 @@ def train(args: argparse.Namespace) -> None:
             # if step % 10 == 0:
             #     print(f"DEBUG: Entering loop body at step={step}, tokens_seen={tokens_seen}", flush=True)
 
-            # Apply seq_len_cap: truncate sequences that exceed max length
+            # Apply seq_len_cap: truncate if over, then pad to satisfy
+            # linear-attention chunk and SWA window constraints.
+            # Linear attention: T % C == 0 where C = min(64, max(1, T//2))
+            # SWA layers: T % window == 0
             cap = args.seq_len_cap or config.data.sequence_length
             if input_ids.shape[1] > cap:
                 input_ids = input_ids[:, :cap]
                 labels = labels[:, :cap]
                 if loss_mask is not None:
                     loss_mask = loss_mask[:, :cap]
+
+            # Pad to satisfy alignment constraints (linear attention + SWA)
+            def _pad_to_fit(x: torch.Tensor) -> tuple[torch.Tensor, int]:
+                """Pad tensor to satisfy all layer constraints. Returns (padded, new_length)."""
+                T = x.shape[1]
+                swa_window = None
+                cfg = getattr(model, "c", None)
+                if cfg is not None:
+                    lt = getattr(cfg, "layer_types", None)
+                    if lt is not None:
+                        if any("swa" in t for t in lt):
+                            swa_window = getattr(cfg, "window", 256)
+                while True:
+                    C = min(64, max(1, T // 2))
+                    if T % C != 0:
+                        pad = C - (T % C)
+                        x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                        T = x.shape[1]
+                        continue
+                    if swa_window is not None and T % swa_window != 0:
+                        pad = swa_window - (T % swa_window)
+                        x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                        T = x.shape[1]
+                        continue
+                    return x, T
+
+            # DEBUG: print shape before padding
+            if step < 3:
+                print(f"DEBUG step {step}: input_ids shape={input_ids.shape[1]}, "
+                      f"model layer_types={getattr(model.c, 'layer_types', None)}, "
+                      f"window={getattr(model.c, 'window', None)}", flush=True)
+
+            # Apply padding to input_ids, labels, and loss_mask
+            input_ids, _ = _pad_to_fit(input_ids)
+            labels, _ = _pad_to_fit(labels)
+            if loss_mask is not None:
+                loss_mask, _ = _pad_to_fit(loss_mask)
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
@@ -1913,6 +1953,38 @@ def train(args: argparse.Namespace) -> None:
                         if generated_ids.shape[1] > cap:
                             generated_ids = generated_ids[:, :cap]
 
+                        # Pad truncated sequence to satisfy alignment constraints
+                        # (truncation to cap may leave T not divisible by chunk/window)
+                        def _pad_seq(x: torch.Tensor) -> torch.Tensor:
+                            T = x.shape[1]
+                            swa_window = None
+                            cfg = getattr(model, "c", None)
+                            if cfg is not None:
+                                lt = getattr(cfg, "layer_types", None)
+                                if lt is not None and any("swa" in t for t in lt):
+                                    swa_window = getattr(cfg, "window", 256)
+                            while True:
+                                C = min(64, max(1, T // 2))
+                                if T % C != 0:
+                                    pad = C - (T % C)
+                                    x = torch.cat(
+                                        [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                                        dim=1,
+                                    )
+                                    T = x.shape[1]
+                                    continue
+                                if swa_window is not None and T % swa_window != 0:
+                                    pad = swa_window - (T % swa_window)
+                                    x = torch.cat(
+                                        [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                                        dim=1,
+                                    )
+                                    T = x.shape[1]
+                                    continue
+                                return x
+
+                        generated_ids = _pad_seq(generated_ids)
+
                         # Now we have the full augmented sequence in generated_ids
                         # Split into thought portion and answer portion for loss computation
 
@@ -1926,8 +1998,12 @@ def train(args: argparse.Namespace) -> None:
 
                     # Prepare inputs and labels for the full sequence
                     # Input: all tokens except last, Labels: all tokens except first
+                    # Slice, then pad the sliced tensor ([:, :-1] drops 1 token,
+                    # so the result may no longer be a multiple of chunk/window).
                     augmented_input = generated_ids[:, :-1].contiguous()
                     augmented_labels = generated_ids[:, 1:].contiguous()
+                    augmented_input = _pad_seq(augmented_input)
+                    augmented_labels = _pad_seq(augmented_labels)
 
                     # Compute loss over the FULL sequence (thought + answer)
                     optimizer.zero_grad()

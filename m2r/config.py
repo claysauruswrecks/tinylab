@@ -104,30 +104,30 @@ class ModelConfig:
         # layer_types too.
         if len(self.layer_types) != self.n_layers:
             self.layer_types = tuple(
-                ("lin", "swa")[(i % 2)] for i in range(self.n_layers)
+                ('lin', 'swa')[(i % 2)] for i in range(self.n_layers)
             )
 
         # Validate layer types — "core" is reserved for SandwichModel's
         # core loop (shared via LoopBlock); the rest are swa/lin.
-        allowed = {"swa", "lin", "core"}
+        allowed = {'swa', 'lin', 'core'}
         if set(self.layer_types) - allowed:
-            raise ValueError(f"unknown layer type in {self.layer_types}")
+            raise ValueError(f'unknown layer type in {self.layer_types}')
 
         # Validate readout
-        if self.readout not in ("factorized", "tied"):
+        if self.readout not in ('factorized', 'tied'):
             raise ValueError(
-                f"unknown readout {self.readout!r}, expected 'factorized' or 'tied'"
+                f'unknown readout {self.readout!r}, expected "factorized" or "tied"'
             )
 
         # Validate logit_bias
-        if self.logit_bias not in ("none", "unigram"):
+        if self.logit_bias not in ('none', 'unigram'):
             raise ValueError(
-                f"unknown logit_bias {self.logit_bias!r}, expected 'none' or 'unigram'"
+                f'unknown logit_bias {self.logit_bias!r}, expected "none" or "unigram"'
             )
 
-        if self.logit_bias != "none" and self.readout != "tied":
+        if self.logit_bias != 'none' and self.readout != 'tied':
             raise ValueError(
-                "logit_bias applies to the flat tied readout; set readout: tied"
+                'logit_bias applies to the flat tied readout; set readout: tied'
             )
 
         # MoE validation
@@ -137,17 +137,35 @@ class ModelConfig:
             if not self.d_ff_e:
                 if self.d_ff % self.k_experts:
                     raise ValueError(
-                        f"d_ff {self.d_ff} is not divisible by k_experts "
-                        f"{self.k_experts}; set d_ff_e explicitly"
+                        f'd_ff {self.d_ff} is not divisible by k_experts '
+                        f'{self.k_experts}; set d_ff_e explicitly'
                     )
                 self.d_ff_e = self.d_ff // self.k_experts
             if self.k_experts * self.d_ff_e != self.d_ff:
                 raise ValueError(
-                    f"k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but "
-                    f"d_ff is {self.d_ff}"
+                    f'k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but '
+                    f'd_ff is {self.d_ff}'
                 )
-            if self.act not in ("relu2", "silu"):
-                raise ValueError(f"unknown act {self.act!r}")
+            if self.act not in ('relu2', 'silu'):
+                raise ValueError(f'unknown act {self.act!r}')
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        super().__setattr__(name, value)
+        # If n_layers changed after construction, regenerate layer_types.
+        # Guard: only act when __post_init__ has already run (d_model exists).
+        if (
+            name == 'n_layers'
+            and hasattr(self, 'd_model')
+            and hasattr(self, 'layer_types')
+            and len(self.layer_types) != self.n_layers
+        ):
+            object.__setattr__(
+                self, 'layer_types',
+                tuple(
+                    ('lin', 'swa')[(i % 2)] for i in range(self.n_layers)
+                ),
+            )
+
 
     def model(self, name: str) -> "ModelConfig":
         """Return a model-specific config copy with overrides applied.
