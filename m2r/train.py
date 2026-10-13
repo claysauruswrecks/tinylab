@@ -726,7 +726,7 @@ def full_io_snapshot(
     input_ids: torch.Tensor,
     target_ids: torch.Tensor,
     tokenizer,
-    device: str | torch.device = "mps" if torch.backends.mps.is_available() else "cpu",
+    device: str | torch.device = "cpu",
     max_new_tokens: int | None = None,
     tokenizer_type: str = "unicode",
     tokenizer_cache: Optional[dict] = None,
@@ -1555,7 +1555,7 @@ def train(args: argparse.Namespace) -> None:
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
 
-    device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
+    device = torch.device("cpu")
 
     # ------------------------------------------------------------------
     # Model
@@ -1714,7 +1714,7 @@ def train(args: argparse.Namespace) -> None:
         # Warmup: run one forward+backward through the compiled path
         warmup_input = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
         warmup_target = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
-        with torch.autocast(device_type="mps", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+        with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
         print("torch.compile warmup: done")
@@ -1933,11 +1933,11 @@ def train(args: argparse.Namespace) -> None:
                     optimizer.zero_grad()
 
                     if use_amp:
-                        with torch.autocast(device_type="mps", dtype=amp_dtype):
+                        with torch.autocast(device_type="cpu", dtype=amp_dtype):
                             loss = model.loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
 
                         # Also compute answer-only loss for REINFORCE advantage
-                        with torch.autocast(device_type="mps", dtype=amp_dtype):
+                        with torch.autocast(device_type="cpu", dtype=amp_dtype):
                             answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
                             answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
                             if answer_input.shape[1] > 0:
@@ -2024,7 +2024,7 @@ def train(args: argparse.Namespace) -> None:
                     return total / w.sum().clamp(min=1.0)
 
                 if use_amp:
-                    with torch.autocast(device_type="mps", dtype=amp_dtype):
+                    with torch.autocast(device_type="cpu", dtype=amp_dtype):
                         if args.compile and hasattr(model, "_compiled_logits"):
                             loss = _compiled_next_token_loss()
                         else:
