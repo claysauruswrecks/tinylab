@@ -2227,7 +2227,7 @@ def train(args: argparse.Namespace) -> None:
                         labels,
                         dataset.tokenizer,
                         device=device,
-                        max_new_tokens=config.data.sequence_length,
+                        max_new_tokens=16,
                         tokenizer_type=args.tokenizer_type,
                         tokenizer_cache=tk_cache,
                     )
