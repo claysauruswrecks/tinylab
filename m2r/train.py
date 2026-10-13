@@ -2328,15 +2328,6 @@ def _write_metrics(metrics: dict, metrics_dir: Path) -> None:
         _json.dump(metrics, _f, indent=2)
     print(f"Metrics written: {metrics_path}")
 
-    print("\n" + "=" * 80)
-    print(f"  EXPERIMENT COMPLETE: {run_slug}")
-    print(f"  Status: SUCCESS")
-    print(f"  Steps: {step} | Tokens: {tokens_seen:,} | Best val_loss: {best_val_loss:.4f}")
-    print(f"  Throughput: {tok_per_sec:.0f} tok/s | Loss: {final_loss:.4f}")
-    print(f"  Params: {stored:,} | L3: {l3_mb:.1f} MB")
-    print(f"  Final checkpoint: {final_ckpt}")
-    print("=" * 80 + "\n")
-
 
 # ---------------------------------------------------------------------------
 # CLI entrypoint
