@@ -985,15 +985,25 @@ def full_io_snapshot(
                 decoded = "[amx tokenizer unavailable]"
             return sliced, decoded
         else:
-            # Unicode: find first eot marker to isolate the first complete record.
-            # Using rfind (last) would include all records in the sequence,
-            # which produces the "multiple records smashed together" artifact.
-            text = ids_to_text_unicode(raw_ids)
-            eot_marker = "<|atom:m2rlab:v0:eot|>"
-            first_eot = text.find(eot_marker)
-            if first_eot >= 0:
-                return raw_ids[:first_eot + len(eot_marker)], text[:first_eot + len(eot_marker)]
-            return raw_ids[:2000], text[:2000]
+            # Unicode: find first eot marker in raw token IDs (not decoded text).
+            # The decoded text is much longer than the raw token list because
+            # multi-byte UTF-8 sequences decode to single characters, so a
+            # character position in decoded text does NOT correspond to a
+            # token position in raw_ids.  Search the raw IDs directly.
+            # EOT PUA = U+F000A → UTF-8 4-byte sequence [243, 176, 128, 138]
+            eot_suffix = 138  # 0x8A
+            first_eot_idx = None
+            for i in range(len(raw_ids) - 3):
+                if (raw_ids[i] == 243 and raw_ids[i+1] == 176 and
+                        raw_ids[i+2] == 128 and raw_ids[i+3] == eot_suffix):
+                    first_eot_idx = i + 4  # one past the 4-byte marker
+                    break
+            if first_eot_idx is not None:
+                sliced = raw_ids[:first_eot_idx]
+            else:
+                sliced = raw_ids[:2000]
+            decoded = ids_to_text_unicode(sliced)
+            return sliced, decoded
 
     # Truncate input and target to single records BEFORE splitting.
     # This fixes: multi-record artifacts, displaced ×, adjacent record leakage,
