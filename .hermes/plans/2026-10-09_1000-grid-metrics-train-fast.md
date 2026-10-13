@@ -181,9 +181,16 @@ Median throughput: 98234 tok/s
 - **Run slug matching**: Storing full config + metrics in JSONL avoids the need to cross-reference with YAML files.
 - **`make train-fast` vs separate script**: A Makefile target is convenient but limits flexibility. The `select_fastest.py` script can be used standalone for reports too.
 
-## Verification
+## Completed
+- Phase 0: Source review done
+- Phase 1: Metrics JSON output in `train.py` — writes `wandb/metrics-{run_slug}.json` on exit with throughput, loss, params, L3, efficiency, duration, and full config
+- Phase 2: Metrics aggregation in `launch.py` — harvests JSON after each experiment, appends to `bench/output/grid_metrics.jsonl` (deduplication via run_slug)
+- Phase 3: `bench/select_fastest.py` — reads JSONL, filters failures, sorts by throughput, picks top N, writes YAML compatible with launch.py
+- Phase 4: `make train-fast` — `make train-fast N=10` selects top 10 fastest and re-runs them
+- Phase 5: Report mode — `uv run m2r/bench/select_fastest.py --report` prints human-readable grid summary
 
-1. Run `make train-all` and verify `bench/output/grid_metrics.jsonl` is populated
-2. Run `make train-fast` and verify it launches only the top 10 fastest
-3. Verify metrics match W&B data
-4. Verify failed experiments are excluded from top-N selection
+## Remaining Items
+
+- Re-run `make train-all` to verify metrics JSONL is populated
+- Verify `make train-fast` works with real metrics data
+- Verify metrics match W&B data
