@@ -2296,6 +2296,7 @@ def train(args: argparse.Namespace) -> None:
     }
 
     # Write metrics JSON next to W&B output dir (or cwd/wandb/)
+    metrics_dir = Path(args.wandb_dir) if args.wandb_dir else Path("wandb")
     _write_metrics(metrics, metrics_dir)
 
     print("\n" + "=" * 80)
