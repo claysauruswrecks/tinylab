@@ -53,16 +53,26 @@ Key design choice: targets are **fractional corrections** (1-s)b + s u*, not ful
 
 ## Relation to prior work
 
-| Method | Supervision | Teacher | Depth extrapolation |
-|--------|-------------|---------|---------------------|
-| **LiFT** | Fractional path (1-s)b + s u* | None (self-anchor) | Yes (2→16 loops) |
-| **ELT** (Goyal et al.) | Full target via ILSD | Detached full-depth teacher | Limited (image) |
-| **Looped-DiT** (Chng et al.) | Full u* at every depth | None | Limited (spatial detail erodes) |
-| **Universal Transformer** (Dehghani et al.) | Full target | None | Yes (algorithmic tasks) |
+### Flow matching backbone
+
+LiFT operates on the [[flow-matching]] framework (Lipman et al., ICLR 2023) with a [[diffusion-transformer|DiT]] backbone (Peebles & Xie, ICCV 2023). The velocity-field objective L_FM(θ) = E[||v_θ(x,t) - u*||²] is standard; LiFT changes what happens inside each velocity network call. Flow matching is closely related to [[rectified-flow]] (iterative trajectory straightening) and [[stochastic-interpolants]] (general transport plans).
+
+### Looping strategies compared
+
+|| Method | Supervision | Teacher | Depth extrapolation |
+||--------|-------------|---------|---------------------|
+|| **LiFT** | Fractional path (1-s)b + s u* | None (self-anchor) | Yes (2→16 loops) |
+|| **ELT** (Goyal et al.) | Full target via [[intra-loop-self-distillation|ILSD]] | Detached full-depth teacher | Limited (image) |
+|| **Looped-DiT** (Chng et al.) | Full u* at every depth | None | Limited (spatial detail erodes) |
+|| **Universal Transformer** (Dehghani et al.) | Full target | None | Yes (algorithmic tasks) |
 
 LiFT positions itself between ELT (no teacher-student distillation, continuous depth coordinate) and Looped-DiT (fractional targets, not full u*).
 
-## Relation to language looped transformers
+### Deep supervision variants
+
+Naive [[deep-supervision]] asks every loop to predict the same target u*, which works but degrades past training depth. [[Iterative-supervision]] supervises every loop step but with identical targets. LiFT's trajectory supervision is a third option: each loop gets a **different fractional target** (1-s)b + s u*, enabling [[depth-generalization]] without a teacher.
+
+### Relation to language looped transformers
 
 LiFT shares the prelude/core/coda partition pattern with [[looped-transformer]] and [[recurrent-depth]] work in language models. The key difference: language looped transformers typically supervise every loop on the same target (the next token or full sequence). LiFT supervises each loop on a **different point along a chord** from the prelude prediction to the final target, enabling depth extrapolation without early-exit heads.
 
