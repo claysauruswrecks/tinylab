@@ -28,7 +28,7 @@ UV_RUN := PYTHONPATH=.. uv run
 #   make train-all TOTAL_TOKENS=100000   # 100k tokens (~30s per model)
 #   make train-all TOTAL_TOKENS=1000000  # 1M tokens (~5m per model)
 #   make train-all TOTAL_TOKENS=20000000 # 20M tokens (default, ~1h per model)
-TOTAL_TOKENS ?= 5000000
+TOTAL_TOKENS ?= 250000
 
 # ---------------------------------------------------------------------------
 # Training: one W&B project per invocation, timestamped, all model types
