@@ -34,7 +34,7 @@ TOTAL_TOKENS ?= 5000000
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-speed bench-layers bench-v1 dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full
+.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-speed bench-layers bench-v1 dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast
 
 train train-all:
 	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
@@ -121,3 +121,14 @@ bench-v1:
 	@echo ""
 	@echo "=== v1 benchmarks + equivalence tests ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_v1
+
+# ---------------------------------------------------------------------------
+# Train-fast: select top-N fastest experiments and re-run them
+# ---------------------------------------------------------------------------
+
+.PHONY: train-fast
+
+train-fast:
+	@echo "=== M2R Train-Fast: selecting top $(N) fastest experiments ==="
+	@uv run m2r/bench/select_fastest.py --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
+	@PYTHONPATH=.. uv run m2r/bench/runners/launch.py bench/output/fastest$(N).yaml

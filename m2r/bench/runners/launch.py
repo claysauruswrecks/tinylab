@@ -340,6 +340,58 @@ def run_experiment(
     else:
         print(f"Experiment {name} completed in {elapsed:.1f}s")
 
+    # ------------------------------------------------------------------
+    # Harvest metrics JSON from wandb/ output
+    # ------------------------------------------------------------------
+    # Rebuild the run_slug the same way build_train_args does it
+    slug_parts = [model_type]
+    sweep_keys = {
+        "d_model", "n_layers", "encoder_layers", "decoder_layers", "readout",
+        "window", "dff", "seq_len", "lr", "latent_tokens", "fp_thresh",
+        "max_iter", "prelude_layers", "core_blocks", "loop_r", "coda_layers",
+        "moe_routes", "d_state", "act", "layer_types", "training_mode",
+        "stepsize", "stepsize_decay", "decay_patience", "init_std",
+        "warmup", "dtype", "seq_len_cap", "tokens_per_step",
+    }
+    for key in sorted(sweep_keys):
+        if key in experiment:
+            val = experiment[key]
+            if isinstance(val, bool):
+                slug_parts.append(f"{key}" if val else None)
+            elif isinstance(val, list):
+                slug_parts.append(f"{key}{'-'.join(str(v) for v in val)}")
+            else:
+                slug_parts.append(f"{key}{val}")
+    if experiment.get("coconut"):
+        lt = experiment.get("latent_tokens", 4)
+        slug_parts.append(f"lat{lt}")
+    if experiment.get("fprm"):
+        if "fp_thresh" in experiment:
+            slug_parts.append(f"q{experiment['fp_thresh']}")
+        if "max_iter" in experiment:
+            slug_parts.append(f"iter{experiment['max_iter']}")
+    if experiment.get("reasoning_mode"):
+        slug_parts.append("reason")
+    if experiment.get("moe_routing"):
+        slug_parts.append("moe")
+    if experiment.get("fixed_init"):
+        slug_parts.append("fixed_init")
+    if "data_file" in experiment and "synthetic" in str(experiment["data_file"]):
+        slug_parts.append("synthetic")
+    slug_parts = [p for p in slug_parts if p is not None]
+    run_slug = "-".join(slug_parts)
+
+    metrics_file = Path("wandb") / f"metrics-{run_slug}.json"
+    if metrics_file.exists():
+        try:
+            import json
+            with open(metrics_file) as _mf:
+                harvested = json.load(_mf)
+            harvested["name"] = name
+            result["metrics"] = harvested
+        except (json.JSONDecodeError, KeyError):
+            pass
+
     return result
 
 
@@ -612,6 +664,57 @@ def main() -> None:
     total_success = sum(1 for r in results if r["success"])
     total_run = len(results)
     print(f"\n{total_success}/{total_run} experiments succeeded ({len(skipped)} skipped)")
+
+    # ------------------------------------------------------------------
+    # Write grid_metrics.jsonl — aggregate per-experiment metrics
+    # ------------------------------------------------------------------
+    jsonl_dir = Path("bench/output")
+    jsonl_dir.mkdir(parents=True, exist_ok=True)
+    jsonl_path = jsonl_dir / "grid_metrics.jsonl"
+
+    import json as _json
+
+    # Read existing entries (if any) to avoid duplicates
+    existing_keys = set()
+    if jsonl_path.exists():
+        with open(jsonl_path) as _ef:
+            for line in _ef:
+                line = line.strip()
+                if line:
+                    try:
+                        entry = _json.loads(line)
+                        existing_keys.add(entry.get("run_slug") or entry.get("name"))
+                    except _json.JSONDecodeError:
+                        pass
+
+    # Append new results
+    with open(jsonl_path, "a") as _jf:
+        for r in results:
+            slug = r.get("metrics", {}).get("run_slug") or r.get("name", "")
+            if slug in existing_keys:
+                continue  # skip duplicates
+            entry = {
+                "name": r.get("name", ""),
+                "model": r.get("model", ""),
+                "status": "success" if r.get("success") else "failed",
+                "elapsed_seconds": r.get("elapsed_seconds", 0),
+            }
+            if "metrics" in r:
+                entry.update(r["metrics"])
+            _jf.write(_json.dumps(entry) + "\n")
+            existing_keys.add(slug)
+
+    # Count new entries written
+    new_count = 0
+    for r in results:
+        slug = r.get("metrics", {}).get("run_slug") or r.get("name", "")
+        if slug not in existing_keys:
+            new_count += 1
+
+    if new_count > 0:
+        print(f"\nWrote {new_count} new entry(s) to {jsonl_path}")
+    else:
+        print(f"\nGrid metrics written to {jsonl_path}")
 
     # Exit with non-zero if any failed
     if total_success != len(results):

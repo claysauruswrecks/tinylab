@@ -2240,11 +2240,76 @@ def train(args: argparse.Namespace) -> None:
     print(f"Final checkpoint: {final_ckpt}")
 
     run.finish()
-    run_label = args.wandb_run_name or args.model
+
+    # ------------------------------------------------------------------
+    # Metrics JSON — machine-readable summary for grid aggregation
+    # ------------------------------------------------------------------
+    elapsed_total = time.time() - train_start
+    tok_per_sec = tokens_seen / elapsed_total if elapsed_total > 0 else 0.0
+    _loss_val = 0.0
+    try:
+        _loss_val = float(loss)
+    except Exception:
+        pass
+    final_loss = _loss_val
+    l3_mb = stored * (2 if args.dtype == "bf16" or args.bf16 else 4) / (1024.0 ** 2)
+    efficiency_ratio = tok_per_sec / final_loss if final_loss > 0 else 0.0
+
+    run_slug = args.wandb_run_name or args.model
+    metrics = {
+        "run_slug": run_slug,
+        "status": "success",
+        "throughput_tok_s": round(tok_per_sec, 1),
+        "loss": round(final_loss, 6),
+        "params": stored,
+        "trainable_params": trainable,
+        "l3_mb": round(l3_mb, 2),
+        "efficiency_ratio": round(efficiency_ratio, 1),
+        "duration_s": round(elapsed_total, 1),
+        "tokens_seen": tokens_seen,
+        "steps": step,
+        "best_val_loss": round(best_val_loss, 6) if best_val_loss < float("inf") else None,
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        # Full experiment config (for select_fastest.py to reconstruct YAML)
+        "model": args.model,
+        "tokenizer_type": args.tokenizer_type,
+        "d_model": config.model.d_model,
+        "n_layers": config.model.n_layers,
+        "layer_types": list(config.model.layer_types),
+        "window": config.model.window,
+        "d_ff": config.model.d_ff,
+        "d_state": config.model.d_state,
+        "act": config.model.act,
+        "lr": config.optim.lr,
+        "warmup": config.optim.warmup_steps,
+        "weight_decay": config.optim.weight_decay,
+        "grad_clip": config.optim.grad_clip,
+        "seq_len": config.data.sequence_length,
+        "tokens_per_step": config.train.tokens_per_step,
+        "total_tokens": config.train.total_tokens,
+        "dtype": args.dtype,
+        "use_checkpointing": args.use_checkpointing,
+        "compile": args.compile,
+        "data_source": config.data.data_source,
+        "data_file": config.data.data_file,
+        "dataset_name": config.data.dataset_name,
+    }
+
+    # Write metrics JSON next to W&B output dir (or cwd/wandb/)
+    metrics_dir = Path(args.wandb_dir) if args.wandb_dir else Path("wandb")
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    metrics_path = metrics_dir / f"metrics-{run_slug}.json"
+    import json as _json
+    with open(metrics_path, "w") as _f:
+        _json.dump(metrics, _f, indent=2)
+    print(f"Metrics written: {metrics_path}")
+
     print("\n" + "=" * 80)
-    print(f"  EXPERIMENT COMPLETE: {run_label}")
+    print(f"  EXPERIMENT COMPLETE: {run_slug}")
     print(f"  Status: SUCCESS")
     print(f"  Steps: {step} | Tokens: {tokens_seen:,} | Best val_loss: {best_val_loss:.4f}")
+    print(f"  Throughput: {tok_per_sec:.0f} tok/s | Loss: {final_loss:.4f}")
+    print(f"  Params: {stored:,} | L3: {l3_mb:.1f} MB")
     print(f"  Final checkpoint: {final_ckpt}")
     print("=" * 80 + "\n")
 
