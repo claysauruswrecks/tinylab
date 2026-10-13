@@ -2227,7 +2227,7 @@ def train(args: argparse.Namespace) -> None:
                         labels,
                         dataset.tokenizer,
                         device=device,
-                        max_new_tokens=16,
+                        max_new_tokens=64,
                         tokenizer_type=args.tokenizer_type,
                         tokenizer_cache=tk_cache,
                     )
@@ -2718,8 +2718,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--think-max-len",
         type=int,
-        default=16,
-        help="Maximum thought length in tokens (default 16).",
+        default=256,
+        help="Maximum thought length in tokens (default 256).",
     )
     p.add_argument(
         "--think-temperature",
