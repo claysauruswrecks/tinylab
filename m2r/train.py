@@ -2606,23 +2606,28 @@ def train(args: argparse.Namespace) -> None:
         _current = _gen_input
         for _g in range(_gen_tokens):
             # For most models, body() takes [B, T] and returns [B, T, d] or [B, d]
-            # For RLT/Coconut/etc., body() returns [B, d] — we need to pass just the last token
+            # For RLT/Coconut/etc., body() returns [B, d] — pass last token only
+            # For fast models (v0, v1, v2, hybrid, FPRM, Composition, Sandwich),
+            # body() returns [B, T, d] but we only need the last token's predictions.
+            # Pass only the last token to avoid "Seq must be multiple of chunk" errors
+            # from SWA attention (T must be multiple of window).
             _model_name = type(model).__name__
             _is_slow = any(_k in _model_name for _k in [
                 "RLTModel", "CoconutModel", "LotusModel", "CodiModel", "SimCoTModel",
             ])
 
+            # Always pass only the last token — avoids SWA chunk size issues
+            _last_token = _current[:, -1:]  # [B, 1]
+            _h = model.body(_last_token, mask=None)
+
             if _is_slow:
-                # These models return [B, d] — pass last token only
-                _last_token = _current[:, -1:]  # [B, 1]
-                _h = model.body(_last_token, mask=None)  # [B, d]
+                # These models return [B, d]
                 _logits = model.tied_logits(_h)  # [B, vocab]
                 _next = _logits.argmax(dim=-1, keepdim=True)  # [B, 1]
             else:
-                # These models return [B, T, d] — pass full sequence
-                _h = model.body(_current, mask=None)  # [B, T, d]
-                _logits = model.tied_logits(_h)  # [B, T, vocab]
-                _next = _logits[:, -1:, :].argmax(dim=-1, keepdim=True)  # [B, 1]
+                # These models return [B, 1, d] for [B, 1] input
+                _logits = model.tied_logits(_h)  # [B, 1, vocab]
+                _next = _logits[:, -1:, :].argmax(dim=-1, keepdim=True)  # [B, 1, 1]
 
             _generated.append(_next)
             # Squeeze to [B, 1] for concatenation (fast models return [B,1,1])
