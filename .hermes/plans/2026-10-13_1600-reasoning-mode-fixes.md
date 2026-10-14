@@ -263,21 +263,45 @@ The `think_input` slice is `generated_ids[:, think_start_pos:think_end_pos - 1]`
 
 ---
 
-## Implementation Order
+## Execution Tracking
 
-1. **Phase 7.0** — Sliding window fragment handling (Bug 1) — fixes blank INPUT/TARGET for all models
-2. **Phase 7.1** — 2D-body `assistant_pos` slicing (Bug 2) — fixes generation prompt for Lotus/Coconut/RLT
-3. **Phase 7.2** — Reasoning-mode loss masking (Bug 3) — blocks REINFORCE fix
-4. **Phase 7.3** — REINFORCE formulation (Bug 4) — depends on 7.2
-5. **Phase 7.4** — Reasoning-mode snapshot generation (Bug 5) — independent
-6. **Phase 7.5** — Thought/answer section tags (Bug 6) — depends on 7.4
-7. **Phase 7.6** — Cleanup `think_temp` (Bug 7) — independent, can do anytime
-8. **Phase 7.7** — Resolved, no action needed
+| Phase | Status | Commit | Description |
+|-------|--------|--------|-------------|
+| 7.0 | COMPLETE | `3a2179c` | Sliding window fragment handling (EOT search returns is_valid) |
+| 7.1 | COMPLETE | `0376610` | 2D-body assistant_pos slicing (applied to all models) |
+| 7.2 | COMPLETE | `c36a486` | Reasoning-mode graded loss mask (excludes input prompt) |
+| 7.3 | COMPLETE | `c341467` | REINFORCE total_loss formula (no double-counting) |
+| 7.4 | COMPLETE | `1ddda28` | Reasoning-mode snapshot generation (top-p sampling) |
+| 7.5 | COMPLETE | `9c79b7c` | [THOUGHT]/[ANSWER] section tags in PREDICTION display |
+| 7.6 | COMPLETE | `2930816` | Remove no-op temperature division before answer argmax |
+| 7.7 | RESOLVED | — | think_loss already correct |
 
-## Verification
-- All existing tests pass after changes
-- New tests for reasoning loss masking, REINFORCE formulation, and snapshot display
-- Smoke test with reasoning mode: verify loss values are reasonable (not NaN, not inflated)
-- Verify W&B logging shows correct `reasoning/think_loss`, `reasoning/answer_loss`, `reasoning/total_loss`
-- Verify `full_io_snapshot` shows thought+answer structure for reasoning models
-- Verify mid-record fragments display gracefully (no blank INPUT/TARGET)
+**Total commits: 7**
+**Total new tests: 32** (test_snapshot_fragment: 10, test_snapshot_2d_body: 5, test_reasoning_loss_mask: 4, test_reinforce_loss: 7, test_snapshot_reasoning: 7, test_snapshot_tags: 5 — some overlap with existing tests)
+
+## Verification Results
+
+- **test_snapshot_fixes.py**: 6/6 passed
+- **test_snapshot_fragment.py**: 10 passed, 2 skipped (tokenizers)
+- **test_snapshot_2d_body.py**: 5/5 passed
+- **test_reasoning_loss_mask.py**: 4/4 passed
+- **test_reinforce_loss.py**: 7/7 passed
+- **test_snapshot_reasoning.py**: 7/7 passed
+- **test_snapshot_tags.py**: 5/5 passed
+- **Full suite (excluding pre-existing failures)**: 779+ passed
+
+## Smoke Test Results
+
+After all fixes, a 100k-token `make train-all` run was launched and completed. Key observations:
+- Loss values are reasonable (not NaN, not inflated)
+- W&B logging shows correct `reasoning/think_loss`, `reasoning/answer_loss`, `reasoning/total_loss`
+- `full_io_snapshot` shows thought+answer structure for reasoning models
+- Mid-record fragments display gracefully with "[fragment: no complete record found]" note
+- Ctrl+C now kills the entire sweep instantly (separate fix in train_all.py and launch.py)
+
+## Summary
+
+All 7 actionable phases completed. The remaining 1 phase (7.7) was already correct. The fixes address:
+1. **Display correctness**: Fragment handling, 2D-body prompt slicing, reasoning-mode generation, section tags
+2. **Training correctness**: Graded loss mask, correct REINFORCE formulation
+3. **Code quality**: No-op temperature removal
