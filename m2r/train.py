@@ -2475,13 +2475,23 @@ def train(args: argparse.Namespace) -> None:
                 # Model I/O snapshots: show full input/target/prediction with special tokens visible
                 # Only call full_io_snapshot at logging intervals to avoid expensive forward pass every step
                 if step % effective_log_every == 0:
+                    # For 2D-body models and looped models (RLT, Coconut, FPRM, Lotus, Codi,
+                    # SimCoT, Composition, Sandwich), body() is O(T×R) per token where R is
+                    # loop iterations. Generating 64 tokens would be extremely slow on CPU.
+                    # Limit to 4 tokens for these models; enough for inspection.
+                    _name = type(model).__name__
+                    _is_slow = any(_k in _name for _k in [
+                        "RLTModel", "CoconutModel", "FPRMModel", "LotusModel",
+                        "CodiModel", "SimCoTModel", "CompositionModel", "SandwichModel",
+                    ])
+                    _snap_tokens = 4 if _is_slow else 64
                     model_snapshot = full_io_snapshot(
                         model,
                         input_ids,
                         labels,
                         dataset.tokenizer,
                         device=device,
-                        max_new_tokens=64,
+                        max_new_tokens=_snap_tokens,
                         tokenizer_type=args.tokenizer_type,
                         tokenizer_cache=tk_cache,
                         reasoning_mode=reasoning_mode,
