@@ -2141,7 +2141,9 @@ def train(args: argparse.Namespace) -> None:
                                 break  # Stop generating, we've hit the cap
                             hidden = model.body(generated_ids, None)
                             logits = model.tied_logits(hidden)
-                            last_logits = logits[0, -1, :] / think_temp
+                            # No temperature scaling: argmax is invariant to scaling,
+                            # and answer generation uses greedy decoding.
+                            last_logits = logits[0, -1, :]
 
                             # Simple argmax for answer generation (deterministic)
                             next_token = last_logits.argmax(dim=-1).item()
