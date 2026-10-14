@@ -1,6 +1,7 @@
 .env
 *.env
 wandb/
+wandb-data/
 .wandb/
 checkpoints/
 *.pt
