@@ -2131,10 +2131,11 @@ def train(args: argparse.Namespace) -> None:
                     else:
                         think_loss = torch.tensor(0.0, device=device)
 
-                    # Combine: total_loss = thought_loss + reinforce_lambda * advantage * answer_loss
-                    # The advantage modulates the answer loss: positive advantage (good thought) upweights
+                    # Correct REINFORCE formulation: thought_loss + reinforce_weight * answer_loss
+                    # thought_loss is already computed above (think_loss) and uses the graded mask
+                    # answer_loss is already computed above and uses the graded mask
                     reinforce_weight = 1.0 + args.reinforce_lambda * advantage
-                    total_loss = loss + args.reinforce_lambda * advantage * answer_loss
+                    total_loss = think_loss + reinforce_weight * answer_loss
 
                     # Log reasoning metrics
                     wandb.log({
