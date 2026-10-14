@@ -734,7 +734,8 @@ def full_io_snapshot(
     reasoning_mode: bool = False,
     think_temp: float = 0.7,
     think_top_p: float = 0.95,
-) -> str:
+    return_latency: bool = False,
+) -> str | tuple[str, float, float]:
     """Generate a full I/O snapshot: greedy decode of the prompt + next tokens, with special tokens visible.
 
     When reasoning_mode=False (default): greedy argmax decoding for all tokens.
@@ -794,6 +795,9 @@ def full_io_snapshot(
                 break
 
     with torch.no_grad():
+        # Timing for inference benchmark
+        _gen_start = time.time()
+        _gen_tokens = max_new_tokens or min(16, input_ids.shape[1])
         # Check if this is a 2D-body model (body returns [B, d] not [B, T, d])
         # These include: RLTModel, CoconutModel, LotusModel, CodiModel, SimCoTModel
         model_name = type(model).__name__
@@ -1330,8 +1334,10 @@ def full_io_snapshot(
         "",
         f"  [total_input_tokens={len(input_ids[0])} | total_target_tokens={len(target_ids[0])} | total_generated_tokens={actual_gen_count if generated is not None else 0} | prompt_length_tokens={len(prompt_ids[0])} | newly_generated_tokens={actual_gen_count if generated is not None else 0}]",
     ]
-    return "\n".join(lines)
-
+    _gen_elapsed = time.time() - _gen_start
+    _gen_tok_s = _gen_tokens / _gen_elapsed if _gen_elapsed > 0 else 0.0
+    if return_latency:
+        return "\\n".join(lines), round(_gen_elapsed, 3), round(_gen_tok_s, 1)
 
 # ---------------------------------------------------------------------------
 # Evaluation
@@ -2485,7 +2491,7 @@ def train(args: argparse.Namespace) -> None:
                         "CodiModel", "SimCoTModel", "CompositionModel", "SandwichModel",
                     ])
                     _snap_tokens = 4 if _is_slow else 64
-                    model_snapshot = full_io_snapshot(
+                    _snap_result = full_io_snapshot(
                         model,
                         input_ids,
                         labels,
@@ -2497,8 +2503,14 @@ def train(args: argparse.Namespace) -> None:
                         reasoning_mode=reasoning_mode,
                         think_temp=getattr(args, "think_temperature", 0.7),
                         think_top_p=getattr(args, "think_top_p", 0.95),
+                        return_latency=True,
                     )
-                    snapshot_str = model_snapshot
+                    if isinstance(_snap_result, tuple):
+                        snapshot_str, _snap_latency, _snap_tok_s = _snap_result
+                    else:
+                        snapshot_str = _snap_result
+                        _snap_latency = None
+                        _snap_tok_s = None
 
                     if step % max(1, effective_log_every * 2) == 0:
                         print(f"\n  {'─' * 76}", flush=True)
@@ -2582,70 +2594,17 @@ def train(args: argparse.Namespace) -> None:
     }, str(final_ckpt))
     print(f"Final checkpoint: {final_ckpt}")
 
-    run.finish()
-
     # ------------------------------------------------------------------
-    # Inference benchmark — measure time to generate N tokens
+    # W&B: log inference metrics from the last snapshot (if available)
     # ------------------------------------------------------------------
-    inf_latency_s = None
-    inf_tok_s = None
-    try:
-        _inf_start = time.time()
-        _gen_input = input_ids[:1, :config.data.sequence_length]  # [1, T]
-        _gen_tokens = 16  # Generate 16 tokens for benchmark
-        _generated = []
-        _cache = None  # Some models (RLT, Coconut, etc.) have internal caches
-
-        # For models with internal decode loop (RLT, Coconut, Lotus, Codi, SimCoT):
-        # body() returns [B, d] and loops over T tokens internally.
-        # For generation, we call body() once per generated token.
-        # For models with parallel body (v0, v1, v2, hybrid, FPRM, Composition, Sandwich):
-        # body() returns [B, T, d] and we can read predictions directly.
-        # Note: mask=None because SWA mask is computed inside the model.
-
-        _current = _gen_input
-        for _g in range(_gen_tokens):
-            # For most models, body() takes [B, T] and returns [B, T, d] or [B, d]
-            # For RLT/Coconut/etc., body() returns [B, d] — pass last token only
-            # For fast models (v0, v1, v2, hybrid, FPRM, Composition, Sandwich),
-            # body() returns [B, T, d] but we only need the last token's predictions.
-            # Pass only the last token to avoid "Seq must be multiple of chunk" errors
-            # from SWA attention (T must be multiple of window).
-            _model_name = type(model).__name__
-            _is_slow = any(_k in _model_name for _k in [
-                "RLTModel", "CoconutModel", "LotusModel", "CodiModel", "SimCoTModel",
-            ])
-
-            # Always pass only the last token — avoids SWA chunk size issues
-            _last_token = _current[:, -1:]  # [B, 1]
-            _h = model.body(_last_token, mask=None)
-
-            if _is_slow:
-                # These models return [B, d]
-                _logits = model.tied_logits(_h)  # [B, vocab]
-                _next = _logits.argmax(dim=-1, keepdim=True)  # [B, 1]
-            else:
-                # These models return [B, 1, d] for [B, 1] input
-                _logits = model.tied_logits(_h)  # [B, 1, vocab]
-                _next = _logits[:, -1:, :].argmax(dim=-1, keepdim=True)  # [B, 1, 1]
-
-            _generated.append(_next)
-            # Squeeze to [B, 1] for concatenation (fast models return [B,1,1])
-            _next_squeezed = _next.squeeze(-1)  # [B, 1]
-            _current = torch.cat([_current, _next_squeezed], dim=-1)
-
-        _inf_elapsed = time.time() - _inf_start
-        inf_latency_s = round(_inf_elapsed, 3)
-        inf_tok_s = round(_gen_tokens / _inf_elapsed, 1) if _inf_elapsed > 0 else 0.0
-        print(f"\n  Inference benchmark: {_gen_tokens} tokens in {_inf_elapsed:.3f}s ({inf_tok_s:.1f} tok/s)", flush=True)
-
-        # Log inference metrics to W&B
+    if '_snap_latency' in dir() and _snap_latency is not None:
         wandb.log({
-            "inference_latency_s": inf_latency_s,
-            "inference_tok_s": inf_tok_s,
+            "inference_latency_s": _snap_latency,
+            "inference_tok_s": _snap_tok_s,
         })
-    except Exception as _inf_err:
-        print(f"\n  Inference benchmark failed: {_inf_err}", flush=True)
+        print(f"\n  Inference (from snapshot): {_snap_latency}s ({_snap_tok_s:.1f} tok/s)", flush=True)
+
+    run.finish()
 
     # ------------------------------------------------------------------
     # Metrics JSON — machine-readable summary for grid aggregation
@@ -2666,8 +2625,6 @@ def train(args: argparse.Namespace) -> None:
         "run_slug": run_slug,
         "status": "success",
         "throughput_tok_s": round(tok_per_sec, 1),
-        "inference_tok_s": inf_tok_s,
-        "inference_latency_s": inf_latency_s,
         "loss": round(final_loss, 6),
         "params": stored,
         "trainable_params": trainable,
@@ -2701,6 +2658,10 @@ def train(args: argparse.Namespace) -> None:
         "data_source": config.data.data_source,
         "data_file": config.data.data_file,
         "dataset_name": config.data.dataset_name,
+        "dataset_config": config.data.dataset_config,
+        # Inference metrics from last snapshot (None if no snapshot ran)
+        "inference_latency_s": _snap_latency if '_snap_latency' in dir() else None,
+        "inference_tok_s": _snap_tok_s if '_snap_tok_s' in dir() else None,
     }
 
     # Write metrics JSON next to W&B output dir (or cwd/wandb/)
