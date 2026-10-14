@@ -1269,6 +1269,34 @@ def full_io_snapshot(
             snapshot_target = snapshot_target if snapshot_target else ""
         snapshot_gen = gen_response if gen_response else ""
 
+    # Tag thought/answer sections in the prediction display for reasoning mode.
+    # This helps debug reasoning models by visually separating [THOUGHT] and
+    # [ANSWER] content in the snapshot PREDICTION section.  No-op when
+    # reasoning_mode is False or when no markers are found.
+    if reasoning_mode and snapshot_gen:
+        think_marker = "<|atom:m2rlab:v0:think|>"
+        answer_marker = "<|atom:m2rlab:v0:answer|>"
+        # For amx_bpe, also try the scx:v1 token names (BPE decodes them
+        # as readable text rather than PUA).
+        if tokenizer_type == "amx_bpe":
+            think_marker = "<|scx:v1:think|>"
+            answer_marker = "<|scx:v1:answer|>"
+        if think_marker in snapshot_gen:
+            parts = snapshot_gen.split(think_marker, 1)
+            before = parts[0]
+            after_think = parts[1]
+            if answer_marker in after_think:
+                thought_text, answer_text = after_think.split(answer_marker, 1)
+                snapshot_gen = (
+                    before
+                    + "[THOUGHT]\n"
+                    + thought_text
+                    + "\n\n[ANSWER]\n"
+                    + answer_text
+                )
+            else:
+                snapshot_gen = before + "[THOUGHT]\n" + after_think
+
     # Show the full generated sequence with EOT boundary clearly marked.
     # No caps, no truncations — show everything the model produced.
     if generated is not None and tokenizer_type != "amx_bpe":
