@@ -9,3 +9,5 @@ checkpoints/
 __pycache__/
 .pytest_cache/
 .DS_Store
+m2r/bench/output/
+m2r/bench/runners/certification_bench_results.csv
