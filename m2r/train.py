@@ -730,13 +730,20 @@ def full_io_snapshot(
     max_new_tokens: int | None = None,
     tokenizer_type: str = "unicode",
     tokenizer_cache: Optional[dict] = None,
+    *,
+    reasoning_mode: bool = False,
+    think_temp: float = 0.7,
+    think_top_p: float = 0.95,
 ) -> str:
     """Generate a full I/O snapshot: greedy decode of the prompt + next tokens, with special tokens visible.
+
+    When reasoning_mode=False (default): greedy argmax decoding for all tokens.
+    When reasoning_mode=True: top-p sampling for thought tokens, greedy for answers.
 
     Shows:
       - Input: the prompt tokens decoded (special tokens visible)
       - Target: the target tokens decoded (for comparison)
-      - Prediction: greedy model output decoded (special tokens visible)
+      - Prediction: model output decoded (special tokens visible)
       - Loss: cross-entropy on the target tokens
 
     Args:
@@ -746,6 +753,11 @@ def full_io_snapshot(
         tokenizer: Tokenizer for decoding.
         device: Device to run inference on.
         max_new_tokens: Maximum new tokens to generate.
+        reasoning_mode: If True, use top-p sampling for thought tokens
+            and greedy decoding for answer tokens (matching training-loop
+            reasoning-mode generation).
+        think_temp: Temperature for thought-token sampling (default 0.7).
+        think_top_p: Top-p threshold for thought-token sampling (default 0.95).
 
     Returns:
         Formatted snapshot string.
@@ -845,32 +857,110 @@ def full_io_snapshot(
                         if ch is not None:
                             swa_window = ch
 
-            for _ in range(min(max_new_tokens, 128)):
-                # Pad BEFORE forward pass so length is a multiple of window
-                if swa_window is not None:
-                    T = generated.shape[1]
-                    if T % swa_window != 0:
-                        pad = swa_window - (T % swa_window)
-                        pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
-                        generated = torch.cat([generated, pad_ids], dim=1)
+            if reasoning_mode:
+                # Reasoning-mode generation: top-p sampling for thoughts,
+                # greedy for answers.  Matches the training-loop reasoning
+                # generation at lines ~1881-1986.
+                # Detect think/end/answer token IDs from tokenizer
+                think_token_id = getattr(tokenizer, "think_token_id", None)
+                think_end_token_id = getattr(tokenizer, "think_end_token_id", None)
+                answer_token_id = getattr(tokenizer, "answer_token_id", None)
+                answer_end_token_id = getattr(tokenizer, "answer_end_token_id", None)
 
-                # Forward pass on current generation
-                h = model.body(generated, None)
-                l = model.tied_logits(h)
-                # Use last position logits
-                if l.ndim == 2:
-                    next_logits = l  # [1, V]
-                else:
-                    next_logits = l[:, -1, :]  # [1, V]
-                # Greedy: argmax
-                next_token = next_logits.argmax(dim=-1, keepdim=True)  # [1, 1]
-                # Check for EOS
-                if eos_id > 0 and next_token.item() == eos_id:
-                    break
-                generated = torch.cat([generated, next_token], dim=1)
-                actual_gen_count += 1
-                if actual_gen_count >= max_new_tokens:
-                    break
+                # Try tokenizer conversion methods
+                if think_token_id is None and hasattr(tokenizer, "token_to_id"):
+                    think_token_id = tokenizer.token_to_id("<|scx:v1:think|>")
+                    think_end_token_id = tokenizer.token_to_id("<|scx:v1:/think|>")
+                    answer_token_id = tokenizer.token_to_id("<|scx:v1:answer|>")
+                    answer_end_token_id = tokenizer.token_to_id("<|scx:v1:/answer|>")
+                elif think_token_id is None and hasattr(tokenizer, "convert_token_to_id"):
+                    think_token_id = tokenizer.convert_token_to_id("<|scx:v1:think|>")
+                    think_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/think|>")
+                    answer_token_id = tokenizer.convert_token_to_id("<|scx:v1:answer|>")
+                    answer_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/answer|>")
+
+                # Fallback token IDs
+                if think_token_id is None:
+                    think_token_id = 11
+                    think_end_token_id = 12
+                    answer_token_id = 13
+                    answer_end_token_id = 14
+
+                in_thought = True
+                for _ in range(min(max_new_tokens, 128)):
+                    # Pad BEFORE forward pass so length is a multiple of window
+                    if swa_window is not None:
+                        T = generated.shape[1]
+                        if T % swa_window != 0:
+                            pad = swa_window - (T % swa_window)
+                            pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
+                            generated = torch.cat([generated, pad_ids], dim=1)
+
+                    # Forward pass on current generation
+                    h = model.body(generated, None)
+                    l = model.tied_logits(h)
+                    # Use last position logits
+                    if l.ndim == 2:
+                        next_logits = l  # [1, V]
+                    else:
+                        next_logits = l[:, -1, :]  # [1, V]
+
+                    if in_thought:
+                        # Top-p sampling for thought tokens
+                        last_logits = next_logits.squeeze(0) / think_temp  # [V]
+                        probs = torch.softmax(last_logits, dim=-1)
+                        sorted_probs, sorted_indices = torch.sort(probs, descending=True)
+                        cum_probs = torch.cumsum(sorted_probs, dim=-1)
+                        cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
+                        top_p_indices = sorted_indices[:cutoff_idx + 1]
+                        top_p_probs = probs[top_p_indices]
+                        top_p_probs = top_p_probs / top_p_probs.sum()
+                        next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
+                        if next_token.item() == think_end_token_id:
+                            in_thought = False
+                            next_token = torch.tensor([[answer_token_id]], dtype=torch.long, device=generated.device)
+                            generated = torch.cat([generated, next_token], dim=1)
+                            continue
+                    else:
+                        # Greedy for answer tokens
+                        next_token = next_logits.argmax(dim=-1, keepdim=True)
+                        if eos_id > 0 and next_token.item() == eos_id:
+                            break
+                        if answer_end_token_id > 0 and next_token.item() == answer_end_token_id:
+                            break
+
+                    generated = torch.cat([generated, next_token], dim=1)
+                    actual_gen_count += 1
+                    if actual_gen_count >= max_new_tokens:
+                        break
+            else:
+                # Current greedy decode path
+                for _ in range(min(max_new_tokens, 128)):
+                    # Pad BEFORE forward pass so length is a multiple of window
+                    if swa_window is not None:
+                        T = generated.shape[1]
+                        if T % swa_window != 0:
+                            pad = swa_window - (T % swa_window)
+                            pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
+                            generated = torch.cat([generated, pad_ids], dim=1)
+
+                    # Forward pass on current generation
+                    h = model.body(generated, None)
+                    l = model.tied_logits(h)
+                    # Use last position logits
+                    if l.ndim == 2:
+                        next_logits = l  # [1, V]
+                    else:
+                        next_logits = l[:, -1, :]  # [1, V]
+                    # Greedy: argmax
+                    next_token = next_logits.argmax(dim=-1, keepdim=True)  # [1, 1]
+                    # Check for EOS
+                    if eos_id > 0 and next_token.item() == eos_id:
+                        break
+                    generated = torch.cat([generated, next_token], dim=1)
+                    actual_gen_count += 1
+                    if actual_gen_count >= max_new_tokens:
+                        break
         else:
             # 2D-body models (Coconut, RLT, etc.): body returns [B, d_model].
             # Generate by feeding the final hidden state back through the
@@ -907,13 +997,68 @@ def full_io_snapshot(
                         generated = torch.cat([generated, pad_ids], dim=1)
                 h = model.body(generated, None)  # [B, d_model]
                 l = model.tied_logits(h)        # [B, V]
-                next_token = l.argmax(dim=-1, keepdim=True)  # [1, 1]
-                if eos_id > 0 and next_token.item() == eos_id:
-                    break
-                generated = torch.cat([generated, next_token], dim=1)
-                actual_gen_count += 1
-                if actual_gen_count >= max_new_tokens:
-                    break
+
+                if reasoning_mode:
+                    # Reasoning-mode for 2D-body: top-p for thoughts, greedy for answers
+                    think_token_id = getattr(tokenizer, "think_token_id", None)
+                    think_end_token_id = getattr(tokenizer, "think_end_token_id", None)
+                    answer_token_id = getattr(tokenizer, "answer_token_id", None)
+                    answer_end_token_id = getattr(tokenizer, "answer_end_token_id", None)
+                    if think_token_id is None and hasattr(tokenizer, "token_to_id"):
+                        think_token_id = tokenizer.token_to_id("<|scx:v1:think|>")
+                        think_end_token_id = tokenizer.token_to_id("<|scx:v1:/think|>")
+                        answer_token_id = tokenizer.token_to_id("<|scx:v1:answer|>")
+                        answer_end_token_id = tokenizer.token_to_id("<|scx:v1:/answer|>")
+                    elif think_token_id is None and hasattr(tokenizer, "convert_token_to_id"):
+                        think_token_id = tokenizer.convert_token_to_id("<|scx:v1:think|>")
+                        think_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/think|>")
+                        answer_token_id = tokenizer.convert_token_to_id("<|scx:v1:answer|>")
+                        answer_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/answer|>")
+                    if think_token_id is None:
+                        think_token_id = 11
+                        think_end_token_id = 12
+                        answer_token_id = 13
+                        answer_end_token_id = 14
+
+                    # Start in thought mode; emit first thought token
+                    in_thought = True
+                    if in_thought:
+                        # Top-p sampling for thought tokens (l is [1, V] for 2D-body)
+                        last_logits = l.squeeze(0) / think_temp  # [V]
+                        probs = torch.softmax(last_logits, dim=-1)
+                        sorted_probs, sorted_indices = torch.sort(probs, descending=True)
+                        cum_probs = torch.cumsum(sorted_probs, dim=-1)
+                        cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
+                        top_p_indices = sorted_indices[:cutoff_idx + 1]
+                        top_p_probs = probs[top_p_indices]
+                        top_p_probs = top_p_probs / top_p_probs.sum()
+                        next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
+                        if next_token.item() == think_end_token_id:
+                            in_thought = False
+                            next_token = torch.tensor([[answer_token_id]], dtype=torch.long, device=generated.device)
+                        generated = torch.cat([generated, next_token], dim=1)
+                        actual_gen_count += 1
+                        if actual_gen_count >= max_new_tokens:
+                            break
+                    else:
+                        # Greedy for answer tokens
+                        next_token = l.argmax(dim=-1, keepdim=True)
+                        if eos_id > 0 and next_token.item() == eos_id:
+                            break
+                        if answer_end_token_id > 0 and next_token.item() == answer_end_token_id:
+                            break
+                        generated = torch.cat([generated, next_token], dim=1)
+                        actual_gen_count += 1
+                        if actual_gen_count >= max_new_tokens:
+                            break
+                else:
+                    next_token = l.argmax(dim=-1, keepdim=True)  # [1, 1]
+                    if eos_id > 0 and next_token.item() == eos_id:
+                        break
+                    generated = torch.cat([generated, next_token], dim=1)
+                    actual_gen_count += 1
+                    if actual_gen_count >= max_new_tokens:
+                        break
 
     # Decode token IDs to text based on tokenizer type.
     # - amx_bpe: use the AMX tokenizer's decode() method
@@ -2309,6 +2454,9 @@ def train(args: argparse.Namespace) -> None:
                         max_new_tokens=64,
                         tokenizer_type=args.tokenizer_type,
                         tokenizer_cache=tk_cache,
+                        reasoning_mode=reasoning_mode,
+                        think_temp=getattr(args, "think_temperature", 0.7),
+                        think_top_p=getattr(args, "think_top_p", 0.95),
                     )
                     snapshot_str = model_snapshot
 
