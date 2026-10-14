@@ -2585,6 +2585,56 @@ def train(args: argparse.Namespace) -> None:
     run.finish()
 
     # ------------------------------------------------------------------
+    # Inference benchmark — measure time to generate N tokens
+    # ------------------------------------------------------------------
+    inf_latency_s = None
+    inf_tok_s = None
+    try:
+        _inf_start = time.time()
+        _gen_input = input_ids[:1, :config.data.sequence_length]  # [1, T]
+        _gen_mask = swa_mask(_gen_input, device=device)
+        _gen_tokens = 16  # Generate 16 tokens for benchmark
+        _generated = []
+        _cache = None  # Some models (RLT, Coconut, etc.) have internal caches
+
+        # For models with internal decode loop (RLT, Coconut, Lotus, Codi, SimCoT):
+        # body() returns [B, d] and loops over T tokens internally.
+        # For generation, we call body() once per generated token.
+        # For models with parallel body (v0, v1, v2, hybrid, FPRM, Composition, Sandwich):
+        # body() returns [B, T, d] and we can read predictions directly.
+
+        _current = _gen_input
+        for _g in range(_gen_tokens):
+            # For most models, body() takes [B, T] and returns [B, T, d] or [B, d]
+            # For RLT/Coconut/etc., body() returns [B, d] — we need to pass just the last token
+            _model_name = type(model).__name__
+            _is_slow = any(_k in _model_name for _k in [
+                "RLTModel", "CoconutModel", "LotusModel", "CodiModel", "SimCoTModel",
+            ])
+
+            if _is_slow:
+                # These models return [B, d] — pass last token only
+                _last_token = _current[:, -1:]  # [B, 1]
+                _h = model.body(_last_token, _gen_mask)  # [B, d]
+                _logits = model.tied_logits(_h)  # [B, vocab]
+                _next = _logits.argmax(dim=-1, keepdim=True)  # [B, 1]
+            else:
+                # These models return [B, T, d] — pass full sequence
+                _h = model.body(_current, _gen_mask)  # [B, T, d]
+                _logits = model.tied_logits(_h)  # [B, T, vocab]
+                _next = _logits[:, -1:, :].argmax(dim=-1, keepdim=True)  # [B, 1]
+
+            _generated.append(_next)
+            _current = torch.cat([_current, _next], dim=-1)
+
+        _inf_elapsed = time.time() - _inf_start
+        inf_latency_s = round(_inf_elapsed, 3)
+        inf_tok_s = round(_gen_tokens / _inf_elapsed, 1) if _inf_elapsed > 0 else 0.0
+        print(f"\n  Inference benchmark: {_gen_tokens} tokens in {_inf_elapsed:.3f}s ({inf_tok_s:.1f} tok/s)")
+    except Exception as _inf_err:
+        print(f"\n  Inference benchmark failed: {_inf_err}")
+
+    # ------------------------------------------------------------------
     # Metrics JSON — machine-readable summary for grid aggregation
     # ------------------------------------------------------------------
     elapsed_total = time.time() - train_start
@@ -2603,6 +2653,8 @@ def train(args: argparse.Namespace) -> None:
         "run_slug": run_slug,
         "status": "success",
         "throughput_tok_s": round(tok_per_sec, 1),
+        "inference_tok_s": inf_tok_s,
+        "inference_latency_s": inf_latency_s,
         "loss": round(final_loss, 6),
         "params": stored,
         "trainable_params": trainable,

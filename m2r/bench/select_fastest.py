@@ -44,10 +44,26 @@ def load_metrics(path: str) -> list[dict[str, Any]]:
 
 
 def select_top(entries: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
-    """Filter successful, sort by throughput, pick top N."""
+    """Filter successful, sort by composite score (training + inference), pick top N.
+
+    Composite score = throughput_tok_s × inference_tok_s (geometric mean of both).
+    Models with slow inference are penalized even if they train fast.
+    """
     successful = [e for e in entries if e.get("status") == "success"]
     with_throughput = [e for e in successful if e.get("throughput_tok_s") is not None]
-    sorted_entries = sorted(with_throughput, key=lambda e: e["throughput_tok_s"], reverse=True)
+
+    def composite_score(e: dict[str, Any]) -> float:
+        tp = e.get("throughput_tok_s", 0) or 0
+        inf_tp = e.get("inference_tok_s") or 0
+        if tp > 0 and inf_tp > 0:
+            # Geometric mean: penalizes models that are fast in only one dimension
+            return (tp * inf_tp) ** 0.5
+        elif tp > 0:
+            # No inference data — fall back to training throughput only
+            return tp
+        return 0.0
+
+    sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
     return sorted_entries[:n]
 
 
@@ -59,12 +75,15 @@ def write_yaml(entries: list[dict[str, Any]], output_path: str) -> None:
             "name": entry.get("name", ""),
             "model": entry.get("model", ""),
         }
-        # Add numeric config params
+        # Add numeric config params and metrics
         for key in ("d_model", "n_layers", "layer_types", "window", "d_ff",
                      "d_state", "act", "lr", "warmup", "weight_decay",
                      "grad_clip", "seq_len", "tokens_per_step", "total_tokens",
                      "dtype", "tokenizer_type", "use_checkpointing", "compile",
-                     "data_source", "data_file", "dataset_name"):
+                     "data_source", "data_file", "dataset_name",
+                     "throughput_tok_s", "inference_tok_s", "inference_latency_s",
+                     "loss", "params", "trainable_params", "l3_mb", "efficiency_ratio",
+                     "duration_s", "tokens_seen", "steps", "best_val_loss"):
             val = entry.get(key)
             if val is not None:
                 exp[key] = val
@@ -90,7 +109,18 @@ def print_report(entries: list[dict[str, Any]], top_n: int = 10) -> None:
     successful = [e for e in entries if e.get("status") == "success"]
     failed = [e for e in entries if e.get("status") == "failed"]
     with_throughput = [e for e in successful if e.get("throughput_tok_s") is not None]
-    sorted_entries = sorted(with_throughput, key=lambda e: e["throughput_tok_s"], reverse=True)
+    with_inference = [e for e in successful if e.get("inference_tok_s") is not None]
+
+    def composite_score(e: dict[str, Any]) -> float:
+        tp = e.get("throughput_tok_s", 0) or 0
+        inf_tp = e.get("inference_tok_s") or 0
+        if tp > 0 and inf_tp > 0:
+            return (tp * inf_tp) ** 0.5
+        elif tp > 0:
+            return tp
+        return 0.0
+
+    sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
 
     print("=" * 80)
     print("GRID METRICS REPORT")
@@ -98,6 +128,7 @@ def print_report(entries: list[dict[str, Any]], top_n: int = 10) -> None:
     print(f"Total experiments: {len(entries)}")
     print(f"Successful: {len(successful)} ({len(successful)/len(entries)*100:.1f}%)")
     print(f"Failed: {len(failed)} ({len(failed)/len(entries)*100:.1f}%)")
+    print(f"With inference data: {len(with_inference)} ({len(with_inference)/len(successful)*100:.1f}%)" if successful else "")
     print()
 
     if sorted_entries:
@@ -106,16 +137,19 @@ def print_report(entries: list[dict[str, Any]], top_n: int = 10) -> None:
         print(f"Median throughput: {median_tp:.0f} tok/s")
         print()
 
-        print(f"Top {min(top_n, len(sorted_entries))} by throughput (tok/s):")
+        print(f"Top {min(top_n, len(sorted_entries))} by composite score (training × inference):")
         print("-" * 80)
         for i, e in enumerate(sorted_entries[:top_n], 1):
             name = e.get("name", "?")
             tp = e.get("throughput_tok_s", 0)
+            inf_tp = e.get("inference_tok_s", 0) or "N/A"
+            inf_lat = e.get("inference_latency_s", 0) or "N/A"
             loss = e.get("loss", "?")
             params = e.get("params", 0)
             l3 = e.get("l3_mb", "?")
+            score = composite_score(e)
             params_str = f"{params/1e6:.1f}M" if params >= 1e6 else f"{params/1e3:.0f}K"
-            print(f"  {i:>2}. {name:50s}  {tp:>10.0f} tok/s  loss={loss}  params={params_str}  L3={l3}MB")
+            print(f"  {i:>2}. {name:50s}  {tp:>10.0f} tok/s  inf={inf_tp:>8s} ({inf_lat}s)  loss={loss}  score={score:.0f}  params={params_str}  L3={l3}MB")
     print("=" * 80)
 
 
@@ -160,6 +194,16 @@ def main() -> None:
             print("No successful experiments with throughput data found.")
             sys.exit(1)
 
+        # Define composite_score for printing
+        def composite_score(e: dict[str, Any]) -> float:
+            tp = e.get("throughput_tok_s", 0) or 0
+            inf_tp = e.get("inference_tok_s") or 0
+            if tp > 0 and inf_tp > 0:
+                return (tp * inf_tp) ** 0.5
+            elif tp > 0:
+                return tp
+            return 0.0
+
         output_path = args.output or f"bench/output/fastest{args.top}.yaml"
         write_yaml(selected, output_path)
 
@@ -167,7 +211,9 @@ def main() -> None:
         for e in selected:
             name = e.get("name", "?")
             tp = e.get("throughput_tok_s", 0)
-            print(f"  {name:50s}  {tp:.0f} tok/s")
+            inf_tp = e.get("inference_tok_s", 0) or "N/A"
+            score = composite_score(e)
+            print(f"  {name:50s}  {tp:.0f} tok/s  inf={inf_tp}  score={score:.0f}")
 
 
 if __name__ == "__main__":
