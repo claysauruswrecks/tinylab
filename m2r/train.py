@@ -2631,6 +2631,12 @@ def train(args: argparse.Namespace) -> None:
         inf_latency_s = round(_inf_elapsed, 3)
         inf_tok_s = round(_gen_tokens / _inf_elapsed, 1) if _inf_elapsed > 0 else 0.0
         print(f"\n  Inference benchmark: {_gen_tokens} tokens in {_inf_elapsed:.3f}s ({inf_tok_s:.1f} tok/s)", flush=True)
+
+        # Log inference metrics to W&B
+        wandb.log({
+            "inference_latency_s": inf_latency_s,
+            "inference_tok_s": inf_tok_s,
+        })
     except Exception as _inf_err:
         print(f"\n  Inference benchmark failed: {_inf_err}", flush=True)
 
