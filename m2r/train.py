@@ -2625,7 +2625,9 @@ def train(args: argparse.Namespace) -> None:
                 _next = _logits[:, -1:, :].argmax(dim=-1, keepdim=True)  # [B, 1]
 
             _generated.append(_next)
-            _current = torch.cat([_current, _next], dim=-1)
+            # Squeeze to [B, 1] for concatenation (fast models return [B,1,1])
+            _next_squeezed = _next.squeeze(-1)  # [B, 1]
+            _current = torch.cat([_current, _next_squeezed], dim=-1)
 
         _inf_elapsed = time.time() - _inf_start
         inf_latency_s = round(_inf_elapsed, 3)
