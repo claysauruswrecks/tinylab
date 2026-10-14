@@ -155,7 +155,7 @@ def build_train_args(
     args.extend(["--model", str(experiment["model"])])
     args.extend(["--wandb-project", wandb_project])
     # Local W&B output dir — keep cwd clean
-    args.extend(["--wandb-dir", "wandb"])
+    args.extend(["--wandb-dir", "wandb-data"])
     # Descriptive run slug: model + all sweep params (ensures unique W&B run names)
     args.extend(["--wandb-run-name", build_run_slug(experiment)])
 
@@ -353,7 +353,7 @@ def run_experiment(
     # Harvest metrics JSON from wandb/ output
     # ------------------------------------------------------------------
     run_slug = build_run_slug(experiment)
-    metrics_file = Path("wandb") / f"metrics-{run_slug}.json"
+    metrics_file = Path("wandb-data") / f"metrics-{run_slug}.json"
     if metrics_file.exists():
         try:
             import json
