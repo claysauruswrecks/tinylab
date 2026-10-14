@@ -947,11 +947,14 @@ def full_io_snapshot(
     # in the raw token IDs and slice there.  For unicode: find the last eot
     # marker in the decoded text.
     def truncate_to_single_record(input_ids_tensor, tokenizer_type):
-        """Return (sliced_ids, decoded_text) for one complete record.
+        """Return (sliced_ids, decoded_text, is_valid) for one complete record.
 
         A complete record spans from the start up to and including the last
         eot marker.  For multi-record sequences this removes trailing
         records that bled into the buffer.
+
+        is_valid is True when the record contains a complete EOT marker,
+        indicating the record is not a mid-window fragment.
         """
         raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], 'tolist') else list(input_ids_tensor[0])
 
@@ -983,7 +986,7 @@ def full_io_snapshot(
                     decoded = decoded.replace(pua_char, marker)
             else:
                 decoded = "[amx tokenizer unavailable]"
-            return sliced, decoded
+            return sliced, decoded, (first_eot_idx is not None)
         else:
             # Unicode: find first eot marker in raw token IDs (not decoded text).
             # The decoded text is much longer than the raw token list because
@@ -1003,13 +1006,13 @@ def full_io_snapshot(
             else:
                 sliced = raw_ids[:2000]
             decoded = ids_to_text_unicode(sliced)
-            return sliced, decoded
+            return sliced, decoded, (first_eot_idx is not None)
 
     # Truncate input and target to single records BEFORE splitting.
     # This fixes: multi-record artifacts, displaced ×, adjacent record leakage,
     # and target cut off at record boundary.
-    input_sliced, input_text = truncate_to_single_record(input_ids, tokenizer_type)
-    target_sliced, target_text = truncate_to_single_record(target_ids, tokenizer_type)
+    input_sliced, input_text, input_valid = truncate_to_single_record(input_ids, tokenizer_type)
+    target_sliced, target_text, target_valid = truncate_to_single_record(target_ids, tokenizer_type)
     
     def split_prompt_and_response_first(text, tokenizer_type):
         """Split at the FIRST turn:assistant marker for INPUT display.
@@ -1047,28 +1050,35 @@ def full_io_snapshot(
         response = text[idx + len(assistant_marker):]
         return prompt, response
 
-    # Split the decoded texts
-    input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-    # TARGET: show only the assistant response (after turn:assistant).
-    # The target text contains the full sliding-window sequence.  We first
-    # truncate to one record, then show only the assistant portion so the
-    # snapshot displays what the model is actually learning to produce.
-    if tokenizer_type == "amx_bpe":
-        snapshot_target = target_text
-    else:
-        _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+    # Split the decoded texts, handling mid-record fragments gracefully.
+    # When the sliding window starts mid-record, truncate_to_single_record
+    # returns is_valid=False because no EOT marker was found.
     gen_prompt, gen_response = split_prompt_and_response(gen_text, tokenizer_type)
 
-    # For amx_bpe: the full text is concatenated training samples.
-    # Truncate to the first sample so the snapshot shows one record.
-    # PUA markers are still present in the decoded text (ids_to_text_amx
-    # replaces them with readable strings), so we can split at turn:assistant.
+    fragment_note = "[fragment: no complete record found]"
+
     if tokenizer_type == "amx_bpe":
-        # Truncate to first sample for display
-        snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
-        # Target: show only the assistant response (after turn:assistant).
-        _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
-        snapshot_target = snapshot_target[:2000] if snapshot_target else ""
+        # For amx_bpe: the full text is concatenated training samples.
+        # Truncate to the first sample so the snapshot shows one record.
+        # PUA markers are still present in the decoded text (ids_to_text_amx
+        # replaces them with readable strings), so we can split at turn:assistant.
+        if not input_valid or not target_valid:
+            # Fragment: show truncated text with a fragment note
+            if not input_valid:
+                snapshot_input = input_text + chr(10) + fragment_note
+            else:
+                input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+                snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
+            if not target_valid:
+                snapshot_target = target_text + chr(10) + fragment_note
+            else:
+                _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+                snapshot_target = snapshot_target[:2000] if snapshot_target else ""
+        else:
+            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+            snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
+            _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+            snapshot_target = snapshot_target[:2000] if snapshot_target else ""
         # Prediction: show the model's generated continuation as decoded text
         if gen_response:
             snapshot_gen = gen_response[-500:]
@@ -1092,8 +1102,24 @@ def full_io_snapshot(
         else:
             snapshot_gen = ""
     else:
-        snapshot_input = input_prompt if input_prompt else ""
-        snapshot_target = snapshot_target if snapshot_target else ""
+        # Unicode tokenizer
+        if not input_valid or not target_valid:
+            # Fragment: show truncated text with a fragment note
+            if not input_valid:
+                input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+                snapshot_input = input_text + chr(10) + fragment_note
+            else:
+                input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+                snapshot_input = input_prompt if input_prompt else ""
+            if not target_valid:
+                snapshot_target = target_text + chr(10) + fragment_note
+            else:
+                _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+        else:
+            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+            snapshot_input = input_prompt if input_prompt else ""
+            _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+            snapshot_target = snapshot_target if snapshot_target else ""
         snapshot_gen = gen_response if gen_response else ""
 
     # Show the full generated sequence with EOT boundary clearly marked.
