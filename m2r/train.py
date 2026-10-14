@@ -2630,9 +2630,9 @@ def train(args: argparse.Namespace) -> None:
         _inf_elapsed = time.time() - _inf_start
         inf_latency_s = round(_inf_elapsed, 3)
         inf_tok_s = round(_gen_tokens / _inf_elapsed, 1) if _inf_elapsed > 0 else 0.0
-        print(f"\n  Inference benchmark: {_gen_tokens} tokens in {_inf_elapsed:.3f}s ({inf_tok_s:.1f} tok/s)")
+        print(f"\n  Inference benchmark: {_gen_tokens} tokens in {_inf_elapsed:.3f}s ({inf_tok_s:.1f} tok/s)", flush=True)
     except Exception as _inf_err:
-        print(f"\n  Inference benchmark failed: {_inf_err}")
+        print(f"\n  Inference benchmark failed: {_inf_err}", flush=True)
 
     # ------------------------------------------------------------------
     # Metrics JSON — machine-readable summary for grid aggregation
