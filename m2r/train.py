@@ -819,13 +819,12 @@ def full_io_snapshot(
         # Greedy decode: feed prompt only (up to turn:assistant), then generate
         # Must pad to stay within SWA/linear-attention chunk constraints
         generated = None
-        prompt_ids = input_ids  # default: full input is the prompt
+        if assistant_pos is not None:
+            prompt_ids = input_ids[:, :assistant_pos]
+        else:
+            prompt_ids = input_ids
+        generated = prompt_ids.clone()
         if not is_2d_body:
-            if assistant_pos is not None:
-                prompt_ids = input_ids[:, :assistant_pos]
-            else:
-                prompt_ids = input_ids
-            generated = prompt_ids.clone()
             actual_gen_count = 0
             swa_window = None
             cfg = getattr(model, "c", None)
@@ -882,7 +881,10 @@ def full_io_snapshot(
             # returns one hidden vector.  We use that to predict one token,
             # then append it and call body() again.
             # Must pad to stay within SWA/linear-attention chunk constraints.
-            prompt_ids = input_ids
+            if assistant_pos is not None:
+                prompt_ids = input_ids[:, :assistant_pos]
+            else:
+                prompt_ids = input_ids
             generated = prompt_ids.clone()
             actual_gen_count = 0
             swa_window = None
