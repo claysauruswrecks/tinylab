@@ -2043,28 +2043,68 @@ def train(args: argparse.Namespace) -> None:
                     augmented_input = _pad_seq(augmented_input)
                     augmented_labels = _pad_seq(augmented_labels)
 
-                    # Compute loss over the FULL sequence (thought + answer)
+                    # Build graded mask: 0 for input prompt tokens, 1 for thought+answer tokens
+                    # graded[i] corresponds to position i in generated_ids.
+                    # model.loss() flattens the mask to 1D and applies it to log-probs.
+                    graded = torch.zeros(1, generated_ids.shape[1], device=device)
+                    graded[0, think_start_pos:answer_end_pos] = 1.0
+                    graded = graded.flatten()  # [T]
+
+                    # Compute loss over the FULL sequence (thought + answer), excluding input prompt
                     optimizer.zero_grad()
 
                     if use_amp:
                         with torch.autocast(device_type="cpu", dtype=amp_dtype):
-                            loss = model.loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
+                            # augmented_input = generated_ids[:, :-1] then padded.
+                            # graded[0:T-1] covers the unpadded portion (positions 0..T-2 in gen_ids).
+                            # Padded positions get mask=0 (don't grade padding tokens).
+                            orig_len = generated_ids.shape[1] - 1  # T-1 (after the slice)
+                            full_mask = torch.cat([
+                                graded[:orig_len],
+                                torch.zeros(augmented_input.shape[1] - orig_len, device=device),
+                            ]).contiguous()
+                            loss = model.loss(
+                                augmented_input, augmented_labels, None,
+                                loss_mask=full_mask, use_checkpointing=use_cp,
+                            )
 
                         # Also compute answer-only loss for REINFORCE advantage
                         with torch.autocast(device_type="cpu", dtype=amp_dtype):
                             answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
                             answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
                             if answer_input.shape[1] > 0:
-                                answer_loss = model.loss(answer_input, answer_label, None, use_checkpointing=use_cp)
+                                # graded_answer covers answer_label positions (shifted by +1)
+                                graded_answer = graded[
+                                    answer_start_pos + 1:answer_end_pos + 1
+                                ].contiguous()
+                                answer_loss = model.loss(
+                                    answer_input, answer_label, None,
+                                    loss_mask=graded_answer, use_checkpointing=use_cp,
+                                )
                             else:
                                 answer_loss = torch.tensor(0.0, device=device)
                     else:
-                        loss = model.loss(augmented_input, augmented_labels, None, use_checkpointing=use_cp)
+                        orig_len = generated_ids.shape[1] - 1  # T-1 (after the slice)
+                        full_mask = torch.cat([
+                            graded[:orig_len],
+                            torch.zeros(augmented_input.shape[1] - orig_len, device=device),
+                        ]).contiguous()
+                        loss = model.loss(
+                            augmented_input, augmented_labels, None,
+                            loss_mask=full_mask, use_checkpointing=use_cp,
+                        )
 
                         answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
                         answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
                         if answer_input.shape[1] > 0:
-                            answer_loss = model.loss(answer_input, answer_label, None, use_checkpointing=use_cp)
+                            # graded_answer covers answer_label positions (shifted by +1)
+                            graded_answer = graded[
+                                answer_start_pos + 1:answer_end_pos + 1
+                            ].contiguous()
+                            answer_loss = model.loss(
+                                answer_input, answer_label, None,
+                                loss_mask=graded_answer, use_checkpointing=use_cp,
+                            )
                         else:
                             answer_loss = torch.tensor(0.0, device=device)
 
