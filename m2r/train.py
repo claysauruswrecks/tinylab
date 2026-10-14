@@ -2592,7 +2592,6 @@ def train(args: argparse.Namespace) -> None:
     try:
         _inf_start = time.time()
         _gen_input = input_ids[:1, :config.data.sequence_length]  # [1, T]
-        _gen_mask = swa_mask(_gen_input, device=device)
         _gen_tokens = 16  # Generate 16 tokens for benchmark
         _generated = []
         _cache = None  # Some models (RLT, Coconut, etc.) have internal caches
@@ -2602,6 +2601,7 @@ def train(args: argparse.Namespace) -> None:
         # For generation, we call body() once per generated token.
         # For models with parallel body (v0, v1, v2, hybrid, FPRM, Composition, Sandwich):
         # body() returns [B, T, d] and we can read predictions directly.
+        # Note: mask=None because SWA mask is computed inside the model.
 
         _current = _gen_input
         for _g in range(_gen_tokens):
@@ -2615,12 +2615,12 @@ def train(args: argparse.Namespace) -> None:
             if _is_slow:
                 # These models return [B, d] — pass last token only
                 _last_token = _current[:, -1:]  # [B, 1]
-                _h = model.body(_last_token, _gen_mask)  # [B, d]
+                _h = model.body(_last_token, mask=None)  # [B, d]
                 _logits = model.tied_logits(_h)  # [B, vocab]
                 _next = _logits.argmax(dim=-1, keepdim=True)  # [B, 1]
             else:
                 # These models return [B, T, d] — pass full sequence
-                _h = model.body(_current, _gen_mask)  # [B, T, d]
+                _h = model.body(_current, mask=None)  # [B, T, d]
                 _logits = model.tied_logits(_h)  # [B, T, vocab]
                 _next = _logits[:, -1:, :].argmax(dim=-1, keepdim=True)  # [B, 1]
 
