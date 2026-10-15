@@ -2527,7 +2527,7 @@ def train(args: argparse.Namespace) -> None:
                         print(f"  {'─' * 76}", flush=True)
                         print(flush=True)
 
-            # Validation + ICL probes
+            # Validation + ICL probes (runs independently of logging interval)
             if step > 0 and step % config.train.val_every == 0:
                 val_loss = evaluate(
                     model, dataset, config,
@@ -2543,6 +2543,48 @@ def train(args: argparse.Namespace) -> None:
                 sacc = icl_results.get("icl_sum_accuracy", 0)
                 print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
 
+                # Inference metrics to W&B (reuse snapshot if available, else run one)
+                if '_snap_latency' in dir() and _snap_latency is not None:
+                    _sagen_tok_s = (_snap_actual_gen / _snap_latency) if (_snap_actual_gen and _snap_latency > 0) else None
+                else:
+                    # Run a lightweight snapshot just for wandb logging
+                    _is_slow = any(_k in type(model).__name__ for _k in [
+                        "RLTModel", "CoconutModel", "FPRMModel", "LotusModel",
+                        "CodiModel", "SimCoTModel", "CompositionModel", "SandwichModel",
+                    ])
+                    _wbtoks = 4 if _is_slow else 64
+                    _wb_snap = full_io_snapshot(
+                        model, input_ids, labels, dataset.tokenizer, device=device,
+                        max_new_tokens=_wbtoks,
+                        tokenizer_type=args.tokenizer_type, tokenizer_cache=tk_cache,
+                        reasoning_mode=reasoning_mode,
+                        think_temp=getattr(args, "think_temperature", 0.7),
+                        think_top_p=getattr(args, "think_top_p", 0.95),
+                        return_latency=True,
+                    )
+                    if isinstance(_wb_snap, tuple):
+                        _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[2], _wb_snap[3]
+                    else:
+                        _slat, _stoks, _sagen = None, None, None
+                    _sagen_tok_s = (_sagen / _slat) if (_sagen and _slat and _slat > 0) else None
+
+                # 5-axis composite: geometric mean of (train-tok/s, inv-val-loss, actual-gen-tok/s)
+                _ax1 = max(1, tok_per_sec)
+                _ax2 = 1.0 / max(1e-8, val_loss)
+                _ax3 = max(1, _sagen_tok_s) if _sagen_tok_s else 1
+                _five_axis = (_ax1 * _ax2 * _ax3) ** (1.0 / 3.0) if (_ax1 > 0 and _ax2 > 0 and _ax3 > 0) else 0
+
+                wandb.log({
+                    "inference_latency_s": _slat if '_slat' in dir() else None,
+                    "inference_tok_s": _stoks if '_stoks' in dir() else None,
+                    "inference_actual_gen_count": _sagen if '_sagen' in dir() else None,
+                    "inference_actual_gen_tok_s": _sagen_tok_s,
+                    "five_axis_score": _five_axis,
+                }, step=step)
+                if '_slat' in dir() and _slat:
+                    print(f"  Inference: {_slat:.3f}s ({_stoks:.1f} tok/s req, {_sagen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)")
+                    print(f"  5-axis score: {_five_axis:.1f} (train={_ax1:.0f}, inv_loss={_ax2:.1f}, infer={_ax3:.1f})")
+
                 if val_loss < best_val_loss:
                     best_val_loss = val_loss
                     # Save checkpoint
@@ -2557,21 +2599,21 @@ def train(args: argparse.Namespace) -> None:
                     }, str(ckpt_path))
                     print(f"  New best checkpoint saved to {ckpt_path}")
 
-            # Regular checkpointing
-            if step > 0 and step % config.train.ckpt_every == 0:
-                ckpt_path = Path(args.ckpt_dir) / f"checkpoint_{step}.pt"
-                ckpt_path.parent.mkdir(parents=True, exist_ok=True)
-                torch.save({
-                    "step": step,
-                    "model_state": model.state_dict(),
-                    "optimizer_state": optimizer.state_dict(),
-                    "config": config.to_dict(),
-                    "best_val_loss": best_val_loss,
-                }, str(ckpt_path))
-                print(f"  Checkpoint saved: {ckpt_path}")
+                # Regular checkpointing
+                if step > 0 and step % config.train.ckpt_every == 0:
+                    ckpt_path = Path(args.ckpt_dir) / f"checkpoint_{step}.pt"
+                    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+                    torch.save({
+                        "step": step,
+                        "model_state": model.state_dict(),
+                        "optimizer_state": optimizer.state_dict(),
+                        "config": config.to_dict(),
+                        "best_val_loss": best_val_loss,
+                    }, str(ckpt_path))
+                    print(f"  Checkpoint saved: {ckpt_path}")
 
-            step += 1
-            tokens_seen += config.train.tokens_per_step
+                step += 1
+                tokens_seen += config.train.tokens_per_step
 
             # Termination
             if tokens_seen >= config.train.total_tokens:
