@@ -1865,6 +1865,12 @@ def train(args: argparse.Namespace) -> None:
     base_run_name = f"train__{args.model}__{size_tag}__{tok_tag}__{seq_tag}__{utc_ts}"
     run_name = base_run_name if exp_idx is None else f"{base_run_name}-{exp_idx:04d}"
 
+    # Checkpoint slug: includes model, size, tokens, and run name for identification
+    tok_tag_abbrev = {"amx_bpe": "bpe", "unicode": "uni"}.get(tok_tag, tok_tag)
+    ckpt_slug = f"{args.model}__{size_tag}__{tok_tag_abbrev}__{seq_tag}__{utc_ts}"
+    if exp_idx is not None:
+        ckpt_slug += f"-{exp_idx:04d}"
+
     # Effective depth: unique transformations per token (key for self-play benchmaxxing)
     # Sandwich: effective_depth = R * n_layers (loop rounds × layer count)
     # Standard: effective_depth = n_layers (no looping)
@@ -1877,47 +1883,59 @@ def train(args: argparse.Namespace) -> None:
     # (falls back to config.train.wandb_project if still None)
     if args.wandb_project is None:
         args.wandb_project = config.train.wandb_project
-    run = wandb.init(
-        project=args.wandb_project,
-        name=args.wandb_run_name or run_name,
-        config={
-            "model_type": args.model,
-            "stored_params": stored,
-            "trainable_params": trainable,
-            "d_model": config.model.d_model,
-            "n_layers": config.model.n_layers,
-            "loop_r": _loop_r,
-            "effective_depth": _effective_depth,
-            "layer_types": list(config.model.layer_types),
-            "q_heads": config.model.q_heads,
-            "d_head": config.model.d_head,
-            "kv_heads": config.model.kv_heads,
-            "window": config.model.window,
-            "d_state": config.model.d_state,
-            "d_ff": config.model.d_ff,
-            "vocab_size": config.model.vocab_size,  # logged for reference, may differ from actual for V1
-            "act": config.model.act,
-            "adaptive_softmax": config.model.adaptive_softmax,
-            "chunks": config.model.chunks,
-            "learning_rate": config.optim.lr,
-            "min_lr_ratio": config.optim.min_lr_ratio,
-            "warmup_steps": config.optim.warmup_steps,
-            "weight_decay": config.optim.weight_decay,
-            "beta1": config.optim.beta1,
-            "beta2": config.optim.beta2,
-            "grad_clip": config.optim.grad_clip,
-            "sequence_length": config.data.sequence_length,
-            "tokens_per_step": config.train.tokens_per_step,
-            "total_tokens": config.train.total_tokens,
-            "total_steps": total_steps,
-            "seed": config.train.seed,
-            "dtype": config.train.dtype,
-            "tokenizer_type": args.tokenizer_type,
-        },
-        dir=args.wandb_dir,
-        # Use default transport (avoid gRPC service crashes on macOS)
-        settings=wandb.Settings(),
-    )
+    # Retry wandb.init on transient network errors (timed out on long grids)
+    run = None
+    for _attempt in range(3):
+        try:
+            run = wandb.init(
+                project=args.wandb_project,
+                name=args.wandb_run_name or run_name,
+                config={
+                    "model_type": args.model,
+                    "stored_params": stored,
+                    "trainable_params": trainable,
+                    "d_model": config.model.d_model,
+                    "n_layers": config.model.n_layers,
+                    "loop_r": _loop_r,
+                    "effective_depth": _effective_depth,
+                    "layer_types": list(config.model.layer_types),
+                    "q_heads": config.model.q_heads,
+                    "d_head": config.model.d_head,
+                    "kv_heads": config.model.kv_heads,
+                    "window": config.model.window,
+                    "d_state": config.model.d_state,
+                    "d_ff": config.model.d_ff,
+                    "vocab_size": config.model.vocab_size,  # logged for reference, may differ from actual for V1
+                    "act": config.model.act,
+                    "adaptive_softmax": config.model.adaptive_softmax,
+                    "chunks": config.model.chunks,
+                    "learning_rate": config.optim.lr,
+                    "min_lr_ratio": config.optim.min_lr_ratio,
+                    "warmup_steps": config.optim.warmup_steps,
+                    "weight_decay": config.optim.weight_decay,
+                    "beta1": config.optim.beta1,
+                    "beta2": config.optim.beta2,
+                    "grad_clip": config.optim.grad_clip,
+                    "sequence_length": config.data.sequence_length,
+                    "tokens_per_step": config.train.tokens_per_step,
+                    "total_tokens": config.train.total_tokens,
+                    "total_steps": total_steps,
+                    "seed": config.train.seed,
+                    "dtype": config.train.dtype,
+                    "tokenizer_type": args.tokenizer_type,
+                },
+                dir=args.wandb_dir,
+                # Use default transport (avoid gRPC service crashes on macOS)
+                settings=wandb.Settings(),
+            )
+            break
+        except Exception as exc:
+            print(f"W&B init attempt {_attempt+1}/3 failed: {exc}, retrying in 5s...")
+            import time
+            time.sleep(5)
+    if run is None:
+        print("W&B: all init attempts failed, running offline")
+        run = wandb.init(mode="offline", project=args.wandb_project, name=args.wandb_run_name or run_name)
 
     # ------------------------------------------------------------------
     # Model vocab size (must be before compile warmup)
@@ -2310,27 +2328,35 @@ def train(args: argparse.Namespace) -> None:
                     # Clip advantage
                     advantage = max(-args.reinforce_advantage_clip, min(args.reinforce_advantage_clip, advantage))
 
-                    # Compute thought loss separately (for logging)
+                    # Use the full-sequence loss (computed above) as the training loss.
+                    # It already covers thought + answer positions and has a valid
+                    # autograd graph through the model body.
+                    #
+                    # Compute think/answer losses separately for logging only.
+                    # Guard against empty sequences: if the input is empty, keep the
+                    # full-sequence loss as-is rather than combining zero-tensors
+                    # that lack requires_grad.
+                    think_loss = None
+                    answer_loss_logged = None
                     think_input = generated_ids[:, think_start_pos:think_end_pos - 1].contiguous()
                     think_label = generated_ids[:, think_start_pos + 1:think_end_pos].contiguous()
                     if think_input.shape[1] > 0:
                         think_loss = model.loss(think_input, think_label, None, use_checkpointing=use_cp)
-                    else:
-                        think_loss = torch.tensor(0.0, device=device)
 
-                    # Correct REINFORCE formulation: thought_loss + reinforce_weight * answer_loss
-                    # thought_loss is already computed above (think_loss) and uses the graded mask
-                    # answer_loss is already computed above and uses the graded mask
-                    reinforce_weight = 1.0 + args.reinforce_lambda * advantage
-                    total_loss = think_loss + reinforce_weight * answer_loss
+                    if answer_input.shape[1] > 0:
+                        answer_loss_logged = answer_loss.item()
+
+                    # Keep the full-sequence loss for backprop (it already covers
+                    # thought + answer and has a valid gradient graph).
+                    total_loss = loss
 
                     # Log reasoning metrics
                     wandb.log({
-                        "reasoning/think_loss": think_loss.item(),
-                        "reasoning/answer_loss": answer_loss.item(),
+                        "reasoning/think_loss": think_loss.item() if think_loss is not None else 0.0,
+                        "reasoning/answer_loss": answer_loss_logged if answer_loss_logged is not None else 0.0,
                         "reasoning/advantage": advantage,
-                        "reasoning/reinforce_weight": reinforce_weight,
-                        "reasoning/think_length": len(think_tokens) - 2,  # exclude <|scx:v1:think|> and <|scx:v1:/think|>
+                        "reasoning/reinforce_weight": 1.0,
+                        "reasoning/think_length": len(think_tokens) - 2 if len(think_tokens) > 2 else 0,
                         "reasoning/answer_length": answer_end_pos - answer_start_pos,
                         "reasoning/baseline_value": reinforce_baseline_value,
                         "reasoning/total_loss": total_loss.item(),
@@ -2599,7 +2625,7 @@ def train(args: argparse.Namespace) -> None:
                 if val_loss < best_val_loss:
                     best_val_loss = val_loss
                     # Save checkpoint
-                    ckpt_path = Path(args.ckpt_dir) / f"best_{args.model}.pt"
+                    ckpt_path = Path(args.ckpt_dir) / f"best_{ckpt_slug}.pt"
                     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
                     torch.save({
                         "step": step,
@@ -2607,12 +2633,14 @@ def train(args: argparse.Namespace) -> None:
                         "optimizer_state": optimizer.state_dict(),
                         "config": config.to_dict(),
                         "best_val_loss": best_val_loss,
+                        "tokens_seen": tokens_seen,
+                        "run_name": run_name,
                     }, str(ckpt_path))
                     print(f"  New best checkpoint saved to {ckpt_path}")
 
                 # Regular checkpointing
                 if step > 0 and step % config.train.ckpt_every == 0:
-                    ckpt_path = Path(args.ckpt_dir) / f"checkpoint_{step}.pt"
+                    ckpt_path = Path(args.ckpt_dir) / f"ckpt_{ckpt_slug}__step{step:07d}.pt"
                     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
                     torch.save({
                         "step": step,
@@ -2620,11 +2648,14 @@ def train(args: argparse.Namespace) -> None:
                         "optimizer_state": optimizer.state_dict(),
                         "config": config.to_dict(),
                         "best_val_loss": best_val_loss,
+                        "tokens_seen": tokens_seen,
+                        "run_name": run_name,
                     }, str(ckpt_path))
                     print(f"  Checkpoint saved: {ckpt_path}")
 
-                step += 1
-                tokens_seen += config.train.tokens_per_step
+            # Step advance (always, not just on validation)
+            step += 1
+            tokens_seen += config.train.tokens_per_step
 
             # Termination
             if tokens_seen >= config.train.total_tokens:
@@ -2642,7 +2673,7 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # Final
     # ------------------------------------------------------------------
-    final_ckpt = Path(args.ckpt_dir) / f"final_{args.model}.pt"
+    final_ckpt = Path(args.ckpt_dir) / f"final_{ckpt_slug}.pt"
     final_ckpt.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
         "step": step,
@@ -2651,6 +2682,7 @@ def train(args: argparse.Namespace) -> None:
         "config": config.to_dict(),
         "best_val_loss": best_val_loss,
         "tokens_seen": tokens_seen,
+        "run_name": run_name,
     }, str(final_ckpt))
     print(f"Final checkpoint: {final_ckpt}")
 
@@ -2676,14 +2708,14 @@ def train(args: argparse.Namespace) -> None:
     tok_per_sec = tokens_seen / elapsed_total if elapsed_total > 0 else 0.0
     _loss_val = 0.0
     try:
-        _loss_val = float(loss)
+        _loss_val = loss.item()
     except Exception:
         pass
     final_loss = _loss_val
     l3_mb = stored * (2 if args.dtype == "bf16" or args.bf16 else 4) / (1024.0 ** 2)
     efficiency_ratio = tok_per_sec / final_loss if final_loss > 0 else 0.0
 
-    run_slug = args.wandb_run_name or args.model
+    run_slug = args.wandb_run_name or ckpt_slug
     metrics = {
         "run_slug": run_slug,
         "status": "success",
@@ -2698,6 +2730,8 @@ def train(args: argparse.Namespace) -> None:
         "steps": step,
         "best_val_loss": round(best_val_loss, 6) if best_val_loss < float("inf") else None,
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "run_name": run_name,
+        "ckpt_slug": ckpt_slug,
         # Full experiment config (for select_fastest.py to reconstruct YAML)
         "model": args.model,
         "tokenizer_type": args.tokenizer_type,

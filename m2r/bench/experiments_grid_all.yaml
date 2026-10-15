@@ -2658,4 +2658,4 @@ experiments:
   n_layers: 1
   d_model: 128
   window: 64
-  data_file: m2r/data/synthetic_worked.jsonl
+  data_file: data/synthetic_worked.jsonl
