@@ -2568,22 +2568,33 @@ def train(args: argparse.Namespace) -> None:
                         _slat, _stoks, _sagen = None, None, None
                     _sagen_tok_s = (_sagen / _slat) if (_sagen and _slat and _slat > 0) else None
 
-                # 5-axis composite: geometric mean of (train-tok/s, inv-val-loss, actual-gen-tok/s)
-                _ax1 = max(1, tok_per_sec)
-                _ax2 = 1.0 / max(1e-8, val_loss)
-                _ax3 = max(1, _sagen_tok_s) if _sagen_tok_s else 1
-                _five_axis = (_ax1 * _ax2 * _ax3) ** (1.0 / 3.0) if (_ax1 > 0 and _ax2 > 0 and _ax3 > 0) else 0
+                # 5-axis composite score (from INFERENCE_BENCHMARK.md):
+                #   geometric mean of training throughput × inference speed
+                #   = (throughput_tok_s × inference_tok_s) ^ 0.5
+                # This is the same formula as select_fastest.py for ranking experiments.
+                _train_tok_s = max(1, tok_per_sec)
+                _infer_tok_s = _stoks if _stoks else 1
+                _five_axis = (_train_tok_s * _infer_tok_s) ** 0.5
 
                 wandb.log({
+                    # Existing 4-axis metrics (also logged per-step at line ~2460)
+                    "throughput_tok_s": tok_per_sec,
+                    "loss": loss.item(),
+                    "l3_mb": l3_mb,
+                    "efficiency_ratio": efficiency_ratio,
+                    # Inference (5th axis)
                     "inference_latency_s": _slat if '_slat' in dir() else None,
                     "inference_tok_s": _stoks if '_stoks' in dir() else None,
                     "inference_actual_gen_count": _sagen if '_sagen' in dir() else None,
                     "inference_actual_gen_tok_s": _sagen_tok_s,
+                    # Composite
                     "five_axis_score": _five_axis,
+                    # Scale-law alpha (bonus)
+                    "alpha": alpha,
                 }, step=step)
                 if '_slat' in dir() and _slat:
-                    print(f"  Inference: {_slat:.3f}s ({_stoks:.1f} tok/s req, {_sagen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)")
-                    print(f"  5-axis score: {_five_axis:.1f} (train={_ax1:.0f}, inv_loss={_ax2:.1f}, infer={_ax3:.1f})")
+                    print(f"  Inference: {_slat:.3f}s ({_stoks:.1f} tok/s, {_sagen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)")
+                    print(f"  5-axis score: {_five_axis:.0f} (train={_train_tok_s:.0f} tok/s × infer={_infer_tok_s:.1f} tok/s)^0.5")
 
                 if val_loss < best_val_loss:
                     best_val_loss = val_loss
