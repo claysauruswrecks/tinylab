@@ -1931,7 +1931,6 @@ def train(args: argparse.Namespace) -> None:
             break
         except Exception as exc:
             print(f"W&B init attempt {_attempt+1}/3 failed: {exc}, retrying in 5s...")
-            import time
             time.sleep(5)
     if run is None:
         print("W&B: all init attempts failed, running offline")
