@@ -7,6 +7,8 @@
 #   make bench              # Alias for bench-quick
 #   make bench-quick        # Run the full suite of quick benchmarks
 #   make bench-smoke        # Speed/throughput smoke check (no eval benchmarks yet)
+#   make bench-smoke-all    # Unified smoke test: all 16 families, 1 seq len
+#   make bench-all          # Unified benchmark: all 16 families, configurable seq lengths
 #   make bench-speed        # v0 vs v1 forward/backward speed comparison
 #   make bench-layers       # Component-level latency benchmarks (v0)
 #   make bench-v1           # v1 component benchmarks + equivalence tests
@@ -34,7 +36,13 @@ TOTAL_TOKENS ?= 250000
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-speed bench-layers bench-v1 dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast
+.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast clean
+
+clean:
+	@echo "=== Cleaning training outputs ==="
+	@rm -rf wandb-data/metrics-*.json
+	@rm -rf bench/output/
+	@echo "Cleaned wandb-data/ and bench/output/"
 
 train train-all:
 	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
@@ -121,6 +129,24 @@ bench-v1:
 	@echo ""
 	@echo "=== v1 benchmarks + equivalence tests ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_v1
+
+# ---------------------------------------------------------------------------
+# Bench-all: unified benchmark for all 16 model families
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-all bench-smoke-all
+
+bench-smoke-all:
+	@echo "=== All-family benchmark (smoke): 1 seq len, 1 layer, 3 steps ==="
+	@echo "Running via: $(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke"
+	@echo ""
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke
+
+bench-all:
+	@echo "=== All-family benchmark: all 16 families, $(SEQ_LENS) seq lengths ==="
+	@echo "Running via: $(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)"
+	@echo ""
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)
 
 # ---------------------------------------------------------------------------
 # Train-fast: select top-N fastest experiments and re-run them
