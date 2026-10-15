@@ -795,13 +795,18 @@ def full_io_snapshot(
                 break
 
     with torch.no_grad():
-        # Timing for inference benchmark
-        _gen_start = time.time()
-        _gen_tokens = max_new_tokens or min(16, input_ids.shape[1])
         # Check if this is a 2D-body model (body returns [B, d] not [B, T, d])
         # These include: RLTModel, CoconutModel, LotusModel, CodiModel, SimCoTModel
         model_name = type(model).__name__
         is_2d_body = any(name in model_name for name in ["RLTModel", "CoconutModel", "LotusModel", "CodiModel", "SimCoTModel"])
+
+        # Timing for inference benchmark
+        _gen_start = time.time()
+        # 2D-body models get a longer generation budget (32 tokens) for meaningful tok/s
+        if is_2d_body:
+            _gen_tokens = max_new_tokens or 32
+        else:
+            _gen_tokens = max_new_tokens or min(16, input_ids.shape[1])
         
         # Get logits for the input positions (predict next token)
         if is_2d_body:
@@ -1336,8 +1341,9 @@ def full_io_snapshot(
     ]
     _gen_elapsed = time.time() - _gen_start
     _gen_tok_s = _gen_tokens / _gen_elapsed if _gen_elapsed > 0 else 0.0
+    _actual_gen_count = actual_gen_count if 'actual_gen_count' in dir() else 0
     if return_latency:
-        return "\\n".join(lines), round(_gen_elapsed, 3), round(_gen_tok_s, 1)
+        return "\\n".join(lines), round(_gen_elapsed, 3), round(_gen_tok_s, 1), _actual_gen_count
 
 # ---------------------------------------------------------------------------
 # Evaluation
@@ -2506,11 +2512,12 @@ def train(args: argparse.Namespace) -> None:
                         return_latency=True,
                     )
                     if isinstance(_snap_result, tuple):
-                        snapshot_str, _snap_latency, _snap_tok_s = _snap_result
+                        snapshot_str, _snap_latency, _snap_tok_s, _snap_actual_gen = _snap_result
                     else:
                         snapshot_str = _snap_result
                         _snap_latency = None
                         _snap_tok_s = None
+                        _snap_actual_gen = None
 
                     if step % max(1, effective_log_every * 2) == 0:
                         print(f"\n  {'─' * 76}", flush=True)
@@ -2598,11 +2605,14 @@ def train(args: argparse.Namespace) -> None:
     # W&B: log inference metrics from the last snapshot (if available)
     # ------------------------------------------------------------------
     if '_snap_latency' in dir() and _snap_latency is not None:
+        _snap_actual_gen_tok_s = (_snap_actual_gen / _snap_latency) if (_snap_actual_gen and _snap_latency > 0) else None
         wandb.log({
             "inference_latency_s": _snap_latency,
             "inference_tok_s": _snap_tok_s,
+            "inference_actual_gen_count": _snap_actual_gen if '_snap_actual_gen' in dir() else None,
+            "inference_actual_gen_tok_s": _snap_actual_gen_tok_s,
         })
-        print(f"\n  Inference (from snapshot): {_snap_latency}s ({_snap_tok_s:.1f} tok/s)", flush=True)
+        print(f"\n  Inference (from snapshot): {_snap_latency}s ({_snap_tok_s:.1f} tok/s requested, {_snap_actual_gen or 0} tokens actually generated)", flush=True)
 
     run.finish()
 
@@ -2662,6 +2672,7 @@ def train(args: argparse.Namespace) -> None:
         # Inference metrics from last snapshot (None if no snapshot ran)
         "inference_latency_s": _snap_latency if '_snap_latency' in dir() else None,
         "inference_tok_s": _snap_tok_s if '_snap_tok_s' in dir() else None,
+        "inference_actual_gen_count": _snap_actual_gen if '_snap_actual_gen' in dir() else None,
     }
 
     # Write metrics JSON next to W&B output dir (or cwd/wandb/)
