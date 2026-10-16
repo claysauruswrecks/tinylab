@@ -402,5 +402,52 @@
 ## [2026-10-06] ingest | Limite 1B-Violetto — Paradigma (October 2026)
 
 - Created raw article: `raw/articles/limite-1b-violetto.md` — full technical brief: architecture (48-layer RMS-pre-norm, d=1280, tied embeddings, 3+1 local/global pattern, XSA attention orthogonalizing to self-value, MUDD mixers at ℓ∈{24,47}, gated value embeddings every 3rd layer, SwiGLU, soft-capped logits 23·σ((z+5)/7.5)), NorMuon optimizer (Newton–Schulz/Polar Express + neuron-wise normalization) + AdamW split, 237B tokens (46% QA, 19% synthetic math, 35% filtered web), post-training pipeline (distillation→DPO→SFT souping→3-stage DPPO with late critic, context 8192→131k), evaluation (AIME 2026 94.01%, HMMT 83.62%, BeyondAIME 74.25%, 1.71×10²¹ FLOPs), adaptation notes for frontier implementations, Apache 2.0 license
-- Created concept: `limite-1b-violetto.md` — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention (z_i = y_i - (y_i^⊤v_i/||v_i||²)v_i) orthogonalizes context; MUDD residual mixers at ℓ∈{24,47}; NorMuon+AdamW optimizer split; 237B math-centric tokens; distillation→DPO→SFT souping→DPPO with progressive context; intended use: single-turn math specialist, not chat model; serving via vLLM plugin
-- Updated `index.md` — added limite-1b-violetto concept entry and raw article entry (alphabetical), bumped total pages to 177
+|- Created concept: `limite-1b-violetto.md` — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention (z_i = y_i - (y_i^⊤v_i/||v_i||²)v_i) orthogonalizes context; MUDD residual mixers at ℓ∈{24,47}; NorMuon+AdamW optimizer split; 237B math-centric tokens; distillation→DPO→SFT souping→DPPO with progressive context; intended use: single-turn math specialist, not chat model; serving via vLLM plugin
+|- Updated `index.md` — added limite-1b-violetto concept entry and raw article entry (alphabetical), bumped total pages to 177
+
+## [2026-10-16] create | M2R 500M Grid Results Analysis + Bug Todo
+
+### New concept pages
+- [[m2r-500m-grid-results|M2R 500M Grid Results]] — Full grid analysis (232 experiments, 10 patterns); 10-model 500M run; loss spike bug in simcot; overfitting in v0-coconut
+- [[m2r-simcot-loss-spike-bug|Bug — simcot 500M Loss Spikes]] — Erratic loss oscillation (0.18 → 7.11) at step ~12k; investigation todo
+
+### Grid Analysis Summary (232 successful experiments)
+- **Architecture family breakdown**: codi (15 variants), composition (11, broken), v0-looped-sandwich (24), v0-coconut (18), v0 (18), v1 (18), v2 (17), simcot (15), lotus (11), hybrid (17)
+- **Top 20 by efficiency**: v0-coconut (2 spots), codi (6 spots), simcot (6 spots), lotus (1 spot)
+- **10 key patterns identified**: window size trade-offs, LR sensitivity, two-speed phenomenon, d_model diminishing returns, layer count U-curve, composition model broken, RLT loss-first, looped-sandwich flat-line, efficiency ratio family constants, loss/param efficiency
+- **Composition model**: all 11 variants have identical loss=13.26 — systematic bug (data loading or loss computation error)
+- **Looped-sandwich**: 24 variants produce nearly identical loss (~10.08) regardless of depth or loop_r — stuck at local minimum
+- **Two-speed phenomenon**: every model family has duplicate entries with 1.7x–283x throughput difference at same loss
+- **v0 1-layer best**: 1-layer v0 has lowest avg loss (9.39); deeper models (2–12 layer) have higher loss (10.1–10.2)
+
+### 500M Training Run Status
+- 8 of 10 experiments completed (v0-coconut seq_len=512/1024, codi 4 variants, simcot 3 of 4)
+- simcot-lr-0p0005 still running at ~487M tokens (step ~12k)
+- v0-coconut shows heavy overfitting at 500M (val loss 0.0129)
+- simcot-base shows loss spikes: oscillation between 0.18 and 7.11 at step ~12k
+
+### Bug Todo
+- Loss spike bug in simcot 500M run: erratic loss oscillation (0.18 → 7.11) at step ~12k despite valid data and gradient norm=1.0
+
+### Index
+- Updated total pages from 197 to 199
+|- Added m2r-500m-grid-results and m2r-simcot-loss-spike-bug entries to index
+
+## [2026-10-17] update | M2R 500M Grid Results — Full Analysis with 2D-Body Generation Bug
+
+### Updated: [[m2r-500m-grid-results]]
+- Added complete loss trajectory analysis for all 10 train-fast-10 experiments
+- Added **2D-body generation bug** analysis: `full_io_snapshot()` generates only 4 tokens for 2D-body models (simcot, codi, lotus, coconut, RLT) because of `_snap_tokens = 4 if _is_slow else 64` at train.py:2524
+- Added root cause: model collapsed to degenerate state where argmax picks same token repeatedly → produces `"vasvasvas"`, `"ributionribution"`, `"...."`, `",,,,"`, `"is is is is"`, `"�..."`
+- Added simcot-lr-0p0001 loss trajectory: first loss < 1.0 at step 2100, 78 steps with loss < 1.0, 12 steps with loss > 8.0, min loss 0.0001 at step ~12,500, max loss 11.08 at step ~17,800
+- Final checkpoint: loss=0.0010, val_loss=0.0006 (near-zero = fully collapsed)
+- Added fix recommendation: increase `max_new_tokens` from 4 to 64 for 2D-body models
+
+### Updated: [[m2r-simcot-loss-spike-bug]]
+- Expanded with full loss trajectory data
+- Added root cause analysis: loss computation uses `last_position_only=True` for 2D-body models, so loss is computed on only the last position of the sequence
+- Added 2D-body body() method analysis: returns `[B, d_model]` (single vector), not `[B, T, d_model]`
+
+### Updated: [[index.md]]
+- Updated total pages: 199
+- Updated date: 2026-10-17

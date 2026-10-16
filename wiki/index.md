@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-13 | Total pages: 197
+> Updated: 2026-10-17 | Total pages: 199
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -107,7 +107,9 @@
 - [[littlecurriculum|LittleCurriculum Filter]] — **HF:** https://huggingface.co/datasets/littlelearner/LittleCurriculum — 88B tokens, 5-stage precision-first K-5 filter
 |- [[m2r-architecture|M2R Architecture]] — 6 layers: `[lin, swa, swa, lin, swa, lin]`
 ||- [[neural-cellular-automata-reasoning|Neural Cellular Automata for Reasoning]] — Local 3×3 grid cells, async updates; spatial/time/trial scaling at test time without weight changes
-- [[m2r-250m-grid-results|M2R 250M Grid Results]] — 26 model variants trained at 250M tokens; speed, convergence, and generalization benchmarks
+|- [[m2r-250m-grid-results|M2R 250M Grid Results]] — 26 model variants trained at 250M tokens; speed, convergence, and generalization benchmarks
+|- [[m2r-500m-grid-results|M2R 500M Grid Results]] — Full grid analysis (232 experiments, 10 patterns); 10-model 500M run; loss spike bug in simcot; overfitting in v0-coconut
+|- [[m2r-simcot-loss-spike-bug|Bug — simcot 500M Loss Spikes]] — Erratic loss oscillation (0.18 → 7.11) at step ~12k; investigation todo
 - [[m2r-rlt-grid-results|M2R RLT Grid Results]] — 6 RLT experiments (tied vs factorized, layer configs); tied 1e1d is optimal
 - [[m2r-model-variants|M2R Model Variants]] — Coconut, Lotus, Codi, Simcot, FPRM, Looped Sandwich, Composition — non-standard model architectures
 - [[m2r-special-token-system|M2R Special Token System]] — 15 reserved tokens in `scx:v1` namespace; Quiet-STaR-Lite reasoning tokens

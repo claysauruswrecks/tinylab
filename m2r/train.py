@@ -1164,11 +1164,12 @@ def full_io_snapshot(
             decoded = ids_to_text_unicode(sliced)
             return sliced, decoded, (first_eot_idx is not None)
 
-    # Truncate input and target to single records BEFORE splitting.
+    # Truncate input to a single record BEFORE splitting.
     # This fixes: multi-record artifacts, displaced ×, adjacent record leakage,
     # and target cut off at record boundary.
+    # For TARGET display we derive it from input_ids (not shifted labels) so it
+    # shows the actual assistant response the model should predict.
     input_sliced, input_text, input_valid = truncate_to_single_record(input_ids, tokenizer_type)
-    target_sliced, target_text, target_valid = truncate_to_single_record(target_ids, tokenizer_type)
     
     def split_prompt_and_response_first(text, tokenizer_type):
         """Split at the FIRST turn:assistant marker for INPUT display.
@@ -1182,6 +1183,20 @@ def full_io_snapshot(
         if idx < 0:
             return text, ""
         return text[:idx], text[idx + len(assistant_marker):]
+
+    def split_target_from_input(text, tokenizer_type):
+        """Derive the TARGET (assistant response) from input text.
+
+        Since target_ids == input_ids (shifted) the old approach of decoding
+        target_ids and splitting gave garbage.  Instead we split the raw input
+        text at the first turn:assistant marker — everything after is what the
+        model should predict.
+        """
+        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        idx = text.find(assistant_marker)
+        if idx < 0:
+            return ""
+        return text[idx + len(assistant_marker):]
 
     def split_prompt_and_response(text, tokenizer_type):
         """Split decoded text into (prompt, response) at turn:assistant marker.
@@ -1218,22 +1233,16 @@ def full_io_snapshot(
         # Truncate to the first sample so the snapshot shows one record.
         # PUA markers are still present in the decoded text (ids_to_text_amx
         # replaces them with readable strings), so we can split at turn:assistant.
-        if not input_valid or not target_valid:
+        if not input_valid:
             # Fragment: show truncated text with a fragment note
-            if not input_valid:
-                snapshot_input = input_text + chr(10) + fragment_note
-            else:
-                input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-                snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
-            if not target_valid:
-                snapshot_target = target_text + chr(10) + fragment_note
-            else:
-                _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
-                snapshot_target = snapshot_target[:2000] if snapshot_target else ""
+            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+            snapshot_input = input_text + chr(10) + fragment_note
+            snapshot_target = split_target_from_input(input_text, tokenizer_type)
         else:
             input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
             snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
-            _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+            # TARGET: derive from input text (not shifted labels)
+            snapshot_target = split_target_from_input(input_text, tokenizer_type)
             snapshot_target = snapshot_target[:2000] if snapshot_target else ""
         # Prediction: show the model's generated continuation as decoded text
         if gen_response:
@@ -1259,22 +1268,17 @@ def full_io_snapshot(
             snapshot_gen = ""
     else:
         # Unicode tokenizer
-        if not input_valid or not target_valid:
+        if not input_valid:
             # Fragment: show truncated text with a fragment note
-            if not input_valid:
-                input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-                snapshot_input = input_text + chr(10) + fragment_note
-            else:
-                input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-                snapshot_input = input_prompt if input_prompt else ""
-            if not target_valid:
-                snapshot_target = target_text + chr(10) + fragment_note
-            else:
-                _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
+            snapshot_input = input_text + chr(10) + fragment_note
+            # TARGET: derive from input text (not shifted labels)
+            snapshot_target = split_target_from_input(input_text, tokenizer_type)
         else:
             input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
             snapshot_input = input_prompt if input_prompt else ""
-            _, snapshot_target = split_prompt_and_response_first(target_text, tokenizer_type)
+            # TARGET: derive from input text (not shifted labels)
+            snapshot_target = split_target_from_input(input_text, tokenizer_type)
             snapshot_target = snapshot_target if snapshot_target else ""
         snapshot_gen = gen_response if gen_response else ""
 
@@ -2521,7 +2525,7 @@ def train(args: argparse.Namespace) -> None:
                         "RLTModel", "CoconutModel", "FPRMModel", "LotusModel",
                         "CodiModel", "SimCoTModel", "CompositionModel", "SandwichModel",
                     ])
-                    _snap_tokens = 4 if _is_slow else 64
+                    _snap_tokens = 16 if _is_slow else 64
                     _snap_result = full_io_snapshot(
                         model,
                         input_ids,
@@ -2578,7 +2582,7 @@ def train(args: argparse.Namespace) -> None:
                         "RLTModel", "CoconutModel", "FPRMModel", "LotusModel",
                         "CodiModel", "SimCoTModel", "CompositionModel", "SandwichModel",
                     ])
-                    _wbtoks = 4 if _is_slow else 64
+                    _wbtoks = 16 if _is_slow else 64
                     _wb_snap = full_io_snapshot(
                         model, input_ids, labels, dataset.tokenizer, device=device,
                         max_new_tokens=_wbtoks,
