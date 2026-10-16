@@ -27,7 +27,7 @@ from m2r.data.tokenizer import UnicodeTokenizer  # noqa: E402
 
 # Import from sample script
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-from sample_datasets import (  # noqa: E402
+from sample_dataset import (  # noqa: E402
     build_loss_mask,
     find_turn_assistant_pos,
     ids_to_text_unicode,

@@ -23,6 +23,8 @@ from typing import Any
 
 import yaml
 
+from .utils.score import composite_score
+
 
 def load_metrics(path: str) -> list[dict[str, Any]]:
     """Load grid_metrics.jsonl, skipping malformed lines."""
@@ -51,17 +53,6 @@ def select_top(entries: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
     """
     successful = [e for e in entries if e.get("status") == "success"]
     with_throughput = [e for e in successful if e.get("throughput_tok_s") is not None]
-
-    def composite_score(e: dict[str, Any]) -> float:
-        tp = e.get("throughput_tok_s", 0) or 0
-        inf_tp = e.get("inference_tok_s") or 0
-        if tp > 0 and inf_tp > 0:
-            # Geometric mean: penalizes models that are fast in only one dimension
-            return (tp * inf_tp) ** 0.5
-        elif tp > 0:
-            # No inference data — fall back to training throughput only
-            return tp
-        return 0.0
 
     sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
     return sorted_entries[:n]
@@ -110,15 +101,6 @@ def print_report(entries: list[dict[str, Any]], top_n: int = 10) -> None:
     failed = [e for e in entries if e.get("status") == "failed"]
     with_throughput = [e for e in successful if e.get("throughput_tok_s") is not None]
     with_inference = [e for e in successful if e.get("inference_tok_s") is not None]
-
-    def composite_score(e: dict[str, Any]) -> float:
-        tp = e.get("throughput_tok_s", 0) or 0
-        inf_tp = e.get("inference_tok_s") or 0
-        if tp > 0 and inf_tp > 0:
-            return (tp * inf_tp) ** 0.5
-        elif tp > 0:
-            return tp
-        return 0.0
 
     sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
 
@@ -193,16 +175,6 @@ def main() -> None:
         if not selected:
             print("No successful experiments with throughput data found.")
             sys.exit(1)
-
-        # Define composite_score for printing
-        def composite_score(e: dict[str, Any]) -> float:
-            tp = e.get("throughput_tok_s", 0) or 0
-            inf_tp = e.get("inference_tok_s") or 0
-            if tp > 0 and inf_tp > 0:
-                return (tp * inf_tp) ** 0.5
-            elif tp > 0:
-                return tp
-            return 0.0
 
         output_path = args.output or f"bench/output/fastest{args.top}.yaml"
         write_yaml(selected, output_path)
