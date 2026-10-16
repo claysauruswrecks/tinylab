@@ -87,7 +87,12 @@ class CodiModel(TiedReadoutMixin, nn.Module):
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]
         for block in self.encoder_blocks:
-            x = block(x, mask, doc, use_checkpointing=use_checkpointing)
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    block, x, mask, doc, use_reentrant=False
+                )
+            else:
+                x = block(x, mask, doc)
         return x[:, -1, :]
 
     def generate_latents(
@@ -120,7 +125,12 @@ class CodiModel(TiedReadoutMixin, nn.Module):
         for step in range(self.latent_tokens):
             x = h.unsqueeze(1)  # [B, 1, d]
             for block in self.decoder_blocks:
-                x = block(x, mask, doc, use_checkpointing=use_checkpointing)
+                if use_checkpointing:
+                    x = torch.utils.checkpoint.checkpoint(
+                        block, x, mask, doc, use_reentrant=False
+                    )
+                else:
+                    x = block(x, mask, doc)
             h = x.squeeze(1)  # [B, d]
 
             # Store discovery state at every step except the last
