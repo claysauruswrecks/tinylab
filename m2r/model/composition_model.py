@@ -129,15 +129,31 @@ class CompositionModel(nn.Module):
         h = self.body(idx, mask)
         return self.tied_logits(h[:, -1, :])
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Forward: embed -> n_rounds of routing + blocks + DeepLoop scale -> norm.
 
         Args:
             idx: Token indices [B, T].
             mask: Attention mask from swa_mask().
+            use_checkpointing: If True, use gradient checkpointing for
+                activation memory savings.
 
         Returns:
             Normalized final hidden states [B, T, d_model].
+
+        Note:
+            # Gradient checkpointing (activation checkpointing) is currently disabled.
+            # Per [[l3-cache-optimization]]: saves ~6x activation memory but costs ~2x
+            # compute. At seq_len=4096 (default grid config) memory is already fine
+            # (~127MB activations vs ~2GB at seq_len=16384). Enable when seq_len >= 8192
+            # or when OOM is observed on limited-memory machines.
+            # To enable: pass use_checkpointing=True from full_loss() and thread through
+            # to each block call (see core.py for the pattern).
         """
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]  # [B, T, d_model]
@@ -171,25 +187,17 @@ class CompositionModel(nn.Module):
     ) -> torch.Tensor:
         """Exact softmax loss over vocabulary.
 
-        The target is the last token of the input (next-token prediction).
-        The model produces [B, T, d_model] from the body,
-        then computes loss against tgt[:, -1] (last position target).
-
-        Args:
-            idx: Token indices [B, T].
-            tgt: Target indices [B, T].
-            mask: Attention mask from swa_mask().
-            loss_mask: Optional per-token mask for selective loss.
-            use_checkpointing: Reserved for future gradient checkpointing.
-
-        Returns:
-            Scalar loss tensor.
+        The body outputs [B, T, d_model]; we score the last position.
         """
-        h = self.body(idx, mask)  # [B, T, d_model]
-        t = tgt[:, -1].reshape(-1)  # [B] last-token target
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)  # [B, T, d_model]
+        t = tgt[:, -1].reshape(-1)  # [B]
         logits = self.tied_logits(h[:, -1, :])  # [B, vocab]
-        loss = F.cross_entropy(logits, t)
-        return loss
+
+        if loss_mask is None:
+            return torch.nn.functional.cross_entropy(logits, t)
+        w = loss_mask[:, -1].to(h.dtype)
+        nll = torch.nn.functional.cross_entropy(logits, t, reduction="none")
+        return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     # ------------------------------------------------------------------ #
     #  Parameter count                                                   #
