@@ -1,5 +1,7 @@
 # Experiment config for "make train-top"
-# Top model: v0-rlt (best loss 9.5364 from 242-experiment grid)
+# Top model: simcot (best composite score from 242-experiment grid)
+# Selected by: training throughput × inference throughput (geometric mean)
+# Loss: 9.976, Inference: 162 tok/s — best loss/speed Pareto trade-off
 # Target: 5 epochs = 5x total dataset exposure
 
 wandb_project: m2r-train-top
@@ -7,19 +9,18 @@ data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
 
 experiments:
-  - name: v0-rlt-top-5epochs
-    model: v0-rlt
+  - name: simcot-top-5epochs
+    model: simcot
     # 5 epochs: 79,543 seq × 4,096 tokens × 5 = 1,629,040,640
     total_tokens: 1629040640
     seq_len: 4096
     tokens_per_step: 16384
-    lr: 0.0003
+    lr: 0.001
     warmup: 2000
     weight_decay: 0.1
     grad_clip: 1.0
     tokenizer_type: amx_bpe
-    encoder_layers: 1
-    decoder_layers: 1
-    sliding_window: 32
-    readout: factorized
+    d_model: 256
+    n_layers: 1
+    window: 64
     dtype: bf16
