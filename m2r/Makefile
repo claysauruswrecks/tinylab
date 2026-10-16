@@ -161,18 +161,19 @@ train-fast:
 
 # ---------------------------------------------------------------------------
 # Train-top: train the best model from grid search on 5 epochs
-# Best: v0-rlt, loss=9.5364, encoder_layers=1, decoder_layers=1, sliding_window=32, lr=0.0003
+# Best: simcot (d_model=256, n_layers=1, window=64, lr=0.001)
+# Loss: 9.976, Inference: 162 tok/s — best loss/speed Pareto trade-off
 # 5 epochs = 79,543 seq × 4,096 tokens × 5 = 1,629,040,640
-# Estimated time: ~46.5 hours at 9,700 tok/s
+# Estimated time: ~2.2 hours at 211k tok/s
 # ---------------------------------------------------------------------------
 
 .PHONY: train-top
 
 train-top:
-	@echo "=== M2R Train-Top: v0-rlt best model, 5 epochs ($(TOTAL_TOKENS) tokens) ==="
-	@echo "Config: encoder_layers=1, decoder_layers=1, sliding_window=32, lr=0.0003, readout=factorized"
+	@echo "=== M2R Train-Top: simcot best model, 5 epochs ($(TOTAL_TOKENS) tokens) ==="
+	@echo "Config: d_model=256, n_layers=1, window=64, lr=0.001"
 	@echo "Dataset: LittleCurriculum-Chat (79,543 sequences × 4,096 tokens)"
-	@echo "Estimated time: ~46.5 hours at 9,700 tok/s"
+	@echo "Estimated time: ~2.2 hours at 211k tok/s"
 	@echo "Running via: $(UV_RUN) -m m2r.bench.runners.launch --config bench/experiments_train_top.yaml"
 	@echo ""
 	$(UV_RUN) -m m2r.bench.runners.launch --config bench/experiments_train_top.yaml --total-tokens $(TOTAL_TOKENS)

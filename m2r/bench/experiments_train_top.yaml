@@ -19,7 +19,7 @@ experiments:
     warmup: 2000
     weight_decay: 0.1
     grad_clip: 1.0
-    tokenizer_type: amx_bpe
+    tokenizer_type: unicode
     d_model: 256
     n_layers: 1
     window: 64
