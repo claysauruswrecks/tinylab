@@ -183,20 +183,31 @@ class RLTModel(nn.Module):
 
         return h
 
-    def forward(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Thin wrapper over body → tied_logits → logits.
 
         Args:
             idx: Token indices [B, T].
             mask: Attention mask.
+            use_checkpointing: If True, use gradient checkpointing.
 
         Returns:
             Logits [B, vocab].
         """
-        h = self.body(idx, mask)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         return self.tied_logits(h)
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Forward: encode → recurrent decode → final norm.
 
         For teacher forcing, idx serves as both input and targets.
@@ -205,6 +216,7 @@ class RLTModel(nn.Module):
         Args:
             idx: Token indices [B, T].
             mask: Attention mask.
+            use_checkpointing: If True, use gradient checkpointing.
 
         Returns:
             Normalized final hidden state [B, d_model].
@@ -221,42 +233,27 @@ class RLTModel(nn.Module):
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
-        """Cross-entropy loss over vocabulary.
+        """Exact softmax loss over vocabulary.
 
-        The model encodes input, then decodes targets autoregressively
-        with teacher forcing. Loss is computed on the tied readout.
-
-        Args:
-            idx: Input token indices [B, T].
-            tgt: Target token indices [B, T].
-            mask: Attention mask.
-            loss_mask: Optional mask for selective loss computation.
-            use_checkpointing: Not used (placeholder for compatibility).
-
-        Returns:
-            Scalar loss tensor.
+        This model manually iterates decoder_blocks to produce
+        [B, T, d_model] output, then scores the last position.
         """
-        # Encode input first to initialize decoder state
-        h_enc = self.encode(idx, mask)  # [B, d_model]
+        x = self._emb[idx]  # [B, T, d_model]
+        for i, block in enumerate(self.decoder_blocks):
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    block, x, mask, None, use_reentrant=False
+                )
+            else:
+                x = block(x, mask, None)
+        t = tgt[:, -1].reshape(-1)  # [B]
+        logits = self.tied_logits(x[:, -1, :])  # [B, vocab]
 
-        B, T = tgt.shape
-
-        # Use encoder output as initial decoder state
-        x_t = h_enc.unsqueeze(1)  # [B, 1, d_model]
-
-        for block in self.decoder_blocks:
-            x_t = block(x_t, mask, doc=None)
-
-        # Final decoder output after encoder state injected
-        h = x_t.squeeze(1)  # [B, d_model]
-        logits = self.tied_logits(h)  # [B, vocab] — tied or factorized
-        target = tgt[:, -1]  # last target token
-
-        if loss_mask is not None:
-            m = loss_mask[:, -1].bool()
-            return F.cross_entropy(logits[m], target[m])
-
-        return F.cross_entropy(logits, target)
+        if loss_mask is None:
+            return torch.nn.functional.cross_entropy(logits, t)
+        w = loss_mask[:, -1].to(x.dtype)  # [B]
+        nll = torch.nn.functional.cross_entropy(logits, t, reduction="none")  # [B]
+        return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
