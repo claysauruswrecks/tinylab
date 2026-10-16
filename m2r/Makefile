@@ -157,4 +157,4 @@ bench-all:
 train-fast:
 	@echo "=== M2R Train-Fast: selecting top $(N) fastest experiments ==="
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@PYTHONPATH=.. uv run -m m2r.bench.runners.launch bench/output/fastest$(N).yaml
+	@PYTHONPATH=.. uv run -m m2r.bench.runners.launch --config bench/output/fastest$(N).yaml --total-tokens 500000000
