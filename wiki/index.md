@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-17 | Total pages: 199
+> Updated: 2026-10-16 | Total pages: 200
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -117,6 +117,7 @@
 - [[m2r-evaluation-methodology|M2R Evaluation Methodology]] — Validation loss, ICL probes, throughput; padding constraints; known issues and fixes
 - [[m2r-launch-system|M2R Launch System]] — Grid launcher, slug builder, Makefile targets, W&B integration
 - [[m2r-training-empirics|M2R Training Empirics]] — Empirical patterns: convergence curves, dataset saturation, speed vs quality trade-offs
+- [[m2r-grid-search-analysis|M2R Grid Search Analysis]] — 242 experiments across 28 architecture families; dataset metrics (79,543 sequences, 4,096 tokens); top 10 by loss (v0-rlt dominates at 9.53, v0-coconut fastest at 84k tok/s); 5-epoch training plan
 - [[mathcamps|MathCAMPS Eval Suite]] — Grade-stratified synthetic math + strong candidate for elicitation methods (answer-only traces)
 - [[nemotron-datasets|NVIDIA Nemotron Datasets]] — **Nemotron-CC** (~6.3T, incl. 1.9T synthetic) — English language pretraining
 - [[mc-kl|Monte Carlo KL]] — KL estimator for KLPO, token vs sequence routes

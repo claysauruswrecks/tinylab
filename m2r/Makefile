@@ -36,7 +36,7 @@ TOTAL_TOKENS ?= 250000
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast clean
+.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top clean
 
 clean:
 	@echo "=== Cleaning training outputs ==="
@@ -158,3 +158,21 @@ train-fast:
 	@echo "=== M2R Train-Fast: selecting top $(N) fastest experiments ==="
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
 	@PYTHONPATH=.. uv run -m m2r.bench.runners.launch --config bench/output/fastest$(N).yaml --total-tokens 500000000
+
+# ---------------------------------------------------------------------------
+# Train-top: train the best model from grid search on 5 epochs
+# Best: v0-rlt, loss=9.5364, encoder_layers=1, decoder_layers=1, sliding_window=32, lr=0.0003
+# 5 epochs = 79,543 seq × 4,096 tokens × 5 = 1,629,040,640
+# Estimated time: ~46.5 hours at 9,700 tok/s
+# ---------------------------------------------------------------------------
+
+.PHONY: train-top
+
+train-top:
+	@echo "=== M2R Train-Top: v0-rlt best model, 5 epochs ($(TOTAL_TOKENS) tokens) ==="
+	@echo "Config: encoder_layers=1, decoder_layers=1, sliding_window=32, lr=0.0003, readout=factorized"
+	@echo "Dataset: LittleCurriculum-Chat (79,543 sequences × 4,096 tokens)"
+	@echo "Estimated time: ~46.5 hours at 9,700 tok/s"
+	@echo "Running via: $(UV_RUN) -m m2r.bench.runners.launch --config bench/experiments_train_top.yaml"
+	@echo ""
+	$(UV_RUN) -m m2r.bench.runners.launch --config bench/experiments_train_top.yaml --total-tokens $(TOTAL_TOKENS)
