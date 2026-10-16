@@ -647,18 +647,19 @@ def top_k_samples(
     model.eval()
     with torch.no_grad():
         hidden = model.body(input_ids, None)
-        logits = model.tied_logits(hidden)  # [1, T, V] or [1, V] for models with 2D body output
+        # 2D-body models (Composition, RLT) return [B, T, d_model];
+        # score only the last position to match training-loop semantics.
+        if hidden.ndim == 3:
+            hidden = hidden[:, -1, :]  # [B, d_model]
+        logits = model.tied_logits(hidden)  # [1, V]
 
     model.train()
 
-    # Normalize to 3D: [1, T, V] for uniform indexing
+    # Normalize to 3D: [1, 1, V] for uniform indexing
     is_2d = logits.ndim == 2
     if is_2d:
         # [1, V] → unsqueeze to [1, 1, V]
         logits = logits.unsqueeze(1)
-    else:
-        # Clamp default position to valid range
-        sample_pos = min(256, logits.shape[1] - 1)
 
     vocab_size = logits.shape[-1]
 
