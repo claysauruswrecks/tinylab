@@ -322,6 +322,8 @@ def full_loss(
             return (nll * w).sum() / w.sum().clamp(min=1.0)
 ```
 
+**NOTE on RLT use_checkpointing:** RLT's `full_loss()` at lines 247-248 directly iterates `self.decoder_blocks` without calling `body()` or `decode()`. The `use_checkpointing` parameter must be threaded into this loop as well. Add `use_checkpointing=False` to `full_loss()` signature (already present) and pass it to each `block(x_t, mask, doc=None)` call. Task 7 wires `encode()` and `decode()` but `full_loss()` bypasses both — the direct block loop in `full_loss()` also needs the parameter.
+
 **Note:** This changes the semantics slightly from filtering to weighted averaging. The filtering approach (`logits[m]`) discards zero-masked positions entirely. The weighted approach keeps all positions but gives zero weight to masked ones. Both produce the same gradient for non-masked positions. The weighted approach is safer (no crash on all-zero mask) and matches `core.py:420-423` exactly.
 
 ---
@@ -357,7 +359,7 @@ def full_loss(
 - **Lotus:** Same as Coconut
 - **Codi:** `full_loss()` calls `encode(idx, mask, use_checkpointing=use_checkpointing)` and `generate_latents(h, mask, use_checkpointing=use_checkpointing)` directly (does not go through `body()`). `body()` also needs the parameter for forward() callers.
 - **Composition:** `body(idx, mask, use_checkpointing=False)` → passes `use_checkpointing` to each `block(x, mask, doc)` call (Block class from core.py already accepts it)
-- **RLT:** `encode(idx, mask, use_checkpointing=False)` → passes to `encoder_blocks[i]`; `decode(targets, mask, teacher_forcing=True, use_checkpointing=False)` → passes to `decoder_blocks[i]`
+|- **RLT:** `full_loss()` directly iterates `self.decoder_blocks` (bypasses body/decode) — pass `use_checkpointing` to each `block(x_t, mask, doc=None)` call in the loop. `encode(idx, mask, use_checkpointing=False)` → passes to `encoder_blocks[i]`; `decode(targets, mask, teacher_forcing=True, use_checkpointing=False)` → passes to `decoder_blocks[i]`.
 
 ---
 
