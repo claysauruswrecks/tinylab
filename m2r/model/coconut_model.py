@@ -68,12 +68,18 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         else:
             self.logit_bias = None
 
-    def encode(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def encode(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Encode input sequence → last hidden state [B, d_model].
 
         Args:
             idx: Token indices [B, T].
             mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
             Last hidden state [B, d_model].
@@ -81,7 +87,10 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]
         for block in self.encoder_blocks:
-            x = block(x, mask, doc)
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
+            else:
+                x = block(x, mask, doc)
         return x[:, -1, :]
 
     def generate_latents(self, h: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False) -> torch.Tensor:
@@ -141,7 +150,7 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         Returns:
             Normalized final latent state [B, d_model].
         """
-        h = self.encode(idx, mask)
+        h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
         h = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
         return self.nf(h)
 

@@ -88,12 +88,20 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         else:
             self.logit_bias = None
 
-    def encode(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def encode(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Encode input sequence → last hidden state [B, d_model]."""
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]
         for block in self.encoder_blocks:
-            x = block(x, mask, doc)
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
+            else:
+                x = block(x, mask, doc)
         return x[:, -1, :]
 
     def generate_latents(
@@ -175,7 +183,9 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         concatenated to ensure gradients flow through attn_proj/attn_norm.
         """
         h, m, a = self.generate_latents(
-            h=self.encode(idx, mask), mask=mask, use_checkpointing=use_checkpointing
+            h=self.encode(idx, mask, use_checkpointing=use_checkpointing),
+            mask=mask,
+            use_checkpointing=use_checkpointing,
         )
         # Concatenate h, m, and a for readout — 'a' ensures gradient flow
         # through attn_proj/attn_norm even though a itself is not semantically

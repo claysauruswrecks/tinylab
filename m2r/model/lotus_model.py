@@ -126,12 +126,29 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         else:
             self.logit_bias = None
 
-    def encode(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-        """Encode input sequence → last hidden state [B, d_model]."""
+    def encode(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Encode input sequence → last hidden state [B, d_model].
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
+
+        Returns:
+            Last hidden state [B, d_model].
+        """
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]
         for block in self.encoder_blocks:
-            x = block(x, mask, doc)
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
+            else:
+                x = block(x, mask, doc)
         return x[:, -1, :]
 
     def generate_latents(
@@ -193,7 +210,7 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
     ) -> torch.Tensor:
         """Forward: encode → latent generation → final norm."""
-        h = self.encode(idx, mask)
+        h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
         h = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
         return self.nf(h)
 

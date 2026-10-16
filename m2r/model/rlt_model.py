@@ -121,7 +121,12 @@ class RLTModel(nn.Module):
             out = out + b
         return out
 
-    def encode(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def encode(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Encode input sequence → last hidden state [B, d_model].
 
         Runs the input through all encoder SWA blocks, returning
@@ -130,13 +135,19 @@ class RLTModel(nn.Module):
         Args:
             idx: Token indices [B, T].
             mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
             Last hidden state [B, d_model].
         """
         x = self._emb[idx]  # [B, T, d_model]
         for block in self.encoder_blocks:
-            x = block(x, mask, doc=None)
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    block, x, mask, None, use_reentrant=False
+                )
+            else:
+                x = block(x, mask, None)
         # Return last position: [B, d_model]
         return x[:, -1]
 
@@ -145,6 +156,7 @@ class RLTModel(nn.Module):
         targets: torch.Tensor,
         mask: torch.Tensor,
         teacher_forcing: bool = True,
+        use_checkpointing: bool = False,
     ) -> torch.Tensor:
         """Recurrent decoder with sliding-window KV cache.
 
@@ -156,6 +168,7 @@ class RLTModel(nn.Module):
             mask: Attention mask.
             teacher_forcing: If True, use ground truth as input at each step.
                 If False, use argmax of previous output (autoregressive).
+            use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
             Final hidden state [B, d_model].
@@ -173,7 +186,12 @@ class RLTModel(nn.Module):
             x_t = x_t.unsqueeze(1)  # [B, 1, d_model] for Block interface
 
             for d_idx, block in enumerate(self.decoder_blocks):
-                x_t = block(x_t, mask, doc=None)
+                if use_checkpointing:
+                    x_t = torch.utils.checkpoint.checkpoint(
+                        block, x_t, mask, None, use_reentrant=False
+                    )
+                else:
+                    x_t = block(x_t, mask, None)
                 # Update sliding window cache for this layer
                 cache = self.decoder_caches[d_idx]
                 x_t_flat = x_t.squeeze(1)  # [B, d_model]
@@ -221,8 +239,8 @@ class RLTModel(nn.Module):
         Returns:
             Normalized final hidden state [B, d_model].
         """
-        h = self.encode(idx, mask)  # [B, d_model]
-        h = self.decode(idx, mask, teacher_forcing=True)
+        h = self.encode(idx, mask, use_checkpointing=use_checkpointing)  # [B, d_model]
+        h = self.decode(idx, mask, teacher_forcing=True, use_checkpointing=use_checkpointing)
         return self.nf(h)
 
     def full_loss(

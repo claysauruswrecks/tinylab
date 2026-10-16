@@ -165,7 +165,12 @@ class CompositionModel(nn.Module):
             # Process through each block in this round
             for block in self.blocks:
                 # DeepLoop scaling: apply residual with depth_scale
-                block_out = block(x, mask, doc)
+                if use_checkpointing:
+                    block_out = torch.utils.checkpoint.checkpoint(
+                        block, x, mask, doc, use_reentrant=False
+                    )
+                else:
+                    block_out = block(x, mask, doc)
                 if self.depth_scale != 1.0:
                     x = x + self.depth_scale * block_out
                 else:
