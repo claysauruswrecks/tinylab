@@ -135,7 +135,7 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         return x[:, -1, :]
 
     def generate_latents(
-        self, h: torch.Tensor, mask: torch.Tensor
+        self, h: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
     ) -> torch.Tensor:
         """Generate latent tokens through N parallel chains.
 
@@ -145,10 +145,18 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         Args:
             h: Initial hidden state [B, d_model] (from encode).
             mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
             Final aggregated latent state [B, d_model].
         """
+        # Gradient checkpointing (activation checkpointing) is currently disabled.
+        # Per [[l3-cache-optimization]]: saves ~6x activation memory but costs ~2x
+        # compute. At seq_len=4096 (default grid config) memory is already fine
+        # (~127MB activations vs ~2GB at seq_len=16384). Enable when seq_len >= 8192
+        # or when OOM is observed on limited-memory machines.
+        # To enable: pass use_checkpointing=True from full_loss() and thread through
+        # to each block call (see core.py for the pattern).
         n_chains = self.n_chains
         # Initialize one latent per chain from the encoded state
         states: List[torch.Tensor] = []
@@ -161,7 +169,10 @@ class LotusModel(TiedReadoutMixin, nn.Module):
             for i, chain_blocks in enumerate(self.decoder_blocks):
                 x = states[i].unsqueeze(1)  # [B, 1, d]
                 for block in chain_blocks:
-                    x = block(x, mask, None)
+                    if use_checkpointing:
+                        x = torch.utils.checkpoint.checkpoint(block, x, mask, None, use_reentrant=False)
+                    else:
+                        x = block(x, mask, None)
                 states[i] = x.squeeze(1)  # [B, d]
 
             # Pool attention aggregates all chain states
@@ -178,10 +189,12 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         final = torch.stack(states, dim=1).mean(dim=1)  # [B, d]
         return final
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
+    ) -> torch.Tensor:
         """Forward: encode → latent generation → final norm."""
         h = self.encode(idx, mask)
-        h = self.generate_latents(h, mask)
+        h = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
         return self.nf(h)
 
     def full_loss(
@@ -193,11 +206,14 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
         """Exact softmax loss over vocabulary."""
-        h = self.body(idx, mask)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h)
-        loss = F.cross_entropy(logits, t)
-        return loss
+        if loss_mask is None:
+            return F.cross_entropy(logits, t)
+        w = loss_mask[:, -1].to(h.dtype)
+        nll = F.cross_entropy(logits, t, reduction="none")
+        return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss

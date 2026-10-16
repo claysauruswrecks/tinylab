@@ -84,7 +84,7 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
             x = block(x, mask, doc)
         return x[:, -1, :]
 
-    def generate_latents(self, h: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def generate_latents(self, h: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False) -> torch.Tensor:
         """Generate L_latent latent tokens autoregressively.
 
         Each latent is a single-position sequence processed by the decoder body.
@@ -92,15 +92,26 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         Args:
             h: Initial hidden state [B, d_model] (from encode).
             mask: Attention mask (used by SWA blocks).
+            use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
             Final latent state [B, d_model].
         """
+        # Gradient checkpointing (activation checkpointing) is currently disabled.
+        # Per [[l3-cache-optimization]]: saves ~6x activation memory but costs ~2x
+        # compute. At seq_len=4096 (default grid config) memory is already fine
+        # (~127MB activations vs ~2GB at seq_len=16384). Enable when seq_len >= 8192
+        # or when OOM is observed on limited-memory machines.
+        # To enable: pass use_checkpointing=True from full_loss() and thread through
+        # to each block call (see core.py for the pattern).
         doc = None  # No document isolation for latent tokens
         for _ in range(self.latent_tokens):
             x = h.unsqueeze(1)  # [B, 1, d_model]
             for block in self.decoder_blocks:
-                x = block(x, mask, doc)
+                if use_checkpointing:
+                    x = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
+                else:
+                    x = block(x, mask, doc)
             h = x.squeeze(1)  # [B, d_model]
         return h
 
@@ -117,18 +128,21 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         h = self.body(idx, mask)
         return self.tied_logits(h)
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
+    ) -> torch.Tensor:
         """Forward: encode → latent generation → final norm.
 
         Args:
             idx: Token indices [B, T].
             mask: Attention mask from swa_mask().
+            use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
             Normalized final latent state [B, d_model].
         """
         h = self.encode(idx, mask)
-        h = self.generate_latents(h, mask)
+        h = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
         return self.nf(h)
 
     def full_loss(
@@ -145,11 +159,14 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         The model produces [B, d_model] from the latent loop,
         then computes loss against tgt[:, -1] (last position target).
         """
-        h = self.body(idx, mask)  # [B, d_model]
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)  # [B, d_model]
         t = tgt[:, -1].reshape(-1)  # [B]
         logits = self.tied_logits(h)  # [B, vocab]
-        loss = torch.nn.functional.cross_entropy(logits, t)
-        return loss
+        if loss_mask is None:
+            return torch.nn.functional.cross_entropy(logits, t)
+        w = loss_mask[:, -1].to(h.dtype)
+        nll = torch.nn.functional.cross_entropy(logits, t, reduction="none")
+        return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss

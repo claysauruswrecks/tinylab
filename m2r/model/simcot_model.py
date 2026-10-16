@@ -97,7 +97,7 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         return x[:, -1, :]
 
     def generate_latents(
-        self, h: torch.Tensor, mask: torch.Tensor
+        self, h: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Generate latent tokens with structured state.
 
@@ -109,10 +109,18 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         Args:
             h: Initial hidden state [B, d_model].
             mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
             Final (hidden, memory_cell, attention_weights).
         """
+        # Gradient checkpointing (activation checkpointing) is currently disabled.
+        # Per [[l3-cache-optimization]]: saves ~6x activation memory but costs ~2x
+        # compute. At seq_len=4096 (default grid config) memory is already fine
+        # (~127MB activations vs ~2GB at seq_len=16384). Enable when seq_len >= 8192
+        # or when OOM is observed on limited-memory machines.
+        # To enable: pass use_checkpointing=True from full_loss() and thread through
+        # to each block call (see core.py for the pattern).
         doc = None
         # Initialize memory to zeros
         m = torch.zeros(h.shape[0], self.d_mem, device=h.device, dtype=h.dtype)
@@ -121,7 +129,10 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
             # Update hidden via decoder blocks
             x = h.unsqueeze(1)  # [B, 1, d]
             for block in self.decoder_blocks:
-                x = block(x, mask, doc)
+                if use_checkpointing:
+                    x = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
+                else:
+                    x = block(x, mask, doc)
             h_new = x.squeeze(1)  # [B, d]
 
             # Update memory cell via GRU
@@ -155,13 +166,17 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         h = self.body(idx, mask)
         return self.tied_logits(h)
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
+    ) -> torch.Tensor:
         """Forward: encode → latent generation → final norm.
 
         Uses (h, m) for readout; the attention projection 'a' is
         concatenated to ensure gradients flow through attn_proj/attn_norm.
         """
-        h, m, a = self.generate_latents(h=self.encode(idx, mask), mask=mask)
+        h, m, a = self.generate_latents(
+            h=self.encode(idx, mask), mask=mask, use_checkpointing=use_checkpointing
+        )
         # Concatenate h, m, and a for readout — 'a' ensures gradient flow
         # through attn_proj/attn_norm even though a itself is not semantically
         # used in the final readout.  We project a down to d_model first so
@@ -180,11 +195,14 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
         """Exact softmax loss over vocabulary."""
-        h = self.body(idx, mask)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h)
-        loss = F.cross_entropy(logits, t)
-        return loss
+        if loss_mask is None:
+            return F.cross_entropy(logits, t)
+        w = loss_mask[:, -1].to(h.dtype)  # [B]
+        nll = F.cross_entropy(logits, t, reduction="none")  # [B]
+        return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
