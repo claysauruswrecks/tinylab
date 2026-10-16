@@ -77,16 +77,24 @@ class CodiModel(TiedReadoutMixin, nn.Module):
         else:
             self.logit_bias = None
 
-    def encode(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def encode(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Encode input sequence → last hidden state [B, d_model]."""
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]
         for block in self.encoder_blocks:
-            x = block(x, mask, doc)
+            x = block(x, mask, doc, use_checkpointing=use_checkpointing)
         return x[:, -1, :]
 
     def generate_latents(
-        self, h: torch.Tensor, mask: torch.Tensor
+        self,
+        h: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
     ) -> Tuple[torch.Tensor, List[torch.Tensor]]:
         """Generate L_latent latent tokens autoregressively with discovery.
 
@@ -95,16 +103,24 @@ class CodiModel(TiedReadoutMixin, nn.Module):
         Args:
             h: Initial hidden state [B, d_model].
             mask: Attention mask.
+            use_checkpointing: Unused (placeholder for interface compatibility).
 
         Returns:
             Final latent state [B, d_model] and list of discovery states.
         """
+        # Gradient checkpointing (activation checkpointing) is currently disabled.
+        # Per [[l3-cache-optimization]]: saves ~6x activation memory but costs ~2x
+        # compute. At seq_len=4096 (default grid config) memory is already fine
+        # (~127MB activations vs ~2GB at seq_len=16384). Enable when seq_len >= 8192
+        # or when OOM is observed on limited-memory machines.
+        # To enable: pass use_checkpointing=True from full_loss() and thread through
+        # to each block call (see core.py for the pattern).
         doc = None
         discovery_states: List[torch.Tensor] = []
         for step in range(self.latent_tokens):
             x = h.unsqueeze(1)  # [B, 1, d]
             for block in self.decoder_blocks:
-                x = block(x, mask, doc)
+                x = block(x, mask, doc, use_checkpointing=use_checkpointing)
             h = x.squeeze(1)  # [B, d]
 
             # Store discovery state at every step except the last
@@ -126,10 +142,15 @@ class CodiModel(TiedReadoutMixin, nn.Module):
         h = self.body(idx, mask)
         return self.tied_logits(h)
 
-    def body(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
         """Forward: encode → latent generation → final norm."""
-        h = self.encode(idx, mask)
-        h, _ = self.generate_latents(h, mask)
+        h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
+        h, _ = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
         return self.nf(h)
 
     def full_loss(
@@ -149,20 +170,28 @@ class CodiModel(TiedReadoutMixin, nn.Module):
             idx: Token indices [B, T].
             tgt: Target indices [B, T].
             mask: Attention mask.
-            loss_mask: Optional loss mask.
+            loss_mask: Optional per-token mask.
             use_checkpointing: Unused (placeholder for interface compatibility).
 
         Returns:
             Combined loss scalar.
         """
-        h = self.encode(idx, mask)
-        _, discovery_states = self.generate_latents(h, mask)
+        h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
+        _, discovery_states = self.generate_latents(
+            h, mask, use_checkpointing=use_checkpointing
+        )
 
         # Latent loss: cross-entropy on final latent state
         h_final = self.nf(h)
         t = tgt[:, -1].reshape(-1)  # [B]
         logits = self.tied_logits(h_final)  # [B, vocab]
-        latent_loss = F.cross_entropy(logits, t)
+
+        if loss_mask is None:
+            latent_loss = F.cross_entropy(logits, t)
+        else:
+            w = loss_mask[:, -1].to(h.dtype)  # [B]
+            nll = F.cross_entropy(logits, t, reduction="none")  # [B]
+            latent_loss = (nll * w).sum() / w.sum().clamp(min=1.0)
 
         # Discovery loss: average CE over all discovery steps
         if discovery_states:
@@ -177,11 +206,29 @@ class CodiModel(TiedReadoutMixin, nn.Module):
             # Repeat target: [n_disc_steps, B]
             t_expanded = t.unsqueeze(0).expand(disc_logits_stack.shape[0], -1)
 
-            disc_loss = F.cross_entropy(
-                disc_logits_stack.reshape(-1, self.c.vocab_size),
-                t_expanded.reshape(-1),
-                ignore_index=-100,
-            )
+            if loss_mask is None:
+                disc_loss = F.cross_entropy(
+                    disc_logits_stack.reshape(-1, self.c.vocab_size),
+                    t_expanded.reshape(-1),
+                    ignore_index=-100,
+                )
+            else:
+                # Repeat mask across discovery steps: [n_disc_steps, B]
+                w = loss_mask[:, -1].to(h.dtype)  # [B]
+                w_expanded = w.unsqueeze(0).expand(disc_logits_stack.shape[0], -1)
+                nll_disc = F.cross_entropy(
+                    disc_logits_stack.reshape(-1, self.c.vocab_size),
+                    t_expanded.reshape(-1),
+                    reduction="none",
+                    ignore_index=-100,
+                )
+                # nll_disc is [n_disc_steps * B]; reshape and weight
+                nll_disc = nll_disc.reshape(disc_logits_stack.shape[0], -1)
+                w_expanded_2d = w.unsqueeze(0).expand(nll_disc.shape[0], -1)
+                disc_loss = (nll_disc * w_expanded_2d).sum() / w_expanded_2d.sum().clamp(
+                    min=1.0
+                )
+
             loss = latent_loss + self.discovery_lambda * disc_loss
         else:
             loss = latent_loss
