@@ -2569,6 +2569,7 @@ def train(args: argparse.Namespace) -> None:
                 print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
 
                 # Inference metrics to W&B (reuse snapshot if available, else run one)
+                _slat = _stoks = _sagen = None
                 if '_snap_latency' in dir() and _snap_latency is not None:
                     _sagen_tok_s = (_snap_actual_gen / _snap_latency) if (_snap_actual_gen and _snap_latency > 0) else None
                 else:
