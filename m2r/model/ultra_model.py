@@ -30,6 +30,7 @@ from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
 from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION
+from .spectral_swa import _SpectralSWA
 
 # Scalar norm for MoE branches to prevent expert collapse.
 MOE_SCALAR_NORM = __import__("os").environ.get("M2R_MOE_SCALARNORM", "") == "1"
@@ -96,50 +97,6 @@ class UltraBlock(nn.Module):
         if aux is not None:
             aux.append(a)
         return x + moe_out
-
-
-class _SpectralSWA(nn.Module):
-    """SlidingWindowAttention with spectral-normalized QKV projections.
-
-    Spectral norm constrains the Lipschitz constant of QKV projections,
-    stabilizing training and preventing gradient explosion in deep stacks.
-    """
-
-    def __init__(self, c: ModelConfig, eps: float = 1e-8) -> None:
-        super().__init__()
-        self.c = c
-        self.eps = eps
-        d = c.d_model
-        dh = c.d_head
-        qh = c.q_heads
-        kvh = c.kv_heads
-
-        # Spectral-normalized projections (same as BestBlockModel)
-        self.wq = nn.Linear(d, qh * dh, bias=False)
-        self.wk = nn.Linear(d, kvh * dh, bias=False)
-        self.wv = nn.Linear(d, kvh * dh, bias=False)
-        self.wo = nn.Linear(qh * dh, d, bias=False)
-        self.window = c.window
-
-    def forward(self, x: torch.Tensor, mask: torch.Tensor, doc: torch.Tensor | None) -> torch.Tensor:
-        B, T, d = x.shape
-        dh = self.c.d_head
-        qh = self.c.q_heads
-        kvh = self.c.kv_heads
-
-        q = self.wq(x).view(B, T, qh, dh).transpose(1, 2)
-        k = self.wk(x).view(B, T, kvh, dh).transpose(1, 2)
-        v = self.wv(x).view(B, T, kvh, dh).transpose(1, 2)
-
-        # _swa_attention generates its own causal mask internally.
-        # The passed mask is [W, 2W] (from swa_mask) which is for
-        # chunked cross-chunk attention; _SpectralSWA has no chunking,
-        # so pass None and let _swa_attention handle causality.
-        from .swa import _swa_attention as _swa_fn
-        out = _swa_fn(q, k, v, None, self.window)
-
-        out = out.transpose(1, 2).reshape(B, T, qh * dh)
-        return self.wo(out)
 
 
 class UltraModel(nn.Module):
