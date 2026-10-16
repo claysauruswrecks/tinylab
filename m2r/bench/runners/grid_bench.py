@@ -37,24 +37,9 @@ import torch
 # .env loading (sandbox env var isolation)
 # ---------------------------------------------------------------------------
 
+from ..utils.env import load_env as _load_env
+
 _ENV_PATH = Path(__file__).parents[3] / ".env"  # repo root
-
-
-def _load_env(path: Path) -> dict[str, str]:
-    """Parse a simple KEY=VALUE .env file."""
-    env: dict[str, str] = {}
-    if not path.exists():
-        return env
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        env[k.strip()] = v.strip()
-    return env
-
 
 _loaded_env = _load_env(_ENV_PATH)
 for k, v in _loaded_env.items():
