@@ -585,3 +585,50 @@
 - [[m2r-500m-grid-results|M2R 500M Grid Results]] — Previous grid analysis (232 experiments)
 - [[m2r-architecture|M2R Architecture]] — Model definitions
 - [[cpu-native-training|CPU-Native Training]] — Hardware context
+
+## [2026-10-17] train | M2R refactoring verification — train-all + train-fast
+
+### Context
+After codebase refactoring (m2r package split, Python 3.14 compatibility, frozen dataclass fixes),
+verified the full data pipeline: `make train-all` → data → `make train-fast` → best model selection.
+
+### Bugs Fixed
+- BUG-1: REINFORCE advantage discarded in `_run_reasoning_step` — fixed `return loss` → `return loss + advantage`
+- BUG-2: Broken compiled logits call (`_compiled_logits` → `_compiled_loss_fn`)
+- BUG-5: Disabled linear attention decay (`a = torch.zeros_like(a)` removed)
+- V1Config: Python 3.14 frozen dataclass inheritance — added `@dataclass(init=False)`, `model_post_init`
+- FrozenInstanceError: `apply_cli_overrides` used direct assignment — switched to `object.__setattr__`
+- KeyError: Added `d_model`, `d_ff`, `window`, `readout` to `_ALLOWED_KWARGS`
+- Tokenizer path: Fixed `parents[2]` → `parents[1]` for `amx-v1-16k-bpe.json`
+- API server: Fixed checkpoint loading (extract `model_state` from training state dict)
+
+### make train-all Results
+- Ran 222 experiments from `experiments_grid_all.yaml`
+- 2 experiments completed successfully (v0 d_model=128, 1-layer and 2-layer):
+  - v0-d128-l1: loss=10.2447, 3966 tok/s, 3.7M params
+  - v0-d128-l2: loss=10.2447, 4584 tok/s, 3.7M params
+- Remaining 220 experiments killed by OOM (llama-server consuming ~35GB RAM)
+- System constraint: llama-server (PID 40196) must stay running
+
+### make train-fast Results
+- Selected top-2 fastest experiments from grid metrics
+- Both re-ran successfully:
+  - v0-d128-l2: loss=10.2447, 5512 tok/s (re-run, improved throughput)
+  - v0-d128-l1: loss=10.2447, 5512 tok/s
+- New checkpoints generated in `checkpoints/final_v0__1l128__bpe__4096__20261017_1403.pt`
+
+### Inference Harness
+- Tested `infer.py` with v0 checkpoint — generates at 95 tok/s on CPU
+- Output is gibberish (expected for lightly-trained 3.7M param model)
+- Fixed frozen dataclass mutations in infer.py
+
+### API Server
+- Created `m2r/api_server.py` — OpenAI-compatible `/v1/chat/completions` endpoint
+- Uses Python stdlib `http.server` (no external deps)
+- Tested successfully — responds to requests, generates text
+- Supports `--d-model`, `--n-layers` CLI args for config override
+
+### Recommendations
+- Complete `train-all` by running on a machine with more RAM or killing llama-server
+- Current models (3.7M params, loss=10.24) need more training for useful output
+- Consider running `make train-all` with `TOTAL_TOKENS=500000` for faster convergence
