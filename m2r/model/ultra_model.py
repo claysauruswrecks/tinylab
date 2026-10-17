@@ -77,9 +77,9 @@ class UltraBlock(nn.Module):
         else:
             self.attn = SlidingWindowAttention(c)
 
-        # MoE with bottleneck
+        # MoE with bottleneck (use object.__setattr__ since config is frozen)
         c_moe = c.model("ultra")
-        c_moe.d_ff = self._bottleneck_d_ff
+        object.__setattr__(c_moe, 'd_ff', self._bottleneck_d_ff)
         self.moe = MoEMLP(c_moe)
 
     def forward(
@@ -145,11 +145,11 @@ class UltraModel(nn.Module):
             torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
         )
 
-        # Block config
+        # Block config (use object.__setattr__ since config is frozen)
         c_block = c.model("ultra")
-        c_block.d_ff = self._bottleneck_d_ff
-        c_block.q_heads = q_heads
-        c_block.d_head = d_head
+        object.__setattr__(c_block, 'd_ff', self._bottleneck_d_ff)
+        object.__setattr__(c_block, 'q_heads', q_heads)
+        object.__setattr__(c_block, 'd_head', d_head)
 
         # Blocks
         self.blocks = nn.ModuleList(

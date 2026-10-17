@@ -118,9 +118,9 @@ class SpecRouterModel(nn.Module):
             torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
         )
 
-        # Block config
+        # Block config: override d_ff (use object.__setattr__ since config is frozen)
         c_block = c.model("spec_router")
-        c_block.d_ff = self._d_ff
+        object.__setattr__(c_block, 'd_ff', self._d_ff)
 
         # Blocks
         self.blocks = nn.ModuleList(

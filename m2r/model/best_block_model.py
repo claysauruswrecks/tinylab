@@ -134,11 +134,11 @@ class BestBlockModel(nn.Module):
             torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
         )
 
-        # MoE expert config: override in config
+        # MoE expert config: override in config (use object.__setattr__ since config is frozen)
         c_experts = c.model("best_block")
-        c_experts.d_ff = self._d_ff
-        c_experts.q_heads = q_heads
-        c_experts.d_head = d_head
+        object.__setattr__(c_experts, 'd_ff', self._d_ff)
+        object.__setattr__(c_experts, 'q_heads', q_heads)
+        object.__setattr__(c_experts, 'd_head', d_head)
 
         # Blocks: each is SWA attention + MoE MLP
         self.blocks = nn.ModuleList(

@@ -45,14 +45,20 @@ LAYER_VARIANTS: dict[str, dict[str, Any]] = {
 
 
 def _variant_config(base: ModelConfig, spec: dict[str, Any]) -> ModelConfig:
-    cfg = ModelConfig(**vars(base))
-    if "n_layers" in spec:
-        cfg.n_layers = spec["n_layers"]
-    if spec.get("all_swa"):
-        cfg.layer_types = tuple("swa" for _ in range(cfg.n_layers))
-    for key in ("d_model", "d_ff", "window"):
-        if key in spec:
-            setattr(cfg, key, spec[key])
+    """Create a ModelConfig with overrides applied at construction time.
+
+    Uses constructor kwargs instead of mutating a frozen instance.
+    Handles special ablation keys like ``all_swa`` that override
+    layer_types after construction.
+    """
+    spec = dict(spec)  # copy to avoid mutating LAYER_VARIANTS shared dicts
+    kwargs: dict[str, Any] = vars(base).copy()
+    all_swa = spec.pop("all_swa", False)
+    kwargs.update(spec)
+    cfg = ModelConfig(**kwargs)
+    if all_swa:
+        # Rebuild with all-swa layer_types (model_post_init would have set lin/swa)
+        object.__setattr__(cfg, 'layer_types', tuple("swa" for _ in range(cfg.n_layers)))
     return cfg
 
 

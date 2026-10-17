@@ -15,7 +15,7 @@ Usage::
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Union
+from typing import Any, Union
 
 from ...config import ModelConfig
 from ...model.v1.config import V1Config
@@ -121,20 +121,8 @@ def _min_cfg(name: str) -> Union[ModelConfig, V1Config]:
     if name == "V1Model":
         return _MIN_V1
 
-    # -- Base ModelConfig copy --
-    cfg = ModelConfig(
-        d_model=32,
-        n_layers=2,
-        layer_types=("swa", "swa"),
-        q_heads=4,
-        d_head=8,
-        kv_heads=4,
-        rms_eps=1e-5,
-        vocab_size=64,
-    )
-
-    # -- Model-specific overrides (applied to config fields) --
-    overrides = {
+    # -- Model-specific overrides (applied to config fields at construction) --
+    overrides: dict[str, dict[str, Any]] = {
         # Standard model — no overrides needed
         "model": {},
         # CoconutModel: n_layers, latent_tokens
@@ -180,10 +168,18 @@ def _min_cfg(name: str) -> Union[ModelConfig, V1Config]:
             f"Supported: {list(overrides.keys())}"
         )
 
-    # Apply overrides via the config's model() method where available,
-    # or direct field assignment for simple cases.
-    for key, val in model_overrides.items():
-        setattr(cfg, key, val)
+    cfg_kwargs = {
+        "d_model": 32,
+        "n_layers": 2,
+        "layer_types": ("swa", "swa"),
+        "q_heads": 4,
+        "d_head": 8,
+        "kv_heads": 4,
+        "rms_eps": 1e-5,
+        "vocab_size": 64,
+    }
+    cfg_kwargs.update(model_overrides)
+    cfg = ModelConfig(**cfg_kwargs)
 
     return cfg
 

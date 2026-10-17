@@ -55,8 +55,7 @@ class TestV1Config:
 
     def test_v1_config_invalid_readout(self):
         """V1Model rejects readout != 'tied'."""
-        c = V1Config()
-        c.readout = "factorized"
+        c = V1Config(readout="factorized")
         with pytest.raises(ValueError, match="v1 supports readout: tied"):
             V1Model(c)
 

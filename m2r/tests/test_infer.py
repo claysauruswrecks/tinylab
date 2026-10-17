@@ -151,15 +151,13 @@ class TestRealModelGeneration:
     """Test generate with a real M2R model (no checkpoint)."""
 
     def test_v0_model_generate(self) -> None:
-        from m2r.config import Config
+        from m2r.config import Config, ModelConfig, DataConfig
         from m2r.train import build_model
         from m2r.infer import generate
 
-        config = Config()
-        config.model.d_model = 64
-        config.model.n_layers = 1
-        config.model.readout = "tied"
-        config.data.sequence_length = 64
+        model_cfg = ModelConfig(d_model=64, n_layers=1, readout="tied")
+        data_cfg = DataConfig(sequence_length=128)
+        config = Config(model=model_cfg, data=data_cfg)
 
         model = build_model(config, "v0")
         tok, _ = load_tokenizer("amx_bpe")
@@ -175,15 +173,13 @@ class TestRealModelGeneration:
         assert tok_s > 0
 
     def test_simcot_model_generate(self) -> None:
-        from m2r.config import Config
+        from m2r.config import Config, ModelConfig, DataConfig
         from m2r.train import build_model
         from m2r.infer import generate
 
-        config = Config()
-        config.model.d_model = 64
-        config.model.n_layers = 1
-        config.model.readout = "tied"
-        config.data.sequence_length = 64
+        model_cfg = ModelConfig(d_model=64, n_layers=1, readout="tied")
+        data_cfg = DataConfig(sequence_length=128)
+        config = Config(model=model_cfg, data=data_cfg)
 
         model = build_model(config, "simcot")
         tok, _ = load_tokenizer("amx_bpe")
@@ -199,15 +195,13 @@ class TestRealModelGeneration:
         assert tok_s > 0
 
     def test_v1_model_generate(self) -> None:
-        from m2r.config import Config
+        from m2r.config import Config, ModelConfig, DataConfig
         from m2r.train import build_model
         from m2r.infer import generate
 
-        config = Config()
-        config.model.d_model = 64
-        config.model.n_layers = 1
-        config.model.readout = "tied"
-        config.data.sequence_length = 64
+        model_cfg = ModelConfig(d_model=64, n_layers=1, readout="tied")
+        data_cfg = DataConfig(sequence_length=128)
+        config = Config(model=model_cfg, data=data_cfg)
 
         model = build_model(config, "v1")
         tok, _ = load_tokenizer("amx_bpe")

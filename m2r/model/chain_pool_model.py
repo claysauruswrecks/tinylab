@@ -150,9 +150,9 @@ class ChainPoolModel(nn.Module):
             torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
         )
 
-        # Block config: override d_ff
+        # Block config: override d_ff (use object.__setattr__ since config is frozen)
         c_block = c.model("chain_pool")
-        c_block.d_ff = self._d_ff
+        object.__setattr__(c_block, 'd_ff', self._d_ff)
 
         # Blocks: linear attention -> pool -> SWA
         self.blocks = nn.ModuleList(
