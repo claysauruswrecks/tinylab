@@ -64,6 +64,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset([
     "discovery_lambda",
     # simcot
     "d_mem",
+    # readout
+    "readout",
     # composition
     "n_rounds",
     "n_experts",
@@ -125,6 +127,8 @@ class ModelKwargs:
     discovery_lambda: float | None = None
     # simcot
     d_mem: int | None = None
+    # readout
+    readout: str | None = None
     # composition
     n_rounds: int | None = None
     n_experts: int | None = None

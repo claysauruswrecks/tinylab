@@ -561,18 +561,18 @@ def main() -> None:
     # Load or build model
     # ------------------------------------------------------------------
     config = Config()
-    config.data.sequence_length = args.seq_len
+    object.__setattr__(config.data, 'sequence_length', args.seq_len)
 
     if args.d_model is not None:
-        config.model.d_model = args.d_model
+        object.__setattr__(config.model, 'd_model', args.d_model)
     if args.n_layers is not None:
-        config.model.n_layers = args.n_layers
+        object.__setattr__(config.model, 'n_layers', args.n_layers)
     if args.readout is not None:
-        config.model.readout = args.readout
+        object.__setattr__(config.model, 'readout', args.readout)
     if args.data_source is not None:
-        config.data.data_source = args.data_source
+        object.__setattr__(config.data, 'data_source', args.data_source)
     if args.data_file is not None:
-        config.data.data_file = args.data_file
+        object.__setattr__(config.data, 'data_file', args.data_file)
 
     model = build_model(config, args.model,
                         encoder_layers=args.encoder_layers,
