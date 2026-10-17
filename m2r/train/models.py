@@ -13,6 +13,7 @@ import torch
 
 from m2r.config import Config, ModelConfig
 from m2r.model.core import Model, V2Model, HybridModel
+from m2r.train.model_kwargs import ModelKwargs, make_model_kwargs
 from m2r.model.sandwich_model import SandwichModel
 from m2r.model.depth_sampler import DepthSampler
 from m2r.model.v1.core import V1Model, V1Config
@@ -233,6 +234,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
 
 def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
     """Instantiate the requested model (v0 or v1)."""
+    # Validate all model-specific kwargs — catches typos like "sliding_windw"
+    _ = make_model_kwargs(**kwargs)
     if model_type in MODEL_REGISTRY:
         return MODEL_REGISTRY[model_type](config, **kwargs)
     if model_type in LAYER_VARIANTS:
