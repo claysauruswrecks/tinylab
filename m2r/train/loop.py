@@ -18,36 +18,12 @@ from m2r.config import Config
 from m2r.data.dataset import TokenizedDataset, create_dataloader
 from m2r.train.eval import evaluate, icl_probes
 from m2r.train.metrics import _write_metrics
+from m2r.train.session import TrainingSession
 from m2r.train.snapshot import full_io_snapshot, top_k_samples
 from datetime import datetime, timezone
 
 
-def training_loop(
-    model: torch.nn.Module,
-    optimizer: torch.optim.Optimizer,
-    scheduler: Any,
-    dataset: TokenizedDataset,
-    config: Config,
-    args: Any,
-    device: torch.device,
-    run: Any,
-    stored: int,
-    trainable: int,
-    total_steps: int,
-    effective_log_every: int,
-    reasoning_mode: bool,
-    reasoning_log_every: int,
-    reinforce_baseline_value: float | None,
-    reinforce_ema_alpha: float | None,
-    use_amp: bool,
-    amp_dtype: torch.dtype,
-    use_cp: bool,
-    ckpt_slug: str,
-    run_name: str,
-    model_kwargs: dict,
-    model_vocab_entropy: float,
-    train_start: float,
-) -> None:
+def training_loop(session: TrainingSession) -> None:
     """Execute the training loop.
 
     This function contains the main training loop body, including:
@@ -60,6 +36,31 @@ def training_loop(
     - Checkpointing
     - Final metrics output
     """
+    model = session.model
+    optimizer = session.optimizer
+    scheduler = session.scheduler
+    dataset = session.dataset
+    config = session.config
+    args = session.args
+    device = session.device
+    run = session.run
+    stored = session.stored
+    trainable = session.trainable
+    total_steps = session.total_steps
+    effective_log_every = session.effective_log_every
+    reasoning_mode = session.reasoning_mode
+    reasoning_log_every = session.reasoning_log_every
+    reinforce_baseline_value = session.reinforce_baseline_value
+    reinforce_ema_alpha = session.reinforce_ema_alpha
+    use_amp = session.use_amp
+    amp_dtype = session.amp_dtype
+    use_cp = session.use_cp
+    ckpt_slug = session.ckpt_slug
+    run_name = session.run_name
+    model_kwargs = session.model_kwargs
+    model_vocab_entropy = session.model_vocab_entropy
+    train_start = session.train_start
+
     best_val_loss = float("inf")
     step = 0
     tokens_seen = 0

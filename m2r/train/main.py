@@ -27,7 +27,7 @@ from m2r.train.config import assemble_model_kwargs, apply_cli_overrides
 from m2r.train.models import build_model, count_params
 from m2r.train.scheduler import CosineWarmupScheduler, compute_alpha
 from m2r.train.loop import training_loop
-from m2r.train.metrics import _write_metrics
+from m2r.train.session import TrainingSession
 
 
 def train(args: argparse.Namespace) -> None:
@@ -277,30 +277,31 @@ def train(args: argparse.Namespace) -> None:
     # Training loop
     # ------------------------------------------------------------------
     training_loop(
-        model=model,
-        optimizer=optimizer,
-        scheduler=scheduler,
-        dataset=dataset,
-        config=config,
-        args=args,
-        device=device,
-        run=run,
-        stored=stored,
-        trainable=trainable,
-        total_steps=total_steps,
-        effective_log_every=effective_log_every,
-        reasoning_mode=reasoning_mode,
-        reasoning_log_every=reasoning_log_every,
-        reinforce_baseline_value= reinforce_baseline_value if reasoning_mode else None,
-        reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
-        use_amp=use_amp,
-        amp_dtype=amp_dtype,
-        use_cp=use_cp,
-        ckpt_slug=ckpt_slug,
-        run_name=run_name,
-        model_kwargs=model_kwargs,
-        model_vocab_entropy=model_vocab_entropy,
-        train_start=train_start,
+        TrainingSession(
+            model=model,
+            optimizer=optimizer,
+            scheduler=scheduler,
+            dataset=dataset,
+            config=config,
+            args=args,
+            device=device,
+            run=run,
+            stored=stored,
+            trainable=trainable,
+            total_steps=total_steps,
+            effective_log_every=effective_log_every,
+            reasoning_mode=reasoning_mode,
+            reasoning_log_every=reasoning_log_every,
+            reinforce_baseline_value= reinforce_baseline_value if reasoning_mode else None,
+            reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
+            amp_dtype=amp_dtype if use_amp else None,
+            use_cp=use_cp,
+            ckpt_slug=ckpt_slug,
+            run_name=run_name,
+            model_kwargs=model_kwargs,
+            model_vocab_entropy=model_vocab_entropy,
+            train_start=train_start,
+        )
     )
 
 
