@@ -212,11 +212,6 @@ class LinearAttentionBlock(nn.Module):
         raw_gate = self.wg(hidden)
         a = (self.gate_scale * _log_sigmoid(raw_gate)).transpose(1, 2)  # [B, h, T]
 
-        # --- DIAGNOSTIC: hardcoded gate_scale=0 to test pure accumulation ---
-        # If this fails to learn, the bottleneck is structural (not gating)
-        a = torch.zeros_like(a)
-        # ---------------------------------------------------------------------
-
         # Document isolation: reset decay at document boundaries
         if doc is not None:
             start = torch.zeros_like(doc, dtype=torch.bool)

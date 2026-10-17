@@ -532,10 +532,13 @@ def _run_reasoning_step(
         else:
             answer_loss = torch.tensor(0.0, device=device)
 
-    # Compute REINFORCE advantage
+    # Compute REINFORCE advantage: negative (answer_loss - entropy) means
+    # lower answer loss gives positive advantage → reinforce good thoughts.
     advantage = -(answer_loss.item() - model_vocab_entropy)
 
-    return loss
+    # Apply REINFORCE bonus to the base sequence loss so the model learns
+    # to generate useful thoughts, not just copy the base CE signal.
+    return loss + advantage
 
 
 def _run_standard_step(
@@ -554,24 +557,12 @@ def _run_standard_step(
     )
 
     def _compiled_next_token_loss():
-        hidden = model._compiled_logits(model, idx, None)
-        h = hidden.reshape(-1, config.model.d_model)
-        t = tgt.reshape(-1)
-        w = graded.reshape(-1).to(h.dtype)
-        total = h.new_zeros(())
-        for i in range(0, h.shape[0], 512):
-            z = h[i: i + 512] @ model.emb.t()
-            if model.logit_bias is not None:
-                z = z + model.logit_bias
-            nll = -F.log_softmax(z.float(), -1).gather(
-                1, t[i: i + 512, None],
-            )[:, 0]
-            total = total + (nll * w[i: i + 512]).sum()
-        return total / w.sum().clamp(min=1.0)
+        loss_fn = model._compiled_loss_fn
+        return loss_fn(idx, tgt, None)
 
     if use_amp:
         with torch.autocast(device_type="cpu", dtype=amp_dtype):
-            if args.compile and hasattr(model, "_compiled_logits"):
+            if args.compile and hasattr(model, "_compiled_loss_fn"):
                 loss = _compiled_next_token_loss()
             else:
                 loss = model.loss(
@@ -580,7 +571,7 @@ def _run_standard_step(
                     use_checkpointing=use_cp,
                 )
     else:
-        if args.compile and hasattr(model, "_compiled_logits"):
+        if args.compile and hasattr(model, "_compiled_loss_fn"):
             loss = _compiled_next_token_loss()
         else:
             loss = model.loss(
