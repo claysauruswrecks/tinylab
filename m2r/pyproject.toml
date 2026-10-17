@@ -1,6 +1,6 @@
 [project]
 name = "m2r"
-version = "0.0.0"
+version = "0.1.0"
 description = "M2R v0 — Tiny causal LM built for single-core AMX training. Recreated from vendor source."
 readme = "README.md"
 license = {text = "MIT"}

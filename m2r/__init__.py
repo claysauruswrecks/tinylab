@@ -18,7 +18,7 @@ Usage:
     model = Model(cfg)           # build
 """
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"
 
 # Ensure submodules are loadable
 from . import model  # noqa: F401
