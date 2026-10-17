@@ -11,19 +11,19 @@ from typing import Any
 
 import torch
 
-from m2r.config import Config, ModelConfig  # type: ignore[import-untyped]
-from m2r.model.core import Model, V2Model, HybridModel  # type: ignore[import-untyped]
-from m2r.train.model_kwargs import ModelKwargs, make_model_kwargs  # type: ignore[import-untyped]
-from m2r.model.sandwich_model import SandwichModel  # type: ignore[import-untyped]
-from m2r.model.depth_sampler import DepthSampler  # type: ignore[import-untyped]
-from m2r.model.v1.core import V1Model, V1Config  # type: ignore[import-untyped]
-from m2r.model.coconut_model import CoconutModel  # type: ignore[import-untyped]
-from m2r.model.fprm_model import FPRMModel  # type: ignore[import-untyped]
-from m2r.model.rlt_model import RLTModel  # type: ignore[import-untyped]
-from m2r.model.lotus_model import LotusModel  # type: ignore[import-untyped]
-from m2r.model.codi_model import CodiModel  # type: ignore[import-untyped]
-from m2r.model.simcot_model import SimCoTModel  # type: ignore[import-untyped]
-from m2r.model.composition_model import CompositionModel  # type: ignore[import-untyped]
+from m2r.config import Config, ModelConfig
+from m2r.model.core import Model, V2Model, HybridModel
+from m2r.train.model_kwargs import ModelKwargs, make_model_kwargs
+from m2r.model.sandwich_model import SandwichModel
+from m2r.model.depth_sampler import DepthSampler
+from m2r.model.v1.core import V1Model, V1Config
+from m2r.model.coconut_model import CoconutModel
+from m2r.model.fprm_model import FPRMModel
+from m2r.model.rlt_model import RLTModel
+from m2r.model.lotus_model import LotusModel
+from m2r.model.codi_model import CodiModel
+from m2r.model.simcot_model import SimCoTModel
+from m2r.model.composition_model import CompositionModel
 
 
 LAYER_VARIANTS: dict[str, dict[str, Any]] = {

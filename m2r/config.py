@@ -20,7 +20,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 
 @dataclass(init=False)
