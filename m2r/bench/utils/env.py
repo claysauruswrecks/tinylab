@@ -17,3 +17,7 @@ def load_env(path: Path) -> dict[str, str]:
         k, v = line.split("=", 1)
         env[k.strip()] = v.strip()
     return env
+
+
+# Backward-compat alias for m2r.train import
+_load_env = load_env

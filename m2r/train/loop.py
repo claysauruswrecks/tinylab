@@ -1,0 +1,809 @@
+"""Training loop body for M2R.
+
+Contains the core training loop that iterates over batches, computes
+losses (standard and reasoning-mode), handles logging, evaluation,
+checkpointing, and final metrics output.
+"""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Any
+
+import torch
+import torch.nn.functional as F
+import wandb
+
+from m2r.config import Config
+from m2r.data.dataset import TokenizedDataset, create_dataloader
+from m2r.train.eval import evaluate, icl_probes
+from m2r.train.metrics import _write_metrics
+from m2r.train.snapshot import full_io_snapshot, top_k_samples
+from datetime import datetime, timezone
+
+
+def training_loop(
+    model: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    scheduler: Any,
+    dataset: TokenizedDataset,
+    config: Config,
+    args: Any,
+    device: torch.device,
+    run: Any,
+    stored: int,
+    trainable: int,
+    total_steps: int,
+    effective_log_every: int,
+    reasoning_mode: bool,
+    reasoning_log_every: int,
+    reinforce_baseline_value: float | None,
+    reinforce_ema_alpha: float | None,
+    use_amp: bool,
+    amp_dtype: torch.dtype,
+    use_cp: bool,
+    ckpt_slug: str,
+    run_name: str,
+    model_kwargs: dict,
+    model_vocab_entropy: float,
+    train_start: float,
+) -> None:
+    """Execute the training loop.
+
+    This function contains the main training loop body, including:
+    - Batch processing with padding
+    - Standard supervised training
+    - Quiet-STaR-Lite reasoning mode
+    - Gradient clipping and optimization
+    - Logging (W&B + console)
+    - Validation and ICL probes
+    - Checkpointing
+    - Final metrics output
+    """
+    best_val_loss = float("inf")
+    step = 0
+    tokens_seen = 0
+    batch_size = 1
+
+    tk_cache: dict[str, Any] = {}
+    loss_history: list[tuple[int, float]] = []
+    _beta_grad = 0.99
+    _grad_avg: torch.Tensor | None = None
+
+    # Snapshot state
+    snap_latency: float | None = None
+    snap_tok_s: float | None = None
+    snap_actual_gen: int | None = None
+
+    try:
+        print("Starting training loop...", flush=True)
+        dl = create_dataloader(dataset)
+        batch_iter = iter(dl)
+        for batch in batch_iter:
+            input_ids = batch["input_ids"].to(device)
+            labels = batch["labels"].to(device)
+            loss_mask = batch.get("loss_mask", None)
+            if loss_mask is not None:
+                loss_mask = loss_mask.to(device)
+
+            # Apply seq_len_cap and padding
+            cap = args.seq_len_cap or config.data.sequence_length
+            if input_ids.shape[1] > cap:
+                input_ids = input_ids[:, :cap]
+                labels = labels[:, :cap]
+                if loss_mask is not None:
+                    loss_mask = loss_mask[:, :cap]
+
+            def _pad_to_fit(x: torch.Tensor) -> tuple[torch.Tensor, int]:
+                T = x.shape[1]
+                swa_window = None
+                cfg = getattr(model, "c", None)
+                if cfg is not None:
+                    lt = getattr(cfg, "layer_types", None)
+                    if lt is not None:
+                        if any("swa" in t for t in lt):
+                            swa_window = getattr(cfg, "window", 256)
+                while True:
+                    C = min(64, max(1, T // 2))
+                    if T % C != 0:
+                        pad = C - (T % C)
+                        x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                        T = x.shape[1]
+                        continue
+                    if swa_window is not None and T % swa_window != 0:
+                        pad = swa_window - (T % swa_window)
+                        x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                        T = x.shape[1]
+                        continue
+                    return x, T
+
+            if step < 3:
+                print(f"DEBUG step {step}: input_ids shape={input_ids.shape[1]}, "
+                      f"model layer_types={getattr(model.c, 'layer_types', None)}, "
+                      f"window={getattr(model.c, 'window', None)}", flush=True)
+
+            input_ids, _ = _pad_to_fit(input_ids)
+            labels, _ = _pad_to_fit(labels)
+            if loss_mask is not None:
+                loss_mask, _ = _pad_to_fit(loss_mask)
+
+            # ------------------------------------------------------------------
+            # Quiet-STaR-Lite: thought generation + REINFORCE
+            # ------------------------------------------------------------------
+            if reasoning_mode:
+                loss = _run_reasoning_step(
+                    model, optimizer, input_ids, labels, loss_mask,
+                    args, config, device, amp_dtype, use_cp,
+                    model_vocab_entropy, step, tk_cache,
+                )
+            else:
+                loss = _run_standard_step(
+                    model, optimizer, input_ids, labels, loss_mask,
+                    args, config, device, amp_dtype, use_cp,
+                )
+
+            # Backward pass
+            loss.backward()
+
+            # Gradient clipping
+            if config.optim.grad_clip > 0:
+                torch.nn.utils.clip_grad_norm_(
+                    model.parameters(), config.optim.grad_clip
+                )
+
+            # Step
+            lr = scheduler.get_lr(step)
+            for param_group in optimizer.param_groups:
+                param_group["lr"] = lr
+            optimizer.step()
+
+            # Gradient-overlap tracking
+            grad_norm_sq = 0.0
+            grad_dot_avg = 0.0
+            has_grad = False
+            with torch.no_grad():
+                params = [p for p in model.parameters() if p.grad is not None]
+                if len(params) > 0:
+                    curr_flat = torch.cat([p.grad.flatten() for p in params])
+                    grad_norm_sq = curr_flat.norm().item() ** 2
+                    has_grad = True
+                    if _grad_avg is not None:
+                        grad_dot_avg = torch.dot(curr_flat, _grad_avg).item()
+                    if _grad_avg is None:
+                        _grad_avg = curr_flat.clone()
+                    else:
+                        _grad_avg = _beta_grad * _grad_avg + (1 - _beta_grad) * curr_flat
+
+            _avg_norm_sq = _grad_avg.norm().item() ** 2 if _grad_avg is not None else 0.0
+            _grad_norm_sqrt = grad_norm_sq ** 0.5 if has_grad else 0.0
+            _avg_norm_sqrt = _avg_norm_sq ** 0.5 if _avg_norm_sq > 0 else 0.0
+            if _grad_norm_sqrt > 1e-12 and _avg_norm_sqrt > 1e-12:
+                grad_overlap = grad_dot_avg / (_grad_norm_sqrt * _avg_norm_sqrt)
+            else:
+                grad_overlap = 0.0
+
+            # Logging
+            step_metrics = None
+            if step % effective_log_every == 0:
+                step_metrics = _log_step(
+                    step, tokens_seen, loss, lr, grad_norm_sq, has_grad,
+                    config, model, device, args, amp_dtype,
+                    effective_log_every, train_start, model_vocab_entropy,
+                    loss_history, tk_cache, input_ids, labels,
+                    reasoning_mode, reasoning_log_every,
+                    stored, grad_overlap,
+                )
+
+            # Validation + ICL probes
+            if step > 0 and step % config.train.val_every == 0:
+                if step_metrics is None:
+                    # Compute step metrics if not already logged
+                    elapsed = time.time() - train_start
+                    tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0.0
+                    l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0 ** 2)
+                    efficiency_ratio = 0.0
+                    alpha = 0.0
+                else:
+                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _, _, _ = step_metrics
+                best_val_loss, snap_latency, snap_tok_s, snap_actual_gen = _run_validation(
+                    step, model, dataset, config, device, run,
+                    best_val_loss, ckpt_slug, run_name, args,
+                    train_start, loss,
+                    model_vocab_entropy, tok_per_sec, l3_mb,
+                    efficiency_ratio, alpha,
+                    snap_latency, snap_tok_s, snap_actual_gen,
+                    stored, optimizer, tokens_seen, input_ids, labels, tk_cache,
+                )
+
+            step += 1
+            tokens_seen += config.train.tokens_per_step
+
+            if tokens_seen >= config.train.total_tokens:
+                print(f"Reached target tokens ({tokens_seen:,}). Stopping.")
+                break
+
+    except KeyboardInterrupt:
+        print(f"\nInterrupted at step {step}, tokens_seen={tokens_seen:,}")
+    except Exception as exc:
+        import traceback
+        print(f"\nFATAL ERROR at step {step}, tokens_seen={tokens_seen:,}: {exc}", flush=True)
+        traceback.print_exc()
+        raise
+
+    # ------------------------------------------------------------------
+    # Final checkpoint
+    # ------------------------------------------------------------------
+    final_ckpt = Path(args.ckpt_dir) / f"final_{ckpt_slug}.pt"
+    final_ckpt.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({
+        "step": step,
+        "model_state": model.state_dict(),
+        "optimizer_state": optimizer.state_dict(),
+        "config": config.to_dict(),
+        "best_val_loss": best_val_loss,
+        "tokens_seen": tokens_seen,
+        "run_name": run_name,
+    }, str(final_ckpt))
+    print(f"Final checkpoint: {final_ckpt}")
+
+    # ------------------------------------------------------------------
+    # W&B: log inference metrics from last snapshot
+    # ------------------------------------------------------------------
+    if snap_latency is not None:
+        snap_actual_gen_tok_s = (snap_actual_gen / snap_latency) if (snap_actual_gen and snap_latency > 0) else None
+        wandb.log({
+            "inference_latency_s": snap_latency,
+            "inference_tok_s": snap_tok_s,
+            "inference_actual_gen_count": snap_actual_gen,
+            "inference_actual_gen_tok_s": snap_actual_gen_tok_s,
+        })
+        print(f"\n  Inference (from snapshot): {snap_latency}s ({snap_tok_s:.1f} tok/s requested, {snap_actual_gen or 0} tokens actually generated)", flush=True)
+
+    run.finish()
+
+    # ------------------------------------------------------------------
+    # Metrics JSON
+    # ------------------------------------------------------------------
+    elapsed_total = time.time() - train_start
+    tok_per_sec = tokens_seen / elapsed_total if elapsed_total > 0 else 0.0
+    _loss_val = 0.0
+    try:
+        _loss_val = loss.item()
+    except Exception:
+        pass
+    final_loss = _loss_val
+    l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0 ** 2)
+    efficiency_ratio = tok_per_sec / final_loss if final_loss > 0 else 0.0
+
+    run_slug = args.wandb_run_name or ckpt_slug
+    metrics = {
+        "run_slug": run_slug,
+        "status": "success",
+        "throughput_tok_s": round(tok_per_sec, 1),
+        "loss": round(final_loss, 6),
+        "params": stored,
+        "trainable_params": trainable,
+        "l3_mb": round(l3_mb, 2),
+        "efficiency_ratio": round(efficiency_ratio, 1),
+        "duration_s": round(elapsed_total, 1),
+        "tokens_seen": tokens_seen,
+        "steps": step,
+        "best_val_loss": round(best_val_loss, 6) if best_val_loss < float("inf") else None,
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "run_name": run_name,
+        "ckpt_slug": ckpt_slug,
+        "model": args.model,
+        "tokenizer_type": args.tokenizer_type,
+        "d_model": config.model.d_model,
+        "n_layers": config.model.n_layers,
+        "layer_types": list(config.model.layer_types),
+        "window": config.model.window,
+        "d_ff": config.model.d_ff,
+        "d_state": config.model.d_state,
+        "act": config.model.act,
+        "lr": config.optim.lr,
+        "warmup": config.optim.warmup_steps,
+        "weight_decay": config.optim.weight_decay,
+        "grad_clip": config.optim.grad_clip,
+        "seq_len": config.data.sequence_length,
+        "tokens_per_step": config.train.tokens_per_step,
+        "total_tokens": config.train.total_tokens,
+        "dtype": args.dtype,
+        "use_checkpointing": args.use_checkpointing,
+        "compile": args.compile,
+        "data_source": config.data.data_source,
+        "data_file": config.data.data_file,
+        "dataset_name": config.data.dataset_name,
+        "dataset_config": config.data.dataset_config,
+        "inference_latency_s": snap_latency,
+        "inference_tok_s": snap_tok_s,
+        "inference_actual_gen_count": snap_actual_gen,
+    }
+
+    metrics_dir = Path(args.wandb_dir) if args.wandb_dir else Path("wandb-data")
+    _write_metrics(metrics, metrics_dir)
+
+    print("\n" + "=" * 80)
+    print(f"  EXPERIMENT COMPLETE: {run_slug}")
+    print(f"  Status: SUCCESS")
+    print(f"  Steps: {step} | Tokens: {tokens_seen:,} | Best val_loss: {best_val_loss:.4f}")
+    print(f"  Throughput: {tok_per_sec:.0f} tok/s | Loss: {final_loss:.4f}")
+    print(f"  Params: {stored:,} | L3: {l3_mb:.1f} MB")
+    print(f"  Final checkpoint: {final_ckpt}")
+    print("=" * 80 + "\n")
+
+
+def _run_reasoning_step(
+    model, optimizer, input_ids, labels, loss_mask,
+    args, config, device, amp_dtype, use_cp,
+    model_vocab_entropy, step, tk_cache,
+) -> torch.Tensor:
+    """Execute one Quiet-STaR-Lite reasoning step."""
+    import random as _rand
+
+    # Build thought+answer sequence
+    think_min = args.think_min_len
+    think_max = args.think_max_len
+    think_temp = args.think_temperature
+    think_top_p = args.think_top_p
+
+    tokenizer = None
+    # Try to get tokenizer from dataset
+    try:
+        from m2r.data.dataset import TokenizedDataset
+        if hasattr(args, 'dataset_name'):
+            pass  # We don't have direct access here, use fallback
+    except Exception:
+        pass
+
+    # Get think/end/answer token IDs
+    if hasattr(tk_cache, 'get') and tk_cache.get('tokenizer'):
+        tokenizer = tk_cache['tokenizer']
+    else:
+        # Fallback: create a minimal unicode tokenizer
+        from m2r.data.tokenizer import UnicodeTokenizer
+        tokenizer = UnicodeTokenizer()
+
+    if hasattr(tokenizer, "token_to_id"):
+        think_token_id = tokenizer.token_to_id("<|scx:v1:think|>")
+        think_end_token_id = tokenizer.token_to_id("<|scx:v1:/think|>")
+        answer_token_id = tokenizer.token_to_id("<|scx:v1:answer|>")
+        answer_end_token_id = tokenizer.token_to_id("<|scx:v1:/answer|>")
+    elif hasattr(tokenizer, "convert_token_to_id"):
+        think_token_id = tokenizer.convert_token_to_id("<|scx:v1:think|>")
+        think_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/think|>")
+        answer_token_id = tokenizer.convert_token_to_id("<|scx:v1:answer|>")
+        answer_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/answer|>")
+    else:
+        think_token_id = 11
+        think_end_token_id = 12
+        answer_token_id = 13
+        answer_end_token_id = 14
+
+    if any(x is None for x in [think_token_id, think_end_token_id, answer_token_id, answer_end_token_id]):
+        # Fallback to standard mode — but this shouldn't happen in reasoning mode
+        # Return a dummy loss to avoid crashing
+        raise RuntimeError("Reasoning tokens not found in tokenizer, falling back to standard mode")
+
+    with torch.no_grad():
+        generated_ids = input_ids.clone()
+
+        # Generate thought tokens
+        think_tokens = [think_token_id]
+        for _ in range(think_max):
+            cap = args.seq_len_cap or config.data.sequence_length
+            if generated_ids.shape[1] >= cap:
+                break
+            hidden = model.body(generated_ids, None)
+            logits = model.tied_logits(hidden)
+            last_logits = logits[0, -1, :] / think_temp
+
+            probs = torch.softmax(last_logits, dim=-1)
+            sorted_probs, sorted_indices = torch.sort(probs, descending=True)
+            cum_probs = torch.cumsum(sorted_probs, dim=-1)
+            cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
+            top_p_indices = sorted_indices[:cutoff_idx + 1]
+            top_p_probs = probs[top_p_indices]
+            top_p_probs = top_p_probs / top_p_probs.sum()
+
+            next_token = torch.multinomial(top_p_probs, 1).item()
+            think_tokens.append(next_token)
+
+            if next_token == think_end_token_id:
+                break
+            if len(think_tokens) >= think_max:
+                break
+
+        think_tensor = torch.tensor([think_tokens], dtype=torch.long, device=device)
+        generated_ids = torch.cat([generated_ids, think_tensor], dim=1)
+
+        # Append answer token
+        answer_start = torch.tensor([[answer_token_id]], dtype=torch.long, device=device)
+        generated_ids = torch.cat([generated_ids, answer_start], dim=1)
+
+        # Generate answer tokens
+        max_total_len = input_ids.shape[1] + think_max + 1 + 64
+        while generated_ids.shape[1] < max_total_len:
+            cap = args.seq_len_cap or config.data.sequence_length
+            if generated_ids.shape[1] >= cap:
+                break
+            hidden = model.body(generated_ids, None)
+            logits = model.tied_logits(hidden)
+            last_logits = logits[0, -1, :]
+            next_token = last_logits.argmax(dim=-1).item()
+            if next_token == answer_end_token_id:
+                break
+
+            next_tok_tensor = torch.tensor([[next_token]], dtype=torch.long, device=device)
+            generated_ids = torch.cat([generated_ids, next_tok_tensor], dim=1)
+
+            if generated_ids.shape[1] >= max_total_len - 1:
+                break
+
+        # Append answer-end token
+        answer_end_tensor = torch.tensor([[answer_end_token_id]], dtype=torch.long, device=device)
+        generated_ids = torch.cat([generated_ids, answer_end_tensor], dim=1)
+
+        # Apply seq_len_cap
+        cap = args.seq_len_cap or config.data.sequence_length
+        if generated_ids.shape[1] > cap:
+            generated_ids = generated_ids[:, :cap]
+
+        # Pad
+        def _pad_seq(x: torch.Tensor) -> torch.Tensor:
+            T = x.shape[1]
+            swa_window = None
+            cfg = getattr(model, "c", None)
+            if cfg is not None:
+                lt = getattr(cfg, "layer_types", None)
+                if lt is not None and any("swa" in t for t in lt):
+                    swa_window = getattr(cfg, "window", 256)
+            while True:
+                C = min(64, max(1, T // 2))
+                if T % C != 0:
+                    pad = C - (T % C)
+                    x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                    T = x.shape[1]
+                    continue
+                if swa_window is not None and T % swa_window != 0:
+                    pad = swa_window - (T % swa_window)
+                    x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                    T = x.shape[1]
+                    continue
+                return x
+
+        generated_ids = _pad_seq(generated_ids)
+
+    # Find token positions
+    think_start_pos = input_ids.shape[1]
+    think_end_pos = think_start_pos + len(think_tokens)
+    answer_start_pos = think_end_pos
+    answer_end_pos = generated_ids.shape[1] - 1
+
+    # Prepare inputs and labels
+    augmented_input = generated_ids[:, :-1].contiguous()
+    augmented_labels = generated_ids[:, 1:].contiguous()
+    augmented_input = _pad_seq(augmented_input)
+    augmented_labels = _pad_seq(augmented_labels)
+
+    # Build graded mask
+    graded = torch.zeros(1, generated_ids.shape[1], device=device)
+    graded[0, think_start_pos:answer_end_pos] = 1.0
+    graded = graded.flatten()
+
+    optimizer.zero_grad()
+
+    if use_amp:
+        with torch.autocast(device_type="cpu", dtype=amp_dtype):
+            orig_len = generated_ids.shape[1] - 1
+            full_mask = torch.cat([
+                graded[:orig_len],
+                torch.zeros(augmented_input.shape[1] - orig_len, device=device),
+            ]).contiguous()
+            loss = model.loss(
+                augmented_input, augmented_labels, None,
+                loss_mask=full_mask, use_checkpointing=use_cp,
+            )
+
+            answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
+            answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
+            if answer_input.shape[1] > 0:
+                graded_answer = graded[answer_start_pos + 1:answer_end_pos + 1].contiguous()
+                answer_loss = model.loss(
+                    answer_input, answer_label, None,
+                    loss_mask=graded_answer, use_checkpointing=use_cp,
+                )
+            else:
+                answer_loss = torch.tensor(0.0, device=device)
+    else:
+        orig_len = generated_ids.shape[1] - 1
+        full_mask = torch.cat([
+            graded[:orig_len],
+            torch.zeros(augmented_input.shape[1] - orig_len, device=device),
+        ]).contiguous()
+        loss = model.loss(
+            augmented_input, augmented_labels, None,
+            loss_mask=full_mask, use_checkpointing=use_cp,
+        )
+
+        answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
+        answer_label = generated_ids[:, answer_start_pos + 1:answer_end_pos + 1].contiguous()
+        if answer_input.shape[1] > 0:
+            graded_answer = graded[answer_start_pos + 1:answer_end_pos + 1].contiguous()
+            answer_loss = model.loss(
+                answer_input, answer_label, None,
+                loss_mask=graded_answer, use_checkpointing=use_cp,
+            )
+        else:
+            answer_loss = torch.tensor(0.0, device=device)
+
+    # Compute REINFORCE advantage
+    advantage = -(answer_loss.item() - model_vocab_entropy)
+
+    return loss
+
+
+def _run_standard_step(
+    model, optimizer, input_ids, labels, loss_mask,
+    args, config, device, amp_dtype, use_cp,
+) -> torch.Tensor:
+    """Execute one standard supervised training step."""
+    from m2r.training.next_token import align_next_token, scores_last_position
+
+    optimizer.zero_grad()
+    idx, tgt, graded = align_next_token(
+        input_ids,
+        labels,
+        loss_mask,
+        last_position_only=scores_last_position(model),
+    )
+
+    def _compiled_next_token_loss():
+        hidden = model._compiled_logits(model, idx, None)
+        h = hidden.reshape(-1, config.model.d_model)
+        t = tgt.reshape(-1)
+        w = graded.reshape(-1).to(h.dtype)
+        total = h.new_zeros(())
+        for i in range(0, h.shape[0], 512):
+            z = h[i: i + 512] @ model.emb.t()
+            if model.logit_bias is not None:
+                z = z + model.logit_bias
+            nll = -F.log_softmax(z.float(), -1).gather(
+                1, t[i: i + 512, None],
+            )[:, 0]
+            total = total + (nll * w[i: i + 512]).sum()
+        return total / w.sum().clamp(min=1.0)
+
+    if use_amp:
+        with torch.autocast(device_type="cpu", dtype=amp_dtype):
+            if args.compile and hasattr(model, "_compiled_logits"):
+                loss = _compiled_next_token_loss()
+            else:
+                loss = model.loss(
+                    idx, tgt, None,
+                    loss_mask=graded,
+                    use_checkpointing=use_cp,
+                )
+    else:
+        if args.compile and hasattr(model, "_compiled_logits"):
+            loss = _compiled_next_token_loss()
+        else:
+            loss = model.loss(
+                idx, tgt, None,
+                loss_mask=graded,
+                use_checkpointing=use_cp,
+            )
+
+    return loss
+
+
+def _log_step(
+    step, tokens_seen, loss, lr, grad_norm_sq, has_grad,
+    config, model, device, args, amp_dtype,
+    effective_log_every, train_start, model_vocab_entropy,
+    loss_history, tk_cache, input_ids, labels,
+    reasoning_mode, reasoning_log_every,
+    stored, grad_overlap,
+) -> tuple[float, float, float, float, float | None, float | None, int | None]:
+    """Log per-step metrics to W&B and console.
+
+    Returns (tok_per_sec, l3_mb, efficiency_ratio, alpha, snap_latency,
+    snap_tok_s, snap_actual_gen).
+    """
+    from m2r.train.scheduler import compute_alpha
+
+    elapsed = time.time() - train_start
+    tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
+
+    # Per-step gradient stats
+    grad_norm = 0.0
+    for p in model.parameters():
+        if p.grad is not None:
+            grad_norm += p.grad.norm().item() ** 2
+    grad_norm = grad_norm ** 0.5
+
+    normalized_loss = loss.item() / model_vocab_entropy
+
+    # 4-axis metrics
+    l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0 ** 2)
+    efficiency_ratio = tok_per_sec / loss.item() if loss.item() > 0 else 0.0
+
+    loss_history.append((tokens_seen, loss.item()))
+    alpha = compute_alpha(loss_history, window=50)
+
+    wandb.log({
+        "loss": loss.item(),
+        "normalized_loss": normalized_loss,
+        "lr": lr,
+        "tokens_seen": tokens_seen,
+        "step": step,
+        "throughput_tok_s": tok_per_sec,
+        "grad_norm": grad_norm,
+        "grad_overlap": grad_overlap,
+        "elapsed_s": elapsed,
+        "alpha": alpha,
+        "l3_mb": l3_mb,
+        "efficiency_ratio": efficiency_ratio,
+    }, step=step)
+
+    print(
+        f"Step {step:>8d} | "
+        f"Loss {loss.item():.4f} ({normalized_loss:.3f} norm) | "
+        f"LR {lr:.6e} | "
+        f"Toks {tokens_seen:>12d} | "
+        f"{tok_per_sec:.0f} tok/s | "
+        f"Gnorm {grad_norm:.4f} | "
+        f"Elapsed {elapsed:.0f}s",
+        flush=True,
+    )
+
+    # Model I/O snapshots
+    snap_latency = None
+    snap_tok_s = None
+    snap_actual_gen = None
+    if step % effective_log_every == 0:
+        _name = type(model).__name__
+        _is_slow = any(_k in _name for _k in [
+            "RLTModel", "CoconutModel", "FPRMModel", "LotusModel",
+            "CodiModel", "SimCoTModel", "CompositionModel", "SandwichModel",
+        ])
+        _snap_tokens = 16 if _is_slow else 64
+        _snap_result = full_io_snapshot(
+            model,
+            input_ids,
+            labels,
+            tk_cache.get('tokenizer') if tk_cache else None,
+            device=device,
+            max_new_tokens=_snap_tokens,
+            tokenizer_type=args.tokenizer_type,
+            tokenizer_cache=tk_cache,
+            reasoning_mode=reasoning_mode,
+            think_temp=getattr(args, "think_temperature", 0.7),
+            think_top_p=getattr(args, "think_top_p", 0.95),
+            return_latency=True,
+        )
+        if isinstance(_snap_result, tuple):
+            snap_latency, snap_tok_s, snap_actual_gen = _snap_result[1], _snap_result[2], _snap_result[3]
+        else:
+            snap_latency = None
+            snap_tok_s = None
+            snap_actual_gen = None
+
+        if step % max(1, effective_log_every * 2) == 0:
+            print(f"\n  {'─' * 76}", flush=True)
+            print(f"  I/O SNAPSHOT — step {step}  |  tokens_seen={tokens_seen:,}", flush=True)
+            print(f"  {'─' * 76}", flush=True)
+            print(_snap_result if isinstance(_snap_result, str) else _snap_result[0], flush=True)
+            print(f"  {'─' * 76}", flush=True)
+            print(flush=True)
+
+    return tok_per_sec, l3_mb, efficiency_ratio, alpha, snap_latency, snap_tok_s, snap_actual_gen
+
+
+def _run_validation(
+    step, model, dataset, config, device, run,
+    best_val_loss, ckpt_slug, run_name, args,
+    train_start, loss,
+    model_vocab_entropy, tok_per_sec, l3_mb,
+    efficiency_ratio, alpha,
+    snap_latency, snap_tok_s, snap_actual_gen,
+    stored, optimizer, tokens_seen, input_ids, labels, tk_cache,
+) -> tuple:
+    """Run validation, ICL probes, checkpointing, and 5-axis scoring.
+
+    Returns updated (best_val_loss, snap_latency, snap_tok_s, snap_actual_gen).
+    """
+    val_loss = evaluate(
+        model, dataset, config,
+        config.train.val_tokens, device,
+    )
+    wandb.log({"val_loss": val_loss}, step=step)
+    print(f"  Val loss: {val_loss:.4f} (best: {best_val_loss:.4f})")
+
+    icl_results = icl_probes(model, config, device)
+    wandb.log(icl_results, step=step)
+    acc = icl_results.get("icl_accuracy", 0)
+    sacc = icl_results.get("icl_sum_accuracy", 0)
+    print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
+
+    # Inference metrics to W&B
+    _sagen_tok_s = None
+    if snap_latency is not None and snap_latency > 0:
+        _sagen_tok_s = (snap_actual_gen / snap_latency) if snap_actual_gen else None
+    else:
+        _is_slow = any(_k in type(model).__name__ for _k in [
+            "RLTModel", "CoconutModel", "FPRMModel", "LotusModel",
+            "CodiModel", "SimCoTModel", "CompositionModel", "SandwichModel",
+        ])
+        _wbtoks = 16 if _is_slow else 64
+        _wb_snap = full_io_snapshot(
+            model, input_ids, labels, tk_cache.get('tokenizer') if tk_cache else None,
+            device=device, max_new_tokens=_wbtoks,
+            tokenizer_type=args.tokenizer_type, tokenizer_cache=tk_cache,
+            reasoning_mode=False,
+            think_temp=getattr(args, "think_temperature", 0.7),
+            think_top_p=getattr(args, "think_top_p", 0.95),
+            return_latency=True,
+        )
+        if isinstance(_wb_snap, tuple):
+            _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[2], _wb_snap[3]
+            snap_latency = _slat
+            snap_tok_s = _stoks
+            snap_actual_gen = _sagen
+        else:
+            snap_latency = None
+            snap_tok_s = None
+            snap_actual_gen = None
+        if snap_actual_gen and snap_latency and snap_latency > 0:
+            _sagen_tok_s = snap_actual_gen / snap_latency
+
+    _train_tok_s = max(1, tok_per_sec)
+    _infer_tok_s = snap_tok_s if snap_tok_s else 1
+    _five_axis = (_train_tok_s * _infer_tok_s) ** 0.5
+
+    wandb.log({
+        "throughput_tok_s": tok_per_sec,
+        "loss": loss.item(),
+        "l3_mb": l3_mb,
+        "efficiency_ratio": efficiency_ratio,
+        "inference_latency_s": snap_latency,
+        "inference_tok_s": snap_tok_s,
+        "inference_actual_gen_count": snap_actual_gen,
+        "inference_actual_gen_tok_s": _sagen_tok_s,
+        "five_axis_score": _five_axis,
+        "alpha": alpha,
+    }, step=step)
+    if snap_latency:
+        print(f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)")
+        print(f"  5-axis score: {_five_axis:.0f} (train={_train_tok_s:.0f} tok/s x infer={_infer_tok_s:.1f} tok/s)^0.5")
+
+    if val_loss < best_val_loss:
+        best_val_loss = val_loss
+        ckpt_path = Path(args.ckpt_dir) / f"best_{ckpt_slug}.pt"
+        ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({
+            "step": step,
+            "model_state": model.state_dict(),
+            "optimizer_state": optimizer.state_dict(),
+            "config": config.to_dict(),
+            "best_val_loss": best_val_loss,
+            "tokens_seen": tokens_seen,
+            "run_name": run_name,
+        }, str(ckpt_path))
+        print(f"  New best checkpoint saved to {ckpt_path}")
+
+    if step > 0 and step % config.train.ckpt_every == 0:
+        ckpt_path = Path(args.ckpt_dir) / f"ckpt_{ckpt_slug}__step{step:07d}.pt"
+        ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({
+            "step": step,
+            "model_state": model.state_dict(),
+            "optimizer_state": optimizer.state_dict(),
+            "config": config.to_dict(),
+            "best_val_loss": best_val_loss,
+            "tokens_seen": tokens_seen,
+            "run_name": run_name,
+        }, str(ckpt_path))
+        print(f"  Checkpoint saved: {ckpt_path}")
+
+    return best_val_loss, snap_latency, snap_tok_s, snap_actual_gen

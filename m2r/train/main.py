@@ -1,0 +1,319 @@
+"""Main training entrypoint for M2R.
+
+Orchestrates setup, config, model creation, optimizer, W&B init,
+and delegates the training loop to ``loop.py``.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import math
+import os
+import random
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import torch
+import wandb
+
+from m2r.config import Config
+from m2r.catalog import tokenizer_for, trainable_names
+from m2r.data.dataset import TokenizedDataset, create_dataloader
+from m2r.model.swa import swa_mask
+from m2r.training.next_token import align_next_token, scores_last_position
+from m2r.train.cli import parse_args
+from m2r.train.config import assemble_model_kwargs, apply_cli_overrides
+from m2r.train.models import build_model, count_params
+from m2r.train.scheduler import CosineWarmupScheduler, compute_alpha
+from m2r.train.loop import training_loop
+from m2r.train.metrics import _write_metrics
+
+
+def train(args: argparse.Namespace) -> None:
+    _wandb_login(offline=args.wandb_offline)
+
+    # ------------------------------------------------------------------
+    # Reproducibility
+    # ------------------------------------------------------------------
+    config = Config()
+
+    # ------------------------------------------------------------------
+    # CLI overrides (apply after Config() is built)
+    # ------------------------------------------------------------------
+    apply_cli_overrides(args, config)
+
+    # ------------------------------------------------------------------
+    # Model kwargs assembly
+    # ------------------------------------------------------------------
+    model_kwargs = assemble_model_kwargs(args, config)
+
+    # Tokenizer comes from the catalog. Do not keep a second name list here.
+    if args.model not in trainable_names():
+        raise ValueError(
+            f"Model {args.model!r} is not in the catalog. "
+            "Add it to m2r/catalog.py before training."
+        )
+    required = tokenizer_for(args.model)
+    if args.tokenizer_type is None:
+        args.tokenizer_type = required
+        print(f"Tokenizer: auto-selected {required!r} for model {args.model!r}")
+    elif args.tokenizer_type != required:
+        raise ValueError(
+            f"Model {args.model!r} requires {required!r} tokenizer, "
+            f"got {args.tokenizer_type!r}. See m2r/catalog.py."
+        )
+
+    torch.manual_seed(config.train.seed)
+    random.seed(config.train.seed)
+
+    device = torch.device("cpu")
+
+    # ------------------------------------------------------------------
+    # Model
+    # ------------------------------------------------------------------
+    model = build_model(config, args.model, **model_kwargs)
+    model = model.to(device)
+    stored, trainable = count_params(model)
+
+    # ------------------------------------------------------------------
+    # Experiment header
+    # ------------------------------------------------------------------
+    total_steps = config.train.total_tokens // config.train.tokens_per_step
+    effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
+
+    dataset = TokenizedDataset(
+        seq_length=config.data.sequence_length,
+        vocab_size=config.model.vocab_size,
+        tokenizer_type=args.tokenizer_type,
+        dataset_name=config.data.dataset_name,
+        dataset_config=config.data.dataset_config,
+        data_source=config.data.data_source,
+        data_file=config.data.data_file,
+    )
+
+    print("\n" + "=" * 80)
+    run_label = args.wandb_run_name or args.model
+    print(f"  EXPERIMENT: {run_label}")
+    print(f"  Model:      {args.model}  (stored={stored:,} | trainable={trainable:,})")
+    print(f"  Data:       {args.data_source}")
+    if args.data_file:
+        print(f"  Data file:  {args.data_file}")
+    print(f"  Dataset:    {config.data.dataset_name} (config={config.data.dataset_config})")
+    print(f"  Tokenizer:  {args.tokenizer_type} (vocab={dataset.tokenizer.vocab_size:,})")
+    print(f"  Seq len:    {config.data.sequence_length:,}")
+    print(f"  Tokens/step: {config.train.tokens_per_step:,}")
+    print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
+    print(f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps")
+    print(f"  Seed:        {config.train.seed}")
+    use_amp = args.dtype is not None and args.dtype != "fp32"
+    use_cp = args.use_checkpointing
+    amp_dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16
+    if use_amp:
+        model = model.to(amp_dtype)
+        print(f"  Mixed precision: {args.dtype}")
+    if use_cp:
+        print(f"  Gradient checkpointing: ON")
+    print("=" * 80)
+
+    # Make all parameters trainable
+    for p in model.parameters():
+        p.requires_grad = True
+
+    # ------------------------------------------------------------------
+    # Optimizer
+    # ------------------------------------------------------------------
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=config.optim.lr,
+        weight_decay=config.optim.weight_decay,
+        betas=(config.optim.beta1, config.optim.beta2),
+    )
+
+    # ------------------------------------------------------------------
+    # LR scheduler
+    # ------------------------------------------------------------------
+    scheduler = CosineWarmupScheduler(
+        warmup_steps=config.optim.warmup_steps,
+        total_steps=total_steps,
+        base_lr=config.optim.lr,
+    )
+
+    # ------------------------------------------------------------------
+    # W&B run
+    # ------------------------------------------------------------------
+    utc_ts = datetime.now().strftime('%Y%m%d_%H%M')
+    exp_idx = getattr(args, 'experiment_idx', None)
+    size_tag = f"{config.model.n_layers}l{config.model.d_model}"
+    tok_tag = args.tokenizer_type
+    seq_tag = str(config.data.sequence_length)
+    base_run_name = f"train__{args.model}__{size_tag}__{tok_tag}__{seq_tag}__{utc_ts}"
+    run_name = base_run_name if exp_idx is None else f"{base_run_name}-{exp_idx:04d}"
+
+    tok_tag_abbrev = {"amx_bpe": "bpe", "unicode": "uni"}.get(tok_tag, tok_tag)
+    ckpt_slug = f"{args.model}__{size_tag}__{tok_tag_abbrev}__{seq_tag}__{utc_ts}"
+    if exp_idx is not None:
+        ckpt_slug += f"-{exp_idx:04d}"
+
+    _effective_depth = config.model.n_layers
+    _loop_r = getattr(args, "loop_r", None) or model_kwargs.get("loop_r")
+    if args.model == "v0-looped-sandwich" and _loop_r:
+        _effective_depth = _loop_r * config.model.n_layers
+
+    if args.wandb_project is None:
+        args.wandb_project = config.train.wandb_project
+
+    run = None
+    for _attempt in range(3):
+        try:
+            run = wandb.init(
+                project=args.wandb_project,
+                name=args.wandb_run_name or run_name,
+                config={
+                    "model_type": args.model,
+                    "stored_params": stored,
+                    "trainable_params": trainable,
+                    "d_model": config.model.d_model,
+                    "n_layers": config.model.n_layers,
+                    "loop_r": _loop_r,
+                    "effective_depth": _effective_depth,
+                    "layer_types": list(config.model.layer_types),
+                    "q_heads": config.model.q_heads,
+                    "d_head": config.model.d_head,
+                    "kv_heads": config.model.kv_heads,
+                    "window": config.model.window,
+                    "d_state": config.model.d_state,
+                    "d_ff": config.model.d_ff,
+                    "vocab_size": config.model.vocab_size,
+                    "act": config.model.act,
+                    "adaptive_softmax": config.model.adaptive_softmax,
+                    "chunks": config.model.chunks,
+                    "learning_rate": config.optim.lr,
+                    "min_lr_ratio": config.optim.min_lr_ratio,
+                    "warmup_steps": config.optim.warmup_steps,
+                    "weight_decay": config.optim.weight_decay,
+                    "beta1": config.optim.beta1,
+                    "beta2": config.optim.beta2,
+                    "grad_clip": config.optim.grad_clip,
+                    "sequence_length": config.data.sequence_length,
+                    "tokens_per_step": config.train.tokens_per_step,
+                    "total_tokens": config.train.total_tokens,
+                    "total_steps": total_steps,
+                    "seed": config.train.seed,
+                    "dtype": config.train.dtype,
+                    "tokenizer_type": args.tokenizer_type,
+                },
+                dir=args.wandb_dir,
+                settings=wandb.Settings(),
+            )
+            break
+        except Exception as exc:
+            print(f"W&B init attempt {_attempt+1}/3 failed: {exc}, retrying in 5s...")
+            time.sleep(5)
+    if run is None:
+        print("W&B: all init attempts failed, running offline")
+        run = wandb.init(mode="offline", project=args.wandb_project, name=args.wandb_run_name or run_name)
+
+    # ------------------------------------------------------------------
+    # Model vocab size
+    # ------------------------------------------------------------------
+    model_vocab_size = model.emb.shape[0]
+    model_vocab_entropy = math.log(model_vocab_size)
+    print(f"Model vocab (actual): {model_vocab_size:,}")
+    print(f"Vocab entropy baseline: {model_vocab_entropy:.4f} nats (log({model_vocab_size}))")
+    print(f"Loss normalization: enabled (raw / {model_vocab_entropy:.4f})")
+
+    # ------------------------------------------------------------------
+    # torch.compile
+    # ------------------------------------------------------------------
+    if args.compile:
+        print("torch.compile: ON (mode=reduce-overhead)")
+        model.enable_compile(mode="reduce-overhead")
+        warmup_input = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
+        warmup_target = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
+        with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+            loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
+            loss.backward()
+        print("torch.compile warmup: done")
+    else:
+        print("torch.compile: OFF")
+
+    # ------------------------------------------------------------------
+    # Quiet-STaR-Lite: reasoning mode setup
+    # ------------------------------------------------------------------
+    reasoning_mode = getattr(args, "reasoning_mode", False)
+    THINK_TOKEN = getattr(args, "think_token_id", None)
+    THINK_END_TOKEN = getattr(args, "think_end_token_id", None)
+    ANSWER_TOKEN = getattr(args, "answer_token_id", None)
+    ANSWER_END_TOKEN = getattr(args, "answer_end_token_id", None)
+
+    if reasoning_mode:
+        print("=" * 60)
+        print("Quiet-STaR-Lite: REASONING MODE ENABLED")
+        print("=" * 60)
+        print(f"  Thought length: {args.think_min_len}-{args.think_max_len} tokens")
+        print(f"  Temperature: {args.think_temperature}")
+        print(f"  Top-p: {args.think_top_p}")
+        print(f"  REINFORCE baseline: {args.reinforce_baseline} (alpha={args.reinforce_baseline_alpha})")
+        print(f"  Advantage clip: {args.reinforce_advantage_clip}")
+        print(f"  REINFORCE lambda: {args.reinforce_lambda}")
+
+        reasoning_log_every = args.reasoning_mode_log_every or effective_log_every
+        effective_log_every = min(effective_log_every, reasoning_log_every)
+
+        reinforce_baseline_value = args.reinforce_baseline
+        reinforce_ema_alpha = args.reinforce_baseline_alpha
+    else:
+        reasoning_log_every = effective_log_every
+        reinforce_baseline_value = None
+        reinforce_ema_alpha = 0.99  # default
+
+    # ------------------------------------------------------------------
+    # Timing
+    # ------------------------------------------------------------------
+    train_start = time.time()
+
+    # ------------------------------------------------------------------
+    # Training loop
+    # ------------------------------------------------------------------
+    training_loop(
+        model=model,
+        optimizer=optimizer,
+        scheduler=scheduler,
+        dataset=dataset,
+        config=config,
+        args=args,
+        device=device,
+        run=run,
+        stored=stored,
+        trainable=trainable,
+        total_steps=total_steps,
+        effective_log_every=effective_log_every,
+        reasoning_mode=reasoning_mode,
+        reasoning_log_every=reasoning_log_every,
+        reinforce_baseline_value= reinforce_baseline_value if reasoning_mode else None,
+        reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
+        use_amp=use_amp,
+        amp_dtype=amp_dtype,
+        use_cp=use_cp,
+        ckpt_slug=ckpt_slug,
+        run_name=run_name,
+        model_kwargs=model_kwargs,
+        model_vocab_entropy=model_vocab_entropy,
+        train_start=train_start,
+    )
+
+
+def _wandb_login(offline: bool = False) -> None:
+    """Authenticate with W&B using the key from .env."""
+    if offline:
+        print("W&B: offline mode (no network)")
+        return
+    key = os.environ.get("WANDB_API_KEY", "")
+    if key:
+        try:
+            wandb.login(key=key, anonymous="allow")
+        except (AttributeError, Exception):
+            print("W&B: login API changed or unavailable, continuing without explicit login")
+    else:
+        print("WARNING: WANDB_API_KEY not found — logging disabled")
