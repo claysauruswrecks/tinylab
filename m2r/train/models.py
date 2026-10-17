@@ -11,19 +11,19 @@ from typing import Any
 
 import torch
 
-from m2r.config import Config, ModelConfig
-from m2r.model.core import Model, V2Model, HybridModel
-from m2r.train.model_kwargs import ModelKwargs, make_model_kwargs
-from m2r.model.sandwich_model import SandwichModel
-from m2r.model.depth_sampler import DepthSampler
-from m2r.model.v1.core import V1Model, V1Config
-from m2r.model.coconut_model import CoconutModel
-from m2r.model.fprm_model import FPRMModel
-from m2r.model.rlt_model import RLTModel
-from m2r.model.lotus_model import LotusModel
-from m2r.model.codi_model import CodiModel
-from m2r.model.simcot_model import SimCoTModel
-from m2r.model.composition_model import CompositionModel
+from m2r.config import Config, ModelConfig  # type: ignore[import-untyped]
+from m2r.model.core import Model, V2Model, HybridModel  # type: ignore[import-untyped]
+from m2r.train.model_kwargs import ModelKwargs, make_model_kwargs  # type: ignore[import-untyped]
+from m2r.model.sandwich_model import SandwichModel  # type: ignore[import-untyped]
+from m2r.model.depth_sampler import DepthSampler  # type: ignore[import-untyped]
+from m2r.model.v1.core import V1Model, V1Config  # type: ignore[import-untyped]
+from m2r.model.coconut_model import CoconutModel  # type: ignore[import-untyped]
+from m2r.model.fprm_model import FPRMModel  # type: ignore[import-untyped]
+from m2r.model.rlt_model import RLTModel  # type: ignore[import-untyped]
+from m2r.model.lotus_model import LotusModel  # type: ignore[import-untyped]
+from m2r.model.codi_model import CodiModel  # type: ignore[import-untyped]
+from m2r.model.simcot_model import SimCoTModel  # type: ignore[import-untyped]
+from m2r.model.composition_model import CompositionModel  # type: ignore[import-untyped]
 
 
 LAYER_VARIANTS: dict[str, dict[str, Any]] = {
@@ -44,7 +44,7 @@ LAYER_VARIANTS: dict[str, dict[str, Any]] = {
 }
 
 
-def _variant_config(base: ModelConfig, spec: dict) -> ModelConfig:
+def _variant_config(base: ModelConfig, spec: dict[str, Any]) -> ModelConfig:
     cfg = ModelConfig(**vars(base))
     if "n_layers" in spec:
         cfg.n_layers = spec["n_layers"]
@@ -69,7 +69,7 @@ def register_model(name: str):
 
 @register_model("v0")
 def _build_v0(config: Config, **kwargs) -> torch.nn.Module:
-    return Model(config.model)
+    return Model(config.model)  # type: ignore[no-any-return]
 
 
 @register_model("v1")
@@ -106,19 +106,19 @@ def _build_v1(config: Config, **kwargs) -> torch.nn.Module:
         else:
             # Using default — V1 keeps its own 16k
             v1_cfg.vocab_size = 16384
-    return V1Model(v1_cfg)
+    return V1Model(v1_cfg)  # type: ignore[no-any-return]
 
 
 @register_model("v2")
 def _build_v2(config: Config, **kwargs) -> torch.nn.Module:
     # V2: all LinearAttentionBlock layers, same config as V0
-    return V2Model(config.model)
+    return V2Model(config.model)  # type: ignore[no-any-return]
 
 
 @register_model("hybrid")
 def _build_hybrid(config: Config, **kwargs) -> torch.nn.Module:
     # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
-    return HybridModel(config.model)
+    return HybridModel(config.model)  # type: ignore[no-any-return]
 
 
 @register_model("v0-looped-sandwich")
@@ -154,7 +154,7 @@ def _build_v0_looped_sandwich(config: Config, **kwargs) -> torch.nn.Module:
         print(f"  Depth sampler: {depth_sampler}")
     if early_exit:
         print(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("v0-coconut")
@@ -163,7 +163,7 @@ def _build_v0_coconut(config: Config, **kwargs) -> torch.nn.Module:
     latent_tokens = int(kwargs.get("latent_tokens", 4))
     model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
     print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("v0-fprm")
@@ -179,7 +179,7 @@ def _build_v0_fprm(config: Config, **kwargs) -> torch.nn.Module:
     model = FPRMModel(config.model, **fprm_kwargs)
     print(f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
           f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}")
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("v0-rlt")
@@ -189,7 +189,7 @@ def _build_v0_rlt(config: Config, **kwargs) -> torch.nn.Module:
     sliding_window = int(kwargs.get("sliding_window", 32))
     model = RLTModel(config.model, encoder_layers=encoder_layers, decoder_layers=decoder_layers, sliding_window=sliding_window)
     print(f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}")
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("lotus")
@@ -197,7 +197,7 @@ def _build_lotus(config: Config, **kwargs) -> torch.nn.Module:
     n_chains = int(kwargs.get("n_chains", 4))
     model = LotusModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), n_chains=n_chains)
     print("LotusModel: n_chains={}, params={:,}".format(n_chains, model.stored_params()))
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("codi")
@@ -205,7 +205,7 @@ def _build_codi(config: Config, **kwargs) -> torch.nn.Module:
     discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
     model = CodiModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), discovery_lambda=discovery_lambda)
     print("CodiModel: discovery_lambda={}, params={:,}".format(discovery_lambda, model.stored_params()))
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("simcot")
@@ -213,7 +213,7 @@ def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
     d_mem = int(kwargs.get("d_mem", config.model.d_model))
     model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
     print("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("composition")
@@ -229,7 +229,7 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     )
     print("CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
         n_rounds, n_experts, depth_scale, model.stored_params()))
-    return model
+    return model  # type: ignore[no-any-return]
 
 
 def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
@@ -237,12 +237,12 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
     # Validate all model-specific kwargs — catches typos like "sliding_windw"
     _ = make_model_kwargs(**kwargs)
     if model_type in MODEL_REGISTRY:
-        return MODEL_REGISTRY[model_type](config, **kwargs)
+        return MODEL_REGISTRY[model_type](config, **kwargs)  # type: ignore[no-any-return]
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
         print(f"{model_type}: layer_types={cfg.layer_types}, n_layers={cfg.n_layers}, "
               f"d_model={cfg.d_model}, d_ff={cfg.d_ff}, window={cfg.window}")
-        return Model(cfg)
+        return Model(cfg)  # type: ignore[no-any-return]
     raise ValueError(f"Unknown model type: {model_type}")
 
 

@@ -20,7 +20,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-import yaml
+import yaml  # type: ignore[import-untyped]
 
 
 @dataclass(init=False)
@@ -36,7 +36,7 @@ class ModelConfig(BaseModel):
     n_layers: int = 6
 
     # Layer architecture — deployed AMX order: lin, swa, swa, lin, swa, lin
-    layer_types: tuple = ("lin", "swa", "swa", "lin", "swa", "lin")
+    layer_types: tuple[str, ...] = ("lin", "swa", "swa", "lin", "swa", "lin")
 
     # Attention
     q_heads: int = 2
@@ -62,7 +62,7 @@ class ModelConfig(BaseModel):
     # chunks is a list of chunk sizes (e.g. [128, 512, 4096]) that
     # partition the vocab.  The embedding is tied across chunks.
     adaptive_softmax: bool = False
-    chunks: tuple = (128, 512, 4096)
+    chunks: tuple[int, ...] = (128, 512, 4096)
 
     # Normalization & position
     rms_eps: float = 1e-6
@@ -74,7 +74,7 @@ class ModelConfig(BaseModel):
     k_experts: int = 4
     d_ff_e: int = 0  # 0 -> d_ff // k_experts
     route_block: int = 1024
-    moe_layers: tuple = ()
+    moe_layers: tuple[int, ...] = ()
     balance_coef: float = 0.01
     gate: str = "softmax"
     route_stat: str = "prefix"
@@ -290,7 +290,7 @@ class ModelConfig(BaseModel):
         return self.stored_params()
 
     @property
-    def head_levels(self) -> tuple:
+    def head_levels(self) -> tuple[int, ...]:
         """3-level factorized head levels.
 
         For tied readout, this is the vocab_size split for chunked inference.
@@ -298,7 +298,7 @@ class ModelConfig(BaseModel):
         # Default: 128, 32, 32 => 128 * 32 * 32 = 131072
         return (128, 32, 32)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for serialization."""
         return {
             "d_model": self.d_model,
@@ -332,14 +332,14 @@ class ModelConfig(BaseModel):
 
     def to_yaml(self) -> str:
         """Serialize to YAML string."""
-        return yaml.dump(self.to_dict(), default_flow_style=False)
+        return yaml.dump(self.to_dict(), default_flow_style=False)  # type: ignore[no-any-return]
 
     def save(self, path: str | Path) -> None:
         """Save config to YAML file."""
         Path(path).write_text(self.to_yaml())
 
     @classmethod
-    def from_dict(cls, data: dict) -> "ModelConfig":
+    def from_dict(cls, data: dict[str, Any]) -> "ModelConfig":
         """Create config from dictionary."""
         # Extract only known fields
         known = {
@@ -474,7 +474,7 @@ class Config(BaseModel):
         """Total training steps."""
         return self.train.total_tokens // self.train.tokens_per_step
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "model": self.model.to_dict(),
             "data": {
@@ -505,7 +505,7 @@ class Config(BaseModel):
         return cls.from_dict(data)
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Config":
+    def from_dict(cls, data: dict[str, Any]) -> "Config":
         """Load full config from dictionary."""
         return cls(
             model=ModelConfig.from_dict(data.get("model", {})),

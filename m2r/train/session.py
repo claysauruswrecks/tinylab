@@ -11,8 +11,8 @@ from typing import Any
 
 import torch
 
-from m2r.config import Config
-from m2r.data.dataset import TokenizedDataset
+from m2r.config import Config  # type: ignore[import-untyped]
+from m2r.data.dataset import TokenizedDataset  # type: ignore[import-untyped]
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,7 @@ class TrainingSession:
     run_name: str
 
     # Model metadata
-    model_kwargs: dict
+    model_kwargs: dict[str, Any]
     model_vocab_entropy: float
     train_start: float
 
