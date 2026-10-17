@@ -632,3 +632,15 @@ verified the full data pipeline: `make train-all` → data → `make train-fast`
 - Complete `train-all` by running on a machine with more RAM or killing llama-server
 - Current models (3.7M params, loss=10.24) need more training for useful output
 - Consider running `make train-all` with `TOTAL_TOKENS=500000` for faster convergence
+
+### API Server Test Results (2026-10-17 14:15)
+- Best model: `final_v0__2l128__bpe__4096__20261017_1403.pt` (2-layer, d_model=128)
+- Server: `api_server.py` on port 8766
+- Health endpoint: `GET /health` → `{"status": "ok"}`
+- Chat endpoint: `POST /v1/chat/completions` → OpenAI-compatible JSON response
+  - Returns `choices[0].message.content` with generated text
+  - Supports `max_tokens`, `temperature`, `messages` (user/assistant format)
+  - Response format matches OpenAI API spec (id, object, created, model, choices)
+- Model output: gibberish (expected — lightly trained, loss=10.24, 3.7M params)
+- Generation speed: ~50 tok/s on CPU (M4 MacBook Pro)
+- Token echo: raw prompt tokens appear in output before generated text (known behavior)
