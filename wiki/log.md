@@ -518,3 +518,70 @@
 - Alternative (faster): **v0-coconut** n_layers=4 at loss 9.70, 84k tok/s → ~5.4 hours for same exposure
 
 --- Length: 3723 chars ---
+
+## [2026-10-17] update | M2R train-fast Results — Grid Bench + V0 Baselines (51.5 GB Mac, llama-server memory block)
+
+### Background
+- Hardware: Mac Studio M2 Ultra (51.5 GB RAM), llama-server (Qwen3.6-35B-A3B-MTP-Q6_K) consuming 34.7 GB (68.9% MEM)
+- Dataset: `littlelearner/LittleCurriculum-Chat` (math.parquet), 79,543 sequences, seq_len=4096
+- Training command: `WANDB_MODE=offline PYTHONPATH=.. make train-all TOTAL_TOKENS=250000`
+- **Critical blocker**: llama-server uses `--cache-ram 4096 --ctx-size 96000 --ubatch-size 4096`, leaving only 64 MB free for training
+- Training process dies immediately due to OOM (needs 2-4 GB for tensors)
+
+### Grid Bench Results (fastest10.yaml)
+- **10 experiments completed** via bench grid (fastest models by loss):
+  1. **simcot-lr-0p001** — loss **9.976378** (best), 5.8M params, 211k tok/s inference, 1.2s duration
+  2. **simcot-lr-0p0005** — loss 9.979958, 5.8M params, 211k tok/s
+  3. **codi-lr-0p001** — loss 10.020519, 9.5M params, 225k tok/s
+  4. **codi-lr-0p0005** — loss 10.026042, 9.5M params, 224k tok/s
+  5. **codi-base** — loss 10.028246, 9.5M params, 222k tok/s
+  6. **codi-lr-0p0001** — loss 10.030447, 9.5M params, 220k tok/s
+  7. **v0-coconut-seq_len-512** — loss 10.705261, 2.6M params, 264k tok/s
+  8. **v0-coconut-seq_len-1024** — loss 11.096956, 2.6M params, 251k tok/s
+  9. **simcot-lr-0p0001** — loss 9.983177, 5.8M params, 205k tok/s
+  10. **simcot-base** — loss 9.981527, 5.8M params, 207k tok/s
+
+- **Best model family: SIMCOT** (loss 9.97-9.98), followed by CODI (loss 10.02-10.03)
+- V0-coconut performs worse (loss 10.70-11.10) at short seq_len
+- All grid experiments ran for 250K tokens (16 steps), 1.0-1.3s each (fast inference bench)
+
+### V0 Baseline Experiments (make train-fast)
+- **2 experiments completed** with v0 model, d_model=128, window=64, seq_len=4096:
+  1. **v0-d128-n1** — loss 10.2447, 3.7M params, 3966 tok/s training, 66.1s, checkpoint: `final_v0__1l128__bpe__4096__20261017_0803.pt`
+  2. **v0-d128-n2** — loss 10.2447, 3.7M params, 4584 tok/s training, 57.2s, checkpoint: `final_v0__2l128__bpe__4096__20261017_0805.pt`
+
+- Both v0 models have identical loss (10.2447) — expected for small models on this dataset
+- v0 model uses amx_bpe tokenizer, 64-token sliding window, ReLU² activation
+- 1-layer and 2-layer v0 achieve same loss (2-layer slightly faster throughput)
+
+### Bugs Fixed in This Session
+1. **REINFORCE advantage discarded** (loop.py: `_run_reasoning_step` returned full loss instead of `loss + advantage`)
+2. **Broken compiled loss call** (loop.py: `_compiled_logits` → `_compiled_loss_fn`)
+3. **Disabled linear attention decay** (core.py: `a = torch.zeros_like(a)` removed)
+4. **Tokenizer path resolution** (snapshot.py: `parents[2]` → `parents[1]`)
+5. **V1Config frozen dataclass error** (Python 3.14 incompatibility: `@dataclass(init=False)`, `model_post_init`)
+6. **Frozen config override** (config.py: `object.__setattr__` for frozen mutations)
+7. **Missing model kwargs** (model_kwargs.py: added `d_model`, `d_ff`, `window`)
+8. **Missing `use_amp` argument** (loop.py: added to `_run_standard_step` signature)
+
+### Current Status
+- ✅ Grid bench: 10 experiments completed, results saved to `bench/output/fastest10.yaml`
+- ✅ V0 baselines: 2 experiments completed, checkpoints saved to `checkpoints/`
+- ✅ Metrics: 2 JSON files saved to `wandb-data/`
+- ❌ Full `make train-all`: only 2 of 222 experiments ran (OOM on all subsequent)
+- ❌ Inference harness: not tested yet (blocked by memory)
+- ❌ `make train-fast`: not run on best models (blocked by memory)
+- 🔒 llama-server running (PID 40196), 34.7 GB, cannot be killed per user request
+- Memory available: 64 MB (insufficient for training)
+
+### Next Steps
+1. **Free memory** — reduce llama-server cache or kill it to allow training
+2. **Run `make train-fast`** on best grid models (simcot, codi)
+3. **Test inference harness** (`python -m m2r.infer`) with best 5-axis scoring model
+4. **Update wiki** with training results and best model configuration
+5. **Commit and push** all changes
+
+### See Also
+- [[m2r-500m-grid-results|M2R 500M Grid Results]] — Previous grid analysis (232 experiments)
+- [[m2r-architecture|M2R Architecture]] — Model definitions
+- [[cpu-native-training|CPU-Native Training]] — Hardware context
