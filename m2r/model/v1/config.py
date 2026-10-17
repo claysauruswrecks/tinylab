@@ -19,7 +19,7 @@ from typing import Tuple
 from ...config import ModelConfig
 
 
-@dataclass
+@dataclass(init=False)
 class V1Config(ModelConfig):
     """V1 model configuration with improvements.
 
@@ -60,19 +60,22 @@ class V1Config(ModelConfig):
     # Spectral norm max_val
     spectral_max_val: float = 1.0
 
-    def __post_init__(self) -> None:
+    def model_post_init(self, __context) -> None:
         """Validate v1-specific parameters, including extended layer types."""
         # Manual equivalent of super().__post_init__() that accepts v1 layer types
-        self.layer_types = tuple(self.layer_types)
-        self.moe_layers = tuple(self.moe_layers)
+        object.__setattr__(self, 'layer_types', tuple(self.layer_types))
+        object.__setattr__(self, 'moe_layers', tuple(self.moe_layers))
 
         # Auto-regenerate layer_types to match n_layers when they disagree.
         # This lets the catalog sweep n_layers independently without
         # requiring layer_types to be set explicitly.
         # Pattern: alternate banded_swa and vectorized_lin, starting with banded_swa.
         if len(self.layer_types) != self.n_layers:
-            self.layer_types = tuple(
-                ("banded_swa", "vectorized_lin")[(i % 2)] for i in range(self.n_layers)
+            object.__setattr__(
+                self, 'layer_types',
+                tuple(
+                    ("banded_swa", "vectorized_lin")[(i % 2)] for i in range(self.n_layers)
+                ),
             )
 
         # Validate layer count (now guaranteed to match)
@@ -105,7 +108,7 @@ class V1Config(ModelConfig):
 
         # MoE validation (unchanged from parent)
         if not self.n_experts:
-            self.moe_layers = ()
+            object.__setattr__(self, 'moe_layers', ())
         if self.n_experts:
             if not self.d_ff_e:
                 if self.d_ff % self.k_experts:
@@ -113,7 +116,7 @@ class V1Config(ModelConfig):
                         f"d_ff {self.d_ff} is not divisible by k_experts "
                         f"{self.k_experts}; set d_ff_e explicitly"
                     )
-                self.d_ff_e = self.d_ff // self.k_experts
+                object.__setattr__(self, 'd_ff_e', self.d_ff // self.k_experts)
             if self.k_experts * self.d_ff_e != self.d_ff:
                 raise ValueError(
                     f"k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but "
@@ -130,7 +133,7 @@ class V1Config(ModelConfig):
         if self.bottleneck_ffn and self.latent_dim >= self.d_model:
             # Auto-adjust latent_dim to fit within d_model
             orig_latent = self.latent_dim
-            self.latent_dim = self.d_model // 2
+            object.__setattr__(self, 'latent_dim', self.d_model // 2)
             if self.latent_dim < 32:
                 raise ValueError(
                     f"V1 bottleneck requires d_model >= 64 (got {self.d_model})"
@@ -139,4 +142,4 @@ class V1Config(ModelConfig):
         if self.casted_linear and self.spectral_norm:
             # Can't use both casted_linear and spectral_norm on the same layer
             # Spectral norm wraps the Linear, casted_linear replaces it
-            self.spectral_norm = False
+            object.__setattr__(self, 'spectral_norm', False)
