@@ -117,11 +117,6 @@ def training_loop(
                         continue
                     return x, T
 
-            if step < 3:
-                print(f"DEBUG step {step}: input_ids shape={input_ids.shape[1]}, "
-                      f"model layer_types={getattr(model.c, 'layer_types', None)}, "
-                      f"window={getattr(model.c, 'window', None)}", flush=True)
-
             input_ids, _ = _pad_to_fit(input_ids)
             labels, _ = _pad_to_fit(labels)
             if loss_mask is not None:
