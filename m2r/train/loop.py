@@ -128,13 +128,13 @@ def training_loop(
             if reasoning_mode:
                 loss = _run_reasoning_step(
                     model, optimizer, input_ids, labels, loss_mask,
-                    args, config, device, amp_dtype, use_cp,
+                    args, config, device, amp_dtype, use_cp, use_amp,
                     model_vocab_entropy, step, tk_cache,
                 )
             else:
                 loss = _run_standard_step(
                     model, optimizer, input_ids, labels, loss_mask,
-                    args, config, device, amp_dtype, use_cp,
+                    args, config, device, amp_dtype, use_cp, use_amp,
                 )
 
             # Backward pass
@@ -330,7 +330,7 @@ def training_loop(
 
 def _run_reasoning_step(
     model, optimizer, input_ids, labels, loss_mask,
-    args, config, device, amp_dtype, use_cp,
+    args, config, device, amp_dtype, use_cp, use_amp,
     model_vocab_entropy, step, tk_cache,
 ) -> torch.Tensor:
     """Execute one Quiet-STaR-Lite reasoning step."""
@@ -543,7 +543,7 @@ def _run_reasoning_step(
 
 def _run_standard_step(
     model, optimizer, input_ids, labels, loss_mask,
-    args, config, device, amp_dtype, use_cp,
+    args, config, device, amp_dtype, use_cp, use_amp,
 ) -> torch.Tensor:
     """Execute one standard supervised training step."""
     from m2r.training.next_token import align_next_token, scores_last_position
