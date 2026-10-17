@@ -185,7 +185,7 @@ def top_k_samples(
         if "amx_bpe" not in tokenizer_cache:
             from tokenizers import Tokenizer
 
-            amx_path = Path(__file__).parents[0] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            amx_path = Path(__file__).parents[2] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
             tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
         amx_tokenizer = tokenizer_cache["amx_bpe"]
 
@@ -583,7 +583,7 @@ def full_io_snapshot(
     if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
         if "amx_bpe" not in tokenizer_cache:
             from tokenizers import Tokenizer
-            amx_path = Path(__file__).parents[0] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            amx_path = Path(__file__).parents[2] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
             tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
         amx_tok = tokenizer_cache.get("amx_bpe")
     else:
