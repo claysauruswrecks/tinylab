@@ -16,18 +16,21 @@ import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
+
+from pydantic import BaseModel, ConfigDict, model_validator
 
 import yaml
 
 
-@dataclass
-class ModelConfig:
+@dataclass(init=False)
+class ModelConfig(BaseModel):
     """M2R v0 model configuration.
 
     Every run records a fully-resolved config so that changing a default
     later cannot silently reinterpret an old run.
     """
+    model_config = ConfigDict(frozen=True, from_attributes=True)
     # Model size
     d_model: int = 256
     n_layers: int = 6
@@ -91,20 +94,31 @@ class ModelConfig:
     exit_patience: int = 2  # Consecutive steps below threshold to exit
     max_r: int = 64  # Maximum R when using depth_sampler
 
-    def __post_init__(self) -> None:
-        self.layer_types = tuple(self.layer_types)
-        self.moe_layers = tuple(self.moe_layers)
+    def model_post_init(self, __context) -> None:
+        """Pydantic v2 post-init: run all __post_init__ logic here.
+
+        With @dataclass(init=False) + BaseModel, Pydantic provides __init__
+        and __post_init__ is skipped.  model_post_init is the Pydantic v2
+        hook for cross-field validation and side-effects.  We use
+        object.__setattr__ because frozen=True blocks normal assignment.
+        """
+        # Convert tuple fields to tuple (ensure immutability)
+        object.__setattr__(self, 'layer_types', tuple(self.layer_types))
+        object.__setattr__(self, 'moe_layers', tuple(self.moe_layers))
 
         # Apply d_ff override if specified (for memory ablation testing)
         if self.d_ff_override is not None:
-            self.d_ff = self.d_ff_override
+            object.__setattr__(self, 'd_ff', self.d_ff_override)
 
         # Auto-regenerate layer_types to match n_layers when they disagree.
         # This lets juniors set n_layers alone without remembering to set
         # layer_types too.
         if len(self.layer_types) != self.n_layers:
-            self.layer_types = tuple(
-                ('lin', 'swa')[(i % 2)] for i in range(self.n_layers)
+            object.__setattr__(
+                self, 'layer_types',
+                tuple(
+                    ('lin', 'swa')[(i % 2)] for i in range(self.n_layers)
+                ),
             )
 
         # Validate layer types — "core" is reserved for SandwichModel's
@@ -132,7 +146,7 @@ class ModelConfig:
 
         # MoE validation
         if not self.n_experts:
-            self.moe_layers = ()
+            object.__setattr__(self, 'moe_layers', ())
         if self.n_experts:
             if not self.d_ff_e:
                 if self.d_ff % self.k_experts:
@@ -140,7 +154,7 @@ class ModelConfig:
                         f'd_ff {self.d_ff} is not divisible by k_experts '
                         f'{self.k_experts}; set d_ff_e explicitly'
                     )
-                self.d_ff_e = self.d_ff // self.k_experts
+                object.__setattr__(self, 'd_ff_e', self.d_ff // self.k_experts)
             if self.k_experts * self.d_ff_e != self.d_ff:
                 raise ValueError(
                     f'k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but '
@@ -148,23 +162,6 @@ class ModelConfig:
                 )
             if self.act not in ('relu2', 'silu'):
                 raise ValueError(f'unknown act {self.act!r}')
-
-    def __setattr__(self, name: str, value: Any) -> None:
-        super().__setattr__(name, value)
-        # If n_layers changed after construction, regenerate layer_types.
-        # Guard: only act when __post_init__ has already run (d_model exists).
-        if (
-            name == 'n_layers'
-            and hasattr(self, 'd_model')
-            and hasattr(self, 'layer_types')
-            and len(self.layer_types) != self.n_layers
-        ):
-            object.__setattr__(
-                self, 'layer_types',
-                tuple(
-                    ('lin', 'swa')[(i % 2)] for i in range(self.n_layers)
-                ),
-            )
 
 
     def model(self, name: str) -> "ModelConfig":
@@ -198,7 +195,7 @@ class ModelConfig:
             overrides["k_experts"] = 4
             overrides["moe_layers"] = tuple(range(self.n_layers))
 
-        # Rebuild with known fields to validate __post_init__
+        # Rebuild with known fields to validate model_post_init
         known = {
             "d_model", "n_layers", "layer_types", "q_heads", "d_head",
             "kv_heads", "window", "d_state", "d_ff", "d_ff_override",
@@ -220,7 +217,7 @@ class ModelConfig:
             ("lin", "swa")[(i % 2)] for i in range(nl)
         )
 
-        # Reset derived fields so __post_init__ recomputes them
+        # Reset derived fields so model_post_init recomputes them
         merged["d_ff_e"] = 0
 
         merged.update(overrides)
@@ -390,9 +387,10 @@ class ModelConfig:
         )
 
 
-@dataclass
-class DataConfig:
+@dataclass(init=False)
+class DataConfig(BaseModel):
     """Data loading configuration."""
+    model_config = ConfigDict(frozen=True, from_attributes=True)
     sequence_length: int = 16384
     seq_len_cap: int | None = None  # Cap sequences to max length (None = no cap)
     tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
@@ -402,9 +400,10 @@ class DataConfig:
     data_file: str = ""  # local parquet path when data_source="local"
 
 
-@dataclass
-class OptimConfig:
+@dataclass(init=False)
+class OptimConfig(BaseModel):
     """Optimizer configuration."""
+    model_config = ConfigDict(frozen=True, from_attributes=True)
     lr: float = 3e-3
     min_lr_ratio: float = 0.1
     warmup_steps: int = 200
@@ -415,9 +414,10 @@ class OptimConfig:
     grad_clip: float = 1.0
 
 
-@dataclass
-class TrainConfig:
+@dataclass(init=False)
+class TrainConfig(BaseModel):
     """Training loop configuration."""
+    model_config = ConfigDict(frozen=True, from_attributes=True)
     tokens_per_step: int = 16384
     total_tokens: int = 1_400_000_000
     dtype: str = "bfloat16"
@@ -433,13 +433,41 @@ class TrainConfig:
     negatives: str = "uniform"
 
 
-@dataclass
-class Config:
+@dataclass(init=False)
+class Config(BaseModel):
     """Top-level configuration combining model, data, optim, train."""
+    model_config = ConfigDict(frozen=True, from_attributes=True)
     model: ModelConfig = field(default_factory=ModelConfig)
     data: DataConfig = field(default_factory=DataConfig)
     optim: OptimConfig = field(default_factory=OptimConfig)
     train: TrainConfig = field(default_factory=TrainConfig)
+
+    def model_post_init(self, __context) -> None:
+        """Cross-field validation for Config (Pydantic v2 post-init)."""
+        m = self.model
+        d = self.data
+
+        # d_model must be divisible by q_heads
+        if m.d_model % m.q_heads != 0:
+            raise ValueError(
+                f'd_model ({m.d_model}) must be divisible by q_heads ({m.q_heads})'
+            )
+
+        # sequence_length must be at least 128
+        if d.sequence_length < 128:
+            raise ValueError(
+                f'sequence_length ({d.sequence_length}) must be >= 128'
+            )
+
+        # q_heads must be divisible by kv_heads
+        if m.q_heads % m.kv_heads != 0:
+            raise ValueError(
+                f'q_heads ({m.q_heads}) must be divisible by kv_heads ({m.kv_heads})'
+            )
+
+        # window must be positive
+        if m.window < 1:
+            raise ValueError(f'window ({m.window}) must be >= 1')
 
     @property
     def steps(self) -> int:
