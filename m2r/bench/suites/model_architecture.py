@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.suites.suite4_structs import Suite4Result
+
 
 name: str = "model_architecture"
 description: str = "Model architecture comparison: 16 model variants tested with minimal training"
@@ -68,9 +70,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
                           layer_types=layer_types, vocab_size=cfg.vocab_size)
         return swa_mask(tmp, dtype=torch.float32, device=device)
 
-    def _run_minimal_train(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cpu"):
+    def _run_minimal_train(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cpu") -> Suite4Result:
         model.train()
-        losses = []
+        losses: list[float] = []
         cfg = getattr(model, "config", None)
         mask = _build_mask(cfg, device) if cfg else _build_mask(_v0_cfg(), device)
         for step in range(num_steps):
@@ -96,8 +98,8 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
                 loss.backward()
                 losses.append(loss.item())
             except Exception as e:
-                return {"losses": losses, "error": f"step {step}: {e}"}
-        return {"losses": losses, "avg_loss": sum(losses) / len(losses) if losses else None}
+                return Suite4Result(losses=losses, error=f"step {step}: {e}")
+        return Suite4Result(losses=losses, avg_loss=sum(losses) / len(losses) if losses else None)
 
     suite4_results = {}
     for mname in models_to_run:

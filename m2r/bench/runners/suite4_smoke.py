@@ -10,6 +10,8 @@ os.environ['NUMEXPR_NUM_THREADS'] = '1'
 import time
 import torch
 
+from m2r.bench.suites.suite4_structs import Suite4Result
+
 from m2r.bench.utils.min_cfg_factory import _min_cfg
 from m2r.bench.utils.model_factory import _make_model, _v0_cfg, _v1_cfg
 from m2r.config import ModelConfig
@@ -40,9 +42,9 @@ def _build_mask(cfg, device="cpu"):
     return swa_mask(cfg, dtype=torch.float32, device=device)
 
 
-def _run_minimal(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cpu"):
+def _run_minimal(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cpu") -> Suite4Result:
     model.train()
-    losses = []
+    losses: list[float] = []
     cfg = getattr(model, "config", None)
     mask = _build_mask(cfg, device) if cfg else _build_mask(_v0_cfg(), device)
     for step in range(num_steps):
@@ -68,8 +70,8 @@ def _run_minimal(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cp
             loss.backward()
             losses.append(loss.item())
         except Exception as e:
-            return {"losses": losses, "error": f"step {step}: {e}"}
-    return {"losses": losses, "avg_loss": sum(losses) / len(losses) if losses else None}
+            return Suite4Result(losses=losses, error=f"step {step}: {e}")
+    return Suite4Result(losses=losses, avg_loss=sum(losses) / len(losses) if losses else None)
 
 
 def main():
@@ -94,8 +96,8 @@ def main():
             model = _make_model(mname)
             result = _run_minimal(model, mname, num_steps=2, seq_len=32, vocab_size=64, device="cpu")
             suite4_results[mname] = result
-            avg = result.get("avg_loss")
-            print(f"{mname:12s} loss={avg:.4f} steps={len(result.get('losses', []))}")
+            avg = result.avg_loss
+            print(f"{mname:12s} loss={avg:.4f} steps={len(result.losses)}")
         except Exception as e:
             suite4_results[mname] = {"error": str(e)}
             print(f"{mname:12s} ERROR: {e}")
