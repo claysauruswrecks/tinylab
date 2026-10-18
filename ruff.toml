@@ -1,5 +1,6 @@
 # Ruff configuration for m2r project
 line-length = 120
+exclude = ["vendor/"]
 
 [lint]
 # Allow unused variables (F841) — used for side-effects, profiling, and benchmark hooks
