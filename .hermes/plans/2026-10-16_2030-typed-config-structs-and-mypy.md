@@ -35,6 +35,7 @@
 || 4.7 ExperimentDef struct | ✅ done | `bench: add ExperimentDef struct for typed experiment definitions in launch runner` |
 || 4.8 QualitySummary struct | ✅ done | `elicitation: add QualitySummary struct for trace quality summary` |
 || 4.9 GridConfig dataclass | ✅ done | `bench: add GridConfig dataclass for grid benchmark configuration` |
+|| 4.10 20 Suite Result Structs | ✅ done | `bench: add suite_results.py with all suite result structs` + `bench: add typed result structs for all 20 benchmark suites` |
 || Handoff | pending | |
 
 
