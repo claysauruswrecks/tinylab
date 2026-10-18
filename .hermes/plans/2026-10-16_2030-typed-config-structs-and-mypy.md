@@ -30,6 +30,9 @@
 || 4.3 V1ModelBenchmarkRow/V1SmokeTestResult structs | ✅ done | `bench: add V1ModelBenchmarkRow/V1SmokeTestResult structs for typed benchmark output` |
 || 4.4 ModelKwargs struct for assemble_model_kwargs | ✅ done | `train: add ModelKwargs struct for typed assemble_model_kwargs output` |
 || Handoff | pending | |
+|| 4.5 LossResult/LossWithKlResult/TraceResult structs | ✅ done | `training: add LossResult/LossWithKlResult/TraceResult structs for trainer stub returns` |
+|| 4.6 GridMetricRow struct | ✅ done | `bench: add GridMetricRow struct for typed grid metrics rows in select_fastest` |
+|| Handoff | pending | |
 
 
 Update this table after every parent verify+commit. Do not skip rows.
