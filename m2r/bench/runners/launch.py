@@ -41,6 +41,7 @@ from m2r.catalog import (
     tokenizer_for,
     trainable_names,
 )
+from m2r.bench.runners.experiment_structs import ExperimentResult
 
 # ---------------------------------------------------------------------------
 # Multi-core threading BEFORE any torch imports
@@ -283,7 +284,7 @@ def run_experiment(
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
-) -> dict[str, Any]:
+) -> ExperimentResult:
     """Run a single experiment and return its result summary."""
     name = experiment["name"]
     model_type = experiment["model"]
@@ -336,33 +337,34 @@ def run_experiment(
 
     elapsed = time.time() - start
 
-    result = {
-        "name": name,
-        "model": model_type,
-        "exit_code": exit_code,
-        "elapsed_seconds": elapsed,
-        "success": exit_code == 0,
-    }
+    # Harvest metrics JSON from wandb/ output
+    metrics: dict[str, Any] | None = None
+    if exit_code == 0:
+        import json as _json
+        run_slug = build_run_slug(experiment)
+        metrics_file = Path("wandb-data") / f"metrics-{run_slug}.json"
+        if metrics_file.exists():
+            try:
+                with open(metrics_file) as _mf:
+                    metrics = _json.load(_mf)
+                if metrics is not None:
+                    metrics["name"] = name
+            except (_json.JSONDecodeError, KeyError):
+                pass
+
+    result = ExperimentResult(
+        name=name,
+        model=model_type,
+        exit_code=exit_code,
+        elapsed_seconds=elapsed,
+        success=exit_code == 0,
+        metrics=metrics,
+    )
 
     if exit_code != 0:
         print(f"Experiment {name} FAILED (exit code {exit_code})")
     else:
         print(f"Experiment {name} completed in {elapsed:.1f}s")
-
-    # ------------------------------------------------------------------
-    # Harvest metrics JSON from wandb/ output
-    # ------------------------------------------------------------------
-    run_slug = build_run_slug(experiment)
-    metrics_file = Path("wandb-data") / f"metrics-{run_slug}.json"
-    if metrics_file.exists():
-        try:
-            import json
-            with open(metrics_file) as _mf:
-                harvested = json.load(_mf)
-            harvested["name"] = name
-            result["metrics"] = harvested
-        except (json.JSONDecodeError, KeyError):
-            pass
 
     return result
 
@@ -625,15 +627,15 @@ def main() -> None:
     print("SUMMARY")
     print(f"{'=' * 60}")
     for r in results:
-        status = "PASS" if r["success"] else "FAIL"
-        print(f"  {r['name']:30s} {status} ({r['elapsed_seconds']:6.1f}s)")
+        status = "PASS" if r.success else "FAIL"
+        print(f"  {r.name:30s} {status} ({r.elapsed_seconds:6.1f}s)")
     for s in skipped:
         print(f"  {s:30s} SKIP")
 
     if interrupted:
         print("\n\nGrid sweep interrupted by user (Ctrl-C).")
 
-    total_success = sum(1 for r in results if r["success"])
+    total_success = sum(1 for r in results if r.success)
     total_run = len(results)
     print(f"\n{total_success}/{total_run} experiments succeeded ({len(skipped)} skipped)")
 
@@ -662,24 +664,24 @@ def main() -> None:
     # Append new results
     with open(jsonl_path, "a") as _jf:
         for r in results:
-            slug = r.get("metrics", {}).get("run_slug") or r.get("name", "")
+            slug = r.metrics.get("run_slug") if r.metrics else None or r.name
             if slug in existing_keys:
                 continue  # skip duplicates
             entry = {
-                "name": r.get("name", ""),
-                "model": r.get("model", ""),
-                "status": "success" if r.get("success") else "failed",
-                "elapsed_seconds": r.get("elapsed_seconds", 0),
+                "name": r.name,
+                "model": r.model,
+                "status": "success" if r.success else "failed",
+                "elapsed_seconds": r.elapsed_seconds,
             }
-            if "metrics" in r:
-                entry.update(r["metrics"])
+            if r.metrics is not None:
+                entry.update(r.metrics)
             _jf.write(_json.dumps(entry) + "\n")
             existing_keys.add(slug)
 
     # Count new entries written
     new_count = 0
     for r in results:
-        slug = r.get("metrics", {}).get("run_slug") or r.get("name", "")
+        slug = r.metrics.get("run_slug") if r.metrics else None or r.name
         if slug not in existing_keys:
             new_count += 1
 
