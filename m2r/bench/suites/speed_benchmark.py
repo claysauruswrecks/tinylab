@@ -6,14 +6,17 @@ Times forward and backward passes for V1Model at 1, 2, and 3 layers.
 from __future__ import annotations
 
 import time
+
 from typing import Any
+
+from m2r.bench.suites.suite_results import SpeedBenchmarkResult
 
 
 name: str = "speed_benchmark"
 description: str = "Speed benchmark: V1Model forward/backward timing at 1/2/3 layers"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> SpeedBenchmarkResult:
     """Run speed benchmark and return results dict."""
     if config is None:
         config = {}
@@ -71,12 +74,16 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
             "fb_ms": round(fb_ms, 3),
         }
 
-    result = {
-        "d_model": cfg_speed.d_model,
-        "steps": 2,
-        "status": "pass",
-    }
-    for k, v in speed_results.items():
-        result[f"speed_{k}"] = v
+    result = SpeedBenchmarkResult(
+        d_model=cfg_speed.d_model,
+        steps=2,
+        speed_n1_fwd_ms=speed_results.get("n1", {}).get("fwd_ms"),
+        speed_n1_fb_ms=speed_results.get("n1", {}).get("fb_ms"),
+        speed_n2_fwd_ms=speed_results.get("n2", {}).get("fwd_ms"),
+        speed_n2_fb_ms=speed_results.get("n2", {}).get("fb_ms"),
+        speed_n3_fwd_ms=speed_results.get("n3", {}).get("fwd_ms"),
+        speed_n3_fb_ms=speed_results.get("n3", {}).get("fb_ms"),
+        status="pass",
+    )
 
     return result

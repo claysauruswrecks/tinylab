@@ -10,7 +10,10 @@ import time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
 from typing import Any
+
+from m2r.bench.suites.suite_results import ComponentBenchResult
 
 
 name: str = "component_benchmarks"
@@ -19,7 +22,7 @@ description: str = "Component benchmarks: SWA, LinearAttention, GLU-MLP, RMSNorm
 catalog_components = ("linear_attention_block",)
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> ComponentBenchResult:
     """Run component benchmarks and return results dict."""
     if config is None:
         config = {}
@@ -81,4 +84,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     _ = scalar_rms(x_swa)
     components["scalar_rmsnorm_forward_ms"] = (time.perf_counter() - t_srms_s) * 1000
 
-    return {**components, "status": "pass"}
+    return ComponentBenchResult(
+        swa_block_forward_ms=components.get("swa_block_forward_ms"),
+        lin_block_forward_ms=components.get("lin_block_forward_ms"),
+        glu_mlp_forward_ms=components.get("glu_mlp_forward_ms"),
+        rmsnorm_forward_ms=components.get("rmsnorm_forward_ms"),
+        scalar_rmsnorm_forward_ms=components.get("scalar_rmsnorm_forward_ms"),
+        status="pass",
+    )

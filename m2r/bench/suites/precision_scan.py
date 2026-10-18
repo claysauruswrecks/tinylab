@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.suites.suite_results import PrecisionScanResult
+
 
 name: str = "precision_scan"
 description: str = "Precision scan: V1Model forward at fp32, bf16, fp16"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> PrecisionScanResult:
     """Run precision scan and return results dict."""
     if config is None:
         config = {}
@@ -53,7 +55,10 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         except Exception as e:
             scan_results[prec_name] = {"error": str(e)}
 
-    return {
-        "precisions_tested": list(scan_results.keys()),
-        "status": "pass",
-    }
+    return PrecisionScanResult(
+        precisions_tested=list(scan_results.keys()),
+        fp32=scan_results.get("fp32"),
+        bf16=scan_results.get("bf16"),
+        fp16=scan_results.get("fp16"),
+        status="pass",
+    )

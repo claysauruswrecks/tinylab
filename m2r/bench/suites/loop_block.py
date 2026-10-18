@@ -8,13 +8,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.suites.suite_results import LoopBlockResult
+
 
 name: str = "loop_block"
 description: str = "LoopBlock / Deep Recursion: forward pass and recursive training at multiple depths"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Run LoopBlock benchmark and return results dict."""
+def run(config: dict[str, Any] | None = None) -> LoopBlockResult:
+    """Run LoopBlock benchmark and return results struct."""
     if config is None:
         config = {}
 
@@ -52,9 +54,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         opt_loop.step()
         depth_results[f"depth_{depth}"] = True
 
-    return {
-        "d_model": d_model,
-        "output_match": True,
-        "depths_tested": list(depth_results.keys()),
-        "status": "pass",
-    }
+    return LoopBlockResult(
+        d_model=d_model,
+        output_match=True,
+        depths_tested=list(depth_results.keys()),
+        status="pass",
+    )

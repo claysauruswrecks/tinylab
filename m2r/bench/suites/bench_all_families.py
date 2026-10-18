@@ -18,6 +18,12 @@ from typing import Any
 
 import torch
 
+from m2r.bench.suites.suite_results import BenchAllFamilyResult
+
+
+name: str = "bench_all_families"
+description: str = "Benchmark all model families across all 4 axes"
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -97,8 +103,8 @@ def _body_with_mask(model, idx, mask):
     return model.body(idx, None)
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Run all-family benchmarks and return results dict."""
+def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]:
+    """Run all-family benchmarks and return results struct dict keyed by family name."""
     if config is None:
         config = {}
 
@@ -116,11 +122,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         "fprm", "best_block", "chain_pool", "spec_router", "ultra",
     ]
 
-    all_results = {}
+    all_results: dict[str, BenchAllFamilyResult] = {}
 
     for family_name in families:
-        family_results = {"family": family_name, "d_model": d_model, "n_layers": n_layers}
-
         try:
             overrides = {"fp_thresh": 0.01, "max_iter": 10} if family_name in ("fprm", "v0-fprm") else {}
             model, mask = build_model(
@@ -128,46 +132,51 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
                 cfg_overrides=overrides,
             )
         except Exception as e:
-            family_results["status"] = "error"
-            family_results["error"] = str(e)
-            all_results[family_name] = family_results
+            all_results[family_name] = BenchAllFamilyResult(
+                family=family_name, d_model=d_model, n_layers=n_layers,
+                status="error", error=str(e),
+            )
             continue
 
-        family_results["status"] = "ok"
-        family_results["model_type"] = type(model).__name__
-
-        # Token data
+        # Gather per-seq-len results
+        import torch
         idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
+        seq_results: dict[str, dict[str, Any]] = {}
 
         for seq_len in seq_lens:
-            seq_results = {}
             seq_idx = idx[:, :seq_len]
 
             # Axis 1: Forward throughput (tok/s)
             fwd_ms, fwd_loss = _measure_forward(model, seq_idx, mask, _body_with_mask, steps=n_steps)
-            seq_results["forward_ms"] = round(fwd_ms, 3)
-            seq_results["tok_s"] = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
-            seq_results["loss_step"] = round(fwd_loss, 6)
+            s: dict[str, Any] = {
+                "forward_ms": round(fwd_ms, 3),
+                "tok_s": round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0,
+                "loss_step": round(fwd_loss, 6),
+            }
 
             # Axis 3: L3 cache estimate
-            seq_results["l3_cache_mb"] = round(_estimate_l3_mb(model), 2)
+            s["l3_cache_mb"] = round(_estimate_l3_mb(model), 2)
 
             # Axis 4: Inference speed (body + tied_logits)
             inf_ms = _measure_inference(model, seq_idx, mask, steps=n_steps)
-            seq_results["inference_ms"] = round(inf_ms, 3)
-            seq_results["inference_tok_s"] = round(
+            s["inference_ms"] = round(inf_ms, 3)
+            s["inference_tok_s"] = round(
                 (batch_size * seq_len) / (inf_ms / 1000), 1
             ) if inf_ms > 0 else 0
 
             # TPS/LPS ratio
-            tok_s = seq_results["tok_s"]
-            lps = seq_results["loss_step"]
-            seq_results["tps_lps_ratio"] = round(tok_s / lps, 2) if lps > 0 else 0
+            tok_s = s["tok_s"]
+            lps = s["loss_step"]
+            s["tps_lps_ratio"] = round(tok_s / lps, 2) if lps > 0 else 0
 
-            seq_results["seq_len"] = seq_len
-            family_results[f"seq_{seq_len}"] = seq_results
+            s["seq_len"] = seq_len
+            seq_results[f"seq_{seq_len}"] = s
 
-        all_results[family_name] = family_results
+        all_results[family_name] = BenchAllFamilyResult(
+            family=family_name, d_model=d_model, n_layers=n_layers,
+            status="ok", model_type=type(model).__name__,
+            seq_results=seq_results,
+        )
 
     return all_results
 

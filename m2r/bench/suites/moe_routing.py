@@ -8,13 +8,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.suites.suite_results import MoERoutingResult
+
 
 name: str = "moe_routing"
 description: str = "MoE / Expert Routing: MoEMLP, MoRRouter, load balancing, training"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Run MoE routing benchmark and return results dict."""
+def run(config: dict[str, Any] | None = None) -> MoERoutingResult:
+    """Run MoE routing benchmark and return results struct."""
     if config is None:
         config = {}
 
@@ -64,12 +66,12 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         opt_moe.step()
         losses_moe.append(loss_moe.item())
 
-    return {
-        "n_experts": n_experts,
-        "d_model": d_model,
-        "moe_output_match": True,
-        "router_weights_shape": list(routing_weights.shape),
-        "load_loss": load_loss_val,
-        "train_losses": losses_moe,
-        "status": "pass",
-    }
+    return MoERoutingResult(
+        n_experts=n_experts,
+        d_model=d_model,
+        moe_output_match=True,
+        router_weights_shape=list(routing_weights.shape),
+        load_loss=load_loss_val,
+        train_losses=losses_moe,
+        status="pass",
+    )

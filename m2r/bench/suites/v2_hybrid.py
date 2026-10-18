@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.suites.suite_results import V2HybridModelResult
+
 
 name: str = "v2_hybrid"
 description: str = "V2 + Hybrid Models: V2Model and HybridModel forward pass and training"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> dict[str, V2HybridModelResult]:
     """Run V2+Hybrid benchmark and return results dict with v2_model and hybrid_model keys."""
     if config is None:
         config = {}
@@ -51,14 +53,14 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     v2_loss.backward()
     opt_v2.step()
 
-    v2_result = {
-        "d_model": cfg_v2.d_model,
-        "n_layers": n_layers_v2,
-        "body_output_shape": list(v2_body_out.shape),
-        "logits_shape": list(v2_logits.shape),
-        "loss": float(v2_loss.item()),
-        "status": "pass",
-    }
+    v2_result = V2HybridModelResult(
+        d_model=cfg_v2.d_model,
+        n_layers=n_layers_v2,
+        body_output_shape=list(v2_body_out.shape),
+        logits_shape=list(v2_logits.shape),
+        loss=float(v2_loss.item()),
+        status="pass",
+    )
 
     # Test HybridModel
     cfg_hybrid = ModelConfig(
@@ -81,15 +83,16 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     hybrid_loss.backward()
     opt_hybrid.step()
 
-    hybrid_result = {
-        "d_model": cfg_hybrid.d_model,
-        "n_swa": 3,
-        "n_lin": 3,
-        "body_output_shape": list(hybrid_body_out.shape),
-        "logits_shape": list(hybrid_logits.shape),
-        "loss": float(hybrid_loss.item()),
-        "status": "pass",
-    }
+    hybrid_result = V2HybridModelResult(
+        d_model=cfg_hybrid.d_model,
+        n_layers=6,
+        n_swa=3,
+        n_lin=3,
+        body_output_shape=list(hybrid_body_out.shape),
+        logits_shape=list(hybrid_logits.shape),
+        loss=float(hybrid_loss.item()),
+        status="pass",
+    )
 
     return {
         "v2_model": v2_result,

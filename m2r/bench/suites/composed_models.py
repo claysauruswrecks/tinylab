@@ -7,14 +7,17 @@ parameter counting, and loss computation.
 from __future__ import annotations
 
 import time
+
 from typing import Any
+
+from m2r.bench.suites.suite_results import ComposedModelResult
 
 
 name: str = "composed_models"
 description: str = "Composed models: 16 variants including BestBlock, ChainPool, SpecRouter, Ultra"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> dict[str, ComposedModelResult]:
     """Run composed models benchmark and return results dict."""
     if config is None:
         config = {}
@@ -149,18 +152,20 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
             loss.backward()
             bwd_ms = (time.perf_counter() - t0) * 1000
 
-            model_info = {
-                "status": "pass",
-                "n_params": n_params,
-                "forward_ms": fwd_ms,
-                "backward_ms": bwd_ms,
-                "loss": loss.item(),
-                "extra_kwargs": extra_kwargs,
-            }
+            model_info = ComposedModelResult(
+                status="pass",
+                n_params=n_params,
+                forward_ms=fwd_ms,
+                backward_ms=bwd_ms,
+                loss=loss.item(),
+            )
             suite17_results["models"][model_key] = model_info
 
         except Exception as e:
-            suite17_results["models"][model_key] = {"status": "fail", "error": str(e)}
+            suite17_results["models"][model_key] = ComposedModelResult(
+                status="fail",
+                error=str(e),
+            )
 
     suite17_results["status"] = "pass"
-    return suite17_results
+    return suite17_results["models"]

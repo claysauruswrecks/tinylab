@@ -7,14 +7,17 @@ and retraining on a small corpus of text samples.
 from __future__ import annotations
 
 from pathlib import Path
+
 from typing import Any
+
+from m2r.bench.suites.suite_results import ElicitationResult
 
 
 name: str = "elicitation"
 description: str = "Elicitation playbook: trace generation, filtering, and retraining"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> ElicitationResult:
     """Run elicitation playbook benchmark and return results dict."""
     if config is None:
         config = {}
@@ -97,4 +100,40 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         traceback.print_exc()
         suite8_results = {"error": str(e)}
 
-    return suite8_results
+    tracer = suite8_results.get("tracer") or {}
+    filter_ = suite8_results.get("filter") or {}
+    retrain = suite8_results.get("retrain") or {}
+    if isinstance(tracer, dict):
+        tracer_status = tracer.get("status", "fail")
+        trace_count = tracer.get("trace_count")
+    else:
+        tracer_status = "fail"
+        trace_count = None
+    if isinstance(filter_, dict):
+        filter_status = filter_.get("status", "fail")
+        total_traces = filter_.get("total_traces")
+        filtered_count = filter_.get("filtered_count")
+        mean_score = filter_.get("mean_score")
+    else:
+        filter_status = "fail"
+        total_traces = None
+        filtered_count = None
+        mean_score = None
+    if isinstance(retrain, dict):
+        retrain_status = retrain.get("status", "fail")
+        epochs = retrain.get("epochs")
+    else:
+        retrain_status = "fail"
+        epochs = None
+
+    return ElicitationResult(
+        tracer_status=tracer_status,
+        trace_count=trace_count,
+        filter_status=filter_status,
+        total_traces=total_traces,
+        filtered_count=filtered_count,
+        mean_score=mean_score,
+        retrain_status=retrain_status,
+        epochs=epochs,
+        error=suite8_results.get("error"),
+    )

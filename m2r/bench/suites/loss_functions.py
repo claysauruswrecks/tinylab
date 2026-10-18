@@ -9,11 +9,14 @@ from __future__ import annotations
 from typing import Any
 
 
+from m2r.bench.suites.suite_results import LossFunctionResult
+
+
 name: str = "loss_functions"
 description: str = "Loss functions: cross-entropy vs adaptive softmax comparison"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> LossFunctionResult:
     """Run loss functions benchmark and return results dict."""
     if config is None:
         config = {}
@@ -44,8 +47,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     loss_ad = model_ad.adaptive_loss(idx, tgt, mask, n_clusters=8)
     loss_ad.backward()
 
-    return {
-        "cross_entropy": {"loss": float(loss_ce.item())},
-        "adaptive_softmax": {"loss": float(loss_ad.item()), "n_clusters": 8},
-        "loss_diff": abs(float(loss_ce.item()) - float(loss_ad.item())),
-    }
+    return LossFunctionResult(
+        cross_entropy_loss=float(loss_ce.item()),
+        adaptive_softmax_loss=float(loss_ad.item()),
+        n_clusters=8,
+        loss_diff=abs(float(loss_ce.item()) - float(loss_ad.item())),
+    )

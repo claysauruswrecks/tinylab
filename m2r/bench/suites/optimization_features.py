@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.suites.suite_results import OptimizationFeatureResult
+
 
 name: str = "optimization_features"
 description: str = "Optimization features: gradient_checkpointing, d_ff_override, rope_looping, iterative_supervision, bf16, depth_sampling"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureResult]:
     """Run optimization features benchmark and return results dict keyed by feature name."""
     if config is None:
         config = {}
@@ -192,4 +194,20 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     except Exception as e:
         opt_tests["depth_sampling"] = {"error": str(e)}
 
-    return opt_tests
+    # Convert each feature result to OptimizationFeatureResult
+    result: dict[str, OptimizationFeatureResult] = {}
+    for feature_name, feature_data in opt_tests.items():
+        if isinstance(feature_data, dict) and "error" in feature_data:
+            result[feature_name] = OptimizationFeatureResult(
+                status="fail",
+                feature=feature_name,
+                error=feature_data["error"],
+            )
+        else:
+            result[feature_name] = OptimizationFeatureResult(
+                status="pass",
+                feature=feature_name,
+                **{k: v for k, v in feature_data.items() if k not in ("error", "status")},
+            )
+
+    return result

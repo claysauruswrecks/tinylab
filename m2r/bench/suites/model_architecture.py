@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.suites.suite_results import ModelArchitectureResult
 from m2r.bench.suites.suite4_structs import Suite4Result
 
 
@@ -16,7 +17,7 @@ name: str = "model_architecture"
 description: str = "Model architecture comparison: 16 model variants tested with minimal training"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> dict[str, ModelArchitectureResult]:
     """Run model architecture comparison and return results dict keyed by model name."""
     if config is None:
         config = {}
@@ -101,13 +102,21 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
                 return Suite4Result(losses=losses, error=f"step {step}: {e}")
         return Suite4Result(losses=losses, avg_loss=sum(losses) / len(losses) if losses else None)
 
-    suite4_results = {}
+    suite4_results: dict[str, ModelArchitectureResult] = {}
     for mname in models_to_run:
         try:
             model = _make_model(mname)
             result = _run_minimal_train(model, mname, num_steps=2, seq_len=32, vocab_size=64, device="cpu")
-            suite4_results[mname] = result
+            suite4_results[mname] = ModelArchitectureResult(
+                status="pass" if not result.error else "fail",
+                model=mname,
+                losses=result.losses,
+                avg_loss=result.avg_loss,
+                error=result.error or "",
+            )
         except Exception as e:
-            suite4_results[mname] = {"error": str(e)}
+            suite4_results[mname] = ModelArchitectureResult(
+                status="fail", model=mname, error=str(e),
+            )
 
     return suite4_results

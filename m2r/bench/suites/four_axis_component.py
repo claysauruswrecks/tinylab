@@ -17,6 +17,8 @@ import torch
 import torch.nn.functional as F
 from typing import Any
 
+from m2r.bench.suites.suite_results import FourAxisComponentResult
+
 
 name: str = "four_axis_component"
 description: str = "4-Axis component benchmarks: 11 components with throughput, loss, L3 cache, TPS/LPS"
@@ -24,8 +26,8 @@ description: str = "4-Axis component benchmarks: 11 components with throughput, 
 catalog_components = ("vectorized_linear_attention",)
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Run 4-axis component benchmarks and return results dict."""
+def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
+    """Run 4-axis component benchmarks and return results struct."""
     if config is None:
         config = {}
 
@@ -51,7 +53,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     batch = 2
     vocab_size = 64
 
-    suite16_results = {}
+    suite16_results: dict[str, Any] = {}
 
     # --- Component 1: BottleneckFFN ---
     try:
@@ -242,7 +244,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     # 4-Axis Metrics
     # =========================================================================
     # Axis 1: tok/s
-    axis_tok_s = {}
+    axis_tok_s: dict[str, float] = {}
     if "bottleneck_ffn_forward_ms" in suite16_results:
         ms = suite16_results["bottleneck_ffn_forward_ms"]
         axis_tok_s["bottleneck_ffn"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
@@ -279,7 +281,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     suite16_results["axis_tok_s"] = axis_tok_s
 
     # Axis 2: loss/step
-    axis_loss = {}
+    axis_loss: dict[str, float] = {}
     for name, key in [
         ("bottleneck_ffn", "bottleneck_ffn_loss"),
         ("qk_norm", "qk_norm_loss"),
@@ -309,7 +311,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
             out = module(x)
         return out.element_size() * out.numel()
 
-    axis_l3 = {}
+    axis_l3: dict[str, float] = {}
     try:
         bfn = BottleneckFFN(ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",)),
                             latent_dim=8).to(device)
@@ -399,7 +401,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     suite16_results["axis_l3_cache_mb"] = axis_l3
 
     # Axis 4: tps/lps ratio
-    axis_tps_lps = {}
+    axis_tps_lps: dict[str, float] = {}
     for name in ["bottleneck_ffn", "qk_norm", "casted_linear", "vectorized_linear_attn", "banded_swa",
                  "spectral_normed_linear", "scalar_rmsnorm", "pool_attention", "mor_router",
                  "loop_block", "adaptive_softmax_head"]:
@@ -412,4 +414,4 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
         axis_tps_lps[name] = round(ratio, 2)
     suite16_results["axis_tps_lps"] = axis_tps_lps
 
-    return {**suite16_results, "status": "pass"}
+    return FourAxisComponentResult(**suite16_results, status="pass")

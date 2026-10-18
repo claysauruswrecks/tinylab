@@ -7,14 +7,17 @@ and SlidingWindowCache append/get_last/get_all.
 from __future__ import annotations
 
 import torch
+
 from typing import Any
+
+from m2r.bench.suites.suite_results import DataPipelineResult
 
 
 name: str = "data_pipeline"
 description: str = "Data pipeline: ByteTokenizer, ClosedVocabBuilder, SlidingWindowCache"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> DataPipelineResult:
     """Run data pipeline benchmark and return results dict."""
     if config is None:
         config = {}
@@ -52,11 +55,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
     all_tokens = cache.get_all()
     assert last_token is not None, "SlidingWindowCache must return last token"
 
-    return {
-        "byte_tokenizer_tokens": len(bt_tokens),
-        "closed_vocab_size": cv_tokenizer.vocab_size,
-        "closed_vocab_tokens": len(cv_tokens),
-        "cache_last_dim": list(last_token.shape) if last_token is not None else None,
-        "cache_all_dim": list(all_tokens.shape) if all_tokens is not None else None,
-        "status": "pass",
-    }
+    return DataPipelineResult(
+        byte_tokenizer_tokens=len(bt_tokens),
+        closed_vocab_size=cv_tokenizer.vocab_size,
+        closed_vocab_tokens=len(cv_tokens),
+        cache_last_dim=list(last_token.shape) if last_token is not None else None,
+        cache_all_dim=list(all_tokens.shape) if all_tokens is not None else None,
+        status="pass",
+    )

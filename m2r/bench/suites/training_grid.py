@@ -12,12 +12,14 @@ import torch
 import torch.optim as optim
 from typing import Any
 
+from m2r.bench.suites.suite_results import TrainingGridConfigResult, TrainingGridResult
+
 
 name: str = "training_grid"
 description: str = "Training grid: 6 model variations at 20m tokens each"
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def run(config: dict[str, Any] | None = None) -> TrainingGridResult:
     """Run training grid and return results dict keyed by config name."""
     if config is None:
         config = {}
@@ -132,4 +134,15 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
             suite18_results[_name] = {"status": "fail", "error": str(_e)}
 
     suite18_results["status"] = "pass"
-    return suite18_results
+
+    # Convert each config entry to TrainingGridConfigResult
+    converted: dict[str, TrainingGridConfigResult] = {}
+    for name, entry in suite18_results.items():
+        if name == "status":
+            continue
+        if isinstance(entry, dict):
+            converted[name] = TrainingGridConfigResult(**{k: v for k, v in entry.items()})
+        else:
+            converted[name] = TrainingGridConfigResult(status=str(entry))
+
+    return TrainingGridResult(results=converted, status="pass")
