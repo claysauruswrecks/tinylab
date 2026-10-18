@@ -171,4 +171,5 @@ class ExperimentDef:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert back to plain dict (for YAML export or downstream use)."""
-        return {k: v for k, v in self.__dict__.items() if v is not None and v != []}
+        import dataclasses
+        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self) if getattr(self, f.name) is not None and getattr(self, f.name) != []}

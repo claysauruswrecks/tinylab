@@ -602,7 +602,7 @@ def main() -> None:
     # Override total_tokens across all experiments if specified
     if args.total_tokens is not None:
         experiments = [
-            ExperimentDef(**{**vars(exp), "total_tokens": args.total_tokens})
+            ExperimentDef(**{**exp.to_dict(), "total_tokens": args.total_tokens})
             if exp.total_tokens != args.total_tokens
             else exp
             for exp in experiments
