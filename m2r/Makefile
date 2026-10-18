@@ -22,14 +22,14 @@
 
 SHELL := /bin/bash
 M2R_MODULE := m2r.bench.launch
-GRID_CONFIG := bench/experiments_grid_all.yaml
+GRID_CONFIG := bench/experiments_grid_reduced.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
 
-# Override total tokens per run (default 20M). Use short values for quick tests:
+# Override total tokens per run (default 250k). Use short values for quick tests:
 #   make train-all TOTAL_TOKENS=100000   # 100k tokens (~30s per model)
 #   make train-all TOTAL_TOKENS=1000000  # 1M tokens (~5m per model)
-#   make train-all TOTAL_TOKENS=20000000 # 20M tokens (default, ~1h per model)
+#   make train-all TOTAL_TOKENS=250000   # 250k tokens (default, ~1.5m per model)
 TOTAL_TOKENS ?= 250000
 
 # Override top-N for train-fast (default 5)
