@@ -25,6 +25,7 @@ from typing import Any
 
 import torch
 
+from m2r.bench.runners.certification_structs import CertificationCsvRow, TokenizerCertResult
 from m2r.catalog import ANALYSIS_TOKENIZERS
 
 
@@ -78,7 +79,7 @@ def run_certification_benchmark(
     wandb_project: str = None,
     wandb_entity: str = None,
     csv_path: str = None,
-) -> dict[str, dict[str, Any]]:
+) -> dict[str, TokenizerCertResult]:
     """Run 20m-token benchmark with specified tokenizer types.
 
     Args:
@@ -93,7 +94,7 @@ def run_certification_benchmark(
         warmup: Warmup steps.
 
     Returns:
-        Dict mapping tokenizer type to result dict with loss and steps.
+        Dict mapping tokenizer type to result.
     """
     from m2r.config import ModelConfig
     from m2r.model.core import Model
@@ -150,8 +151,8 @@ def run_certification_benchmark(
         data_source="arithmetic",  # Skip HF load_dataset in _find_text_column
     )
 
-    results: dict[str, dict[str, Any]] = {}
-    csv_rows: list[dict[str, Any]] = []
+    results: dict[str, TokenizerCertResult] = {}
+    csv_rows: list[CertificationCsvRow] = []
 
     for tok_type in tokenizer_types:
         print(f"\n--- Tokenizer: {tok_type} ---")
@@ -185,12 +186,18 @@ def run_certification_benchmark(
 
         if not tokenized or not tokenized["input_ids"]:
             print(f"  Skip: tokenizer '{tok_type}' produced no valid tokens.")
-            results[tok_type] = {"status": "skip", "reason": "no valid tokens"}
+            results[tok_type] = TokenizerCertResult(
+            status="skip",
+            reason="no valid tokens",
+        )
             continue
         flat_ids = [tok for row in tokenized["input_ids"] for tok in row]
         if flat_ids and max(flat_ids) >= vocab_size:
             print(f"  Skip: tokenizer '{tok_type}' id exceeds model vocab {vocab_size}.")
-            results[tok_type] = {"status": "skip", "reason": "token id exceeds model vocab"}
+            results[tok_type] = TokenizerCertResult(
+                status="skip",
+                reason="token id exceeds model vocab",
+            )
             continue
 
         # Simple training loop: total_tokens / (batch * seq_len) steps
@@ -264,54 +271,54 @@ def run_certification_benchmark(
         loss_trend = (step_losses[-1] - step_losses[0]) if len(step_losses) >= 2 else 0.0
         training_tps = (steps_completed * tokens_per_step) / total_time_s if total_time_s > 0 else 0.0
 
-        results[tok_type] = {
-            "status": "complete",
-            "first_loss": first_loss,
-            "last_loss": last_loss,
-            "avg_loss": avg_loss,
-            "min_loss": min_loss,
-            "max_loss": max_loss,
-            "loss_trend": loss_trend,
-            "steps": steps_completed,
-            "total_tokens": steps_completed * tokens_per_step,
-            "training_tps": round(training_tps, 2),
-            "total_time_s": round(total_time_s, 3),
-        }
+        results[tok_type] = TokenizerCertResult(
+            status="complete",
+            first_loss=first_loss,
+            last_loss=last_loss,
+            avg_loss=avg_loss,
+            min_loss=min_loss,
+            max_loss=max_loss,
+            loss_trend=loss_trend,
+            steps=steps_completed,
+            total_tokens=steps_completed * tokens_per_step,
+            training_tps=round(training_tps, 2),
+            total_time_s=round(total_time_s, 3),
+        )
 
-        csv_rows.append({
-            "tokenizer": tok_type,
-            "status": "complete",
-            "first_loss": first_loss,
-            "last_loss": last_loss,
-            "avg_loss": round(avg_loss, 6) if avg_loss is not None else None,
-            "min_loss": round(min_loss, 6) if min_loss is not None else None,
-            "max_loss": round(max_loss, 6) if max_loss is not None else None,
-            "loss_trend": round(loss_trend, 6),
-            "steps": steps_completed,
-            "total_tokens": steps_completed * tokens_per_step,
-            "training_tps": round(training_tps, 2),
-            "total_time_s": round(total_time_s, 3),
-            "d_model": d_model,
-            "n_layers": n_layers,
-            "seq_len": seq_len,
-            "vocab_size": vocab_size,
-            "lr": lr,
-        })
+        csv_rows.append(CertificationCsvRow(
+            tokenizer=tok_type,
+            status="complete",
+            first_loss=first_loss,
+            last_loss=last_loss,
+            avg_loss=round(avg_loss, 6) if avg_loss is not None else None,
+            min_loss=round(min_loss, 6) if min_loss is not None else None,
+            max_loss=round(max_loss, 6) if max_loss is not None else None,
+            loss_trend=round(loss_trend, 6),
+            steps=steps_completed,
+            total_tokens=steps_completed * tokens_per_step,
+            training_tps=round(training_tps, 2),
+            total_time_s=round(total_time_s, 3),
+            d_model=d_model,
+            n_layers=n_layers,
+            seq_len=seq_len,
+            vocab_size=vocab_size,
+            lr=lr,
+        ))
 
     # Print summary
     print("\n=== Certification Benchmark Summary ===")
     print(f"{'Tokenizer':<18} {'Status':<10} {'First':<8} {'Last':<8} {'Avg':<8} {'TPS':<10} {'Steps':<8}")
     print("-" * 72)
     for tok_type, res in results.items():
-        if res["status"] == "complete":
+        if res.status == "complete":
             print(
-                f"{tok_type:<18} {res['status']:<10} "
-                f"{res['first_loss']:<8.4f} {res['last_loss']:<8.4f} "
-                f"{res['avg_loss']:<8.4f} {res['training_tps']:<10.0f} "
-                f"{res['steps']:<8}"
+                f"{tok_type:<18} {res.status:<10} "
+                f"{res.first_loss:<8.4f} {res.last_loss:<8.4f} "
+                f"{res.avg_loss:<8.4f} {res.training_tps:<10.0f} "
+                f"{res.steps:<8}"
             )
         else:
-            print(f"{tok_type:<18} {res['status']:<10} {'N/A':<8} {'N/A':<8} {'N/A':<8} {'N/A':<10} {'N/A':<8}")
+            print(f"{tok_type:<18} {res.status:<10} {'N/A':<8} {'N/A':<8} {'N/A':<8} {'N/A':<10} {'N/A':<8}")
 
     # W&B close
     if run:
@@ -322,11 +329,12 @@ def run_certification_benchmark(
         csv_path = Path(__file__).parent / "certification_bench_results.csv"
     csv_path = Path(csv_path)
     if csv_rows:
-        fieldnames = list(csv_rows[0].keys())
+        fieldnames = list(csv_rows[0].to_dict().keys())
         with open(csv_path, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
-            writer.writerows(csv_rows)
+            for row in csv_rows:
+                writer.writerow(row.to_dict())
         print(f"\nResults written to {csv_path}")
 
     return results
@@ -368,7 +376,7 @@ def main() -> None:
     )
 
     # Exit code: 0 if all tokenizers completed, 1 if any failed
-    all_complete = all(r["status"] == "complete" for r in results.values())
+    all_complete = all(r.status == "complete" for r in results.values())
     import sys
     sys.exit(0 if all_complete else 1)
 
