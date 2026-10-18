@@ -16,6 +16,76 @@ import torch
 import torch.nn as nn
 
 from m2r.config import ModelConfig
+from dataclasses import dataclass
+
+
+@dataclass
+class V1BenchResult:
+    """Return value from v1 benchmark functions."""
+    benchmark: str
+    component: str
+    seq_len: int
+    mean_ms: float
+    min_ms: float
+    max_ms: float
+    p95_ms: float
+    params: int
+
+    def to_dict(self) -> dict:
+        """Convert to dict for CSV writing."""
+        return {
+            "benchmark": self.benchmark,
+            "component": self.component,
+            "seq_len": self.seq_len,
+            "mean_ms": self.mean_ms,
+            "min_ms": self.min_ms,
+            "max_ms": self.max_ms,
+            "p95_ms": self.p95_ms,
+            "params": self.params,
+        }
+
+
+@dataclass
+class CastedLinearResult:
+    """Return value from benchmark_casted_linear."""
+    benchmark: str
+    component: str
+    seq_len: int
+    casted_mean_ms: float
+    casted_min_ms: float
+    casted_max_ms: float
+    casted_p95_ms: float
+    linear_mean_ms: float
+    linear_min_ms: float
+    linear_max_ms: float
+    linear_p95_ms: float
+    params: int
+
+    def to_dict(self) -> dict:
+        """Convert to dict for CSV writing."""
+        return {
+            "benchmark": self.benchmark,
+            "component": self.component,
+            "seq_len": self.seq_len,
+            "casted_mean_ms": self.casted_mean_ms,
+            "casted_min_ms": self.casted_min_ms,
+            "casted_max_ms": self.casted_max_ms,
+            "casted_p95_ms": self.casted_p95_ms,
+            "linear_mean_ms": self.linear_mean_ms,
+            "linear_min_ms": self.linear_min_ms,
+            "linear_max_ms": self.linear_max_ms,
+            "linear_p95_ms": self.linear_p95_ms,
+            "params": self.params,
+        }
+
+
+@dataclass
+class EquivalenceTestResult:
+    """Return value from equivalence test functions."""
+    test: str
+    passed: bool
+    threshold: float | None = None
+    errors: dict | None = None
 
 
 def run_times(fn, iters):
@@ -29,17 +99,21 @@ def run_times(fn, iters):
     return times
 
 
-def benchmark_component(config, seq_len, fn, iters=100):
+def benchmark_component(config, seq_len, fn, iters=100) -> V1BenchResult:
     """Run warmup + benchmark for a single component."""
     fn()  # warmup
     torch.compiler.reset()
     times = run_times(fn, iters)
-    return {
-        "mean_ms": sum(times) / len(times),
-        "min_ms": min(times),
-        "max_ms": max(times),
-        "p95_ms": sorted(times)[int(len(times) * 0.95)],
-    }
+    return V1BenchResult(
+        benchmark="unknown",
+        component="unknown",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+        params=0,
+    )
 
 
 # ── Task 1: Benchmarks ──────────────────────────────────────────────────
@@ -55,13 +129,16 @@ def benchmark_banded_swa(config, seq_len):
             model(x, mask)
 
     res = benchmark_component(config, seq_len, fwd)
-    res.update({
-        "benchmark": "v1_banded_swa",
-        "component": "banded_swa",
-        "seq_len": seq_len,
-        "params": sum(p.numel() for p in model.parameters()),
-    })
-    return res
+    return V1BenchResult(
+        benchmark="v1_banded_swa",
+        component="banded_swa",
+        seq_len=seq_len,
+        mean_ms=res.mean_ms,
+        min_ms=res.min_ms,
+        max_ms=res.max_ms,
+        p95_ms=res.p95_ms,
+        params=sum(p.numel() for p in model.parameters()),
+    )
 
 
 def benchmark_vectorized_lin(config, seq_len):
@@ -74,13 +151,16 @@ def benchmark_vectorized_lin(config, seq_len):
             model(x)
 
     res = benchmark_component(config, seq_len, fwd)
-    res.update({
-        "benchmark": "v1_vectorized_lin",
-        "component": "vectorized_lin",
-        "seq_len": seq_len,
-        "params": sum(p.numel() for p in model.parameters()),
-    })
-    return res
+    return V1BenchResult(
+        benchmark="v1_vectorized_lin",
+        component="vectorized_lin",
+        seq_len=seq_len,
+        mean_ms=res.mean_ms,
+        min_ms=res.min_ms,
+        max_ms=res.max_ms,
+        p95_ms=res.p95_ms,
+        params=sum(p.numel() for p in model.parameters()),
+    )
 
 
 def benchmark_bottleneck_ffn(config, seq_len):
@@ -95,13 +175,16 @@ def benchmark_bottleneck_ffn(config, seq_len):
             model(x)
 
     res = benchmark_component(config, seq_len, fwd)
-    res.update({
-        "benchmark": "v1_bottleneck_ffn",
-        "component": "bottleneck_ffn",
-        "seq_len": seq_len,
-        "params": sum(p.numel() for p in model.parameters()),
-    })
-    return res
+    return V1BenchResult(
+        benchmark="v1_bottleneck_ffn",
+        component="bottleneck_ffn",
+        seq_len=seq_len,
+        mean_ms=res.mean_ms,
+        min_ms=res.min_ms,
+        max_ms=res.max_ms,
+        p95_ms=res.p95_ms,
+        params=sum(p.numel() for p in model.parameters()),
+    )
 
 
 def benchmark_casted_linear(config, seq_len):
@@ -126,20 +209,20 @@ def benchmark_casted_linear(config, seq_len):
     res_cl = benchmark_component(config, seq_len, fwd_cl)
     res_lin = benchmark_component(config, seq_len, fwd_lin)
 
-    return {
-        "benchmark": "v1_casted_linear",
-        "component": "casted_linear_fp32",
-        "seq_len": seq_len,
-        "casted_mean_ms": res_cl["mean_ms"],
-        "casted_min_ms": res_cl["min_ms"],
-        "casted_max_ms": res_cl["max_ms"],
-        "casted_p95_ms": res_cl["p95_ms"],
-        "linear_mean_ms": res_lin["mean_ms"],
-        "linear_min_ms": res_lin["min_ms"],
-        "linear_max_ms": res_lin["max_ms"],
-        "linear_p95_ms": res_lin["p95_ms"],
-        "params": sum(p.numel() for p in cl.parameters()),
-    }
+    return CastedLinearResult(
+        benchmark="v1_casted_linear",
+        component="casted_linear_fp32",
+        seq_len=seq_len,
+        casted_mean_ms=res_cl.mean_ms,
+        casted_min_ms=res_cl.min_ms,
+        casted_max_ms=res_cl.max_ms,
+        casted_p95_ms=res_cl.p95_ms,
+        linear_mean_ms=res_lin.mean_ms,
+        linear_min_ms=res_lin.min_ms,
+        linear_max_ms=res_lin.max_ms,
+        linear_p95_ms=res_lin.p95_ms,
+        params=sum(p.numel() for p in cl.parameters()),
+    )
 
 
 # ── Task 2: Equivalence tests ──────────────────────────────────────────
@@ -179,7 +262,9 @@ def test_swa_equivalence():
     passed = all(err < 1e-3 for err in results.values())
     status = "PASS" if passed else "FAIL"
     print(f"  SWA equivalence: {status} (threshold 1e-3)")
-    return {"test": "swa_equivalence", "errors": results, "passed": passed, "threshold": 1e-3}
+    return EquivalenceTestResult(
+        test="swa_equivalence", passed=passed, threshold=1e-3, errors=results,
+    )
 
 
 def test_lin_equivalence():
@@ -221,7 +306,9 @@ def test_lin_equivalence():
     passed = all(r["out_err"] < 1e-6 for r in results.values())
     status = "PASS" if passed else "FAIL"
     print(f"  LIN equivalence: {status} (output threshold 1e-6)")
-    return {"test": "lin_equivalence", "errors": results, "passed": passed, "threshold": 1e-6}
+    return EquivalenceTestResult(
+        test="lin_equivalence", passed=passed, threshold=1e-6, errors=results,
+    )
 
 
 def test_bottleneck_ffn_shape():
@@ -249,14 +336,15 @@ def test_bottleneck_ffn_shape():
     passed = shape_ok and params < v0_mlp_params
     status = "PASS" if passed else "FAIL"
     print(f"  BottleneckFFN: {status}")
-    return {
-        "test": "bottleneck_ffn",
-        "passed": passed,
-        "output_shape": str(list(out.shape)),
-        "params": params,
-        "v0_params": v0_mlp_params,
-        "reduction_pct": round(reduction, 1),
-    }
+    return EquivalenceTestResult(
+        test="bottleneck_ffn", passed=passed,
+        errors={
+            "output_shape": str(list(out.shape)),
+            "params": params,
+            "v0_params": v0_mlp_params,
+            "reduction_pct": round(reduction, 1),
+        },
+    )
 
 
 def test_casted_linear_equivalence():
@@ -284,7 +372,10 @@ def test_casted_linear_equivalence():
     passed = err < 1e-2
     status = "PASS" if passed else "FAIL"
     print(f"  CastedLinear vs Linear (fp32): max_abs_err = {err:.2e} [{status}]")
-    return {"test": "casted_linear", "max_abs_err": err, "passed": passed}
+    return EquivalenceTestResult(
+        test="casted_linear", passed=passed,
+        errors={"max_abs_err": err},
+    )
 
 
 def test_qknorm():
@@ -309,7 +400,7 @@ def test_qknorm():
     passed = shape_ok_q and shape_ok_k and 0.5 < q_rms < 2.0 and 0.5 < k_rms < 2.0
     status = "PASS" if passed else "FAIL"
     print(f"  QKNorm: {status}")
-    return {"test": "qknorm", "passed": passed}
+    return EquivalenceTestResult(test="qknorm", passed=passed)
 
 
 def test_spectral_norm():
@@ -325,7 +416,7 @@ def test_spectral_norm():
     passed = out.shape == torch.Size([1, 16, 256])
     status = "PASS" if passed else "FAIL"
     print(f"  SpectralNorm: output {out.shape} [{status}]")
-    return {"test": "spectral_norm", "passed": passed}
+    return EquivalenceTestResult(test="spectral_norm", passed=passed)
 
 
 # ── Main ────────────────────────────────────────────────────────────────
@@ -399,29 +490,30 @@ def run_all_benchmarks(config, seq_lens, output_dir):
     with open(csv_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=headers, extrasaction="ignore")
         writer.writeheader()
-        writer.writerows(results)
+        for r in results:
+            writer.writerow(r.to_dict())
 
     print(f"\nBenchmark results written to {csv_path}")
 
-    all_passed = all(t.get("passed", False) for t in test_results)
+    all_passed = all(t.passed for t in test_results)
     status = "ALL PASSED" if all_passed else "SOME FAILED"
     print(f"\nEquivalence tests: {status}")
     for t in test_results:
-        p = "PASS" if t.get("passed") else "FAIL"
-        print(f"  {t['test']}: {p}")
+        p = "PASS" if t.passed else "FAIL"
+        print(f"  {t.test}: {p}")
 
     # Print param count summary
     print("\n" + "=" * 60)
     print("Parameter Count Summary")
     print("=" * 60)
-    bswa_result = [r for r in results if r["component"] == "banded_swa"][0]
-    vlin_result = [r for r in results if r["component"] == "vectorized_lin"][0]
-    bffn_result = [r for r in results if r["component"] == "bottleneck_ffn"][0]
-    print(f"  BandedSlidingWindowAttention: {bswa_result['params']:,} (expected: 49,152)")
-    print(f"  VectorizedLinearAttention:    {vlin_result['params']:,} (expected: 66,080)")
-    print(f"  BottleneckFFN:                {bffn_result['params']:,} (expected: 98,560)")
+    bswa_result = [r for r in results if r.component == "banded_swa"][0]
+    vlin_result = [r for r in results if r.component == "vectorized_lin"][0]
+    bffn_result = [r for r in results if r.component == "bottleneck_ffn"][0]
+    print(f"  BandedSlidingWindowAttention: {bswa_result.params:,} (expected: 49,152)")
+    print(f"  VectorizedLinearAttention:    {vlin_result.params:,} (expected: 66,080)")
+    print(f"  BottleneckFFN:                {bffn_result.params:,} (expected: 98,560)")
     print(f"\n  v0 MLP (GLU-MLP):             {3 * config.d_model * config.d_ff:,}")
-    print(f"  Reduction: {3 * config.d_model * config.d_ff / max(bffn_result['params'], 1):.1f}x fewer params")
+    print(f"  Reduction: {3 * config.d_model * config.d_ff / max(bffn_result.params, 1):.1f}x fewer params")
     print("\n" + "=" * 60)
     print("Done.")
     print("=" * 60)
