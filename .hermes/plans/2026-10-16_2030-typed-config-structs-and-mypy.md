@@ -38,6 +38,8 @@
 || 4.10 20 Suite Result Structs | ✅ done | `bench: add suite_results.py with all suite result structs` + `bench: add typed result structs for all 20 benchmark suites` |
 || 4.11 ModelBenchRow struct | ✅ done | `bench: add ModelBenchRow struct for model_bench.py CSV output` |
 || 4.12 Certification structs | ✅ done | `bench: add TokenizerCertResult and CertificationCsvRow structs for certification_bench` |
+|| 4.13 BPE vulnerability structs | ✅ done | `data: add TokenBoundaryResult and BpeVulnerabilityReport structs for bpe_vulnerability` |
+|| 4.14 BenchSeqResult struct | ✅ done | `bench: add BenchSeqResult struct for bench_all_families per-seq-len results` |
 || Handoff | pending | |
 
 
