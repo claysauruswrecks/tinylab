@@ -41,6 +41,7 @@ from m2r.catalog import (
     tokenizer_for,
     trainable_names,
 )
+from m2r.bench.runners.experiment_def import ExperimentDef
 from m2r.bench.runners.experiment_structs import ExperimentResult
 
 # ---------------------------------------------------------------------------
@@ -53,29 +54,29 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 
-def build_run_slug(experiment: dict[str, Any]) -> str:
-    """Build a unique run slug from an experiment dict.
+def build_run_slug(experiment: ExperimentDef) -> str:
+    """Build a unique run slug from an experiment definition.
 
     Used by build_train_args() for the --wandb-run-name flag and by
     run_experiment() to locate the metrics JSON file.  Keeping this in
     one place prevents the two from diverging (which broke metrics
     harvesting when they did).
     """
-    model_type = experiment["model"]
+    model_type = experiment.model
     slug_parts = [model_type]
 
-    sweep_keys = {
+    sweep_keys = (
         "d_model", "n_layers", "encoder_layers", "decoder_layers", "readout",
         "window", "dff", "seq_len", "lr", "latent_tokens", "fp_thresh",
         "max_iter", "prelude_layers", "core_blocks", "loop_r", "coda_layers",
         "moe_routes", "d_state", "act", "layer_types", "training_mode",
         "stepsize", "stepsize_decay", "decay_patience", "init_std",
         "warmup", "dtype", "seq_len_cap", "tokens_per_step",
-    }
+    )
 
-    for key in sorted(sweep_keys):
-        if key in experiment:
-            val = experiment[key]
+    for key in sweep_keys:
+        val = getattr(experiment, key, None)
+        if val is not None:
             if isinstance(val, bool):
                 if val:
                     slug_parts.append(key)
@@ -85,23 +86,23 @@ def build_run_slug(experiment: dict[str, Any]) -> str:
                 slug_parts.append(key + str(val))
 
     # Flag fields (True = include suffix)
-    if experiment.get("coconut"):
-        lt = experiment.get("latent_tokens", 4)
+    if experiment.coconut:
+        lt = experiment.latent_tokens or 4
         slug_parts.append("lat" + str(lt))
-    if experiment.get("fprm"):
-        if "fp_thresh" in experiment:
-            slug_parts.append("q" + str(experiment["fp_thresh"]))
-        if "max_iter" in experiment:
-            slug_parts.append("iter" + str(experiment["max_iter"]))
-    if experiment.get("reasoning_mode"):
+    if experiment.fprm:
+        if experiment.fp_thresh is not None:
+            slug_parts.append("q" + str(experiment.fp_thresh))
+        if experiment.max_iter is not None:
+            slug_parts.append("iter" + str(experiment.max_iter))
+    if experiment.reasoning_mode:
         slug_parts.append("reason")
-    if experiment.get("moe_routing"):
+    if experiment.moe_routing:
         slug_parts.append("moe")
-    if experiment.get("fixed_init"):
+    if experiment.fixed_init:
         slug_parts.append("fixed_init")
 
     # Data file suffix for data swap experiments
-    if "data_file" in experiment and "synthetic" in str(experiment["data_file"]):
+    if experiment.data_file is not None and "synthetic" in str(experiment.data_file):
         slug_parts.append("synthetic")
 
     slug_parts = [p for p in slug_parts if p is not None]
@@ -109,51 +110,51 @@ def build_run_slug(experiment: dict[str, Any]) -> str:
 
 
 def build_train_args(
-    experiment: dict[str, Any],
+    experiment: ExperimentDef,
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
 ) -> list[str]:
-    """Convert an experiment dict into CLI-style args for train.py."""
+    """Convert an experiment definition into CLI-style args for train.py."""
     args: list[str] = []
 
     # Always use bf16 — it's the only stable dtype for CPU training
     # but allow override if explicitly set in experiment
-    if "dtype" in experiment:
-        args.extend(["--dtype", str(experiment["dtype"])])
+    if experiment.dtype is not None:
+        args.extend(["--dtype", str(experiment.dtype)])
 
-    if experiment.get("use_checkpointing"):
+    if experiment.use_checkpointing:
         args.append("--use-checkpointing")
 
-    if "seq_len_cap" in experiment and experiment["seq_len_cap"] is not None:
-        args.extend(["--seq-len-cap", str(experiment["seq_len_cap"])])
+    if experiment.seq_len_cap is not None:
+        args.extend(["--seq-len-cap", str(experiment.seq_len_cap)])
 
-    if "seq_len" in experiment:
-        args.extend(["--seq-len", str(experiment["seq_len"])])
+    if experiment.seq_len is not None:
+        args.extend(["--seq-len", str(experiment.seq_len)])
 
-    if "total_tokens" in experiment:
-        args.extend(["--total-tokens", str(experiment["total_tokens"])])
+    if experiment.total_tokens is not None:
+        args.extend(["--total-tokens", str(experiment.total_tokens)])
 
-    if "tokens_per_step" in experiment:
-        args.extend(["--tokens-per-step", str(experiment["tokens_per_step"])])
+    if experiment.tokens_per_step is not None:
+        args.extend(["--tokens-per-step", str(experiment.tokens_per_step)])
 
-    if "lr" in experiment:
-        args.extend(["--lr", str(experiment["lr"])])
+    if experiment.lr is not None:
+        args.extend(["--lr", str(experiment.lr)])
 
-    if "warmup" in experiment:
-        args.extend(["--warmup", str(experiment["warmup"])])
+    if experiment.warmup is not None:
+        args.extend(["--warmup", str(experiment.warmup)])
 
-    if "weight_decay" in experiment:
-        args.extend(["--weight-decay", str(experiment["weight_decay"])])
+    if experiment.weight_decay is not None:
+        args.extend(["--weight-decay", str(experiment.weight_decay)])
 
-    if "grad_clip" in experiment:
-        args.extend(["--grad-clip", str(experiment["grad_clip"])])
+    if experiment.grad_clip is not None:
+        args.extend(["--grad-clip", str(experiment.grad_clip)])
 
-    if "tokenizer_type" in experiment:
-        args.extend(["--tokenizer-type", str(experiment["tokenizer_type"])])
+    if experiment.tokenizer_type is not None:
+        args.extend(["--tokenizer-type", str(experiment.tokenizer_type)])
 
     # W&B — project name is set once per grid run
-    args.extend(["--model", str(experiment["model"])])
+    args.extend(["--model", str(experiment.model)])
     args.extend(["--wandb-project", wandb_project])
     # Local W&B output dir — keep cwd clean
     args.extend(["--wandb-dir", "wandb-data"])
@@ -164,130 +165,127 @@ def build_train_args(
     # Top-level config defaults, then experiment-level override
     data_source = global_data_source
     data_file = global_data_file
-    if "data_source" in experiment:
-        data_source = experiment["data_source"]
-    if "data_file" in experiment:
-        data_file = experiment["data_file"]
+    if experiment.data_source is not None:
+        data_source = experiment.data_source
+    if experiment.data_file is not None:
+        data_file = experiment.data_file
     if data_source is None:
         # No data_source specified anywhere — fail explicitly
         print("ERROR: No data_source configured. Set top-level or per-experiment data_source + data_file.")
         sys.exit(1)
     args.extend(["--data-source", str(data_source)])
-    if data_file:
+    if data_file is not None:
         args.extend(["--data-file", str(data_file)])
 
-    if "prelude_layers" in experiment:
-        args.extend(["--prelude-layers", str(experiment["prelude_layers"])])
-    if "core_blocks" in experiment:
-        args.extend(["--core-blocks", str(experiment["core_blocks"])])
-    if "loop_r" in experiment:
-        args.extend(["--loop-r", str(experiment["loop_r"])])
-    if "coda_layers" in experiment:
-        args.extend(["--coda-layers", str(experiment["coda_layers"])])
+    if experiment.prelude_layers is not None:
+        args.extend(["--prelude-layers", str(experiment.prelude_layers)])
+    if experiment.core_blocks is not None:
+        args.extend(["--core-blocks", str(experiment.core_blocks)])
+    if experiment.loop_r is not None:
+        args.extend(["--loop-r", str(experiment.loop_r)])
+    if experiment.coda_layers is not None:
+        args.extend(["--coda-layers", str(experiment.coda_layers)])
 
-    if experiment.get("moe_routing"):
+    if experiment.moe_routing:
         args.append("--moe-routing")
-    if "moe_routes" in experiment:
-        args.extend(["--moe-routes", str(experiment["moe_routes"])])
+    if experiment.moe_routes is not None:
+        args.extend(["--moe-routes", str(experiment.moe_routes)])
 
     # Model dimension/depth overrides (Phase 7+8+9, gridbench)
-    if "d_model" in experiment:
-        args.extend(["--d-model", str(experiment["d_model"])])
-    if "n_layers" in experiment:
-        args.extend(["--n-layers", str(experiment["n_layers"])])
-    if "encoder_layers" in experiment:
-        args.extend(["--encoder-layers", str(experiment["encoder_layers"])])
-    if "decoder_layers" in experiment:
-        args.extend(["--decoder-layers", str(experiment["decoder_layers"])])
-    if "readout" in experiment:
-        args.extend(["--readout", str(experiment["readout"])])
+    if experiment.d_model is not None:
+        args.extend(["--d-model", str(experiment.d_model)])
+    if experiment.n_layers is not None:
+        args.extend(["--n-layers", str(experiment.n_layers)])
+    if experiment.encoder_layers is not None:
+        args.extend(["--encoder-layers", str(experiment.encoder_layers)])
+    if experiment.decoder_layers is not None:
+        args.extend(["--decoder-layers", str(experiment.decoder_layers)])
+    if experiment.readout is not None:
+        args.extend(["--readout", str(experiment.readout)])
 
     # Architecture params
-    if "dff" in experiment:
-        args.extend(["--dff", str(experiment["dff"])])
-    if "window" in experiment:
-        args.extend(["--window", str(experiment["window"])])
-    if "d_state" in experiment:
-        args.extend(["--d-state", str(experiment["d_state"])])
-    if "act" in experiment:
-        args.extend(["--act", str(experiment["act"])])
-    if "layer_types" in experiment:
-        args.extend(["--layer-types", ",".join(experiment["layer_types"])])
+    if experiment.dff is not None:
+        args.extend(["--dff", str(experiment.dff)])
+    if experiment.window is not None:
+        args.extend(["--window", str(experiment.window)])
+    if experiment.d_state is not None:
+        args.extend(["--d-state", str(experiment.d_state)])
+    if experiment.act is not None:
+        args.extend(["--act", str(experiment.act)])
+    if experiment.layer_types is not None:
+        args.extend(["--layer-types", ",".join(experiment.layer_types)])
 
     # Coconut (v0-coconut)
-    if experiment.get("coconut"):
+    if experiment.coconut:
         args.append("--coconut")
-    if "latent_tokens" in experiment:
-        args.extend(["--latent-tokens", str(experiment["latent_tokens"])])
+    if experiment.latent_tokens is not None:
+        args.extend(["--latent-tokens", str(experiment.latent_tokens)])
 
     # FPRM (v0-fprm)
-    if experiment.get("fprm"):
+    if experiment.fprm:
         args.append("--fprm")
-    if "fp_thresh" in experiment:
-        args.extend(["--fp-thresh", str(experiment["fp_thresh"])])
-    if "max_iter" in experiment:
-        args.extend(["--max-iter", str(experiment["max_iter"])])
-    if "training_mode" in experiment:
-        args.extend(["--training-mode", str(experiment["training_mode"])])
-    if "stepsize" in experiment:
-        args.extend(["--stepsize", str(experiment["stepsize"])])
-    if "stepsize_decay" in experiment:
-        args.extend(["--stepsize-decay", str(experiment["stepsize_decay"])])
-    if "decay_patience" in experiment:
-        args.extend(["--decay-patience", str(experiment["decay_patience"])])
-    if "init_std" in experiment:
-        args.extend(["--init-std", str(experiment["init_std"])])
-    if experiment.get("fixed_init"):
+    if experiment.fp_thresh is not None:
+        args.extend(["--fp-thresh", str(experiment.fp_thresh)])
+    if experiment.max_iter is not None:
+        args.extend(["--max-iter", str(experiment.max_iter)])
+    if experiment.training_mode is not None:
+        args.extend(["--training-mode", str(experiment.training_mode)])
+    if experiment.stepsize is not None:
+        args.extend(["--stepsize", str(experiment.stepsize)])
+    if experiment.stepsize_decay is not None:
+        args.extend(["--stepsize-decay", str(experiment.stepsize_decay)])
+    if experiment.decay_patience is not None:
+        args.extend(["--decay-patience", str(experiment.decay_patience)])
+    if experiment.init_std is not None:
+        args.extend(["--init-std", str(experiment.init_std)])
+    if experiment.fixed_init:
         args.append("--fixed-init")
 
     # Quiet-STaR-Lite reasoning mode
-    if experiment.get("reasoning_mode"):
+    if experiment.reasoning_mode:
         args.append("--reasoning-mode")
     # Handle both naming conventions: thought_min_len (new) and thought_min_length (grid)
-    tml = experiment.get("thought_min_len") or experiment.get("thought_min_length")
-    tml_max = experiment.get("thought_max_len") or experiment.get("thought_max_length")
+    tml = experiment.thought_min_len or experiment.thought_min_length
+    tml_max = experiment.thought_max_len or experiment.thought_max_length
     if tml is not None:
         args.extend(["--think-min-len", str(tml)])
     if tml_max is not None:
         args.extend(["--think-max-len", str(tml_max)])
-    tt = experiment.get("thought_temperature") or experiment.get("thought_temp")
+    tt = experiment.thought_temperature or experiment.thought_temp
     if tt is not None:
         args.extend(["--think-temperature", str(tt)])
-    tp = experiment.get("thought_top_p") or experiment.get("top_p")
+    tp = experiment.thought_top_p or experiment.top_p
     if tp is not None:
         args.extend(["--think-top-p", str(tp)])
-    if "reinforce_baseline" in experiment:
-        args.extend(["--reinforce-baseline", str(experiment["reinforce_baseline"])])
-    if "reinforce_baseline_alpha" in experiment:
-        args.extend(["--reinforce-baseline-alpha", str(experiment["reinforce_baseline_alpha"])])
-    if "reinforce_advantage_clip" in experiment:
-        args.extend(["--reinforce-advantage-clip", str(experiment["reinforce_advantage_clip"])])
-    rl = experiment.get("reinforce_lambda") or experiment.get("reinforcement_weight")
+    if experiment.reinforce_baseline is not None:
+        args.extend(["--reinforce-baseline", str(experiment.reinforce_baseline)])
+    if experiment.reinforce_baseline_alpha is not None:
+        args.extend(["--reinforce-baseline-alpha", str(experiment.reinforce_baseline_alpha)])
+    if experiment.reinforce_advantage_clip is not None:
+        args.extend(["--reinforce-advantage-clip", str(experiment.reinforce_advantage_clip)])
+    rl = experiment.reinforce_lambda or experiment.reinforcement_weight
     if rl is not None:
         args.extend(["--reinforce-lambda", str(rl)])
 
-    if "sliding_window" in experiment:
-        args.extend(["--sliding-window", str(experiment["sliding_window"])])
+    if experiment.sliding_window is not None:
+        args.extend(["--sliding-window", str(experiment.sliding_window)])
 
-    # Data / training budget
-    if "seq_len" in experiment:
-        args.extend(["--seq-len", str(experiment["seq_len"])])
-    if "total_tokens" in experiment:
-        args.extend(["--total-tokens", str(experiment["total_tokens"])])
+    # Data / training budget (duplicate of seq_len/total_tokens check above — harmless)
+    # Kept for backward compatibility with YAML experiments that only set these
 
     return args
 
 
 def run_experiment(
-    experiment: dict[str, Any],
+    experiment: ExperimentDef,
     exp_index: int,
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
 ) -> ExperimentResult:
     """Run a single experiment and return its result summary."""
-    name = experiment["name"]
-    model_type = experiment["model"]
+    name = experiment.name
+    model_type = experiment.model
 
     print(f"\n{'=' * 60}")
     print(f"Experiment: {name}")
@@ -381,7 +379,7 @@ def _is_flag(axis: str) -> bool:
     return AXES[axis] == (True,)
 
 
-def _family_row(model: str, slug: str, overrides: dict[str, Any]) -> dict[str, Any]:
+def _family_row(model: str, slug: str, overrides: dict[str, Any]) -> ExperimentDef:
     """One grid row. Tokenizer always comes from the catalog."""
     row: dict[str, Any] = {
         "name": slug,
@@ -403,12 +401,12 @@ def _family_row(model: str, slug: str, overrides: dict[str, Any]) -> dict[str, A
         row[_yaml_key(key)] = value
         if value is True and key in FLAG_FIELDS:
             row.update(FLAG_FIELDS[key])
-    return row
+    return ExperimentDef.from_dict(row)
 
 
-def grid_rows() -> list[dict[str, Any]]:
+def grid_rows() -> list[ExperimentDef]:
     """One row per axis value. Not the full cross product."""
-    rows: list[dict[str, Any]] = []
+    rows: list[ExperimentDef] = []
     swept = set(FAMILY_AXES)
     for model, axes in FAMILY_AXES.items():
         rows.append(_family_row(model, f"grid-{model}-base", {}))
@@ -428,7 +426,7 @@ def grid_rows() -> list[dict[str, Any]]:
         rows.append(_family_row(model, f"grid-{model}", {}))
     seen_lr: dict[str, set] = {}
     for row in rows:
-        seen_lr.setdefault(row["model"], set()).add(row["lr"])
+        seen_lr.setdefault(row.model, set()).add(row.lr or 0)
     for model in trainable_names():
         for value in AXES["lr"]:
             if value in seen_lr.get(model, set()):
@@ -455,8 +453,8 @@ def grid_config() -> dict[str, Any]:
     }
 
 
-def smoke_config() -> dict[str, Any]:
-    rows = []
+def smoke_config() -> list[ExperimentDef]:
+    rows: list[ExperimentDef] = []
     for name in trainable_names():
         row: dict[str, Any] = {
             "name": f"smoke-{name}",
@@ -472,13 +470,8 @@ def smoke_config() -> dict[str, Any]:
             row["encoder_layers"] = 2
             row["decoder_layers"] = 2
             row["sliding_window"] = AXES["sliding_window"][0]
-        rows.append(row)
-    return {
-        "wandb_project": "m2r-smoke",
-        "data_source": "local",
-        "data_file": DATA_FILES[0],
-        "experiments": rows,
-    }
+        rows.append(ExperimentDef.from_dict(row))
+    return rows
 
 
 def main() -> None:
@@ -521,11 +514,19 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    experiments: list[ExperimentDef] = []
+    config_path: Path
+    global_data_source: str | None = None
+    global_data_file: str | None = None
+
     if args.profile == "smoke":
-        config = smoke_config()
+        experiments = smoke_config()
         config_path = Path("<catalog:smoke>")
     elif args.profile == "grid":
-        config = grid_config()
+        cfg = grid_config()
+        experiments = cfg["experiments"]
+        global_data_source = cfg.get("data_source")
+        global_data_file = cfg.get("data_file")
         config_path = Path("<catalog:grid>")
     else:
         config_path = Path(args.config)
@@ -534,41 +535,46 @@ def main() -> None:
             print("Create a YAML file with experiment definitions and re-run.")
             sys.exit(1)
         with open(config_path) as f:
-            config = yaml.safe_load(f)
+            yaml_config: dict[str, Any] = yaml.safe_load(f)
 
-    experiments: list[dict[str, Any]] = config.get("experiments", [])
+        experiments = [ExperimentDef.from_dict(e) for e in yaml_config.get("experiments", [])]
+        global_data_source = yaml_config.get("data_source")
+        global_data_file = yaml_config.get("data_file")
+
     if not experiments:
         print(f"ERROR: No experiments defined in {config_path}")
         sys.exit(1)
 
-    # Top-level data defaults (applied to experiments that don't override)
-    global_data_source = config.get("data_source")
-    global_data_file = config.get("data_file")
-
     # Filter to requested experiment
     if args.name:
-        experiments = [e for e in experiments if e["name"] == args.name]
+        experiments = [e for e in experiments if e.name == args.name]
         if not experiments:
             print(f"ERROR: Experiment '{args.name}' not found in {config_path}")
             sys.exit(1)
 
     if args.model:
-        experiments = [e for e in experiments if e["model"] == args.model]
+        experiments = [e for e in experiments if e.model == args.model]
         if not experiments:
             print(f"ERROR: Model '{args.model}' not found in {config_path}")
             sys.exit(1)
 
     # Override total_tokens across all experiments if specified
     if args.total_tokens is not None:
-        for exp in experiments:
-            exp["total_tokens"] = args.total_tokens
+        experiments = [
+            ExperimentDef(**{**vars(exp), "total_tokens": args.total_tokens})
+            if exp.total_tokens != args.total_tokens else exp
+            for exp in experiments
+        ]
 
     print(f"Loaded {len(experiments)} experiment(s) from {config_path}")
 
     # One W&B project for this entire grid run
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    default_project = config.get("wandb_project") or experiments[0].get("wandb_project", "m2r-gridbench")
-    actual_tokens = experiments[0].get("total_tokens", 20000000)
+    if args.profile == "grid":
+        default_project = "m2r-gridbench"
+    else:
+        default_project = experiments[0].wandb_project or "m2r-gridbench"
+    actual_tokens = experiments[0].total_tokens or 20_000_000
     if actual_tokens >= 1_000_000:
         token_label = f"{actual_tokens // 1_000_000}m"
     else:
@@ -578,11 +584,11 @@ def main() -> None:
 
     if args.dry_run:
         for exp in experiments:
-            print(f"\n--- {exp['name']} ---")
+            print(f"\n--- {exp.name} ---")
             # Per-experiment wandb_project override
-            exp_project = exp.get("wandb_project")
+            exp_project = exp.wandb_project
             if exp_project:
-                actual_tokens = exp.get("total_tokens", 20000000)
+                actual_tokens = exp.total_tokens or 20_000_000
                 if actual_tokens >= 1_000_000:
                     token_label = f"{actual_tokens // 1_000_000}m"
                 else:
@@ -595,18 +601,18 @@ def main() -> None:
         return
 
     # Run experiments sequentially
-    results = []
-    skipped = []
+    results: list[ExperimentResult] = []
+    skipped: list[str] = []
     interrupted = False
     for i, exp in enumerate(experiments):
-        if exp.get("disabled"):
-            print(f"\n[SKIPPED] {exp.get('name', 'unnamed')} (disabled)")
-            skipped.append(exp.get("name", f"exp-{i}"))
+        if exp.disabled:
+            print(f"\n[SKIPPED] {exp.name} (disabled)")
+            skipped.append(exp.name)
             continue
         # Per-experiment wandb_project override
-        exp_project = exp.get("wandb_project")
+        exp_project = exp.wandb_project
         if exp_project:
-            actual_tokens = exp.get("total_tokens", 20000000)
+            actual_tokens = exp.total_tokens or 20_000_000
             if actual_tokens >= 1_000_000:
                 token_label = f"{actual_tokens // 1_000_000}m"
             else:
@@ -649,7 +655,7 @@ def main() -> None:
     import json as _json
 
     # Read existing entries (if any) to avoid duplicates
-    existing_keys = set()
+    existing_keys: set[str] = set()
     if jsonl_path.exists():
         with open(jsonl_path) as _ef:
             for line in _ef:
@@ -664,7 +670,8 @@ def main() -> None:
     # Append new results
     with open(jsonl_path, "a") as _jf:
         for r in results:
-            slug = r.metrics.get("run_slug") if r.metrics else None or r.name
+            slug = r.metrics.get("run_slug") if r.metrics else None
+            slug = slug or r.name
             if slug in existing_keys:
                 continue  # skip duplicates
             entry = {
@@ -681,7 +688,8 @@ def main() -> None:
     # Count new entries written
     new_count = 0
     for r in results:
-        slug = r.metrics.get("run_slug") if r.metrics else None or r.name
+        slug = r.metrics.get("run_slug") if r.metrics else None
+        slug = slug or r.name
         if slug not in existing_keys:
             new_count += 1
 
