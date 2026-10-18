@@ -22,6 +22,7 @@ import signal
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -444,13 +445,30 @@ def grid_rows() -> list[ExperimentDef]:
     return rows
 
 
-def grid_config() -> dict[str, Any]:
-    return {
-        "wandb_project": "m2r-gridbench",
-        "data_source": "local",
-        "data_file": DATA_FILES[0],
-        "experiments": grid_rows(),
-    }
+@dataclass(frozen=True, slots=True)
+class GridConfig:
+    """Configuration for a grid benchmark run.
+
+    Attributes:
+        wandb_project: W&B project name.
+        data_source: Top-level data source (e.g. 'local').
+        data_file: Top-level data file path.
+        experiments: List of experiment definitions.
+    """
+
+    wandb_project: str
+    data_source: str
+    data_file: str
+    experiments: list[ExperimentDef]
+
+
+def grid_config() -> GridConfig:
+    return GridConfig(
+        wandb_project="m2r-gridbench",
+        data_source="local",
+        data_file=DATA_FILES[0],
+        experiments=grid_rows(),
+    )
 
 
 def smoke_config() -> list[ExperimentDef]:
@@ -524,9 +542,9 @@ def main() -> None:
         config_path = Path("<catalog:smoke>")
     elif args.profile == "grid":
         cfg = grid_config()
-        experiments = cfg["experiments"]
-        global_data_source = cfg.get("data_source")
-        global_data_file = cfg.get("data_file")
+        experiments = cfg.experiments
+        global_data_source = cfg.data_source
+        global_data_file = cfg.data_file
         config_path = Path("<catalog:grid>")
     else:
         config_path = Path(args.config)
