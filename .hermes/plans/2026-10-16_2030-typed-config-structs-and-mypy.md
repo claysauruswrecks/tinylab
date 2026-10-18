@@ -36,6 +36,8 @@
 || 4.8 QualitySummary struct | ✅ done | `elicitation: add QualitySummary struct for trace quality summary` |
 || 4.9 GridConfig dataclass | ✅ done | `bench: add GridConfig dataclass for grid benchmark configuration` |
 || 4.10 20 Suite Result Structs | ✅ done | `bench: add suite_results.py with all suite result structs` + `bench: add typed result structs for all 20 benchmark suites` |
+|| 4.11 ModelBenchRow struct | ✅ done | `bench: add ModelBenchRow struct for model_bench.py CSV output` |
+|| 4.12 Certification structs | ✅ done | `bench: add TokenizerCertResult and CertificationCsvRow structs for certification_bench` |
 || Handoff | pending | |
 
 
