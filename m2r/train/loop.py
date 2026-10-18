@@ -710,8 +710,8 @@ def _run_validation(
 
     icl_results = icl_probes(model, config, device)
     wandb.log(icl_results, step=step)
-    acc = icl_results.get("icl_accuracy", 0)
-    sacc = icl_results.get("icl_sum_accuracy", 0)
+    acc = icl_results["icl_accuracy"]
+    sacc = icl_results["icl_sum_accuracy"]
     print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
 
     # Inference metrics to W&B

@@ -14,6 +14,7 @@ import torch.nn.functional as F
 from m2r.config import Config
 from m2r.data.dataset import TokenizedDataset
 from m2r.training.next_token import align_next_token, scores_last_position
+from m2r.train.icl_structs import IclProbeResult, IclSumResult
 
 
 # ---------------------------------------------------------------------------
@@ -70,13 +71,13 @@ def icl_probe_reverse_string(
     seq_len: int,
     device: torch.device,
     n_trials: int = 50,
-) -> dict[str, float]:
+) -> IclProbeResult:
     """Measure in-context learning (ICL) via reverse-string task.
 
     For each trial the model sees a few examples of (x, reverse(x))
     then must reverse a new string.  Success = perfect character-by-character match.
 
-    Returns dict with ``accuracy`` and ``loss_on_reverse``.
+    Returns ``IclProbeResult`` with ``icl_accuracy``, ``icl_reverse_loss``, and ``icl_trials``.
     """
     # Skip ICL probes for 2D-body models (coconut, rlt, lotus, codi, simcot)
     # These models return [B, d_model] from body(), not [B, T, d_model]
@@ -85,7 +86,7 @@ def icl_probe_reverse_string(
     test_output = model.body(test_input, None)
     if test_output.ndim == 2:
         print("  ICL probes: SKIPPED (2D-body model)")
-        return {"icl_accuracy": 0.0, "icl_reverse_loss": 0.0, "icl_trials": 0}
+        return IclProbeResult(icl_accuracy=0.0, icl_reverse_loss=0.0, icl_trials=0)
 
     # Build ASCII printable alphabet for probing
     alphabet = list(range(32, 127))  # ' ' through '~'
@@ -190,7 +191,7 @@ def icl_probe_reverse_string(
     model.train()
     accuracy = correct / max(trials, 1)
     avg_loss = total_reverse_loss / max(trials, 1)
-    return {"icl_accuracy": accuracy, "icl_reverse_loss": avg_loss, "icl_trials": trials}
+    return IclProbeResult(icl_accuracy=accuracy, icl_reverse_loss=avg_loss, icl_trials=trials)
 
 
 @torch.no_grad()
@@ -199,7 +200,7 @@ def icl_probe_sum_mod_256(
     seq_len: int,
     device: torch.device,
     n_trials: int = 50,
-) -> dict[str, float]:
+) -> IclSumResult:
     """Measure ICL via one-shot addition mod 256.
 
     Model sees: "a = X, b = Y, a+b mod 256 = Z" then must predict Z for new X,Y.
@@ -239,7 +240,7 @@ def icl_probe_sum_mod_256(
     model.train()
     accuracy = correct / max(trials, 1)
     avg_loss = total_loss / max(trials, 1)
-    return {"icl_sum_accuracy": accuracy, "icl_sum_loss": avg_loss, "icl_trials": trials}
+    return IclSumResult(icl_sum_accuracy=accuracy, icl_sum_loss=avg_loss, icl_trials=trials)
 
 
 def icl_probes(
@@ -249,6 +250,8 @@ def icl_probes(
 ) -> dict[str, float]:
     """Run all ICL probe tasks and return metric dict."""
     result: dict[str, float] = {}
-    result.update(icl_probe_reverse_string(model, config.data.sequence_length, device))
-    result.update(icl_probe_sum_mod_256(model, config.data.sequence_length, device))
+    reverse_result = icl_probe_reverse_string(model, config.data.sequence_length, device)
+    result.update(reverse_result.to_dict())
+    sum_result = icl_probe_sum_mod_256(model, config.data.sequence_length, device)
+    result.update(sum_result.to_dict())
     return result
