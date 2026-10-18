@@ -37,53 +37,89 @@ from m2r.infer import generate, _get_swa_window
 
 
 # ---------------------------------------------------------------------------
+# Chat model config
+# ---------------------------------------------------------------------------
+
+class ChatModelConfig:
+    """Configuration for M2RChatModel inference parameters.
+
+    Loaded once at server startup — zero cost during inference.
+    """
+    __slots__ = (
+        "checkpoint", "tokenizer_type", "max_new_tokens",
+        "temperature", "top_p", "device",
+        "d_model", "n_layers", "model_type",
+    )
+
+    def __init__(
+        self,
+        checkpoint: str,
+        tokenizer_type: str = "amx_bpe",
+        max_new_tokens: int = 256,
+        temperature: float = 0.0,
+        top_p: float = 1.0,
+        device: str = "cpu",
+        d_model: int | None = None,
+        n_layers: int | None = None,
+        model_type: str = "v0",
+    ) -> None:
+        self.checkpoint = checkpoint
+        self.tokenizer_type = tokenizer_type
+        self.max_new_tokens = max_new_tokens
+        self.temperature = temperature
+        self.top_p = top_p
+        self.device = device
+        self.d_model = d_model
+        self.n_layers = n_layers
+        self.model_type = model_type
+
+
+# ---------------------------------------------------------------------------
 # Model loader
 # ---------------------------------------------------------------------------
 
 class M2RChatModel:
     """Wraps a trained M2R model for chat-style inference."""
 
-    def __init__(self, checkpoint: str, tokenizer_type: str = "amx_bpe",
-                 max_new_tokens: int = 256, temperature: float = 0.0,
-                 top_p: float = 1.0, device: str = "cpu",
-                 d_model: int | None = None, n_layers: int | None = None,
-                 model_type: str = "v0"):
-        self.max_new_tokens = max_new_tokens
-        self.temperature = temperature
-        self.top_p = top_p
-        self.device = device
-        self.tokenizer_type = tokenizer_type
+    def __init__(self, chat_config: ChatModelConfig) -> None:
+        self.max_new_tokens = chat_config.max_new_tokens
+        self.temperature = chat_config.temperature
+        self.top_p = chat_config.top_p
+        self.device = chat_config.device
+        self.tokenizer_type = chat_config.tokenizer_type
 
         # Load config
-        config = Config()
-        object.__setattr__(config.data, 'sequence_length', 4096)
-        object.__setattr__(config.data, 'data_source', 'local')
-        object.__setattr__(config.data, 'data_file',
+        cfg = Config()
+        object.__setattr__(cfg.data, 'sequence_length', 4096)
+        object.__setattr__(cfg.data, 'data_source', 'local')
+        object.__setattr__(cfg.data, 'data_file',
             os.path.expanduser("~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"))
 
         # Override model params if specified (or infer from checkpoint filename)
+        d_model = chat_config.d_model
+        n_layers = chat_config.n_layers
         if d_model is not None:
-            object.__setattr__(config.model, 'd_model', d_model)
+            object.__setattr__(cfg.model, 'd_model', d_model)
         if n_layers is not None:
-            object.__setattr__(config.model, 'n_layers', n_layers)
+            object.__setattr__(cfg.model, 'n_layers', n_layers)
 
         # Try to infer d_model / n_layers from checkpoint filename
         # e.g. final_v0__1l128__bpe__4096__20261017_0803.pt
-        ckpt_name = Path(checkpoint).name
+        ckpt_name = Path(chat_config.checkpoint).name
         if d_model is None or n_layers is None:
             import re
             m = re.search(r'(\d+)l(\d+)', ckpt_name)
             if m:
                 if n_layers is None:
                     n_layers = int(m.group(1))
-                    object.__setattr__(config.model, 'n_layers', n_layers)
+                    object.__setattr__(cfg.model, 'n_layers', n_layers)
                 if d_model is None:
                     d_model = int(m.group(2))
-                    object.__setattr__(config.model, 'd_model', d_model)
+                    object.__setattr__(cfg.model, 'd_model', d_model)
 
         # Build model
-        self.model = build_model(config, model_type)
-        ckpt = torch.load(checkpoint, map_location=device, weights_only=True)
+        self.model = build_model(cfg, chat_config.model_type)
+        ckpt = torch.load(chat_config.checkpoint, map_location=chat_config.device, weights_only=True)
         # Extract model weights if checkpoint contains training state
         if isinstance(ckpt, dict) and "model_state" in ckpt:
             ckpt = ckpt["model_state"]
@@ -261,7 +297,7 @@ def main():
     parser.add_argument("--model-type", default="v0", help="Model architecture type")
     args = parser.parse_args()
 
-    model = M2RChatModel(
+    chat_config = ChatModelConfig(
         checkpoint=args.checkpoint,
         tokenizer_type=args.tokenizer_type,
         max_new_tokens=args.max_new_tokens,
@@ -269,7 +305,9 @@ def main():
         device=args.device,
         d_model=args.d_model,
         n_layers=args.n_layers,
+        model_type=args.model_type,
     )
+    model = M2RChatModel(chat_config)
     OpenAIHandler.model = model
 
     server = HTTPServer((args.host, args.port), OpenAIHandler)
