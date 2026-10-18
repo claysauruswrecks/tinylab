@@ -36,6 +36,7 @@ from m2r.model.sandwich_model import SandwichModel
 from m2r.model.simcot_model import SimCoTModel
 from m2r.model.spec_router_model import SpecRouterModel
 from m2r.model.ultra_model import UltraModel
+from m2r.bench.suites.model_bench_struct import ModelBenchRow
 from m2r.model.v1.config import V1Config
 from m2r.model.v1.core import V1Model
 
@@ -206,34 +207,35 @@ def _safe_forward(model: torch.nn.Module, seq_len: int = 32) -> tuple[float, flo
     return (end - start) * 1000, loss.item()
 
 
-def run_bench() -> list[dict[str, Any]]:
+def run_bench() -> list[ModelBenchRow]:
     """Run full bench and return results rows."""
-    results: list[dict[str, Any]] = []
+    results: list[ModelBenchRow] = []
     models = _make_composed_models()
 
     for name, model in models:
         fwd_ms, loss = _safe_forward(model, seq_len=32)
         n_params = model.stored_params()
 
-        row = {
-            "model": name,
-            "n_params": n_params,
-            "forward_ms": round(fwd_ms, 3),
-            "loss": round(loss, 6),
-        }
+        row = ModelBenchRow(
+            model=name,
+            n_params=n_params,
+            forward_ms=round(fwd_ms, 3),
+            loss=round(loss, 6),
+        )
         results.append(row)
         print(f"{name}: params={n_params}, fwd={fwd_ms:.1f}ms, loss={loss:.6f}")
 
     return results
 
 
-def write_csv(results: list[dict[str, Any]]) -> None:
+def write_csv(results: list[ModelBenchRow]) -> None:
     """Write results to CSV."""
     fieldnames = ["model", "n_params", "forward_ms", "loss"]
     with open(CSV_PATH, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(results)
+        for row in results:
+            writer.writerow(row.to_dict())
     print(f"\nResults written to {CSV_PATH}")
 
 
