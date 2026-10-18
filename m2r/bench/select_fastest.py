@@ -220,9 +220,9 @@ def main() -> None:
 
         print(f"\nSelected {len(selected)} fastest experiment(s):")
         for e in selected:
-            name = e.get("name", "?")
-            tp = e.get("throughput_tok_s", 0)
-            inf_tp = e.get("inference_tok_s", 0) or "N/A"
+            name = getattr(e, "name", "?") or "?"
+            tp = getattr(e, "throughput_tok_s", 0) or 0
+            inf_tp = getattr(e, "inference_tok_s", 0) or "N/A"
             score = composite_score(e)
             print(f"  {name:50s}  {tp:.0f} tok/s  inf={inf_tp}  score={score:.0f}")
 
