@@ -27,7 +27,9 @@
 | 4.1 Frozen config mutation fixes | ✅ done | `fix: resolve frozen config mutations across 4 model files` |
 | 4.2 Suite4Result struct | ✅ done | `bench: add Suite4Result struct for typed model_architecture output` |
 | 5 Mypy on full codebase | ⏸️ deferred | ~300 pre-existing errors in torch/yaml; out of scope |
-| Handoff | pending | |
+|| 4.3 V1ModelBenchmarkRow/V1SmokeTestResult structs | ✅ done | `bench: add V1ModelBenchmarkRow/V1SmokeTestResult structs for typed benchmark output` |
+|| 4.4 ModelKwargs struct for assemble_model_kwargs | ✅ done | `train: add ModelKwargs struct for typed assemble_model_kwargs output` |
+|| Handoff | pending | |
 
 
 Update this table after every parent verify+commit. Do not skip rows.
