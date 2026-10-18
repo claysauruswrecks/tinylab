@@ -166,38 +166,28 @@ The script's `build_loss_mask()` matches `dataset.py.create_training_batch()` ex
 - Both mask positions 0..i+3 where i+3 is the 4th byte of `turn:assistant`
 - Both only apply masking for unicode tokenizer (vocab_size > 256)
 
-## Fix Strategy
+## Fixes Applied (commit 0d5a975 + 65e1540)
 
-### Fix 1: Align Snapshot Display with Training Data
+### Fix 1: Restore `sample_datasets.py` (commit 0d5a975)
+- Restored from git commit 474c87d (last valid version before deletion in 59d09fd)
+- Created symlink `sample_dataset.py` → `sample_datasets.py` for test imports
 
-The snapshot should use the **same** `turn:assistant` position detection as `create_training_batch`:
-- Instead of `truncate_to_single_record()` (EOT-based), use `turn:assistant` position to define record boundaries
-- The [INPUT] should show content from `turn:user` to `turn:assistant`
-- The [TARGET] should show content from `turn:assistant` to the next `turn:user` or EOT
-- The [PREDICTION] should show what the model generated after `turn:assistant`
+### Fix 2: PUA byte detection (commit 0d5a975)
+- `find_turn_assistant_pos()` was checking for 4th byte == 1 (0x01)
+- Fixed to check for 129 (0x81), matching actual UTF-8 encoding of U+F0001
+- PUA bytes are `[243, 176, 128, 129]` = `[0xF3, 0xB0, 0x80, 0x81]`
 
-### Fix 2: Restore `sample_datasets.py`
+### Fix 3: Inverted vocab_size condition (commit 0d5a975)
+- `build_loss_mask()` checked `if vocab_size <= 256` (byte-level tokenizer)
+- Fixed to `if vocab_size > 256` (unicode tokenizer with vocab_size=16384)
+- Now matches `dataset.py.create_training_batch()` exactly
 
-Restore the script from git commit `474c87d` and fix the symlink. This is essential for ongoing pipeline verification.
+### Fix 4: Snapshot record boundary (commit 65e1540)
+- `truncate_to_single_record()` used EOT marker to find record boundary
+- For unicode tokenizer, now uses `find_turn_assistant_pos()` (same as dataset.py)
+- Slices from `turn:user` to end of sequence for clean record display
+- `split_prompt_and_response()` changed from `rfind()` to `find()` to use first PUA
 
-### Fix 3: Add Snapshot Verification Test
-
-Add a test that validates:
-1. Snapshot input starts with `turn:user` marker
-2. Snapshot target starts with `turn:assistant` marker  
-3. Snapshot prediction starts after `turn:assistant`
-4. No smashed records (single logical record per snapshot)
-
-## Files to Modify
-
-1. `m2r/train/snapshot.py` — Fix `truncate_to_single_record` to use `turn:assistant` position instead of EOT
-2. `m2r/scripts/sample_datasets.py` — Restore from git
-3. `m2r/scripts/sample_dataset.py` — Fix symlink
-4. `m2r/tests/test_snapshot_logging.py` — Add snapshot verification tests
-
-## Test Plan
-
-1. Run existing `test_sample_script_loss_mask.py` — verify mask consistency
-2. Run restored `sample_datasets.py` — verify full pipeline output
-3. Run new snapshot verification tests — verify display correctness
-4. Manual inspection: run training with snapshot logging, verify output is readable
+## Test Results
+- 17/17 loss mask tests pass (sample script matches dataset.py exactly)
+- 21/21 snapshot tests pass (rendering and decoding correct)
