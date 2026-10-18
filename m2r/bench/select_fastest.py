@@ -157,15 +157,19 @@ def print_report(entries: list[GridMetricRow], top_n: int = 10) -> None:
         for i, e in enumerate(sorted_entries[:top_n], 1):
             name = e.name or "?"
             tp = e.throughput_tok_s or 0
-            inf_tp = e.inference_tok_s or "N/A"
-            inf_lat = e.inference_latency_s or "N/A"
+            inf_tp = f"{e.inference_tok_s}" if e.inference_tok_s is not None else "N/A"
+            inf_lat = e.inference_latency_s if e.inference_latency_s is not None else "N/A"
             loss = e.loss if e.loss is not None else "?"
             params = e.params or 0
             l3 = e.l3_mb if e.l3_mb is not None else "?"
             score = composite_score(e)
             params_str = f"{params / 1e6:.1f}M" if params >= 1e6 else f"{params / 1e3:.0f}K"
+            if isinstance(inf_lat, str):
+                inf_lat_display = inf_lat
+            else:
+                inf_lat_display = f"{inf_lat:.1f}"
             print(
-                f"  {i:>2}. {name:50s}  {tp:>10.0f} tok/s  inf={inf_tp:>8s} ({inf_lat}s)  loss={loss}  score={score:.0f}  params={params_str}  L3={l3}MB"
+                f"  {i:>2}. {name:50s}  {tp:>10.0f} tok/s  inf={inf_tp:>8s} ({inf_lat_display})  loss={loss}  score={score:.0f}  params={params_str}  L3={l3}MB"
             )
     print("=" * 80)
 

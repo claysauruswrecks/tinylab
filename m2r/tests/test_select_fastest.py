@@ -116,8 +116,8 @@ def sample_entries(tmp_path):
 def test_load_metrics_valid(sample_entries):
     entries = load_metrics(str(sample_entries))
     assert len(entries) == 5
-    assert entries[0]["name"] == "v0-bf16"
-    assert entries[0]["throughput_tok_s"] == 150000
+    assert entries[0].name == "v0-bf16"
+    assert entries[0].throughput_tok_s == 150000
 
 
 def test_load_metrics_empty_file(tmp_path):
@@ -132,8 +132,8 @@ def test_load_metrics_malformed_lines(tmp_path):
     p.write_text('{"name": "good"}\nnot json\n{"name": "also_good"}\n')
     entries = load_metrics(str(p))
     assert len(entries) == 2
-    assert entries[0]["name"] == "good"
-    assert entries[1]["name"] == "also_good"
+    assert entries[0].name == "good"
+    assert entries[1].name == "also_good"
 
 
 def test_load_metrics_file_not_found(tmp_path):
@@ -153,14 +153,75 @@ def parsed_entries(sample_entries):
 
 def test_select_top_filters_failures(parsed_entries):
     result = select_top(parsed_entries, 10)
-    names = [e["name"] for e in result]
+    names = [e.name for e in result]
     assert "v0-fprm" not in names  # status=failed
 
 
-def test_select_top_sorts_by_throughput(parsed_entries):
+def test_select_top_with_grid_metric_row():
+    """Regression test: select_top must work with GridMetricRow objects (not just dicts)."""
+    from m2r.bench.metric_row_struct import GridMetricRow
+
+    rows: list[GridMetricRow] = [
+        GridMetricRow.from_dict({
+            "name": "fast", "throughput_tok_s": 9000, "loss": 10.0,
+            "model": "v0", "d_model": 128, "n_layers": 6,
+            "data_source": "local", "data_file": "data.parquet",
+            "status": "success",
+        }),
+        GridMetricRow.from_dict({
+            "name": "slow", "throughput_tok_s": 3000, "loss": 10.0,
+            "model": "v0", "d_model": 128, "n_layers": 1,
+            "data_source": "local", "data_file": "data.parquet",
+            "status": "success",
+        }),
+    ]
+    result = select_top(rows, 2)
+    assert len(result) == 2
+    assert result[0].name == "fast"  # highest throughput first
+
+
+def test_print_report_with_grid_metric_row(capsys):
+    """Regression test: print_report must work with GridMetricRow objects.
+    
+    This caught the bug where line 223 called e.get("name") on GridMetricRow.
+    """
+    from m2r.bench.metric_row_struct import GridMetricRow
+
+    rows: list[GridMetricRow] = [
+        GridMetricRow.from_dict({
+            "name": "exp1", "throughput_tok_s": 5000, "inference_tok_s": 100,
+            "loss": 10.0, "model": "v0", "d_model": 128, "n_layers": 4,
+            "data_source": "local", "data_file": "data.parquet",
+            "total_tokens": 100000, "status": "success",
+        }),
+        GridMetricRow.from_dict({
+            "name": "exp2", "throughput_tok_s": 8000, "inference_tok_s": None,
+            "loss": 10.0, "model": "v0", "d_model": 128, "n_layers": 6,
+            "data_source": "local", "data_file": "data.parquet",
+            "total_tokens": 100000, "status": "success",
+        }),
+        GridMetricRow.from_dict({
+            "name": "exp3", "throughput_tok_s": 0, "loss": None,
+            "model": "v0", "d_model": 128, "n_layers": 2,
+            "data_source": "local", "data_file": "data.parquet",
+            "total_tokens": 100000, "status": "failed",
+        }),
+    ]
+    # This must NOT raise ValueError on format codes
+    print_report(rows, top_n=2)
+    captured = capsys.readouterr()
+    assert "GRID METRICS REPORT" in captured.out
+    assert "exp2" in captured.out
+    assert "exp1" in captured.out
+
+
+def test_select_top_sorts_by_composite_score(parsed_entries):
+    # parsed_entries is already list[GridMetricRow] from load_metrics
+    from m2r.bench.utils.score import composite_score
     result = select_top(parsed_entries, 10)
-    throughputs = [e["throughput_tok_s"] for e in result]
-    assert throughputs == sorted(throughputs, reverse=True)
+    scores = [composite_score(e) for e in result]
+    valid_scores = [s for s in scores if s is not None]
+    assert valid_scores == sorted(valid_scores, reverse=True)
 
 
 def test_select_top_picks_n(parsed_entries):
@@ -170,14 +231,16 @@ def test_select_top_picks_n(parsed_entries):
 
 def test_select_top_no_throughput(parsed_entries):
     result = select_top(parsed_entries, 10)
-    names = [e["name"] for e in result]
+    names = [e.name for e in result]
     assert "v0-no-throughput" not in names  # no throughput_tok_s
 
 
 def test_select_top_all_failed():
-    entries = [
-        {"name": "bad1", "status": "failed", "throughput_tok_s": 0},
-        {"name": "bad2", "status": "failed", "throughput_tok_s": 0},
+    from m2r.bench.metric_row_struct import GridMetricRow
+
+    entries: list[GridMetricRow] = [
+        GridMetricRow.from_dict({"name": "bad1", "status": "failed", "throughput_tok_s": 0}),
+        GridMetricRow.from_dict({"name": "bad2", "status": "failed", "throughput_tok_s": 0}),
     ]
     result = select_top(entries, 10)
     assert result == []
@@ -262,7 +325,7 @@ def test_print_report_top_n(capsys, parsed_entries):
     top_section = False
     count = 0
     for line in lines:
-        if "Top 2 by throughput" in line:
+        if "Top 2" in line and "by" in line:
             top_section = True
             continue
         if top_section:
