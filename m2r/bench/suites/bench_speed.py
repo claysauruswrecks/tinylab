@@ -12,6 +12,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from dataclasses import dataclass
+
 from m2r.config import ModelConfig
 from m2r.data.dataset import TokenizedDataset, create_dataloader
 from m2r.model.core import Model
@@ -19,6 +21,16 @@ from m2r.model.swa import swa_mask
 from m2r.model.v1.config import V1Config
 from m2r.model.v1.core import V1Model
 from transformers import AutoTokenizer
+
+
+@dataclass
+class BenchSpeedResult:
+    """Return value from bench() — timing and loss stats."""
+    avg_loss: float
+    final_loss: float
+    elapsed: float
+    steps: int
+    steps_per_second: float
 
 
 def build_v0(cfg: ModelConfig):
@@ -32,7 +44,7 @@ def build_v1(cfg: V1Config):
     return model, None  # V1 computes mask internally
 
 
-def bench(model, mask, dataset, steps: int):
+def bench(model, mask, dataset, steps: int) -> BenchSpeedResult:
     """Run `steps` training iterations and return timing stats."""
     model.train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
@@ -83,13 +95,13 @@ def bench(model, mask, dataset, steps: int):
                   f"fwd={t_fwd_end - t_fwd:6.3f}s  bwd={t_bwd_end - t_bwd:6.3f}s")
 
     elapsed = time.perf_counter() - t_start
-    return {
-        "avg_loss": sum(losses) / len(losses),
-        "final_loss": losses[-1] if losses else float("nan"),
-        "elapsed": elapsed,
-        "steps": step_count,
-        "steps_per_second": step_count / elapsed,
-    }
+    return BenchSpeedResult(
+        avg_loss=sum(losses) / len(losses),
+        final_loss=losses[-1] if losses else float("nan"),
+        elapsed=elapsed,
+        steps=step_count,
+        steps_per_second=step_count / elapsed,
+    )
 
 
 def main():
@@ -159,28 +171,28 @@ def main():
     # Benchmark V0
     print(f"\n=== Benchmarking V0 ({args.steps} steps) ===")
     r0 = bench(v0, mask_v0, ds_v0, args.steps)
-    print(f"  V0  avg_loss={r0['avg_loss']:.4f}  "
-          f"final={r0['final_loss']:.4f}  "
-          f"{r0['steps_per_second']:.3f} steps/s  "
-          f"{r0['elapsed']:.1f}s")
+    print(f"  V0  avg_loss={r0.avg_loss:.4f}  "
+          f"final={r0.final_loss:.4f}  "
+          f"{r0.steps_per_second:.3f} steps/s  "
+          f"{r0.elapsed:.1f}s")
 
-    # Benchmark V1
+    # V1
     print(f"\n=== Benchmarking V1 ({args.steps} steps) ===")
     r1 = bench(v1, mask_v1, ds_v1, args.steps)
-    print(f"  V1  avg_loss={r1['avg_loss']:.4f}  "
-          f"final={r1['final_loss']:.4f}  "
-          f"{r1['steps_per_second']:.3f} steps/s  "
-          f"{r1['elapsed']:.1f}s")
+    print(f"  V1  avg_loss={r1.avg_loss:.4f}  "
+          f"final={r1.final_loss:.4f}  "
+          f"{r1.steps_per_second:.3f} steps/s  "
+          f"{r1.elapsed:.1f}s")
 
     # Comparison
     print(f"\n{'='*60}")
     print(f"{'Variant':<10} {'Params':>10} {'Steps/s':>10} {'Loss':>10} {'Total(s)':>10}")
     print(f"{'='*60}")
-    print(f"{'V0':<10} {v0_params:>10,} {r0['steps_per_second']:>10.3f} "
-          f"{r0['final_loss']:>10.4f} {r0['elapsed']:>10.1f}")
-    print(f"{'V1':<10} {v1_params:>10,} {r1['steps_per_second']:>10.3f} "
-          f"{r1['final_loss']:>10.4f} {r1['elapsed']:>10.1f}")
-    ratio = r1['steps_per_second'] / r0['steps_per_second']
+    print(f"{'V0':<10} {v0_params:>10,} {r0.steps_per_second:>10.3f} "
+          f"{r0.final_loss:>10.4f} {r0.elapsed:>10.1f}")
+    print(f"{'V1':<10} {v1_params:>10,} {r1.steps_per_second:>10.3f} "
+          f"{r1.final_loss:>10.4f} {r1.elapsed:>10.1f}")
+    ratio = r1.steps_per_second / r0.steps_per_second
     print(f"{'V1/V0 ratio':<10} {'':>10} {ratio:>10.2f}x")
     print(f"{'='*60}")
 
