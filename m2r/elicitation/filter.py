@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, List, Tuple
 
 from .tracer import Trace, compute_trace_score
+from .quality_summary import QualitySummary
 
 
 def filter_traces(
@@ -129,35 +130,28 @@ def load_filtered_traces(
     return traces
 
 
-def get_quality_summary(traces: List[Trace]) -> dict[str, Any]:
+def get_quality_summary(traces: List[Trace]) -> QualitySummary:
     """Compute a summary of trace quality statistics.
 
     Args:
         traces: List of Trace objects to summarise.
 
     Returns:
-        Dict with keys: count, mean_score, min_score, max_score,
+        QualitySummary with keys: count, mean_score, min_score, max_score,
         avg_length, avg_diversity.
     """
     if not traces:
-        return {
-            "count": 0,
-            "mean_score": 0.0,
-            "min_score": 0.0,
-            "max_score": 0.0,
-            "avg_length": 0.0,
-            "avg_diversity": 0.0,
-        }
+        return QualitySummary()
 
     scores = [t.score for t in traces]
     lengths = [len(t.output_text) for t in traces]
     diversities = [compute_trace_score(t.output_text) for t in traces]
 
-    return {
-        "count": len(traces),
-        "mean_score": sum(scores) / len(scores),
-        "min_score": min(scores),
-        "max_score": max(scores),
-        "avg_length": sum(lengths) / len(lengths),
-        "avg_diversity": sum(diversities) / len(diversities),
-    }
+    return QualitySummary(
+        count=len(traces),
+        mean_score=sum(scores) / len(scores),
+        min_score=min(scores),
+        max_score=max(scores),
+        avg_length=sum(lengths) / len(lengths),
+        avg_diversity=sum(diversities) / len(diversities),
+    )
