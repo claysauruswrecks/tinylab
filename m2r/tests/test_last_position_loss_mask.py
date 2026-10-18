@@ -16,7 +16,7 @@ import pytest
 import torch
 
 from m2r.config import ModelConfig
-from m2r.model.core import swa_mask
+from m2r.model.swa import swa_mask
 from m2r.model.simcot_model import SimCoTModel
 from m2r.model.coconut_model import CoconutModel
 from m2r.model.lotus_model import LotusModel
