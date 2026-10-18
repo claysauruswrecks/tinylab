@@ -65,6 +65,29 @@ python -m m2r.bench.runners.grid --dry-run
 python -m m2r.bench.runners.grid --cert-total-tokens 1000
 ```
 
+## Make Targets
+
+The `Makefile` provides convenience commands for training and benchmarking:
+
+```bash
+# Training
+make train              # Train all model types (250M tokens)
+make train-all          # Alias for train
+make train-full         # Train v0-rlt on 3 datasets
+make dry-run            # Preview commands without running
+
+# Benchmarking
+make bench              # Run full benchmark suite
+make bench-smoke        # Quick smoke test (speed + layers + v1)
+make bench-all          # All 16 model families
+
+# RLT Grid Search
+make rlt-grid-smoke     # RLT grid: 1M tokens, smoke test
+make rlt-grid           # Full RLT grid search
+```
+
+All targets use `uv run` from the `m2r/` directory.
+
 ## Project Structure
 
 ```
@@ -91,11 +114,36 @@ m2r/
 - wandb (optional, for experiment tracking)
 - pyyaml, safetensors
 
-Install with dependencies:
+## Installation
+
+### Using uv (recommended)
+
+```bash
+cd m2r
+uv sync --extra dev
+```
+
+### Using pip
 
 ```bash
 cd m2r
 pip install -e .
+```
+
+### CLI entry points
+
+After installation, use the `m2r-infer` command for inference:
+
+```bash
+m2r-infer --checkpoint checkpoints/v0-rlt-best.pt --interactive
+m2r-infer --prompt "What is 2+2?" --temperature 0.7
+```
+
+Or run modules directly:
+
+```bash
+python -m m2r.train --model v0 --wandb-project m2r-v0
+python -m m2r.bench.runners.grid --dry-run
 ```
 
 ## License

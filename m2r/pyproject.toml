@@ -47,9 +47,14 @@ dev = [
 config_file = "mypy.ini"
 
 [project.urls]
-Homepage = "https://github.com/your-org/m2r"
-Repository = "https://github.com/your-org/m2r"
-Issues = "https://github.com/your-org/m2r/issues"
+Homepage = "https://github.com/0xgang/m2r"
+Repository = "https://github.com/0xgang/m2r"
+Issues = "https://github.com/0xgang/m2r/issues"
+
+[project.scripts]
+"m2r-infer" = "m2r.infer:main"
+"m2r-train" = "m2r.train.main:train"
+"m2r-bench" = "m2r.bench.runners.grid:main"
 
 [build-system]
 requires = ["hatchling"]
