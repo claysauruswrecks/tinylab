@@ -7,11 +7,12 @@ The model uses a tied embedding readout (W_OV = I), so the output logits are
 hidden @ embedding.T with an optional frozen bias. The loss is sampled softmax
 with importance correction over a pool of negative examples.
 """
+
 from __future__ import annotations
 
 import math
 import os
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 import torch
 import torch.nn as nn
@@ -21,9 +22,12 @@ from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
 from .lin_attn import LinearAttention, DOC_RESET
-from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION, BOS_ID
-from .rope import rope
-from .linear_attention import linear_attention as _linear_attention, log_sigmoid as _log_sigmoid, _acc
+from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
+from .linear_attention import (
+    linear_attention as _linear_attention,
+    log_sigmoid as _log_sigmoid,
+    _acc,
+)
 from .adaptive_softmax import AdaptiveSoftmaxHead
 
 # Row-count granularity for the graded gather, or 0 to score every position.
@@ -80,14 +84,8 @@ class Block(nn.Module):
         self.kind = kind
         self.n1 = RMSNorm(c.d_model, c.rms_eps)
         # ScalarRMSNorm for MoE branches to prevent expert collapse to rank one.
-        self.n2 = (
-            ScalarRMSNorm(c.d_model, c.rms_eps)
-            if moe and MOE_SCALAR_NORM
-            else RMSNorm(c.d_model, c.rms_eps)
-        )
-        self.mixer = (
-            SlidingWindowAttention(c) if kind == "swa" else LinearAttention(c)
-        )
+        self.n2 = ScalarRMSNorm(c.d_model, c.rms_eps) if moe and MOE_SCALAR_NORM else RMSNorm(c.d_model, c.rms_eps)
+        self.mixer = SlidingWindowAttention(c) if kind == "swa" else LinearAttention(c)
         self.moe = MoEMLP(c) if moe else None
         if not moe:
             self.g = nn.Linear(c.d_model, c.d_ff, bias=False)
@@ -169,9 +167,7 @@ class LinearAttentionBlock(nn.Module):
         # lets decay be the sole position signal. Learned PE fills
         # that role without interfering with the linear attention math.
         if max_seq_len is not None:
-            self.pos_emb = nn.Parameter(
-                torch.randn(1, max_seq_len, c.d_model) * (c.d_model ** -0.5)
-            )
+            self.pos_emb = nn.Parameter(torch.randn(1, max_seq_len, c.d_model) * (c.d_model**-0.5))
         else:
             self.pos_emb = None
 
@@ -228,9 +224,7 @@ class LinearAttentionBlock(nn.Module):
         # Output projection + normalization
         attn_out = attn_out.transpose(1, 2)  # [B, T, h, ds]
         attn_out = _acc(attn_out)
-        attn_out = attn_out * torch.rsqrt(
-            attn_out.pow(2).mean(-1, keepdim=True) + 1e-6
-        )
+        attn_out = attn_out * torch.rsqrt(attn_out.pow(2).mean(-1, keepdim=True) + 1e-6)
         attn_out = (attn_out * _acc(self.no_weight)).reshape(B, T, self.n_heads * self.ds)
         x = x + self.wo(attn_out.to(x.dtype))
 
@@ -268,7 +262,7 @@ class ModelMixin:
         b = self.flat_bias()
         out = []
         for i in range(0, hidden.shape[0], chunk):
-            z = hidden[i: i + chunk] @ self.emb.t()
+            z = hidden[i : i + chunk] @ self.emb.t()
             out.append(z if b is None else z + b)
         return torch.cat(out) if len(out) > 1 else out[0]
 
@@ -409,8 +403,8 @@ class ModelMixin:
         t = tgt.reshape(-1)
         lp = []
         for i in range(0, h.shape[0], 512):
-            z = self.tied_logits(h[i: i + 512]).float()
-            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+            z = self.tied_logits(h[i : i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0])
         lp = torch.cat(lp)
         if loss_mask is None:
             return -lp.mean()
@@ -459,13 +453,8 @@ class Model(ModelMixin, nn.Module):
             )
         self.c = c
         # Xavier-ish init: std = d_model^{-0.5}
-        self.emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
-        self.blocks = nn.ModuleList(
-            Block(c, k, moe=i in c.moe_layers)
-            for i, k in enumerate(c.layer_types)
-        )
+        self.emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
+        self.blocks = nn.ModuleList(Block(c, k, moe=i in c.moe_layers) for i, k in enumerate(c.layer_types))
         # Collected during forward and consumed by the loss. A list rather
         # than a module attribute because it must carry gradient, and Dynamo
         # inlines it into the traced graph.
@@ -520,7 +509,12 @@ class Model(ModelMixin, nn.Module):
                 # use_reentrant=False avoids autograd re-entry issues when
                 # Block.forward() mutates self._aux (MoE balance loss).
                 x = torch.utils.checkpoint.checkpoint(
-                    b, x, mask, doc, self._aux, use_reentrant=False,
+                    b,
+                    x,
+                    mask,
+                    doc,
+                    self._aux,
+                    use_reentrant=False,
                 )
             else:
                 x = b(x, mask, doc, self._aux)
@@ -601,8 +595,8 @@ class Model(ModelMixin, nn.Module):
         t = tgt.reshape(-1)
         lp = []
         for i in range(0, h.shape[0], 512):
-            z = self.tied_logits(h[i: i + 512]).float()
-            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+            z = self.tied_logits(h[i : i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0])
         lp = torch.cat(lp)
         return -lp.mean()
 
@@ -642,18 +636,12 @@ class V2Model(ModelMixin, nn.Module):
     def __init__(self, c: ModelConfig, max_seq_len: int | None = None) -> None:
         super().__init__()
         if c.readout != "tied":
-            raise ValueError(
-                f"V2Model supports readout: tied, not {c.readout!r}."
-            )
+            raise ValueError(f"V2Model supports readout: tied, not {c.readout!r}.")
         self.c = c
         self._max_seq_len = max_seq_len
         # Xavier-ish init: std = d_model^{-0.5}
-        self.emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
-        self.blocks = nn.ModuleList(
-            LinearAttentionBlock(c, max_seq_len=max_seq_len) for _ in range(c.n_layers)
-        )
+        self.emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
+        self.blocks = nn.ModuleList(LinearAttentionBlock(c, max_seq_len=max_seq_len) for _ in range(c.n_layers))
         self._aux: List[torch.Tensor] = []
         self.nf = RMSNorm(c.d_model, c.rms_eps)
         if c.logit_bias != "none":
@@ -693,7 +681,11 @@ class V2Model(ModelMixin, nn.Module):
         for b in self.blocks:
             if use_checkpointing:
                 x = torch.utils.checkpoint.checkpoint(
-                    b, x, None, doc, use_reentrant=False,
+                    b,
+                    x,
+                    None,
+                    doc,
+                    use_reentrant=False,
                 )
             else:
                 x = b(x, None, doc)
@@ -719,7 +711,7 @@ class V2Model(ModelMixin, nn.Module):
         else:
             if self._adaptive_head.n_clusters != n_clusters:
                 del self._adaptive_head
-                self.__init__(self.c, getattr(self, '_max_seq_len', None))
+                self.__init__(self.c, getattr(self, "_max_seq_len", None))
 
         h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
         t = tgt.reshape(-1)
@@ -739,8 +731,8 @@ class V2Model(ModelMixin, nn.Module):
         t = tgt.reshape(-1)
         lp = []
         for i in range(0, h.shape[0], 512):
-            z = self.tied_logits(h[i: i + 512]).float()
-            lp.append(F.log_softmax(z, -1).gather(1, t[i: i + 512, None])[:, 0])
+            z = self.tied_logits(h[i : i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0])
         lp = torch.cat(lp)
         return -lp.mean()
 
@@ -771,14 +763,10 @@ class HybridModel(ModelMixin, nn.Module):
     def __init__(self, c: ModelConfig) -> None:
         super().__init__()
         if c.readout != "tied":
-            raise ValueError(
-                f"HybridModel supports readout: tied, not {c.readout!r}."
-            )
+            raise ValueError(f"HybridModel supports readout: tied, not {c.readout!r}.")
         self.c = c
         # Xavier-ish init: std = d_model^{-0.5}
-        self.emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self.emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
         # Layer ordering: 3 SWA + 3 LinearAttention
         self._swa_count = 3
         self._lin_count = 3
@@ -829,7 +817,12 @@ class HybridModel(ModelMixin, nn.Module):
         for b in self.blocks:
             if use_checkpointing:
                 x = torch.utils.checkpoint.checkpoint(
-                    b, x, mask, doc, self._aux, use_reentrant=False,
+                    b,
+                    x,
+                    mask,
+                    doc,
+                    self._aux,
+                    use_reentrant=False,
                 )
             else:
                 x = b(x, mask, doc, self._aux)

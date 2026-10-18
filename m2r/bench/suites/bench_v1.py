@@ -7,6 +7,7 @@ then runs equivalence tests comparing v1 components against v0 counterparts.
 Usage:
     PYTHONPATH=. python3 m2r/bench/suites/bench_v1.py --seq-len 64 128 256 512
 """
+
 import argparse
 import csv
 import time
@@ -22,6 +23,7 @@ from dataclasses import dataclass
 @dataclass
 class V1BenchResult:
     """Return value from v1 benchmark functions."""
+
     benchmark: str
     component: str
     seq_len: int
@@ -48,6 +50,7 @@ class V1BenchResult:
 @dataclass
 class CastedLinearResult:
     """Return value from benchmark_casted_linear."""
+
     benchmark: str
     component: str
     seq_len: int
@@ -82,6 +85,7 @@ class CastedLinearResult:
 @dataclass
 class EquivalenceTestResult:
     """Return value from equivalence test functions."""
+
     test: str
     passed: bool
     threshold: float | None = None
@@ -118,8 +122,10 @@ def benchmark_component(config, seq_len, fn, iters=100) -> V1BenchResult:
 
 # ── Task 1: Benchmarks ──────────────────────────────────────────────────
 
+
 def benchmark_banded_swa(config, seq_len):
     from m2r.model.v1.banded_swa import BandedSlidingWindowAttention
+
     model = BandedSlidingWindowAttention(config)
     x = torch.randn(1, seq_len, config.d_model)
     mask = torch.zeros(1, seq_len, dtype=torch.float32)
@@ -143,6 +149,7 @@ def benchmark_banded_swa(config, seq_len):
 
 def benchmark_vectorized_lin(config, seq_len):
     from m2r.model.v1.vectorized_lin import VectorizedLinearAttention
+
     model = VectorizedLinearAttention(config)
     x = torch.randn(1, seq_len, config.d_model)
 
@@ -166,6 +173,7 @@ def benchmark_vectorized_lin(config, seq_len):
 def benchmark_bottleneck_ffn(config, seq_len):
     from m2r.model.v1.config import V1Config
     from m2r.model.v1.bottleneck_ffn import BottleneckFFN
+
     v1c = V1Config()
     model = BottleneckFFN(v1c)
     x = torch.randn(1, seq_len, config.d_model)
@@ -189,6 +197,7 @@ def benchmark_bottleneck_ffn(config, seq_len):
 
 def benchmark_casted_linear(config, seq_len):
     from m2r.model.v1.bottleneck_ffn import CastedLinear
+
     in_f, out_f = config.d_model, config.d_model
     cl = CastedLinear(in_f, out_f, bias=False)
     lin = nn.Linear(in_f, out_f, bias=False)
@@ -227,6 +236,7 @@ def benchmark_casted_linear(config, seq_len):
 
 # ── Task 2: Equivalence tests ──────────────────────────────────────────
 
+
 def test_swa_equivalence():
     """BandedSWA vs v0 SWA with same weights.
 
@@ -263,7 +273,10 @@ def test_swa_equivalence():
     status = "PASS" if passed else "FAIL"
     print(f"  SWA equivalence: {status} (threshold 1e-3)")
     return EquivalenceTestResult(
-        test="swa_equivalence", passed=passed, threshold=1e-3, errors=results,
+        test="swa_equivalence",
+        passed=passed,
+        threshold=1e-3,
+        errors=results,
     )
 
 
@@ -307,7 +320,10 @@ def test_lin_equivalence():
     status = "PASS" if passed else "FAIL"
     print(f"  LIN equivalence: {status} (output threshold 1e-6)")
     return EquivalenceTestResult(
-        test="lin_equivalence", passed=passed, threshold=1e-6, errors=results,
+        test="lin_equivalence",
+        passed=passed,
+        threshold=1e-6,
+        errors=results,
     )
 
 
@@ -337,7 +353,8 @@ def test_bottleneck_ffn_shape():
     status = "PASS" if passed else "FAIL"
     print(f"  BottleneckFFN: {status}")
     return EquivalenceTestResult(
-        test="bottleneck_ffn", passed=passed,
+        test="bottleneck_ffn",
+        passed=passed,
         errors={
             "output_shape": str(list(out.shape)),
             "params": params,
@@ -373,7 +390,8 @@ def test_casted_linear_equivalence():
     status = "PASS" if passed else "FAIL"
     print(f"  CastedLinear vs Linear (fp32): max_abs_err = {err:.2e} [{status}]")
     return EquivalenceTestResult(
-        test="casted_linear", passed=passed,
+        test="casted_linear",
+        passed=passed,
         errors={"max_abs_err": err},
     )
 
@@ -381,6 +399,7 @@ def test_casted_linear_equivalence():
 def test_qknorm():
     """QKNorm shape and RMS preservation check."""
     from m2r.model.v1.qk_norm import QKNorm
+
     config = ModelConfig()
     qkn = QKNorm(config)
 
@@ -395,8 +414,7 @@ def test_qknorm():
     q_rms = q_n.pow(2).mean().sqrt().item()
     k_rms = k_n.pow(2).mean().sqrt().item()
 
-    print(f"  QKNorm: q {q.shape}->{q_n.shape} (RMS={q_rms:.3f}), "
-          f"k {k.shape}->{k_n.shape} (RMS={k_rms:.3f})")
+    print(f"  QKNorm: q {q.shape}->{q_n.shape} (RMS={q_rms:.3f}), k {k.shape}->{k_n.shape} (RMS={k_rms:.3f})")
     passed = shape_ok_q and shape_ok_k and 0.5 < q_rms < 2.0 and 0.5 < k_rms < 2.0
     status = "PASS" if passed else "FAIL"
     print(f"  QKNorm: {status}")
@@ -421,6 +439,7 @@ def test_spectral_norm():
 
 # ── Main ────────────────────────────────────────────────────────────────
 
+
 def run_all_benchmarks(config, seq_lens, output_dir):
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
@@ -431,7 +450,7 @@ def run_all_benchmarks(config, seq_lens, output_dir):
     print(f"Config: d={config.d_model}, layers={config.n_layers}")
     print(f"Seq lengths: {seq_lens}")
     print(f"Device: CPU (torch {torch.__version__})")
-    print(f"Iterations per measurement: 100")
+    print("Iterations per measurement: 100")
     print("=" * 60)
 
     results = []
@@ -441,29 +460,36 @@ def run_all_benchmarks(config, seq_lens, output_dir):
     for sl in seq_lens:
         r = benchmark_banded_swa(config, sl)
         results.append(r)
-        print(f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
-              f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}")
+        print(
+            f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
+            f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}"
+        )
 
     print("\n[2/4] VectorizedLinearAttention")
     for sl in seq_lens:
         r = benchmark_vectorized_lin(config, sl)
         results.append(r)
-        print(f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
-              f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}")
+        print(
+            f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
+            f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}"
+        )
 
     print("\n[3/4] BottleneckFFN")
     for sl in seq_lens:
         r = benchmark_bottleneck_ffn(config, sl)
         results.append(r)
-        print(f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
-              f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}")
+        print(
+            f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
+            f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}"
+        )
 
     print("\n[4/4] CastedLinear vs nn.Linear")
     for sl in seq_lens:
         r = benchmark_casted_linear(config, sl)
         results.append(r)
-        print(f"  L={sl}: casted={r['casted_mean_ms']:.2f}ms, linear={r['linear_mean_ms']:.2f}ms, "
-              f"params={r['params']:,}")
+        print(
+            f"  L={sl}: casted={r['casted_mean_ms']:.2f}ms, linear={r['linear_mean_ms']:.2f}ms, params={r['params']:,}"
+        )
 
     # ── Task 2: Equivalence tests ───────────────────────────────────
     print("\n" + "=" * 60)
@@ -481,10 +507,22 @@ def run_all_benchmarks(config, seq_lens, output_dir):
     # Write CSV
     csv_path = output_path / "benchmarks_v1.csv"
     headers = [
-        "benchmark", "component", "seq_len", "mean_ms", "min_ms", "max_ms",
-        "p95_ms", "params", "casted_mean_ms", "linear_mean_ms",
-        "casted_min_ms", "linear_min_ms", "casted_max_ms", "linear_max_ms",
-        "casted_p95_ms", "linear_p95_ms",
+        "benchmark",
+        "component",
+        "seq_len",
+        "mean_ms",
+        "min_ms",
+        "max_ms",
+        "p95_ms",
+        "params",
+        "casted_mean_ms",
+        "linear_mean_ms",
+        "casted_min_ms",
+        "linear_min_ms",
+        "casted_max_ms",
+        "linear_max_ms",
+        "casted_p95_ms",
+        "linear_p95_ms",
     ]
 
     with open(csv_path, "w", newline="") as f:

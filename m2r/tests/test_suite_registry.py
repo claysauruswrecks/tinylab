@@ -1,4 +1,5 @@
 """The suite runner must read the catalog. It must not keep a second list."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -43,9 +44,7 @@ def test_arch_builders_cover_model_classes():
     covered = {family for _key, family in ARCH_BUILDERS}
     # Layer-count names share the v0 class. The architecture suite covers the class once.
     required = {
-        family.name
-        for family in FAMILIES
-        if not family.name.startswith("v0-allswa") and family.name != "v0-d192"
+        family.name for family in FAMILIES if not family.name.startswith("v0-allswa") and family.name != "v0-d192"
     }
     assert required <= covered
     for _key, family in ARCH_BUILDERS:

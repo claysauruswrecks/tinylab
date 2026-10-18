@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from m2r.bench.runners.certification_bench import run_certification_benchmark
 from m2r.bench.suites.suite_results import CertificationResult
 from m2r.catalog import ANALYSIS_TOKENIZERS
 
@@ -20,8 +21,6 @@ def run(config: dict[str, Any] | None = None) -> dict[str, CertificationResult]:
     """Run the certification benchmark and return results dict keyed by tokenizer type."""
     if config is None:
         config = {}
-
-    from m2r.bench.runners.certification_bench import run_certification_bench
 
     cert_results = run_certification_benchmark(
         data_file=config.get("data_file", ""),

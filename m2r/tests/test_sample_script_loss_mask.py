@@ -38,6 +38,7 @@ from sample_dataset import (  # noqa: E402
 # Fixtures
 # ------------------------------------------------------------------
 
+
 @pytest.fixture(scope="module")
 def tokenizer():
     """Unicode tokenizer with vocab_size=16384."""
@@ -55,8 +56,7 @@ def dataset(tokenizer):
         dataset_config="",
         data_source="local",
         data_file=str(
-            Path.home()
-            / ".cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat"
+            Path.home() / ".cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat"
             "/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"
         ),
     )
@@ -72,6 +72,7 @@ def batch(dataset):
 # ------------------------------------------------------------------
 # PUA token encoding tests
 # ------------------------------------------------------------------
+
 
 def test_pua_token_encoding():
     """PUA tokens encode as 4-byte UTF-8 sequences: F3 B0 80 (0x80+index)."""
@@ -96,13 +97,14 @@ def test_pua_special_token_names():
 # find_turn_assistant_pos tests
 # ------------------------------------------------------------------
 
+
 def test_find_turn_assistant_pos_basic():
     """find_turn_assistant_pos returns the index after the PUA marker."""
     # Build a simple sequence: [turn:user PUA(4 bytes), 'hello'(5 bytes), turn:assistant PUA(4 bytes)]
     turn_user_pua = chr(SPECIAL_TOKEN_PUA["turn:user"]).encode("utf-8")
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
 
-    ids = list(turn_user_pua) + [ord('h'), ord('e'), ord('l'), ord('l'), ord('o')]
+    ids = list(turn_user_pua) + [ord("h"), ord("e"), ord("l"), ord("l"), ord("o")]
     ids.extend(list(turn_assistant_pua))
 
     pos = find_turn_assistant_pos(ids)
@@ -113,7 +115,7 @@ def test_find_turn_assistant_pos_basic():
 
 def test_find_turn_assistant_pos_none():
     """find_turn_assistant_pos returns None when no turn:assistant is present."""
-    ids = [ord('h'), ord('e'), ord('l'), ord('l'), ord('o')]
+    ids = [ord("h"), ord("e"), ord("l"), ord("l"), ord("o")]
     pos = find_turn_assistant_pos(ids)
     assert pos is None, "Should return None when turn:assistant is absent"
 
@@ -121,7 +123,7 @@ def test_find_turn_assistant_pos_none():
 def test_find_turn_assistant_pos_at_start():
     """find_turn_assistant_pos handles turn:assistant at position 0."""
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
-    ids = list(turn_assistant_pua) + [ord('a'), ord('n'), ord('s')]
+    ids = list(turn_assistant_pua) + [ord("a"), ord("n"), ord("s")]
     pos = find_turn_assistant_pos(ids)
     assert pos is not None
     assert pos == 4, "Position should be 4 (after the 4-byte PUA marker)"
@@ -131,14 +133,15 @@ def test_find_turn_assistant_pos_at_start():
 # build_loss_mask tests
 # ------------------------------------------------------------------
 
+
 def test_build_loss_mask_basic():
     """build_loss_mask masks everything before turn:assistant (inclusive)."""
     turn_user_pua = chr(SPECIAL_TOKEN_PUA["turn:user"]).encode("utf-8")
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
 
-    ids = list(turn_user_pua) + [ord('h'), ord('e'), ord('l'), ord('l'), ord('o')]
+    ids = list(turn_user_pua) + [ord("h"), ord("e"), ord("l"), ord("l"), ord("o")]
     ids.extend(list(turn_assistant_pua))
-    ids.extend([ord('A'), ord('n'), ord('s'), ord('w')])
+    ids.extend([ord("A"), ord("n"), ord("s"), ord("w")])
 
     mask = build_loss_mask(ids)
     assert len(mask) == len(ids), "Mask should have same length as input"
@@ -157,12 +160,12 @@ def test_build_loss_mask_with_reasoning_start():
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
     reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["reasoning:start"]).encode("utf-8")
 
-    ids = list(turn_user_pua) + [ord('h'), ord('e'), ord('l')]
+    ids = list(turn_user_pua) + [ord("h"), ord("e"), ord("l")]
     ids.extend(list(turn_assistant_pua))
-    ids.append(ord('\n'))  # newline after turn:assistant
+    ids.append(ord("\n"))  # newline after turn:assistant
     ids.extend(list(reasoning_start_pua))  # reasoning:start marker
-    ids.append(ord('\n'))  # newline after reasoning:start
-    ids.extend([ord('W'), ord('e'), ord(' ')])  # actual content
+    ids.append(ord("\n"))  # newline after reasoning:start
+    ids.extend([ord("W"), ord("e"), ord(" ")])  # actual content
 
     mask = build_loss_mask(ids)
     assert len(mask) == len(ids), "Mask should have same length as input"
@@ -202,7 +205,7 @@ def test_build_loss_mask_consistency_with_dataset(dataset):
 
 def test_build_loss_mask_no_turn_assistant():
     """When no turn:assistant is found, all positions are graded."""
-    ids = [ord('h'), ord('e'), ord('l'), ord('l'), ord('o')]
+    ids = [ord("h"), ord("e"), ord("l"), ord("l"), ord("o")]
     mask = build_loss_mask(ids)
     assert all(m == 1 for m in mask), "All positions should be graded when no turn:assistant"
 
@@ -210,9 +213,9 @@ def test_build_loss_mask_no_turn_assistant():
 def test_build_loss_mask_multiple_turn_assistant():
     """When multiple turn:assistant exist, only the first is used."""
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
-    ids = list(turn_assistant_pua) + [ord('a'), ord('n'), ord('s')]
+    ids = list(turn_assistant_pua) + [ord("a"), ord("n"), ord("s")]
     ids.extend(list(turn_assistant_pua))  # second turn:assistant
-    ids.extend([ord('w'), ord('o')])
+    ids.extend([ord("w"), ord("o")])
 
     mask = build_loss_mask(ids)
     # Only the first turn:assistant should affect masking
@@ -236,16 +239,17 @@ def test_build_loss_mask_multiple_turn_assistant():
 # ids_to_text_unicode tests
 # ------------------------------------------------------------------
 
+
 def test_ids_to_text_unicode_basic():
     """ids_to_text_unicode decodes ASCII tokens correctly."""
-    ids = torch.tensor([ord('H'), ord('i'), ord(' ')])
+    ids = torch.tensor([ord("H"), ord("i"), ord(" ")])
     text = ids_to_text_unicode(ids)
     assert text == "Hi ", f"Expected 'Hi ', got '{text}'"
 
 
 def test_ids_to_text_unicode_skip_pad():
     """ids_to_text_unicode skips pad token (ID 0)."""
-    ids = torch.tensor([ord('A'), 0, ord('B')])
+    ids = torch.tensor([ord("A"), 0, ord("B")])
     text = ids_to_text_unicode(ids)
     assert text == "AB", f"Expected 'AB', got '{text}'"
 
@@ -255,9 +259,7 @@ def test_ids_to_text_unicode_special_tokens():
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
     ids = torch.tensor(list(turn_assistant_pua))
     text = ids_to_text_unicode(ids)
-    assert "<|atom:m2rlab:v0:turn:assistant|>" in text, (
-        f"Expected PUA marker in text, got: '{text}'"
-    )
+    assert "<|atom:m2rlab:v0:turn:assistant|>" in text, f"Expected PUA marker in text, got: '{text}'"
 
 
 def test_ids_to_text_unicode_multi_byte_utf8():
@@ -278,6 +280,7 @@ def test_ids_to_text_unicode_non_printable():
 # ------------------------------------------------------------------
 # Loss mask alignment with training
 # ------------------------------------------------------------------
+
 
 def test_batch_mask_matches_labels(dataset):
     """Loss mask is applied to labels for loss computation."""
@@ -312,6 +315,5 @@ def test_dataset_mask_starts_after_turn_assistant(dataset):
     # First graded position should be right after turn:assistant PUA marker
     # (the mask covers positions 0..ta_pos-1, grading starts at ta_pos)
     assert first_graded == ta_pos, (
-        f"First graded position ({first_graded}) should equal "
-        f"turn:assistant end position ({ta_pos})"
+        f"First graded position ({first_graded}) should equal turn:assistant end position ({ta_pos})"
     )

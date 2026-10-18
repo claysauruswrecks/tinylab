@@ -27,7 +27,7 @@ def run(config: dict[str, Any] | None = None) -> LoopBlockResult:
 
     device = "cpu"
     d_model = 16
-    cfg_loop = ModelConfig(d_model=16, n_layers=1, vocab_size=64, layer_types=('swa',))
+    cfg_loop = ModelConfig(d_model=16, n_layers=1, vocab_size=64, layer_types=("swa",))
 
     inner = Block(cfg_loop, "swa").to(device)
     loop = LoopBlock(inner, R=4).to(device)

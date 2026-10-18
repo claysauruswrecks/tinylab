@@ -69,10 +69,7 @@ def main() -> None:
         return
 
     # Print comparison table
-    header = (
-        f"{'Model':<15} {'Step':>8} {'Val Loss':>10} "
-        f"{'Vocab':>8} {'d_ff':>6} {'d_model':>8} {'Layers':>6}"
-    )
+    header = f"{'Model':<15} {'Step':>8} {'Val Loss':>10} {'Vocab':>8} {'d_ff':>6} {'d_model':>8} {'Layers':>6}"
     print(header)
     print("-" * 65)
     for name, meta in checkpoints.items():

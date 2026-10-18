@@ -10,6 +10,7 @@ Covers:
 Run:
     m2r/.venv/bin/python3 -m pytest m2r/tests/test_model_components.py -v --tb=short
 """
+
 from __future__ import annotations
 
 import torch
@@ -46,6 +47,7 @@ def _make_config(**overrides):
 # ---------------------------------------------------------------------------
 # TestModelCore — core.py: Model class shared functionality
 # ---------------------------------------------------------------------------
+
 
 class TestModelCore:
     """Tests for the Model class in core.py."""
@@ -86,13 +88,9 @@ class TestModelCore:
         hidden = model.body(x, mask)
         logits = model.tied_logits(hidden)
         target = torch.randint(0, c.vocab_size, (2, 10))
-        loss = nn.functional.cross_entropy(
-            logits.reshape(-1, c.vocab_size), target.reshape(-1))
+        loss = nn.functional.cross_entropy(logits.reshape(-1, c.vocab_size), target.reshape(-1))
         loss.backward()
-        has_grad = any(
-            p.grad is not None and p.grad.abs().sum() > 0
-            for p in model.parameters()
-        )
+        has_grad = any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
         assert has_grad
 
     def test_model_device_transfer(self):
@@ -126,6 +124,7 @@ class TestModelCore:
 # ---------------------------------------------------------------------------
 # TestSlidingWindowAttention — swa.py
 # ---------------------------------------------------------------------------
+
 
 class TestSlidingWindowAttention:
     """Tests for SlidingWindowAttention in swa.py."""
@@ -193,6 +192,7 @@ class TestSlidingWindowAttention:
 # TestMLPNorm — mlp.py: RMSNorm and ScalarRMSNorm
 # ---------------------------------------------------------------------------
 
+
 class TestMLPNorm:
     """Tests for normalization layers in mlp.py."""
 
@@ -253,6 +253,7 @@ class TestMLPNorm:
 # ---------------------------------------------------------------------------
 # TestMoE — moe.py: MoEMLP (Mixture of Experts)
 # ---------------------------------------------------------------------------
+
 
 class TestMoE:
     """Tests for MoEMLP in moe.py."""
@@ -342,6 +343,7 @@ class TestMoE:
 # TestLinearAttention — lin_attn.py
 # ---------------------------------------------------------------------------
 
+
 class TestLinearAttention:
     """Tests for LinearAttention in lin_attn.py."""
 
@@ -398,6 +400,7 @@ class TestLinearAttention:
 # ---------------------------------------------------------------------------
 # TestLinearAttentionBlock — core.py: LinearAttentionBlock
 # ---------------------------------------------------------------------------
+
 
 class TestLinearAttentionBlock:
     """Tests for LinearAttentionBlock in core.py."""

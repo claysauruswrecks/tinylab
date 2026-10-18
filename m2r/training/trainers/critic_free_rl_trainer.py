@@ -2,10 +2,11 @@
 
 Extracted from m2r.data.reasoning as part of the training module refactor.
 """
+
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
 
 import torch
@@ -66,12 +67,12 @@ class CriticFreeRLTrainer:
             filtered = tracer.filter(candidate_chains, answer)
 
             if not filtered:
-                filtered = [f"Step 1: Analyze the problem: {problem[:100]}...\nStep 2: Apply general strategy.\nStep 3: The answer is {answer}."]
+                filtered = [
+                    f"Step 1: Analyze the problem: {problem[:100]}...\nStep 2: Apply general strategy.\nStep 3: The answer is {answer}."
+                ]
 
             for chain in filtered:
-                all_records.append(
-                    TraceRecord(problem=problem, reasoning=chain, answer=answer, correct=True)
-                )
+                all_records.append(TraceRecord(problem=problem, reasoning=chain, answer=answer, correct=True))
                 problem_indices.append(i)
 
         if not all_records:
@@ -99,11 +100,13 @@ class CriticFreeRLTrainer:
             self.tokenizer.pad_token = getattr(self.tokenizer, "eos_token", None)
 
         input_ids = _tokenize_to_tensor(self.tokenizer, texts, device, max_len=self.max_length)
-        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
         input_ids = torch.clamp(input_ids, 0, model_vocab_size - 1)
 
         optimizer = torch.optim.AdamW(
-            self.model.parameters(), lr=lr, weight_decay=0.01,
+            self.model.parameters(),
+            lr=lr,
+            weight_decay=0.01,
         )
         model = self.model.to(device)
         model.train()
@@ -114,7 +117,7 @@ class CriticFreeRLTrainer:
         total_kl = 0.0
 
         # Get model vocab size for log prob computation
-        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
         ref_log_prob = self._reference_log_prob(model_vocab_size)
 
         for step in range(steps):
@@ -160,9 +163,7 @@ class CriticFreeRLTrainer:
             "kl_penalty": total_kl / max(steps, 1),
         }
 
-    def _compute_group_advantages(
-        self, rewards: list[float], groups: dict[int, list[int]]
-    ) -> torch.Tensor:
+    def _compute_group_advantages(self, rewards: list[float], groups: dict[int, list[int]]) -> torch.Tensor:
         """Compute group advantages for GRPO-style training."""
         advantages = torch.zeros(len(rewards))
         for problem_idx, trace_indices in groups.items():

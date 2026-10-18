@@ -6,18 +6,18 @@ and SWA-aware sequence generation.
 
 from __future__ import annotations
 
-import pytest
 
 import torch
 
 from m2r.model.core import Model, ModelConfig
 from m2r.model.swa import swa_mask
-from m2r.data.special_tokens import SPECIAL_TOKEN_PUA, SPECIAL_TOKEN_NAMES
+from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_small_model() -> Model:
     """Build a tiny v0 model for fast testing."""
@@ -69,6 +69,7 @@ def _valid_seq_len(seq_len: int) -> int:
 # ---------------------------------------------------------------------------
 # Phase 4 — Loss computation
 # ---------------------------------------------------------------------------
+
 
 class TestLossComputation:
     """Loss is computed correctly from model output."""
@@ -136,6 +137,7 @@ class TestLossComputation:
 # Phase 4 — full_io_snapshot
 # ---------------------------------------------------------------------------
 
+
 class TestFullIOSnapshot:
     """full_io_snapshot produces readable output.
 
@@ -146,7 +148,7 @@ class TestFullIOSnapshot:
     def test_snapshot_text_contains_special_tokens(self):
         """ids_to_text_unicode maps PUA byte sequences to visible markers."""
         from m2r.train import ids_to_text_unicode
-        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
         # PUA tokens appear as 4-byte sequences, not raw code points
         for name, pua_code in SPECIAL_TOKEN_PUA.items():
             fourth_byte = pua_code - 0xF0000
@@ -157,13 +159,14 @@ class TestFullIOSnapshot:
     def test_snapshot_text_contains_ascii(self):
         """ids_to_text_unicode correctly decodes ASCII token IDs."""
         from m2r.train import ids_to_text_unicode
+
         text = ids_to_text_unicode([ord("H"), ord("e"), ord("l"), ord("l"), ord("o")])
         assert "Hello" in text
 
     def test_snapshot_text_mixed(self):
         """ids_to_text_unicode handles mixed ASCII and PUA byte sequences."""
         from m2r.train import ids_to_text_unicode
-        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
         # First PUA as its 4-byte sequence
         first_pua_code = list(SPECIAL_TOKEN_PUA.values())[0]
         first_pua_byte = first_pua_code - 0xF0000
@@ -176,7 +179,7 @@ class TestFullIOSnapshot:
     def test_snapshot_truncation(self):
         """Snapshot truncates to first sample boundary."""
         from m2r.train import ids_to_text_unicode
-        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
         first_pua_code = list(SPECIAL_TOKEN_PUA.values())[0]
         first_pua_byte = first_pua_code - 0xF0000
         pua_seq = [0xF3, 0xB0, 0x80, first_pua_byte]
@@ -187,17 +190,16 @@ class TestFullIOSnapshot:
     def test_snapshot_high_token_ids_visible(self):
         """Token IDs >= 256 are visible, not silently dropped or clamped."""
         from m2r.train import ids_to_text_unicode
+
         text = ids_to_text_unicode([72, 101, 300, 500, 10000, 111])
         for tid in [300, 500, 10000]:
-            assert f"[{tid}]" in text, (
-                f"Token ID {tid} should be visible as [{tid}], "
-                f"got: {text}"
-            )
+            assert f"[{tid}]" in text, f"Token ID {tid} should be visible as [{tid}], got: {text}"
 
 
 # ---------------------------------------------------------------------------
 # Phase 4 — Greedy decode
 # ---------------------------------------------------------------------------
+
 
 class TestGreedyDecode:
     """Greedy decode produces valid token sequences."""
@@ -256,6 +258,7 @@ class TestGreedyDecode:
 # ---------------------------------------------------------------------------
 # Phase 4 — Training loop integration
 # ---------------------------------------------------------------------------
+
 
 class TestTrainingLoop:
     """Complete training loop runs without errors."""

@@ -19,13 +19,13 @@ Uses the same Block + swa pattern as CoconutModel, but splits
 encoder and decoder into separate weight groups with per-layer
 sliding-window caches on the decoder side.
 """
+
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Optional
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .core import Block
@@ -61,24 +61,17 @@ class RLTModel(nn.Module):
         self.sliding_window = sliding_window
 
         # Shared embedding for encoder input and tied readout
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Encoder: unique SWA blocks (different weights from decoder)
-        self.encoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(encoder_layers)
-        )
+        self.encoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(encoder_layers))
 
         # Decoder: unique SWA blocks (different weights from encoder)
-        self.decoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(decoder_layers)
-        )
+        self.decoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(decoder_layers))
 
         # Per-layer sliding-window KV caches for decoder
         self.decoder_caches = nn.ModuleList(
-            SlidingWindowCache(c.d_model, sliding_window)
-            for _ in range(decoder_layers)
+            SlidingWindowCache(c.d_model, sliding_window) for _ in range(decoder_layers)
         )
 
         # Final norm + tied readout
@@ -143,9 +136,7 @@ class RLTModel(nn.Module):
         x = self._emb[idx]  # [B, T, d_model]
         for block in self.encoder_blocks:
             if use_checkpointing:
-                x = torch.utils.checkpoint.checkpoint(
-                    block, x, mask, None, use_reentrant=False
-                )
+                x = torch.utils.checkpoint.checkpoint(block, x, mask, None, use_reentrant=False)
             else:
                 x = block(x, mask, None)
         # Return last position: [B, d_model]
@@ -187,9 +178,7 @@ class RLTModel(nn.Module):
 
             for d_idx, block in enumerate(self.decoder_blocks):
                 if use_checkpointing:
-                    x_t = torch.utils.checkpoint.checkpoint(
-                        block, x_t, mask, None, use_reentrant=False
-                    )
+                    x_t = torch.utils.checkpoint.checkpoint(block, x_t, mask, None, use_reentrant=False)
                 else:
                     x_t = block(x_t, mask, None)
                 # Update sliding window cache for this layer
@@ -259,9 +248,7 @@ class RLTModel(nn.Module):
         x = self._emb[idx]  # [B, T, d_model]
         for i, block in enumerate(self.decoder_blocks):
             if use_checkpointing:
-                x = torch.utils.checkpoint.checkpoint(
-                    block, x, mask, None, use_reentrant=False
-                )
+                x = torch.utils.checkpoint.checkpoint(block, x, mask, None, use_reentrant=False)
             else:
                 x = block(x, mask, None)
         t = tgt[:, -1].reshape(-1)  # [B]

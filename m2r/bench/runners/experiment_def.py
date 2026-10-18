@@ -4,9 +4,10 @@ Used by ``bench/runners/launch.py`` to replace bare ``dict[str, Any]``
 for experiment definitions.  All fields are optional because YAML
 experiments may only define a subset of keys.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 

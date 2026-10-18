@@ -79,18 +79,20 @@ _EOT_BYTES = [243, 176, 128, 138]
 def _make_ids_without_eot(length: int, seed: int = 0) -> list[int]:
     """Build token IDs that deliberately lack the EOT 4-byte sequence."""
     import random
+
     rng = random.Random(seed)
     ids = [rng.randint(32, 127) for _ in range(length)]
     # Ensure no EOT sequence accidentally appears
     for i in range(len(ids) - 3):
-        if ids[i:i+4] == _EOT_BYTES:
-            ids[i+3] = (ids[i+3] + 1) % 256
+        if ids[i : i + 4] == _EOT_BYTES:
+            ids[i + 3] = (ids[i + 3] + 1) % 256
     return ids
 
 
 def _make_ids_with_eot(length: int, eot_pos: int = 8) -> list[int]:
     """Build token IDs containing exactly one EOT marker at eot_pos."""
     import random
+
     rng = random.Random(99)
     ids = [rng.randint(32, 127) for _ in range(length)]
     # Insert EOT at eot_pos
@@ -113,6 +115,7 @@ class TestFragmentUnicode:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_fragment_no_assistant_marker(self):
@@ -123,8 +126,11 @@ class TestFragmentUnicode:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         assert isinstance(snapshot, str)
@@ -177,6 +183,7 @@ class TestValidRecordUnicode:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_valid_record_still_works(self):
@@ -187,8 +194,11 @@ class TestValidRecordUnicode:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         assert isinstance(snapshot, str)
@@ -217,6 +227,7 @@ class TestFragmentBothTokenizers:
         self.device = torch.device("cpu")
         self.unicode_dataset = _make_unicode_dataset()
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_fragment_unicode(self):
@@ -227,8 +238,11 @@ class TestFragmentBothTokenizers:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.unicode_dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.unicode_dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         assert isinstance(snapshot, str)
@@ -252,8 +266,11 @@ class TestFragmentBothTokenizers:
 
         dataset = _make_unicode_dataset()
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache={},
         )
@@ -270,8 +287,11 @@ class TestFragmentBothTokenizers:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.unicode_dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.unicode_dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         assert "[fragment: no complete record found]" not in snapshot
@@ -295,8 +315,11 @@ class TestFragmentBothTokenizers:
 
         dataset = _make_unicode_dataset()
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache={},
         )

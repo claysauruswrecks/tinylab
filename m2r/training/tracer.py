@@ -2,6 +2,7 @@
 
 Extracted from m2r.data.reasoning as part of the training module refactor.
 """
+
 from __future__ import annotations
 
 import random
@@ -69,15 +70,11 @@ class ReasoningTracer:
 
         numbers = self._extract_numbers(problem)
         if len(numbers) >= 2:
-            traces.extend(
-                self._generate_comparison_trace(problem, numbers, answer)
-            )
+            traces.extend(self._generate_comparison_trace(problem, numbers, answer))
 
         operation = self._detect_operation(problem)
         if operation:
-            traces.extend(
-                self._generate_arithmetic_trace(problem, operation, numbers, answer)
-            )
+            traces.extend(self._generate_arithmetic_trace(problem, operation, numbers, answer))
 
         traces.append(self._generate_generic_trace(problem, answer))
 
@@ -118,9 +115,7 @@ class ReasoningTracer:
             return "division"
         return "comparison"
 
-    def _generate_comparison_trace(
-        self, problem: str, numbers: list[float], answer: str
-    ) -> list[str]:
+    def _generate_comparison_trace(self, problem: str, numbers: list[float], answer: str) -> list[str]:
         """Generate a comparison-focused reasoning trace."""
         if len(numbers) < 2:
             return []
@@ -215,19 +210,106 @@ class ReasoningTracer:
     def _extract_key_phrases(self, text: str) -> str:
         """Extract key phrases from the problem text."""
         stop_words = {
-            "the", "a", "an", "is", "are", "was", "were", "be", "been",
-            "being", "have", "has", "had", "do", "does", "did", "will",
-            "would", "could", "should", "may", "might", "shall", "can",
-            "need", "must", "to", "of", "in", "for", "on", "with", "at",
-            "by", "from", "as", "into", "through", "during", "before",
-            "after", "above", "below", "between", "under", "again",
-            "further", "then", "once", "here", "there", "when", "where",
-            "why", "how", "all", "each", "every", "both", "few", "more",
-            "most", "other", "some", "such", "no", "nor", "not", "only",
-            "own", "same", "so", "than", "too", "very", "just", "don",
-            "now", "also", "but", "and", "or", "if", "while", "this",
-            "that", "these", "those", "i", "you", "he", "she", "it",
-            "we", "they", "what", "which", "who", "whom", "whose",
+            "the",
+            "a",
+            "an",
+            "is",
+            "are",
+            "was",
+            "were",
+            "be",
+            "been",
+            "being",
+            "have",
+            "has",
+            "had",
+            "do",
+            "does",
+            "did",
+            "will",
+            "would",
+            "could",
+            "should",
+            "may",
+            "might",
+            "shall",
+            "can",
+            "need",
+            "must",
+            "to",
+            "of",
+            "in",
+            "for",
+            "on",
+            "with",
+            "at",
+            "by",
+            "from",
+            "as",
+            "into",
+            "through",
+            "during",
+            "before",
+            "after",
+            "above",
+            "below",
+            "between",
+            "under",
+            "again",
+            "further",
+            "then",
+            "once",
+            "here",
+            "there",
+            "when",
+            "where",
+            "why",
+            "how",
+            "all",
+            "each",
+            "every",
+            "both",
+            "few",
+            "more",
+            "most",
+            "other",
+            "some",
+            "such",
+            "no",
+            "nor",
+            "not",
+            "only",
+            "own",
+            "same",
+            "so",
+            "than",
+            "too",
+            "very",
+            "just",
+            "don",
+            "now",
+            "also",
+            "but",
+            "and",
+            "or",
+            "if",
+            "while",
+            "this",
+            "that",
+            "these",
+            "those",
+            "i",
+            "you",
+            "he",
+            "she",
+            "it",
+            "we",
+            "they",
+            "what",
+            "which",
+            "who",
+            "whom",
+            "whose",
         }
 
         words = re.findall(r"[a-zA-Z]+", text.lower())
@@ -244,9 +326,7 @@ class ReasoningTracer:
 
     def _llm_trace(self, problem: str, answer: str) -> list[str]:
         """Generate reasoning traces using an LLM."""
-        raise RuntimeError(
-            "LLM mode not yet configured. Set tracer._llm_client first."
-        )
+        raise RuntimeError("LLM mode not yet configured. Set tracer._llm_client first.")
 
     def filter(self, chains: list[str], answer: str) -> list[str]:
         """Filter reasoning chains to keep only those that lead to the correct answer."""
@@ -258,9 +338,6 @@ class ReasoningTracer:
         for chain in chains:
             chain_lower = chain.lower()
             if answer_lower in chain_lower:
-                if any(
-                    keyword in chain_lower
-                    for keyword in ["the answer is", "final answer", "so the answer"]
-                ):
+                if any(keyword in chain_lower for keyword in ["the answer is", "final answer", "so the answer"]):
                     valid.append(chain)
         return valid

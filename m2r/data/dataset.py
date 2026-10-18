@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 import torch
-from torch.utils.data import DataLoader, default_collate
+from torch.utils.data import DataLoader
 
 # ---------------------------------------------------------------------------
 # Tokenizer helpers
@@ -159,9 +159,7 @@ class TokenizedDataset:
         if tokenizer_type == "amx_bpe":
             self.tokenizer = self._load_amx_tokenizer()
         elif tokenizer_type == "bpe":
-            self.tokenizer = ensure_tokenizer(
-                tokenizer_name, self.cache_dir / ".." / "tokenizer"
-            )
+            self.tokenizer = ensure_tokenizer(tokenizer_name, self.cache_dir / ".." / "tokenizer")
         elif tokenizer_type == "unicode":
             from .tokenizer import UnicodeTokenizer
 
@@ -176,9 +174,7 @@ class TokenizedDataset:
             # Build with empty texts; byte-fallback range covers all inputs.
             # For production closed-vocab training, pass texts to
             # build_closed_vocab() so the vocabulary is data-driven.
-            self.tokenizer = build_closed_vocab(
-                [], vocab_size=vocab_size, min_freq=1
-            )
+            self.tokenizer = build_closed_vocab([], vocab_size=vocab_size, min_freq=1)
         else:
             raise ValueError(
                 f"Unknown tokenizer_type: {tokenizer_type!r}. "
@@ -204,8 +200,7 @@ class TokenizedDataset:
         amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
         if not amx_path.exists():
             raise FileNotFoundError(
-                f"AMX tokenizer not found at {amx_path}. "
-                "Copy vendor/amx-reasoning-v1-instruct/tokenizer.json there."
+                f"AMX tokenizer not found at {amx_path}. Copy vendor/amx-reasoning-v1-instruct/tokenizer.json there."
             )
         from tokenizers import Tokenizer
 
@@ -300,10 +295,7 @@ class TokenizedDataset:
                 for _ in range(self.num_samples):
                     start = rng.integers(0, 256)
                     step = rng.integers(0, 256)
-                    seq = [
-                        (start + step * j) % 256
-                        for j in range(self.window)
-                    ]
+                    seq = [(start + step * j) % 256 for j in range(self.window)]
                     records.append({"text": " ".join(str(x) for x in seq)})
                 self._dataset = {"train": records}
                 return self._dataset
@@ -332,6 +324,7 @@ class TokenizedDataset:
                 else:
                     # Load parquet via pandas
                     import pandas as pd
+
                     df = pd.read_parquet(self.data_file)
                     hf_ds = Dataset.from_pandas(df)
                 self._dataset = {"train": hf_ds}
@@ -353,9 +346,7 @@ class TokenizedDataset:
     @property
     def vocab_size(self) -> int:
         """Underlying tokenizer vocabulary size."""
-        return getattr(self.tokenizer, "vocab_size", None) or int(
-            getattr(self.tokenizer, "vocab_size", 51200)
-        )
+        return getattr(self.tokenizer, "vocab_size", None) or int(getattr(self.tokenizer, "vocab_size", 51200))
 
     # -- iteration (the streaming engine) -------------------------------------
 
@@ -412,15 +403,21 @@ class TokenizedDataset:
         from .special_tokens import name_to_str
 
         return (
-            name_to_str("turn:user") + "\n"
+            name_to_str("turn:user")
+            + "\n"
             + f"{problem}\n"
-            + name_to_str("turn:assistant") + "\n"
-            + name_to_str("reasoning:start") + "\n"
+            + name_to_str("turn:assistant")
+            + "\n"
+            + name_to_str("reasoning:start")
+            + "\n"
             + f"{solution}\n"
-            + name_to_str("reasoning:end") + "\n"
-            + name_to_str("final:start") + "\n"
+            + name_to_str("reasoning:end")
+            + "\n"
+            + name_to_str("final:start")
+            + "\n"
             + f"{answer}\n"
-            + name_to_str("final:end") + "\n"
+            + name_to_str("final:end")
+            + "\n"
             + name_to_str("eot")
         )
 
@@ -449,7 +446,11 @@ class TokenizedDataset:
             if has_lc_format and isinstance(item, dict):
                 # Format with special tokens for structured LC data
                 texts_to_tokenize.append(
-                    self._format_lc_row(item["problem"], item.get("answer", ""), item.get("solution", ""))
+                    self._format_lc_row(
+                        item["problem"],
+                        item.get("answer", ""),
+                        item.get("solution", ""),
+                    )
                 )
             elif isinstance(item, dict) and "text" in item:
                 texts_to_tokenize.append(item["text"])
@@ -514,13 +515,12 @@ class TokenizedDataset:
             ids = batch[0]  # [seq_length]
             found = False
             for i in range(len(ids) - 3):
-                if (ids[i] == 243 and ids[i+1] == 176 and
-                        ids[i+2] == 128 and ids[i+3] == 129):
+                if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
                     # Mask positions 0..i+3 (the turn:assistant PUA marker).
                     # Everything after is graded so the model learns to
                     # generate the newline, reasoning:start marker, and
                     # reasoning content.
-                    loss_mask[0, :i+4] = 0
+                    loss_mask[0, : i + 4] = 0
                     found = True
                     break
             if not found:

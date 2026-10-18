@@ -7,19 +7,19 @@ body() + tied_logits(). CompositionModel.forward() requires mask.
 
 from __future__ import annotations
 
-import pytest
 import torch
 
 from m2r.config import ModelConfig
 from m2r.model.core import Model
 from m2r.model.composition_model import CompositionModel
 from m2r.model.swa import swa_mask
-from m2r.bench.suites.model_variants import VARIANTS, ModelVariant
+from m2r.bench.suites.model_variants import VARIANTS
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _model_config():
     return ModelConfig(
@@ -49,6 +49,7 @@ def _make_mask(model):
 # ---------------------------------------------------------------------------
 # Phase 3 — Model construction
 # ---------------------------------------------------------------------------
+
 
 class TestModelConstruction:
     """Model constructs with correct architecture."""
@@ -89,6 +90,7 @@ class TestModelConstruction:
 # ---------------------------------------------------------------------------
 # Phase 3 — Model forward (body + logits)
 # ---------------------------------------------------------------------------
+
 
 class TestForwardPass:
     """Model body + tied_logits produces valid output."""
@@ -156,6 +158,7 @@ class TestForwardPass:
 # Phase 3 — Predefined variants
 # ---------------------------------------------------------------------------
 
+
 class TestPredefinedVariants:
     """VARIANTS list contains expected entries."""
 
@@ -186,6 +189,7 @@ class TestPredefinedVariants:
 # ---------------------------------------------------------------------------
 # Phase 3 — CompositionModel
 # ---------------------------------------------------------------------------
+
 
 class TestCompositionModel:
     """CompositionModel constructs and runs."""
@@ -240,6 +244,7 @@ class TestCompositionModel:
 # Phase 3 — Dimension alignment
 # ---------------------------------------------------------------------------
 
+
 class TestDimensionAlignment:
     """Model dimensions are correctly aligned."""
 
@@ -263,6 +268,7 @@ class TestDimensionAlignment:
 # ---------------------------------------------------------------------------
 # Phase 3 — SWA window
 # ---------------------------------------------------------------------------
+
 
 class TestSWAWindow:
     """Sliding window attention attributes are correct."""

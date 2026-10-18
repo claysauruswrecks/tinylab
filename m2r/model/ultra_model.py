@@ -18,6 +18,7 @@ Constructor:
                bottleneck_ratio=0.5, q_heads=8, d_head=32,
                spectral_norm=True, spectral_eps=1e-8)
 """
+
 from __future__ import annotations
 
 from typing import List, Optional
@@ -29,7 +30,7 @@ import torch.nn.functional as F
 from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
-from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION
+from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
 from .spectral_swa import _SpectralSWA
 
 # Scalar norm for MoE branches to prevent expert collapse.
@@ -65,11 +66,7 @@ class UltraBlock(nn.Module):
         self._bottleneck_d_ff = int(c.d_ff * bottleneck_ratio)
 
         self.n1 = RMSNorm(c.d_model, c.rms_eps)
-        self.n2 = (
-            ScalarRMSNorm(c.d_model, c.rms_eps)
-            if MOE_SCALAR_NORM
-            else RMSNorm(c.d_model, c.rms_eps)
-        )
+        self.n2 = ScalarRMSNorm(c.d_model, c.rms_eps) if MOE_SCALAR_NORM else RMSNorm(c.d_model, c.rms_eps)
 
         # Spectral norm SWA
         if use_spectral_norm:
@@ -79,7 +76,7 @@ class UltraBlock(nn.Module):
 
         # MoE with bottleneck (use object.__setattr__ since config is frozen)
         c_moe = c.model("ultra")
-        object.__setattr__(c_moe, 'd_ff', self._bottleneck_d_ff)
+        object.__setattr__(c_moe, "d_ff", self._bottleneck_d_ff)
         self.moe = MoEMLP(c_moe)
 
     def forward(
@@ -141,15 +138,13 @@ class UltraModel(nn.Module):
         self._bottleneck_d_ff = int(self._d_ff * bottleneck_ratio)
 
         # Shared embedding
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Block config (use object.__setattr__ since config is frozen)
         c_block = c.model("ultra")
-        object.__setattr__(c_block, 'd_ff', self._bottleneck_d_ff)
-        object.__setattr__(c_block, 'q_heads', q_heads)
-        object.__setattr__(c_block, 'd_head', d_head)
+        object.__setattr__(c_block, "d_ff", self._bottleneck_d_ff)
+        object.__setattr__(c_block, "q_heads", q_heads)
+        object.__setattr__(c_block, "d_head", d_head)
 
         # Blocks
         self.blocks = nn.ModuleList(

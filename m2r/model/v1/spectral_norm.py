@@ -19,6 +19,7 @@ Usage:
     # or for an existing layer:
     layer = spectral_norm(layer, name='weight')
 """
+
 from __future__ import annotations
 
 import torch
@@ -70,5 +71,8 @@ def apply_spectral_norm(layer: nn.Linear, max_val: float = 1.0) -> nn.Linear:
         A new Linear layer with spectral normalization.
     """
     return spectral_normed_linear(
-        layer.in_features, layer.out_features, bias=layer.bias is not None, max_val=max_val
+        layer.in_features,
+        layer.out_features,
+        bias=layer.bias is not None,
+        max_val=max_val,
     )

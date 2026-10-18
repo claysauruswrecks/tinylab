@@ -2,6 +2,7 @@
 
 Extracted from m2r.data.reasoning as part of the training module refactor.
 """
+
 from __future__ import annotations
 
 import math
@@ -114,11 +115,9 @@ class GRPOTrainer:
 
         input_ids = _tokenize_to_tensor(self.tokenizer, texts, device, max_len=self.max_length)
         # Clamp token IDs to model vocab size
-        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
         input_ids = torch.clamp(input_ids, 0, model_vocab_size - 1)
-        advantages = self._compute_group_advantages(
-            self._compute_rewards(all_records), grouped
-        )
+        advantages = self._compute_group_advantages(self._compute_rewards(all_records), grouped)
 
         optimizer = torch.optim.AdamW(
             self.model.parameters(),
@@ -137,7 +136,7 @@ class GRPOTrainer:
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
             log_probs = self._log_probs(logits, input_ids)
-            model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+            model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
             ref_log_probs = self._reference_log_probs(model_vocab_size, len(texts))
             ratio = torch.exp(log_probs - ref_log_probs)
 

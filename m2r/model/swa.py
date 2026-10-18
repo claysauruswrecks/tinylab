@@ -6,6 +6,7 @@ and the previous chunk, with causal masking and optional document
 isolation. Uses GQA (Grouped Query Attention) via
 `enable_gqa=True` in `scaled_dot_product_attention`.
 """
+
 from __future__ import annotations
 
 import torch
@@ -105,9 +106,11 @@ def _swa_attention(
 
     # SDPA handles GQA natively with enable_gqa=True
     out = F.scaled_dot_product_attention(
-        q, k, v,
+        q,
+        k,
+        v,
         attn_mask=attn_mask if attn_mask is not None else None,
-        scale=dh ** -0.5,
+        scale=dh**-0.5,
         enable_gqa=True,
     )
     return out  # [B, h, T, dh]
@@ -150,9 +153,7 @@ class SlidingWindowAttention(nn.Module):
         B, T, _ = x.shape
         W = min(c.window, T)
         if T % W:
-            raise ValueError(
-                f"sequence length {T} must be a multiple of window {W}"
-            )
+            raise ValueError(f"sequence length {T} must be a multiple of window {W}")
         nc = T // W
         dev = x.device
 
@@ -208,7 +209,7 @@ class SlidingWindowAttention(nn.Module):
             k_cur[:, 0].contiguous(),
             vc[:, 0].contiguous(),
             attn_mask=m0,
-            scale=c.d_head ** -0.5,
+            scale=c.d_head**-0.5,
             enable_gqa=True,
         )
 
@@ -235,7 +236,7 @@ class SlidingWindowAttention(nn.Module):
                 kk.reshape(n, c.kv_heads, 2 * W, c.d_head),
                 vv.reshape(n, c.kv_heads, 2 * W, c.d_head),
                 attn_mask=am,
-                scale=c.d_head ** -0.5,
+                scale=c.d_head**-0.5,
                 enable_gqa=True,
             )
             orest = orest.reshape(B, nc - 1, c.q_heads, W, c.d_head)

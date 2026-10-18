@@ -23,12 +23,10 @@ Math reference:
     https://arxiv.org/abs/2006.16236 (Linformer)
     https://arxiv.org/abs/2106.12481 (Performers)
 """
+
 from __future__ import annotations
 
 import torch
-import torch.nn as nn
-
-from ..config import ModelConfig
 
 
 # The log-decay written at a document start. exp(-30) is ~9e-14: a reset
@@ -52,12 +50,7 @@ def log_sigmoid(x: torch.Tensor) -> torch.Tensor:
     Naive log(sigmoid(x)) underflows to -inf below x ~ -100, and the decay term
     needs L[t] - L[j]; -inf - -inf is NaN. That killed MLX training at step 20.
     """
-    return (
-        torch.minimum(
-            x, torch.zeros((), dtype=x.dtype, device=x.device)
-        )
-        - torch.log1p(torch.exp(-x.abs()))
-    )
+    return torch.minimum(x, torch.zeros((), dtype=x.dtype, device=x.device)) - torch.log1p(torch.exp(-x.abs()))
 
 
 def linear_attention(
@@ -89,9 +82,7 @@ def linear_attention(
     dev = q.device
     C = min(64, max(1, T // 2))
     if T % C:
-        raise ValueError(
-            f"sequence length {T} must be a multiple of chunk {C}"
-        )
+        raise ValueError(f"sequence length {T} must be a multiple of chunk {C}")
     nc = T // C
 
     # Step 1: Reshape to chunk layout [B, nc, C, h, ds]
@@ -116,11 +107,14 @@ def linear_attention(
     # Causal mask within each chunk
     i = torch.arange(C, device=dev)
     causal = i[:, None] >= i[None, :]  # [C, C]
-    intra = torch.where(
-        causal[None, None, None, :, :],  # broadcast to [1, 1, 1, C, C]
-        sc,
-        torch.zeros((), dtype=sc.dtype, device=dev),
-    ) @ v_c  # [B, nc, h, C, ds]
+    intra = (
+        torch.where(
+            causal[None, None, None, :, :],  # broadcast to [1, 1, 1, C, C]
+            sc,
+            torch.zeros((), dtype=sc.dtype, device=dev),
+        )
+        @ v_c
+    )  # [B, nc, h, C, ds]
 
     # Step 4: Cross-chunk scan
     # For each chunk, compute its contribution to the global state
@@ -136,9 +130,7 @@ def linear_attention(
     # Wt[j < c] = exp(Gm1[c] - G[c])  =>  [B, nc, nc, h]
     j_idx = torch.arange(nc, device=dev)
     j_lt_c = j_idx[:, None] > j_idx[None, :]  # [nc, nc]
-    Wt = torch.exp(
-        (Gm1[:, :, None, :] - G[:, None, :, :]).clamp(max=0.0)
-    )  # [B, nc, nc, h]
+    Wt = torch.exp((Gm1[:, :, None, :] - G[:, None, :, :]).clamp(max=0.0))  # [B, nc, nc, h]
     Wt = torch.where(
         j_lt_c[None, :, :, None],
         Wt,
@@ -160,8 +152,6 @@ def linear_attention(
     # Step 5: Reshape and normalize, then readout
     attn = attn.permute(0, 1, 3, 2, 4)  # [B, nc, C, h, ds]
     attn = _acc(attn)
-    attn = attn * torch.rsqrt(
-        attn.pow(2).mean(-1, keepdim=True) + 1e-6
-    )
+    attn = attn * torch.rsqrt(attn.pow(2).mean(-1, keepdim=True) + 1e-6)
 
     return attn.reshape(B, T, h, ds)  # [B, T, h, ds]

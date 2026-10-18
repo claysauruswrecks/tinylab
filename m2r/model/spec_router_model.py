@@ -11,6 +11,7 @@ Constructor:
     SpecRouterModel(c, n_layers=12, n_experts=4, d_ff=None,
                     use_residual=True, router_temperature=0.1)
 """
+
 from __future__ import annotations
 
 from typing import List, Optional
@@ -22,7 +23,7 @@ import torch.nn.functional as F
 from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm
-from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION
+from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
 
 
 class SpecRouterBlock(nn.Module):
@@ -114,18 +115,15 @@ class SpecRouterModel(nn.Module):
         self._d_ff = d_ff if d_ff is not None else c.d_ff
 
         # Shared embedding
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Block config: override d_ff (use object.__setattr__ since config is frozen)
         c_block = c.model("spec_router")
-        object.__setattr__(c_block, 'd_ff', self._d_ff)
+        object.__setattr__(c_block, "d_ff", self._d_ff)
 
         # Blocks
         self.blocks = nn.ModuleList(
-            SpecRouterBlock(c_block, n_experts=n_experts, temperature=router_temperature)
-            for _ in range(n_layers)
+            SpecRouterBlock(c_block, n_experts=n_experts, temperature=router_temperature) for _ in range(n_layers)
         )
 
         # Final norm + tied readout

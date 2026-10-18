@@ -18,6 +18,7 @@ Constructor:
                    q_heads=8, d_head=32, use_spectral_norm=True,
                    spectral_eps=1e-8)
 """
+
 from __future__ import annotations
 
 from typing import List, Optional
@@ -29,7 +30,11 @@ import torch.nn.functional as F
 from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
-from .swa import SlidingWindowAttention, swa_mask, _swa_attention, doc_ids, DOC_ISOLATION, BOS_ID
+from .swa import (
+    SlidingWindowAttention,
+    doc_ids,
+    DOC_ISOLATION,
+)
 from .spectral_swa import _SpectralSWA
 
 # Scalar norm for MoE branches to prevent expert collapse.
@@ -56,11 +61,7 @@ class BestBlock(nn.Module):
         super().__init__()
         self.moe = moe
         self.n1 = RMSNorm(c.d_model, c.rms_eps)
-        self.n2 = (
-            ScalarRMSNorm(c.d_model, c.rms_eps)
-            if moe and MOE_SCALAR_NORM
-            else RMSNorm(c.d_model, c.rms_eps)
-        )
+        self.n2 = ScalarRMSNorm(c.d_model, c.rms_eps) if moe and MOE_SCALAR_NORM else RMSNorm(c.d_model, c.rms_eps)
 
         if use_spectral_norm:
             self.mixer = _SpectralSWA(c, eps=spectral_eps)
@@ -89,9 +90,6 @@ class BestBlock(nn.Module):
         if aux is not None:
             aux.append(a)
         return x + y
-
-
-from .spectral_swa import _SpectralSWA
 
 
 class BestBlockModel(nn.Module):
@@ -130,15 +128,13 @@ class BestBlockModel(nn.Module):
         self._d_head = d_head
 
         # Shared embedding for input and tied readout
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # MoE expert config: override in config (use object.__setattr__ since config is frozen)
         c_experts = c.model("best_block")
-        object.__setattr__(c_experts, 'd_ff', self._d_ff)
-        object.__setattr__(c_experts, 'q_heads', q_heads)
-        object.__setattr__(c_experts, 'd_head', d_head)
+        object.__setattr__(c_experts, "d_ff", self._d_ff)
+        object.__setattr__(c_experts, "q_heads", q_heads)
+        object.__setattr__(c_experts, "d_head", d_head)
 
         # Blocks: each is SWA attention + MoE MLP
         self.blocks = nn.ModuleList(

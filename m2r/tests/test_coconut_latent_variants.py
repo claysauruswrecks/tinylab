@@ -15,6 +15,7 @@ Each model should match CoconutModel's exact interface:
     stored_params() -> int > 0
     emb -> nn.Parameter
 """
+
 from __future__ import annotations
 
 import torch
@@ -31,6 +32,7 @@ from m2r.model.simcot_model import SimCoTModel
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def config():
@@ -80,6 +82,7 @@ def simcot_model(config):
 # LOTUS tests
 # ---------------------------------------------------------------------------
 
+
 class TestLotusInit:
     """Test LotusModel initialization."""
 
@@ -118,6 +121,7 @@ class TestLotusLossShape:
 # ---------------------------------------------------------------------------
 # CODI tests
 # ---------------------------------------------------------------------------
+
 
 class TestCodiInit:
     """Test CodiModel initialization."""
@@ -168,6 +172,7 @@ class TestCodiLambdaWeight:
 # ---------------------------------------------------------------------------
 # SIM-CoT tests
 # ---------------------------------------------------------------------------
+
 
 class TestSimCoTInit:
     """Test SimCoTModel initialization."""
@@ -225,6 +230,7 @@ class TestSimCoTGradientFlow:
 # ---------------------------------------------------------------------------
 # Interface compatibility tests
 # ---------------------------------------------------------------------------
+
 
 class TestAllInterfaceCompatibility:
     """All three models have the same core interface as CoconutModel."""
@@ -292,6 +298,7 @@ class TestInterfaceSignatureConsistency:
 # ---------------------------------------------------------------------------
 # stored_params tests
 # ---------------------------------------------------------------------------
+
 
 class TestStoredParamsPositive:
     """stored_params() returns positive counts for all models."""

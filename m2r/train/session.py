@@ -4,6 +4,7 @@ Groups the 23 arguments passed to training_loop() into a single
 frozen dataclass, making the function signature clean and the
 training configuration easy to pass around.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

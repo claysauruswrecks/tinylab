@@ -5,15 +5,14 @@ model init → forward → loss → backward → optimizer step → gradient cli
 
 Run: cd m2r && .venv/bin/python -m m2r.train_verify
 """
+
 from __future__ import annotations
 
-import math
 import os
 import time
 from pathlib import Path
 
 import torch
-import torch.nn as nn
 
 from m2r.config import ModelConfig
 from m2r.model.v1.core import V1Model, V1Config
@@ -81,11 +80,16 @@ def main():
     key = _env.get("WANDB_API_KEY", "")
     if key:
         import wandb
+
         wandb.login(key=key, anonymous="allow")
         run = wandb.init(
             project="m2r-verify",
             name="v1-verify-20steps",
-            config={"model": "v1", "stored_params": stored, "trainable_params": trainable},
+            config={
+                "model": "v1",
+                "stored_params": stored,
+                "trainable_params": trainable,
+            },
         )
         print("W&B run started")
     else:
@@ -114,7 +118,9 @@ def main():
         grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1e9).item()
 
         if step % 5 == 0 or step == 19:
-            print(f"  Step {step:>3d} | loss={loss.item():.4f} | lr={lr:.2e} | grad_norm={grad_norm:.4f} | time={time.time()-t0:.1f}s")
+            print(
+                f"  Step {step:>3d} | loss={loss.item():.4f} | lr={lr:.2e} | grad_norm={grad_norm:.4f} | time={time.time() - t0:.1f}s"
+            )
 
         if run:
             wandb.log({"loss": loss.item(), "lr": lr, "grad_norm": grad_norm}, step=step)
@@ -127,12 +133,15 @@ def main():
     # ---- Checkpoint ----
     ckpt_path = Path(__file__).parent.parent / "checkpoints" / "verify_v1.pt"
     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({
-        "step": 20,
-        "model_state": model.state_dict(),
-        "optimizer_state": optimizer.state_dict(),
-        "loss": loss.item(),
-    }, str(ckpt_path))
+    torch.save(
+        {
+            "step": 20,
+            "model_state": model.state_dict(),
+            "optimizer_state": optimizer.state_dict(),
+            "loss": loss.item(),
+        },
+        str(ckpt_path),
+    )
     print(f"Checkpoint saved: {ckpt_path}")
 
     if run:

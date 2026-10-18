@@ -8,15 +8,15 @@ Tests:
 - Config: CLI args parse correctly
 - Compatibility: iterative supervision still works with variable R
 """
+
 from __future__ import annotations
 
-import math
 
 import pytest
 import torch
 import torch.nn as nn
 
-from m2r.config import Config, ModelConfig
+from m2r.config import ModelConfig
 from m2r.model.core import Block
 from m2r.model.depth_sampler import DepthSampler
 from m2r.model.loop_block import LoopBlock
@@ -27,6 +27,7 @@ from m2r.model.swa import swa_mask
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def sampler():
@@ -46,6 +47,7 @@ def sampler_pure_lognorm():
 # ---------------------------------------------------------------------------
 # DepthSampler tests
 # ---------------------------------------------------------------------------
+
 
 class TestDepthSamplerBasic:
     """Test DepthSampler construction and repr."""
@@ -131,12 +133,14 @@ class TestDepthSamplerSampling:
         mean_lam20 = sum(samples_lam20) / len(samples_lam20)
 
         # lam=0 floor should approximate pure log-normal
-        assert abs(mean_lam0 - mean_pure) < 1.5, \
+        assert abs(mean_lam0 - mean_pure) < 1.5, (
             f"lam=0 floor should not change the mean: {mean_lam0:.1f} vs {mean_pure:.1f}"
+        )
 
         # lam=20 floor should raise the mean significantly
-        assert mean_lam20 > mean_pure + 1.0, \
+        assert mean_lam20 > mean_pure + 1.0, (
             f"High Poisson floor should raise mean: lam=0 mean={mean_lam0:.1f}, lam=20 mean={mean_lam20:.1f}"
+        )
 
     def test_clamping_to_min(self, sampler):
         """Sample should never go below min_r."""
@@ -193,6 +197,7 @@ class TestDepthSamplerDistributionShape:
 # LoopBlock tests with depth_sampler
 # ---------------------------------------------------------------------------
 
+
 class TestLoopBlockVariableR:
     """Test LoopBlock with depth_sampler produces correct behavior."""
 
@@ -223,8 +228,7 @@ class TestLoopBlockVariableR:
 
         # Verify R varies across forwards
         unique_counts = set(aux_counts)
-        assert len(unique_counts) > 1, \
-            f"R should vary across forwards, got only {unique_counts}"
+        assert len(unique_counts) > 1, f"R should vary across forwards, got only {unique_counts}"
 
         # Also verify the distribution is reasonably spread
         assert min(aux_counts) >= 2
@@ -240,8 +244,7 @@ class TestLoopBlockVariableR:
         out2 = lb(x.clone(), mask, None, None)
 
         # Same model, same eval mode, same input → same output (no sampling)
-        assert torch.allclose(out1, out2, atol=1e-6), \
-            "Inference should produce deterministic output"
+        assert torch.allclose(out1, out2, atol=1e-6), "Inference should produce deterministic output"
 
     def test_no_sampler_uses_fixed_R(self, config, mask, x):
         """LoopBlock without depth_sampler always uses fixed R."""
@@ -252,8 +255,7 @@ class TestLoopBlockVariableR:
         out1 = lb(x.clone(), mask, None, None)
         out2 = lb(x.clone(), mask, None, None)
 
-        assert torch.allclose(out1, out2, atol=1e-6), \
-            "Without sampler, training should also be deterministic"
+        assert torch.allclose(out1, out2, atol=1e-6), "Without sampler, training should also be deterministic"
 
     def test_aux_collects_sampled_R_states(self, config, mask, x, sampler):
         """Aux collects exactly as many states as R was sampled."""
@@ -289,6 +291,7 @@ class TestLoopBlockVariableR:
 # EarlyExit tests
 # ---------------------------------------------------------------------------
 
+
 class TestEarlyExit:
     """Test adaptive early exit on convergence."""
 
@@ -309,8 +312,10 @@ class TestEarlyExit:
         Use a block that produces near-identity output AND vanilla boundary
         (no alpha*e mixing) so states stabilize quickly.
         """
+
         class StabBlock(nn.Module):
             """A block that barely changes its input — simulates convergence."""
+
             def __init__(self, d_model):
                 super().__init__()
                 self.n1 = nn.RMSNorm(d_model, eps=1e-6)
@@ -342,8 +347,7 @@ class TestEarlyExit:
         # With a block that does 0.95*x and no boundary mixing,
         # successive states converge rapidly
         assert len(aux) == 1
-        assert len(aux[0]) < 32, \
-            f"Early exit should trigger, but got {len(aux[0])} states (max R=32)"
+        assert len(aux[0]) < 32, f"Early exit should trigger, but got {len(aux[0])} states (max R=32)"
 
     def test_early_exit_does_not_exit_on_divergence(self, config):
         """When hidden states diverge (DeepLoop), early exit does not trigger."""
@@ -367,14 +371,15 @@ class TestEarlyExit:
         out = lb(x, m, None, aux)
         # With rmsnorm_alpha boundary, states keep changing
         assert len(aux) == 1
-        assert len(aux[0]) == 4, \
-            f"Should not exit early with rmsnorm boundary, got {len(aux[0])} states"
+        assert len(aux[0]) == 4, f"Should not exit early with rmsnorm boundary, got {len(aux[0])} states"
 
     def test_early_exit_still_produces_valid_output(self, config, mask, x):
         """Early exit produces output with correct shape."""
         inner = Block(config, "swa")
         lb = LoopBlock(
-            inner, R=8, depth_sampler=None,
+            inner,
+            R=8,
+            depth_sampler=None,
             boundary_operator="vanilla",
             early_exit=True,
             exit_threshold=0.1,
@@ -389,7 +394,9 @@ class TestEarlyExit:
         """Gradients flow through early-exit LoopBlock."""
         inner = Block(config, "swa")
         lb = LoopBlock(
-            inner, R=8, depth_sampler=None,
+            inner,
+            R=8,
+            depth_sampler=None,
             boundary_operator="vanilla",
             early_exit=True,
             exit_threshold=0.1,
@@ -411,6 +418,7 @@ class TestEarlyExit:
 # SandwichModel tests with depth_sampler
 # ---------------------------------------------------------------------------
 
+
 class TestSandwichModelDepthSampler:
     """Test SandwichModel with depth_sampler and early_exit."""
 
@@ -418,7 +426,10 @@ class TestSandwichModelDepthSampler:
         """SandwichModel with depth_sampler produces valid output."""
         model = SandwichModel(
             config,
-            prelude_layers=2, core_blocks=2, R=4, coda_layers=2,
+            prelude_layers=2,
+            core_blocks=2,
+            R=4,
+            coda_layers=2,
             depth_sampler=sampler,
         )
         model.train()
@@ -431,7 +442,10 @@ class TestSandwichModelDepthSampler:
         """_actual_r varies across forward passes with depth_sampler."""
         model = SandwichModel(
             config,
-            prelude_layers=2, core_blocks=2, R=4, coda_layers=2,
+            prelude_layers=2,
+            core_blocks=2,
+            R=4,
+            coda_layers=2,
             depth_sampler=sampler,
         )
         model.train()
@@ -443,8 +457,7 @@ class TestSandwichModelDepthSampler:
             actual_rs.add(model.actual_r)
 
         # Should have at least 2 different actual_r values
-        assert len(actual_rs) > 1, \
-            f"actual_r should vary, got only {actual_rs}"
+        assert len(actual_rs) > 1, f"actual_r should vary, got only {actual_rs}"
 
     def test_sandwich_actual_r_property(self, config, mask):
         """actual_r property returns correct value."""
@@ -471,7 +484,10 @@ class TestSandwichModelDepthSampler:
         """Gradients flow through SandwichModel with depth_sampler."""
         model = SandwichModel(
             config,
-            prelude_layers=2, core_blocks=2, R=4, coda_layers=2,
+            prelude_layers=2,
+            core_blocks=2,
+            R=4,
+            coda_layers=2,
             depth_sampler=sampler,
         )
         model.train()
@@ -486,15 +502,13 @@ class TestSandwichModelDepthSampler:
         # it's used in the DeepLoop scaling)
         named_params = list(model.named_parameters())
         grad_count = sum(
-            1 for name, param in named_params
-            if param.grad is not None and not torch.isnan(param.grad).any()
+            1 for name, param in named_params if param.grad is not None and not torch.isnan(param.grad).any()
         )
         # At least prelude + coda + embeddings + lm_head should have gradients
         # Even if core.beta doesn't, we should have some
         assert grad_count > 0, "Some parameters should have non-NaN gradients"
         # Most parameters should have gradients (allowing early-exit exceptions)
-        assert grad_count >= len(named_params) * 0.5, \
-            f"Only {grad_count}/{len(named_params)} parameters have gradients"
+        assert grad_count >= len(named_params) * 0.5, f"Only {grad_count}/{len(named_params)} parameters have gradients"
 
 
 class TestSandwichModelEarlyExit:
@@ -504,7 +518,10 @@ class TestSandwichModelEarlyExit:
         """SandwichModel with early_exit produces valid output."""
         model = SandwichModel(
             config,
-            prelude_layers=2, core_blocks=2, R=4, coda_layers=2,
+            prelude_layers=2,
+            core_blocks=2,
+            R=4,
+            coda_layers=2,
             early_exit=True,
             exit_threshold=0.1,
             exit_patience=2,
@@ -519,7 +536,10 @@ class TestSandwichModelEarlyExit:
         """Backward pass with early_exit works."""
         model = SandwichModel(
             config,
-            prelude_layers=2, core_blocks=2, R=4, coda_layers=2,
+            prelude_layers=2,
+            core_blocks=2,
+            R=4,
+            coda_layers=2,
             early_exit=True,
             exit_threshold=0.1,
             exit_patience=2,
@@ -536,17 +556,16 @@ class TestSandwichModelEarlyExit:
         # it's used in the DeepLoop scaling)
         named_params = list(model.named_parameters())
         grad_count = sum(
-            1 for name, param in named_params
-            if param.grad is not None and not torch.isnan(param.grad).any()
+            1 for name, param in named_params if param.grad is not None and not torch.isnan(param.grad).any()
         )
         assert grad_count > 0, "Some parameters should have non-NaN gradients"
-        assert grad_count >= len(named_params) * 0.5, \
-            f"Only {grad_count}/{len(named_params)} parameters have gradients"
+        assert grad_count >= len(named_params) * 0.5, f"Only {grad_count}/{len(named_params)} parameters have gradients"
 
 
 # ---------------------------------------------------------------------------
 # Config and CLI tests
 # ---------------------------------------------------------------------------
+
 
 class TestConfig:
     """Test ModelConfig phase 4 fields."""
@@ -611,6 +630,7 @@ class TestConfig:
 # Iterative supervision compatibility tests
 # ---------------------------------------------------------------------------
 
+
 class TestIterativeSupervisionCompatibility:
     """Test that iterative supervision still works with variable R."""
 
@@ -633,7 +653,10 @@ class TestIterativeSupervisionCompatibility:
         """SandwichModel _aux collection works with depth_sampler."""
         model = SandwichModel(
             config,
-            prelude_layers=2, core_blocks=2, R=4, coda_layers=2,
+            prelude_layers=2,
+            core_blocks=2,
+            R=4,
+            coda_layers=2,
             depth_sampler=sampler,
         )
         model.train()
@@ -649,7 +672,10 @@ class TestIterativeSupervisionCompatibility:
         """Full loss works with depth_sampler (validates end-to-end)."""
         model = SandwichModel(
             config,
-            prelude_layers=2, core_blocks=2, R=4, coda_layers=2,
+            prelude_layers=2,
+            core_blocks=2,
+            R=4,
+            coda_layers=2,
             depth_sampler=sampler,
         )
         model.train()

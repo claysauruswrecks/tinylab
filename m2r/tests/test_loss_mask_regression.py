@@ -6,10 +6,9 @@ Verifies:
 """
 
 import torch
-import pytest
 
 from m2r.data.dataset import TokenizedDataset
-from m2r.data.special_tokens import SPECIAL_TOKEN_PUA, name_to_str
+from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
 
 
 def test_pua_last_byte_is_129():
@@ -17,9 +16,7 @@ def test_pua_last_byte_is_129():
     pua = SPECIAL_TOKEN_PUA["turn:assistant"]
     assert pua == 0xF0001, f"Expected U+F0001, got U+{pua:05X}"
     utf8_bytes = chr(pua).encode("utf-8")
-    assert list(utf8_bytes) == [243, 176, 128, 129], (
-        f"Expected [243, 176, 128, 129], got {list(utf8_bytes)}"
-    )
+    assert list(utf8_bytes) == [243, 176, 128, 129], f"Expected [243, 176, 128, 129], got {list(utf8_bytes)}"
 
 
 def test_loss_mask_unicode_tokenizer_masks_before_assistant():
@@ -39,18 +36,13 @@ def test_loss_mask_unicode_tokenizer_masks_before_assistant():
     mask = batch["loss_mask"][0].tolist()
 
     # Positions 0-5 (PUA marker bytes) should be masked
-    assert mask[:6] == [0, 0, 0, 0, 0, 0], (
-        f"Expected first 6 tokens masked, got {mask[:6]}"
-    )
+    assert mask[:6] == [0, 0, 0, 0, 0, 0], f"Expected first 6 tokens masked, got {mask[:6]}"
     # Positions 6-9 (after PUA) should be graded
-    assert mask[6:] == [1, 1, 1, 1], (
-        f"Expected positions 6-9 graded, got {mask[6:]}"
-    )
+    assert mask[6:] == [1, 1, 1, 1], f"Expected positions 6-9 graded, got {mask[6:]}"
 
 
 def test_loss_mask_byte_tokenizer_stays_all_ones():
     """Byte-only tokenizer (vocab_size=256) should NOT apply PUA masking."""
-    from m2r.data import ByteTokenizer
 
     ds = TokenizedDataset(
         tokenizer_type="byte_only",
@@ -65,6 +57,4 @@ def test_loss_mask_byte_tokenizer_stays_all_ones():
     batch = ds.create_training_batch(seq)
     mask = batch["loss_mask"][0].tolist()
     # Byte tokenizer should NOT enter the PUA masking branch
-    assert mask == [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], (
-        f"Expected all-ones mask for byte tokenizer, got {mask}"
-    )
+    assert mask == [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], f"Expected all-ones mask for byte tokenizer, got {mask}"

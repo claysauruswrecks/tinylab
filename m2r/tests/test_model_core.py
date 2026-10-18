@@ -9,16 +9,12 @@ no real data, no training loop.
 
 import pytest
 import torch
-import torch.nn as nn
 
 from m2r.config import ModelConfig
 from m2r.model.core import (
     Model,
     V2Model,
     HybridModel,
-    Block,
-    LinearAttentionBlock,
-    ModelMixin,
 )
 from m2r.model.rope import rope
 from m2r.model.mlp import RMSNorm, ScalarRMSNorm
@@ -27,13 +23,13 @@ from m2r.model.linear_attention import (
     linear_attention,
     log_sigmoid,
     _acc,
-    DOC_RESET,
 )
 
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def small_config():
@@ -89,6 +85,7 @@ def hybrid_model(small_config):
 # ---------------------------------------------------------------------------
 # model/core.py — Model class
 # ---------------------------------------------------------------------------
+
 
 class TestModelClass:
     """Tests for Model class: body, tied_logits, loss, params."""
@@ -210,6 +207,7 @@ class TestModelCompile:
 # model/rope.py — Rotary position embeddings
 # ---------------------------------------------------------------------------
 
+
 class TestRoPE:
     """Tests for RoPE embedding rotation."""
 
@@ -262,6 +260,7 @@ class TestRoPE:
 # ---------------------------------------------------------------------------
 # model/linear_attention.py — Core linear attention function
 # ---------------------------------------------------------------------------
+
 
 class TestLinearAttention:
     """Tests for the linear_attention core function."""
@@ -364,6 +363,7 @@ class TestAcc:
 # model/sliding_window_cache.py — Ring buffer cache
 # ---------------------------------------------------------------------------
 
+
 class TestSlidingWindowCache:
     """Tests for SlidingWindowCache ring buffer."""
 
@@ -413,6 +413,7 @@ class TestSlidingWindowCache:
 # ---------------------------------------------------------------------------
 # model/mlp.py — Normalization layers
 # ---------------------------------------------------------------------------
+
 
 class TestRMSNorm:
     """Tests for RMSNorm."""

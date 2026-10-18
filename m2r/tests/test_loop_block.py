@@ -8,18 +8,16 @@ Phase 1 Success Criteria:
 5. Boundary operator functions correctly
 6. DeepLoop scaling prevents gradient explosion
 """
+
 from __future__ import annotations
 
 import math
 
 import pytest
 import torch
-import torch.nn as nn
 
-from m2r.config import ModelConfig
 from m2r.model.core import Block
 from m2r.model.loop_block import LoopBlock
-from m2r.model.swa import swa_mask
 
 
 @pytest.fixture

@@ -12,9 +12,10 @@ Constructor:
     ChainPoolModel(c, n_layers=12, window_size=1024, n_stages=2,
                    d_ff=None, use_pool=True, pool_stride=4)
 """
+
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Optional
 
 import torch
 import torch.nn as nn
@@ -23,7 +24,7 @@ import torch.nn.functional as F
 from ..config import ModelConfig
 from .lin_attn import LinearAttention
 from .mlp import RMSNorm
-from .swa import SlidingWindowAttention, swa_mask, doc_ids, DOC_ISOLATION, BOS_ID
+from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
 
 
 class ChainPoolBlock(nn.Module):
@@ -146,18 +147,15 @@ class ChainPoolModel(nn.Module):
         self._d_ff = d_ff if d_ff is not None else c.d_ff
 
         # Shared embedding
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Block config: override d_ff (use object.__setattr__ since config is frozen)
         c_block = c.model("chain_pool")
-        object.__setattr__(c_block, 'd_ff', self._d_ff)
+        object.__setattr__(c_block, "d_ff", self._d_ff)
 
         # Blocks: linear attention -> pool -> SWA
         self.blocks = nn.ModuleList(
-            ChainPoolBlock(c_block, pool_stride=pool_stride if use_pool else 1)
-            for _ in range(n_layers)
+            ChainPoolBlock(c_block, pool_stride=pool_stride if use_pool else 1) for _ in range(n_layers)
         )
 
         # Final norm + tied readout

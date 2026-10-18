@@ -16,13 +16,13 @@ At each round:
 Reference: composes SandwichModel's depth-looping with MoRRouter's expert
 routing and DeepLoop's gradient-friendly scaling (per-loop Block).
 """
+
 from __future__ import annotations
 
 from typing import Optional
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .core import Block
@@ -70,14 +70,10 @@ class CompositionModel(nn.Module):
         self.n_blocks = n_blocks
 
         # Embedding: shared for input and tied readout
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Blocks: each round processes through n_blocks SWA blocks
-        self.blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_blocks)
-        )
+        self.blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_blocks))
 
         # MoR router: selects expert(s) per token per round
         self.router = MoRRouter(c.d_model, n_levels=n_experts)
@@ -166,9 +162,7 @@ class CompositionModel(nn.Module):
             for block in self.blocks:
                 # DeepLoop scaling: apply residual with depth_scale
                 if use_checkpointing:
-                    block_out = torch.utils.checkpoint.checkpoint(
-                        block, x, mask, doc, use_reentrant=False
-                    )
+                    block_out = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
                 else:
                     block_out = block(x, mask, doc)
                 if self.depth_scale != 1.0:

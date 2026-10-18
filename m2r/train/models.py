@@ -5,6 +5,7 @@ Contains the ``MODEL_REGISTRY`` dict, ``register_model()`` decorator,
 for ablation studies, and all ``@register_model``-decorated builders
 for each model family.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -13,9 +14,8 @@ import torch
 
 from m2r.config import Config, ModelConfig
 from m2r.model.core import Model, V2Model, HybridModel
-from m2r.train.model_kwargs import ModelKwargs, make_model_kwargs
+from m2r.train.model_kwargs import make_model_kwargs
 from m2r.model.sandwich_model import SandwichModel
-from m2r.model.depth_sampler import DepthSampler
 from m2r.model.v1.core import V1Model, V1Config
 from m2r.model.coconut_model import CoconutModel
 from m2r.model.fprm_model import FPRMModel
@@ -36,7 +36,12 @@ LAYER_VARIANTS: dict[str, dict[str, Any]] = {
     "v0-allswa-2l-w128": {"all_swa": True, "n_layers": 2, "window": 128},
     "v0-d192": {"d_model": 192, "d_ff": 512},
     "v0-allswa-2l-w64": {"all_swa": True, "n_layers": 2, "window": 64},
-    "v0-allswa-2l-w128-f1024": {"all_swa": True, "n_layers": 2, "window": 128, "d_ff": 1024},
+    "v0-allswa-2l-w128-f1024": {
+        "all_swa": True,
+        "n_layers": 2,
+        "window": 128,
+        "d_ff": 1024,
+    },
     "v0-allswa-3l-w128": {"all_swa": True, "n_layers": 3, "window": 128},
     "v0-allswa-6l-d192": {"all_swa": True, "n_layers": 6, "d_model": 192, "d_ff": 512},
     "v0-allswa-2l-d192": {"all_swa": True, "n_layers": 2, "d_model": 192},
@@ -58,7 +63,7 @@ def _variant_config(base: ModelConfig, spec: dict[str, Any]) -> ModelConfig:
     cfg = ModelConfig(**kwargs)
     if all_swa:
         # Rebuild with all-swa layer_types (model_post_init would have set lin/swa)
-        object.__setattr__(cfg, 'layer_types', tuple("swa" for _ in range(cfg.n_layers)))
+        object.__setattr__(cfg, "layer_types", tuple("swa" for _ in range(cfg.n_layers)))
     return cfg
 
 
@@ -67,9 +72,11 @@ MODEL_REGISTRY: dict[str, Any] = {}
 
 def register_model(name: str):
     """Decorator to register a model factory function in MODEL_REGISTRY."""
+
     def decorator(fn):
         MODEL_REGISTRY[name] = fn
         return fn
+
     return decorator
 
 
@@ -85,8 +92,7 @@ def _build_v1(config: Config, **kwargs) -> torch.nn.Module:
     v1_cfg = V1Config(
         d_model=config.model.d_model,
         n_layers=config.model.n_layers,
-        layer_types=tuple("banded_swa" if t == "swa" else "vectorized_lin"
-                          for t in config.model.layer_types),
+        layer_types=tuple("banded_swa" if t == "swa" else "vectorized_lin" for t in config.model.layer_types),
         q_heads=config.model.q_heads,
         d_head=config.model.d_head,
         kv_heads=config.model.kv_heads,
@@ -176,15 +182,29 @@ def _build_v0_coconut(config: Config, **kwargs) -> torch.nn.Module:
 def _build_v0_fprm(config: Config, **kwargs) -> torch.nn.Module:
     # Filter kwargs to only FPRMModel-accepted fields
     fprm_accept = {
-        "fp_thresh", "stepsize", "stepsize_decay", "stepsize_decay_eval",
-        "decay_patience", "max_iter", "max_iter_dist", "init_std",
-        "gamma_alpha", "gamma_scale", "expon_scale", "additive_noise_std",
-        "outlier_quantile", "eps", "fixed_init", "use_checkpointing",
+        "fp_thresh",
+        "stepsize",
+        "stepsize_decay",
+        "stepsize_decay_eval",
+        "decay_patience",
+        "max_iter",
+        "max_iter_dist",
+        "init_std",
+        "gamma_alpha",
+        "gamma_scale",
+        "expon_scale",
+        "additive_noise_std",
+        "outlier_quantile",
+        "eps",
+        "fixed_init",
+        "use_checkpointing",
     }
     fprm_kwargs = {k: v for k, v in kwargs.items() if k in fprm_accept}
     model = FPRMModel(config.model, **fprm_kwargs)
-    print(f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
-          f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}")
+    print(
+        f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
+        f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}"
+    )
     return model  # type: ignore[no-any-return]
 
 
@@ -193,8 +213,15 @@ def _build_v0_rlt(config: Config, **kwargs) -> torch.nn.Module:
     encoder_layers = int(kwargs.get("encoder_layers", config.model.n_layers // 2))
     decoder_layers = int(kwargs.get("decoder_layers", config.model.n_layers - encoder_layers))
     sliding_window = int(kwargs.get("sliding_window", 32))
-    model = RLTModel(config.model, encoder_layers=encoder_layers, decoder_layers=decoder_layers, sliding_window=sliding_window)
-    print(f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}")
+    model = RLTModel(
+        config.model,
+        encoder_layers=encoder_layers,
+        decoder_layers=decoder_layers,
+        sliding_window=sliding_window,
+    )
+    print(
+        f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}"
+    )
     return model  # type: ignore[no-any-return]
 
 
@@ -209,7 +236,11 @@ def _build_lotus(config: Config, **kwargs) -> torch.nn.Module:
 @register_model("codi")
 def _build_codi(config: Config, **kwargs) -> torch.nn.Module:
     discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
-    model = CodiModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), discovery_lambda=discovery_lambda)
+    model = CodiModel(
+        config.model,
+        n_layers=int(kwargs.get("n_layers", 6)),
+        discovery_lambda=discovery_lambda,
+    )
     print("CodiModel: discovery_lambda={}, params={:,}".format(discovery_lambda, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
@@ -233,8 +264,11 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         n_experts=n_experts,
         depth_scale=depth_scale,
     )
-    print("CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
-        n_rounds, n_experts, depth_scale, model.stored_params()))
+    print(
+        "CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
+            n_rounds, n_experts, depth_scale, model.stored_params()
+        )
+    )
     return model  # type: ignore[no-any-return]
 
 
@@ -246,8 +280,10 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         return MODEL_REGISTRY[model_type](config, **kwargs)  # type: ignore[no-any-return]
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
-        print(f"{model_type}: layer_types={cfg.layer_types}, n_layers={cfg.n_layers}, "
-              f"d_model={cfg.d_model}, d_ff={cfg.d_ff}, window={cfg.window}")
+        print(
+            f"{model_type}: layer_types={cfg.layer_types}, n_layers={cfg.n_layers}, "
+            f"d_model={cfg.d_model}, d_ff={cfg.d_ff}, window={cfg.window}"
+        )
         return Model(cfg)  # type: ignore[no-any-return]
     raise ValueError(f"Unknown model type: {model_type}")
 

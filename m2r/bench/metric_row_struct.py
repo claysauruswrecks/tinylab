@@ -3,9 +3,10 @@
 Used by ``bench/select_fastest.py`` to replace bare ``dict[str, Any]``
 when loading and filtering grid benchmark results.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 

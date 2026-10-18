@@ -57,8 +57,10 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
 
     # --- Component 1: BottleneckFFN ---
     try:
-        bfn = BottleneckFFN(ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",)),
-                            latent_dim=8).to(device)
+        bfn = BottleneckFFN(
+            ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",)),
+            latent_dim=8,
+        ).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
         t_s = time.perf_counter()
         for _ in range(50):
@@ -73,8 +75,15 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
 
     # --- Component 2: QKNorm ---
     try:
-        cfg_qk = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",),
-                              q_heads=q_heads, kv_heads=kv_heads, d_head=d_head)
+        cfg_qk = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            q_heads=q_heads,
+            kv_heads=kv_heads,
+            d_head=d_head,
+        )
         qk = QKNorm(cfg_qk).to(device)
         B, h, T, d = batch, q_heads, seq, d_head
         q = torch.randn(B, h, T, d, device=device)
@@ -108,8 +117,13 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
 
     # --- Component 4: VectorizedLinearAttention ---
     try:
-        cfg_vla = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",),
-                              d_state=8)
+        cfg_vla = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            d_state=8,
+        )
         vla = VectorizedLinearAttention(cfg_vla).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
         t_s = time.perf_counter()
@@ -126,8 +140,14 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
 
     # --- Component 5: BandedSlidingWindowAttention ---
     try:
-        cfg_bswa = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",),
-                               window=16, d_head=d_head)
+        cfg_bswa = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            window=16,
+            d_head=d_head,
+        )
         bswa = BandedSlidingWindowAttention(cfg_bswa, qkn=None).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
         t_s = time.perf_counter()
@@ -173,8 +193,14 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
 
     # --- Component 8: PoolAttention ---
     try:
-        cfg_pa = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",),
-                             d_head=d_head, q_heads=q_heads)
+        cfg_pa = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            d_head=d_head,
+            q_heads=q_heads,
+        )
         pa = PoolAttention(cfg_pa).to(device)
         x = torch.randn(batch, 2, d_model, device=device)
         t_s = time.perf_counter()
@@ -313,8 +339,10 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
 
     axis_l3: dict[str, float] = {}
     try:
-        bfn = BottleneckFFN(ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",)),
-                            latent_dim=8).to(device)
+        bfn = BottleneckFFN(
+            ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",)),
+            latent_dim=8,
+        ).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
         axis_l3["bottleneck_ffn_mb"] = (_param_bytes(bfn) + _activation_bytes(bfn, x)) / 1e6
     except Exception:
@@ -328,8 +356,15 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
         axis_l3["casted_linear_mb"] = 0
 
     try:
-        cfg_qk = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",),
-                              q_heads=q_heads, kv_heads=kv_heads, d_head=d_head)
+        cfg_qk = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            q_heads=q_heads,
+            kv_heads=kv_heads,
+            d_head=d_head,
+        )
         qk = QKNorm(cfg_qk).to(device)
         q = torch.randn(batch, q_heads, seq, d_head, device=device)
         k = torch.randn(batch, kv_heads, seq, d_head, device=device)
@@ -338,7 +373,13 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
         axis_l3["qk_norm_mb"] = 0
 
     try:
-        cfg_vla = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",), d_state=8)
+        cfg_vla = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            d_state=8,
+        )
         vla = VectorizedLinearAttention(cfg_vla).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
         axis_l3["vectorized_linear_attn_mb"] = (_param_bytes(vla) + _activation_bytes(vla, x)) / 1e6
@@ -346,7 +387,14 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
         axis_l3["vectorized_linear_attn_mb"] = 0
 
     try:
-        cfg_bswa = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",), window=16, d_head=d_head)
+        cfg_bswa = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            window=16,
+            d_head=d_head,
+        )
         bswa = BandedSlidingWindowAttention(cfg_bswa, qkn=None).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
         axis_l3["banded_swa_mb"] = (_param_bytes(bswa) + _activation_bytes(bswa, x)) / 1e6
@@ -368,7 +416,14 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
         axis_l3["scalar_rmsnorm_mb"] = 0
 
     try:
-        cfg_pa = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",), d_head=d_head, q_heads=q_heads)
+        cfg_pa = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            d_head=d_head,
+            q_heads=q_heads,
+        )
         pa = PoolAttention(cfg_pa).to(device)
         x = torch.randn(batch, 2, d_model, device=device)
         axis_l3["pool_attention_mb"] = (_param_bytes(pa) + _activation_bytes(pa, x)) / 1e6
@@ -402,9 +457,19 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
 
     # Axis 4: tps/lps ratio
     axis_tps_lps: dict[str, float] = {}
-    for name in ["bottleneck_ffn", "qk_norm", "casted_linear", "vectorized_linear_attn", "banded_swa",
-                 "spectral_normed_linear", "scalar_rmsnorm", "pool_attention", "mor_router",
-                 "loop_block", "adaptive_softmax_head"]:
+    for name in [
+        "bottleneck_ffn",
+        "qk_norm",
+        "casted_linear",
+        "vectorized_linear_attn",
+        "banded_swa",
+        "spectral_normed_linear",
+        "scalar_rmsnorm",
+        "pool_attention",
+        "mor_router",
+        "loop_block",
+        "adaptive_softmax_head",
+    ]:
         tps = axis_tok_s.get(name, 0)
         lps = axis_loss.get(name, 0)
         if lps > 0 and tps > 0:

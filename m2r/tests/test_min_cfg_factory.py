@@ -4,6 +4,7 @@ Validates that _min_cfg and _min_cfg_with_kwargs return correct configs
 for every supported model type, and that those configs can instantiate
 their corresponding models.
 """
+
 import pytest
 import torch
 from m2r.config import ModelConfig
@@ -69,10 +70,19 @@ class TestMinCfgBase:
     def test_min_cfg_all_supported_types(self):
         """_min_cfg works for all supported model types."""
         supported = [
-            "model", "V1Model", "CoconutModel", "CodiModel",
-            "SimCoTModel", "CompositionModel", "RLTModel",
-            "FPRMModel", "SandwichModel", "ChainPoolModel",
-            "LotusModel", "SpecRouterModel", "BestBlockModel",
+            "model",
+            "V1Model",
+            "CoconutModel",
+            "CodiModel",
+            "SimCoTModel",
+            "CompositionModel",
+            "RLTModel",
+            "FPRMModel",
+            "SandwichModel",
+            "ChainPoolModel",
+            "LotusModel",
+            "SpecRouterModel",
+            "BestBlockModel",
             "UltraModel",
         ]
         for name in supported:
@@ -201,6 +211,7 @@ class TestConfigValidity:
     def test_min_cfg_model_instantiates(self):
         """ModelConfig from _min_cfg('model') creates a Model."""
         from m2r.model.core import Model
+
         cfg = _min_cfg("model")
         model = Model(cfg)
         assert model is not None
@@ -211,6 +222,7 @@ class TestConfigValidity:
     def test_min_cfg_v1_instantiates(self):
         """V1Config from _min_cfg('V1Model') creates a V1Model."""
         from m2r.model.v1.core import V1Model
+
         cfg = _min_cfg("V1Model")
         model = V1Model(cfg)
         assert model is not None
@@ -221,6 +233,7 @@ class TestConfigValidity:
     def test_min_cfg_coconut_instantiates(self):
         """CoconutModel config from _min_cfg instantiates."""
         from m2r.model.coconut_model import CoconutModel
+
         cfg = _min_cfg("CoconutModel")
         kwargs = {"n_layers": 1, "latent_tokens": 1}
         model = CoconutModel(cfg, **kwargs)
@@ -232,6 +245,7 @@ class TestConfigValidity:
     def test_min_cfg_simcot_instantiates(self):
         """SimCoTModel config from _min_cfg instantiates."""
         from m2r.model.simcot_model import SimCoTModel
+
         cfg = _min_cfg("SimCoTModel")
         kwargs = {"n_layers": 1, "d_mem": 16}
         model = SimCoTModel(cfg, **kwargs)
@@ -243,6 +257,7 @@ class TestConfigValidity:
     def test_min_cfg_bestblock_instantiates(self):
         """BestBlockModel config from _min_cfg instantiates."""
         from m2r.model.best_block_model import BestBlockModel
+
         cfg = _min_cfg("BestBlockModel")
         kwargs = {"n_layers": 1, "n_experts": 2, "spectral_eps": 1e-8}
         model = BestBlockModel(cfg, **kwargs)
@@ -254,8 +269,14 @@ class TestConfigValidity:
     def test_min_cfg_ultra_instantiates(self):
         """UltraModel config from _min_cfg instantiates."""
         from m2r.model.ultra_model import UltraModel
+
         cfg = _min_cfg("UltraModel")
-        kwargs = {"n_layers": 1, "n_experts": 2, "spectral_norm": True, "spectral_eps": 1e-8}
+        kwargs = {
+            "n_layers": 1,
+            "n_experts": 2,
+            "spectral_norm": True,
+            "spectral_eps": 1e-8,
+        }
         model = UltraModel(cfg, **kwargs)
         assert model is not None
         x = torch.randint(0, 64, (1, 8))
@@ -265,6 +286,7 @@ class TestConfigValidity:
     def test_min_cfg_rlt_instantiates(self):
         """RLTModel config from _min_cfg instantiates."""
         from m2r.model.rlt_model import RLTModel
+
         cfg = _min_cfg("RLTModel")
         kwargs = {"encoder_layers": 1, "decoder_layers": 1, "sliding_window": 32}
         model = RLTModel(cfg, **kwargs)
@@ -276,6 +298,7 @@ class TestConfigValidity:
     def test_min_cfg_composition_instantiates(self):
         """CompositionModel config from _min_cfg instantiates."""
         from m2r.model.composition_model import CompositionModel
+
         cfg = _min_cfg("CompositionModel")
         kwargs = {"n_rounds": 1, "n_experts": 2, "n_blocks": 1}
         model = CompositionModel(cfg, **kwargs)
@@ -287,6 +310,7 @@ class TestConfigValidity:
     def test_min_cfg_chainpool_instantiates(self):
         """ChainPoolModel config from _min_cfg instantiates."""
         from m2r.model.chain_pool_model import ChainPoolModel
+
         cfg = _min_cfg("ChainPoolModel")
         kwargs = {"pool_stride": 4}
         model = ChainPoolModel(cfg, **kwargs)
@@ -298,6 +322,7 @@ class TestConfigValidity:
     def test_min_cfg_specrouter_instantiates(self):
         """SpecRouterModel config from _min_cfg instantiates."""
         from m2r.model.spec_router_model import SpecRouterModel
+
         cfg = _min_cfg("SpecRouterModel")
         kwargs = {"n_layers": 1, "n_experts": 2, "router_temperature": 0.1}
         model = SpecRouterModel(cfg, **kwargs)
@@ -309,6 +334,7 @@ class TestConfigValidity:
     def test_min_cfg_codi_instantiates(self):
         """CodiModel config from _min_cfg instantiates."""
         from m2r.model.codi_model import CodiModel
+
         cfg = _min_cfg("CodiModel")
         kwargs = {"n_layers": 1, "latent_tokens": 1}
         model = CodiModel(cfg, **kwargs)
@@ -320,6 +346,7 @@ class TestConfigValidity:
     def test_min_cfg_fprm_instantiates(self):
         """FPRMModel config from _min_cfg instantiates."""
         from m2r.model.fprm_model import FPRMModel
+
         cfg = _min_cfg("FPRMModel")
         model = FPRMModel(cfg)
         assert model is not None
@@ -330,6 +357,7 @@ class TestConfigValidity:
     def test_min_cfg_sandwich_instantiates(self):
         """SandwichModel config from _min_cfg instantiates."""
         from m2r.model.sandwich_model import SandwichModel
+
         cfg = _min_cfg("SandwichModel")
         model = SandwichModel(cfg)
         assert model is not None
@@ -340,6 +368,7 @@ class TestConfigValidity:
     def test_min_cfg_lotus_instantiates(self):
         """LotusModel config from _min_cfg instantiates."""
         from m2r.model.lotus_model import LotusModel
+
         cfg = _min_cfg("LotusModel")
         kwargs = {"n_layers": 1, "n_chains": 2}
         model = LotusModel(cfg, **kwargs)
@@ -352,9 +381,17 @@ class TestConfigValidity:
         """_min_cfg_with_kwargs returns all expected dict keys."""
         cfg_dict, _ = _min_cfg_with_kwargs("model")
         expected_keys = {
-            "d_model", "n_layers", "layer_types", "q_heads",
-            "d_head", "kv_heads", "rms_eps", "vocab_size",
-            "n_experts", "k_experts", "moe_layers",
+            "d_model",
+            "n_layers",
+            "layer_types",
+            "q_heads",
+            "d_head",
+            "kv_heads",
+            "rms_eps",
+            "vocab_size",
+            "n_experts",
+            "k_experts",
+            "moe_layers",
         }
         assert set(cfg_dict.keys()) == expected_keys
 

@@ -2,6 +2,7 @@
 
 Other modules import this file. They do not copy these tuples.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -224,36 +225,185 @@ class SuiteSpec:
 # kind="runner" is the unified pass. kind="cli" is a script with a measurement
 # the runner does not replace. Do not delete a cli entry.
 SUITES: tuple[SuiteSpec, ...] = (
-    SuiteSpec("grid", "Suite 1 (Grid):", "grid_bench", "runner", "v0 vs v1 seq_len x batch_size throughput"),
-    SuiteSpec("certification", "Suite 2 (Certification):", "certification", "runner", "tokenizer training on the analysis set"),
-    SuiteSpec("bpe", "Suite 3 (BPE):", "bpe_vulnerability", "runner", "BPE boundary split, collision, inflation"),
-    SuiteSpec("model_architecture", "Suite 4 (Model Arch):", "model_architecture", "runner", "forward and backward for each model class"),
-    SuiteSpec("training_methods", "Suite 5 (Training):", "training_methods", "runner", "STaR, TPT, Quiet-STaR, GRPO, CriticFreeRL"),
-    SuiteSpec("optimization_features", "Suite 6 (Optimization):", "optimization_features", "runner", "checkpointing, rope loop, bf16, depth sampling"),
-    SuiteSpec("loss_functions", "Suite 7 (Loss):", "loss_functions", "runner", "cross-entropy vs adaptive softmax"),
-    SuiteSpec("elicitation", "Suite 8 (Elicitation):", "elicitation", "runner", "trace generation, filter, retrain"),
-    SuiteSpec("moe_routing", "Suite 9 (MoE Routing):", "moe_routing", "runner", "MoEMLP and MoRRouter load balance"),
-    SuiteSpec("loop_block", "Suite 10 (LoopBlock):", "loop_block", "runner", "LoopBlock depth sweep"),
-    SuiteSpec("v2_model", "Suite 11 (V2+Hybrid):", "v2_hybrid", "runner", "V2Model and HybridModel training"),
-    SuiteSpec("precision_scan", "Suite 12 (Precision):", "precision_scan", "runner", "fp32, bf16, fp16 loss"),
-    SuiteSpec("speed_benchmark", "Suite 13 (Speed):", "speed_benchmark", "runner", "V1Model forward and backward by layer count"),
-    SuiteSpec("component_benchmarks", "Suite 14 (Components):", "component_benchmarks", "runner", "v0 block forward time"),
-    SuiteSpec("data_pipeline", "Suite 15 (Data Pipeline):", "data_pipeline", "runner", "byte tokenizer, closed vocab, window cache"),
-    SuiteSpec("four_axis_component", "Suite 16 (4-Axis):", "four_axis_component", "runner", "throughput, loss, cache, TPS/LPS"),
-    SuiteSpec("composed_models", "Suite 17 (Composed):", "composed_models", "runner", "BestBlock, ChainPool, SpecRouter, Ultra"),
-    SuiteSpec("training_grid", "Suite 18 (Training Grid):", "training_grid", "runner", "short train of base and composed models"),
+    SuiteSpec(
+        "grid",
+        "Suite 1 (Grid):",
+        "grid_bench",
+        "runner",
+        "v0 vs v1 seq_len x batch_size throughput",
+    ),
+    SuiteSpec(
+        "certification",
+        "Suite 2 (Certification):",
+        "certification",
+        "runner",
+        "tokenizer training on the analysis set",
+    ),
+    SuiteSpec(
+        "bpe",
+        "Suite 3 (BPE):",
+        "bpe_vulnerability",
+        "runner",
+        "BPE boundary split, collision, inflation",
+    ),
+    SuiteSpec(
+        "model_architecture",
+        "Suite 4 (Model Arch):",
+        "model_architecture",
+        "runner",
+        "forward and backward for each model class",
+    ),
+    SuiteSpec(
+        "training_methods",
+        "Suite 5 (Training):",
+        "training_methods",
+        "runner",
+        "STaR, TPT, Quiet-STaR, GRPO, CriticFreeRL",
+    ),
+    SuiteSpec(
+        "optimization_features",
+        "Suite 6 (Optimization):",
+        "optimization_features",
+        "runner",
+        "checkpointing, rope loop, bf16, depth sampling",
+    ),
+    SuiteSpec(
+        "loss_functions",
+        "Suite 7 (Loss):",
+        "loss_functions",
+        "runner",
+        "cross-entropy vs adaptive softmax",
+    ),
+    SuiteSpec(
+        "elicitation",
+        "Suite 8 (Elicitation):",
+        "elicitation",
+        "runner",
+        "trace generation, filter, retrain",
+    ),
+    SuiteSpec(
+        "moe_routing",
+        "Suite 9 (MoE Routing):",
+        "moe_routing",
+        "runner",
+        "MoEMLP and MoRRouter load balance",
+    ),
+    SuiteSpec(
+        "loop_block",
+        "Suite 10 (LoopBlock):",
+        "loop_block",
+        "runner",
+        "LoopBlock depth sweep",
+    ),
+    SuiteSpec(
+        "v2_model",
+        "Suite 11 (V2+Hybrid):",
+        "v2_hybrid",
+        "runner",
+        "V2Model and HybridModel training",
+    ),
+    SuiteSpec(
+        "precision_scan",
+        "Suite 12 (Precision):",
+        "precision_scan",
+        "runner",
+        "fp32, bf16, fp16 loss",
+    ),
+    SuiteSpec(
+        "speed_benchmark",
+        "Suite 13 (Speed):",
+        "speed_benchmark",
+        "runner",
+        "V1Model forward and backward by layer count",
+    ),
+    SuiteSpec(
+        "component_benchmarks",
+        "Suite 14 (Components):",
+        "component_benchmarks",
+        "runner",
+        "v0 block forward time",
+    ),
+    SuiteSpec(
+        "data_pipeline",
+        "Suite 15 (Data Pipeline):",
+        "data_pipeline",
+        "runner",
+        "byte tokenizer, closed vocab, window cache",
+    ),
+    SuiteSpec(
+        "four_axis_component",
+        "Suite 16 (4-Axis):",
+        "four_axis_component",
+        "runner",
+        "throughput, loss, cache, TPS/LPS",
+    ),
+    SuiteSpec(
+        "composed_models",
+        "Suite 17 (Composed):",
+        "composed_models",
+        "runner",
+        "BestBlock, ChainPool, SpecRouter, Ultra",
+    ),
+    SuiteSpec(
+        "training_grid",
+        "Suite 18 (Training Grid):",
+        "training_grid",
+        "runner",
+        "short train of base and composed models",
+    ),
     SuiteSpec("bench_layers", "CLI layers:", "bench_layers", "cli", "v0 component latency"),
-    SuiteSpec("bench_speed", "CLI speed:", "bench_speed", "cli", "v0 vs v1 training-step timing"),
-    SuiteSpec("bench_v1", "CLI v1:", "bench_v1", "cli", "v1 component latency and v0 float match"),
-    SuiteSpec("bench_v1_model", "CLI v1 model:", "bench_v1_model", "cli", "V1Model vs v0 full forward and backward"),
-    SuiteSpec("bench_v1_tokenizers", "CLI tokenizers:", "bench_v1_tokenizers", "cli", "checkpoint compare of BPE and unicode runs"),
-    SuiteSpec("model_bench", "CLI model bench:", "model_bench", "cli", "composed model end-to-end pass"),
-    SuiteSpec("model_variants", "CLI variants:", "model_variants", "cli", "serial CPU compare of v0 and v1 blocks"),
+    SuiteSpec(
+        "bench_speed",
+        "CLI speed:",
+        "bench_speed",
+        "cli",
+        "v0 vs v1 training-step timing",
+    ),
+    SuiteSpec(
+        "bench_v1",
+        "CLI v1:",
+        "bench_v1",
+        "cli",
+        "v1 component latency and v0 float match",
+    ),
+    SuiteSpec(
+        "bench_v1_model",
+        "CLI v1 model:",
+        "bench_v1_model",
+        "cli",
+        "V1Model vs v0 full forward and backward",
+    ),
+    SuiteSpec(
+        "bench_v1_tokenizers",
+        "CLI tokenizers:",
+        "bench_v1_tokenizers",
+        "cli",
+        "checkpoint compare of BPE and unicode runs",
+    ),
+    SuiteSpec(
+        "model_bench",
+        "CLI model bench:",
+        "model_bench",
+        "cli",
+        "composed model end-to-end pass",
+    ),
+    SuiteSpec(
+        "model_variants",
+        "CLI variants:",
+        "model_variants",
+        "cli",
+        "serial CPU compare of v0 and v1 blocks",
+    ),
 )
 
 # Analysis tokenizers. The train grid does not use this tuple.
 # amx_bpe stays here so the paper tokenizer is not dropped from analysis.
-ANALYSIS_TOKENIZERS: tuple[str, ...] = ("unicode", "amx_bpe", "byte_only", "closed_vocab")
+ANALYSIS_TOKENIZERS: tuple[str, ...] = (
+    "unicode",
+    "amx_bpe",
+    "byte_only",
+    "closed_vocab",
+)
 
 # Builder key, catalog family name. Copied from suite 4. Do not drop a class.
 ARCH_BUILDERS: tuple[tuple[str, str], ...] = (
@@ -278,12 +428,60 @@ ARCH_BUILDERS: tuple[tuple[str, str], ...] = (
 # Copied from suite 18. model is the builder key the suite already switches on.
 # catalog_family is the catalog name. Dry-run still uses 1024 tokens.
 BENCH_TRAIN_ROWS: tuple[dict, ...] = (
-    {"name": "v0-small", "model": "v0", "catalog_family": "v0", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32},
-    {"name": "v1-small", "model": "v1", "catalog_family": "v1", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32},
-    {"name": "v1-medium", "model": "v1", "catalog_family": "v1", "d_model": 64, "n_layers": 4, "seq_len": 128, "batch_size": 16},
-    {"name": "ultra-small", "model": "ultra", "catalog_family": "ultra", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32},
-    {"name": "best_block-small", "model": "best_block", "catalog_family": "best-block", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32},
-    {"name": "composition-small", "model": "composition", "catalog_family": "composition", "d_model": 32, "n_layers": 2, "seq_len": 128, "batch_size": 32},
+    {
+        "name": "v0-small",
+        "model": "v0",
+        "catalog_family": "v0",
+        "d_model": 32,
+        "n_layers": 2,
+        "seq_len": 128,
+        "batch_size": 32,
+    },
+    {
+        "name": "v1-small",
+        "model": "v1",
+        "catalog_family": "v1",
+        "d_model": 32,
+        "n_layers": 2,
+        "seq_len": 128,
+        "batch_size": 32,
+    },
+    {
+        "name": "v1-medium",
+        "model": "v1",
+        "catalog_family": "v1",
+        "d_model": 64,
+        "n_layers": 4,
+        "seq_len": 128,
+        "batch_size": 16,
+    },
+    {
+        "name": "ultra-small",
+        "model": "ultra",
+        "catalog_family": "ultra",
+        "d_model": 32,
+        "n_layers": 2,
+        "seq_len": 128,
+        "batch_size": 32,
+    },
+    {
+        "name": "best_block-small",
+        "model": "best_block",
+        "catalog_family": "best-block",
+        "d_model": 32,
+        "n_layers": 2,
+        "seq_len": 128,
+        "batch_size": 32,
+    },
+    {
+        "name": "composition-small",
+        "model": "composition",
+        "catalog_family": "composition",
+        "d_model": 32,
+        "n_layers": 2,
+        "seq_len": 128,
+        "batch_size": 32,
+    },
 )
 
 

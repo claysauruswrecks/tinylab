@@ -14,6 +14,7 @@ Usage::
     sampler = DepthSampler(mu=3.0, sigma=0.5, lam=5)
     r = sampler.sample(min_r=2, max_r=64)  # -> int in [2, 64]
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -54,9 +55,7 @@ class DepthSampler:
         self.device = torch.device(device)
 
         # Deterministic numpy RNG seeded from torch's seed for reproducibility
-        self._np_rng = np.random.Generator(
-            np.random.PCG64(torch.initial_seed())
-        )
+        self._np_rng = np.random.Generator(np.random.PCG64(torch.initial_seed()))
 
         # For log-normal mode, pre-create the distribution
         if mu is not None and sigma is not None:
@@ -95,7 +94,7 @@ class DepthSampler:
 
     def __repr__(self) -> str:
         if self.mu is not None and self.sigma is not None:
-            mean_r = (self.mu + self.sigma ** 2 / 2)
+            mean_r = self.mu + self.sigma**2 / 2
             return (
                 f"DepthSampler(mu={self.mu}, sigma={self.sigma}, "
                 f"lam={self.lam}, log_norm_mean≈{mean_r:.1f}, "

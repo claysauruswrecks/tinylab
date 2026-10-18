@@ -61,9 +61,7 @@ def _make_worked(text: str, rng: random.Random) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Convert synthetic text data to worked-solution format."
-    )
+    parser = argparse.ArgumentParser(description="Convert synthetic text data to worked-solution format.")
     parser.add_argument(
         "--input",
         type=str,
@@ -118,9 +116,7 @@ def main() -> None:
 
     # Write raw copy (every line as {"text": ...})
     raw_records = [{"text": line.strip()} for line in lines]
-    output_raw_path.write_text(
-        "\n".join(json.dumps(r) for r in raw_records) + "\n"
-    )
+    output_raw_path.write_text("\n".join(json.dumps(r) for r in raw_records) + "\n")
     print(f"[raw]    wrote {len(raw_records)} samples to {output_raw_path}")
 
     # Separate into worked vs not-worked
@@ -137,12 +133,10 @@ def main() -> None:
 
     # Write worked file (all samples: worked + untouched raw)
     all_records = worked_records + not_worked_records
-    output_path.write_text(
-        "\n".join(json.dumps(r) for r in all_records) + "\n"
-    )
+    output_path.write_text("\n".join(json.dumps(r) for r in all_records) + "\n")
     print(f"[worked] wrote {len(all_records)} total samples to {output_path}")
     print(f"         {len(worked_records)} worked + {len(not_worked_records)} raw")
-    print(f"         worked fraction: {len(worked_records)/max(1,len(all_records)):.1%}")
+    print(f"         worked fraction: {len(worked_records) / max(1, len(all_records)):.1%}")
 
 
 if __name__ == "__main__":

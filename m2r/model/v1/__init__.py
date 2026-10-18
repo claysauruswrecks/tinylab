@@ -1,4 +1,5 @@
 """M2R v1 improvements — banded SWA, vectorized LIN, bottleneck FFN, QK norm."""
+
 from .banded_swa import BandedSlidingWindowAttention
 from .vectorized_lin import VectorizedLinearAttention
 from .bottleneck_ffn import BottleneckFFN, CastedLinear

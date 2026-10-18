@@ -4,7 +4,6 @@ import json
 import tempfile
 from pathlib import Path
 
-import pytest
 
 from m2r.data import ClosedVocabTokenizer
 
@@ -20,6 +19,7 @@ class TestClosedVocabExport:
             ClosedVocabTokenizer,
             build_closed_vocab,
         )
+
         assert ClosedVocabTokenizer is not None
         assert ClosedVocabBuilder is not None
         assert ClosedVocabConfig is not None

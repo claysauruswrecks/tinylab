@@ -2,6 +2,7 @@
 
 Extracted from m2r.data.reasoning as part of the training module refactor.
 """
+
 from __future__ import annotations
 
 import random
@@ -46,9 +47,7 @@ class TPTTrainer:
         )
         random.seed(self.seed)
 
-    def generate_traces(
-        self, problems: list[str], answers: list[str]
-    ) -> list[TraceRecord]:
+    def generate_traces(self, problems: list[str], answers: list[str]) -> list[TraceRecord]:
         """Generate reasoning traces for problems."""
         records: list[TraceRecord] = []
 
@@ -63,11 +62,9 @@ class TPTTrainer:
             filtered = self.tracer.filter(candidate_chains, answer)
 
             for chain in filtered:
-                records.append(
-                    TraceRecord(problem=problem, reasoning=chain, answer=answer, correct=True)
-                )
+                records.append(TraceRecord(problem=problem, reasoning=chain, answer=answer, correct=True))
 
-            self._trace_cache[cache_key] = records[-len(filtered):] if filtered else []
+            self._trace_cache[cache_key] = records[-len(filtered) :] if filtered else []
 
         return records
 
@@ -122,7 +119,7 @@ class TPTTrainer:
             self.tokenizer.pad_token = getattr(self.tokenizer, "eos_token", None)
 
         input_ids = _tokenize_to_tensor(self.tokenizer, texts, device, max_len=2048)
-        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
         input_ids = torch.clamp(input_ids, 0, model_vocab_size - 1)
         labels = input_ids.clone()
 
@@ -137,7 +134,7 @@ class TPTTrainer:
             # logits: [B, T, vocab] or [B, vocab] for encoder-decoder models
             if logits.dim() == 3:
                 logits_t = logits[:, -1, :]  # [B, vocab]
-                labels_t = labels[:, -1]     # [B]
+                labels_t = labels[:, -1]  # [B]
                 # Mask out padding positions (label == 0)
                 mask = labels_t != 0
                 if mask.any():

@@ -6,7 +6,6 @@ and seq_len alignment.
 
 from __future__ import annotations
 
-import pytest
 from pathlib import Path
 
 import yaml
@@ -29,6 +28,7 @@ def _load_grid(path: Path) -> dict:
 # ---------------------------------------------------------------------------
 # Phase 5 — Grid config parsing
 # ---------------------------------------------------------------------------
+
 
 class TestGridConfigParsing:
     """Grid config files parse correctly."""
@@ -76,6 +76,7 @@ class TestGridConfigParsing:
 # Phase 5 — Disabled flag
 # ---------------------------------------------------------------------------
 
+
 class TestDisabledFlag:
     """Disabled experiments are correctly flagged."""
 
@@ -107,6 +108,7 @@ class TestDisabledFlag:
 # ---------------------------------------------------------------------------
 # Phase 5 — Data source defaults
 # ---------------------------------------------------------------------------
+
 
 class TestDataSourceDefaults:
     """Data source defaults are correctly set in grid config."""
@@ -143,6 +145,7 @@ class TestDataSourceDefaults:
 # ---------------------------------------------------------------------------
 # Phase 5 — Seq len
 # ---------------------------------------------------------------------------
+
 
 class TestSeqLen:
     """Sequence length is correctly configured."""

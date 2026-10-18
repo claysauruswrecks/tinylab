@@ -7,9 +7,9 @@ Tests:
 - CriticFreeRLTrainer: train step returns metrics
 - Compatibility with RLTModel (import, instantiate, test forward)
 """
+
 from __future__ import annotations
 
-import math
 import torch
 import torch.nn as nn
 
@@ -20,9 +20,8 @@ from m2r.training.trainers import (
     QuietStarTrainer,
     CriticFreeRLTrainer,
     StarTrainer,
-    GRPOTrainer,
 )
-from m2r.training.tracer import TraceRecord, ReasoningTracer
+from m2r.training.tracer import TraceRecord
 from m2r.model.rlt_model import RLTModel
 
 # Small config for fast tests
@@ -49,12 +48,14 @@ def _make_model(**kwargs) -> RLTModel:
 def _make_tokenizer():
     """Create a simple test tokenizer (Unicode-style)."""
     from m2r.data.tokenizer import UnicodeTokenizer
+
     return UnicodeTokenizer()
 
 
 # ===================================================================
 # ScoreCenter tests
 # ===================================================================
+
 
 class TestScoreCenter:
     """Test ScoreCenter class."""
@@ -159,6 +160,7 @@ class TestScoreCenter:
 # TPTTrainer tests
 # ===================================================================
 
+
 class TestTPTTrainer:
     """Test TPTTrainer (Think-Prune-Train)."""
 
@@ -213,15 +215,14 @@ class TestTPTTrainer:
 
         problems = ["What is 2 + 3?"]
         answers = ["5"]
-        new_model = tpt.train_iteration(
-            model, problems, answers, steps=1, lr=1e-3, device="cpu"
-        )
+        new_model = tpt.train_iteration(model, problems, answers, steps=1, lr=1e-3, device="cpu")
         assert new_model is not None
 
 
 # ===================================================================
 # QuietStarTrainer tests
 # ===================================================================
+
 
 class TestQuietStarTrainer:
     """Test QuietStarTrainer."""
@@ -255,15 +256,14 @@ class TestQuietStarTrainer:
 
         problems = ["What is 2 + 3?"]
         answers = ["5"]
-        new_model = qs.train_iteration(
-            model, problems, answers, steps=1, lr=1e-3, device="cpu"
-        )
+        new_model = qs.train_iteration(model, problems, answers, steps=1, lr=1e-3, device="cpu")
         assert new_model is not None
 
 
 # ===================================================================
 # CriticFreeRLTrainer tests
 # ===================================================================
+
 
 class TestCriticFreeRLTrainer:
     """Test CriticFreeRLTrainer."""
@@ -296,9 +296,7 @@ class TestCriticFreeRLTrainer:
         problems = ["What is 2 + 3?", "What is 5 + 5?"]
         answers = ["5", "10"]
 
-        metrics = rl.train_step(
-            problems, answers, steps=1, lr=1e-4, device="cpu"
-        )
+        metrics = rl.train_step(problems, answers, steps=1, lr=1e-4, device="cpu")
 
         assert isinstance(metrics, dict)
         assert "loss" in metrics
@@ -314,9 +312,7 @@ class TestCriticFreeRLTrainer:
         tok = _make_tokenizer()
         rl = CriticFreeRLTrainer(model=model, tokenizer=tok, num_traces_per_problem=2)
 
-        metrics = rl.train_step(
-            ["What is 1 + 1?"], ["2"], steps=1, lr=1e-4, device="cpu"
-        )
+        metrics = rl.train_step(["What is 1 + 1?"], ["2"], steps=1, lr=1e-4, device="cpu")
         assert "loss" in metrics
         assert torch.isfinite(torch.tensor(metrics["loss"]))
 
@@ -326,9 +322,7 @@ class TestCriticFreeRLTrainer:
         tok = _make_tokenizer()
         rl = CriticFreeRLTrainer(model=model, tokenizer=tok, num_traces_per_problem=2)
 
-        metrics = rl.train_step(
-            ["What is 3 + 3?"], ["6"], steps=3, lr=1e-4, device="cpu"
-        )
+        metrics = rl.train_step(["What is 3 + 3?"], ["6"], steps=3, lr=1e-4, device="cpu")
         assert "loss" in metrics
 
 
@@ -336,12 +330,14 @@ class TestCriticFreeRLTrainer:
 # RLTModel compatibility tests
 # ===================================================================
 
+
 class TestRLTModelCompatibility:
     """Test compatibility with RLTModel."""
 
     def test_import_rlt_model(self):
         """RLTModel can be imported from m2r.model.rlt_model."""
         from m2r.model.rlt_model import RLTModel
+
         assert RLTModel is not None
 
     def test_instantiate_rlt_model(self):
@@ -411,6 +407,7 @@ class TestRLTModelCompatibility:
 # ===================================================================
 # StarTrainer tests
 # ===================================================================
+
 
 class TestStarTrainerCore:
     """Test StarTrainer class."""

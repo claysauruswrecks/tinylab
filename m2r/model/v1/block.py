@@ -12,12 +12,12 @@ the SDPA dot product. VectorizedLinearAttention does not use dot products
 BottleneckFFN replaces the dense GLU-MLP but preserves the same input/output
 shape [B, T, d_model], with a smaller latent dimension to reduce parameters.
 """
+
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
 
-from ...config import ModelConfig
 from ..mlp import RMSNorm
 from .banded_swa import BandedSlidingWindowAttention
 from .vectorized_lin import VectorizedLinearAttention

@@ -3,6 +3,7 @@
 Creates trainer instances for non-standard training methods
 (TPT, Quiet-STaR, GRPO, Critic-Free RL).
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -29,7 +30,11 @@ def _make_trainer(
         return None  # Standard supervised training, no special trainer
 
     if training_method == "tpt":
-        trainer = TPTTrainer(model=model, tokenizer=tokenizer, num_traces_per_problem=num_traces_per_problem)
+        trainer = TPTTrainer(
+            model=model,
+            tokenizer=tokenizer,
+            num_traces_per_problem=num_traces_per_problem,
+        )
         trainer.dataset = None
         return trainer
 

@@ -3,17 +3,16 @@
 Loads filtered traces, tokenises them, and runs a focused training
 loop with cross-entropy loss, saving checkpoints after each epoch.
 """
+
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, List
 
 import torch
-import torch.nn as nn
 
 from .tracer import Trace
-from .filter import load_filtered_traces, save_filtered_traces
+from .filter import load_filtered_traces
 
 
 def _tokenize_text(
@@ -111,8 +110,7 @@ def retrain_model(
 
     if tokenizer is None:
         raise RuntimeError(
-            "retrain_model requires a tokenizer on the model. "
-            "Set model.tokenizer before calling retrain_model()."
+            "retrain_model requires a tokenizer on the model. Set model.tokenizer before calling retrain_model()."
         )
 
     vocab_size = model.c.vocab_size if hasattr(model, "c") else model.emb.shape[0]
@@ -238,5 +236,13 @@ def retrain_from_jsonl(
     """
     traces = load_filtered_traces(jsonl_path)
     return retrain_model(
-        model, traces, output_dir, lr, epochs, batch_size, max_len, device, seed,
+        model,
+        traces,
+        output_dir,
+        lr,
+        epochs,
+        batch_size,
+        max_len,
+        device,
+        seed,
     )

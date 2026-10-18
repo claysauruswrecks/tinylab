@@ -12,6 +12,7 @@ The tests verify that V1Model works correctly on its own.
 Usage:
     PYTHONPATH=. pytest m2r/tests/test_v1_model.py -v
 """
+
 from __future__ import annotations
 
 import math
@@ -29,6 +30,7 @@ torch.manual_seed(42)
 # ------------------------------------------------------------------
 # 1. Configuration Tests
 # ------------------------------------------------------------------
+
 
 class TestV1Config:
     """V1Config parameter validation and defaults."""
@@ -48,9 +50,12 @@ class TestV1Config:
         assert c.qk_norm_eps == 1e-6
         assert c.spectral_max_val == 1.0
         assert c.layer_types == (
-            "banded_swa", "vectorized_lin",
-            "banded_swa", "vectorized_lin",
-            "banded_swa", "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
         )
 
     def test_v1_config_invalid_readout(self):
@@ -62,9 +67,16 @@ class TestV1Config:
     def test_v1_config_layer_type_validation(self):
         """V1Config rejects unknown layer types."""
         with pytest.raises(ValueError, match="unknown layer type"):
-            V1Config(layer_types=(
-                "invalid", "swa", "swa", "swa", "swa", "swa",
-            ))
+            V1Config(
+                layer_types=(
+                    "invalid",
+                    "swa",
+                    "swa",
+                    "swa",
+                    "swa",
+                    "swa",
+                )
+            )
 
     def test_v1_config_d_head_divisible_by_32_with_qk_norm(self):
         """QKNorm requires d_head divisible by 32."""
@@ -80,6 +92,7 @@ class TestV1Config:
 # ------------------------------------------------------------------
 # 2. Model Construction Tests
 # ------------------------------------------------------------------
+
 
 class TestV1ModelBuild:
     """V1Model construction and parameter counting."""
@@ -111,14 +124,8 @@ class TestV1ModelBuild:
         assert b1 == 165_152, f"Block 1 (vectorized_lin): {b1}"
         # Alternating pattern repeats
         for i in range(3):
-            assert (
-                sum(p.numel() for p in model.blocks[2 * i].parameters())
-                == 148_320
-            )
-            assert (
-                sum(p.numel() for p in model.blocks[2 * i + 1].parameters())
-                == 165_152
-            )
+            assert sum(p.numel() for p in model.blocks[2 * i].parameters()) == 148_320
+            assert sum(p.numel() for p in model.blocks[2 * i + 1].parameters()) == 165_152
 
     def test_v1_model_weight_init(self):
         """Embedding weights are small (Xavier-ish) and finite."""
@@ -143,6 +150,7 @@ class TestV1ModelBuild:
 # ------------------------------------------------------------------
 # 3. Forward Pass Tests
 # ------------------------------------------------------------------
+
 
 class TestV1ModelForward:
     """Forward pass shape, determinism, and numerical stability."""
@@ -193,6 +201,7 @@ class TestV1ModelForward:
 # 4. Loss Tests
 # ------------------------------------------------------------------
 
+
 class TestV1ModelLoss:
     """Full and sampled loss computation and gradients."""
 
@@ -242,6 +251,7 @@ class TestV1ModelLoss:
 # 5. Document Isolation Tests
 # ------------------------------------------------------------------
 
+
 class TestV1ModelDocIsolation:
     """Document isolation and auxiliary list behavior."""
 
@@ -270,6 +280,7 @@ class TestV1ModelDocIsolation:
 # ------------------------------------------------------------------
 # 6. Training Sanity Check (Smoke Test)
 # ------------------------------------------------------------------
+
 
 class TestV1ModelTraining:
     """Single-step training with optimizer."""
@@ -303,6 +314,7 @@ class TestV1ModelTraining:
 # 7. Component-Level Shape Tests
 # ------------------------------------------------------------------
 
+
 class TestV1Components:
     """Individual V1Block and component tests."""
 
@@ -335,6 +347,7 @@ class TestV1Components:
 # ------------------------------------------------------------------
 # 8. Edge Cases and Robustness
 # ------------------------------------------------------------------
+
 
 class TestV1ModelEdgeCases:
     """Edge cases and robustness tests."""

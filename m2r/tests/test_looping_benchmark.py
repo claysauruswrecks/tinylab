@@ -1,4 +1,5 @@
 """Phase 5: looped vs stacked harness tests."""
+
 from __future__ import annotations
 
 import sys
@@ -25,11 +26,16 @@ class TestSandwichCLI:
         old = sys.argv
         sys.argv = [
             "train",
-            "--model", "v0-looped-sandwich",
-            "--prelude-layers", "2",
-            "--core-blocks", "2",
-            "--loop-r", "24",
-            "--coda-layers", "2",
+            "--model",
+            "v0-looped-sandwich",
+            "--prelude-layers",
+            "2",
+            "--core-blocks",
+            "2",
+            "--loop-r",
+            "24",
+            "--coda-layers",
+            "2",
         ]
         try:
             args = parse_args()

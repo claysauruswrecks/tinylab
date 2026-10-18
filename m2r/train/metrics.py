@@ -3,10 +3,10 @@
 Contains ``_write_metrics()`` that serializes training results to
 machine-readable JSON for grid aggregation by ``select_fastest.py``.
 """
+
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 

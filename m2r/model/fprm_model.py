@@ -11,9 +11,9 @@ halting via stepsize decay + patience prevents overcomputation.
 Architecture:
     embed → fixed-point loop → final_norm → tied_logits → loss
 """
+
 from __future__ import annotations
 
-import math
 from typing import Optional
 
 import torch
@@ -97,29 +97,17 @@ class FixedPointState:
         if y_init is not None:
             y = y_init.contiguous().to(dtype=dtype, device=device)
         elif self.fixed_init and self._init_vec is not None:
-            y = self._init_vec.expand(batch_size, seq_len, d_model).to(
-                dtype=dtype, device=device
-            )
+            y = self._init_vec.expand(batch_size, seq_len, d_model).to(dtype=dtype, device=device)
         else:
-            y = torch.empty(
-                batch_size, seq_len, d_model, dtype=dtype, device=device
-            ).normal_(0, self.init_std)
+            y = torch.empty(batch_size, seq_len, d_model, dtype=dtype, device=device).normal_(0, self.init_std)
 
         return {
             "y": y.contiguous(),
-            "residues": torch.full(
-                (batch_size,), float("inf"), dtype=dtype, device=device
-            ),
-            "stepsize": torch.full(
-                (1, 1, 1), self.stepsize, dtype=dtype, device=device
-            ),
-            "patience": torch.full(
-                (batch_size,), self.decay_patience, device=device
-            ),
+            "residues": torch.full((batch_size,), float("inf"), dtype=dtype, device=device),
+            "stepsize": torch.full((1, 1, 1), self.stepsize, dtype=dtype, device=device),
+            "patience": torch.full((batch_size,), self.decay_patience, device=device),
             "iter_idx": torch.zeros(batch_size, dtype=torch.int32, device=device),
-            "best_residues": torch.full(
-                (batch_size,), float("inf"), dtype=dtype, device=device
-            ),
+            "best_residues": torch.full((batch_size,), float("inf"), dtype=dtype, device=device),
         }
 
     @torch.no_grad()
@@ -144,34 +132,27 @@ class FixedPointState:
         eps = self.eps
 
         # Compute normalized residue: ||y_detach - y_new|| / ||y_new||
-        residue = (
-            (state["y"].detach() - y_new.detach())
-            .norm(p=float("inf"), dim=-1)
-            / (y_new.detach().norm(p=float("inf"), dim=-1) + eps)
+        residue = (state["y"].detach() - y_new.detach()).norm(p=float("inf"), dim=-1) / (
+            y_new.detach().norm(p=float("inf"), dim=-1) + eps
         )
         residue = residue.max(dim=1)[0]
 
         # Blend: exponential moving average with adaptive stepsize
-        state["y"] = (
-            y_new * state["stepsize"] + state["y"] * (1 - state["stepsize"])
-        ).to(dtype)
+        state["y"] = (y_new * state["stepsize"] + state["y"] * (1 - state["stepsize"])).to(dtype)
 
         # Update patience and best residue
         improved = residue < state["best_residues"]
         state["residues"] = residue
-        state["best_residues"] = torch.where(
-            improved, residue, state["best_residues"]
-        )
-        state["patience"] = torch.where(
-            improved, self.decay_patience, state["patience"] - 1
-        )
+        state["best_residues"] = torch.where(improved, residue, state["best_residues"])
+        state["patience"] = torch.where(improved, self.decay_patience, state["patience"] - 1)
 
         # Decay stepsize when stuck (use eval decay if detached, else train decay)
         adapt = (state["patience"] <= 0) & (state["residues"] >= self.fp_thresh)
         state["patience"] = torch.where(adapt, self.decay_patience, state["patience"])
         decay = self.stepsize_decay_eval if not torch.is_grad_enabled() else self.stepsize_decay
         state["stepsize"] = state["stepsize"] * torch.where(
-            adapt, torch.full((), decay, dtype=state["stepsize"].dtype, device=device),
+            adapt,
+            torch.full((), decay, dtype=state["stepsize"].dtype, device=device),
             torch.ones(1, 1, 1, dtype=state["stepsize"].dtype, device=device),
         ).reshape(-1, 1, 1)
 
@@ -263,9 +244,7 @@ class FPRMModel(nn.Module):
     ) -> None:
         super().__init__()
         if c.readout != "tied":
-            raise ValueError(
-                f"FPRMModel supports readout: tied, not {c.readout!r}."
-            )
+            raise ValueError(f"FPRMModel supports readout: tied, not {c.readout!r}.")
         self.c = c
         self.max_iter = max_iter
         self.max_iter_dist = max_iter_dist
@@ -276,9 +255,7 @@ class FPRMModel(nn.Module):
         self.use_checkpointing = use_checkpointing
 
         # Xavier-ish init: std = d_model^{-0.5}
-        self.emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self.emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
         # Single shared SWA block
         self.block = Block(c, "swa")
         self.nf = RMSNorm(c.d_model, c.rms_eps)
@@ -323,14 +300,28 @@ class FPRMModel(nn.Module):
         if not self.training:
             return self.max_iter
         if self.max_iter_dist == "gamma":
-            return int(max(1, torch.distributions.Gamma(
-                torch.tensor(self.gamma_alpha),
-                torch.tensor(1.0 / self.gamma_scale),
-            ).sample().item()))
+            return int(
+                max(
+                    1,
+                    torch.distributions.Gamma(
+                        torch.tensor(self.gamma_alpha),
+                        torch.tensor(1.0 / self.gamma_scale),
+                    )
+                    .sample()
+                    .item(),
+                )
+            )
         elif self.max_iter_dist == "expon":
-            return int(max(1, torch.distributions.Exponential(
-                torch.tensor(1.0 / self.expon_scale),
-            ).sample().item()))
+            return int(
+                max(
+                    1,
+                    torch.distributions.Exponential(
+                        torch.tensor(1.0 / self.expon_scale),
+                    )
+                    .sample()
+                    .item(),
+                )
+            )
         # "det": fixed max_iter
         return self.max_iter
 
@@ -372,8 +363,12 @@ class FPRMModel(nn.Module):
             # Block forward (shared across all iterations)
             if use_checkpointing:
                 import torch.utils.checkpoint
+
                 y_new = torch.utils.checkpoint.checkpoint(
-                    self.block, h_norm, mask, use_reentrant=False,
+                    self.block,
+                    h_norm,
+                    mask,
+                    use_reentrant=False,
                 )
             else:
                 y_new = self.block(h_norm, mask)
@@ -414,16 +409,12 @@ class FPRMModel(nn.Module):
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
         """Exact softmax over the whole vocabulary. Reference for validation."""
-        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(
-            -1, self.c.d_model
-        )
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
         t = tgt.reshape(-1)
         lp = []
         for i in range(0, h.shape[0], 512):
             z = self.tied_logits(h[i : i + 512]).float()
-            lp.append(
-                F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0]
-            )
+            lp.append(F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0])
         lp = torch.cat(lp)
         if loss_mask is None:
             return -lp.mean()

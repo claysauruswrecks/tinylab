@@ -5,8 +5,6 @@ and CLI argument handling.
 """
 
 import json
-import tempfile
-from pathlib import Path
 
 import pytest
 import yaml
@@ -23,35 +21,85 @@ from m2r.bench.select_fastest import (
 # Fixtures
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture()
 def sample_entries(tmp_path):
     """Create a JSONL file with known test data and return the path."""
     entries = [
-        {"name": "v0-bf16", "model": "v0", "status": "success",
-         "throughput_tok_s": 150000, "loss": 2.5, "params": 1000000,
-         "l3_mb": 4.0, "data_source": "local",
-         "data_file": "data.parquet", "d_model": 256, "n_layers": 8,
-         "lr": 0.0003, "seq_len": 4096},
-        {"name": "v0-bf16-fast", "model": "v0", "status": "success",
-         "throughput_tok_s": 291000, "loss": 2.1, "params": 1000000,
-         "l3_mb": 4.0, "data_source": "local",
-         "data_file": "data.parquet", "d_model": 256, "n_layers": 8,
-         "lr": 0.0003, "seq_len": 4096},
-        {"name": "v1-rlt", "model": "v1-rlt", "status": "success",
-         "throughput_tok_s": 170000, "loss": 3.0, "params": 2000000,
-         "l3_mb": 8.0, "data_source": "local",
-         "data_file": "data.parquet", "d_model": 256, "n_layers": 6,
-         "lr": 0.0003, "seq_len": 4096},
-        {"name": "v0-fprm", "model": "v0-fprm", "status": "failed",
-         "throughput_tok_s": 0, "loss": None, "params": 500000,
-         "l3_mb": 2.0, "data_source": "local",
-         "data_file": "data.parquet", "d_model": 128, "n_layers": 4,
-         "lr": 0.0003, "seq_len": 4096},
-        {"name": "v0-no-throughput", "model": "v0", "status": "success",
-         "loss": 5.0, "params": 1000000, "l3_mb": 4.0,
-         "data_source": "local",
-         "data_file": "data.parquet", "d_model": 256, "n_layers": 8,
-         "lr": 0.0003, "seq_len": 4096},
+        {
+            "name": "v0-bf16",
+            "model": "v0",
+            "status": "success",
+            "throughput_tok_s": 150000,
+            "loss": 2.5,
+            "params": 1000000,
+            "l3_mb": 4.0,
+            "data_source": "local",
+            "data_file": "data.parquet",
+            "d_model": 256,
+            "n_layers": 8,
+            "lr": 0.0003,
+            "seq_len": 4096,
+        },
+        {
+            "name": "v0-bf16-fast",
+            "model": "v0",
+            "status": "success",
+            "throughput_tok_s": 291000,
+            "loss": 2.1,
+            "params": 1000000,
+            "l3_mb": 4.0,
+            "data_source": "local",
+            "data_file": "data.parquet",
+            "d_model": 256,
+            "n_layers": 8,
+            "lr": 0.0003,
+            "seq_len": 4096,
+        },
+        {
+            "name": "v1-rlt",
+            "model": "v1-rlt",
+            "status": "success",
+            "throughput_tok_s": 170000,
+            "loss": 3.0,
+            "params": 2000000,
+            "l3_mb": 8.0,
+            "data_source": "local",
+            "data_file": "data.parquet",
+            "d_model": 256,
+            "n_layers": 6,
+            "lr": 0.0003,
+            "seq_len": 4096,
+        },
+        {
+            "name": "v0-fprm",
+            "model": "v0-fprm",
+            "status": "failed",
+            "throughput_tok_s": 0,
+            "loss": None,
+            "params": 500000,
+            "l3_mb": 2.0,
+            "data_source": "local",
+            "data_file": "data.parquet",
+            "d_model": 128,
+            "n_layers": 4,
+            "lr": 0.0003,
+            "seq_len": 4096,
+        },
+        {
+            "name": "v0-no-throughput",
+            "model": "v0",
+            "status": "success",
+            "loss": 5.0,
+            "params": 1000000,
+            "l3_mb": 4.0,
+            "data_source": "local",
+            "data_file": "data.parquet",
+            "d_model": 256,
+            "n_layers": 8,
+            "lr": 0.0003,
+            "seq_len": 4096,
+        },
     ]
     p = tmp_path / "grid_metrics.jsonl"
     with open(p, "w") as f:
@@ -96,6 +144,7 @@ def test_load_metrics_file_not_found(tmp_path):
 # ---------------------------------------------------------------------------
 # select_top tests
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture()
 def parsed_entries(sample_entries):
@@ -149,6 +198,7 @@ def test_select_top_larger_than_available(parsed_entries):
 # write_yaml tests
 # ---------------------------------------------------------------------------
 
+
 def test_write_yaml_structure(parsed_entries, tmp_path):
     selected = select_top(parsed_entries, 2)
     out = tmp_path / "output.yaml"
@@ -192,6 +242,7 @@ def test_write_yaml_empty_input(tmp_path):
 # ---------------------------------------------------------------------------
 # print_report tests (capture stdout)
 # ---------------------------------------------------------------------------
+
 
 def test_print_report_format(capsys, parsed_entries):
     print_report(parsed_entries, top_n=3)

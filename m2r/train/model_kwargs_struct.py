@@ -5,9 +5,10 @@ keyword-argument dict passed to ``build_model()``.  Validation happens
 at CLI-parse time (startup); the struct is never touched during training
 or inference hot paths.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:

@@ -1,4 +1,5 @@
 """Phase 8 DeepLoop — residual scaling correction tests."""
+
 from __future__ import annotations
 
 import math

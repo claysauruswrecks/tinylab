@@ -6,11 +6,12 @@ keeps the top-k fraction.
 
 Filtered traces are saved as JSONL with input/output/score fields.
 """
+
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import List, Tuple
 
 from .tracer import Trace, compute_trace_score
 from .quality_summary import QualitySummary
@@ -121,11 +122,13 @@ def load_filtered_traces(
             if not line:
                 continue
             record = json.loads(line)
-            traces.append(Trace(
-                input_text=record.get("input", ""),
-                output_text=record.get("output", ""),
-                score=float(record.get("score", 0.0)),
-            ))
+            traces.append(
+                Trace(
+                    input_text=record.get("input", ""),
+                    output_text=record.get("output", ""),
+                    score=float(record.get("score", 0.0)),
+                )
+            )
 
     return traces
 

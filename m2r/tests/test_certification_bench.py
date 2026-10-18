@@ -1,6 +1,9 @@
 """Tests for m2r.bench.certification_bench.CertificationBenchmark."""
 
-from m2r.bench.runners.certification_bench import load_corpus, run_certification_benchmark
+from m2r.bench.runners.certification_bench import (
+    load_corpus,
+    run_certification_benchmark,
+)
 from m2r.catalog import ANALYSIS_TOKENIZERS
 
 
@@ -11,6 +14,7 @@ class TestCertificationBench:
         """load_corpus returns list of strings from JSONL."""
         import tempfile
         from pathlib import Path
+
         with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
             f.write('{"text": "hello world"}\n')
             f.write('{"text": "test data"}\n')
@@ -30,6 +34,7 @@ class TestCertificationBench:
         """load_corpus returns fallback text when file is empty."""
         import tempfile
         from pathlib import Path
+
         with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
             f.write("")
             f.flush()
@@ -93,6 +98,7 @@ class TestCertificationBench:
         import tempfile
         import csv as csvmod
         from pathlib import Path
+
         tmp = tempfile.NamedTemporaryFile(suffix=".csv", delete=False)
         tmp.close()
         try:

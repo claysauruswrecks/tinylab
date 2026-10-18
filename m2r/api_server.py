@@ -11,6 +11,7 @@ Then call from any OpenAI-compatible client:
       -H "Content-Type: application/json" \
       -d '{"model":"m2r","messages":[{"role":"user","content":"What is 2+2?"}]}'
 """
+
 from __future__ import annotations
 
 import argparse
@@ -21,7 +22,6 @@ import time
 import uuid
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from typing import Any
 
 # Multi-core threading BEFORE any torch imports
 os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
@@ -33,22 +33,30 @@ os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 import torch
 from m2r.config import Config
 from m2r.train import build_model, ids_to_text_amx, ids_to_text_unicode
-from m2r.infer import generate, _get_swa_window
+from m2r.infer import generate
 
 
 # ---------------------------------------------------------------------------
 # Chat model config
 # ---------------------------------------------------------------------------
 
+
 class ChatModelConfig:
     """Configuration for M2RChatModel inference parameters.
 
     Loaded once at server startup — zero cost during inference.
     """
+
     __slots__ = (
-        "checkpoint", "tokenizer_type", "max_new_tokens",
-        "temperature", "top_p", "device",
-        "d_model", "n_layers", "model_type",
+        "checkpoint",
+        "tokenizer_type",
+        "max_new_tokens",
+        "temperature",
+        "top_p",
+        "device",
+        "d_model",
+        "n_layers",
+        "model_type",
     )
 
     def __init__(
@@ -78,6 +86,7 @@ class ChatModelConfig:
 # Model loader
 # ---------------------------------------------------------------------------
 
+
 class M2RChatModel:
     """Wraps a trained M2R model for chat-style inference."""
 
@@ -90,32 +99,38 @@ class M2RChatModel:
 
         # Load config
         cfg = Config()
-        object.__setattr__(cfg.data, 'sequence_length', 4096)
-        object.__setattr__(cfg.data, 'data_source', 'local')
-        object.__setattr__(cfg.data, 'data_file',
-            os.path.expanduser("~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"))
+        object.__setattr__(cfg.data, "sequence_length", 4096)
+        object.__setattr__(cfg.data, "data_source", "local")
+        object.__setattr__(
+            cfg.data,
+            "data_file",
+            os.path.expanduser(
+                "~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"
+            ),
+        )
 
         # Override model params if specified (or infer from checkpoint filename)
         d_model = chat_config.d_model
         n_layers = chat_config.n_layers
         if d_model is not None:
-            object.__setattr__(cfg.model, 'd_model', d_model)
+            object.__setattr__(cfg.model, "d_model", d_model)
         if n_layers is not None:
-            object.__setattr__(cfg.model, 'n_layers', n_layers)
+            object.__setattr__(cfg.model, "n_layers", n_layers)
 
         # Try to infer d_model / n_layers from checkpoint filename
         # e.g. final_v0__1l128__bpe__4096__20261017_0803.pt
         ckpt_name = Path(chat_config.checkpoint).name
         if d_model is None or n_layers is None:
             import re
-            m = re.search(r'(\d+)l(\d+)', ckpt_name)
+
+            m = re.search(r"(\d+)l(\d+)", ckpt_name)
             if m:
                 if n_layers is None:
                     n_layers = int(m.group(1))
-                    object.__setattr__(cfg.model, 'n_layers', n_layers)
+                    object.__setattr__(cfg.model, "n_layers", n_layers)
                 if d_model is None:
                     d_model = int(m.group(2))
-                    object.__setattr__(cfg.model, 'd_model', d_model)
+                    object.__setattr__(cfg.model, "d_model", d_model)
 
         # Build model
         self.model = build_model(cfg, chat_config.model_type)
@@ -125,11 +140,12 @@ class M2RChatModel:
             ckpt = ckpt["model_state"]
         self.model.load_state_dict(ckpt)
         self.model.eval()
-        print(f"Loaded checkpoint: {checkpoint}", file=sys.stderr)
+        print(f"Loaded checkpoint: {chat_config.checkpoint}", file=sys.stderr)
 
         # Load tokenizer
-        if tokenizer_type == "amx_bpe":
+        if chat_config.tokenizer_type == "amx_bpe":
             from tokenizers import Tokenizer
+
             amx_path = Path(__file__).parent / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
             self.tokenizer = Tokenizer.from_file(str(amx_path))
             self.ids_to_text = ids_to_text_amx
@@ -150,6 +166,7 @@ class M2RChatModel:
     def _decode(self, ids: list[int]) -> str:
         """Decode token IDs to text."""
         import torch
+
         ids_tensor = torch.tensor(ids, dtype=torch.long)
         if self.tokenizer_type == "amx_bpe" and self.tokenizer is not None:
             return ids_to_text_amx(ids_tensor, self.tokenizer)
@@ -196,6 +213,7 @@ class M2RChatModel:
 # ---------------------------------------------------------------------------
 # HTTP Handler (OpenAI-compatible format)
 # ---------------------------------------------------------------------------
+
 
 class OpenAIHandler(BaseHTTPRequestHandler):
     """Handles /v1/chat/completions requests in OpenAI API format."""
@@ -283,6 +301,7 @@ class OpenAIHandler(BaseHTTPRequestHandler):
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main():
     parser = argparse.ArgumentParser(description="M2R OpenAI-compatible API server")
     parser.add_argument("--checkpoint", required=True, help="Path to model checkpoint")
@@ -292,7 +311,12 @@ def main():
     parser.add_argument("--max-new-tokens", type=int, default=256, help="Max tokens to generate")
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature")
     parser.add_argument("--device", default="cpu", help="Device to run on (cpu, mps)")
-    parser.add_argument("--d-model", type=int, default=None, help="Override d_model (auto-detected from checkpoint name if omitted)")
+    parser.add_argument(
+        "--d-model",
+        type=int,
+        default=None,
+        help="Override d_model (auto-detected from checkpoint name if omitted)",
+    )
     parser.add_argument("--n-layers", type=int, default=None, help="Override n_layers")
     parser.add_argument("--model-type", default="v0", help="Model architecture type")
     args = parser.parse_args()

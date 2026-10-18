@@ -14,6 +14,7 @@ All times are in milliseconds. Results written to CSV.
 Usage:
     python m2r/bench/suites/bench_layers.py [--seq-len 64 128 256 512]
 """
+
 import argparse
 import csv
 import time
@@ -23,11 +24,15 @@ import torch
 import torch.nn as nn
 
 from m2r.config import ModelConfig
-from m2r.model.core import Model, Block
+from m2r.model.core import Model
 from m2r.model.swa import SlidingWindowAttention
 from m2r.model.lin_attn import LinearAttention
 from m2r.model.mlp import RMSNorm
-from m2r.bench.results_struct import BenchmarkResult, FullModelBenchmarkResult, ParamCountResult
+from m2r.bench.results_struct import (
+    BenchmarkResult,
+    FullModelBenchmarkResult,
+    ParamCountResult,
+)
 
 
 def benchmark_swa(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
@@ -156,7 +161,9 @@ def benchmark_rmsnorm(config: ModelConfig, seq_len: int, device: str = "cpu", it
     )
 
 
-def benchmark_full_model(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50) -> FullModelBenchmarkResult:
+def benchmark_full_model(
+    config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50
+) -> FullModelBenchmarkResult:
     """Benchmark full model forward pass."""
     model = Model(config)
     model.eval()
@@ -244,8 +251,7 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
     print("=" * 60)
     print("M2R v0 Component Benchmarks")
     print("=" * 60)
-    print(f"Config: d={config.d_model}, layers={config.n_layers}, "
-          f"types={config.layer_types}")
+    print(f"Config: d={config.d_model}, layers={config.n_layers}, types={config.layer_types}")
     print(f"Seq lengths: {seq_lens}")
     print(f"Device: CPU (torch version: {torch.__version__})")
     print("=" * 60)
@@ -266,48 +272,50 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         print("  Swa attention...")
         swa_result = benchmark_swa(config, seq_len)
         results.append(swa_result.to_dict())
-        print(f"    mean={swa_result.mean_ms:.1f}ms, "
-              f"min={swa_result.min_ms:.1f}ms, "
-              f"p95={swa_result.p95_ms:.1f}ms")
+        print(f"    mean={swa_result.mean_ms:.1f}ms, min={swa_result.min_ms:.1f}ms, p95={swa_result.p95_ms:.1f}ms")
 
         # LinearAttention
         print("  Linear attention...")
         lin_result = benchmark_lin_attn(config, seq_len)
         results.append(lin_result.to_dict())
-        print(f"    mean={lin_result.mean_ms:.1f}ms, "
-              f"min={lin_result.min_ms:.1f}ms, "
-              f"p95={lin_result.p95_ms:.1f}ms")
+        print(f"    mean={lin_result.mean_ms:.1f}ms, min={lin_result.min_ms:.1f}ms, p95={lin_result.p95_ms:.1f}ms")
 
         # GLU-MLP
         print("  GLU-MLP...")
         mlp_result = benchmark_mlp(config, seq_len)
         results.append(mlp_result.to_dict())
-        print(f"    mean={mlp_result.mean_ms:.1f}ms, "
-              f"min={mlp_result.min_ms:.1f}ms, "
-              f"p95={mlp_result.p95_ms:.1f}ms")
+        print(f"    mean={mlp_result.mean_ms:.1f}ms, min={mlp_result.min_ms:.1f}ms, p95={mlp_result.p95_ms:.1f}ms")
 
         # RMSNorm
         print("  RMSNorm...")
         rms_result = benchmark_rmsnorm(config, seq_len)
         results.append(rms_result.to_dict())
-        print(f"    mean={rms_result.mean_ms:.1f}ms, "
-              f"min={rms_result.min_ms:.1f}ms, "
-              f"p95={rms_result.p95_ms:.1f}ms")
+        print(f"    mean={rms_result.mean_ms:.1f}ms, min={rms_result.min_ms:.1f}ms, p95={rms_result.p95_ms:.1f}ms")
 
     # Full model benchmark
     print("\n[Full model]")
     full_result = benchmark_full_model(config, seq_lens[-1])
     results.append(full_result.to_dict())
-    print(f"  Forward: mean={full_result.mean_ms:.1f}ms, "
-          f"min={full_result.min_ms:.1f}ms")
+    print(f"  Forward: mean={full_result.mean_ms:.1f}ms, min={full_result.min_ms:.1f}ms")
     if full_result.backward_mean_ms:
         print(f"  Backward: mean={full_result.backward_mean_ms:.1f}ms")
 
     # Write CSV
     csv_path = output_path / "benchmarks.csv"
-    headers = ["benchmark", "component", "seq_len", "mean_ms", "min_ms", "max_ms", "p95_ms",
-               "bf16_size_mb", "fp32_size_mb", "total_params",
-               "backward_mean_ms", "backward_min_ms"]
+    headers = [
+        "benchmark",
+        "component",
+        "seq_len",
+        "mean_ms",
+        "min_ms",
+        "max_ms",
+        "p95_ms",
+        "bf16_size_mb",
+        "fp32_size_mb",
+        "total_params",
+        "backward_mean_ms",
+        "backward_min_ms",
+    ]
 
     with open(csv_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=headers, extrasaction="ignore")
@@ -322,10 +330,14 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Benchmark M2R v0 model components")
-    parser.add_argument("--seq-len", nargs="+", type=int, default=[64, 128, 256, 512],
-                        help="Sequence lengths to benchmark")
-    parser.add_argument("--output-dir", default="m2r/bench",
-                        help="Directory to save benchmark results")
+    parser.add_argument(
+        "--seq-len",
+        nargs="+",
+        type=int,
+        default=[64, 128, 256, 512],
+        help="Sequence lengths to benchmark",
+    )
+    parser.add_argument("--output-dir", default="m2r/bench", help="Directory to save benchmark results")
     args = parser.parse_args()
 
     config = ModelConfig()

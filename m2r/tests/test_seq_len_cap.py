@@ -5,6 +5,7 @@ Verifies:
 2. Training loop truncates sequences when seq_len_cap is set
 3. No truncation when seq_len_cap is None (backward compatible)
 """
+
 import torch
 
 from m2r.config import Config, DataConfig
@@ -156,6 +157,5 @@ class TestSeqLenCapModelIntegration:
         loss.backward()
 
         # Check gradients
-        has_grad = any(p.grad is not None and p.grad.abs().sum() > 0
-                       for p in model.parameters())
+        has_grad = any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
         assert has_grad, "No gradients after forward/backward with truncated seq"

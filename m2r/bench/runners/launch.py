@@ -14,6 +14,7 @@ Usage::
     # Use a custom experiment file
     python -m m2r.bench.runners.launch --config experiments.yaml
 """
+
 from __future__ import annotations
 
 import argparse
@@ -67,12 +68,35 @@ def build_run_slug(experiment: ExperimentDef) -> str:
     slug_parts = [model_type]
 
     sweep_keys = (
-        "d_model", "n_layers", "encoder_layers", "decoder_layers", "readout",
-        "window", "dff", "seq_len", "lr", "latent_tokens", "fp_thresh",
-        "max_iter", "prelude_layers", "core_blocks", "loop_r", "coda_layers",
-        "moe_routes", "d_state", "act", "layer_types", "training_mode",
-        "stepsize", "stepsize_decay", "decay_patience", "init_std",
-        "warmup", "dtype", "seq_len_cap", "tokens_per_step",
+        "d_model",
+        "n_layers",
+        "encoder_layers",
+        "decoder_layers",
+        "readout",
+        "window",
+        "dff",
+        "seq_len",
+        "lr",
+        "latent_tokens",
+        "fp_thresh",
+        "max_iter",
+        "prelude_layers",
+        "core_blocks",
+        "loop_r",
+        "coda_layers",
+        "moe_routes",
+        "d_state",
+        "act",
+        "layer_types",
+        "training_mode",
+        "stepsize",
+        "stepsize_decay",
+        "decay_patience",
+        "init_std",
+        "warmup",
+        "dtype",
+        "seq_len_cap",
+        "tokens_per_step",
     )
 
     for key in sweep_keys:
@@ -297,7 +321,8 @@ def run_experiment(
     cli_args = build_train_args(experiment, wandb_project, global_data_source, global_data_file)
     full_cmd = [
         sys.executable,
-        "-m", "m2r.train",
+        "-m",
+        "m2r.train",
         *cli_args,
     ]
     print(f"Command: {' '.join(full_cmd)}")
@@ -309,13 +334,15 @@ def run_experiment(
     proc = subprocess.Popen(
         full_cmd,
         start_new_session=True,  # new process group for instant kill
-        env={**os.environ,
-             "OMP_NUM_THREADS": str(os.cpu_count()),
-             "MKL_NUM_THREADS": str(os.cpu_count()),
-             "OPENBLAS_NUM_THREADS": str(os.cpu_count()),
-             "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
-             "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
-             "PYTHONUNBUFFERED": "1"},
+        env={
+            **os.environ,
+            "OMP_NUM_THREADS": str(os.cpu_count()),
+            "MKL_NUM_THREADS": str(os.cpu_count()),
+            "OPENBLAS_NUM_THREADS": str(os.cpu_count()),
+            "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
+            "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
+            "PYTHONUNBUFFERED": "1",
+        },
     )
 
     def _handle_sigint(signum, frame):
@@ -340,6 +367,7 @@ def run_experiment(
     metrics: dict[str, Any] | None = None
     if exit_code == 0:
         import json as _json
+
         run_slug = build_run_slug(experiment)
         metrics_file = Path("wandb-data") / f"metrics-{run_slug}.json"
         if metrics_file.exists():
@@ -366,7 +394,6 @@ def run_experiment(
         print(f"Experiment {name} completed in {elapsed:.1f}s")
 
     return result
-
 
 
 _YAML_KEY = {"d_ff": "dff"}
@@ -414,9 +441,7 @@ def grid_rows() -> list[ExperimentDef]:
         for axis in axes:
             values = AXES[axis]
             if _is_flag(axis):
-                rows.append(
-                    _family_row(model, f"grid-{model}-{axis}", {axis: values[0]})
-                )
+                rows.append(_family_row(model, f"grid-{model}-{axis}", {axis: values[0]}))
                 continue
             for value in values[1:]:
                 slug = f"grid-{model}-{axis}-{value}".replace(".", "p")
@@ -439,9 +464,7 @@ def grid_rows() -> list[ExperimentDef]:
         name = fields.pop("name")
         model = fields.pop("model")
         rows.append(_family_row(model, name, fields))
-    rows.append(
-        _family_row("v0", "grid-v0-data-synthetic", {"data_file": DATA_FILES[1]})
-    )
+    rows.append(_family_row("v0", "grid-v0-data-synthetic", {"data_file": DATA_FILES[1]}))
     return rows
 
 
@@ -580,7 +603,8 @@ def main() -> None:
     if args.total_tokens is not None:
         experiments = [
             ExperimentDef(**{**vars(exp), "total_tokens": args.total_tokens})
-            if exp.total_tokens != args.total_tokens else exp
+            if exp.total_tokens != args.total_tokens
+            else exp
             for exp in experiments
         ]
 

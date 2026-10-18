@@ -12,6 +12,7 @@ Usage::
     coco_cfg = _min_cfg("CoconutModel")
     ...
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -52,6 +53,7 @@ _MIN_V1 = V1Config(
 # ---------------------------------------------------------------------------
 # Model-specific overrides
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class _CompositionOverride:
@@ -103,6 +105,7 @@ class _UltraOverride:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def _min_cfg(name: str) -> Union[ModelConfig, V1Config]:
     """Return a minimal, valid config for the named model type.
@@ -163,10 +166,7 @@ def _min_cfg(name: str) -> Union[ModelConfig, V1Config]:
 
     model_overrides = overrides.get(name)
     if model_overrides is None:
-        raise ValueError(
-            f"Unknown model type {name!r}. "
-            f"Supported: {list(overrides.keys())}"
-        )
+        raise ValueError(f"Unknown model type {name!r}. Supported: {list(overrides.keys())}")
 
     cfg_kwargs = {
         "d_model": 32,

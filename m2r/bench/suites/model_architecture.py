@@ -26,8 +26,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ModelArchitectureResu
     from m2r.config import ModelConfig
     from m2r.model.swa import swa_mask
     from m2r.catalog import ARCH_BUILDERS
-    from m2r.bench.utils.min_cfg_factory import _min_cfg
-    from m2r.bench.utils.model_factory import _make_model, _v0_cfg, _v1_cfg
+    from m2r.bench.utils.model_factory import _make_model, _v0_cfg
     from m2r.training.next_token import align_next_token, scores_last_position
 
     model_names = config.get("model_names", [key for key, _family in ARCH_BUILDERS])
@@ -35,7 +34,13 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ModelArchitectureResu
     # --- Composition metadata ---
     _COMPONENTS = {
         "v0": ["swa_block", "full_attention", "rms_norm", "casted_linear"],
-        "v1": ["banded_swa", "vectorized_linear_attn", "casted_linear", "bottleneck_ffn", "qk_norm"],
+        "v1": [
+            "banded_swa",
+            "vectorized_linear_attn",
+            "casted_linear",
+            "bottleneck_ffn",
+            "qk_norm",
+        ],
         "v2": ["linear_attn", "casted_linear"],
         "hybrid": ["swa_block", "linear_attn", "rms_norm", "casted_linear"],
         "sandwich": ["swa_block", "loop_block", "rms_norm"],
@@ -67,8 +72,12 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ModelArchitectureResu
 
     def _build_mask(cfg, device="cpu"):
         layer_types = cfg.layer_types if hasattr(cfg, "layer_types") and cfg.layer_types else ("swa",)
-        tmp = ModelConfig(d_model=cfg.d_model, n_layers=cfg.n_layers,
-                          layer_types=layer_types, vocab_size=cfg.vocab_size)
+        tmp = ModelConfig(
+            d_model=cfg.d_model,
+            n_layers=cfg.n_layers,
+            layer_types=layer_types,
+            vocab_size=cfg.vocab_size,
+        )
         return swa_mask(tmp, dtype=torch.float32, device=device)
 
     def _run_minimal_train(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cpu") -> Suite4Result:
@@ -92,7 +101,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ModelArchitectureResu
                 elif name == "sandwich":
                     pool = torch.randint(0, vocab_size, (8,), device=device)
                     loss = model.sampled_loss(
-                        idx, tgt, mask, pool, loss_mask=graded,
+                        idx,
+                        tgt,
+                        mask,
+                        pool,
+                        loss_mask=graded,
                     ).mean()
                 else:
                     loss = model.full_loss(idx, tgt, mask, loss_mask=graded)
@@ -116,7 +129,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ModelArchitectureResu
             )
         except Exception as e:
             suite4_results[mname] = ModelArchitectureResult(
-                status="fail", model=mname, error=str(e),
+                status="fail",
+                model=mname,
+                error=str(e),
             )
 
     return suite4_results

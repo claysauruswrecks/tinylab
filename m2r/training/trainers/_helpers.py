@@ -2,6 +2,7 @@
 
 Extracted from m2r.data.reasoning as part of the training module refactor.
 """
+
 from __future__ import annotations
 
 from typing import Any, Union

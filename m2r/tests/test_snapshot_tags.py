@@ -81,6 +81,7 @@ class TestThoughtAnswerMarkers:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_thought_answer_markers(self):
@@ -92,8 +93,11 @@ class TestThoughtAnswerMarkers:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=True,
             max_new_tokens=32,
@@ -129,6 +133,7 @@ class TestNoMarkersNonReasoning:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_no_markers_non_reasoning(self):
@@ -140,8 +145,11 @@ class TestNoMarkersNonReasoning:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=False,
             max_new_tokens=32,
@@ -169,6 +177,7 @@ class TestPartialThoughtNoAnswer:
     @pytest.fixture(autouse=True)
     def _setup(self):
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_partial_thought_no_answer(self):
@@ -176,7 +185,6 @@ class TestPartialThoughtNoAnswer:
         # Build a synthetic snapshot_gen string that contains a think marker
         # but no answer marker — this simulates the case where the model
         # generates a think token but never switches to answer mode.
-        from m2r.train import full_io_snapshot
 
         # We can't easily inject PUA tokens into a real generation, so we
         # test the tagging logic directly by constructing a snapshot string
@@ -235,6 +243,7 @@ class TestSnapshotStructureIntegrity:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_snapshot_sections_intact(self):
@@ -246,8 +255,11 @@ class TestSnapshotStructureIntegrity:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=True,
             max_new_tokens=32,
@@ -282,6 +294,7 @@ class TestBackwardCompatibility:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_default_no_reasoning_mode(self):
@@ -293,8 +306,11 @@ class TestBackwardCompatibility:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             max_new_tokens=16,
         )

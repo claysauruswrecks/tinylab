@@ -5,6 +5,7 @@ Block. RMSNorm applies per-channel gains while ScalarRMSNorm uses a single
 scalar gain for all channels — this is used in MoE layers to prevent expert
 collapse to rank one.
 """
+
 from __future__ import annotations
 
 import torch
@@ -29,9 +30,7 @@ class RMSNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return F.rms_norm(
-            x, (x.shape[-1],), self.weight.to(x.dtype), self.eps
-        )
+        return F.rms_norm(x, (x.shape[-1],), self.weight.to(x.dtype), self.eps)
 
 
 class ScalarRMSNorm(nn.Module):
@@ -56,6 +55,4 @@ class ScalarRMSNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return F.rms_norm(x, (x.shape[-1],), None, self.eps) * self.weight.to(
-            x.dtype
-        )
+        return F.rms_norm(x, (x.shape[-1],), None, self.eps) * self.weight.to(x.dtype)

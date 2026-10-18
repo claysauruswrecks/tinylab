@@ -10,9 +10,7 @@ Covers:
 import json
 import sys
 from pathlib import Path
-from unittest.mock import patch
 
-import pytest
 
 # Add parent to path so we can import m2r.train
 sys.path.insert(0, str(Path(__file__).parents[1]))

@@ -39,7 +39,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentBenchResult:
 
         def forward(self, x):
             gated = self.proj(x)
-            x_glu = gated[:, :, :x.shape[-1]] * F.gelu(gated[:, :, x.shape[-1]:])
+            x_glu = gated[:, :, : x.shape[-1]] * F.gelu(gated[:, :, x.shape[-1] :])
             return self.out(x_glu)
 
     cfg_comp = ModelConfig(

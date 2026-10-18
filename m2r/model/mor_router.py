@@ -1,4 +1,5 @@
 """MoRRouter — per-token recursion depth (Bae et al. Mixture-of-Recursions)."""
+
 from __future__ import annotations
 
 import torch

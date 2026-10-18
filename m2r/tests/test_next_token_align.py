@@ -63,7 +63,10 @@ def test_model_loss_matches_shifted_cross_entropy():
 def test_last_position_model_does_not_see_its_target():
     ids = torch.tensor([[7, 8, 9, 11]])
     idx, tgt, loss_mask = align_next_token(
-        ids, ids, None, last_position_only=True,
+        ids,
+        ids,
+        None,
+        last_position_only=True,
     )
 
     assert idx.shape == ids.shape

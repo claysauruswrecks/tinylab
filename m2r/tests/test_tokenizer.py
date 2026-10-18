@@ -16,6 +16,7 @@ from m2r.data.tokenizer import UnicodeTokenizer, _sanitize
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _unicode_tokenizer():
     return UnicodeTokenizer(vocab_size=512)
 
@@ -23,6 +24,7 @@ def _unicode_tokenizer():
 # ---------------------------------------------------------------------------
 # Phase 2 — UnicodeTokenizer construction
 # ---------------------------------------------------------------------------
+
 
 class TestUnicodeTokenizerConstruction:
     """Tokenizer constructs with valid vocab sizes."""
@@ -55,6 +57,7 @@ class TestUnicodeTokenizerConstruction:
 # ---------------------------------------------------------------------------
 # Phase 2 — Encode
 # ---------------------------------------------------------------------------
+
 
 class TestEncode:
     """encode produces token IDs within vocab range."""
@@ -105,6 +108,7 @@ class TestEncode:
 # Phase 2 — __call__
 # ---------------------------------------------------------------------------
 
+
 class TestCall:
     """__call__ returns batch encoding dict."""
 
@@ -136,6 +140,7 @@ class TestCall:
 # Phase 2 — NFKC sanitization
 # ---------------------------------------------------------------------------
 
+
 class TestSanitization:
     """_sanitize removes invisible Unicode codepoints."""
 
@@ -144,15 +149,15 @@ class TestSanitization:
         assert result == "ab"
 
     def test_sanitize_strips_variation_selectors(self):
-        result = _sanitize("a\uFE00b")
+        result = _sanitize("a\ufe00b")
         assert result == "ab"
 
     def test_sanitize_strips_bidi_overrides(self):
-        result = _sanitize("\u202Ehello\u202C")
+        result = _sanitize("\u202ehello\u202c")
         assert result == "hello"
 
     def test_sanitize_strips_non_characters(self):
-        result = _sanitize("a\uFFFEb\uFFFFc")
+        result = _sanitize("a\ufffeb\uffffc")
         assert result == "abc"
 
     def test_sanitize_preserves_ascii(self):
@@ -164,17 +169,18 @@ class TestSanitization:
         assert result == "こんにちは世界"
 
     def test_sanitize_strips_feff(self):
-        result = _sanitize("\uFEFFhello")
+        result = _sanitize("\ufeffhello")
         assert result == "hello"
 
     def test_sanitize_strips_zero_width_joiner(self):
-        result = _sanitize("a\u200D b")
+        result = _sanitize("a\u200d b")
         assert result == "a b"
 
 
 # ---------------------------------------------------------------------------
 # Phase 2 — Vocabulary boundaries
 # ---------------------------------------------------------------------------
+
 
 class TestVocabularyBoundaries:
     """Token IDs stay within vocabulary limits."""
@@ -196,6 +202,7 @@ class TestVocabularyBoundaries:
 # ---------------------------------------------------------------------------
 # Phase 2 — Unknown token handling
 # ---------------------------------------------------------------------------
+
 
 class TestUnknownTokenHandling:
     """Tokenizer handles unusual inputs gracefully."""

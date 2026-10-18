@@ -66,7 +66,10 @@ def _make_composed_models() -> list[tuple[str, Any]]:
 
     # 2. chain_pool: Multi-chain latent tokens + PoolAttention
     models.append(
-        ("chain_pool", ChainPoolModel(cfg, window_size=16, pool_stride=4, n_stages=3, use_pool=False))
+        (
+            "chain_pool",
+            ChainPoolModel(cfg, window_size=16, pool_stride=4, n_stages=3, use_pool=False),
+        )
     )
 
     # 3. coconut: Latent token looping (shared encoder/decoder SWA blocks)
@@ -77,7 +80,10 @@ def _make_composed_models() -> list[tuple[str, Any]]:
 
     # 5. composition: Sandwich + MoR + DeepLoop
     models.append(
-        ("composition", CompositionModel(cfg, n_rounds=2, n_experts=2, depth_scale=1.0, n_blocks=2))
+        (
+            "composition",
+            CompositionModel(cfg, n_rounds=2, n_experts=2, depth_scale=1.0, n_blocks=2),
+        )
     )
 
     # 6. fprm: Fixed-Point Reasoning Model (special forward pattern)
@@ -110,9 +116,7 @@ def _make_composed_models() -> list[tuple[str, Any]]:
     models.append(("lotus", LotusModel(cfg, n_layers=2, n_chains=2)))
 
     # 8. rlt: Recurrent Looped Transformer
-    models.append(
-        ("rlt", RLTModel(cfg, encoder_layers=2, decoder_layers=2, sliding_window=32))
-    )
+    models.append(("rlt", RLTModel(cfg, encoder_layers=2, decoder_layers=2, sliding_window=32)))
 
     # 9. sandwich: Prelude/Core/Coda with shared core loop
     models.append(

@@ -1,4 +1,5 @@
 """Pin build_model CLI names before the DRY table refactor."""
+
 from __future__ import annotations
 
 import torch.nn as nn
@@ -9,12 +10,25 @@ from m2r.train import build_model
 
 def _model_choices() -> list[str]:
     return [
-        "v0", "v1", "v2", "hybrid",
-        "v0-allswa", "v0-allswa-4l", "v0-allswa-3l", "v0-allswa-2l",
-        "v0-allswa-2l-d128", "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
-        "v0-d192", "v0-allswa-2l-w64", "v0-allswa-2l-w128-f1024",
-        "v0-allswa-3l-w128", "v0-allswa-6l-d192", "v0-allswa-2l-d192",
-        "v0-allswa-1l", "v0-looped-sandwich",
+        "v0",
+        "v1",
+        "v2",
+        "hybrid",
+        "v0-allswa",
+        "v0-allswa-4l",
+        "v0-allswa-3l",
+        "v0-allswa-2l",
+        "v0-allswa-2l-d128",
+        "v0-allswa-2l-f1024",
+        "v0-allswa-2l-w128",
+        "v0-d192",
+        "v0-allswa-2l-w64",
+        "v0-allswa-2l-w128-f1024",
+        "v0-allswa-3l-w128",
+        "v0-allswa-6l-d192",
+        "v0-allswa-2l-d192",
+        "v0-allswa-1l",
+        "v0-looped-sandwich",
     ]
 
 

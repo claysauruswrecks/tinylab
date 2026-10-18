@@ -22,14 +22,19 @@ def run(config: dict[str, Any] | None = None) -> LossFunctionResult:
         config = {}
 
     import torch
-    import torch.nn.functional as F
     from m2r.config import ModelConfig
     from m2r.model.core import Model
     from m2r.model.swa import swa_mask
     from m2r.training.next_token import align_next_token
 
     cfg_loss = ModelConfig(d_model=16, n_layers=1, layer_types=("swa",), vocab_size=64)
-    cfg_adaptive = ModelConfig(d_model=16, n_layers=1, layer_types=("swa",), vocab_size=64, adaptive_softmax=True)
+    cfg_adaptive = ModelConfig(
+        d_model=16,
+        n_layers=1,
+        layer_types=("swa",),
+        vocab_size=64,
+        adaptive_softmax=True,
+    )
     mask = swa_mask(cfg_loss, dtype=torch.float32, device="cpu")
     input_ids = torch.randint(0, 64, (16, 16), device="cpu")
     idx, tgt, _graded = align_next_token(input_ids, input_ids, None)

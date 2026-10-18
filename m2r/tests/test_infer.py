@@ -3,6 +3,7 @@
 Covers: tokenizer loading, prompt building, generation padding logic,
 SWA window extraction, and real-model smoke tests.
 """
+
 from __future__ import annotations
 
 import sys
@@ -164,8 +165,13 @@ class TestRealModelGeneration:
 
         prompt = torch.tensor([[1, 2, 3]])
         generated, tok_s = generate(
-            model, prompt, tok, "amx_bpe",
-            max_new_tokens=5, temperature=0.0, eos_token_id=-1,
+            model,
+            prompt,
+            tok,
+            "amx_bpe",
+            max_new_tokens=5,
+            temperature=0.0,
+            eos_token_id=-1,
         )
 
         assert generated.shape[1] >= prompt.shape[1]
@@ -186,8 +192,13 @@ class TestRealModelGeneration:
 
         prompt = torch.tensor([[1, 2, 3]])
         generated, tok_s = generate(
-            model, prompt, tok, "amx_bpe",
-            max_new_tokens=5, temperature=0.0, eos_token_id=-1,
+            model,
+            prompt,
+            tok,
+            "amx_bpe",
+            max_new_tokens=5,
+            temperature=0.0,
+            eos_token_id=-1,
         )
 
         assert generated.shape[1] >= prompt.shape[1]
@@ -208,8 +219,13 @@ class TestRealModelGeneration:
 
         prompt = torch.tensor([[1, 2, 3]])
         generated, tok_s = generate(
-            model, prompt, tok, "amx_bpe",
-            max_new_tokens=5, temperature=0.0, eos_token_id=-1,
+            model,
+            prompt,
+            tok,
+            "amx_bpe",
+            max_new_tokens=5,
+            temperature=0.0,
+            eos_token_id=-1,
         )
 
         assert generated.shape[1] >= prompt.shape[1]

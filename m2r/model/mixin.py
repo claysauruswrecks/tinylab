@@ -1,4 +1,5 @@
 """Shared mixin for models with tied embedding readout."""
+
 from __future__ import annotations
 
 from typing import Optional

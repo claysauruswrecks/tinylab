@@ -8,17 +8,17 @@ Covers:
 - truncate_to_first_sample captures content between turn markers
 - Snapshot output shows readable markers, not raw PUA characters
 """
-import pytest
-from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
 from m2r.train import ids_to_text_unicode as _ids_to_text_unicode
 from m2r.train import truncate_to_first_sample as _truncate_to_first_sample
 
 
 # ── Test helpers ────────────────────────────────────────────────────────
 
+
 def _build_pua_token_list():
     """Build a list of token IDs that represents a real training batch.
-    
+
     Structure:
     - turn:user PUA marker (F3 B0 80 00)
     - Some regular byte tokens (the actual content)
@@ -50,7 +50,7 @@ def _build_pua_token_list():
 
 def _build_pua_with_double_turn_user():
     """Build tokens with two turn:user markers for truncate test.
-    
+
     Structure:
     - turn:user marker (start of sample 1)
     - Content for sample 1
@@ -77,76 +77,76 @@ def _build_pua_with_double_turn_user():
 
 # ── Tests ──────────────────────────────────────────────────────────────
 
+
 class TestPUADecoding:
     """Test that ids_to_text_unicode correctly decodes PUA sequences."""
-    
+
     def test_pua_turn_user_decoded(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
         assert "<|atom:m2rlab:v0:turn:user|>" in text
-        assert '\uf0000' not in text
-        
+        assert "\uf0000" not in text
+
     def test_pua_turn_assistant_decoded(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
         assert "<|atom:m2rlab:v0:turn:assistant|>" in text
-        assert '\uf0001' not in text
-        
+        assert "\uf0001" not in text
+
     def test_pua_reasoning_start_decoded(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
         assert "<|atom:m2rlab:v0:reasoning:start|>" in text
-        assert '\uf0002' not in text
-        
+        assert "\uf0002" not in text
+
     def test_content_preserved(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
         assert "hello world" in text
         assert "how are you?" in text
         assert "thinking..." in text
-        
+
     def test_no_raw_pua_chars(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
         for ch in text:
             cp = ord(ch)
-            assert not (0xF0000 <= cp <= 0xF000E), \
-                f"Found raw PUA character U+{cp:04X} in decoded text"
-                
+            assert not (0xF0000 <= cp <= 0xF000E), f"Found raw PUA character U+{cp:04X} in decoded text"
+
     def test_pua_fourth_byte_masking(self):
         # Fourth byte = 0x80 (offset 0, turn:user)
         tokens_0 = [0xF3, 0xB0, 0x80, 0x80]
         text_0 = _ids_to_text_unicode(tokens_0, show_special=True)
         assert "<|atom:m2rlab:v0:turn:user|>" in text_0
-        
+
         # Fourth byte = 0x81 (offset 1, turn:assistant)
         tokens_1 = [0xF3, 0xB0, 0x80, 0x81]
         text_1 = _ids_to_text_unicode(tokens_1, show_special=True)
         assert "<|atom:m2rlab:v0:turn:assistant|>" in text_1
-        
+
     def test_pad_tokens_skipped(self):
         tokens = [0xF3, 0xB0, 0x80, 0x00, 0, 0, 0, 0, 0]
         text = _ids_to_text_unicode(tokens, show_special=True)
         assert "<|atom:m2rlab:v0:turn:user|>" in text
-        assert '\x00' not in text
+        assert "\x00" not in text
 
 
 class TestTruncateToFirstSample:
     """Test truncate_to_first_sample captures content between turn markers."""
-    
+
     def test_captures_content_between_turn_markers(self):
         tokens = _build_pua_with_double_turn_user()
         text = _ids_to_text_unicode(tokens, show_special=True)
         truncated = _truncate_to_first_sample(text)
-        
+
         assert "first sample content here" in truncated
         assert "second sample content here" not in truncated
-        
+
     def test_no_double_marker_returns_full(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
         truncated = _truncate_to_first_sample(text)
-        
+
         assert "hello world" in truncated
         assert "how are you?" in truncated
         assert "thinking..." in truncated
@@ -154,12 +154,12 @@ class TestTruncateToFirstSample:
 
 class TestSnapshotOutput:
     """Test that snapshot output is readable and correct."""
-    
+
     def test_snapshot_no_null_bytes(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
-        assert '\x00' not in text
-        
+        assert "\x00" not in text
+
     def test_snapshot_no_raw_pua(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)

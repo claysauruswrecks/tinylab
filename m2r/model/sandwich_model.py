@@ -16,10 +16,11 @@ Phase 4 — Randomized training depth:
     depth_sampler: samples R at training time for variable loop depth.
     early_exit: adaptive termination based on hidden-state convergence.
 """
+
 from __future__ import annotations
 
 import math
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 import torch
 import torch.nn as nn
@@ -30,7 +31,7 @@ from .core import Block
 from .loop_block import LoopBlock
 from .mor_router import MoRRouter
 from .mlp import RMSNorm
-from .swa import swa_mask, doc_ids, DOC_ISOLATION
+from .swa import doc_ids, DOC_ISOLATION
 
 
 class _CoreBlockWrapper(nn.Module):
@@ -130,21 +131,15 @@ class SandwichModel(nn.Module):
         self._aux: List[torch.Tensor] = []
 
         # --- Embedding ---
-        self.emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self.emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # --- Prelude: unique SWA blocks ---
-        self.prelude = nn.ModuleList(
-            Block(c, "swa") for _ in range(prelude_layers)
-        )
+        self.prelude = nn.ModuleList(Block(c, "swa") for _ in range(prelude_layers))
 
         # --- Core: one LoopBlock wrapping `core_blocks` unique SWA blocks ---
         # The inner block applies all core_blocks SWA layers sequentially
         # within each loop iteration, with weights shared across R rounds.
-        self._core_inner = nn.ModuleList(
-            Block(c, "swa") for _ in range(core_blocks)
-        )
+        self._core_inner = nn.ModuleList(Block(c, "swa") for _ in range(core_blocks))
         router = None
         if moe_routing:
             router = MoRRouter(c.d_model, n_levels=int(moe_routes))
@@ -159,9 +154,7 @@ class SandwichModel(nn.Module):
         )
 
         # --- Coda: unique SWA blocks ---
-        self.coda = nn.ModuleList(
-            Block(c, "swa") for _ in range(coda_layers)
-        )
+        self.coda = nn.ModuleList(Block(c, "swa") for _ in range(coda_layers))
 
         # --- Final norm + tied readout ---
         self.nf = RMSNorm(c.d_model, c.rms_eps)
@@ -287,11 +280,7 @@ class SandwichModel(nn.Module):
         tally = torch.zeros(c.vocab_size, dtype=lse.dtype, device=h.device)
         tally.scatter_add_(0, pool, torch.ones_like(pool, dtype=lse.dtype))
         cnt = tally[t]
-        match = (
-            tl.float() - (lk + log_q[t].float())
-            if log_q is not None
-            else tl.float()
-        )
+        match = tl.float() - (lk + log_q[t].float()) if log_q is not None else tl.float()
         frac = (cnt * torch.exp(match - lse)).clamp(max=1.0 - 1e-4)
         lse = lse + torch.log1p(-frac)
 
@@ -382,11 +371,7 @@ class SandwichModel(nn.Module):
         return {
             "d_model": self.c.d_model,
             "n_layers": self.prelude_layers + self.core_blocks + self.coda_layers,
-            "layer_types": (
-                ["swa"] * self.prelude_layers
-                + ["core"] * self.core_blocks
-                + ["swa"] * self.coda_layers
-            ),
+            "layer_types": (["swa"] * self.prelude_layers + ["core"] * self.core_blocks + ["swa"] * self.coda_layers),
             "core_R": self.R,
             "prelude_layers": self.prelude_layers,
             "core_blocks": self.core_blocks,

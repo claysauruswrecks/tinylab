@@ -20,7 +20,6 @@ def run(config: dict[str, Any] | None = None) -> MoERoutingResult:
     if config is None:
         config = {}
 
-    import time
     import torch
     import torch.nn.functional as F
     from m2r.config import ModelConfig
@@ -33,7 +32,15 @@ def run(config: dict[str, Any] | None = None) -> MoERoutingResult:
     n_experts = 4
     n_levels = n_experts
 
-    moe_cfg = ModelConfig(d_model=d_model, n_layers=1, vocab_size=vocab_small, layer_types=("lin",), d_ff_e=64, n_experts=n_experts, d_ff=256)
+    moe_cfg = ModelConfig(
+        d_model=d_model,
+        n_layers=1,
+        vocab_size=vocab_small,
+        layer_types=("lin",),
+        d_ff_e=64,
+        n_experts=n_experts,
+        d_ff=256,
+    )
 
     moe_mlp = MoEMLP(moe_cfg).to(device)
     x_moe = torch.randn(2, 8, d_model, device=device)

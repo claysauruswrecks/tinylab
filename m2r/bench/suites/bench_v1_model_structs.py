@@ -8,6 +8,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True, slots=True)
 class V1ModelBenchmarkRow:
     """Single row in the V1 model benchmark CSV output."""
+
     model: str
     component: str  # "forward" or "forward_backward"
     seq_len: int
@@ -30,6 +31,7 @@ class V1ModelBenchmarkRow:
 @dataclass(frozen=True, slots=True)
 class V1SmokeTestResult:
     """Result of a single smoke test check."""
+
     name: str
     passed: bool
     details: str = ""

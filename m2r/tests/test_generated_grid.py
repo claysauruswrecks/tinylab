@@ -1,4 +1,5 @@
 """The checked-in grid must match the catalog generator."""
+
 from __future__ import annotations
 
 from pathlib import Path

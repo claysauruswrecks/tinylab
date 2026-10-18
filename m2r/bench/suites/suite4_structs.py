@@ -12,6 +12,7 @@ class Suite4Result:
 
     Used by model_architecture.py and suite4_smoke.py.
     """
+
     losses: list[float]
     avg_loss: float | None = None
     error: str | None = None

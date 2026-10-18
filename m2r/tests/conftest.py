@@ -2,8 +2,11 @@
 
 The package lives at m2r/m2r/, so m2r/ must be on sys.path.
 """
+
 from __future__ import annotations
-import os, sys
+import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 """Shared pytest fixtures for m2r tests."""

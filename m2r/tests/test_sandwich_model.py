@@ -8,19 +8,18 @@ Phase 2 Success Criteria:
 5. Core LoopBlock aux collection
 6. Block interface compatibility
 """
+
 from __future__ import annotations
 
-import math
 
 import pytest
 import torch
 import torch.nn as nn
 
-from m2r.config import ModelConfig
 from m2r.model.core import Block
 from m2r.model.loop_block import LoopBlock
 from m2r.model.sandwich_model import SandwichModel, _CoreBlockWrapper
-from m2r.model.swa import swa_mask, doc_ids, DOC_ISOLATION
+from m2r.model.swa import DOC_ISOLATION
 
 
 @pytest.fixture
@@ -74,46 +73,40 @@ class TestSandwichModelParameterIsolation:
         """Prelude and coda blocks have different parameter values."""
         prelude_wq = sandwich_model.prelude[0].mixer.wq.weight
         coda_wq = sandwich_model.coda[0].mixer.wq.weight
-        assert not torch.allclose(prelude_wq, coda_wq, atol=1e-5), \
-            "Prelude and coda should have different params"
+        assert not torch.allclose(prelude_wq, coda_wq, atol=1e-5), "Prelude and coda should have different params"
 
     def test_core_params_differ_from_prelude(self, sandwich_model, x):
         """Core inner blocks have different parameters from prelude blocks."""
         prelude_wq = sandwich_model.prelude[0].mixer.wq.weight
         core_wq = sandwich_model._core_inner[0].mixer.wq.weight
-        assert not torch.allclose(prelude_wq, core_wq, atol=1e-5), \
-            "Core should differ from prelude (independent init)"
+        assert not torch.allclose(prelude_wq, core_wq, atol=1e-5), "Core should differ from prelude (independent init)"
 
     def test_core_params_differ_from_coda(self, sandwich_model, x):
         """Core inner blocks have different parameters from coda blocks."""
         core_wq = sandwich_model._core_inner[0].mixer.wq.weight
         coda_wq = sandwich_model.coda[0].mixer.wq.weight
-        assert not torch.allclose(core_wq, coda_wq, atol=1e-5), \
-            "Core should differ from coda (independent init)"
+        assert not torch.allclose(core_wq, coda_wq, atol=1e-5), "Core should differ from coda (independent init)"
 
     def test_all_prelude_blocks_have_unique_params(self, sandwich_model):
         """Each prelude block has distinct parameters."""
         for i in range(1, len(sandwich_model.prelude)):
             p1 = sandwich_model.prelude[i - 1].mixer.wq.weight
             p2 = sandwich_model.prelude[i].mixer.wq.weight
-            assert not torch.allclose(p1, p2, atol=1e-5), \
-                f"Prelude blocks {i-1} and {i} should differ"
+            assert not torch.allclose(p1, p2, atol=1e-5), f"Prelude blocks {i - 1} and {i} should differ"
 
     def test_all_coda_blocks_have_unique_params(self, sandwich_model):
         """Each coda block has distinct parameters."""
         for i in range(1, len(sandwich_model.coda)):
             p1 = sandwich_model.coda[i - 1].mixer.wq.weight
             p2 = sandwich_model.coda[i].mixer.wq.weight
-            assert not torch.allclose(p1, p2, atol=1e-5), \
-                f"Coda blocks {i-1} and {i} should differ"
+            assert not torch.allclose(p1, p2, atol=1e-5), f"Coda blocks {i - 1} and {i} should differ"
 
     def test_core_blocks_have_unique_params(self, sandwich_model):
         """Each core inner block has distinct parameters (not shared with each other)."""
         for i in range(1, len(sandwich_model._core_inner)):
             p1 = sandwich_model._core_inner[i - 1].mixer.wq.weight
             p2 = sandwich_model._core_inner[i].mixer.wq.weight
-            assert not torch.allclose(p1, p2, atol=1e-5), \
-                f"Core inner blocks {i-1} and {i} should differ"
+            assert not torch.allclose(p1, p2, atol=1e-5), f"Core inner blocks {i - 1} and {i} should differ"
 
 
 class TestSandwichModelRLoopScaling:
@@ -155,8 +148,7 @@ class TestSandwichModelRLoopScaling:
         out1 = m1.body(idx, mask)
         out2 = m2.body(idx, mask)
 
-        assert not torch.allclose(out1, out2, atol=1e-3), \
-            "R=1 and R=2 should produce different outputs"
+        assert not torch.allclose(out1, out2, atol=1e-3), "R=1 and R=2 should produce different outputs"
 
     def test_various_r_values(self, config, mask):
         """Various R values all produce valid output."""
@@ -179,8 +171,9 @@ class TestSandwichModelRLoopScaling:
         single_count = sum(p.numel() for p in single_block.parameters())
 
         expected = 2 * single_count  # 2 unique blocks
-        assert core_param_count == expected, \
+        assert core_param_count == expected, (
             f"Core should have {expected} params (2 blocks shared), got {core_param_count}"
+        )
 
 
 class TestSandwichModelGradientFlow:
@@ -305,8 +298,7 @@ class TestSandwichModelBlockInterface:
         """tied_logits produces [N, vocab] output."""
         h = x.reshape(-1, 256)  # [B*T, d_model]
         logits = sandwich_model.tied_logits(h)
-        assert logits.shape == (2 * 64, 16384), \
-            f"Expected [128, 16384], got {logits.shape}"
+        assert logits.shape == (2 * 64, 16384), f"Expected [128, 16384], got {logits.shape}"
 
     def test_body_returns_normalized_output(self, sandwich_model, mask):
         """body() output passes through final RMSNorm."""
@@ -315,8 +307,7 @@ class TestSandwichModelBlockInterface:
 
         # RMSNorm output has unit-ish variance
         var = out.pow(2).mean()
-        assert 0.5 < var.item() < 2.0, \
-            f"RMSNorm output variance {var.item():.3f} seems wrong"
+        assert 0.5 < var.item() < 2.0, f"RMSNorm output variance {var.item():.3f} seems wrong"
 
 
 class TestSandwichModelParamCount:
@@ -327,8 +318,7 @@ class TestSandwichModelParamCount:
         reported = sandwich_model.stored_params()
         actual = sum(p.numel() for p in sandwich_model.parameters())
         # stored_params may differ by a small constant due to implementation details
-        assert abs(reported - actual) < 100, \
-            f"stored_params={reported:,} != actual={actual:,}"
+        assert abs(reported - actual) < 100, f"stored_params={reported:,} != actual={actual:,}"
 
     def test_param_count_reasonable(self, sandwich_model, config):
         """Total params is in expected range for this architecture."""

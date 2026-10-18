@@ -3,10 +3,10 @@
 Verifies encoder, decoder, sliding-window cache, tied readout,
 parameter counting, and gradient flow.
 """
+
 from __future__ import annotations
 
 import torch
-import torch.nn as nn
 
 from m2r.config import ModelConfig
 from m2r.model.rlt_model import RLTModel

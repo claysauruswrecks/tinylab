@@ -3,9 +3,10 @@
 Used by ``training/trainers/`` stubs and any code that expects
 ``{"loss": float, "mean_reward": float, ...}`` dicts.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)

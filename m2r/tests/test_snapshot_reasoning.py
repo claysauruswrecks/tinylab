@@ -89,6 +89,7 @@ class TestSnapshotGreedyDefault:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_snapshot_greedy_default(self):
@@ -100,8 +101,11 @@ class TestSnapshotGreedyDefault:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=False,
         )
@@ -120,8 +124,11 @@ class TestSnapshotGreedyDefault:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=False,
             max_new_tokens=16,
@@ -146,6 +153,7 @@ class TestSnapshotReasoningIncludesThought:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_snapshot_reasoning_includes_thought(self):
@@ -163,8 +171,11 @@ class TestSnapshotReasoningIncludesThought:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=True,
             max_new_tokens=32,
@@ -185,16 +196,22 @@ class TestSnapshotReasoningIncludesThought:
 
         # Run greedy
         snapshot_greedy = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=False,
             max_new_tokens=32,
         )
         # Run reasoning
         snapshot_reasoning = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=True,
             max_new_tokens=32,
@@ -204,8 +221,12 @@ class TestSnapshotReasoningIncludesThought:
         assert isinstance(snapshot_greedy, str)
         assert isinstance(snapshot_reasoning, str)
         # The PREDICTION sections should differ (top-p sampling is stochastic)
-        pred_greedy = snapshot_greedy.split("[PREDICTION]")[1].split("\n\n")[0] if "[PREDICTION]" in snapshot_greedy else ""
-        pred_reasoning = snapshot_reasoning.split("[PREDICTION]")[1].split("\n\n")[0] if "[PREDICTION]" in snapshot_reasoning else ""
+        pred_greedy = (
+            snapshot_greedy.split("[PREDICTION]")[1].split("\n\n")[0] if "[PREDICTION]" in snapshot_greedy else ""
+        )
+        pred_reasoning = (
+            snapshot_reasoning.split("[PREDICTION]")[1].split("\n\n")[0] if "[PREDICTION]" in snapshot_reasoning else ""
+        )
         # At least one should be non-empty
         assert pred_greedy or pred_reasoning
 
@@ -224,6 +245,7 @@ class TestSnapshotReasoningWithTokenizerTokens:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_snapshot_reasoning_with_tokenizer_attrs(self):
@@ -242,8 +264,11 @@ class TestSnapshotReasoningWithTokenizerTokens:
         tokenizer.answer_end_token_id = ANSWER_END_TOKEN_ID
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=True,
             max_new_tokens=32,
@@ -261,8 +286,11 @@ class TestSnapshotReasoningWithTokenizerTokens:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             reasoning_mode=True,
             think_temp=0.5,
@@ -287,6 +315,7 @@ class TestSnapshotReasoningBackwardCompat:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_backward_compatible_no_reasoning_kwarg(self):
@@ -299,8 +328,11 @@ class TestSnapshotReasoningBackwardCompat:
 
         # Call without reasoning_mode — should not raise
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             max_new_tokens=16,
         )

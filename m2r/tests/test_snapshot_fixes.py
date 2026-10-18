@@ -12,7 +12,7 @@ import os
 import torch
 
 # Add m2r to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from m2r.train import (
     ids_to_text_unicode,
@@ -32,40 +32,46 @@ class TestIdsToTextUnicode:
     def test_multiply_in_arithmetic(self):
         """The full arithmetic "3 × 2 × 1 = 6" decodes correctly."""
         # "3" = 0x33, " " = 0x20, "×" = 0xC3 0x97, "2" = 0x32, etc.
-        ids = torch.tensor([
-            0x33,  # 3
-            0x20,  # space
-            0xC3, 0x97,  # ×
-            0x20,  # space
-            0x32,  # 2
-            0x20,  # space
-            0xC3, 0x97,  # ×
-            0x20,  # space
-            0x31,  # 1
-            0x20,  # space
-            0x3D,  # =
-            0x20,  # space
-            0x36,  # 6
-        ])
+        ids = torch.tensor(
+            [
+                0x33,  # 3
+                0x20,  # space
+                0xC3,
+                0x97,  # ×
+                0x20,  # space
+                0x32,  # 2
+                0x20,  # space
+                0xC3,
+                0x97,  # ×
+                0x20,  # space
+                0x31,  # 1
+                0x20,  # space
+                0x3D,  # =
+                0x20,  # space
+                0x36,  # 6
+            ]
+        )
         text = ids_to_text_unicode(ids, show_special=False)
         assert text == "3 × 2 × 1 = 6", f"Expected '3 × 2 × 1 = 6', got {text!r}"
 
     def test_answer_with_multiply(self):
-        """"Answer: 6\n××" should NOT occur — × stays in the arithmetic."""
+        """ "Answer: 6\n××" should NOT occur — × stays in the arithmetic."""
         # "Answer: 6" then newline then "××" is WRONG
         # The correct text has × inside the arithmetic, not after "Answer: 6"
-        ids = torch.tensor([
-            0x41,  # A
-            0x6E,  # n
-            0x73,  # s
-            0x77,  # w
-            0x65,  # e
-            0x72,  # r
-            0x3A,  # :
-            0x20,  # space
-            0x36,  # 6
-            0x0A,  # newline
-        ])
+        ids = torch.tensor(
+            [
+                0x41,  # A
+                0x6E,  # n
+                0x73,  # s
+                0x77,  # w
+                0x65,  # e
+                0x72,  # r
+                0x3A,  # :
+                0x20,  # space
+                0x36,  # 6
+                0x0A,  # newline
+            ]
+        )
         text = ids_to_text_unicode(ids, show_special=False)
         assert text == "Answer: 6\n"
         # The × symbols should NOT appear here — they are in the arithmetic
@@ -83,13 +89,7 @@ class TestTruncateToFirstSample:
 
     def test_two_records(self):
         """Two records: returns content between first and second turn:user."""
-        text = (
-            "Question 1\n"
-            "<|atom:m2rlab:v0:turn:user|>\n"
-            "First question\n"
-            "<|atom:m2rlab:v0:turn:user|>\n"
-            "Second question"
-        )
+        text = "Question 1\n<|atom:m2rlab:v0:turn:user|>\nFirst question\n<|atom:m2rlab:v0:turn:user|>\nSecond question"
         result = truncate_to_first_sample(text)
         assert "First question" in result
         assert "Second question" not in result

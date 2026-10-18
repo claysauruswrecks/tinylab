@@ -1,4 +1,5 @@
 """Phase 6 MoR — router assign and inactive-token freeze."""
+
 from __future__ import annotations
 
 import sys
@@ -76,7 +77,14 @@ class TestSandwichAndCLI:
 
     def test_parse_moe_flags(self):
         old = sys.argv
-        sys.argv = ["train", "--model", "v0-looped-sandwich", "--moe-routing", "--moe-routes", "3"]
+        sys.argv = [
+            "train",
+            "--model",
+            "v0-looped-sandwich",
+            "--moe-routing",
+            "--moe-routes",
+            "3",
+        ]
         try:
             args = parse_args()
         finally:

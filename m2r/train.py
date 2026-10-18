@@ -17,13 +17,13 @@ for legacy scripts, import it directly from the package::
 
     from m2r.train.main import train
 """
+
 from __future__ import annotations
 
 import warnings
 
 warnings.warn(
-    "m2r.train is deprecated. Use ``python -m m2r.train`` or "
-    "import from ``m2r.train.main``, ``m2r.train.loop``, etc.",
+    "m2r.train is deprecated. Use ``python -m m2r.train`` or import from ``m2r.train.main``, ``m2r.train.loop``, etc.",
     DeprecationWarning,
     stacklevel=2,
 )

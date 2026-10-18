@@ -16,6 +16,7 @@ Usage::
     filtered = filter_traces(traces, top_k=0.2)
     model = retrain_model(model, filtered, output_dir)
 """
+
 from __future__ import annotations
 
 __all__ = ["tracer", "filter", "retrain"]

@@ -5,6 +5,7 @@ Benchmarks both models at seq_lens [64, 128, 256, 512], batch size B=2.
 Produces m2r/bench/benchmarks_v1_model.csv with timing data.
 Runs smoke tests for shape, NaN, gradients, loss, doc isolation, and state.
 """
+
 from __future__ import annotations
 
 import csv
@@ -12,7 +13,6 @@ import os
 import time
 
 import torch
-import torch.nn.functional as F
 
 # ---------------------------------------------------------------------------
 # Imports
@@ -22,7 +22,10 @@ from m2r.model.core import Model
 from m2r.model.swa import swa_mask
 from m2r.model.v1.config import V1Config
 from m2r.model.v1.core import V1Model
-from m2r.bench.suites.bench_v1_model_structs import V1ModelBenchmarkRow, V1SmokeTestResult
+from m2r.bench.suites.bench_v1_model_structs import (
+    V1ModelBenchmarkRow,
+    V1SmokeTestResult,
+)
 
 # ---------------------------------------------------------------------------
 # Config
@@ -45,6 +48,7 @@ DEVICE = torch.device("cpu")
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def make_v0_config() -> ModelConfig:
     """Default v0 config."""
     return ModelConfig(
@@ -61,8 +65,14 @@ def make_v1_config() -> V1Config:
         d_model=D_MODEL,
         n_layers=6,
         vocab_size=VOCAB,
-        layer_types=("banded_swa", "vectorized_lin", "banded_swa",
-                     "vectorized_lin", "banded_swa", "vectorized_lin"),
+        layer_types=(
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+        ),
     )
 
 
@@ -202,6 +212,7 @@ def bench_forward_backward_v1(model, seq_len: int, iters: int = FB_ITERS):
 # Benchmark runner
 # ---------------------------------------------------------------------------
 
+
 def run_benchmarks() -> list[V1ModelBenchmarkRow]:
     """Run full model benchmarks and write results to CSV."""
     print("=" * 60)
@@ -234,29 +245,40 @@ def run_benchmarks() -> list[V1ModelBenchmarkRow]:
             print(f"fwd={fwd_ms:.1f}ms", end=", ", flush=True)
             print(f"fb={fb_ms:.1f}ms", flush=True)
 
-            results.append(V1ModelBenchmarkRow(
-                model=name,
-                component="forward",
-                seq_len=sl,
-                forward_ms=round(fwd_ms, 3),
-                forward_backward_ms=round(fb_ms, 3),
-                params=params,
-            ))
-            results.append(V1ModelBenchmarkRow(
-                model=name,
-                component="forward_backward",
-                seq_len=sl,
-                forward_ms=round(fwd_ms, 3),
-                forward_backward_ms=round(fb_ms, 3),
-                params=params,
-            ))
+            results.append(
+                V1ModelBenchmarkRow(
+                    model=name,
+                    component="forward",
+                    seq_len=sl,
+                    forward_ms=round(fwd_ms, 3),
+                    forward_backward_ms=round(fb_ms, 3),
+                    params=params,
+                )
+            )
+            results.append(
+                V1ModelBenchmarkRow(
+                    model=name,
+                    component="forward_backward",
+                    seq_len=sl,
+                    forward_ms=round(fwd_ms, 3),
+                    forward_backward_ms=round(fb_ms, 3),
+                    params=params,
+                )
+            )
 
     # Write CSV
     with open(OUT_CSV, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=[
-            "model", "component", "seq_len",
-            "forward_ms", "forward_backward_ms", "params",
-        ])
+        writer = csv.DictWriter(
+            f,
+            fieldnames=[
+                "model",
+                "component",
+                "seq_len",
+                "forward_ms",
+                "forward_backward_ms",
+                "params",
+            ],
+        )
         writer.writeheader()
         writer.writerows(r.to_dict() for r in results)
     print(f"\nResults written to {OUT_CSV}")
@@ -266,6 +288,7 @@ def run_benchmarks() -> list[V1ModelBenchmarkRow]:
 # ---------------------------------------------------------------------------
 # Smoke tests
 # ---------------------------------------------------------------------------
+
 
 def smoke_tests() -> V1SmokeTestResult:
     """Run smoke tests on V1Model. Returns aggregated result."""
@@ -365,7 +388,11 @@ def smoke_tests() -> V1SmokeTestResult:
         loss_v0 = v0_m.full_loss(idx_cmp, tgt_cmp, mask_cmp)
         loss_v1 = v1_m.full_loss(idx_cmp, tgt_cmp, mask_cmp)
 
-    print(f"v0_loss={loss_v0.item():.4f}, v1_loss={loss_v1.item():.4f}", end=" ", flush=True)
+    print(
+        f"v0_loss={loss_v0.item():.4f}, v1_loss={loss_v1.item():.4f}",
+        end=" ",
+        flush=True,
+    )
     if not torch.allclose(loss_v0, loss_v1):
         print("PASS (losses differ as expected)")
     else:
@@ -420,6 +447,7 @@ def smoke_tests() -> V1SmokeTestResult:
 # Summary
 # ---------------------------------------------------------------------------
 
+
 def print_summary(results: list[V1ModelBenchmarkRow]):
     """Print v0 vs v1 summary table at L=512."""
     print("\n" + "=" * 60)
@@ -456,10 +484,10 @@ def print_summary(results: list[V1ModelBenchmarkRow]):
     fb_speedup = (v0_fb / v1_fb - 1) * 100 if v1_fb > 0 else 0
     print(f"{'Speedup fwd:':>10} {fwd_speedup:>+7.0f}%")
     print(f"{'Speedup fb:':>10} {fb_speedup:>+7.0f}%")
-    print(f"  (not guaranteed — different architecture)")
+    print("  (not guaranteed — different architecture)")
 
     # Param breakdown for v1
-    print(f"\nV1 Model Param Breakdown:")
+    print("\nV1 Model Param Breakdown:")
     print(f"  Embedding:              {VOCAB * D_MODEL:>10,}")
     print(f"  3x BandedSWA:           {3 * 148320:>10,} (3 x 148,320)")
     print(f"  3x VectorizedLIN:       {3 * 165152:>10,} (3 x 165,152)")
@@ -473,6 +501,7 @@ def print_summary(results: list[V1ModelBenchmarkRow]):
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def main():
     torch.manual_seed(SEED)

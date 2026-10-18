@@ -8,6 +8,7 @@ Usage:
     uv run -m m2r.bench.suites.bench_all_families --seq-len 512 1024 2048
     uv run -m m2r.bench.suites.bench_all_families --seq-len 512 --smoke
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,24 +28,34 @@ description: str = "Benchmark all model families across all 4 axes"
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Benchmark all model families across all 4 axes"
+    parser = argparse.ArgumentParser(description="Benchmark all model families across all 4 axes")
+    parser.add_argument(
+        "--seq-len",
+        nargs="+",
+        type=int,
+        default=[512, 1024, 2048],
+        help="Sequence lengths to benchmark",
     )
     parser.add_argument(
-        "--seq-len", nargs="+", type=int, default=[512, 1024, 2048],
-        help="Sequence lengths to benchmark"
+        "--d-model",
+        type=int,
+        default=64,
+        help="Model hidden dim (min 64 for some families)",
     )
-    parser.add_argument("--d-model", type=int, default=64, help="Model hidden dim (min 64 for some families)")
     parser.add_argument("--n-layers", type=int, default=2, help="Number of layers")
-    parser.add_argument("--smoke", action="store_true",
-                        help="Use tiny dims (d=64, layers=1, seq=128)")
+    parser.add_argument("--smoke", action="store_true", help="Use tiny dims (d=64, layers=1, seq=128)")
     parser.add_argument("--steps", type=int, default=5, help="Training steps per model")
     parser.add_argument("--output-dir", default="bench", help="Output directory")
     return parser.parse_args()
 
 
-def _warmup(model: torch.nn.Module, idx: torch.Tensor,
-            mask: torch.Tensor | None, body_fn: Any, steps: int = 2) -> None:
+def _warmup(
+    model: torch.nn.Module,
+    idx: torch.Tensor,
+    mask: torch.Tensor | None,
+    body_fn: Any,
+    steps: int = 2,
+) -> None:
     """Run a few forward passes to stabilize timing."""
     model.eval()
     with torch.no_grad():
@@ -54,9 +65,13 @@ def _warmup(model: torch.nn.Module, idx: torch.Tensor,
                 out.mean().backward()
 
 
-def _measure_forward(model: torch.nn.Module, idx: torch.Tensor,
-                     mask: torch.Tensor | None, body_fn: Any,
-                     steps: int = 20) -> tuple[float, float]:
+def _measure_forward(
+    model: torch.nn.Module,
+    idx: torch.Tensor,
+    mask: torch.Tensor | None,
+    body_fn: Any,
+    steps: int = 20,
+) -> tuple[float, float]:
     """Measure forward pass latency. Returns (avg_ms, loss)."""
     model.eval()
     t0 = time.perf_counter()
@@ -85,8 +100,12 @@ def _estimate_l3_mb(model: torch.nn.Module) -> float:
     return (param_bytes * 3) / 1e6
 
 
-def _measure_inference(model: torch.nn.Module, idx: torch.Tensor,
-                       mask: torch.Tensor | None, steps: int = 20) -> float:
+def _measure_inference(
+    model: torch.nn.Module,
+    idx: torch.Tensor,
+    mask: torch.Tensor | None,
+    steps: int = 20,
+) -> float:
     """Measure body() + tied_logits() forward latency in ms."""
     model.eval()
     t0 = time.perf_counter()
@@ -118,9 +137,22 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
 
     # Model families to benchmark
     families = [
-        "v0", "v1", "v2", "hybrid", "sandwich", "composition",
-        "rlt", "coconut", "lotus", "codi", "simcot",
-        "fprm", "best_block", "chain_pool", "spec_router", "ultra",
+        "v0",
+        "v1",
+        "v2",
+        "hybrid",
+        "sandwich",
+        "composition",
+        "rlt",
+        "coconut",
+        "lotus",
+        "codi",
+        "simcot",
+        "fprm",
+        "best_block",
+        "chain_pool",
+        "spec_router",
+        "ultra",
     ]
 
     all_results: dict[str, BenchAllFamilyResult] = {}
@@ -129,18 +161,24 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
         try:
             overrides = {"fp_thresh": 0.01, "max_iter": 10} if family_name in ("fprm", "v0-fprm") else {}
             model, mask = build_model(
-                family_name, d_model=d_model, n_layers=n_layers,
+                family_name,
+                d_model=d_model,
+                n_layers=n_layers,
                 cfg_overrides=overrides,
             )
         except Exception as e:
             all_results[family_name] = BenchAllFamilyResult(
-                family=family_name, d_model=d_model, n_layers=n_layers,
-                status="error", error=str(e),
+                family=family_name,
+                d_model=d_model,
+                n_layers=n_layers,
+                status="error",
+                error=str(e),
             )
             continue
 
         # Gather per-seq-len results
         import torch
+
         idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
         seq_results: dict[str, BenchSeqResult] = {}
 
@@ -169,8 +207,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
             )
 
         all_results[family_name] = BenchAllFamilyResult(
-            family=family_name, d_model=d_model, n_layers=n_layers,
-            status="ok", model_type=type(model).__name__,
+            family=family_name,
+            d_model=d_model,
+            n_layers=n_layers,
+            status="ok",
+            model_type=type(model).__name__,
             seq_results=seq_results,
         )
 
@@ -188,7 +229,6 @@ def build_model(
     Returns (model, mask_or_none). Mask is None for v1+ models that
     compute their own mask internally.
     """
-    from m2r.catalog import MODEL_FIELDS
 
     cfg_overrides = cfg_overrides or {}
 
@@ -212,14 +252,24 @@ def build_model(
         return model, None
 
     # --- v0 family (ModelConfig + swa_mask) ---
-    if family_name in ("v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
-                       "v0-allswa-2l-d128", "v0-allswa-2l-d192",
-                       "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
-                       "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
-                       "v0-allswa-3l", "v0-allswa-3l-w128",
-                       "v0-allswa-4l", "v0-allswa-6l-d192",
-                       "v0-d192",
-                       "v0-looped-sandwich"):
+    if family_name in (
+        "v0",
+        "v0-allswa",
+        "v0-allswa-1l",
+        "v0-allswa-2l",
+        "v0-allswa-2l-d128",
+        "v0-allswa-2l-d192",
+        "v0-allswa-2l-f1024",
+        "v0-allswa-2l-w128",
+        "v0-allswa-2l-w128-f1024",
+        "v0-allswa-2l-w64",
+        "v0-allswa-3l",
+        "v0-allswa-3l-w128",
+        "v0-allswa-4l",
+        "v0-allswa-6l-d192",
+        "v0-d192",
+        "v0-looped-sandwich",
+    ):
         from m2r.config import ModelConfig
         from m2r.model.core import Model
         from m2r.model.swa import swa_mask
@@ -266,6 +316,7 @@ def build_model(
     if family_name == "v2":
         from m2r.config import ModelConfig
         from m2r.model.core import V2Model
+
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -285,6 +336,7 @@ def build_model(
     if family_name == "hybrid":
         from m2r.config import ModelConfig
         from m2r.model.core import HybridModel
+
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -458,6 +510,7 @@ def build_model(
     if family_name in ("best_block", "best-block"):
         from m2r.config import ModelConfig
         from m2r.model.best_block_model import BestBlockModel
+
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -476,6 +529,7 @@ def build_model(
     if family_name in ("chain_pool", "chain-pool"):
         from m2r.config import ModelConfig
         from m2r.model.chain_pool_model import ChainPoolModel
+
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -494,6 +548,7 @@ def build_model(
     if family_name in ("spec_router", "spec-router"):
         from m2r.config import ModelConfig
         from m2r.model.spec_router_model import SpecRouterModel
+
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -512,6 +567,7 @@ def build_model(
     if family_name == "ultra":
         from m2r.config import ModelConfig
         from m2r.model.ultra_model import UltraModel
+
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,

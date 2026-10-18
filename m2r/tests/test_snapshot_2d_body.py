@@ -162,16 +162,18 @@ class Test2DBodyPromptSlicing:
         tgt_with_marker = inp_with_marker.clone()
 
         snapshot = full_io_snapshot(
-            model, inp_with_marker.unsqueeze(0), tgt_with_marker.unsqueeze(0),
-            dataset.tokenizer, device=self.device,
+            model,
+            inp_with_marker.unsqueeze(0),
+            tgt_with_marker.unsqueeze(0),
+            dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
 
         # The snapshot must contain the PUA marker in the input section,
         # confirming the marker was detected.
         assert "atom:m2rlab:v0" in snapshot, (
-            f"turn:assistant marker not found in snapshot. "
-            f"Snapshot (first 300 chars): {snapshot[:300]}"
+            f"turn:assistant marker not found in snapshot. Snapshot (first 300 chars): {snapshot[:300]}"
         )
 
         # Most importantly: the generation must NOT include tokens from
@@ -194,8 +196,11 @@ class Test2DBodyPromptSlicing:
         tgt_with_marker = inp_with_marker.clone()
 
         snapshot = full_io_snapshot(
-            model, inp_with_marker.unsqueeze(0), tgt_with_marker.unsqueeze(0),
-            dataset.tokenizer, device=self.device,
+            model,
+            inp_with_marker.unsqueeze(0),
+            tgt_with_marker.unsqueeze(0),
+            dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
 
@@ -217,8 +222,11 @@ class Test2DBodyPromptSlicing:
         tgt_with_marker = inp_with_marker.clone()
 
         snapshot = full_io_snapshot(
-            model, inp_with_marker.unsqueeze(0), tgt_with_marker.unsqueeze(0),
-            dataset.tokenizer, device=self.device,
+            model,
+            inp_with_marker.unsqueeze(0),
+            tgt_with_marker.unsqueeze(0),
+            dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
             max_new_tokens=10,
         )
@@ -259,8 +267,11 @@ class TestNon2DBodyUnchanged:
         tgt_with_marker = inp_with_marker.clone()
 
         snapshot = full_io_snapshot(
-            model, inp_with_marker.unsqueeze(0), tgt_with_marker.unsqueeze(0),
-            dataset.tokenizer, device=self.device,
+            model,
+            inp_with_marker.unsqueeze(0),
+            tgt_with_marker.unsqueeze(0),
+            dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
 
@@ -280,8 +291,11 @@ class TestNon2DBodyUnchanged:
         tgt = tgt[:slen]
 
         snapshot = full_io_snapshot(
-            model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            dataset.tokenizer, device=self.device,
+            model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
 

@@ -2,6 +2,7 @@
 
 Extracted from m2r.data.reasoning as part of the training module refactor.
 """
+
 from __future__ import annotations
 
 import random
@@ -47,9 +48,7 @@ class StarTrainer:
         )
         random.seed(self.seed)
 
-    def generate_traces(
-        self, problems: list[str], answers: list[str]
-    ) -> list[TraceRecord]:
+    def generate_traces(self, problems: list[str], answers: list[str]) -> list[TraceRecord]:
         """Generate reasoning traces for a batch of problems.
 
         Args:
@@ -80,7 +79,7 @@ class StarTrainer:
                 )
                 records.append(record)
 
-            self._trace_cache[cache_key] = records[-len(filtered):]
+            self._trace_cache[cache_key] = records[-len(filtered) :]
 
         return records
 
@@ -149,7 +148,7 @@ class StarTrainer:
 
         input_ids = _tokenize_to_tensor(self.tokenizer, texts, device, max_len=2048)
         # Clamp token IDs to model vocab size (tokenizer vocab may exceed model embedding table)
-        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
         input_ids = torch.clamp(input_ids, 0, model_vocab_size - 1)
         labels = input_ids.clone()
 

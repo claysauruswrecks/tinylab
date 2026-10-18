@@ -6,14 +6,12 @@ and enables depth extrapolation beyond training horizon.
 
 Reference: iterative-supervision.md wiki page, LoopFormer (arXiv:2602.11451)
 """
+
 from __future__ import annotations
 
-import math
 from typing import List, Optional, Tuple
 
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
 
 
 def iterative_loss(
@@ -103,7 +101,7 @@ def _compute_weights(R: int, scheme: str, gamma: float) -> List[float]:
         return [1.0 / R] * R
     elif scheme == "decay":
         # Exponential decay: w_i = gamma^i, normalized
-        raw = [gamma ** i for i in range(R)]
+        raw = [gamma**i for i in range(R)]
         total = sum(raw)
         return [w / total for w in raw]
     else:

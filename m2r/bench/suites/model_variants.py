@@ -20,15 +20,12 @@ Usage::
 from __future__ import annotations
 
 import os
-import signal
-import subprocess
-import sys
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Optional
 
 import torch
+import torch.nn as nn
 
 
 @dataclass
@@ -37,9 +34,7 @@ class ModelVariant:
 
     name: str  # W&B run name
     model_type: str  # "v0" or "v1"
-    layer_types: tuple[str, ...] = field(
-        default=("swa", "lin", "swa", "lin", "swa", "lin")
-    )
+    layer_types: tuple[str, ...] = field(default=("swa", "lin", "swa", "lin", "swa", "lin"))
     d_model: int = 256
     n_layers: int = 6
     q_heads: int = 2
@@ -129,7 +124,14 @@ VARIANTS: list[ModelVariant] = [
     ModelVariant(
         name="v1-bottleneck",
         model_type="v1",
-        layer_types=("banded_swa", "vectorized_lin", "banded_swa", "vectorized_lin", "banded_swa", "vectorized_lin"),
+        layer_types=(
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+        ),
         bottleneck_ffn=True,
         qk_norm=True,
         casted_linear=True,
@@ -139,7 +141,14 @@ VARIANTS: list[ModelVariant] = [
     ModelVariant(
         name="v1-no-bottleneck",
         model_type="v1",
-        layer_types=("banded_swa", "vectorized_lin", "banded_swa", "vectorized_lin", "banded_swa", "vectorized_lin"),
+        layer_types=(
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+        ),
         bottleneck_ffn=False,
         qk_norm=True,
         casted_linear=True,
@@ -148,7 +157,14 @@ VARIANTS: list[ModelVariant] = [
     ModelVariant(
         name="v1-no-spectral",
         model_type="v1",
-        layer_types=("banded_swa", "vectorized_lin", "banded_swa", "vectorized_lin", "banded_swa", "vectorized_lin"),
+        layer_types=(
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+        ),
         bottleneck_ffn=True,
         qk_norm=True,
         casted_linear=True,
@@ -179,13 +195,11 @@ def build_model(variant: ModelVariant, device: str = "cpu") -> nn.Module:  # typ
     """Build and return a model for the given variant."""
     if variant.model_type == "v0":
         from m2r.model.core import Model
-        from m2r.config import ModelConfig
 
         cfg = variant.to_v0_config()
         model = Model(cfg)
     elif variant.model_type == "v1":
         from m2r.model.v1.core import V1Model
-        from m2r.model.v1.config import V1Config
 
         cfg = variant.to_v1_config()
         model = V1Model(cfg)
@@ -225,12 +239,12 @@ def run_variant(
     Returns:
         Dict with final metrics (loss, time, etc.).
     """
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"Running variant: {variant.name}")
     print(f"  Steps: {steps}")
     print(f"  Data source: {data_source}")
     print(f"  Pinned to core: {core_id}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
     # Pin to core
     pin_to_core(core_id)
@@ -261,7 +275,6 @@ def run_variant(
     import torch.optim as optim
     from transformers import AutoTokenizer
     from m2r.data.dataset import TokenizedDataset, create_dataloader
-    from m2r.config import TrainConfig
 
     # Build tokenizer
     tokenizer = AutoTokenizer.from_pretrained("nvidia/NVIDIA-Nemotron-Nano-9B-v2")
@@ -287,8 +300,6 @@ def run_variant(
 
         mask = swa_mask(variant.to_v0_config(), dtype=torch.float32, device=device)
     else:
-        from m2r.model.v1.config import V1Config
-
         v1_cfg = variant.to_v1_config()
         mask = None  # V1 computes mask internally
 
@@ -340,10 +351,12 @@ def run_variant(
         step_count += 1
 
         if step_count % 10 == 0 or step_count == steps:
-            run.log({
-                "loss": loss_val,
-                "step": step_count,
-            })
+            run.log(
+                {
+                    "loss": loss_val,
+                    "step": step_count,
+                }
+            )
             print(f"  Step {step_count}/{steps}, loss={loss_val:.4f}")
 
     # Compute final metrics
@@ -352,13 +365,15 @@ def run_variant(
     final_loss = losses[-1] if losses else float("nan")
 
     # Log final metrics to W&B
-    run.log({
-        "avg_loss": avg_loss,
-        "final_loss": final_loss,
-        "elapsed_seconds": elapsed,
-        "steps_per_second": steps / elapsed,
-        "param_count": sum(p.numel() for p in model.parameters()),
-    })
+    run.log(
+        {
+            "avg_loss": avg_loss,
+            "final_loss": final_loss,
+            "elapsed_seconds": elapsed,
+            "steps_per_second": steps / elapsed,
+            "param_count": sum(p.numel() for p in model.parameters()),
+        }
+    )
     run.finish()
 
     metrics = {
@@ -370,14 +385,14 @@ def run_variant(
         "param_count": sum(p.numel() for p in model.parameters()),
     }
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"Variant {variant.name} complete:")
     print(f"  Avg loss: {avg_loss:.4f}")
     print(f"  Final loss: {final_loss:.4f}")
     print(f"  Elapsed: {elapsed:.1f}s")
-    print(f"  Steps/sec: {steps/elapsed:.2f}")
+    print(f"  Steps/sec: {steps / elapsed:.2f}")
     print(f"  Parameters: {metrics['param_count']:,}")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
     return metrics
 
@@ -386,9 +401,7 @@ def main() -> None:
     """Run all model variants serially on different cores."""
     import argparse
 
-    parser = argparse.ArgumentParser(
-        description="Benchmark model variants serially on single-core CPU"
-    )
+    parser = argparse.ArgumentParser(description="Benchmark model variants serially on single-core CPU")
     parser.add_argument(
         "--variants",
         nargs="+",
@@ -420,9 +433,9 @@ def main() -> None:
     # Lookup variants
     variants = [get_variant(n) for n in args.variants]
 
-    print(f"\n{'#'*60}")
+    print(f"\n{'#' * 60}")
     print(f"# Benchmarking {len(variants)} variants x {args.steps} steps")
-    print(f"{'#'*60}\n")
+    print(f"{'#' * 60}\n")
 
     # Run variants serially on different cores
     all_metrics: list[dict[str, float]] = []
@@ -448,15 +461,17 @@ def main() -> None:
             import traceback
 
             traceback.print_exc()
-            all_metrics.append({
-                "variant": variant.name,
-                "error": str(e),
-            })
+            all_metrics.append(
+                {
+                    "variant": variant.name,
+                    "error": str(e),
+                }
+            )
 
     # Print final summary table
-    print(f"\n{'='*80}")
+    print(f"\n{'=' * 80}")
     print(f"{'Variant':<25} {'Avg Loss':<12} {'Final Loss':<12} {'Steps/sec':<12} {'Params':<10}")
-    print(f"{'='*80}")
+    print(f"{'=' * 80}")
     for m in all_metrics:
         if "error" in m:
             print(f"{m['variant']:<25} {'ERROR':<60}")
@@ -466,7 +481,7 @@ def main() -> None:
                 f"{m['final_loss']:<12.4f} {m['steps_per_second']:<12.2f} "
                 f"{m['param_count']:<10,}"
             )
-    print(f"{'='*80}\n")
+    print(f"{'=' * 80}\n")
 
     print("Benchmark complete. Check W&B for detailed plots.")
 

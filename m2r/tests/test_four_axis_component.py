@@ -14,6 +14,7 @@ import pytest
 def suite_results():
     """Run Suite 16 once and cache results for all tests."""
     from m2r.bench.suites.four_axis_component import run
+
     return run()
 
 
@@ -72,12 +73,14 @@ class TestFourAxisComponentRun:
     def test_run_with_none_config(self, suite_results):
         """run(None) works same as run()."""
         from m2r.bench.suites.four_axis_component import run
+
         result = run(None)
         assert result["status"] == "pass"
 
     def test_run_with_empty_config(self, suite_results):
         """run({}) works same as run()."""
         from m2r.bench.suites.four_axis_component import run
+
         result = run({})
         assert result["status"] == "pass"
 

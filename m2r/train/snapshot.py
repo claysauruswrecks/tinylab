@@ -4,19 +4,20 @@ Contains functions for decoding token IDs to text (UTF-8 byte encoding
 and AMX BPE), sampling top-k predictions, and generating full I/O
 snapshots (input/target/prediction with special tokens visible).
 """
+
 from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 import torch
-import torch.nn.functional as F
 
 
 def _build_pua_map():
     """Return {fourth_byte: marker} for PUA special tokens."""
     from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
     pua_to_name: dict[int, str] = {}
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
         fourth_byte = pua_code - 0xF0000
@@ -47,16 +48,14 @@ def ids_to_text_unicode(ids, show_special=True):
     while i < n:
         # Check for PUA 4-byte sequence BEFORE skipping pad tokens,
         # because the fourth PUA byte can legitimately be 0.
-        if (i + 3 < n and
-            tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-            tid_list[i+2] == 0x80):
-            fourth_byte_val = tid_list[i+3] & 0x0F
+        if i + 3 < n and tid_list[i] == 0xF3 and tid_list[i + 1] == 0xB0 and tid_list[i + 2] == 0x80:
+            fourth_byte_val = tid_list[i + 3] & 0x0F
             if fourth_byte_val in pua_to_name:
                 marker = pua_to_name[fourth_byte_val]
                 if show_special:
                     parts.append(marker)
                 else:
-                    pua_code = 0xF0000 + tid_list[i+3]
+                    pua_code = 0xF0000 + tid_list[i + 3]
                     parts.append(chr(pua_code))
                 i += 4
                 continue
@@ -85,20 +84,18 @@ def ids_to_text_unicode(ids, show_special=True):
                     byte_run.append(tid_list[i])
                     i += 1
                 else:
-                    if (i + 3 < n and
-                        tid_list[i] == 0xF3 and tid_list[i+1] == 0xB0 and
-                        tid_list[i+2] == 0x80):
+                    if i + 3 < n and tid_list[i] == 0xF3 and tid_list[i + 1] == 0xB0 and tid_list[i + 2] == 0x80:
                         break
                     byte_run.append(tid_list[i])
                     i += 1
             if byte_run:
                 try:
-                    text = bytes(byte_run).decode('utf-8')
+                    text = bytes(byte_run).decode("utf-8")
                     parts.append(text)
                 except (UnicodeDecodeError, ValueError):
                     for b in byte_run:
                         parts.append(f"[{b}]")
-    return ''.join(parts)
+    return "".join(parts)
 
 
 def ids_to_text_amx(ids, amx_tok):
@@ -120,7 +117,7 @@ def ids_to_text_amx(ids, amx_tok):
                 parts.append(t)
             else:
                 parts.append(f"[{tok_id}]")
-        text = ''.join(parts)
+        text = "".join(parts)
     return text
 
 
@@ -134,7 +131,7 @@ def truncate_to_first_sample(text):
     if "<|atom:m2rlab:v0:turn:user|>" not in text:
         return text[:500]
     first_pos = text.index("<|atom:m2rlab:v0:turn:user|>")
-    after_first = text[first_pos + len("<|atom:m2rlab:v0:turn:user|>"):]
+    after_first = text[first_pos + len("<|atom:m2rlab:v0:turn:user|>") :]
     second_pos = after_first.find("<|atom:m2rlab:v0:turn:user|>")
     if second_pos >= 0:
         truncated = after_first[:second_pos]
@@ -190,7 +187,7 @@ def top_k_samples(
         amx_tokenizer = tokenizer_cache["amx_bpe"]
 
         special_id_candidates = {}
-        for t in (special_tokens or []):
+        for t in special_tokens or []:
             enc = amx_tokenizer.encode(t)
             if enc.ids:
                 special_id_candidates[t] = {enc.ids[0]}
@@ -205,9 +202,7 @@ def top_k_samples(
             )
         hf_tokenizer = tokenizer_cache[tokenizer_name_or_path]
 
-        special_id_candidates = {
-            t: {hf_tokenizer.convert_tokens_to_ids(t)} for t in (special_tokens or [])
-        }
+        special_id_candidates = {t: {hf_tokenizer.convert_tokens_to_ids(t)} for t in (special_tokens or [])}
 
     model.eval()
     with torch.no_grad():
@@ -327,8 +322,8 @@ def full_io_snapshot(
     if max_new_tokens is None:
         max_new_tokens = input_ids.shape[1]
 
-    pad_id = getattr(tokenizer, 'pad_token_id', None)
-    eos_id = getattr(tokenizer, 'eos_token_id', None)
+    pad_id = getattr(tokenizer, "pad_token_id", None)
+    eos_id = getattr(tokenizer, "eos_token_id", None)
     if pad_id is None:
         pad_id = 0
     if eos_id is None:
@@ -337,19 +332,33 @@ def full_io_snapshot(
     # Find the turn:assistant position in the input (for unicode tokenizer).
     assistant_pos = None
     if tokenizer_type == "unicode":
-        input_list = input_ids[0].tolist() if hasattr(input_ids[0], 'tolist') else list(input_ids[0])
+        input_list = input_ids[0].tolist() if hasattr(input_ids[0], "tolist") else list(input_ids[0])
         from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
         if 0xF0001 in SPECIAL_TOKEN_PUA.values():
             pass
         for i in range(len(input_list) - 3):
-            if (input_list[i] == 0xF3 and input_list[i+1] == 0xB0 and
-                input_list[i+2] == 0x80 and input_list[i+3] == 0x81):
+            if (
+                input_list[i] == 0xF3
+                and input_list[i + 1] == 0xB0
+                and input_list[i + 2] == 0x80
+                and input_list[i + 3] == 0x81
+            ):
                 assistant_pos = i + 4
                 break
 
     with torch.no_grad():
         model_name = type(model).__name__
-        is_2d_body = any(name in model_name for name in ["RLTModel", "CoconutModel", "LotusModel", "CodiModel", "SimCoTModel"])
+        is_2d_body = any(
+            name in model_name
+            for name in [
+                "RLTModel",
+                "CoconutModel",
+                "LotusModel",
+                "CodiModel",
+                "SimCoTModel",
+            ]
+        )
 
         _gen_start = time.time()
         if is_2d_body:
@@ -361,6 +370,7 @@ def full_io_snapshot(
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
             from m2r.training.next_token import align_next_token
+
             idx, tgt, graded = align_next_token(
                 input_ids,
                 target_ids,
@@ -373,6 +383,7 @@ def full_io_snapshot(
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
             from m2r.training.next_token import align_next_token, scores_last_position
+
             idx, tgt, graded = align_next_token(
                 input_ids,
                 target_ids,
@@ -452,13 +463,17 @@ def full_io_snapshot(
                         sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                         cum_probs = torch.cumsum(sorted_probs, dim=-1)
                         cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
-                        top_p_indices = sorted_indices[:cutoff_idx + 1]
+                        top_p_indices = sorted_indices[: cutoff_idx + 1]
                         top_p_probs = probs[top_p_indices]
                         top_p_probs = top_p_probs / top_p_probs.sum()
                         next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
                         if next_token.item() == think_end_token_id:
                             in_thought = False
-                            next_token = torch.tensor([[answer_token_id]], dtype=torch.long, device=generated.device)
+                            next_token = torch.tensor(
+                                [[answer_token_id]],
+                                dtype=torch.long,
+                                device=generated.device,
+                            )
                             generated = torch.cat([generated, next_token], dim=1)
                             continue
                     else:
@@ -549,13 +564,17 @@ def full_io_snapshot(
                         sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                         cum_probs = torch.cumsum(sorted_probs, dim=-1)
                         cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
-                        top_p_indices = sorted_indices[:cutoff_idx + 1]
+                        top_p_indices = sorted_indices[: cutoff_idx + 1]
                         top_p_probs = probs[top_p_indices]
                         top_p_probs = top_p_probs / top_p_probs.sum()
                         next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
                         if next_token.item() == think_end_token_id:
                             in_thought = False
-                            next_token = torch.tensor([[answer_token_id]], dtype=torch.long, device=generated.device)
+                            next_token = torch.tensor(
+                                [[answer_token_id]],
+                                dtype=torch.long,
+                                device=generated.device,
+                            )
                         generated = torch.cat([generated, next_token], dim=1)
                         actual_gen_count += 1
                         if actual_gen_count >= max_new_tokens:
@@ -583,6 +602,7 @@ def full_io_snapshot(
     if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
         if "amx_bpe" not in tokenizer_cache:
             from tokenizers import Tokenizer
+
             amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
             tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
         amx_tok = tokenizer_cache.get("amx_bpe")
@@ -599,14 +619,18 @@ def full_io_snapshot(
         gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[2D-body: no generation]"
 
     def truncate_to_single_record(input_ids_tensor, tokenizer_type):
-        raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], 'tolist') else list(input_ids_tensor[0])
+        raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], "tolist") else list(input_ids_tensor[0])
 
         if tokenizer_type == "amx_bpe":
             eot_suffix = 138
             first_eot_idx = None
             for i in range(len(raw_ids) - 3):
-                if (raw_ids[i] == 243 and raw_ids[i+1] == 176 and
-                        raw_ids[i+2] == 128 and raw_ids[i+3] == eot_suffix):
+                if (
+                    raw_ids[i] == 243
+                    and raw_ids[i + 1] == 176
+                    and raw_ids[i + 2] == 128
+                    and raw_ids[i + 3] == eot_suffix
+                ):
                     first_eot_idx = i + 4
                     break
             if first_eot_idx is not None:
@@ -616,6 +640,7 @@ def full_io_snapshot(
             if amx_tok is not None:
                 decoded = ids_to_text_amx(torch.tensor(sliced), amx_tok)
                 from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+
                 for name, pua_code in SPECIAL_TOKEN_PUA.items():
                     pua_char = chr(pua_code)
                     marker = f"<|atom:m2rlab:v0:{name}|>"
@@ -627,8 +652,12 @@ def full_io_snapshot(
             eot_suffix = 138
             first_eot_idx = None
             for i in range(len(raw_ids) - 3):
-                if (raw_ids[i] == 243 and raw_ids[i+1] == 176 and
-                        raw_ids[i+2] == 128 and raw_ids[i+3] == eot_suffix):
+                if (
+                    raw_ids[i] == 243
+                    and raw_ids[i + 1] == 176
+                    and raw_ids[i + 2] == 128
+                    and raw_ids[i + 3] == eot_suffix
+                ):
                     first_eot_idx = i + 4
                     break
             if first_eot_idx is not None:
@@ -645,14 +674,14 @@ def full_io_snapshot(
         idx = text.find(assistant_marker)
         if idx < 0:
             return text, ""
-        return text[:idx], text[idx + len(assistant_marker):]
+        return text[:idx], text[idx + len(assistant_marker) :]
 
     def split_target_from_input(text, tokenizer_type):
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)
         if idx < 0:
             return ""
-        return text[idx + len(assistant_marker):]
+        return text[idx + len(assistant_marker) :]
 
     def split_prompt_and_response(text, tokenizer_type):
         if tokenizer_type == "amx_bpe":
@@ -662,7 +691,7 @@ def full_io_snapshot(
         if idx < 0:
             return text, ""
         prompt = text[:idx]
-        response = text[idx + len(assistant_marker):]
+        response = text[idx + len(assistant_marker) :]
         return prompt, response
 
     gen_prompt, gen_response = split_prompt_and_response(gen_text, tokenizer_type)
@@ -721,13 +750,7 @@ def full_io_snapshot(
             after_think = parts[1]
             if answer_marker in after_think:
                 thought_text, answer_text = after_think.split(answer_marker, 1)
-                snapshot_gen = (
-                    before
-                    + "[THOUGHT]\n"
-                    + thought_text
-                    + "\n\n[ANSWER]\n"
-                    + answer_text
-                )
+                snapshot_gen = before + "[THOUGHT]\n" + thought_text + "\n\n[ANSWER]\n" + answer_text
             else:
                 snapshot_gen = before + "[THOUGHT]\n" + after_think
 
@@ -736,8 +759,8 @@ def full_io_snapshot(
         eot_marker = "<|atom:m2rlab:v0:eot|>"
         eot_pos = full_gen_text.find(eot_marker)
         if eot_pos >= 0:
-            gen_before_eot = full_gen_text[:eot_pos + len(eot_marker)]
-            gen_after_eot = full_gen_text[eot_pos + len(eot_marker):]
+            gen_before_eot = full_gen_text[: eot_pos + len(eot_marker)]
+            gen_after_eot = full_gen_text[eot_pos + len(eot_marker) :]
             gen_display = f"  [before_eot]\n  {gen_before_eot}"
             if gen_after_eot.strip():
                 gen_display += f"\n\n  [after_eot] ({len(gen_after_eot.strip())} chars)\n  {gen_after_eot}"
@@ -764,7 +787,7 @@ def full_io_snapshot(
     ]
     _gen_elapsed = time.time() - _gen_start
     _gen_tok_s = _gen_tokens / _gen_elapsed if _gen_elapsed > 0 else 0.0
-    _actual_gen_count = actual_gen_count if 'actual_gen_count' in dir() else 0
+    _actual_gen_count = actual_gen_count if "actual_gen_count" in dir() else 0
     result = "\\n".join(lines)
     if return_latency:
         return result, round(_gen_elapsed, 3), round(_gen_tok_s, 1), _actual_gen_count

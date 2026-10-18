@@ -26,6 +26,7 @@ Usage::
     grpo = GRPOTrainer(model=model, tokenizer=tok, num_traces_per_problem=8)
     results = grpo.train_step(problems, answers)
 """
+
 from __future__ import annotations
 
 # Backward-compat re-exports — all classes moved to training/trainers/

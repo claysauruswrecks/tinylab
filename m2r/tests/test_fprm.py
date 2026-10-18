@@ -1,7 +1,7 @@
 """Phase 9 FPRM — Fixed-Point Adaptive Halting tests."""
+
 from __future__ import annotations
 
-import math
 
 import torch
 
@@ -13,8 +13,14 @@ def _cfg(**kw) -> ModelConfig:
     """Build a minimal config, override any fields via kw."""
     n_layers = kw.get("n_layers", 2)
     c = ModelConfig(
-        d_model=128, n_layers=n_layers, q_heads=2, d_head=32,
-        kv_heads=1, window=64, d_state=16, d_ff=320,
+        d_model=128,
+        n_layers=n_layers,
+        q_heads=2,
+        d_head=32,
+        kv_heads=1,
+        window=64,
+        d_state=16,
+        d_ff=320,
         vocab_size=16384,
         layer_types=tuple("swa" for _ in range(n_layers)),
     )

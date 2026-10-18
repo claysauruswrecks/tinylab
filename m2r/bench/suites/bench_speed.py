@@ -3,6 +3,7 @@
 Run:
     python -m m2r.bench.suites.bench_speed --steps 50
 """
+
 from __future__ import annotations
 
 import argparse
@@ -10,7 +11,6 @@ import time
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 from dataclasses import dataclass
 
@@ -20,12 +20,12 @@ from m2r.model.core import Model
 from m2r.model.swa import swa_mask
 from m2r.model.v1.config import V1Config
 from m2r.model.v1.core import V1Model
-from transformers import AutoTokenizer
 
 
 @dataclass
 class BenchSpeedResult:
     """Return value from bench() — timing and loss stats."""
+
     avg_loss: float
     final_loss: float
     elapsed: float
@@ -74,7 +74,8 @@ def bench(model, mask, dataset, steps: int) -> BenchSpeedResult:
         hidden = model.body(inp, mask)
         logits = model.tied_logits(hidden)
         loss = nn.functional.cross_entropy(
-            logits.view(-1, logits.shape[-1]), lbl.view(-1),
+            logits.view(-1, logits.shape[-1]),
+            lbl.view(-1),
             ignore_index=0,
         )
         t_fwd_end = time.perf_counter()
@@ -91,8 +92,10 @@ def bench(model, mask, dataset, steps: int) -> BenchSpeedResult:
         step_count += 1
 
         if step_count % 10 == 0:
-            print(f"  step {step_count:3d}  loss={loss.item():.4f}  "
-                  f"fwd={t_fwd_end - t_fwd:6.3f}s  bwd={t_bwd_end - t_bwd:6.3f}s")
+            print(
+                f"  step {step_count:3d}  loss={loss.item():.4f}  "
+                f"fwd={t_fwd_end - t_fwd:6.3f}s  bwd={t_bwd_end - t_bwd:6.3f}s"
+            )
 
     elapsed = time.perf_counter() - t_start
     return BenchSpeedResult(
@@ -140,7 +143,8 @@ def main():
         n_layers=args.n_layers,
         d_ff=640,
         layer_types=("lin", "swa", "swa", "lin", "swa", "lin"),
-        q_heads=2, kv_heads=1,
+        q_heads=2,
+        kv_heads=1,
         vocab_size=16384,
         readout="tied",
         act="relu2",
@@ -157,9 +161,16 @@ def main():
         d_model=args.d_model,
         n_layers=args.n_layers,
         d_ff=640,
-        layer_types=("vectorized_lin", "banded_swa", "banded_swa",
-                     "vectorized_lin", "banded_swa", "vectorized_lin"),
-        q_heads=2, kv_heads=1,
+        layer_types=(
+            "vectorized_lin",
+            "banded_swa",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+        ),
+        q_heads=2,
+        kv_heads=1,
         vocab_size=16384,
         readout="tied",
         act="relu2",
@@ -171,30 +182,32 @@ def main():
     # Benchmark V0
     print(f"\n=== Benchmarking V0 ({args.steps} steps) ===")
     r0 = bench(v0, mask_v0, ds_v0, args.steps)
-    print(f"  V0  avg_loss={r0.avg_loss:.4f}  "
-          f"final={r0.final_loss:.4f}  "
-          f"{r0.steps_per_second:.3f} steps/s  "
-          f"{r0.elapsed:.1f}s")
+    print(
+        f"  V0  avg_loss={r0.avg_loss:.4f}  "
+        f"final={r0.final_loss:.4f}  "
+        f"{r0.steps_per_second:.3f} steps/s  "
+        f"{r0.elapsed:.1f}s"
+    )
 
     # V1
     print(f"\n=== Benchmarking V1 ({args.steps} steps) ===")
     r1 = bench(v1, mask_v1, ds_v1, args.steps)
-    print(f"  V1  avg_loss={r1.avg_loss:.4f}  "
-          f"final={r1.final_loss:.4f}  "
-          f"{r1.steps_per_second:.3f} steps/s  "
-          f"{r1.elapsed:.1f}s")
+    print(
+        f"  V1  avg_loss={r1.avg_loss:.4f}  "
+        f"final={r1.final_loss:.4f}  "
+        f"{r1.steps_per_second:.3f} steps/s  "
+        f"{r1.elapsed:.1f}s"
+    )
 
     # Comparison
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"{'Variant':<10} {'Params':>10} {'Steps/s':>10} {'Loss':>10} {'Total(s)':>10}")
-    print(f"{'='*60}")
-    print(f"{'V0':<10} {v0_params:>10,} {r0.steps_per_second:>10.3f} "
-          f"{r0.final_loss:>10.4f} {r0.elapsed:>10.1f}")
-    print(f"{'V1':<10} {v1_params:>10,} {r1.steps_per_second:>10.3f} "
-          f"{r1.final_loss:>10.4f} {r1.elapsed:>10.1f}")
+    print(f"{'=' * 60}")
+    print(f"{'V0':<10} {v0_params:>10,} {r0.steps_per_second:>10.3f} {r0.final_loss:>10.4f} {r0.elapsed:>10.1f}")
+    print(f"{'V1':<10} {v1_params:>10,} {r1.steps_per_second:>10.3f} {r1.final_loss:>10.4f} {r1.elapsed:>10.1f}")
     ratio = r1.steps_per_second / r0.steps_per_second
     print(f"{'V1/V0 ratio':<10} {'':>10} {ratio:>10.2f}x")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":

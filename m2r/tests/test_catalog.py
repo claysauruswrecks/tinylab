@@ -1,4 +1,5 @@
 """Lock the catalog tokenizer rule and the sweep axes copied from old grids."""
+
 from m2r.catalog import AXES, COMPONENTS, FAMILIES, tokenizer_for, trainable_names
 
 

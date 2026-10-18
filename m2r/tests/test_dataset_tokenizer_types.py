@@ -3,7 +3,6 @@
 import pytest
 
 from m2r.data import TokenizedDataset, UnicodeTokenizer, create_dataset
-from m2r.data.dataset import ensure_tokenizer
 
 
 class TestDatasetTokenizerTypes:

@@ -10,6 +10,7 @@ Tests:
 
 Uses tiny model configs for speed.
 """
+
 from __future__ import annotations
 
 import json
@@ -49,6 +50,7 @@ from m2r.elicitation.retrain import (
 # Fixture: tiny RLTModel + tokenizer
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def tiny_model():
     """Create a very small RLTModel for fast testing."""
@@ -78,9 +80,11 @@ def tiny_tokenizer():
 # Trace helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_traces(n: int = 20, seed: int = 42) -> list[Trace]:
     """Produce synthetic traces with known scores."""
     import random
+
     random.seed(seed)
     traces: list[Trace] = []
     for i in range(n):
@@ -90,18 +94,21 @@ def _make_traces(n: int = 20, seed: int = 42) -> list[Trace]:
         repeats = i > 15  # last few are repetitive
         text = "a b c d e f g h i j " * (base_len // 15 + 1)
         if repeats:
-            text = text[: base_len] + " " * (base_len - len(text))
-        traces.append(Trace(
-            input_text=f"problem_{i}",
-            output_text=text,
-            score=float(i),  # monotonic scores for easy testing
-        ))
+            text = text[:base_len] + " " * (base_len - len(text))
+        traces.append(
+            Trace(
+                input_text=f"problem_{i}",
+                output_text=text,
+                score=float(i),  # monotonic scores for easy testing
+            )
+        )
     return traces
 
 
 # ===================================================================
 # Tracer tests
 # ===================================================================
+
 
 class TestTraceScoring:
     """Tests for trace quality scoring helpers."""
@@ -185,6 +192,7 @@ class TestTraceGeneration:
 # ===================================================================
 # Filter tests
 # ===================================================================
+
 
 class TestFilterTraces:
     """Tests for filter_traces."""
@@ -299,6 +307,7 @@ class TestQualitySummary:
 # Retrain tests
 # ===================================================================
 
+
 class TestRetrainModule:
     """Tests for retrain_model and retrain_from_jsonl."""
 
@@ -326,9 +335,7 @@ class TestRetrainModule:
             save_filtered_traces(traces, jsonl_path)
 
             output_path = Path(tmpdir) / "checkpoints"
-            result = retrain_from_jsonl(
-                model, jsonl_path, output_path, epochs=1, batch_size=4
-            )
+            result = retrain_from_jsonl(model, jsonl_path, output_path, epochs=1, batch_size=4)
             assert result is model
 
     def test_retrain_checkpoint_created(self, tiny_model, tiny_tokenizer):
@@ -377,6 +384,7 @@ class TestRetrainModule:
 # Integration tests — full elicitation loop
 # ===================================================================
 
+
 class TestElicitationLoop:
     """End-to-end tests for the full elicitation loop."""
 
@@ -402,9 +410,7 @@ class TestElicitationLoop:
             filtered = filter_traces(traces, top_k=0.4)
             assert len(filtered) >= 1
 
-            saved_model = retrain_model(
-                model, filtered, output_path, lr=1e-3, epochs=1, batch_size=4
-            )
+            saved_model = retrain_model(model, filtered, output_path, lr=1e-3, epochs=1, batch_size=4)
             assert saved_model is model
 
     def test_elicitation_checkpoint(self, tiny_model, tiny_tokenizer):
@@ -468,6 +474,7 @@ class TestElicitationLoop:
 # ===================================================================
 # Dataclass tests
 # ===================================================================
+
 
 class TestTraceDataclass:
     """Tests for the Trace dataclass."""

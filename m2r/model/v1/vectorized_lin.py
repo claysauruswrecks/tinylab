@@ -13,6 +13,7 @@ Math (matching v0's per-chunk formulas):
 The key difference from v0: v1 handles all chunks simultaneously using
 full-sequence block operations instead of per-chunk concatenation.
 """
+
 from __future__ import annotations
 
 import torch
@@ -32,8 +33,7 @@ def log_sigmoid(x: torch.Tensor) -> torch.Tensor:
     Naive log(sigmoid(x)) underflows to -inf below x ~ -100.
     We use the stable formula: min(x, 0) - log1p(exp(-|x|)).
     """
-    return torch.minimum(x, torch.zeros((), dtype=x.dtype, device=x.device)) \
-        - torch.log1p(torch.exp(-x.abs()))
+    return torch.minimum(x, torch.zeros((), dtype=x.dtype, device=x.device)) - torch.log1p(torch.exp(-x.abs()))
 
 
 class VectorizedLinearAttention(nn.Module):
@@ -92,9 +92,7 @@ class VectorizedLinearAttention(nn.Module):
         dev = x.device
         C = min(64, max(1, T // 2))
         if T % C:
-            raise ValueError(
-                f"sequence length {T} must be a multiple of chunk {C}"
-            )
+            raise ValueError(f"sequence length {T} must be a multiple of chunk {C}")
         nc = T // C
 
         # Step 1: Project Q, K, V and reshape to chunk layout [B, nc, C, h, ds]
@@ -133,11 +131,14 @@ class VectorizedLinearAttention(nn.Module):
         # Causal mask within each chunk
         i = torch.arange(C, device=dev)
         causal = i[:, None] >= i[None, :]  # [C, C]
-        o = torch.where(
-            causal[None, None, None, :, :],  # broadcast to [1, 1, 1, C, C]
-            sc,
-            torch.zeros((), dtype=sc.dtype, device=dev),
-        ) @ v  # [B, nc, h, C, ds]
+        o = (
+            torch.where(
+                causal[None, None, None, :, :],  # broadcast to [1, 1, 1, C, C]
+                sc,
+                torch.zeros((), dtype=sc.dtype, device=dev),
+            )
+            @ v
+        )  # [B, nc, h, C, ds]
 
         # Step 4: Cross-chunk scan (same formulas as v0)
         # For each chunk, compute its contribution to the global state
@@ -153,9 +154,7 @@ class VectorizedLinearAttention(nn.Module):
         # Wt[j < c] = exp(Gm1[c] - G[c])  =>  [B, nc, nc, h]
         j_idx = torch.arange(nc, device=dev)
         j_lt_c = j_idx[:, None] > j_idx[None, :]  # [nc, nc]
-        Wt = torch.exp(
-            (Gm1[:, :, None, :] - G[:, None, :, :]).clamp(max=0.0)
-        )  # [B, nc, nc, h]
+        Wt = torch.exp((Gm1[:, :, None, :] - G[:, None, :, :]).clamp(max=0.0))  # [B, nc, nc, h]
         Wt = torch.where(
             j_lt_c[None, :, :, None],
             Wt,
@@ -180,21 +179,15 @@ class VectorizedLinearAttention(nn.Module):
 
         # Step 5: Compute output state S_out for continuation
         # S_out = S_T = tail @ Bf + exp(G[-1]) * state
-        tail = torch.exp(
-            (G[:, -1:, None, :] - G[:, None, :, :]).clamp(max=0.0)
-        )  # [B, 1, nc, h]
-        S_out = (
-            tail.to(q.dtype).permute(0, 3, 1, 2) @ Bf
-        )[:, :, 0].reshape(B, h, ds, ds)  # [B, h, ds, ds]
+        tail = torch.exp((G[:, -1:, None, :] - G[:, None, :, :]).clamp(max=0.0))  # [B, 1, nc, h]
+        S_out = (tail.to(q.dtype).permute(0, 3, 1, 2) @ Bf)[:, :, 0].reshape(B, h, ds, ds)  # [B, h, ds, ds]
         if state is not None:
             S_out = S_out + torch.exp(G[:, -1])[..., None, None] * state
 
         # Step 6: Reshape, normalize, and readout (same as v0)
         attn = attn.permute(0, 1, 3, 2, 4)  # [B, nc, C, h, ds]
         attn = _acc(attn)
-        attn = attn * torch.rsqrt(
-            attn.pow(2).mean(-1, keepdim=True) + c.rms_eps
-        )
+        attn = attn * torch.rsqrt(attn.pow(2).mean(-1, keepdim=True) + c.rms_eps)
         attn = (attn * _acc(self.no_weight)).reshape(B, T, h * ds)
 
         return self.wo(attn.to(x.dtype)), S_out

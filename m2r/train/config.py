@@ -4,12 +4,13 @@ Contains ``apply_cli_overrides()`` for applying CLI arguments to the
 Config object, and ``assemble_model_kwargs()`` for building the
 ``model_kwargs`` dict passed to ``build_model()``.
 """
+
 from __future__ import annotations
 
 import argparse
 import os
 
-from m2r.config import Config, ModelConfig
+from m2r.config import Config
 from m2r.model.depth_sampler import DepthSampler
 from m2r.train.model_kwargs_struct import ModelKwargs
 
@@ -20,72 +21,72 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     Uses object.__setattr__ because Config is frozen (Pydantic frozen=True).
     """
     if args.log_every is not None:
-        object.__setattr__(config.train, 'log_every', args.log_every)
+        object.__setattr__(config.train, "log_every", args.log_every)
     if args.eval_every is not None:
-        object.__setattr__(config.train, 'val_every', args.eval_every)
+        object.__setattr__(config.train, "val_every", args.eval_every)
     if args.lr is not None:
-        object.__setattr__(config.optim, 'lr', args.lr)
+        object.__setattr__(config.optim, "lr", args.lr)
     if args.warmup is not None:
-        object.__setattr__(config.optim, 'warmup_steps', args.warmup)
+        object.__setattr__(config.optim, "warmup_steps", args.warmup)
     if args.weight_decay is not None:
-        object.__setattr__(config.optim, 'weight_decay', args.weight_decay)
+        object.__setattr__(config.optim, "weight_decay", args.weight_decay)
     if args.grad_clip is not None:
-        object.__setattr__(config.optim, 'grad_clip', args.grad_clip)
+        object.__setattr__(config.optim, "grad_clip", args.grad_clip)
     if args.total_tokens is not None:
-        object.__setattr__(config.train, 'total_tokens', args.total_tokens)
+        object.__setattr__(config.train, "total_tokens", args.total_tokens)
     if args.tokens_per_step is not None:
-        object.__setattr__(config.train, 'tokens_per_step', args.tokens_per_step)
+        object.__setattr__(config.train, "tokens_per_step", args.tokens_per_step)
     if args.wandb_project is not None:
-        object.__setattr__(config.train, 'wandb_project', args.wandb_project)
+        object.__setattr__(config.train, "wandb_project", args.wandb_project)
     if args.wandb_entity is not None:
-        object.__setattr__(config.train, 'wandb_entity', args.wandb_entity)
+        object.__setattr__(config.train, "wandb_entity", args.wandb_entity)
     if args.seq_len is not None:
-        object.__setattr__(config.data, 'sequence_length', args.seq_len)
+        object.__setattr__(config.data, "sequence_length", args.seq_len)
     if args.data_source is not None:
-        object.__setattr__(config.data, 'data_source', args.data_source)
+        object.__setattr__(config.data, "data_source", args.data_source)
     if args.dataset_name is not None:
-        object.__setattr__(config.data, 'dataset_name', args.dataset_name)
+        object.__setattr__(config.data, "dataset_name", args.dataset_name)
     if args.dataset_config is not None:
-        object.__setattr__(config.data, 'dataset_config', args.dataset_config)
+        object.__setattr__(config.data, "dataset_config", args.dataset_config)
     if args.data_file is not None:
-        object.__setattr__(config.data, 'data_file', args.data_file)
+        object.__setattr__(config.data, "data_file", args.data_file)
     if args.dff is not None:
-        object.__setattr__(config.model, 'd_ff_override', args.dff)
-        object.__setattr__(config.model, 'd_ff', args.dff)
+        object.__setattr__(config.model, "d_ff_override", args.dff)
+        object.__setattr__(config.model, "d_ff", args.dff)
         print(f"d_ff override: {args.dff} (params: {config.model.stored_params():,})")
     if args.window is not None:
-        object.__setattr__(config.model, 'window', args.window)
+        object.__setattr__(config.model, "window", args.window)
         print(f"SWA window override: {args.window}")
     if args.d_model is not None:
-        object.__setattr__(config.model, 'd_model', args.d_model)
+        object.__setattr__(config.model, "d_model", args.d_model)
         print(f"d_model override: {args.d_model}")
     if args.n_layers is not None:
-        object.__setattr__(config.model, 'n_layers', args.n_layers)
+        object.__setattr__(config.model, "n_layers", args.n_layers)
         print(f"n_layers override: {args.n_layers}")
     if args.encoder_layers is not None:
         print(f"encoder_layers override: {args.encoder_layers}")
     if args.decoder_layers is not None:
         print(f"decoder_layers override: {args.decoder_layers}")
     if args.readout is not None:
-        object.__setattr__(config.model, 'readout', args.readout)
+        object.__setattr__(config.model, "readout", args.readout)
         print(f"readout override: {args.readout}")
     if args.sliding_window is not None:
         print(f"sliding_window override: {args.sliding_window}")
     if args.d_state is not None:
-        object.__setattr__(config.model, 'd_state', args.d_state)
+        object.__setattr__(config.model, "d_state", args.d_state)
         print(f"d_state override: {args.d_state}")
     if args.act is not None:
-        object.__setattr__(config.model, 'act', args.act)
+        object.__setattr__(config.model, "act", args.act)
         print(f"act override: {args.act}")
     if args.layer_types is not None:
-        object.__setattr__(config.model, 'layer_types', tuple(args.layer_types.split(",")))
+        object.__setattr__(config.model, "layer_types", tuple(args.layer_types.split(",")))
         print(f"layer_types override: {config.model.layer_types}")
     if args.bf16:
         args.dtype = "bf16"
     if args.wandb_offline:
         os.environ["WANDB_MODE"] = "offline"
     if args.adaptive_softmax:
-        object.__setattr__(config.model, 'adaptive_softmax', True)
+        object.__setattr__(config.model, "adaptive_softmax", True)
         print(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
 
 
@@ -125,9 +126,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         fp_thresh=args.fp_thresh if args.fprm else None,
         max_iter=args.max_iter if args.fprm else None,
         max_iter_dist=args.training_mode if args.fprm else None,
-        stepsize_decay_eval=(
-            getattr(config.model, 'stepsize_decay_eval', 0.99) if args.fprm else None
-        ),
+        stepsize_decay_eval=(getattr(config.model, "stepsize_decay_eval", 0.99) if args.fprm else None),
         stepsize=args.stepsize if args.fprm else None,
         stepsize_decay=args.stepsize_decay if args.fprm else None,
         decay_patience=args.decay_patience if args.fprm else None,

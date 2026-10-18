@@ -13,6 +13,7 @@ Usage::
 
 Output YAML is compatible with launch.py's experiment format.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -68,14 +69,41 @@ def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
             "model": entry.model or "",
         }
         # Add numeric config params and metrics
-        for key in ("d_model", "n_layers", "layer_types", "window", "d_ff",
-                     "d_state", "act", "lr", "warmup", "weight_decay",
-                     "grad_clip", "seq_len", "tokens_per_step", "total_tokens",
-                     "dtype", "tokenizer_type", "use_checkpointing", "compile",
-                     "data_source", "data_file", "dataset_name",
-                     "throughput_tok_s", "inference_tok_s", "inference_latency_s",
-                     "loss", "params", "trainable_params", "l3_mb", "efficiency_ratio",
-                     "duration_s", "tokens_seen", "steps", "best_val_loss"):
+        for key in (
+            "d_model",
+            "n_layers",
+            "layer_types",
+            "window",
+            "d_ff",
+            "d_state",
+            "act",
+            "lr",
+            "warmup",
+            "weight_decay",
+            "grad_clip",
+            "seq_len",
+            "tokens_per_step",
+            "total_tokens",
+            "dtype",
+            "tokenizer_type",
+            "use_checkpointing",
+            "compile",
+            "data_source",
+            "data_file",
+            "dataset_name",
+            "throughput_tok_s",
+            "inference_tok_s",
+            "inference_latency_s",
+            "loss",
+            "params",
+            "trainable_params",
+            "l3_mb",
+            "efficiency_ratio",
+            "duration_s",
+            "tokens_seen",
+            "steps",
+            "best_val_loss",
+        ):
             val = getattr(entry, key, None)
             if val is not None:
                 exp[key] = val
@@ -109,9 +137,13 @@ def print_report(entries: list[GridMetricRow], top_n: int = 10) -> None:
     print("GRID METRICS REPORT")
     print("=" * 80)
     print(f"Total experiments: {len(entries)}")
-    print(f"Successful: {len(successful)} ({len(successful)/len(entries)*100:.1f}%)" if entries else "")
-    print(f"Failed: {len(failed)} ({len(failed)/len(entries)*100:.1f}%)" if entries else "")
-    print(f"With inference data: {len(with_inference)} ({len(with_inference)/len(successful)*100:.1f}%)" if successful else "")
+    print(f"Successful: {len(successful)} ({len(successful) / len(entries) * 100:.1f}%)" if entries else "")
+    print(f"Failed: {len(failed)} ({len(failed) / len(entries) * 100:.1f}%)" if entries else "")
+    print(
+        f"With inference data: {len(with_inference)} ({len(with_inference) / len(successful) * 100:.1f}%)"
+        if successful
+        else ""
+    )
     print()
 
     if sorted_entries:
@@ -131,33 +163,39 @@ def print_report(entries: list[GridMetricRow], top_n: int = 10) -> None:
             params = e.params or 0
             l3 = e.l3_mb if e.l3_mb is not None else "?"
             score = composite_score(e)
-            params_str = f"{params/1e6:.1f}M" if params >= 1e6 else f"{params/1e3:.0f}K"
-            print(f"  {i:>2}. {name:50s}  {tp:>10.0f} tok/s  inf={inf_tp:>8s} ({inf_lat}s)  loss={loss}  score={score:.0f}  params={params_str}  L3={l3}MB")
+            params_str = f"{params / 1e6:.1f}M" if params >= 1e6 else f"{params / 1e3:.0f}K"
+            print(
+                f"  {i:>2}. {name:50s}  {tp:>10.0f} tok/s  inf={inf_tp:>8s} ({inf_lat}s)  loss={loss}  score={score:.0f}  params={params_str}  L3={l3}MB"
+            )
     print("=" * 80)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Select fastest experiments from grid metrics")
     parser.add_argument(
-        "--input", "-i",
+        "--input",
+        "-i",
         type=str,
         default="bench/output/grid_metrics.jsonl",
         help="Path to grid_metrics.jsonl (default: bench/output/grid_metrics.jsonl)",
     )
     parser.add_argument(
-        "--top", "-n",
+        "--top",
+        "-n",
         type=int,
         default=10,
         help="Number of top experiments to select (default: 10)",
     )
     parser.add_argument(
-        "--output", "-o",
+        "--output",
+        "-o",
         type=str,
         default=None,
         help="Output YAML file path (default: bench/output/fastest{N}.yaml)",
     )
     parser.add_argument(
-        "--report", "-r",
+        "--report",
+        "-r",
         action="store_true",
         default=False,
         help="Print a report instead of selecting",

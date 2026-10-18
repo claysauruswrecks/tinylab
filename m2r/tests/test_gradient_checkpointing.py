@@ -5,20 +5,20 @@ Verifies:
 2. Checkpointed forward/backward produces loss within tolerance of non-checkpointed
 3. Checkpointed mode runs at seq=16384 without OOM
 """
+
 import math
 import torch
-import torch.nn as nn
 
 from m2r.config import ModelConfig
 from m2r.model.core import Model
 from m2r.model.v1.core import V1Model
 from m2r.model.v1.config import V1Config
-from m2r.model.swa import swa_mask
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_model(
     config: ModelConfig | V1Config,
@@ -65,6 +65,7 @@ def _sampled_loss(model: Model, idx, tgt, mask, c: ModelConfig) -> torch.Tensor:
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
+
 
 class TestGradientCheckpointingV0:
     """Gradient checkpointing on V0 Model."""

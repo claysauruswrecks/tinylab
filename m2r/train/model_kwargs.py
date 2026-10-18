@@ -5,6 +5,7 @@ validates every key at call time and raises ``KeyError`` for anything
 not in the registry, so a misspelled ``sliding_window`` (e.g.
 ``sliding_windw``) fails fast with a clear message.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
@@ -17,60 +18,62 @@ from typing import Any
 # reject it.
 # ---------------------------------------------------------------------------
 
-_ALLOWED_KWARGS: frozenset[str] = frozenset([
-    # v0-looped-sandwich
-    "depth_sampler",
-    "early_exit",
-    "exit_threshold",
-    "exit_patience",
-    "max_r",
-    "prelude_layers",
-    "core_blocks",
-    "loop_r",
-    "coda_layers",
-    "moe_routing",
-    "moe_routes",
-    # v0-coconut
-    "n_layers",
-    "latent_tokens",
-    # v0-fprm
-    "fp_thresh",
-    "stepsize",
-    "stepsize_decay",
-    "stepsize_decay_eval",
-    "decay_patience",
-    "max_iter",
-    "max_iter_dist",
-    "init_std",
-    "gamma_alpha",
-    "gamma_scale",
-    "expon_scale",
-    "additive_noise_std",
-    "outlier_quantile",
-    "eps",
-    "fixed_init",
-    "use_checkpointing",
-    # v0-rlt
-    "encoder_layers",
-    "decoder_layers",
-    "sliding_window",
-    # layer variants (ablation)
-    "d_model",
-    "d_ff",
-    "window",
-    # lotus
-    "n_chains",
-    # codi
-    "discovery_lambda",
-    # simcot
-    "d_mem",
-    # readout
-    "readout",
-    # composition
-    "n_rounds",
-    "n_experts",
-    "depth_scale",
-])
+_ALLOWED_KWARGS: frozenset[str] = frozenset(
+    [
+        # v0-looped-sandwich
+        "depth_sampler",
+        "early_exit",
+        "exit_threshold",
+        "exit_patience",
+        "max_r",
+        "prelude_layers",
+        "core_blocks",
+        "loop_r",
+        "coda_layers",
+        "moe_routing",
+        "moe_routes",
+        # v0-coconut
+        "n_layers",
+        "latent_tokens",
+        # v0-fprm
+        "fp_thresh",
+        "stepsize",
+        "stepsize_decay",
+        "stepsize_decay_eval",
+        "decay_patience",
+        "max_iter",
+        "max_iter_dist",
+        "init_std",
+        "gamma_alpha",
+        "gamma_scale",
+        "expon_scale",
+        "additive_noise_std",
+        "outlier_quantile",
+        "eps",
+        "fixed_init",
+        "use_checkpointing",
+        # v0-rlt
+        "encoder_layers",
+        "decoder_layers",
+        "sliding_window",
+        # layer variants (ablation)
+        "d_model",
+        "d_ff",
+        "window",
+        # lotus
+        "n_chains",
+        # codi
+        "discovery_lambda",
+        # simcot
+        "d_mem",
+        # readout
+        "readout",
+        # composition
+        "n_rounds",
+        "n_experts",
+        "depth_scale",
+    ]
+)
 
 
 @dataclass(frozen=True)
@@ -81,6 +84,7 @@ class ModelKwargs:
     construct — it validates keys and auto-converts types (int/float) so
     callers don't have to cast string-from-yaml values themselves.
     """
+
     # v0-looped-sandwich
     depth_sampler: Any = None
     early_exit: bool | None = None
@@ -136,11 +140,7 @@ class ModelKwargs:
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""
-        return {
-            f.name: getattr(self, f.name)
-            for f in fields(self)
-            if getattr(self, f.name) is not None
-        }
+        return {f.name: getattr(self, f.name) for f in fields(self) if getattr(self, f.name) is not None}
 
 
 def make_model_kwargs(**kwargs: Any) -> dict[str, Any]:
@@ -156,7 +156,6 @@ def make_model_kwargs(**kwargs: Any) -> dict[str, Any]:
     unknown = set(kwargs) - _ALLOWED_KWARGS
     if unknown:
         raise KeyError(
-            f"Unknown model kwargs: {', '.join(sorted(unknown))}. "
-            f"Known: {', '.join(sorted(_ALLOWED_KWARGS))}"
+            f"Unknown model kwargs: {', '.join(sorted(unknown))}. Known: {', '.join(sorted(_ALLOWED_KWARGS))}"
         )
     return {k: v for k, v in kwargs.items()}

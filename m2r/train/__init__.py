@@ -3,6 +3,7 @@
 Exports the main training entrypoint, CLI parser, model builders, and
 snapshot/decode helpers (used by ``m2r.infer`` and ``m2r.train``).
 """
+
 from __future__ import annotations
 
 from m2r.train.main import train

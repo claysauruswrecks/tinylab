@@ -3,6 +3,7 @@
 Orchestrates setup, config, model creation, optimizer, W&B init,
 and delegates the training loop to ``loop.py``.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -11,21 +12,17 @@ import math
 import os
 import random
 import time
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import datetime
 
 import torch
 import wandb
 
 from m2r.config import Config
 from m2r.catalog import tokenizer_for, trainable_names
-from m2r.data.dataset import TokenizedDataset, create_dataloader
-from m2r.model.swa import swa_mask
-from m2r.training.next_token import align_next_token, scores_last_position
-from m2r.train.cli import parse_args
+from m2r.data.dataset import TokenizedDataset
 from m2r.train.config import assemble_model_kwargs, apply_cli_overrides
 from m2r.train.models import build_model, count_params
-from m2r.train.scheduler import CosineWarmupScheduler, compute_alpha
+from m2r.train.scheduler import CosineWarmupScheduler
 from m2r.train.loop import training_loop
 from m2r.train.session import TrainingSession
 
@@ -50,18 +47,14 @@ def train(args: argparse.Namespace) -> None:
 
     # Tokenizer comes from the catalog. Do not keep a second name list here.
     if args.model not in trainable_names():
-        raise ValueError(
-            f"Model {args.model!r} is not in the catalog. "
-            "Add it to m2r/catalog.py before training."
-        )
+        raise ValueError(f"Model {args.model!r} is not in the catalog. Add it to m2r/catalog.py before training.")
     required = tokenizer_for(args.model)
     if args.tokenizer_type is None:
         args.tokenizer_type = required
         print(f"Tokenizer: auto-selected {required!r} for model {args.model!r}")
     elif args.tokenizer_type != required:
         raise ValueError(
-            f"Model {args.model!r} requires {required!r} tokenizer, "
-            f"got {args.tokenizer_type!r}. See m2r/catalog.py."
+            f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}. See m2r/catalog.py."
         )
 
     torch.manual_seed(config.train.seed)
@@ -104,7 +97,9 @@ def train(args: argparse.Namespace) -> None:
     print(f"  Seq len:    {config.data.sequence_length:,}")
     print(f"  Tokens/step: {config.train.tokens_per_step:,}")
     print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
-    print(f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps")
+    print(
+        f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps"
+    )
     print(f"  Seed:        {config.train.seed}")
     use_amp = args.dtype is not None and args.dtype != "fp32"
     use_cp = args.use_checkpointing
@@ -113,7 +108,7 @@ def train(args: argparse.Namespace) -> None:
         model = model.to(amp_dtype)
         print(f"  Mixed precision: {args.dtype}")
     if use_cp:
-        print(f"  Gradient checkpointing: ON")
+        print("  Gradient checkpointing: ON")
     print("=" * 80)
 
     # Make all parameters trainable
@@ -142,8 +137,8 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # W&B run
     # ------------------------------------------------------------------
-    utc_ts = datetime.now().strftime('%Y%m%d_%H%M')
-    exp_idx = getattr(args, 'experiment_idx', None)
+    utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
+    exp_idx = getattr(args, "experiment_idx", None)
     size_tag = f"{config.model.n_layers}l{config.model.d_model}"
     tok_tag = args.tokenizer_type
     seq_tag = str(config.data.sequence_length)
@@ -208,11 +203,15 @@ def train(args: argparse.Namespace) -> None:
             )
             break
         except Exception as exc:
-            print(f"W&B init attempt {_attempt+1}/3 failed: {exc}, retrying in 5s...")
+            print(f"W&B init attempt {_attempt + 1}/3 failed: {exc}, retrying in 5s...")
             time.sleep(5)
     if run is None:
         print("W&B: all init attempts failed, running offline")
-        run = wandb.init(mode="offline", project=args.wandb_project, name=args.wandb_run_name or run_name)
+        run = wandb.init(
+            mode="offline",
+            project=args.wandb_project,
+            name=args.wandb_run_name or run_name,
+        )
 
     # ------------------------------------------------------------------
     # Model vocab size
@@ -229,8 +228,18 @@ def train(args: argparse.Namespace) -> None:
     if args.compile:
         print("torch.compile: ON (mode=reduce-overhead)")
         model.enable_compile(mode="reduce-overhead")
-        warmup_input = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
-        warmup_target = torch.randint(0, model_vocab_size, (1, min(1024, config.data.sequence_length)), device=device)
+        warmup_input = torch.randint(
+            0,
+            model_vocab_size,
+            (1, min(1024, config.data.sequence_length)),
+            device=device,
+        )
+        warmup_target = torch.randint(
+            0,
+            model_vocab_size,
+            (1, min(1024, config.data.sequence_length)),
+            device=device,
+        )
         with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
@@ -292,7 +301,7 @@ def train(args: argparse.Namespace) -> None:
             effective_log_every=effective_log_every,
             reasoning_mode=reasoning_mode,
             reasoning_log_every=reasoning_log_every,
-            reinforce_baseline_value= reinforce_baseline_value if reasoning_mode else None,
+            reinforce_baseline_value=reinforce_baseline_value if reasoning_mode else None,
             reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
             amp_dtype=amp_dtype if use_amp else None,
             use_cp=use_cp,

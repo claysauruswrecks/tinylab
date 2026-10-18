@@ -17,9 +17,10 @@ Each latent step carries:
 
 Reference: "Structured Implicit Memory with Chain-of-Thought" (SIM-CoT).
 """
+
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+from typing import Optional, Tuple
 
 import torch
 import torch.nn as nn
@@ -52,19 +53,13 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         self.d_mem = d_mem if d_mem is not None else c.d_model
 
         # Shared embedding
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Encoder: shared SWA blocks
-        self.encoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_layers)
-        )
+        self.encoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
 
         # Decoder: shared SWA blocks
-        self.decoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_layers)
-        )
+        self.decoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
 
         # GRU cell for memory update: [2*d_model, d_mem] (concat h + prev_m)
         self.gru_wz = nn.Linear(c.d_model + self.d_mem, self.d_mem, bias=False)  # update
@@ -174,9 +169,7 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         h = self.body(idx, mask)
         return self.tied_logits(h)
 
-    def body(
-        self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
-    ) -> torch.Tensor:
+    def body(self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False) -> torch.Tensor:
         """Forward: encode → latent generation → final norm.
 
         Uses (h, m) for readout; the attention projection 'a' is

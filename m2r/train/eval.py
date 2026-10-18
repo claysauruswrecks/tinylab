@@ -3,10 +3,10 @@
 Contains ``evaluate()`` for validation loss, and ICL probe functions
 for reverse-string and sum-mod-256 tasks.
 """
+
 from __future__ import annotations
 
 import random
-from typing import Any
 
 import torch
 import torch.nn.functional as F
@@ -151,13 +151,19 @@ def icl_probe_reverse_string(
                 C = min(64, max(1, T // 2))
                 if T % C != 0:
                     pad = C - (T % C)
-                    x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                    x = torch.cat(
+                        [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                        dim=1,
+                    )
                     T = x.shape[1]
                     continue
                 # Check SWA window constraint
                 if swa_window is not None and T % swa_window != 0:
                     pad = swa_window - (T % swa_window)
-                    x = torch.cat([x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)], dim=1)
+                    x = torch.cat(
+                        [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                        dim=1,
+                    )
                     T = x.shape[1]
                     continue
                 return x

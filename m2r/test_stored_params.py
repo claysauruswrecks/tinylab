@@ -1,6 +1,6 @@
 import os
-os.environ['TORCH_COMPILE_DISABLE'] = '1'
-import torch
+
+os.environ["TORCH_COMPILE_DISABLE"] = "1"
 from m2r.config import ModelConfig
 from m2r.model.core import Model, V2Model, HybridModel
 from m2r.model.spec_router_model import SpecRouterModel

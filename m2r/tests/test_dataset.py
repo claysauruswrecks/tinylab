@@ -17,7 +17,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
-from m2r.data.dataset import TokenizedDataset, create_dataloader  # noqa: E402
+from m2r.data.dataset import TokenizedDataset  # noqa: E402
 from m2r.data.special_tokens import SPECIAL_TOKEN_PUA  # noqa: E402
 from m2r.data.tokenizer import UnicodeTokenizer  # noqa: E402
 
@@ -25,6 +25,7 @@ from m2r.data.tokenizer import UnicodeTokenizer  # noqa: E402
 # ------------------------------------------------------------------
 # Fixtures
 # ------------------------------------------------------------------
+
 
 @pytest.fixture()
 def unicode_dataset():
@@ -66,12 +67,18 @@ def _build_seq_with_ta(seq_length=64):
 # Loss mask tests (create_training_batch)
 # ------------------------------------------------------------------
 
+
 def test_loss_mask_all_zeros_before_turn_assistant():
     """All positions before turn:assistant are masked (0)."""
     seq = _build_seq_with_ta()
     ds = TokenizedDataset(
-        seq_length=64, vocab_size=16384, tokenizer_type="unicode",
-        data_source="arithmetic", seed=0, num_samples=1, window=10,
+        seq_length=64,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=10,
     )
     batch = ds.create_training_batch(seq)
     mask = batch["loss_mask"][0].tolist()
@@ -79,7 +86,7 @@ def test_loss_mask_all_zeros_before_turn_assistant():
     # Find turn:assistant PUA
     ta_pos = None
     for i in range(len(ids) - 3):
-        if ids[i] == 243 and ids[i+1] == 176 and ids[i+2] == 128 and ids[i+3] == 129:
+        if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
             ta_pos = i + 4
             break
     assert ta_pos is not None
@@ -90,15 +97,20 @@ def test_loss_mask_first_graded_after_turn_assistant():
     """First graded position is right after turn:assistant PUA marker."""
     seq = _build_seq_with_ta()
     ds = TokenizedDataset(
-        seq_length=64, vocab_size=16384, tokenizer_type="unicode",
-        data_source="arithmetic", seed=0, num_samples=1, window=10,
+        seq_length=64,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=10,
     )
     batch = ds.create_training_batch(seq)
     mask = batch["loss_mask"][0].tolist()
     ids = batch["input_ids"][0].tolist()
     ta_pos = None
     for i in range(len(ids) - 3):
-        if ids[i] == 243 and ids[i+1] == 176 and ids[i+2] == 128 and ids[i+3] == 129:
+        if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
             ta_pos = i + 4
             break
     assert ta_pos is not None
@@ -110,15 +122,20 @@ def test_loss_mask_all_ones_after_turn_assistant():
     """All positions after turn:assistant are graded (1)."""
     seq = _build_seq_with_ta()
     ds = TokenizedDataset(
-        seq_length=64, vocab_size=16384, tokenizer_type="unicode",
-        data_source="arithmetic", seed=0, num_samples=1, window=10,
+        seq_length=64,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=10,
     )
     batch = ds.create_training_batch(seq)
     mask = batch["loss_mask"][0].tolist()
     ids = batch["input_ids"][0].tolist()
     ta_pos = None
     for i in range(len(ids) - 3):
-        if ids[i] == 243 and ids[i+1] == 176 and ids[i+2] == 128 and ids[i+3] == 129:
+        if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
             ta_pos = i + 4
             break
     assert ta_pos is not None
@@ -129,14 +146,18 @@ def test_loss_mask_unicode_tokenizer():
     """PUA marker [243, 176, 128, 129] correctly identified as turn:assistant."""
     seq = _build_seq_with_ta()
     ds = TokenizedDataset(
-        seq_length=64, vocab_size=16384, tokenizer_type="unicode",
-        data_source="arithmetic", seed=0, num_samples=1, window=10,
+        seq_length=64,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=10,
     )
     batch = ds.create_training_batch(seq)
     ids = batch["input_ids"][0].tolist()
     found = any(
-        ids[i] == 243 and ids[i+1] == 176 and ids[i+2] == 128 and ids[i+3] == 129
-        for i in range(len(ids) - 3)
+        ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129 for i in range(len(ids) - 3)
     )
     assert found
 
@@ -144,8 +165,13 @@ def test_loss_mask_unicode_tokenizer():
 def test_loss_mask_empty_sequence():
     """Empty input returns all-ones mask (defensive test)."""
     ds = TokenizedDataset(
-        seq_length=32, vocab_size=16384, tokenizer_type="unicode",
-        data_source="arithmetic", seed=0, num_samples=1, window=10,
+        seq_length=32,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=10,
     )
     ds.seq_length = 1
     seq = next(iter(ds))
@@ -156,8 +182,13 @@ def test_loss_mask_empty_sequence():
 def test_loss_mask_no_turn_assistant():
     """Sequence without turn:assistant has all ones (all graded)."""
     ds = TokenizedDataset(
-        seq_length=32, vocab_size=256, tokenizer_type="byte_only",
-        data_source="arithmetic", seed=0, num_samples=1, window=50,
+        seq_length=32,
+        vocab_size=256,
+        tokenizer_type="byte_only",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=50,
     )
     seq = next(iter(ds))
     batch = ds.create_training_batch(seq)
@@ -175,6 +206,7 @@ def test_loss_mask_vocab_size_check(unicode_dataset):
 # ------------------------------------------------------------------
 # Buffer carry-over tests
 # ------------------------------------------------------------------
+
 
 def test_buffer_carries_over_between_yields(small_dataset):
     """Tokens exceeding seq_length in _buffer are preserved and yielded next iteration."""
@@ -203,20 +235,30 @@ def test_create_training_batch_shapes(unicode_dataset):
 # Tokenizer type selection tests
 # ------------------------------------------------------------------
 
+
 def test_dataset_tokenizer_type_unicode():
     ds = TokenizedDataset(
-        seq_length=32, tokenizer_type="unicode",
-        data_source="arithmetic", seed=0, num_samples=1, window=50,
+        seq_length=32,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=50,
     )
     assert isinstance(ds.tokenizer, UnicodeTokenizer)
 
 
 def test_dataset_tokenizer_type_byte_only():
     ds = TokenizedDataset(
-        seq_length=32, tokenizer_type="byte_only",
-        data_source="arithmetic", seed=0, num_samples=1, window=50,
+        seq_length=32,
+        tokenizer_type="byte_only",
+        data_source="arithmetic",
+        seed=0,
+        num_samples=1,
+        window=50,
     )
     from m2r.data import ByteTokenizer  # noqa: E402
+
     assert isinstance(ds.tokenizer, ByteTokenizer)
 
 
@@ -232,10 +274,15 @@ def test_dataset_vocab_size_clamping(unicode_dataset):
 # Data source tests
 # ------------------------------------------------------------------
 
+
 def test_dataset_data_source_arithmetic():
     ds = TokenizedDataset(
-        seq_length=32, tokenizer_type="unicode",
-        data_source="arithmetic", seed=42, num_samples=5, window=128,
+        seq_length=32,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=42,
+        num_samples=5,
+        window=128,
     )
     seq = next(iter(ds))
     assert seq.shape == (32,)
@@ -248,6 +295,7 @@ def test_dataset_special_token_handling():
     # that create_training_batch handles them correctly (already tested above).
     # This test verifies the tokenizer doesn't strip them.
     from m2r.data.tokenizer import UnicodeTokenizer  # noqa: E402
+
     tok = UnicodeTokenizer(vocab_size=16384)
     # Encode a string containing turn:assistant PUA
     ta_str = chr(SPECIAL_TOKEN_PUA["turn:assistant"])

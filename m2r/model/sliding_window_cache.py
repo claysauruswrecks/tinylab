@@ -8,6 +8,7 @@ step and dropping oldest to maintain capacity.
 Capacity is always 4 * window, but the effective window parameter
 controls the O(window) sliding window behavior.
 """
+
 from __future__ import annotations
 
 import torch
@@ -35,9 +36,7 @@ class SlidingWindowCache(nn.Module):
 
     def reset(self) -> None:
         """Clear the cache."""
-        self.buffer: torch.Tensor = torch.zeros(
-            0, self.d_model, dtype=torch.float32
-        )
+        self.buffer: torch.Tensor = torch.zeros(0, self.d_model, dtype=torch.float32)
         self.idx = 0
 
     def append(self, tensor: torch.Tensor) -> None:
@@ -66,9 +65,7 @@ class SlidingWindowCache(nn.Module):
             self.idx += B
         else:
             # Plenty of room
-            self.buffer = torch.cat(
-                [self.buffer, tensor], dim=0
-            )
+            self.buffer = torch.cat([self.buffer, tensor], dim=0)
             self.idx += B
 
     def get_all(self) -> torch.Tensor:

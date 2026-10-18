@@ -18,10 +18,11 @@ Interface:
     LoopBlock(inner_block, R) -> forward(x, mask, doc=None, aux=None) -> tensor
     Matches V0 Block interface exactly.
 """
+
 from __future__ import annotations
 
 import math
-from typing import List, Optional
+from typing import List
 
 import torch
 import torch.nn as nn
@@ -150,10 +151,7 @@ class LoopBlock(nn.Module):
         B, T, _ = x.shape
 
         # Determine actual R for this forward
-        if (
-            self.training
-            and self.depth_sampler is not None
-        ):
+        if self.training and self.depth_sampler is not None:
             R_actual = self.depth_sampler.sample(min_r=2, max_r=max_r)
         else:
             R_actual = self.R

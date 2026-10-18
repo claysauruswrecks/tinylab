@@ -6,6 +6,7 @@ Usage:
     cd /home/hermes/workspace/private/littlemachines/m2r
     uv run python bench/looping_benchmark.py
 """
+
 from __future__ import annotations
 
 from m2r.config import ModelConfig
@@ -42,8 +43,20 @@ def effective_depth(prelude: int, core: int, r: int, coda: int) -> int:
 def main() -> None:
     rows = [
         ("A allswa-6l", stacked_allswa(), 6, 1, 6),
-        ("B looped-2-4-2-r12", sandwich(2, 4, 12, 2), 8, 12, effective_depth(2, 4, 12, 2)),
-        ("C looped-2-2-2-r24", sandwich(2, 2, 24, 2), 6, 24, effective_depth(2, 2, 24, 2)),
+        (
+            "B looped-2-4-2-r12",
+            sandwich(2, 4, 12, 2),
+            8,
+            12,
+            effective_depth(2, 4, 12, 2),
+        ),
+        (
+            "C looped-2-2-2-r24",
+            sandwich(2, 2, 24, 2),
+            6,
+            24,
+            effective_depth(2, 2, 24, 2),
+        ),
     ]
     print(f"{'name':<24} {'unique':>7} {'R':>4} {'eff_d':>6} {'params':>12}")
     for name, model, unique, r, eff in rows:

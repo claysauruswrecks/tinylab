@@ -1,0 +1,23 @@
+# Ruff configuration for m2r project
+line-length = 120
+
+[lint]
+# Allow unused variables (F841) — used for side-effects, profiling, and benchmark hooks
+# Allow E402 (module level import not at top) — required by bench runners that set env vars first
+# Allow E741 (ambiguous variable name) — existing code uses i,j,k,l etc.
+# Allow E731 (assign lambda) — existing code pattern
+# Allow E722 (bare except) — existing code pattern
+# Allow E902 (IOError) — existing code pattern
+ignore = [
+    "F841",    # Local variable assigned but never used
+    "E402",    # Module level import not at top of file (bench runners set env first)
+    "E741",    # Ambiguous variable name (i, j, l used in benchmarks)
+    "E731",    # Assign lambda (existing pattern)
+    "E722",    # Bare except (existing pattern)
+    "E902",    # IOError (existing pattern)
+]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"

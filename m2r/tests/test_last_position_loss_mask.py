@@ -107,12 +107,8 @@ def test_loss_mask_weighting(model_cls, model_kwargs):
     loss_partial = model.full_loss(idx, tgt, mask, loss_mask=partial_mask)
 
     # Loss should be finite and positive
-    assert torch.isfinite(loss_partial), (
-        f"Partial mask loss is inf/nan for {model_cls.__name__}: {loss_partial}"
-    )
-    assert loss_partial > 0, (
-        f"Partial mask loss should be positive for {model_cls.__name__}: {loss_partial}"
-    )
+    assert torch.isfinite(loss_partial), f"Partial mask loss is inf/nan for {model_cls.__name__}: {loss_partial}"
+    assert loss_partial > 0, f"Partial mask loss should be positive for {model_cls.__name__}: {loss_partial}"
 
 
 @pytest.mark.parametrize("model_cls,model_kwargs", MODEL_PARAMS)
@@ -129,9 +125,7 @@ def test_loss_mask_all_zeros_masked(model_cls, model_kwargs):
     loss = model.full_loss(idx, tgt, mask, loss_mask=zero_mask)
 
     # clamp(min=1.0) on w.sum() should prevent div-by-zero crash
-    assert torch.isfinite(loss), (
-        f"All-zeros mask should not crash for {model_cls.__name__}: {loss}"
-    )
+    assert torch.isfinite(loss), f"All-zeros mask should not crash for {model_cls.__name__}: {loss}"
     # clamp(min=1.0) on w.sum() when all weights are zero → denominator=1, numerator=0 → loss=0.
     # This is the expected behavior: clamp prevents crash, loss is zero when nothing is graded.
     assert loss >= 0, f"All-zeros mask loss should be non-negative for {model_cls.__name__}: {loss}"
@@ -155,9 +149,7 @@ def test_all_zero_mask_no_crash(model_cls, model_kwargs):
 
     # Should not crash or produce inf/nan
     loss = model.full_loss(idx, tgt, mask, loss_mask=all_zero_mask)
-    assert torch.isfinite(loss), (
-        f"All-zero mask should not crash for {model_cls.__name__}: {loss}"
-    )
+    assert torch.isfinite(loss), f"All-zero mask should not crash for {model_cls.__name__}: {loss}"
 
 
 # ---------------------------------------------------------------------------
@@ -176,9 +168,7 @@ def test_use_checkpointing_accepted(model_cls, model_kwargs):
 
     # Should not crash with use_checkpointing=False
     loss = model.full_loss(idx, tgt, mask, loss_mask=None, use_checkpointing=False)
-    assert torch.isfinite(loss), (
-        f"use_checkpointing=False should work for {model_cls.__name__}: {loss}"
-    )
+    assert torch.isfinite(loss), f"use_checkpointing=False should work for {model_cls.__name__}: {loss}"
 
 
 @pytest.mark.parametrize("model_cls,model_kwargs", CHECKPOINT_PARAMS)
@@ -192,9 +182,7 @@ def test_use_checkpointing_true(model_cls, model_kwargs):
 
     # Should not crash with use_checkpointing=True
     loss = model.full_loss(idx, tgt, mask, loss_mask=None, use_checkpointing=True)
-    assert torch.isfinite(loss), (
-        f"use_checkpointing=True should work for {model_cls.__name__}: {loss}"
-    )
+    assert torch.isfinite(loss), f"use_checkpointing=True should work for {model_cls.__name__}: {loss}"
 
 
 # ---------------------------------------------------------------------------
@@ -219,9 +207,7 @@ def test_loss_mask_selective_weighting(model_cls, model_kwargs):
     loss_selective = model.full_loss(idx, tgt, mask, loss_mask=selective_mask)
 
     # Both should be finite
-    assert torch.isfinite(loss_no_mask), (
-        f"Unweighted loss should be finite for {model_cls.__name__}"
-    )
+    assert torch.isfinite(loss_no_mask), f"Unweighted loss should be finite for {model_cls.__name__}"
     assert torch.isfinite(loss_selective), (
         f"Selective mask loss should be finite for {model_cls.__name__}: {loss_selective}"
     )

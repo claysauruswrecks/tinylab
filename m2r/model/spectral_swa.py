@@ -2,6 +2,7 @@
 
 Used by both BestBlockModel and UltraModel.
 """
+
 from __future__ import annotations
 
 import torch

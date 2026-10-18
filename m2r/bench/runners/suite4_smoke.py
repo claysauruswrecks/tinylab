@@ -1,35 +1,19 @@
 """Suite 4 composition metadata smoke test."""
+
 import os
 
-os.environ['TORCH_COMPILE_DISABLE'] = '1'
-os.environ['OMP_NUM_THREADS'] = '1'
-os.environ['MKL_NUM_THREADS'] = '1'
-os.environ['OPENBLAS_NUM_THREADS'] = '1'
-os.environ['NUMEXPR_NUM_THREADS'] = '1'
+os.environ["TORCH_COMPILE_DISABLE"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
-import time
 import torch
 
 from m2r.bench.suites.suite4_structs import Suite4Result
 
 from m2r.bench.utils.min_cfg_factory import _min_cfg
-from m2r.bench.utils.model_factory import _make_model, _v0_cfg, _v1_cfg
-from m2r.config import ModelConfig
-from m2r.model.core import Model, V2Model, HybridModel
-from m2r.model.v1.core import V1Model
-from m2r.model.v1.config import V1Config
-from m2r.model.sandwich_model import SandwichModel
-from m2r.model.composition_model import CompositionModel
-from m2r.model.rlt_model import RLTModel
-from m2r.model.coconut_model import CoconutModel
-from m2r.model.lotus_model import LotusModel
-from m2r.model.codi_model import CodiModel
-from m2r.model.simcot_model import SimCoTModel
-from m2r.model.fprm_model import FPRMModel
-from m2r.model.best_block_model import BestBlockModel
-from m2r.model.chain_pool_model import ChainPoolModel
-from m2r.model.spec_router_model import SpecRouterModel
-from m2r.model.ultra_model import UltraModel
+from m2r.bench.utils.model_factory import _make_model, _v0_cfg
 from m2r.model.swa import swa_mask
 from m2r.training.next_token import align_next_token, scores_last_position
 
@@ -63,7 +47,11 @@ def _run_minimal(model, name, num_steps=2, seq_len=32, vocab_size=64, device="cp
             elif name == "sandwich":
                 pool = torch.randint(0, vocab_size, (8,), device=device)
                 loss = model.sampled_loss(
-                    idx, tgt, mask, pool, loss_mask=graded,
+                    idx,
+                    tgt,
+                    mask,
+                    pool,
+                    loss_mask=graded,
                 ).mean()
             else:
                 loss = model.full_loss(idx, tgt, mask, loss_mask=graded)
@@ -83,9 +71,22 @@ def main():
 
     # All 16 model names
     model_names = [
-        "v0", "v1", "v2", "hybrid", "sandwich", "composition", "rlt",
-        "coconut", "lotus", "codi", "simcot", "fprm", "best_block",
-        "chain_pool", "spec_router", "ultra",
+        "v0",
+        "v1",
+        "v2",
+        "hybrid",
+        "sandwich",
+        "composition",
+        "rlt",
+        "coconut",
+        "lotus",
+        "codi",
+        "simcot",
+        "fprm",
+        "best_block",
+        "chain_pool",
+        "spec_router",
+        "ultra",
     ]
     print(f"\nTotal model names: {len(model_names)}")
 
@@ -107,7 +108,13 @@ def main():
     # Verify composition metadata
     _COMPONENTS = {
         "v0": ["swa_block", "full_attention", "rms_norm", "casted_linear"],
-        "v1": ["banded_swa", "vectorized_linear_attn", "casted_linear", "bottleneck_ffn", "qk_norm"],
+        "v1": [
+            "banded_swa",
+            "vectorized_linear_attn",
+            "casted_linear",
+            "bottleneck_ffn",
+            "qk_norm",
+        ],
         "v2": ["linear_attn", "casted_linear"],
         "hybrid": ["swa_block", "linear_attn", "rms_norm", "casted_linear"],
         "sandwich": ["swa_block", "loop_block", "rms_norm"],

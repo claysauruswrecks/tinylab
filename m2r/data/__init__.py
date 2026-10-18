@@ -21,7 +21,7 @@ from m2r.data.special_tokens import (
     name_to_str,
     pua_to_str,
 )
-from m2r.data.tokenizer import UnicodeTokenizer, _sanitize
+from m2r.data.tokenizer import UnicodeTokenizer
 
 __all__ = [
     "ByteTokenizer",
@@ -32,6 +32,7 @@ __all__ = [
     "SPECIAL_TOKEN_NAMES",
     "SPECIAL_TOKEN_PUA",
     "UnicodeTokenizer",
+    "_sanitize",
     "build_closed_vocab",
     "create_dataset",
     "create_dataloader",

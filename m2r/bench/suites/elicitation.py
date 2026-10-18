@@ -25,9 +25,12 @@ def run(config: dict[str, Any] | None = None) -> ElicitationResult:
     suite8_results = {}
     try:
         import torch
-        import torch.nn.functional as F
-        from m2r.elicitation.tracer import generate_traces, Trace
-        from m2r.elicitation.filter import filter_traces, get_quality_summary, save_filtered_traces
+        from m2r.elicitation.tracer import generate_traces
+        from m2r.elicitation.filter import (
+            filter_traces,
+            get_quality_summary,
+            save_filtered_traces,
+        )
         from m2r.elicitation.retrain import retrain_model
         from m2r.config import ModelConfig
         from m2r.model.core import Model
@@ -51,8 +54,12 @@ def run(config: dict[str, Any] | None = None) -> ElicitationResult:
         try:
             samples = [{"problem": t, "answer": t} for t in texts]
             traces = generate_traces(
-                model_elic, samples, sample_size=min(3, len(texts)),
-                max_new_tokens=4, temperature=0.7, seed=42,
+                model_elic,
+                samples,
+                sample_size=min(3, len(texts)),
+                max_new_tokens=4,
+                temperature=0.7,
+                seed=42,
             )
             suite8_results["tracer"] = {
                 "status": "ok",
@@ -76,7 +83,10 @@ def run(config: dict[str, Any] | None = None) -> ElicitationResult:
                     "mean_score": summary.get("mean_score", 0.0),
                 }
             else:
-                suite8_results["filter"] = {"status": "skipped", "note": "no traces to filter"}
+                suite8_results["filter"] = {
+                    "status": "skipped",
+                    "note": "no traces to filter",
+                }
         except Exception as e:
             suite8_results["filter"] = {"error": str(e)}
 
@@ -86,17 +96,28 @@ def run(config: dict[str, Any] | None = None) -> ElicitationResult:
                 model_elic.tokenizer = UnicodeTokenizer()
                 tmp_dir = Path(__file__).parent.parent / "tmp_elicitation_ckpts"
                 trained = retrain_model(
-                    model_elic, traces, output_dir=tmp_dir,
-                    lr=1e-5, epochs=1, batch_size=2, max_len=32, device="cpu", seed=42,
+                    model_elic,
+                    traces,
+                    output_dir=tmp_dir,
+                    lr=1e-5,
+                    epochs=1,
+                    batch_size=2,
+                    max_len=32,
+                    device="cpu",
+                    seed=42,
                 )
                 suite8_results["retrain"] = {"status": "ok", "epochs": 1}
             else:
-                suite8_results["retrain"] = {"status": "skipped", "note": "not enough traces to retrain"}
+                suite8_results["retrain"] = {
+                    "status": "skipped",
+                    "note": "not enough traces to retrain",
+                }
         except Exception as e:
             suite8_results["retrain"] = {"error": str(e)}
 
     except Exception as e:
         import traceback
+
         traceback.print_exc()
         suite8_results = {"error": str(e)}
 

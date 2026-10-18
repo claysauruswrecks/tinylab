@@ -1,12 +1,12 @@
 """Phase 16 CompositionModel — combined Sandwich + MoR + DeepLoop tests."""
+
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
 
-from m2r.config import Config, ModelConfig
+from m2r.config import ModelConfig
 from m2r.model.composition_model import CompositionModel
-from m2r.train import build_model
 
 
 def _cfg(**kw) -> ModelConfig:
@@ -98,7 +98,7 @@ class TestCompositionRouter:
         expert_depths = m.router.assign(h)  # [B, T] depth values from DEPTHS
         # Expert selections should be valid depth values from MoRRouter.DEPTHS
         assert expert_depths.shape == (2, 8)
-        valid_depths = set(m.router.DEPTHS[:m.n_experts])
+        valid_depths = set(m.router.DEPTHS[: m.n_experts])
         assert set(expert_depths.flatten().unique().tolist()).issubset(valid_depths)
 
 

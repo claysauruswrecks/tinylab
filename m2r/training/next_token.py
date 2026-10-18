@@ -44,41 +44,23 @@ def align_next_token(
     The input length does not change. Window alignment stays valid.
     """
     if input_ids.shape != labels.shape:
-        raise ValueError(
-            f"input_ids shape {tuple(input_ids.shape)} "
-            f"!= labels shape {tuple(labels.shape)}"
-        )
+        raise ValueError(f"input_ids shape {tuple(input_ids.shape)} != labels shape {tuple(labels.shape)}")
     if loss_mask is not None and loss_mask.shape != labels.shape:
-        raise ValueError(
-            f"loss_mask shape {tuple(loss_mask.shape)} "
-            f"!= labels shape {tuple(labels.shape)}"
-        )
+        raise ValueError(f"loss_mask shape {tuple(loss_mask.shape)} != labels shape {tuple(labels.shape)}")
 
     if input_ids.shape[1] < 2:
-        weights = (
-            torch.zeros_like(labels)
-            if loss_mask is None
-            else loss_mask
-        )
+        weights = torch.zeros_like(labels) if loss_mask is None else loss_mask
         return input_ids, labels, weights
 
     if last_position_only:
         idx = input_ids.clone()
         idx[:, -1] = input_ids[:, -2]
-        weights = (
-            torch.ones_like(labels)
-            if loss_mask is None
-            else loss_mask
-        )
+        weights = torch.ones_like(labels) if loss_mask is None else loss_mask
         return idx, labels, weights
 
     tgt = torch.zeros_like(labels)
     tgt[:, :-1] = labels[:, 1:]
-    source = (
-        torch.ones_like(labels)
-        if loss_mask is None
-        else loss_mask
-    )
+    source = torch.ones_like(labels) if loss_mask is None else loss_mask
     weights = torch.zeros_like(source)
     weights[:, :-1] = source[:, 1:]
     return input_ids, tgt, weights

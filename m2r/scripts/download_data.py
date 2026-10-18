@@ -7,9 +7,8 @@ Usage:
     python scripts/download_data.py --dataset littlecurriculum --split train
     python scripts/download_data.py --save-dir ../data
 """
+
 import argparse
-import os
-import sys
 from pathlib import Path
 
 
@@ -26,6 +25,7 @@ def download_mathcamps(save_dir: str | Path) -> None:
     print("Downloading MathCAMPS dataset...")
     try:
         from datasets import load_dataset
+
         ds = load_dataset("mathcamps/mathcamps", split="train", streaming=True)
         # Save first 1000 examples as parquet
         items = []
@@ -35,6 +35,7 @@ def download_mathcamps(save_dir: str | Path) -> None:
             items.append(item)
 
         import pandas as pd
+
         df = pd.DataFrame(items)
         path = save_dir / "mathcamps_sample.parquet"
         df.to_parquet(path)
@@ -61,6 +62,7 @@ def download_littlecurriculum(save_dir: str | Path, split: str = "train") -> Non
     print(f"Downloading LittleCurriculum-Chat (config=math, split={split})...")
     try:
         from datasets import load_dataset
+
         ds = load_dataset("littlelearner/LittleCurriculum-Chat", "math", streaming=True)
         items = []
         for i, item in enumerate(ds):
@@ -69,6 +71,7 @@ def download_littlecurriculum(save_dir: str | Path, split: str = "train") -> Non
             items.append(item)
 
         import pandas as pd
+
         df = pd.DataFrame(items)
         path = save_dir / "littlecurriculum_sample.parquet"
         df.to_parquet(path)
@@ -80,8 +83,12 @@ def download_littlecurriculum(save_dir: str | Path, split: str = "train") -> Non
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Download M2R dataset slices")
-    parser.add_argument("--dataset", choices=["mathcamps", "littlecurriculum"],
-                        default="mathcamps", help="Dataset to download")
+    parser.add_argument(
+        "--dataset",
+        choices=["mathcamps", "littlecurriculum"],
+        default="mathcamps",
+        help="Dataset to download",
+    )
     parser.add_argument("--split", default="train", help="Dataset split")
     parser.add_argument("--save-dir", default="data", help="Directory to save data files")
     args = parser.parse_args()

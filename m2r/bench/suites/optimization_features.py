@@ -30,7 +30,8 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
 
     def _baseline_cfg():
         return ModelConfig(
-            d_model=16, n_layers=1,
+            d_model=16,
+            n_layers=1,
             layer_types=("swa",),
             vocab_size=64,
         )
@@ -41,7 +42,14 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
     try:
         from m2r.model.v1.core import V1Model
         from m2r.model.v1.config import V1Config
-        v1_cfg = V1Config(d_model=16, n_layers=1, layer_types=("banded_swa",), vocab_size=64, latent_dim=8)
+
+        v1_cfg = V1Config(
+            d_model=16,
+            n_layers=1,
+            layer_types=("banded_swa",),
+            vocab_size=64,
+            latent_dim=8,
+        )
         model_ckpt = V1Model(v1_cfg)
         model_ckpt.train()
         mask = swa_mask(_baseline_cfg(), dtype=torch.float32, device="cpu")
@@ -59,10 +67,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
         loss_ckpt.backward()
         grad_ckpt = {n: p.grad.clone() for n, p in model_ckpt2.named_parameters() if p.grad is not None}
 
-        grads_match = all(
-            torch.allclose(grad_no[k], grad_ckpt[k], atol=1e-3, rtol=1e-3)
-            for k in grad_no if k in grad_ckpt
-        ) if grad_no else False
+        grads_match = (
+            all(torch.allclose(grad_no[k], grad_ckpt[k], atol=1e-3, rtol=1e-3) for k in grad_no if k in grad_ckpt)
+            if grad_no
+            else False
+        )
         opt_tests["gradient_checkpointing"] = {
             "grads_identical": grads_match,
             "loss_normal": float(loss_no.item()),
@@ -113,8 +122,12 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
     try:
         sandwich_iter = SandwichModel(
             _baseline_cfg(),
-            prelude_layers=1, core_blocks=1, R=2, coda_layers=1,
-            iterative_supervision="all", supervision_gamma=0.9,
+            prelude_layers=1,
+            core_blocks=1,
+            R=2,
+            coda_layers=1,
+            iterative_supervision="all",
+            supervision_gamma=0.9,
         )
         sandwich_iter.train()
         mask = swa_mask(_baseline_cfg(), dtype=torch.float32, device="cpu")
@@ -167,11 +180,15 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
     # 6. depth_sampling
     try:
         from m2r.model.depth_sampler import DepthSampler
+
         cfg_depth = ModelConfig(d_model=16, n_layers=1, layer_types=("swa",), vocab_size=64)
         sampler = DepthSampler()
         model_depth = SandwichModel(
             cfg_depth,
-            prelude_layers=1, core_blocks=2, R=4, coda_layers=1,
+            prelude_layers=1,
+            core_blocks=2,
+            R=4,
+            coda_layers=1,
             depth_sampler=sampler,
         )
         model_depth.train()
@@ -181,16 +198,24 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
         body_out = model_depth.body(input_ids, mask)
         pool = torch.randint(0, 64, (8,), device="cpu")
         loss = model_depth.sampled_loss(
-            idx, tgt, mask, pool, loss_mask=graded,
+            idx,
+            tgt,
+            mask,
+            pool,
+            loss_mask=graded,
         ).mean()
         loss.backward()
         opt_tests["depth_sampling"] = {
-            "min_r": 1, "max_r": 4,
+            "min_r": 1,
+            "max_r": 4,
             "loss": float(loss.item()),
             "actual_r": model_depth.actual_r,
         }
     except ImportError:
-        opt_tests["depth_sampling"] = {"status": "skipped", "note": "DepthSampler not importable"}
+        opt_tests["depth_sampling"] = {
+            "status": "skipped",
+            "note": "DepthSampler not importable",
+        }
     except Exception as e:
         opt_tests["depth_sampling"] = {"error": str(e)}
 

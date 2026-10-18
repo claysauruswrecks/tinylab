@@ -6,6 +6,7 @@ Verifies:
 3. from_dict/to_dict round-trips d_ff_override
 4. Model trains with reduced d_ff
 """
+
 import torch
 
 from m2r.config import ModelConfig
@@ -40,9 +41,7 @@ def test_d_ff_override_params():
     params_default = c_default.stored_params()
     params_reduced = c_reduced.stored_params()
 
-    assert params_reduced < params_default, (
-        f"Reduced params {params_reduced} should be < default {params_default}"
-    )
+    assert params_reduced < params_default, f"Reduced params {params_reduced} should be < default {params_default}"
     # Param diff = 3 * (d_ff_default - d_ff_reduced) * d_model * n_layers
     expected_diff = 3 * (c_default.d_ff - 64) * c_default.d_model * c_default.n_layers
     assert params_default - params_reduced == expected_diff, (
@@ -95,6 +94,5 @@ def test_model_trains_with_reduced_d_ff():
     loss.backward()
 
     # Check gradients
-    has_grad = any(p.grad is not None and p.grad.abs().sum() > 0
-                   for p in model.parameters())
+    has_grad = any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
     assert has_grad, "No gradients computed with d_ff=64"

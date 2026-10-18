@@ -4,6 +4,7 @@ Contains ``compute_alpha()`` for power-law scaling exponent estimation
 and ``CosineWarmupScheduler`` for cosine-decay learning rate with
 linear warmup.
 """
+
 from __future__ import annotations
 
 import math
@@ -66,7 +67,5 @@ class CosineWarmupScheduler:
     def get_lr(self, step: int) -> float:
         if step < self.warmup_steps:
             return self.base_lr * (step + 1) / self.warmup_steps
-        progress = (step - self.warmup_steps) / max(
-            self.total_steps - self.warmup_steps, 1
-        )
+        progress = (step - self.warmup_steps) / max(self.total_steps - self.warmup_steps, 1)
         return self.base_lr * 0.5 * (1 + math.cos(math.pi * progress))

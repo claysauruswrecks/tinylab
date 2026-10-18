@@ -20,6 +20,7 @@ Usage::
         --iterations 3 \
         --lr 1e-5
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,7 +31,7 @@ from typing import Any, Dict, List, Optional
 
 import torch
 
-from m2r.config import ModelConfig, Config
+from m2r.config import ModelConfig
 from m2r.model.core import Model
 from m2r.model.rlt_model import RLTModel
 from m2r.data.tokenizer import UnicodeTokenizer
@@ -98,10 +99,12 @@ def build_dataset(data_dir: str | Path, sample_size: int = 128) -> List[Dict[str
                         if isinstance(data, list):
                             for item in data[:sample_size]:
                                 if "problem" in item and "answer" in item:
-                                    samples.append({
-                                        "problem": item["problem"],
-                                        "answer": item["answer"],
-                                    })
+                                    samples.append(
+                                        {
+                                            "problem": item["problem"],
+                                            "answer": item["answer"],
+                                        }
+                                    )
                     except json.JSONDecodeError:
                         # Try JSONL line-by-line
                         for line in content.split("\n"):
@@ -111,10 +114,12 @@ def build_dataset(data_dir: str | Path, sample_size: int = 128) -> List[Dict[str
                             try:
                                 item = json.loads(line)
                                 if "problem" in item and "answer" in item:
-                                    samples.append({
-                                        "problem": item["problem"],
-                                        "answer": item["answer"],
-                                    })
+                                    samples.append(
+                                        {
+                                            "problem": item["problem"],
+                                            "answer": item["answer"],
+                                        }
+                                    )
                             except json.JSONDecodeError:
                                 continue
             except (OSError, UnicodeDecodeError):
@@ -124,9 +129,7 @@ def build_dataset(data_dir: str | Path, sample_size: int = 128) -> List[Dict[str
     if not samples:
         print(f"  No data found in {data_dir}, using synthetic dataset")
         samples = [
-            {"problem": f"What is {i} + {j}?", "answer": str(i + j)}
-            for i in range(1, 11)
-            for j in range(1, 11)
+            {"problem": f"What is {i} + {j}?", "answer": str(i + j)} for i in range(1, 11) for j in range(1, 11)
         ][:sample_size]
 
     return samples[:sample_size]
@@ -204,15 +207,17 @@ def run_elicitation(
 
         if not traces:
             print("  No traces generated — skipping this iteration")
-            summary["iterations"].append({
-                "iteration": iteration + 1,
-                "status": "skipped_no_traces",
-                "duration": time.time() - iter_start,
-            })
+            summary["iterations"].append(
+                {
+                    "iteration": iteration + 1,
+                    "status": "skipped_no_traces",
+                    "duration": time.time() - iter_start,
+                }
+            )
             continue
 
         # Phase 2: Filter — score and select top traces
-        print(f"Phase 2: Filter (keeping top {top_k*100:.0f}% traces)...")
+        print(f"Phase 2: Filter (keeping top {top_k * 100:.0f}% traces)...")
         filtered = filter_traces(traces, top_k=top_k)
         print(f"  Kept {len(filtered)} traces")
 
@@ -244,21 +249,22 @@ def run_elicitation(
 
         # Compute iteration metrics
         scores = [t.score for t in filtered]
-        summary["iterations"].append({
-            "iteration": iteration + 1,
-            "traces_generated": len(traces),
-            "traces_filtered": len(filtered),
-            "mean_score": sum(scores) / len(scores) if scores else 0.0,
-            "max_score": max(scores) if scores else 0.0,
-            "duration": iter_duration,
-            "status": "completed",
-        })
+        summary["iterations"].append(
+            {
+                "iteration": iteration + 1,
+                "traces_generated": len(traces),
+                "traces_filtered": len(filtered),
+                "mean_score": sum(scores) / len(scores) if scores else 0.0,
+                "max_score": max(scores) if scores else 0.0,
+                "duration": iter_duration,
+                "status": "completed",
+            }
+        )
 
         print(f"  Iteration complete ({iter_duration:.1f}s)")
 
     summary["total_traces_collected"] = sum(
-        s["traces_filtered"] for s in summary["iterations"]
-        if s.get("status") == "completed"
+        s["traces_filtered"] for s in summary["iterations"] if s.get("status") == "completed"
     )
     summary["output_dir"] = str(output_dir)
 

@@ -13,9 +13,10 @@ V1 uses:
 Inherits loss functions from v0 Model, overrides __init__ and body to use
 V1Block internally.
 """
+
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List
 
 import torch
 import torch.nn as nn
@@ -45,13 +46,8 @@ class V1Model(Model):
             )
         self.c = c
         # Xavier-ish init: std = d_model^{-0.5}
-        self.emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
-        self.blocks = nn.ModuleList(
-            V1Block(c, k)
-            for k in c.layer_types
-        )
+        self.emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
+        self.blocks = nn.ModuleList(V1Block(c, k) for k in c.layer_types)
         self._aux: List[torch.Tensor] = []
         self.nf = RMSNorm(c.d_model, c.rms_eps)
         if c.logit_bias != "none":
@@ -123,7 +119,12 @@ class V1Model(Model):
         for b in self.blocks:
             if use_checkpointing:
                 x = torch.utils.checkpoint.checkpoint(
-                    b, x, mask, doc, self._aux, use_reentrant=False,
+                    b,
+                    x,
+                    mask,
+                    doc,
+                    self._aux,
+                    use_reentrant=False,
                 )
             else:
                 x = b(x, mask, doc, self._aux)

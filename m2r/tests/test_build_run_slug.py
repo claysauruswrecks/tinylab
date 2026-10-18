@@ -5,8 +5,6 @@ and run_experiment(), which caused metrics harvesting to break.  This test
 module verifies the extracted helper produces correct, deterministic slugs.
 """
 
-import pytest
-
 from m2r.bench.runners.launch import build_run_slug
 
 

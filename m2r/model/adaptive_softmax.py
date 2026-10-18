@@ -5,7 +5,7 @@ computes log-probabilities in two stages:
 
     Stage 1 (upper): softmax over cluster centroids
                     P(cluster | h) = exp(U_c^T h) / sum_k exp(U_k^T h)
-    
+
     Stage 2 (lower): softmax over tokens within the selected cluster
                     P(word | cluster, h) = exp(W_w^T h) / sum_v exp(W_v^T h)
 
@@ -42,8 +42,7 @@ Usage:
 
 from __future__ import annotations
 
-import math
-from typing import Optional, Tuple
+from typing import Optional
 
 import torch
 import torch.nn as nn
@@ -52,13 +51,13 @@ import torch.nn.functional as F
 
 class AdaptiveSoftmaxHead(nn.Module):
     """Factorized softmax head with cluster-based decomposition.
-    
+
     The vocabulary is split into K clusters.  For each target token w:
-    
+
         log p(w | h) = log p(C(w) | h) + log p(w | C(w), h)
-    
+
     where C(w) is the cluster containing w, and h is the hidden state.
-    
+
     Args:
         vocab_size: Total vocabulary size.
         d_model: Hidden dimension.
@@ -66,7 +65,7 @@ class AdaptiveSoftmaxHead(nn.Module):
         cluster_sizes: Optional override — list of cluster token counts.
             If None, clusters are created equal-sized.
         tied: If True, share embeddings with model.emb (default).
-    
+
     Attributes:
         emb: Shared embedding matrix [vocab_size, d_model].
         cluster_assign: Tensor [vocab_size] mapping token ID → cluster ID.
@@ -74,7 +73,7 @@ class AdaptiveSoftmaxHead(nn.Module):
         cluster_centroids: [n_clusters, d_model] — representative embedding per cluster.
         n_clusters: Number of clusters.
     """
-    
+
     def __init__(
         self,
         vocab_size: int,
@@ -88,7 +87,7 @@ class AdaptiveSoftmaxHead(nn.Module):
         self.d_model = d_model
         self.n_clusters = n_clusters
         self.tied = tied
-        
+
         # Create cluster assignments
         if cluster_sizes is None:
             # Equal-size clusters
@@ -97,31 +96,30 @@ class AdaptiveSoftmaxHead(nn.Module):
             cluster_sizes = [base_size + (1 if i < remainder else 0) for i in range(n_clusters)]
         else:
             assert sum(cluster_sizes) == vocab_size, (
-                f"Cluster sizes {cluster_sizes} sum to {sum(cluster_sizes)}, "
-                f"expected {vocab_size}"
+                f"Cluster sizes {cluster_sizes} sum to {sum(cluster_sizes)}, expected {vocab_size}"
             )
             self.n_clusters = len(cluster_sizes)
-        
+
         self.cluster_sizes = cluster_sizes
-        
+
         # Build cluster-to-token mapping
         self.register_buffer("cluster_assign", torch.zeros(vocab_size, dtype=torch.long))
         self.cluster_members: list[list[int]] = [[] for _ in range(self.n_clusters)]
-        
+
         offset = 0
         for cluster_id, size in enumerate(cluster_sizes):
             token_ids = list(range(offset, offset + size))
             self.cluster_members[cluster_id] = token_ids
-            self.cluster_assign[offset:offset + size] = cluster_id
+            self.cluster_assign[offset : offset + size] = cluster_id
             offset += size
-        
+
         # Cluster centroids: the first token in each cluster represents it
         # (or we can use the mean of all embeddings in the cluster)
         # We'll use the mean of embeddings once they're initialized
-    
+
     def set_embeddings(self, emb: torch.Tensor) -> None:
         """Set the shared embedding matrix and compute centroids.
-        
+
         Args:
             emb: Embedding tensor [vocab_size, d_model].
         """
@@ -130,7 +128,7 @@ class AdaptiveSoftmaxHead(nn.Module):
         else:
             # Separate weights (not used in tied model)
             self.emb = nn.Parameter(emb.clone())
-        
+
         # Compute centroids as mean embedding per cluster
         centroids = []
         for cluster_id in range(self.n_clusters):
@@ -138,76 +136,76 @@ class AdaptiveSoftmaxHead(nn.Module):
             cluster_emb = emb[members]  # [size, d]
             centroid = cluster_emb.mean(dim=0)  # [d]
             centroids.append(centroid)
-        
+
         self.register_buffer("centroids", torch.stack(centroids))  # [K, d]
-    
+
     def forward(
         self,
         hidden: torch.Tensor,
         targets: torch.Tensor,
     ) -> torch.Tensor:
         """Compute adaptive softmax negative log-likelihood.
-        
+
         Args:
             hidden: Hidden states [N, d_model].
             targets: Target token IDs [N].
-            
+
         Returns:
             Scalar negative log-likelihood.
         """
         N = hidden.shape[0]
         device = hidden.device
-        
+
         # Get cluster assignments and per-target centroids
         clusters = self.cluster_assign[targets]  # [N]
         batch_centroids = self.centroids[clusters]  # [N, d]
-        
+
         # Stage 1: Upper softmax over clusters
         # logits_upper: [N, K]
         upper_logits = hidden @ batch_centroids.t()  # [N, d] @ [K, d]^T → [N, K]
         log_probs_upper = F.log_softmax(upper_logits, dim=-1)  # [N, K]
-        
+
         # Get log probability of the correct cluster
         cluster_log_probs = log_probs_upper.gather(1, clusters[:, None]).squeeze(-1)  # [N]
-        
+
         # Stage 2: Lower softmax over tokens within the correct cluster
         # Compute log probabilities for all tokens in each target's cluster
         # and extract the probability of the target token
-        
+
         log_probs_lower = []
         for cluster_id in range(self.n_clusters):
             # Find positions where this cluster is the target
-            mask = (clusters == cluster_id)
+            mask = clusters == cluster_id
             if not mask.any():
                 continue
-            
+
             cluster_h = hidden[mask]  # [M, d]
             cluster_targets = targets[mask]  # [M]
-            
+
             # Get embeddings for this cluster
             cluster_emb = self.emb[self.cluster_members[cluster_id]]  # [size, d]
-            
+
             # Compute logits for all tokens in cluster
             logits_lower = cluster_h @ cluster_emb.t()  # [M, size]
             log_probs_lower_cluster = F.log_softmax(logits_lower, dim=-1)  # [M, size]
-            
+
             # Map target token IDs to indices within this cluster
             token_to_idx = {int(tid): idx for idx, tid in enumerate(self.cluster_members[cluster_id])}
             local_indices = torch.tensor(
                 [token_to_idx[int(tid)] for tid in cluster_targets],
                 device=device,
             )
-            
+
             # Extract log probabilities of correct tokens
             cluster_lp = log_probs_lower_cluster.gather(1, local_indices[:, None]).squeeze(-1)  # [M]
             log_probs_lower.append(cluster_lp)
-        
+
         # Combine stage 1 and stage 2
         total_log_probs = cluster_log_probs + torch.cat(log_probs_lower)  # [N]
-        
+
         # Return mean negative log-likelihood
         return -total_log_probs.mean()
-    
+
     def batched_forward(
         self,
         hidden: torch.Tensor,
@@ -215,26 +213,26 @@ class AdaptiveSoftmaxHead(nn.Module):
         chunk_size: int = 512,
     ) -> torch.Tensor:
         """Chunked version of forward for memory efficiency.
-        
+
         Args:
             hidden: Hidden states [N, d_model].
             targets: Target token IDs [N].
             chunk_size: Number of positions to process per chunk.
-            
+
         Returns:
             Scalar negative log-likelihood.
         """
         N = hidden.shape[0]
         chunks = []
-        
+
         for i in range(0, N, chunk_size):
-            chunk_h = hidden[i:i + chunk_size]
-            chunk_t = targets[i:i + chunk_size]
+            chunk_h = hidden[i : i + chunk_size]
+            chunk_t = targets[i : i + chunk_size]
             chunks.append(self(chunk_h, chunk_t))
-        
+
         # Weighted average across chunks
         return sum(chunks)
-    
+
     @classmethod
     def from_frequency(
         cls,
@@ -245,38 +243,38 @@ class AdaptiveSoftmaxHead(nn.Module):
         tied: bool = True,
     ) -> "AdaptiveSoftmaxHead":
         """Create adaptive softmax head with frequency-aware clustering.
-        
+
         Most frequent tokens get their own clusters for better modeling.
-        
+
         Args:
             vocab_size: Total vocabulary size.
             d_model: Hidden dimension.
             freq: Token frequency counts [vocab_size].
             n_clusters: Number of clusters.
             tied: Whether to share embeddings.
-            
+
         Returns:
             Configured AdaptiveSoftmaxHead.
         """
         # Sort tokens by frequency (descending)
         freq_sorted = freq.argsort(descending=True)
-        
+
         # Assign tokens to clusters: most frequent tokens get separate clusters
         cluster_assign = torch.zeros(vocab_size, dtype=torch.long)
         cluster_members: list[list[int]] = [[] for _ in range(n_clusters)]
-        
+
         # Give each of the top n_clusters tokens to its own cluster
         for i, token_id in enumerate(freq_sorted[:n_clusters]):
             cluster_members[i].append(token_id.item())
             cluster_assign[token_id] = i
-        
+
         # Assign remaining tokens round-robin
         remaining = freq_sorted[n_clusters:]
         for i, token_id in enumerate(remaining):
             cluster_id = i % n_clusters
             cluster_members[cluster_id].append(token_id.item())
             cluster_assign[token_id] = cluster_id
-        
+
         head = cls(
             vocab_size=vocab_size,
             d_model=d_model,
@@ -285,22 +283,22 @@ class AdaptiveSoftmaxHead(nn.Module):
         )
         head.register_buffer("cluster_assign", cluster_assign)
         head.cluster_members = cluster_members
-        
+
         return head
 
 
 class AdaptiveSoftmaxModel(nn.Module):
     """Model wrapper that replaces tied softmax with adaptive softmax.
-    
+
     Wraps any tied-embedding model and replaces the flat softmax readout
     with an adaptive factorized head.
-    
+
     Usage:
         model = Model(config)  # existing tied-embedding model
         adapted = AdaptiveSoftmaxModel(model, n_clusters=8)
         loss = adapted.forward(input_ids, labels)  # uses adaptive softmax
     """
-    
+
     def __init__(
         self,
         base_model: nn.Module,
@@ -309,7 +307,7 @@ class AdaptiveSoftmaxModel(nn.Module):
         super().__init__()
         self.base = base_model
         self.base_config = base_model.c  # Assume ModelConfig attribute
-        
+
         # Create adaptive softmax head
         self.adaptive_head = AdaptiveSoftmaxHead(
             vocab_size=base_model.c.vocab_size,
@@ -317,18 +315,18 @@ class AdaptiveSoftmaxModel(nn.Module):
             n_clusters=n_clusters,
             tied=True,
         )
-        
+
         # Share embeddings
-        if hasattr(base_model, 'emb'):
+        if hasattr(base_model, "emb"):
             self.adaptive_head.set_embeddings(base_model.emb)
-        
+
         # Preserve other model attributes
-        self._aux = base_model._aux if hasattr(base_model, '_aux') else []
-    
+        self._aux = base_model._aux if hasattr(base_model, "_aux") else []
+
     def body(self, idx: torch.Tensor, mask: torch.Tensor, **kwargs) -> torch.Tensor:
         """Run model body (embedding + transformer blocks + final norm)."""
         return self.base.body(idx, mask, **kwargs)
-    
+
     def forward(
         self,
         idx: torch.Tensor,
@@ -337,34 +335,34 @@ class AdaptiveSoftmaxModel(nn.Module):
         **kwargs,
     ) -> torch.Tensor:
         """Forward pass with adaptive softmax loss.
-        
+
         Args:
             idx: Token indices [B, T].
             tgt: Target indices [B, T].
             mask: Attention mask.
-            
+
         Returns:
             Scalar adaptive softmax loss.
         """
         h = self.body(idx, mask, **kwargs).reshape(-1, self.base_config.d_model)
         t = tgt.reshape(-1)
-        
+
         return self.adaptive_head(h, t)
-    
+
     def moe_layers(self) -> list:
         """Forward MoE layer access to base model."""
-        if hasattr(self.base, 'moe_layers'):
+        if hasattr(self.base, "moe_layers"):
             return self.base.moe_layers()
         return []
-    
+
     def touched(self) -> list:
         """Forward expert touched access to base model."""
-        if hasattr(self.base, 'touched'):
+        if hasattr(self.base, "touched"):
             return self.base.touched()
         return []
-    
+
     def _take_aux(self):
         """Forward aux loss access to base model."""
-        if hasattr(self.base, '_take_aux'):
+        if hasattr(self.base, "_take_aux"):
             return self.base._take_aux()
         return None

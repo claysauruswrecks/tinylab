@@ -105,14 +105,16 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
 
     elif suite_key == "bpe":
         if isinstance(results, dict) and "error" not in results:
-            csv_rows.append({
-                "benchmark": "bpe_vulnerability",
-                "tokenizer": "amx_bpe",
-                "token_inflation": results.get("token_inflation"),
-                "boundary_split_rate": results.get("boundary_vulnerability", {}).get("boundary_split_rate"),
-                "avg_boundary_position": results.get("boundary_vulnerability", {}).get("average_boundary_position"),
-                "vocab_collision_rate": results.get("vocabulary_collision"),
-            })
+            csv_rows.append(
+                {
+                    "benchmark": "bpe_vulnerability",
+                    "tokenizer": "amx_bpe",
+                    "token_inflation": results.get("token_inflation"),
+                    "boundary_split_rate": results.get("boundary_vulnerability", {}).get("boundary_split_rate"),
+                    "avg_boundary_position": results.get("boundary_vulnerability", {}).get("average_boundary_position"),
+                    "vocab_collision_rate": results.get("vocabulary_collision"),
+                }
+            )
             summary = {"status": "ok"}
         elif isinstance(results, dict) and "error" in results:
             summary = {"error": results["error"]}
@@ -121,7 +123,13 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
         if isinstance(results, dict):
             _COMPONENTS = {
                 "v0": ["swa_block", "full_attention", "rms_norm", "casted_linear"],
-                "v1": ["banded_swa", "vectorized_linear_attn", "casted_linear", "bottleneck_ffn", "qk_norm"],
+                "v1": [
+                    "banded_swa",
+                    "vectorized_linear_attn",
+                    "casted_linear",
+                    "bottleneck_ffn",
+                    "qk_norm",
+                ],
                 "v2": ["linear_attn", "casted_linear"],
                 "hybrid": ["swa_block", "linear_attn", "rms_norm", "casted_linear"],
                 "sandwich": ["swa_block", "loop_block", "rms_norm"],
@@ -135,7 +143,12 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
                 "best_block": ["v0_components", "moe_mlp", "mor_router", "loop_block"],
                 "chain_pool": ["swa_block", "pool_attention", "rms_norm"],
                 "spec_router": ["swa_block", "moe_mlp", "mor_router", "rms_norm"],
-                "ultra": ["v0_components", "moe_mlp", "mor_router", "spectral_normed_linear"],
+                "ultra": [
+                    "v0_components",
+                    "moe_mlp",
+                    "mor_router",
+                    "spectral_normed_linear",
+                ],
             }
             _SUPERSET = {
                 "best_block": "v0 + moe_mlp + mor_router + loop_block",
@@ -184,9 +197,17 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
         elif isinstance(results, dict) and "error" in results:
             summary = {"error": results["error"]}
 
-    elif suite_key in ("moe_routing", "loop_block", "v2_model", "precision_scan",
-                       "speed_benchmark", "component_benchmarks", "data_pipeline",
-                       "four_axis_component", "training_grid"):
+    elif suite_key in (
+        "moe_routing",
+        "loop_block",
+        "v2_model",
+        "precision_scan",
+        "speed_benchmark",
+        "component_benchmarks",
+        "data_pipeline",
+        "four_axis_component",
+        "training_grid",
+    ):
         if isinstance(results, dict) and results.get("status") == "pass":
             summary = {"status": "pass"}
         elif isinstance(results, dict) and "error" in results:
@@ -217,6 +238,7 @@ def run_all(
     """Run all benchmark suites and return aggregated results."""
     # Single-core pinning for benchmarks: one thread, deterministic perf.
     import torch
+
     os.environ["OMP_NUM_THREADS"] = "1"
     os.environ["MKL_NUM_THREADS"] = "1"
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -240,6 +262,7 @@ def run_all(
         if key:
             try:
                 import wandb
+
                 wandb.login(key=key, anonymous="allow")
                 run = wandb.init(
                     project=wandb_project,
@@ -310,7 +333,7 @@ def run_all(
                 if err:
                     print(f"\nSuite skipped: {err}")
                 else:
-                    print(f"\nSuite complete")
+                    print("\nSuite complete")
             elif suite_key == "model_architecture":
                 n_models = formatted["summary"].get("models", 0)
                 print(f"\nSuite complete: {n_models} models, {suite_time:.1f}s")
@@ -329,9 +352,17 @@ def run_all(
                     print(f"\nSuite failed: {formatted['summary']['error']}")
                 else:
                     print(f"\nSuite complete, {suite_time:.1f}s")
-            elif suite_key in ("moe_routing", "loop_block", "v2_model", "precision_scan",
-                               "speed_benchmark", "component_benchmarks", "data_pipeline",
-                               "four_axis_component", "training_grid"):
+            elif suite_key in (
+                "moe_routing",
+                "loop_block",
+                "v2_model",
+                "precision_scan",
+                "speed_benchmark",
+                "component_benchmarks",
+                "data_pipeline",
+                "four_axis_component",
+                "training_grid",
+            ):
                 print(f"\nSuite complete, {suite_time:.1f}s")
             elif suite_key == "composed_models":
                 n_models = formatted["summary"].get("models", 0)
@@ -340,6 +371,7 @@ def run_all(
         except Exception as e:
             print(f"\nSuite failed: {e}")
             import traceback
+
             traceback.print_exc()
             results[suite_key] = {"error": str(e)}
             suite_time = 0.0
@@ -354,7 +386,10 @@ def run_all(
     # =========================================================================
     md_path = Path(__file__).parent / "grid_bench_report.md"
     _write_md_report(
-        md_path, results, csv_rows, wall_time,
+        md_path,
+        results,
+        csv_rows,
+        wall_time,
     )
 
     # Close W&B
@@ -519,9 +554,17 @@ def _write_md_report(
                 status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
             elif suite_key == "elicitation":
                 status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
-            elif suite_key in ("moe_routing", "loop_block", "v2_model", "precision_scan",
-                               "speed_benchmark", "component_benchmarks", "data_pipeline",
-                               "four_axis_component", "training_grid"):
+            elif suite_key in (
+                "moe_routing",
+                "loop_block",
+                "v2_model",
+                "precision_scan",
+                "speed_benchmark",
+                "component_benchmarks",
+                "data_pipeline",
+                "four_axis_component",
+                "training_grid",
+            ):
                 status = "ok" if sr.get("status") == "pass" else sr.get("status", "error")
             elif suite_key == "composed_models":
                 status = "ok" if sr.get("status") == "pass" else sr.get("status", "error")
@@ -545,8 +588,12 @@ def _write_md_report(
         for sl in sorted(by_seq.keys()):
             lines.append(f"### seq_len = {sl}")
             lines.append("")
-            lines.append("| batch_size | model | forward_ms | backward_ms | loss | fwd tok/s | train tok/s | lps | params |")
-            lines.append("|------------|-------|------------|-------------|------|-----------|-------------|-----|--------|")
+            lines.append(
+                "| batch_size | model | forward_ms | backward_ms | loss | fwd tok/s | train tok/s | lps | params |"
+            )
+            lines.append(
+                "|------------|-------|------------|-------------|------|-----------|-------------|-----|--------|"
+            )
             for row in sorted(by_seq[sl], key=lambda r: (r.get("batch_size", 0), r.get("model", ""))):
                 lines.append(
                     f"| {row.get('batch_size', '')} | {row.get('model', '')} | "
@@ -565,14 +612,18 @@ def _write_md_report(
             speedup = ((avg_v1 - avg_v0) / avg_v0 * 100) if avg_v0 > 0 else 0
             lines.append("### Speedup Summary")
             lines.append("")
-            lines.append(f"- Average forward throughput: v0={avg_v0:.0f} tok/s -> v1={avg_v1:.0f} tok/s ({speedup:+.0f}%)")
+            lines.append(
+                f"- Average forward throughput: v0={avg_v0:.0f} tok/s -> v1={avg_v1:.0f} tok/s ({speedup:+.0f}%)"
+            )
             v0_train = [r.get("throughput_train_tok_s", 0) for r in grid_rows if r.get("model") == "v0"]
             v1_train = [r.get("throughput_train_tok_s", 0) for r in grid_rows if r.get("model") == "v1"]
             if v0_train and v1_train:
                 avg_v0_t = sum(v0_train) / len(v0_train)
                 avg_v1_t = sum(v1_train) / len(v1_train)
                 speedup_t = ((avg_v1_t - avg_v0_t) / avg_v0_t * 100) if avg_v0_t > 0 else 0
-                lines.append(f"- Average training throughput: v0={avg_v0_t:.0f} tok/s -> v1={avg_v1_t:.0f} tok/s ({speedup_t:+.0f}%)")
+                lines.append(
+                    f"- Average training throughput: v0={avg_v0_t:.0f} tok/s -> v1={avg_v1_t:.0f} tok/s ({speedup_t:+.0f}%)"
+                )
             lines.append("")
 
     # --- Suite 2: Certification ---
@@ -617,7 +668,18 @@ def _write_md_report(
     if isinstance(ma, dict) and ma:
         lines.append("| Model | Avg Loss | Status |")
         lines.append("|-------|----------|--------|")
-        for mname in ["v0", "v1", "sandwich", "composition", "rlt", "coconut", "lotus", "codi", "simcot", "fprm"]:
+        for mname in [
+            "v0",
+            "v1",
+            "sandwich",
+            "composition",
+            "rlt",
+            "coconut",
+            "lotus",
+            "codi",
+            "simcot",
+            "fprm",
+        ]:
             res = ma.get(mname, {})
             if res:
                 avg = res.get("avg_loss")
@@ -668,17 +730,27 @@ def _write_md_report(
             elif "error" in fres:
                 lines.append(f"| {fname} | FAIL | {fres['error']} |")
             elif "grads_identical" in fres:
-                lines.append(f"| {fname} | {'PASS' if fres['grads_identical'] else 'FAIL'} | loss_normal={fres.get('loss_normal', ''):.4f} loss_ckpt={fres.get('loss_ckpt', ''):.4f} |")
+                lines.append(
+                    f"| {fname} | {'PASS' if fres['grads_identical'] else 'FAIL'} | loss_normal={fres.get('loss_normal', ''):.4f} loss_ckpt={fres.get('loss_ckpt', ''):.4f} |"
+                )
             elif "loss_fp32" in fres:
-                lines.append(f"| {fname} | PASS | fp32={fres['loss_fp32']:.4f} bf16={fres['loss_bf16']:.4f} diff={fres['diff']:.6f} |")
+                lines.append(
+                    f"| {fname} | PASS | fp32={fres['loss_fp32']:.4f} bf16={fres['loss_bf16']:.4f} diff={fres['diff']:.6f} |"
+                )
             elif "d_ff" in fres:
-                lines.append(f"| {fname} | PASS | d_ff={fres['d_ff']} d_model={fres['d_model']} loss={fres['loss']:.4f} |")
+                lines.append(
+                    f"| {fname} | PASS | d_ff={fres['d_ff']} d_model={fres['d_model']} loss={fres['loss']:.4f} |"
+                )
             elif "rope_window" in fres:
-                lines.append(f"| {fname} | PASS | rope_window={fres['rope_window']} seq_len={fres['seq_len']} loss={fres['loss']:.4f} |")
+                lines.append(
+                    f"| {fname} | PASS | rope_window={fres['rope_window']} seq_len={fres['seq_len']} loss={fres['loss']:.4f} |"
+                )
             elif "mode" in fres:
                 lines.append(f"| {fname} | PASS | mode={fres['mode']} loss={fres['loss']:.4f} |")
             elif "min_r" in fres:
-                lines.append(f"| {fname} | PASS | min_r={fres['min_r']} max_r={fres['max_r']} loss={fres['loss']:.4f} |")
+                lines.append(
+                    f"| {fname} | PASS | min_r={fres['min_r']} max_r={fres['max_r']} loss={fres['loss']:.4f} |"
+                )
             else:
                 lines.append(f"| {fname} | PASS | loss={fres.get('loss', 'N/A')} |")
         lines.append("")
@@ -718,8 +790,12 @@ def _write_md_report(
         trace = el.get("tracer", {})
         filt = el.get("filter", {})
         retr = el.get("retrain", {})
-        lines.append(f"| tracer | {'PASS' if trace.get('status') == 'ok' else 'FAIL'} | {trace.get('trace_count', 'N/A')} traces |")
-        lines.append(f"| filter | {'PASS' if filt.get('status') == 'ok' else 'FAIL'} | {filt.get('filtered_count', 'N/A')} kept |")
+        lines.append(
+            f"| tracer | {'PASS' if trace.get('status') == 'ok' else 'FAIL'} | {trace.get('trace_count', 'N/A')} traces |"
+        )
+        lines.append(
+            f"| filter | {'PASS' if filt.get('status') == 'ok' else 'FAIL'} | {filt.get('filtered_count', 'N/A')} kept |"
+        )
         if retr.get("status") == "ok":
             lines.append(f"| retrain | PASS | epochs={retr.get('epochs', 'N/A')} |")
         elif retr.get("status") == "skipped":
@@ -746,7 +822,7 @@ def _write_md_report(
         lines.append(f"| load_loss | {moe.get('load_loss', ''):.6f} |")
         avg_loss = moe.get("train_losses")
         if avg_loss and len(avg_loss) > 0:
-            lines.append(f"| avg_train_loss | {sum(avg_loss)/len(avg_loss):.6f} |")
+            lines.append(f"| avg_train_loss | {sum(avg_loss) / len(avg_loss):.6f} |")
         lines.append(f"| router_weights_shape | {moe.get('router_weights_shape', '')} |")
         lines.append("")
     else:
@@ -777,12 +853,16 @@ def _write_md_report(
         lines.append("| Model | d_model | n_layers | Status |")
         lines.append("|-------|---------|----------|--------|")
         lines.append(f"| V2Model | {v2.get('d_model', '')} | {v2.get('n_layers', '')} | OK |")
-        lines.append(f"| HybridModel | {hyb.get('d_model', '')} | {hyb.get('n_swa', '')} swa + {hyb.get('n_lin', '')} lin | OK |")
+        lines.append(
+            f"| HybridModel | {hyb.get('d_model', '')} | {hyb.get('n_swa', '')} swa + {hyb.get('n_lin', '')} lin | OK |"
+        )
         lines.append(f"| V2 logits_shape | {v2.get('logits_shape', '')} |")
         lines.append(f"| Hybrid logits_shape | {hyb.get('logits_shape', '')} |")
         lines.append("")
     else:
-        lines.append(f"*Failed:* V2={v2.get('error', 'ok') if isinstance(v2, dict) else 'ok'} Hybrid={hyb.get('error', 'ok') if isinstance(hyb, dict) else 'ok'}")
+        lines.append(
+            f"*Failed:* V2={v2.get('error', 'ok') if isinstance(v2, dict) else 'ok'} Hybrid={hyb.get('error', 'ok') if isinstance(hyb, dict) else 'ok'}"
+        )
         lines.append("")
 
     # --- Suite 12: Precision Scan ---
@@ -892,7 +972,11 @@ def _write_md_report(
         lines.append("")
         lines.append("| Component | Memory MB |")
         lines.append("|-----------|-----------|")
-        for comp, key in [("BottleneckFFN", "bottleneck_ffn_mb"), ("CastedLinear", "casted_linear_mb"), ("QKNorm", "qk_norm_mb")]:
+        for comp, key in [
+            ("BottleneckFFN", "bottleneck_ffn_mb"),
+            ("CastedLinear", "casted_linear_mb"),
+            ("QKNorm", "qk_norm_mb"),
+        ]:
             mb = fa.get("axis_l3_cache_mb", {}).get(key)
             lines.append(f"| {comp} | {mb if mb is not None else 'N/A'} |")
         lines.append("")
@@ -919,7 +1003,9 @@ def _write_md_report(
         lines.append("|-------|--------|-------------|------|--------|")
         for model_key, info in cm.get("models", {}).items():
             if info.get("status") == "pass":
-                lines.append(f"| {model_key} | {info.get('n_params', ''):,} | {info.get('forward_ms', 0):.1f} | {info.get('loss', 0):.4f} | OK |")
+                lines.append(
+                    f"| {model_key} | {info.get('n_params', ''):,} | {info.get('forward_ms', 0):.1f} | {info.get('loss', 0):.4f} | OK |"
+                )
             else:
                 lines.append(f"| {model_key} | {'':8s} | {'':13s} | {'':4s} | FAIL: {info.get('error', 'N/A')} |")
         lines.append("")
@@ -965,9 +1051,20 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--cert-n-layers", type=int, default=1, help="Certification number of layers")
     p.add_argument("--cert-seq-len", type=int, default=64, help="Certification sequence length")
     p.add_argument("--cert-vocab-size", type=int, default=256, help="Certification vocab size")
-    p.add_argument("--grid-seq-lens", type=int, nargs="+", default=None, help="Grid sequence lengths")
+    p.add_argument(
+        "--grid-seq-lens",
+        type=int,
+        nargs="+",
+        default=None,
+        help="Grid sequence lengths",
+    )
     p.add_argument("--grid-batch-sizes", type=int, nargs="+", default=None, help="Grid batch sizes")
-    p.add_argument("--wall-time", type=float, default=10.0, help="Wall-time cap in seconds per suite (default: 10)")
+    p.add_argument(
+        "--wall-time",
+        type=float,
+        default=10.0,
+        help="Wall-time cap in seconds per suite (default: 10)",
+    )
     return p.parse_args()
 
 
@@ -985,10 +1082,7 @@ if __name__ == "__main__":
         grid_batch_sizes=args.grid_batch_sizes,
         wall_limit=args.wall_time,
     )
-    failed = [
-        key for key, value in results.items()
-        if isinstance(value, dict) and "error" in value
-    ]
+    failed = [key for key, value in results.items() if isinstance(value, dict) and "error" in value]
     if failed:
         print(f"\nSuites with errors: {', '.join(failed)}")
         sys.exit(1)

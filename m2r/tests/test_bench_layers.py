@@ -10,7 +10,6 @@ import tempfile
 from pathlib import Path
 
 import pytest
-import torch
 
 from m2r.config import ModelConfig
 from m2r.bench.suites.bench_layers import (
@@ -27,8 +26,18 @@ from m2r.bench.suites.bench_layers import (
 @pytest.fixture
 def config():
     """Small config for fast benchmark tests. Uses d_model=32 to avoid SWA reshape bug."""
-    return ModelConfig(d_model=32, d_ff=64, n_layers=2, layer_types=("swa", "lin"),
-                       window=64, vocab_size=64, q_heads=2, d_head=16, kv_heads=2, d_state=16)
+    return ModelConfig(
+        d_model=32,
+        d_ff=64,
+        n_layers=2,
+        layer_types=("swa", "lin"),
+        window=64,
+        vocab_size=64,
+        q_heads=2,
+        d_head=16,
+        kv_heads=2,
+        d_state=16,
+    )
 
 
 class TestBenchmarkSWA:

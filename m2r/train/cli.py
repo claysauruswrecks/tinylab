@@ -3,6 +3,7 @@
 Contains the full ``parse_args()`` function that builds the argparse
 parser with all training, model, data, and reasoning-mode options.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -13,7 +14,9 @@ from m2r.catalog import trainable_names
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="M2R training loop")
     p.add_argument(
-        "--model", type=str, default="v1",
+        "--model",
+        type=str,
+        default="v1",
         choices=list(trainable_names()),
         help="Model variant (default: v1)",
     )
@@ -26,10 +29,19 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--wandb-project", type=str, default=None)
     p.add_argument("--wandb-run-name", type=str, default=None)
     p.add_argument("--wandb-entity", type=str, default=None)
-    p.add_argument("--wandb-dir", type=str, default=None,
-                    help="Directory for local W&B run files (default: ./wandb)")
+    p.add_argument(
+        "--wandb-dir",
+        type=str,
+        default=None,
+        help="Directory for local W&B run files (default: ./wandb)",
+    )
     p.add_argument("--ckpt-dir", type=str, default="checkpoints")
-    p.add_argument("--seq-len", type=int, default=None, help="Override sequence length (default: config value)")
+    p.add_argument(
+        "--seq-len",
+        type=int,
+        default=None,
+        help="Override sequence length (default: config value)",
+    )
     p.add_argument(
         "--tokenizer-type",
         type=str,
@@ -37,19 +49,43 @@ def parse_args() -> argparse.Namespace:
         choices=["amx_bpe", "bpe", "unicode"],
         help="Tokenizer type: 'amx_bpe' (AMX vendor 16k ByteLevel BPE, default for v0), 'bpe' (HF tokenizer), or 'unicode' (default for v1)",
     )
-    p.add_argument("--data-source", type=str, default=None,
-                   choices=["huggingface", "mathcamps", "local", "arithmetic"],
-                   help="Data source: 'huggingface' (default), 'mathcamps', 'local', or 'arithmetic'.")
-    p.add_argument("--dataset-name", type=str, default=None,
-                   help="HuggingFace dataset repo (default: config value).")
-    p.add_argument("--dataset-config", type=str, default=None,
-                   help="Dataset config name (e.g. 'math', 'general_knowledge').")
-    p.add_argument("--data-file", type=str, default=None,
-                   help="Local parquet file path when data_source='local'.")
-    p.add_argument("--log-every", type=int, default=None,
-                   help="Log metrics every N steps (default: config.train.log_every)")
-    p.add_argument("--eval-every", type=int, default=None,
-                   help="Run full evaluation every N steps (default: config.train.val_every)")
+    p.add_argument(
+        "--data-source",
+        type=str,
+        default=None,
+        choices=["huggingface", "mathcamps", "local", "arithmetic"],
+        help="Data source: 'huggingface' (default), 'mathcamps', 'local', or 'arithmetic'.",
+    )
+    p.add_argument(
+        "--dataset-name",
+        type=str,
+        default=None,
+        help="HuggingFace dataset repo (default: config value).",
+    )
+    p.add_argument(
+        "--dataset-config",
+        type=str,
+        default=None,
+        help="Dataset config name (e.g. 'math', 'general_knowledge').",
+    )
+    p.add_argument(
+        "--data-file",
+        type=str,
+        default=None,
+        help="Local parquet file path when data_source='local'.",
+    )
+    p.add_argument(
+        "--log-every",
+        type=int,
+        default=None,
+        help="Log metrics every N steps (default: config.train.log_every)",
+    )
+    p.add_argument(
+        "--eval-every",
+        type=int,
+        default=None,
+        help="Run full evaluation every N steps (default: config.train.val_every)",
+    )
     p.add_argument(
         "--dtype",
         type=str,
@@ -63,8 +99,12 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help="Enable gradient checkpointing in Model.body() to save activation memory.",
     )
-    p.add_argument("--seq-len-cap", type=int, default=None,
-                   help="Cap sequence length to max tokens (truncates longer sequences).")
+    p.add_argument(
+        "--seq-len-cap",
+        type=int,
+        default=None,
+        help="Cap sequence length to max tokens (truncates longer sequences).",
+    )
     p.add_argument(
         "--compile",
         action="store_true",
@@ -371,7 +411,7 @@ def parse_args() -> argparse.Namespace:
         default="standard",
         choices=["standard", "tpt", "quiet-star", "grpo", "critic-free"],
         help="Training method: 'standard' (supervised), 'tpt' (Think-Prune-Train), "
-             "'quiet-star' (generate only for uncertain), 'grpo' (Group Relative Policy Optimization), "
-             "'critic-free' (GRPO-like without critic model).",
+        "'quiet-star' (generate only for uncertain), 'grpo' (Group Relative Policy Optimization), "
+        "'critic-free' (GRPO-like without critic model).",
     )
     return p.parse_args()

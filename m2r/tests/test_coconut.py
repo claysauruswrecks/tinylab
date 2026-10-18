@@ -1,4 +1,5 @@
 """Phase 7 Coconut — latent token looping tests."""
+
 from __future__ import annotations
 
 import sys
@@ -70,7 +71,14 @@ class TestCoconutCLI:
 
     def test_parse_coconut_flag(self):
         old = sys.argv
-        sys.argv = ["train", "--model", "v0-coconut", "--coconut", "--latent-tokens", "8"]
+        sys.argv = [
+            "train",
+            "--model",
+            "v0-coconut",
+            "--coconut",
+            "--latent-tokens",
+            "8",
+        ]
         try:
             args = parse_args()
         finally:

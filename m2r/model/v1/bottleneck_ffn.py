@@ -18,6 +18,7 @@ reducing params to d_model * d_latent (gate) + d_model * d_latent (up)
 
 With d_latent = d_model // 2 = 128, that's 116,736 params — a ~4.2x reduction.
 """
+
 from __future__ import annotations
 
 import math

@@ -5,7 +5,6 @@ Usage:
 """
 
 import argparse
-import sys
 from pathlib import Path
 from typing import Optional
 
@@ -26,8 +25,12 @@ def load_checkpoint_metadata(path: Path) -> Optional[dict]:
             "best_val_loss": ckpt.get("best_val_loss", "?"),
             "d_model": config.get("d_model", "?"),
             "n_layers": config.get("n_layers", "?"),
-            "vocab_size": config.get("model", {}).get("vocab_size", "?") if isinstance(config.get("model"), dict) else config.get("vocab_size", "?"),
-            "d_ff": config.get("model", {}).get("d_ff", "?") if isinstance(config.get("model"), dict) else config.get("d_ff", "?"),
+            "vocab_size": config.get("model", {}).get("vocab_size", "?")
+            if isinstance(config.get("model"), dict)
+            else config.get("vocab_size", "?"),
+            "d_ff": config.get("model", {}).get("d_ff", "?")
+            if isinstance(config.get("model"), dict)
+            else config.get("d_ff", "?"),
             "dtype": config.get("train", {}).get("dtype", "?") if isinstance(config.get("train"), dict) else "?",
         }
     except Exception as e:
@@ -37,8 +40,12 @@ def load_checkpoint_metadata(path: Path) -> Optional[dict]:
 
 def main():
     parser = argparse.ArgumentParser(description="Compare v1 BPE vs Unicode checkpoints")
-    parser.add_argument("--checkpoints-dir", type=str, default="checkpoints",
-                        help="Directory containing checkpoints")
+    parser.add_argument(
+        "--checkpoints-dir",
+        type=str,
+        default="checkpoints",
+        help="Directory containing checkpoints",
+    )
     args = parser.parse_args()
 
     ckpt_dir = Path(args.checkpoints_dir)
@@ -64,9 +71,11 @@ def main():
     print("-" * 65)
     for name, meta in checkpoints.items():
         if meta:
-            print(f"{name:<15} {str(meta['step']):>8} {str(meta['best_val_loss']):>10} "
-                  f"{str(meta['vocab_size']):>8} {str(meta['d_ff']):>6} "
-                  f"{str(meta['d_model']):>8} {str(meta['n_layers']):>6}")
+            print(
+                f"{name:<15} {str(meta['step']):>8} {str(meta['best_val_loss']):>10} "
+                f"{str(meta['vocab_size']):>8} {str(meta['d_ff']):>6} "
+                f"{str(meta['d_model']):>8} {str(meta['n_layers']):>6}"
+            )
 
 
 if __name__ == "__main__":

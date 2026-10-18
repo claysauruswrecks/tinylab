@@ -13,6 +13,7 @@ Architecture:
     latent_{L-1} → decoder[latent_{L-1}] → latent_L
     latent_L → coda → logits
 """
+
 from __future__ import annotations
 
 from typing import Optional
@@ -47,19 +48,13 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         self.latent_tokens = latent_tokens
 
         # Embedding: shared for input and latent (vocabulary space)
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Encoder: shared SWA blocks
-        self.encoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_layers)
-        )
+        self.encoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
 
         # Decoder: shared SWA blocks (different weights from encoder)
-        self.decoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_layers)
-        )
+        self.decoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
 
         # Final norm + tied readout
         self.nf = RMSNorm(c.d_model, c.rms_eps)
@@ -137,9 +132,7 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
         h = self.body(idx, mask)
         return self.tied_logits(h)
 
-    def body(
-        self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
-    ) -> torch.Tensor:
+    def body(self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False) -> torch.Tensor:
         """Forward: encode → latent generation → final norm.
 
         Args:

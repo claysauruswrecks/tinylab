@@ -2,6 +2,7 @@
 
 Extracted from m2r.data.reasoning as part of the training module refactor.
 """
+
 from __future__ import annotations
 
 import random
@@ -38,9 +39,7 @@ class QuietStarTrainer:
         )
         random.seed(self.seed)
 
-    def _compute_confidence(
-        self, problem: str, answer: str, device: str = "cpu"
-    ) -> float:
+    def _compute_confidence(self, problem: str, answer: str, device: str = "cpu") -> float:
         """Compute model confidence on answer token."""
         if self.model is None or self.tokenizer is None:
             return 1.0
@@ -49,7 +48,7 @@ class QuietStarTrainer:
             self.tokenizer.pad_token = getattr(self.tokenizer, "eos_token", None)
 
         input_ids = _tokenize_to_tensor(self.tokenizer, f"Problem: {problem}\n\nAnswer:", device)
-        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
         input_ids = torch.clamp(input_ids, 0, model_vocab_size - 1)
 
         answer_ids = _tokenize_to_tensor(self.tokenizer, answer, device)
@@ -102,11 +101,9 @@ class QuietStarTrainer:
             filtered = self.tracer.filter(candidate_chains, answer)
 
             for chain in filtered:
-                records.append(
-                    TraceRecord(problem=problem, reasoning=chain, answer=answer, correct=True)
-                )
+                records.append(TraceRecord(problem=problem, reasoning=chain, answer=answer, correct=True))
 
-            self._trace_cache[cache_key] = records[-len(filtered):] if filtered else []
+            self._trace_cache[cache_key] = records[-len(filtered) :] if filtered else []
 
         print(f"QuietSTaR: generated {len(records)} traces, skipped {skipped} confident predictions")
         return records
@@ -142,7 +139,7 @@ class QuietStarTrainer:
             self.tokenizer.pad_token = getattr(self.tokenizer, "eos_token", None)
 
         input_ids = _tokenize_to_tensor(self.tokenizer, texts, device, max_len=2048)
-        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, 'c') else self.model.emb.shape[0]
+        model_vocab_size = self.model.c.vocab_size if hasattr(self.model, "c") else self.model.emb.shape[0]
         input_ids = torch.clamp(input_ids, 0, model_vocab_size - 1)
         labels = input_ids.clone()
 
@@ -157,7 +154,7 @@ class QuietStarTrainer:
             # logits: [B, T, vocab] or [B, vocab] for encoder-decoder models
             if logits.dim() == 3:
                 logits_t = logits[:, -1, :]  # [B, vocab]
-                labels_t = labels[:, -1]     # [B]
+                labels_t = labels[:, -1]  # [B]
                 # Mask out padding positions (label == 0)
                 mask = labels_t != 0
                 if mask.any():
@@ -171,7 +168,8 @@ class QuietStarTrainer:
                 # 2D logits [B, vocab]: extract last label position
                 label = labels[:, -1] if labels.dim() == 2 else labels
                 loss = torch.nn.functional.cross_entropy(
-                    logits, label,
+                    logits,
+                    label,
                     ignore_index=getattr(self.tokenizer, "pad_token_id", 0) or 0,
                 )
             loss.backward()

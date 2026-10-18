@@ -18,9 +18,11 @@ from typing import Any
 # Suite 1: grid_bench — list of row dicts
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class GridBenchRow:
     """Single CSV row from the v0 vs v1 grid benchmark."""
+
     model: str
     seq_len: int
     batch_size: int
@@ -43,14 +45,16 @@ class GridBenchRow:
 # Suite 1: grid_bench — list of rows (wrapper)
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class GridBenchResult:
     """Result from the grid benchmark (list of row dicts)."""
+
     rows: list[GridBenchRow] = None  # type: ignore[assignment]
 
     def __post_init__(self):
         if self.rows is None:
-            object.__setattr__(self, 'rows', [])
+            object.__setattr__(self, "rows", [])
 
     def to_dict(self) -> dict[str, Any]:
         return {f.name: getattr(self, f.name) for f in fields(self)}
@@ -63,9 +67,11 @@ class GridBenchResult:
 # Suite 2: certification — per-tokenizer result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class CertificationResult:
     """Result for a single tokenizer in the certification benchmark."""
+
     status: str
     first_loss: float | None = None
     last_loss: float | None = None
@@ -89,9 +95,11 @@ class CertificationResult:
 # Suite 3: bpe_vulnerability — report dict (keys from BpeVulnerabilityAnalyzer)
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class BpeVulnerabilityReport:
     """Report from BPE vulnerability analysis."""
+
     token_inflation_ratio: float | None = None
     boundary_split_score: float | None = None
     vocabulary_collision_score: float | None = None
@@ -108,9 +116,11 @@ class BpeVulnerabilityReport:
 # Suite 5: training_methods — per-trainer result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class TrainingMethodResult:
     """Result from a single training method test."""
+
     status: str
     traces_generated: int | None = None
     traces_pruned: int | None = None
@@ -135,9 +145,11 @@ class TrainingMethodResult:
 # Suite 6: optimization_features — per-feature result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class OptimizationFeatureResult:
     """Result from a single optimization feature test."""
+
     feature: str | None = None
     status: str | None = None
     grads_identical: bool | None = None
@@ -168,9 +180,11 @@ class OptimizationFeatureResult:
 # Suite 4: model_architecture — per-model result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class ModelArchitectureResult:
     """Result from a single model architecture test."""
+
     model: str = ""
     losses: list[float] = None  # type: ignore[assignment]
     avg_loss: float | None = None
@@ -179,7 +193,7 @@ class ModelArchitectureResult:
 
     def __post_init__(self):
         if self.losses is None:
-            object.__setattr__(self, 'losses', [])
+            object.__setattr__(self, "losses", [])
 
     def to_dict(self) -> dict[str, Any]:
         return {f.name: getattr(self, f.name) for f in fields(self)}
@@ -192,9 +206,11 @@ class ModelArchitectureResult:
 # Suite 7: loss_functions — per-loss-type result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class LossFunctionResult:
     """Result from a loss function comparison."""
+
     cross_entropy_loss: float | None = None
     adaptive_softmax_loss: float | None = None
     n_clusters: int | None = None
@@ -211,9 +227,11 @@ class LossFunctionResult:
 # Suite 8: elicitation — per-step result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class ElicitationResult:
     """Result from the elicitation playbook."""
+
     tracer_status: str | None = None
     trace_count: int | None = None
     filter_status: str | None = None
@@ -235,9 +253,11 @@ class ElicitationResult:
 # Suite 9: moe_routing
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class MoERoutingResult:
     """Result from the MoE routing benchmark."""
+
     n_experts: int = 0
     d_model: int = 0
     moe_output_match: bool = False
@@ -257,9 +277,11 @@ class MoERoutingResult:
 # Suite 10: loop_block
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class LoopBlockResult:
     """Result from the LoopBlock benchmark."""
+
     d_model: int = 0
     output_match: bool = False
     depths_tested: list[str] | None = None
@@ -276,9 +298,11 @@ class LoopBlockResult:
 # Suite 11: v2_hybrid — per-model result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class V2HybridModelResult:
     """Result from a single V2/Hybrid model test."""
+
     d_model: int = 0
     n_layers: int = 0
     n_swa: int | None = None
@@ -299,9 +323,11 @@ class V2HybridModelResult:
 # Suite 12: precision_scan — per-precision result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class PrecisionScanResult:
     """Result from a precision scan across fp32/bf16/fp16."""
+
     precisions_tested: list[str] | None = None
     fp32: dict[str, Any] | None = None
     bf16: dict[str, Any] | None = None
@@ -319,9 +345,11 @@ class PrecisionScanResult:
 # Suite 13: speed_benchmark — per-layer-count result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class SpeedBenchmarkResult:
     """Result from a single speed benchmark run."""
+
     d_model: int = 0
     steps: int = 0
     speed_n1_fwd_ms: float | None = None
@@ -343,9 +371,11 @@ class SpeedBenchmarkResult:
 # Suite 14: component_benchmarks — per-component timing result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class ComponentBenchResult:
     """Result from component benchmarks."""
+
     swa_block_forward_ms: float | None = None
     lin_block_forward_ms: float | None = None
     glu_mlp_forward_ms: float | None = None
@@ -364,9 +394,11 @@ class ComponentBenchResult:
 # Suite 15: data_pipeline
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class DataPipelineResult:
     """Result from the data pipeline benchmark."""
+
     byte_tokenizer_tokens: int = 0
     closed_vocab_size: int = 0
     closed_vocab_tokens: int = 0
@@ -385,9 +417,11 @@ class DataPipelineResult:
 # Suite 16: four_axis_component — per-component result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class FourAxisComponentResult:
     """Result from 4-axis component benchmarks."""
+
     # Component 1: BottleneckFFN
     bottleneck_ffn_forward_ms: float | None = None
     bottleneck_ffn_loss: float | None = None
@@ -450,9 +484,11 @@ class FourAxisComponentResult:
 # Suite 17: composed_models — per-model result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class ComposedModelResult:
     """Result from a single composed model test."""
+
     status: str = "pass"
     n_params: int = 0
     forward_ms: float = 0.0
@@ -471,9 +507,11 @@ class ComposedModelResult:
 # Suite 18: training_grid — per-config result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class TrainingGridConfigResult:
     """Result from a single training grid config."""
+
     status: str = "pass"
     n_params: int = 0
     initial_loss: float | None = None
@@ -495,15 +533,17 @@ class TrainingGridConfigResult:
 # Suite 18: training_grid — full grid result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class TrainingGridResult:
     """Result from the full training grid (dict keyed by config name)."""
+
     results: dict[str, TrainingGridConfigResult] = None  # type: ignore[assignment]
     status: str = "pass"
 
     def __post_init__(self):
         if self.results is None:
-            object.__setattr__(self, 'results', {})
+            object.__setattr__(self, "results", {})
 
     def to_dict(self) -> dict[str, Any]:
         return {f.name: getattr(self, f.name) for f in fields(self)}
@@ -516,9 +556,11 @@ class TrainingGridResult:
 # Suite 19: bench_all_families — per-family result
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class BenchAllFamilyResult:
     """Result from a single model family benchmark."""
+
     family: str = ""
     d_model: int = 0
     n_layers: int = 0

@@ -5,6 +5,7 @@ split in half along the feature dimension, and each half is rotated by a
 sinusoidal function of the position. This is the same operation used in
 the vendor implementation and produces bit-identical results.
 """
+
 from __future__ import annotations
 
 import torch

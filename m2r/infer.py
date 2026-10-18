@@ -18,11 +18,11 @@ Usage::
     python -m m2r.infer --checkpoint checkpoints/v0-rlt-best.pt --eval-samples 5
 
 """
+
 from __future__ import annotations
 
 import argparse
 import os
-import sys
 import time
 from pathlib import Path
 
@@ -34,11 +34,9 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 import torch  # noqa: E402
-import yaml  # noqa: E402
 
-from m2r.config import Config, ModelConfig  # noqa: E402
+from m2r.config import Config  # noqa: E402
 from m2r.data.dataset import TokenizedDataset  # noqa: E402
-from m2r.data.special_tokens import SPECIAL_TOKEN_PUA  # noqa: E402
 from m2r.train import (  # noqa: E402
     build_model,
     ids_to_text_unicode,
@@ -185,7 +183,7 @@ def generate(
     generated = prompt_ids.clone()
 
     # Detect 2D-body model (pad first to satisfy layer constraints)
-    test_input = prompt_ids[:, :min(64, prompt_ids.shape[1])]
+    test_input = prompt_ids[:, : min(64, prompt_ids.shape[1])]
     with torch.no_grad():
         test_out = model.body(_pad_sequence(test_input, swa_window), None)
     is_2d_body = test_out.ndim == 2
@@ -205,7 +203,7 @@ def generate(
         for _ in range(max_new_tokens):
             with torch.no_grad():
                 h = model.body(_pad_sequence(generated, swa_window), None)  # [B, d_model]
-                l = model.tied_logits(h)        # [B, V]
+                l = model.tied_logits(h)  # [B, V]
 
             if temperature > 0:
                 # Top-p sampling
@@ -214,7 +212,7 @@ def generate(
                 sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                 cum_probs = torch.cumsum(sorted_probs, dim=-1)
                 cutoff_idx = torch.searchsorted(cum_probs, top_p, right=True)
-                top_p_indices = sorted_indices[:cutoff_idx + 1]
+                top_p_indices = sorted_indices[: cutoff_idx + 1]
                 top_p_probs = probs[top_p_indices]
                 top_p_probs = top_p_probs / top_p_probs.sum()
                 next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
@@ -239,7 +237,7 @@ def generate(
                 sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                 cum_probs = torch.cumsum(sorted_probs, dim=-1)
                 cutoff_idx = torch.searchsorted(cum_probs, top_p, right=True)
-                top_p_indices = sorted_indices[:cutoff_idx + 1]
+                top_p_indices = sorted_indices[: cutoff_idx + 1]
                 top_p_probs = probs[top_p_indices]
                 top_p_probs = top_p_probs / top_p_probs.sum()
                 next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
@@ -397,7 +395,7 @@ def eval_samples(
 
         seq_len = min(256, seq.shape[0])
         prompt_ids = seq[:seq_len].unsqueeze(0)
-        target_ids = seq[1:seq_len + 1].unsqueeze(0)
+        target_ids = seq[1 : seq_len + 1].unsqueeze(0)
 
         # Generate
         generated, tok_s = generate(
@@ -561,24 +559,27 @@ def main() -> None:
     # Load or build model
     # ------------------------------------------------------------------
     config = Config()
-    object.__setattr__(config.data, 'sequence_length', args.seq_len)
+    object.__setattr__(config.data, "sequence_length", args.seq_len)
 
     if args.d_model is not None:
-        object.__setattr__(config.model, 'd_model', args.d_model)
+        object.__setattr__(config.model, "d_model", args.d_model)
     if args.n_layers is not None:
-        object.__setattr__(config.model, 'n_layers', args.n_layers)
+        object.__setattr__(config.model, "n_layers", args.n_layers)
     if args.readout is not None:
-        object.__setattr__(config.model, 'readout', args.readout)
+        object.__setattr__(config.model, "readout", args.readout)
     if args.data_source is not None:
-        object.__setattr__(config.data, 'data_source', args.data_source)
+        object.__setattr__(config.data, "data_source", args.data_source)
     if args.data_file is not None:
-        object.__setattr__(config.data, 'data_file', args.data_file)
+        object.__setattr__(config.data, "data_file", args.data_file)
 
-    model = build_model(config, args.model,
-                        encoder_layers=args.encoder_layers,
-                        decoder_layers=args.decoder_layers,
-                        sliding_window=args.sliding_window,
-                        readout=args.readout)
+    model = build_model(
+        config,
+        args.model,
+        encoder_layers=args.encoder_layers,
+        decoder_layers=args.decoder_layers,
+        sliding_window=args.sliding_window,
+        readout=args.readout,
+    )
 
     if args.checkpoint:
         print(f"Loading checkpoint: {args.checkpoint}")
@@ -587,9 +588,12 @@ def main() -> None:
         if "state_dict" in state_dict:
             state_dict = state_dict["state_dict"]
         model.load_state_dict(state_dict, strict=False)
-        print(f"Checkpoint loaded successfully")
+        print("Checkpoint loaded successfully")
     else:
-        stored, trainable = sum(p.numel() for p in model.parameters()), sum(p.numel() for p in model.parameters() if p.requires_grad)
+        stored, trainable = (
+            sum(p.numel() for p in model.parameters()),
+            sum(p.numel() for p in model.parameters() if p.requires_grad),
+        )
         print(f"Built {args.model} model: stored={stored:,}, trainable={trainable:,}")
 
     model = model.to(args.device)
@@ -598,8 +602,14 @@ def main() -> None:
     # Run mode
     # ------------------------------------------------------------------
     if args.interactive:
-        interactive_chat(model, tokenizer, tokenizer_type,
-                         args.temperature, args.top_p, args.max_new_tokens)
+        interactive_chat(
+            model,
+            tokenizer,
+            tokenizer_type,
+            args.temperature,
+            args.top_p,
+            args.max_new_tokens,
+        )
     elif args.eval_samples > 0:
         dataset = TokenizedDataset(
             seq_length=config.data.sequence_length,
@@ -608,13 +618,19 @@ def main() -> None:
             data_source=config.data.data_source,
             data_file=config.data.data_file,
         )
-        eval_samples(model, dataset, tokenizer, tokenizer_type,
-                     args.eval_samples, args.max_new_tokens)
+        eval_samples(
+            model,
+            dataset,
+            tokenizer,
+            tokenizer_type,
+            args.eval_samples,
+            args.max_new_tokens,
+        )
     elif args.prompt:
         # Single prompt generation
         prompt_ids = build_prompt(args.prompt, tokenizer_type, tokenizer)
         print(f"\nPrompt: {args.prompt}")
-        print(f"Model: ", end="", flush=True)
+        print("Model: ", end="", flush=True)
         generated, tok_s = generate(
             model,
             prompt_ids,
@@ -630,8 +646,14 @@ def main() -> None:
         print(f"\n[Generated {generated.shape[1] - input_len} tokens in {tok_s:.1f} tok/s]")
     else:
         # Default: interactive mode
-        interactive_chat(model, tokenizer, tokenizer_type,
-                         args.temperature, args.top_p, args.max_new_tokens)
+        interactive_chat(
+            model,
+            tokenizer,
+            tokenizer_type,
+            args.temperature,
+            args.top_p,
+            args.max_new_tokens,
+        )
 
 
 if __name__ == "__main__":

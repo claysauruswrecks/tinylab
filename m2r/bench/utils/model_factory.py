@@ -7,10 +7,8 @@ duplication of ``_make_model()``, ``_v0_cfg()``, and ``_v1_cfg()``.
 from __future__ import annotations
 
 from m2r.bench.utils.min_cfg_factory import _min_cfg
-from m2r.config import ModelConfig
 from m2r.model.core import Model, V2Model, HybridModel
 from m2r.model.v1.core import V1Model
-from m2r.model.v1.config import V1Config
 from m2r.model.sandwich_model import SandwichModel
 from m2r.model.composition_model import CompositionModel
 from m2r.model.rlt_model import RLTModel

@@ -12,9 +12,11 @@ import pytest
 import torch
 
 
-PARQUET = Path.home() / ".cache/huggingface/hub/" \
-    "datasets--littlelearner--LittleCurriculum-Chat/" \
+PARQUET = (
+    Path.home() / ".cache/huggingface/hub/"
+    "datasets--littlelearner--LittleCurriculum-Chat/"
     "snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"
+)
 
 
 def _make_small_model():
@@ -23,10 +25,20 @@ def _make_small_model():
     from m2r.model.core import Model
 
     cfg = ModelConfig(
-        d_model=32, n_layers=2, layer_types=("swa", "lin"),
-        q_heads=2, d_head=16, kv_heads=1, window=64,
-        d_state=8, d_ff=64, act="relu2", vocab_size=16384,
-        readout="tied", logit_bias="none", rms_eps=1e-6,
+        d_model=32,
+        n_layers=2,
+        layer_types=("swa", "lin"),
+        q_heads=2,
+        d_head=16,
+        kv_heads=1,
+        window=64,
+        d_state=8,
+        d_ff=64,
+        act="relu2",
+        vocab_size=16384,
+        readout="tied",
+        logit_bias="none",
+        rms_eps=1e-6,
         rope_base=10000.0,
     )
     return Model(cfg)
@@ -48,6 +60,7 @@ def _make_dataset(**kwargs):
 # ---------------------------------------------------------------------------
 # Phase 7 — Full pipeline integration
 # ---------------------------------------------------------------------------
+
 
 class TestFullPipeline:
     """End-to-end pipeline: data → model → training."""

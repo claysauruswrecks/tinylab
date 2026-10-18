@@ -12,7 +12,6 @@ This ensures:
 from __future__ import annotations
 
 import torch
-import pytest
 
 from m2r.model.core import Model, ModelConfig
 
@@ -20,6 +19,7 @@ from m2r.model.core import Model, ModelConfig
 # ---------------------------------------------------------------------------
 # Helper: build a minimal model for loss computation tests
 # ---------------------------------------------------------------------------
+
 
 def _make_model(d_model=32, vocab_size=64, n_layers=2, d_head=8, d_ff=64):
     """Build a small model for unit tests."""
@@ -77,6 +77,7 @@ def _make_loss_tensors(model, vocab_size, think_end=12, answer_start=12, answer_
 # test_reinforce_formula
 # ---------------------------------------------------------------------------
 
+
 def test_reinforce_formula():
     """Verify total_loss = think_loss + reinforce_weight * answer_loss.
 
@@ -98,9 +99,7 @@ def test_reinforce_formula():
 
     # Verify the formula
     expected = think_loss.item() + reinforce_weight * answer_loss.item()
-    assert abs(total_loss.item() - expected) < 1e-6, (
-        f"total_loss={total_loss.item()} != expected={expected}"
-    )
+    assert abs(total_loss.item() - expected) < 1e-6, f"total_loss={total_loss.item()} != expected={expected}"
 
     # Verify components are used correctly
     assert total_loss.item() > 0, "total_loss should be positive"
@@ -114,6 +113,7 @@ def test_reinforce_formula():
 # ---------------------------------------------------------------------------
 # test_reinforce_lambda_zero
 # ---------------------------------------------------------------------------
+
 
 def test_reinforce_lambda_zero():
     """With reinforce_lambda=0, reinforce_weight=1.0, total_loss = think_loss + answer_loss.
@@ -135,9 +135,7 @@ def test_reinforce_lambda_zero():
     # With reinforce_lambda=0, reinforce_weight = 1.0
     # total_loss = think_loss + answer_loss (standard supervised loss)
     expected = think_loss.item() + answer_loss.item()
-    assert abs(total_loss.item() - expected) < 1e-6, (
-        f"total_loss={total_loss.item()} != expected={expected}"
-    )
+    assert abs(total_loss.item() - expected) < 1e-6, f"total_loss={total_loss.item()} != expected={expected}"
 
     # Verify reinforce_weight is exactly 1.0
     assert reinforce_weight == 1.0, f"reinforce_weight should be 1.0, got {reinforce_weight}"
@@ -146,6 +144,7 @@ def test_reinforce_lambda_zero():
 # ---------------------------------------------------------------------------
 # test_advantage_zero
 # ---------------------------------------------------------------------------
+
 
 def test_advantage_zero():
     """With advantage=0, total_loss = think_loss + answer_loss (standard supervised).
@@ -165,9 +164,7 @@ def test_advantage_zero():
     total_loss = think_loss + reinforce_weight * answer_loss
 
     expected = think_loss.item() + answer_loss.item()
-    assert abs(total_loss.item() - expected) < 1e-6, (
-        f"total_loss={total_loss.item()} != expected={expected}"
-    )
+    assert abs(total_loss.item() - expected) < 1e-6, f"total_loss={total_loss.item()} != expected={expected}"
 
     # Verify reinforce_weight is exactly 1.0
     assert reinforce_weight == 1.0, f"reinforce_weight should be 1.0, got {reinforce_weight}"
@@ -176,6 +173,7 @@ def test_advantage_zero():
 # ---------------------------------------------------------------------------
 # test_gradient_flows
 # ---------------------------------------------------------------------------
+
 
 def test_gradient_flows():
     """Verify gradients flow through both think_loss and answer_loss paths.
@@ -224,6 +222,7 @@ def test_gradient_flows():
 # test_advantage_positive_upweights_answer
 # ---------------------------------------------------------------------------
 
+
 def test_advantage_positive_upweights_answer():
     """Positive advantage (bad answer) should increase reinforce_weight > 1.0,
     upweighting answer loss to penalize the model more.
@@ -245,14 +244,14 @@ def test_advantage_positive_upweights_answer():
     # total_loss should be larger than think_loss + answer_loss
     standard_loss = think_loss.item() + answer_loss.item()
     assert total_loss.item() > standard_loss, (
-        f"total_loss={total_loss.item()} should be > standard_loss={standard_loss} "
-        f"with positive advantage"
+        f"total_loss={total_loss.item()} should be > standard_loss={standard_loss} with positive advantage"
     )
 
 
 # ---------------------------------------------------------------------------
 # test_no_double_counting
 # ---------------------------------------------------------------------------
+
 
 def test_no_double_counting():
     """Verify the corrected formula does NOT double-count answer loss.
@@ -304,6 +303,7 @@ def test_no_double_counting():
 # ---------------------------------------------------------------------------
 # test_reinforce_weight_range
 # ---------------------------------------------------------------------------
+
 
 def test_reinforce_weight_range():
     """Verify reinforce_weight stays reasonable for clipped advantages.

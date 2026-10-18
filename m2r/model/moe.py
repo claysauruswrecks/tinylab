@@ -33,6 +33,7 @@ THREE THINGS THAT LOOK OPTIONAL AND ARE NOT.
   therefore routes on the mean of block b-1, and block 0 on its own first
   token, which is the only statistic available to it.
 """
+
 from __future__ import annotations
 
 import math
@@ -137,9 +138,7 @@ class _Gather(torch.autograd.Function):
     @staticmethod
     def backward(ctx, go):
         (sel,) = ctx.saved_tensors
-        ctx.bank_grad.index_add_(
-            0, sel, go.reshape(sel.numel(), *ctx.rows).float()
-        )
+        ctx.bank_grad.index_add_(0, sel, go.reshape(sel.numel(), *ctx.rows).float())
         return None, None, None, torch.zeros((), dtype=torch.float32)
 
 
@@ -161,7 +160,7 @@ def _body(x, gu, down, gate):
     """
     h = torch.mm(x, gu.t())
     f = down.shape[0]
-    a = (F.silu(h[:, :f]) * h[:, f:] if _ACT == "silu" else F.relu(h[:, :f]) ** 2 * h[:, f:])
+    a = F.silu(h[:, :f]) * h[:, f:] if _ACT == "silu" else F.relu(h[:, :f]) ** 2 * h[:, f:]
     return torch.mm(a * gate, down)
 
 
@@ -181,11 +180,7 @@ class MoEMLP(nn.Module):
         shape = (self.E + 1, self.dffe, self.d)
         fan = {"g": self.d, "u": self.d, "d": self.F}
         for n in ("g", "u", "d"):
-            std = (
-                self.d ** -0.5
-                if LEGACY_INIT
-                else (3.0 * fan[n]) ** -0.5
-            )
+            std = self.d**-0.5 if LEGACY_INIT else (3.0 * fan[n]) ** -0.5
             if n == "d" and not LEGACY_INIT:
                 std *= OUT_SCALE
             w = torch.randn(shape) * std
@@ -199,35 +194,21 @@ class MoEMLP(nn.Module):
         # A GROWING BANK. e_active experts are live.
         self.e_start = c.e_start or self.E
         with torch.no_grad():
-            self.router.weight[self.e_start:].zero_()
-        self.register_buffer(
-            "e_active", torch.tensor(self.e_start, dtype=torch.int64)
-        )
+            self.router.weight[self.e_start :].zero_()
+        self.register_buffer("e_active", torch.tensor(self.e_start, dtype=torch.int64))
         self.register_buffer("sel_bias", torch.zeros(self.E))
-        self.register_buffer(
-            "parent_of", torch.arange(self.E, dtype=torch.int64)
-        )
+        self.register_buffer("parent_of", torch.arange(self.E, dtype=torch.int64))
         self.margin = bool(c.gate_margin)
         # Noisy top-k gating (Shazeer et al. 2017, sec 2.1).
-        self.noise_scale = float(
-            os.environ.get("M2R_MOE_NOISE", c.router_noise)
-        )
+        self.noise_scale = float(os.environ.get("M2R_MOE_NOISE", c.router_noise))
         self.noise = None
         if self.noise_scale > 0:
             self.noise = nn.Linear(self.d, self.E, bias=False)
             nn.init.zeros_(self.noise.weight)
         self._anchor = torch.zeros((), requires_grad=True)
-        self.out_gain = (
-            nn.Parameter(torch.full((1,), OUT_GAIN))
-            if OUT_GAIN > 0
-            else None
-        )
-        self.register_buffer(
-            "touched", torch.zeros(0, dtype=torch.int64), persistent=False
-        )
-        self.register_buffer(
-            "route_mu", torch.zeros(self.d), persistent=ROUTE_CENTER
-        )
+        self.out_gain = nn.Parameter(torch.full((1,), OUT_GAIN)) if OUT_GAIN > 0 else None
+        self.register_buffer("touched", torch.zeros(0, dtype=torch.int64), persistent=False)
+        self.register_buffer("route_mu", torch.zeros(self.d), persistent=ROUTE_CENTER)
 
     def banks(self):
         return [getattr(self, f"{n}_bank") for n in ("g", "u", "d")]
@@ -255,9 +236,7 @@ class MoEMLP(nn.Module):
         nb = (T + pad) // self.R
         xb = x.reshape(B, nb, self.R, d)
         if ROUTE_SRC == "prenorm" and route_x is not None:
-            rx = route_x if not pad else torch.cat(
-                [route_x, route_x.new_zeros(B, pad, d)], 1
-            )
+            rx = route_x if not pad else torch.cat([route_x, route_x.new_zeros(B, pad, d)], 1)
             rb = rx.reshape(B, nb, self.R, d)
         else:
             rb = xb
@@ -267,71 +246,47 @@ class MoEMLP(nn.Module):
         if LEGACY_ROUTE or self.route_stat == "window":
             route = torch.cat([rb[:, :1, 0].float(), m[:, :-1]], 1)
         else:
-            cum = m.cumsum(1) / torch.arange(
-                1, nb + 1, dtype=m.dtype, device=m.device
-            )[None, :, None]
+            cum = m.cumsum(1) / torch.arange(1, nb + 1, dtype=m.dtype, device=m.device)[None, :, None]
             route = torch.cat([rb[:, :1, 0].float(), cum[:, :-1]], 1)
         if not LEGACY_ROUTE:
-            route = route * torch.rsqrt(
-                route.pow(2).mean(-1, keepdim=True) + 1e-12
-            )
+            route = route * torch.rsqrt(route.pow(2).mean(-1, keepdim=True) + 1e-12)
         if ROUTE_CENTER:
             if self.training:
                 with torch.no_grad():
                     self.route_mu.copy_(
-                        self.route_mu.float() * (1 - CENTER_EMA)
-                        + route.detach().reshape(-1, d).mean(0) * CENTER_EMA
+                        self.route_mu.float() * (1 - CENTER_EMA) + route.detach().reshape(-1, d).mean(0) * CENTER_EMA
                     )
             route = route - self.route_mu.float()
-            route = route * torch.rsqrt(
-                route.pow(2).mean(-1, keepdim=True) + 1e-12
-            )
+            route = route * torch.rsqrt(route.pow(2).mean(-1, keepdim=True) + 1e-12)
         # fp32 routing.
         E = int(self.e_active)
         logits = F.linear(route, self.router.weight[:E].float())
         if self.training:
             self.sel_bias.mul_(math.exp(-1.0 / max(GROW_WARMUP, 1.0)))
-        probs = (
-            theta(logits) if self.gate_kind == "pattention"
-            else logits.softmax(-1)
-        )
+        probs = theta(logits) if self.gate_kind == "pattention" else logits.softmax(-1)
         lg = logits.detach()
         self.logit_std = float(lg.std())
-        self.logit_block_std = float(
-            lg.std(1).mean()
-        ) if lg.shape[1] > 1 else 0.0
+        self.logit_block_std = float(lg.std(1).mean()) if lg.shape[1] > 1 else 0.0
         rf = route.detach().reshape(-1, d)
         self.route_var = float(
-            (rf - rf.mean(0, keepdim=True)).norm(dim=-1).mean()
-            / rf.norm(dim=-1).mean().clamp(min=1e-30)
+            (rf - rf.mean(0, keepdim=True)).norm(dim=-1).mean() / rf.norm(dim=-1).mean().clamp(min=1e-30)
         )
         pick = probs
         if self.noise is not None and self.training:
-            ns = F.softplus(
-                F.linear(route, self.noise.weight.float())
-            )
+            ns = F.softplus(F.linear(route, self.noise.weight.float()))
             noisy = logits + torch.randn_like(logits) * ns * self.noise_scale
-            pick = (
-                theta(noisy) if self.gate_kind == "pattention"
-                else noisy.softmax(-1)
-            )
+            pick = theta(noisy) if self.gate_kind == "pattention" else noisy.softmax(-1)
         rank = pick + self.sel_bias[:E].to(pick.dtype)
         if FIXED_EXPERTS:
-            sel = torch.arange(
-                self.k, device=pick.device
-            ).expand(*pick.shape[:-1], self.k)
+            sel = torch.arange(self.k, device=pick.device).expand(*pick.shape[:-1], self.k)
             gate = pick.gather(-1, sel)
         elif PERSTEP_EXPERTS:
             _, s0 = rank[:, :1].topk(self.k, -1)
             sel = s0.expand(-1, pick.shape[1], -1)
             gate = pick.gather(-1, sel)
         elif self.n_shared:
-            head = torch.arange(
-                self.n_shared, device=pick.device
-            ).expand(*pick.shape[:-1], self.n_shared)
-            _, tail = rank[..., self.n_shared:].topk(
-                self.k - self.n_shared, -1
-            )
+            head = torch.arange(self.n_shared, device=pick.device).expand(*pick.shape[:-1], self.n_shared)
+            _, tail = rank[..., self.n_shared :].topk(self.k - self.n_shared, -1)
             sel = torch.cat([head, tail + self.n_shared], -1)
             gate = pick.gather(-1, sel)
         elif self.margin and E > self.k:
@@ -342,17 +297,12 @@ class MoEMLP(nn.Module):
             gate = pick.gather(-1, sel)
         if ABLATE == "random":
             lo = self.n_shared
-            rnd = torch.randint(
-                lo, E, sel[..., lo:].shape, device=sel.device
-            )
+            rnd = torch.randint(lo, E, sel[..., lo:].shape, device=sel.device)
             sel = torch.cat([sel[..., :lo], rnd], -1)
         elif ABLATE == "hot":
             lo = self.n_shared
             hot = torch.unique(sel[..., lo:])
-            rnd = hot[
-                torch.randint(0, hot.numel(), sel[..., lo:].shape,
-                              device=sel.device)
-            ]
+            rnd = hot[torch.randint(0, hot.numel(), sel[..., lo:].shape, device=sel.device)]
             sel = torch.cat([sel[..., :lo], rnd], -1)
         elif ABLATE == "shuffle" and sel.shape[1] > 1:
             sel = sel[:, torch.randperm(sel.shape[1], device=sel.device)]
@@ -368,17 +318,14 @@ class MoEMLP(nn.Module):
         for b in range(B):
             for j in range(nb):
                 ids = sel[b, j]
-                gw = torch.cat([
-                    _Gather.apply(
-                        self.g_bank, self.g_grad, ids, self._anchor
-                    ),
-                    _Gather.apply(
-                        self.u_bank, self.u_grad, ids, self._anchor
-                    ),
-                ], 0)
-                dw = _Gather.apply(
-                    self.d_bank, self.d_grad, ids, self._anchor
+                gw = torch.cat(
+                    [
+                        _Gather.apply(self.g_bank, self.g_grad, ids, self._anchor),
+                        _Gather.apply(self.u_bank, self.u_grad, ids, self._anchor),
+                    ],
+                    0,
                 )
+                dw = _Gather.apply(self.d_bank, self.d_grad, ids, self._anchor)
                 gw, dw = gw.to(x.dtype), dw.to(x.dtype)
                 gv = gate[b, j].repeat_interleave(self.dffe).to(x.dtype)
                 out[b, j] = body_fn(xb[b, j], gw, dw, gv)
@@ -387,24 +334,15 @@ class MoEMLP(nn.Module):
         self.last_gate = gate.detach()
         out = out.reshape(B, nb * self.R, d)[:, :T]
         with torch.no_grad():
-            self.out_ratio = float(
-                out.float().norm() / x.float().norm().clamp(min=1e-9)
-            )
+            self.out_ratio = float(out.float().norm() / x.float().norm().clamp(min=1e-9))
             r = route_x if route_x is not None else x
-            self.residual_share = float(
-                out.float().norm() / r.float().norm().clamp(min=1e-9)
-            )
+            self.residual_share = float(out.float().norm() / r.float().norm().clamp(min=1e-9))
         if self.out_gain is not None:
-            out = out * self.out_gain.clamp(
-                min=OUT_GAIN_FLOOR
-            ).to(out.dtype)
+            out = out * self.out_gain.clamp(min=OUT_GAIN_FLOOR).to(out.dtype)
         # Switch-style balance loss.
         n = B * nb
-        f = torch.zeros(
-            E, dtype=probs.dtype
-        ).index_add_(
-            0, sel.reshape(-1),
-            torch.ones(n * self.k, dtype=probs.dtype)
+        f = torch.zeros(E, dtype=probs.dtype).index_add_(
+            0, sel.reshape(-1), torch.ones(n * self.k, dtype=probs.dtype)
         ) / (n * self.k)
         aux = E * (f * probs.reshape(n, E).mean(0)).sum()
         return out, aux
@@ -424,10 +362,7 @@ class MoEMLP(nn.Module):
         for master, model in getattr(self, "_pairs", []):
             master[child] = master[parent]
         w = self.router.weight
-        w[child] = (
-            w[parent]
-            * (1 + SPLIT_JITTER * torch.randn_like(w[parent]))
-        )
+        w[child] = w[parent] * (1 + SPLIT_JITTER * torch.randn_like(w[parent]))
         self.sel_bias[child] = -GROW_BIAS
         self.parent_of[child] = parent
         self.e_active.fill_(e)
@@ -436,28 +371,15 @@ class MoEMLP(nn.Module):
     @torch.no_grad()
     def split_cosine(self) -> float:
         """Mean cosine between each split child and its parent."""
-        child = (
-            self.parent_of
-            != torch.arange(
-                self.E, device=self.parent_of.device
-            )
-        )
-        child &= torch.arange(
-            self.E, device=child.device
-        ) < int(self.e_active)
+        child = self.parent_of != torch.arange(self.E, device=self.parent_of.device)
+        child &= torch.arange(self.E, device=child.device) < int(self.e_active)
         ids = child.nonzero(as_tuple=True)[0]
         if ids.numel() == 0:
             return float("nan")
         par = self.parent_of[ids]
-        a = torch.cat(
-            [b[ids].reshape(ids.numel(), -1) for b in self.banks()], 1
-        ).float()
-        b = torch.cat(
-            [b[par].reshape(ids.numel(), -1) for b in self.banks()], 1
-        ).float()
-        return float(
-            F.cosine_similarity(a, b, dim=1).mean()
-        )
+        a = torch.cat([b[ids].reshape(ids.numel(), -1) for b in self.banks()], 1).float()
+        b = torch.cat([b[par].reshape(ids.numel(), -1) for b in self.banks()], 1).float()
+        return float(F.cosine_similarity(a, b, dim=1).mean())
 
     @torch.no_grad()
     def zero_touched_grads(self):

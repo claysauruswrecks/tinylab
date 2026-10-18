@@ -7,12 +7,12 @@ repetition penalty).
 The tracer works with both ``m2r.model.core.Model`` and
 ``m2r.model.rlt_model.RLTModel`` instances.
 """
+
 from __future__ import annotations
 
-import math
 import random
 from dataclasses import dataclass
-from typing import Any, List, Optional, Tuple
+from typing import Any, List
 
 import torch
 import torch.nn.functional as F
@@ -129,8 +129,18 @@ def _coherence_score(text: str) -> float:
     if not text:
         return 0.0
 
-    step_markers = ["step", "first", "second", "next", "then", "finally",
-                    "therefore", "thus", "so ", "hence"]
+    step_markers = [
+        "step",
+        "first",
+        "second",
+        "next",
+        "then",
+        "finally",
+        "therefore",
+        "thus",
+        "so ",
+        "hence",
+    ]
     text_lower = text.lower()
 
     hit_count = sum(1 for m in step_markers if m in text_lower)
@@ -181,7 +191,6 @@ def _generate_output(
         Generated text string.
     """
     from m2r.data.tokenizer import UnicodeTokenizer
-    from m2r.data.dataset import ensure_tokenizer
 
     # Determine which tokenizer path to take
     tok = None
@@ -314,9 +323,7 @@ def generate_traces(
             samples = items
         elif items and "input_ids" in items[0]:
             # Token ID format — convert to text via tokenizer if available
-            tok = getattr(model, "tokenizer", None) or getattr(
-                model, "_tokenizer", None
-            )
+            tok = getattr(model, "tokenizer", None) or getattr(model, "_tokenizer", None)
             if tok:
                 for item in items:
                     problem_text = tok.decode(item["input_ids"])

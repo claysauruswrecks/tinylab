@@ -8,8 +8,8 @@ Usage:
     python scripts/download_tokenizer.py
     python scripts/download_tokenizer.py --save-dir ../m2r/tokenizer
 """
+
 import argparse
-import os
 from pathlib import Path
 
 from huggingface_hub import hf_hub_download
@@ -40,7 +40,11 @@ def download_tokenizer(save_dir: str | Path = "m2r/tokenizer") -> None:
     print(f"Saved tokenizer.json to {save_dir / 'tokenizer.json'}")
 
     # Also download added_tokens.json and special_tokens_map.json if present
-    for filename in ["added_tokens.json", "special_tokens_map.json", "tokenizer_config.json"]:
+    for filename in [
+        "added_tokens.json",
+        "special_tokens_map.json",
+        "tokenizer_config.json",
+    ]:
         try:
             path = hf_hub_download(
                 repo_id=repo_id,
@@ -63,7 +67,6 @@ def download_tokenizer(save_dir: str | Path = "m2r/tokenizer") -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Download M2R tokenizer")
-    parser.add_argument("--save-dir", default="m2r/tokenizer",
-                        help="Directory to save tokenizer files")
+    parser.add_argument("--save-dir", default="m2r/tokenizer", help="Directory to save tokenizer files")
     args = parser.parse_args()
     download_tokenizer(args.save_dir)

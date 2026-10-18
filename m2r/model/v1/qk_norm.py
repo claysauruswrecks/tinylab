@@ -11,6 +11,7 @@ before the dot product, which reduces the variance of the softmax input.
 Forward usage (in attention modules):
     q, k = qk_norm(q, k)  # after projection, before SDPA/dot product
 """
+
 from __future__ import annotations
 
 import torch
@@ -40,9 +41,7 @@ class QKNorm(nn.Module):
         self.q_gain = nn.Parameter(torch.ones(c.q_heads, c.d_head))
         self.k_gain = nn.Parameter(torch.ones(c.kv_heads, c.d_head))
 
-    def forward(
-        self, q: torch.Tensor, k: torch.Tensor
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, q: torch.Tensor, k: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Normalize Q and K before attention.
 
         Args:

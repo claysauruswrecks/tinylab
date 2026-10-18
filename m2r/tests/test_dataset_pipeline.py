@@ -11,23 +11,31 @@ from pathlib import Path
 import pytest
 import torch
 
-from m2r.data.dataset import TokenizedDataset, create_dataset
+from m2r.data.dataset import TokenizedDataset
 
-PARQUET = Path(os.environ.get(
-    "M2R_PARQUET",
-    str(Path.home() / ".cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/"
-        "snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"),
-))
+PARQUET = Path(
+    os.environ.get(
+        "M2R_PARQUET",
+        str(
+            Path.home() / ".cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/"
+            "snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"
+        ),
+    )
+)
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _make_dataset(seq_length: int = 256, num_samples: int = 10,
-                  tokenizer_type: str = "unicode",
-                  data_source: str = "local",
-                  data_file: str | None = None) -> TokenizedDataset:
+
+def _make_dataset(
+    seq_length: int = 256,
+    num_samples: int = 10,
+    tokenizer_type: str = "unicode",
+    data_source: str = "local",
+    data_file: str | None = None,
+) -> TokenizedDataset:
     """Create a small TokenizedDataset for testing."""
     return TokenizedDataset(
         seq_length=seq_length,
@@ -42,6 +50,7 @@ def _make_dataset(seq_length: int = 256, num_samples: int = 10,
 # ---------------------------------------------------------------------------
 # Phase 1 — Dataset construction
 # ---------------------------------------------------------------------------
+
 
 class TestDatasetConstruction:
     """TokenizedDataset can be constructed with valid parameters."""
@@ -100,6 +109,7 @@ class TestDatasetConstruction:
 # ---------------------------------------------------------------------------
 # Phase 1 — Dataset iteration
 # ---------------------------------------------------------------------------
+
 
 class TestDatasetIteration:
     """Dataset iteration yields tensor sequences."""
@@ -162,6 +172,7 @@ class TestDatasetIteration:
 # Phase 1 — create_training_batch
 # ---------------------------------------------------------------------------
 
+
 class TestCreateTrainingBatch:
     """create_training_batch returns correct input/labels structure."""
 
@@ -192,6 +203,7 @@ class TestCreateTrainingBatch:
 # ---------------------------------------------------------------------------
 # Phase 1 — Edge cases
 # ---------------------------------------------------------------------------
+
 
 class TestEdgeCases:
     """Dataset handles edge cases gracefully."""

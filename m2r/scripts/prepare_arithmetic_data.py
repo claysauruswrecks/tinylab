@@ -23,9 +23,7 @@ import numpy as np
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Generate arithmetic-progression training sequences as JSONL."
-    )
+    parser = argparse.ArgumentParser(description="Generate arithmetic-progression training sequences as JSONL.")
     parser.add_argument(
         "--num-samples",
         type=int,
@@ -64,8 +62,7 @@ def main() -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     print(
-        f"Generating {args.num_samples} arithmetic sequences "
-        f"(window={args.window}, seed={args.seed}) -> {out_path}",
+        f"Generating {args.num_samples} arithmetic sequences (window={args.window}, seed={args.seed}) -> {out_path}",
         flush=True,
     )
 

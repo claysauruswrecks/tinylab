@@ -29,7 +29,6 @@ import os
 import signal
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -39,12 +38,14 @@ from pathlib import Path
 _CORES = 1
 try:
     import subprocess as _sub
+
     _n = int(_sub.check_output(["sysctl", "-n", "hw.physicalcpu"]).strip())
     if _n > 0:
         _CORES = _n
 except Exception:
     try:
         import multiprocessing
+
         _CORES = multiprocessing.cpu_count()
     except Exception:
         pass
@@ -55,13 +56,29 @@ except Exception:
 
 # All model types registered in train.py MODEL_REGISTRY + LAYER_VARIANTS
 ALL_MODELS = [
-    "v0", "v1", "v2", "hybrid",
-    "lotus", "codi", "simcot", "composition",
-    "v0-coconut", "v0-fprm", "v0-rlt", "v0-looped-sandwich",
-    "v0-allswa", "v0-d192",
-    "v0-allswa-1l", "v0-allswa-2l", "v0-allswa-3l", "v0-allswa-4l",
-    "v0-allswa-2l-d128", "v0-allswa-2l-d192",
-    "v0-allswa-2l-w64", "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
+    "v0",
+    "v1",
+    "v2",
+    "hybrid",
+    "lotus",
+    "codi",
+    "simcot",
+    "composition",
+    "v0-coconut",
+    "v0-fprm",
+    "v0-rlt",
+    "v0-looped-sandwich",
+    "v0-allswa",
+    "v0-d192",
+    "v0-allswa-1l",
+    "v0-allswa-2l",
+    "v0-allswa-3l",
+    "v0-allswa-4l",
+    "v0-allswa-2l-d128",
+    "v0-allswa-2l-d192",
+    "v0-allswa-2l-w64",
+    "v0-allswa-2l-w128",
+    "v0-allswa-2l-w128-f1024",
     "v0-allswa-2l-f1024",
     "v0-allswa-3l-w128",
     "v0-allswa-6l-d192",
@@ -70,12 +87,21 @@ ALL_MODELS = [
 # Model-specific overrides (special kwargs)
 MODEL_OVERRIDES = {
     "v0-coconut": {"coconut": True, "latent_tokens": 8},
-    "v0-fprm": {"fprm": True, "max_iter": 64, "fp_thresh": 1e-4,
-                "stepsize": 0.01, "stepsize_decay": 0.99,
-                "init_std": 0.02, "decay_patience": 3},
+    "v0-fprm": {
+        "fprm": True,
+        "max_iter": 64,
+        "fp_thresh": 1e-4,
+        "stepsize": 0.01,
+        "stepsize_decay": 0.99,
+        "init_std": 0.02,
+        "decay_patience": 3,
+    },
     "v0-rlt": {},
     "v0-looped-sandwich": {
-        "prelude_layers": 2, "core_blocks": 4, "loop_r": 4, "coda_layers": 2,
+        "prelude_layers": 2,
+        "core_blocks": 4,
+        "loop_r": 4,
+        "coda_layers": 2,
     },
     "lotus": {"n_chains": 4},
     "codi": {"discovery_lambda": 0.1},
@@ -149,17 +175,28 @@ def build_command(
     """Build the CLI command for one grid point."""
     cmd = [
         str(Path(__file__).resolve().parent.parent / ".venv" / "bin" / "python3"),
-        "-m", "m2r.train",
-        "--model", model,
-        "--total-tokens", str(total_tokens),
-        "--seq-len", str(seq_len),
-        "--d-model", str(d_model),
-        "--n-layers", str(n_layers),
-        "--dtype", dtype,
-        "--lr", str(lr),
-        "--warmup", str(warmup),
-        "--weight-decay", "0.1",
-        "--grad-clip", "1.0",
+        "-m",
+        "m2r.train",
+        "--model",
+        model,
+        "--total-tokens",
+        str(total_tokens),
+        "--seq-len",
+        str(seq_len),
+        "--d-model",
+        str(d_model),
+        "--n-layers",
+        str(n_layers),
+        "--dtype",
+        dtype,
+        "--lr",
+        str(lr),
+        "--warmup",
+        str(warmup),
+        "--weight-decay",
+        "0.1",
+        "--grad-clip",
+        "1.0",
     ]
 
     if wandb_project is not None:
@@ -182,9 +219,16 @@ def build_command(
     if data_file:
         cmd.extend(["--data-source", "local", "--data-file", data_file])
     else:
-        cmd.extend(["--data-source", "huggingface",
-                     "--dataset-name", "littlelearner/LittleCurriculum-Chat",
-                     "--dataset-config", "math"])
+        cmd.extend(
+            [
+                "--data-source",
+                "huggingface",
+                "--dataset-name",
+                "littlelearner/LittleCurriculum-Chat",
+                "--dataset-config",
+                "math",
+            ]
+        )
 
     return cmd
 
@@ -205,16 +249,26 @@ def run_config(
 ) -> dict:
     """Run one config and return results."""
     cmd = build_command(
-        model, total_tokens, seq_len, d_model, n_layers,
-        dtype, lr, warmup, wandb_project, data_file, compile, experiment_idx,
+        model,
+        total_tokens,
+        seq_len,
+        d_model,
+        n_layers,
+        dtype,
+        lr,
+        warmup,
+        wandb_project,
+        data_file,
+        compile,
+        experiment_idx,
     )
 
-    run_name = f"{model}__d{d_model}l{n_layers}__s{seq_len}__{total_tokens//1_000_000}M"
+    run_name = f"{model}__d{d_model}l{n_layers}__s{seq_len}__{total_tokens // 1_000_000}M"
     log_file = f"m2r/logs/train_grid_{run_name}_{experiment_idx}.log"
 
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print(f"RUN: {run_name} (idx={experiment_idx})")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
     print(f"CMD: {' '.join(cmd)}")
     print(f"LOG: {log_file}")
 
@@ -230,10 +284,12 @@ def run_config(
         stdout=log_fh,
         stderr=subprocess.STDOUT,
         cwd=str(Path(__file__).resolve().parent.parent.parent),
-        env={**os.environ,
-             "OMP_NUM_THREADS": "16",
-             "MKL_NUM_THREADS": "16",
-             "PYTHONUNBUFFERED": "1"},
+        env={
+            **os.environ,
+            "OMP_NUM_THREADS": "16",
+            "MKL_NUM_THREADS": "16",
+            "PYTHONUNBUFFERED": "1",
+        },
         start_new_session=True,  # new process group
     )
 
@@ -267,6 +323,7 @@ def run_config(
             if "Step" in line and "Loss" in line:
                 # Extract loss value
                 import re
+
                 m = re.search(r"Loss\s+([\d.]+)", line)
                 if m:
                     final_loss = float(m.group(1))
@@ -294,36 +351,61 @@ def run_config(
 
 def main():
     parser = argparse.ArgumentParser(description="Grid sweep all models")
-    parser.add_argument("--total-tokens", type=int, default=100_000_000,
-                        help="Total training tokens per run")
-    parser.add_argument("--workers", type=int, default=1,
-                        help="Number of parallel workers (default: 1)")
-    parser.add_argument("--models", nargs="+", default=None,
-                        help="Specific models to run (default: all)")
-    parser.add_argument("--seq-lens", nargs="+", type=int, default=[4096, 16384],
-                        help="Sequence lengths to sweep")
-    parser.add_argument("--d-models", nargs="+", type=int, default=[128, 256],
-                        help="d_model values to sweep")
-    parser.add_argument("--n-layers", nargs="+", type=int, default=[1, 2, 6],
-                        help="n_layers values to sweep")
-    parser.add_argument("--dtype", default="bf16", choices=["bf16", "fp32"],
-                        help="Training dtype")
-    parser.add_argument("--lr", type=float, default=3e-4,
-                        help="Learning rate")
-    parser.add_argument("--warmup", type=int, default=2000,
-                        help="Warmup steps")
-    parser.add_argument("--wandb-project", default=None,
-                        help="W&B project name (auto-generated from total_tokens if omitted)")
-    parser.add_argument("--data-file", default=None,
-                        help="Local parquet file path")
-    parser.add_argument("--compile", action="store_true",
-                        help="Enable torch.compile")
-    parser.add_argument("--skip", nargs="+", default=[],
-                        help="Models to skip")
-    parser.add_argument("--coconut-grid", action="store_true",
-                        help="Use focused coconut grid (d_model, n_layers, latent_tokens)")
-    parser.add_argument("--smoke", action="store_true",
-                        help="Quick smoke test: 100K tokens, all models, single config")
+    parser.add_argument(
+        "--total-tokens",
+        type=int,
+        default=100_000_000,
+        help="Total training tokens per run",
+    )
+    parser.add_argument("--workers", type=int, default=1, help="Number of parallel workers (default: 1)")
+    parser.add_argument(
+        "--models",
+        nargs="+",
+        default=None,
+        help="Specific models to run (default: all)",
+    )
+    parser.add_argument(
+        "--seq-lens",
+        nargs="+",
+        type=int,
+        default=[4096, 16384],
+        help="Sequence lengths to sweep",
+    )
+    parser.add_argument(
+        "--d-models",
+        nargs="+",
+        type=int,
+        default=[128, 256],
+        help="d_model values to sweep",
+    )
+    parser.add_argument(
+        "--n-layers",
+        nargs="+",
+        type=int,
+        default=[1, 2, 6],
+        help="n_layers values to sweep",
+    )
+    parser.add_argument("--dtype", default="bf16", choices=["bf16", "fp32"], help="Training dtype")
+    parser.add_argument("--lr", type=float, default=3e-4, help="Learning rate")
+    parser.add_argument("--warmup", type=int, default=2000, help="Warmup steps")
+    parser.add_argument(
+        "--wandb-project",
+        default=None,
+        help="W&B project name (auto-generated from total_tokens if omitted)",
+    )
+    parser.add_argument("--data-file", default=None, help="Local parquet file path")
+    parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
+    parser.add_argument("--skip", nargs="+", default=[], help="Models to skip")
+    parser.add_argument(
+        "--coconut-grid",
+        action="store_true",
+        help="Use focused coconut grid (d_model, n_layers, latent_tokens)",
+    )
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="Quick smoke test: 100K tokens, all models, single config",
+    )
     args = parser.parse_args()
 
     # Auto-generate wandb project from total_tokens if not specified
@@ -335,46 +417,50 @@ def main():
     # Determine models to run
     if args.smoke:
         # Quick smoke test: all models, single config, 100K tokens
-        print(f"\n{'='*70}")
+        print(f"\n{'=' * 70}")
         print(f"SMOKE TEST: {len(ALL_MODELS) - len(SKIP_MODELS)} models, 100K tokens each")
-        print(f"{'='*70}")
+        print(f"{'=' * 70}")
         grid_points = []
         models = [m for m in ALL_MODELS if m not in SKIP_MODELS and m not in args.skip]
         for model in models:
-            grid_points.append({
-                "model": model,
-                "total_tokens": 100_000,
-                "seq_len": 4096,
-                "d_model": 128,
-                "n_layers": 1,
-                "dtype": args.dtype,
-                "lr": args.lr,
-                "warmup": args.warmup,
-                "wandb_project": wandb_project,
-                "data_file": args.data_file,
-                "compile": args.compile,
-            })
+            grid_points.append(
+                {
+                    "model": model,
+                    "total_tokens": 100_000,
+                    "seq_len": 4096,
+                    "d_model": 128,
+                    "n_layers": 1,
+                    "dtype": args.dtype,
+                    "lr": args.lr,
+                    "warmup": args.warmup,
+                    "wandb_project": wandb_project,
+                    "data_file": args.data_file,
+                    "compile": args.compile,
+                }
+            )
     elif args.coconut_grid:
         # Use focused coconut grid with specific hyperparameters
-        print(f"\n{'='*70}")
+        print(f"\n{'=' * 70}")
         print(f"COCONUT GRID: {len(COCONUT_GRID)} configurations")
-        print(f"{'='*70}")
+        print(f"{'=' * 70}")
         grid_points = []
         models = [cfg["model"] for cfg in COCONUT_GRID]
         for cfg in COCONUT_GRID:
-            grid_points.append({
-                "model": cfg["model"],
-                "total_tokens": args.total_tokens,
-                "seq_len": args.seq_lens[0],  # Use first seq_len
-                "d_model": cfg["d_model"],
-                "n_layers": cfg["n_layers"],
-                "dtype": args.dtype,
-                "lr": args.lr,
-                "warmup": args.warmup,
-                "wandb_project": wandb_project,
-                "data_file": args.data_file,
-                "compile": args.compile,
-            })
+            grid_points.append(
+                {
+                    "model": cfg["model"],
+                    "total_tokens": args.total_tokens,
+                    "seq_len": args.seq_lens[0],  # Use first seq_len
+                    "d_model": cfg["d_model"],
+                    "n_layers": cfg["n_layers"],
+                    "dtype": args.dtype,
+                    "lr": args.lr,
+                    "warmup": args.warmup,
+                    "wandb_project": wandb_project,
+                    "data_file": args.data_file,
+                    "compile": args.compile,
+                }
+            )
     elif args.models:
         models = args.models
         grid_points = []
@@ -385,36 +471,40 @@ def main():
             if model in MODEL_CONFIGS:
                 configs = MODEL_CONFIGS[model]
                 for seq_len, d_model, n_layers in configs:
-                    grid_points.append({
-                        "model": model,
-                        "total_tokens": args.total_tokens,
-                        "seq_len": seq_len,
-                        "d_model": d_model,
-                        "n_layers": n_layers,
-                        "dtype": args.dtype,
-                        "lr": args.lr,
-                        "warmup": args.warmup,
-                        "wandb_project": wandb_project,
-                        "data_file": args.data_file,
-                        "compile": args.compile,
-                    })
+                    grid_points.append(
+                        {
+                            "model": model,
+                            "total_tokens": args.total_tokens,
+                            "seq_len": seq_len,
+                            "d_model": d_model,
+                            "n_layers": n_layers,
+                            "dtype": args.dtype,
+                            "lr": args.lr,
+                            "warmup": args.warmup,
+                            "wandb_project": wandb_project,
+                            "data_file": args.data_file,
+                            "compile": args.compile,
+                        }
+                    )
             else:
                 for seq_len in args.seq_lens:
                     for d_model in args.d_models:
                         for n_layers in args.n_layers:
-                            grid_points.append({
-                                "model": model,
-                                "total_tokens": args.total_tokens,
-                                "seq_len": seq_len,
-                                "d_model": d_model,
-                                "n_layers": n_layers,
-                                "dtype": args.dtype,
-                                "lr": args.lr,
-                                "warmup": args.warmup,
-                                "wandb_project": wandb_project,
-                                "data_file": args.data_file,
-                                "compile": args.compile,
-                            })
+                            grid_points.append(
+                                {
+                                    "model": model,
+                                    "total_tokens": args.total_tokens,
+                                    "seq_len": seq_len,
+                                    "d_model": d_model,
+                                    "n_layers": n_layers,
+                                    "dtype": args.dtype,
+                                    "lr": args.lr,
+                                    "warmup": args.warmup,
+                                    "wandb_project": wandb_project,
+                                    "data_file": args.data_file,
+                                    "compile": args.compile,
+                                }
+                            )
     else:
         # Default: sweep ALL models (not just v0-coconut)
         models = ALL_MODELS
@@ -425,48 +515,52 @@ def main():
             if model in MODEL_CONFIGS:
                 configs = MODEL_CONFIGS[model]
                 for seq_len, d_model, n_layers in configs:
-                    grid_points.append({
-                        "model": model,
-                        "total_tokens": args.total_tokens,
-                        "seq_len": seq_len,
-                        "d_model": d_model,
-                        "n_layers": n_layers,
-                        "dtype": args.dtype,
-                        "lr": args.lr,
-                        "warmup": args.warmup,
-                        "wandb_project": wandb_project,
-                        "data_file": args.data_file,
-                        "compile": args.compile,
-                    })
+                    grid_points.append(
+                        {
+                            "model": model,
+                            "total_tokens": args.total_tokens,
+                            "seq_len": seq_len,
+                            "d_model": d_model,
+                            "n_layers": n_layers,
+                            "dtype": args.dtype,
+                            "lr": args.lr,
+                            "warmup": args.warmup,
+                            "wandb_project": wandb_project,
+                            "data_file": args.data_file,
+                            "compile": args.compile,
+                        }
+                    )
             else:
                 for seq_len in args.seq_lens:
                     for d_model in args.d_models:
                         for n_layers in args.n_layers:
-                            grid_points.append({
-                                "model": model,
-                                "total_tokens": args.total_tokens,
-                                "seq_len": seq_len,
-                                "d_model": d_model,
-                                "n_layers": n_layers,
-                                "dtype": args.dtype,
-                                "lr": args.lr,
-                                "warmup": args.warmup,
-                                "wandb_project": wandb_project,
-                                "data_file": args.data_file,
-                                "compile": args.compile,
-                            })
+                            grid_points.append(
+                                {
+                                    "model": model,
+                                    "total_tokens": args.total_tokens,
+                                    "seq_len": seq_len,
+                                    "d_model": d_model,
+                                    "n_layers": n_layers,
+                                    "dtype": args.dtype,
+                                    "lr": args.lr,
+                                    "warmup": args.warmup,
+                                    "wandb_project": wandb_project,
+                                    "data_file": args.data_file,
+                                    "compile": args.compile,
+                                }
+                            )
 
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     if args.smoke:
         print(f"SMOKE SWEEP: {len(grid_points)} configurations (100K tokens each)")
     else:
         print(f"GRID SWEEP: {len(grid_points)} configurations")
     print(f"Models: {len(models)}")
     if args.smoke:
-        print(f"Tokens per run: 100,000")
+        print("Tokens per run: 100,000")
     else:
         print(f"Total tokens: {args.total_tokens:,}")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
 
     # Run sequentially (workers=1) or in parallel
     results = []
@@ -479,30 +573,33 @@ def main():
             interrupted = True
             break
         results.append(result)
-        print(f"\n[{i+1}/{len(grid_points)}] {result['run_name']}: "
-              f"exit={result['exit_code']}, loss={result['final_loss']}, "
-              f"time={result['elapsed_s']:.0f}s")
+        print(
+            f"\n[{i + 1}/{len(grid_points)}] {result['run_name']}: "
+            f"exit={result['exit_code']}, loss={result['final_loss']}, "
+            f"time={result['elapsed_s']:.0f}s"
+        )
 
     if interrupted:
         print("\n\nGrid sweep interrupted by user (Ctrl-C).")
 
     # Print summary table
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print("SUMMARY")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
     print(f"{'Model':<30} {'Status':<8} {'Final Loss':<12} {'Time':<10}")
     print("-" * 60)
     for r in results:
-        loss_str = f"{r['final_loss']:.4f}" if r['final_loss'] is not None else "N/A"
+        loss_str = f"{r['final_loss']:.4f}" if r["final_loss"] is not None else "N/A"
         time_str = f"{r['elapsed_s']:.0f}s"
         print(f"{r['run_name']:<30} {r['status']:<8} {loss_str:<12} {time_str:<10}")
 
-    ok = sum(1 for r in results if r['status'] == 'ok')
-    fail = sum(1 for r in results if r['status'] == 'failed')
+    ok = sum(1 for r in results if r["status"] == "ok")
+    fail = sum(1 for r in results if r["status"] == "failed")
     print(f"\nTotal: {len(results)} | OK: {ok} | Failed: {fail}")
 
     # Save results to JSON
     import json
+
     results_file = "m2r/logs/grid_results.json"
     with open(results_file, "w") as f:
         json.dump(results, f, indent=2, default=str)

@@ -10,15 +10,14 @@ Key v0 defaults (deployed AMX spec):
   act=relu2, rope_base=10000.0, rms_eps=1e-6
   Total stored params: 7,492,448
 """
+
 from __future__ import annotations
 
-import json
-import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict
 
 import yaml
 
@@ -30,6 +29,7 @@ class ModelConfig(BaseModel):
     Every run records a fully-resolved config so that changing a default
     later cannot silently reinterpret an old run.
     """
+
     model_config = ConfigDict(frozen=True, from_attributes=True)
     # Model size
     d_model: int = 256
@@ -103,66 +103,54 @@ class ModelConfig(BaseModel):
         object.__setattr__ because frozen=True blocks normal assignment.
         """
         # Convert tuple fields to tuple (ensure immutability)
-        object.__setattr__(self, 'layer_types', tuple(self.layer_types))
-        object.__setattr__(self, 'moe_layers', tuple(self.moe_layers))
+        object.__setattr__(self, "layer_types", tuple(self.layer_types))
+        object.__setattr__(self, "moe_layers", tuple(self.moe_layers))
 
         # Apply d_ff override if specified (for memory ablation testing)
         if self.d_ff_override is not None:
-            object.__setattr__(self, 'd_ff', self.d_ff_override)
+            object.__setattr__(self, "d_ff", self.d_ff_override)
 
         # Auto-regenerate layer_types to match n_layers when they disagree.
         # This lets juniors set n_layers alone without remembering to set
         # layer_types too.
         if len(self.layer_types) != self.n_layers:
             object.__setattr__(
-                self, 'layer_types',
-                tuple(
-                    ('lin', 'swa')[(i % 2)] for i in range(self.n_layers)
-                ),
+                self,
+                "layer_types",
+                tuple(("lin", "swa")[(i % 2)] for i in range(self.n_layers)),
             )
 
         # Validate layer types — "core" is reserved for SandwichModel's
         # core loop (shared via LoopBlock); the rest are swa/lin.
-        allowed = {'swa', 'lin', 'core'}
+        allowed = {"swa", "lin", "core"}
         if set(self.layer_types) - allowed:
-            raise ValueError(f'unknown layer type in {self.layer_types}')
+            raise ValueError(f"unknown layer type in {self.layer_types}")
 
         # Validate readout
-        if self.readout not in ('factorized', 'tied'):
-            raise ValueError(
-                f'unknown readout {self.readout!r}, expected "factorized" or "tied"'
-            )
+        if self.readout not in ("factorized", "tied"):
+            raise ValueError(f'unknown readout {self.readout!r}, expected "factorized" or "tied"')
 
         # Validate logit_bias
-        if self.logit_bias not in ('none', 'unigram'):
-            raise ValueError(
-                f'unknown logit_bias {self.logit_bias!r}, expected "none" or "unigram"'
-            )
+        if self.logit_bias not in ("none", "unigram"):
+            raise ValueError(f'unknown logit_bias {self.logit_bias!r}, expected "none" or "unigram"')
 
-        if self.logit_bias != 'none' and self.readout != 'tied':
-            raise ValueError(
-                'logit_bias applies to the flat tied readout; set readout: tied'
-            )
+        if self.logit_bias != "none" and self.readout != "tied":
+            raise ValueError("logit_bias applies to the flat tied readout; set readout: tied")
 
         # MoE validation
         if not self.n_experts:
-            object.__setattr__(self, 'moe_layers', ())
+            object.__setattr__(self, "moe_layers", ())
         if self.n_experts:
             if not self.d_ff_e:
                 if self.d_ff % self.k_experts:
                     raise ValueError(
-                        f'd_ff {self.d_ff} is not divisible by k_experts '
-                        f'{self.k_experts}; set d_ff_e explicitly'
+                        f"d_ff {self.d_ff} is not divisible by k_experts {self.k_experts}; set d_ff_e explicitly"
                     )
-                object.__setattr__(self, 'd_ff_e', self.d_ff // self.k_experts)
+                object.__setattr__(self, "d_ff_e", self.d_ff // self.k_experts)
             if self.k_experts * self.d_ff_e != self.d_ff:
-                raise ValueError(
-                    f'k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but '
-                    f'd_ff is {self.d_ff}'
-                )
-            if self.act not in ('relu2', 'silu'):
-                raise ValueError(f'unknown act {self.act!r}')
-
+                raise ValueError(f"k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but d_ff is {self.d_ff}")
+            if self.act not in ("relu2", "silu"):
+                raise ValueError(f"unknown act {self.act!r}")
 
     def model(self, name: str) -> "ModelConfig":
         """Return a model-specific config copy with overrides applied.
@@ -197,25 +185,53 @@ class ModelConfig(BaseModel):
 
         # Rebuild with known fields to validate model_post_init
         known = {
-            "d_model", "n_layers", "layer_types", "q_heads", "d_head",
-            "kv_heads", "window", "d_state", "d_ff", "d_ff_override",
-            "vocab_size", "rms_eps", "rope_base", "readout", "logit_bias",
-            "act", "n_experts", "k_experts", "d_ff_e", "route_block",
-            "moe_layers", "balance_coef", "gate", "route_stat",
-            "router_noise", "n_shared", "freeze_moe_norm",
-            "depth_sampler_mu", "depth_sampler_sigma", "depth_sampler_lam",
-            "early_exit", "exit_threshold", "exit_patience", "max_r",
-            "rope_window", "adaptive_softmax", "chunks",
-            "gate_margin", "e_start", "grow_by",
+            "d_model",
+            "n_layers",
+            "layer_types",
+            "q_heads",
+            "d_head",
+            "kv_heads",
+            "window",
+            "d_state",
+            "d_ff",
+            "d_ff_override",
+            "vocab_size",
+            "rms_eps",
+            "rope_base",
+            "readout",
+            "logit_bias",
+            "act",
+            "n_experts",
+            "k_experts",
+            "d_ff_e",
+            "route_block",
+            "moe_layers",
+            "balance_coef",
+            "gate",
+            "route_stat",
+            "router_noise",
+            "n_shared",
+            "freeze_moe_norm",
+            "depth_sampler_mu",
+            "depth_sampler_sigma",
+            "depth_sampler_lam",
+            "early_exit",
+            "exit_threshold",
+            "exit_patience",
+            "max_r",
+            "rope_window",
+            "adaptive_softmax",
+            "chunks",
+            "gate_margin",
+            "e_start",
+            "grow_by",
         }
         merged = {k: getattr(self, k, None) for k in known}
 
         # Always regenerate layer_types to match n_layers — even when
         # there are no model-specific overrides (e.g. chain_pool).
         nl = merged.get("n_layers") or self.n_layers
-        merged["layer_types"] = tuple(
-            ("lin", "swa")[(i % 2)] for i in range(nl)
-        )
+        merged["layer_types"] = tuple(("lin", "swa")[(i % 2)] for i in range(nl))
 
         # Reset derived fields so model_post_init recomputes them
         merged["d_ff_e"] = 0
@@ -267,14 +283,9 @@ class ModelConfig(BaseModel):
         mlp = 3 * d * self.d_ff
 
         # Count by layer type (no factorized head for tied readout)
-        body = sum(
-            swa_cost if t == "swa" else lin_cost for t in self.layer_types
-        )
+        body = sum(swa_cost if t == "swa" else lin_cost for t in self.layer_types)
 
-        total = emb + norms + sum(
-            swa_cost + mlp if t == "swa" else lin_cost + mlp
-            for t in self.layer_types
-        )
+        total = emb + norms + sum(swa_cost + mlp if t == "swa" else lin_cost + mlp for t in self.layer_types)
 
         # Bias (logit bias)
         if self.logit_bias != "none":
@@ -343,15 +354,45 @@ class ModelConfig(BaseModel):
         """Create config from dictionary."""
         # Extract only known fields
         known = {
-            "d_model", "n_layers", "layer_types", "q_heads", "d_head",
-            "kv_heads", "window", "d_state", "d_ff", "d_ff_override", "rope_window",
-            "vocab_size", "rms_eps", "rope_base", "readout", "logit_bias", "act",
-            "n_experts", "k_experts", "d_ff_e", "route_block", "moe_layers",
-            "balance_coef", "gate", "route_stat", "gate_margin", "e_start",
-            "grow_by", "router_noise", "n_shared", "freeze_moe_norm",
+            "d_model",
+            "n_layers",
+            "layer_types",
+            "q_heads",
+            "d_head",
+            "kv_heads",
+            "window",
+            "d_state",
+            "d_ff",
+            "d_ff_override",
+            "rope_window",
+            "vocab_size",
+            "rms_eps",
+            "rope_base",
+            "readout",
+            "logit_bias",
+            "act",
+            "n_experts",
+            "k_experts",
+            "d_ff_e",
+            "route_block",
+            "moe_layers",
+            "balance_coef",
+            "gate",
+            "route_stat",
+            "gate_margin",
+            "e_start",
+            "grow_by",
+            "router_noise",
+            "n_shared",
+            "freeze_moe_norm",
             # Phase 4: randomized training depth
-            "depth_sampler_mu", "depth_sampler_sigma", "depth_sampler_lam",
-            "early_exit", "exit_threshold", "exit_patience", "max_r",
+            "depth_sampler_mu",
+            "depth_sampler_sigma",
+            "depth_sampler_lam",
+            "early_exit",
+            "exit_threshold",
+            "exit_patience",
+            "max_r",
         }
         filtered = {k: v for k, v in data.items() if k in known}
         return cls(**filtered)
@@ -390,6 +431,7 @@ class ModelConfig(BaseModel):
 @dataclass(init=False)
 class DataConfig(BaseModel):
     """Data loading configuration."""
+
     model_config = ConfigDict(frozen=True, from_attributes=True)
     sequence_length: int = 16384
     seq_len_cap: int | None = None  # Cap sequences to max length (None = no cap)
@@ -403,6 +445,7 @@ class DataConfig(BaseModel):
 @dataclass(init=False)
 class OptimConfig(BaseModel):
     """Optimizer configuration."""
+
     model_config = ConfigDict(frozen=True, from_attributes=True)
     lr: float = 3e-3
     min_lr_ratio: float = 0.1
@@ -417,6 +460,7 @@ class OptimConfig(BaseModel):
 @dataclass(init=False)
 class TrainConfig(BaseModel):
     """Training loop configuration."""
+
     model_config = ConfigDict(frozen=True, from_attributes=True)
     tokens_per_step: int = 16384
     total_tokens: int = 1_400_000_000
@@ -436,6 +480,7 @@ class TrainConfig(BaseModel):
 @dataclass(init=False)
 class Config(BaseModel):
     """Top-level configuration combining model, data, optim, train."""
+
     model_config = ConfigDict(frozen=True, from_attributes=True)
     model: ModelConfig = field(default_factory=ModelConfig)
     data: DataConfig = field(default_factory=DataConfig)
@@ -449,25 +494,19 @@ class Config(BaseModel):
 
         # d_model must be divisible by q_heads
         if m.d_model % m.q_heads != 0:
-            raise ValueError(
-                f'd_model ({m.d_model}) must be divisible by q_heads ({m.q_heads})'
-            )
+            raise ValueError(f"d_model ({m.d_model}) must be divisible by q_heads ({m.q_heads})")
 
         # sequence_length must be at least 128
         if d.sequence_length < 128:
-            raise ValueError(
-                f'sequence_length ({d.sequence_length}) must be >= 128'
-            )
+            raise ValueError(f"sequence_length ({d.sequence_length}) must be >= 128")
 
         # q_heads must be divisible by kv_heads
         if m.q_heads % m.kv_heads != 0:
-            raise ValueError(
-                f'q_heads ({m.q_heads}) must be divisible by kv_heads ({m.kv_heads})'
-            )
+            raise ValueError(f"q_heads ({m.q_heads}) must be divisible by kv_heads ({m.kv_heads})")
 
         # window must be positive
         if m.window < 1:
-            raise ValueError(f'window ({m.window}) must be >= 1')
+            raise ValueError(f"window ({m.window}) must be >= 1")
 
     @property
     def steps(self) -> int:

@@ -17,6 +17,7 @@ Forward signature matches v0 Swa:
 Returns:
     Output of shape [B, T, d_model]
 """
+
 from __future__ import annotations
 
 import torch
@@ -104,7 +105,7 @@ class BandedSlidingWindowAttention(nn.Module):
             # doc is [B, T]; pairwise comparison along last two dims
             d = doc[:, None, :, None]  # [B, 1, T, 1]
             d_T = doc[:, None, None, :]  # [B, 1, 1, T]
-            same = (d == d_T)  # [B, 1, T, T]
+            same = d == d_T  # [B, 1, T, T]
             # Expand banded_mask from [T, T] to [B, 1, T, T] for SDPA
             # (GQA expects [B, 1, T, T] to broadcast to [B, h, T, T])
             banded_mask = banded_mask[None, None, :, :].expand(B, 1, T, T)
@@ -120,7 +121,7 @@ class BandedSlidingWindowAttention(nn.Module):
             k.contiguous(),
             v.contiguous(),
             attn_mask=banded_mask,
-            scale=c.d_head ** -0.5,
+            scale=c.d_head**-0.5,
             enable_gqa=True,
         )
 

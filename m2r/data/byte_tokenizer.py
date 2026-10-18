@@ -29,9 +29,7 @@ class ByteTokenizer(UnicodeTokenizer):
 
     def __init__(self, vocab_size: int = 256, special_tokens=None) -> None:
         if vocab_size < 256:
-            raise ValueError(
-                "ByteTokenizer requires vocab_size >= 256, got " + str(vocab_size)
-            )
+            raise ValueError("ByteTokenizer requires vocab_size >= 256, got " + str(vocab_size))
         # Always use empty special_tokens so reserved_offset is 0
         super().__init__(vocab_size=vocab_size)
         self.special_tokens: list[str] = []

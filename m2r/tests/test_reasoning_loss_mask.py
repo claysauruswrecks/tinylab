@@ -5,7 +5,6 @@ from loss computation in the reasoning-mode training loop.
 """
 
 import torch
-import pytest
 
 from m2r.model.core import Model, ModelConfig
 
@@ -13,6 +12,7 @@ from m2r.model.core import Model, ModelConfig
 # ---------------------------------------------------------------------------
 # Helper: build a minimal model for loss computation tests
 # ---------------------------------------------------------------------------
+
 
 def _make_model(d_model=32, vocab_size=64, n_layers=2, d_head=8, d_ff=64):
     """Build a small model for unit tests."""
@@ -43,6 +43,7 @@ def _make_model(d_model=32, vocab_size=64, n_layers=2, d_head=8, d_ff=64):
 # test_graded_mask_shape
 # ---------------------------------------------------------------------------
 
+
 def test_graded_mask_shape():
     """Verify graded mask has the expected shape [1, 1, T] before flatten, [T] after."""
     device = "cpu"
@@ -55,17 +56,14 @@ def test_graded_mask_shape():
     graded_2d = graded.clone()  # [1, T]
     graded_flat = graded.flatten()  # [T]
 
-    assert graded_2d.shape == (1, seq_len), (
-        f"Expected shape [1, {seq_len}], got {graded_2d.shape}"
-    )
-    assert graded_flat.shape == (seq_len,), (
-        f"Expected shape [{seq_len}], got {graded_flat.shape}"
-    )
+    assert graded_2d.shape == (1, seq_len), f"Expected shape [1, {seq_len}], got {graded_2d.shape}"
+    assert graded_flat.shape == (seq_len,), f"Expected shape [{seq_len}], got {graded_flat.shape}"
 
 
 # ---------------------------------------------------------------------------
 # test_graded_mask_values
 # ---------------------------------------------------------------------------
+
 
 def test_graded_mask_values():
     """Verify graded mask has 0 for input positions, 1 for thought+answer positions."""
@@ -90,9 +88,7 @@ def test_graded_mask_values():
     )
 
     # Last position (answer_end_pos, which is the <|/answer|> token) should be 0
-    assert graded_flat[answer_end_pos:].sum() == 0, (
-        f"Positions >= {answer_end_pos} should be 0"
-    )
+    assert graded_flat[answer_end_pos:].sum() == 0, f"Positions >= {answer_end_pos} should be 0"
 
     # Total graded count should equal think_start_pos -> answer_end_pos
     assert graded_flat.sum() == answer_end_pos - think_start_pos, (
@@ -103,6 +99,7 @@ def test_graded_mask_values():
 # ---------------------------------------------------------------------------
 # test_loss_with_mask
 # ---------------------------------------------------------------------------
+
 
 def test_loss_with_mask():
     """Verify loss computation works with the graded mask — no exceptions, returns scalar."""
@@ -116,7 +113,7 @@ def test_loss_with_mask():
 
     # Build graded mask: 0 for first 4 positions, 1 for the rest
     graded = torch.zeros(batch_size, seq_len, device=device)
-    graded[0, 4:seq_len - 1] = 1.0  # exclude last token (no next-token for it)
+    graded[0, 4 : seq_len - 1] = 1.0  # exclude last token (no next-token for it)
     mask_1d = graded.flatten().contiguous()
 
     # model.loss() expects (idx, tgt, mask, loss_mask)
@@ -133,6 +130,7 @@ def test_loss_with_mask():
 # ---------------------------------------------------------------------------
 # test_loss_mask_excludes_input
 # ---------------------------------------------------------------------------
+
 
 def test_loss_mask_excludes_input():
     """Verify that masking input positions gives same loss as unmasked answer-only.

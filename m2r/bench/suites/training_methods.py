@@ -22,17 +22,19 @@ def run(config: dict[str, Any] | None = None) -> dict[str, TrainingMethodResult]
 
     suite5_results: dict[str, TrainingMethodResult] = {}
     try:
-        import torch
-        import torch.nn.functional as F
         from m2r.config import ModelConfig
         from m2r.model.core import Model
         from m2r.training import (
-            StarTrainer, TPTTrainer, QuietStarTrainer,
-            GRPOTrainer, CriticFreeRLTrainer, ScoreCenter,
+            StarTrainer,
+            TPTTrainer,
+            QuietStarTrainer,
+            GRPOTrainer,
+            CriticFreeRLTrainer,
+            ScoreCenter,
         )
         from m2r.data.tokenizer import UnicodeTokenizer
 
-        cfg = ModelConfig(d_model=16, n_layers=1, vocab_size=64, layer_types=('lin',))
+        cfg = ModelConfig(d_model=16, n_layers=1, vocab_size=64, layer_types=("lin",))
         model = Model(cfg).to("cpu")
         tokenizer = UnicodeTokenizer()
         model.tokenizer = tokenizer
@@ -95,7 +97,13 @@ def run(config: dict[str, Any] | None = None) -> dict[str, TrainingMethodResult]
         # --- CriticFreeRLTrainer ---
         try:
             sc = ScoreCenter()
-            critic_free = CriticFreeRLTrainer(model=model, tokenizer=tokenizer, num_traces_per_problem=3, score_center=sc, seed=42)
+            critic_free = CriticFreeRLTrainer(
+                model=model,
+                tokenizer=tokenizer,
+                num_traces_per_problem=3,
+                score_center=sc,
+                seed=42,
+            )
             cf_results = critic_free.train_step(problems, answers, steps=1, lr=1e-5, device="cpu")
             suite5_results["critic_free_rl_trainer"] = TrainingMethodResult(
                 status="pass",
@@ -122,6 +130,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, TrainingMethodResult]
 
     except Exception as e:
         import traceback
+
         traceback.print_exc()
         suite5_results = {"error": TrainingMethodResult(status="fail", error=str(e))}
 

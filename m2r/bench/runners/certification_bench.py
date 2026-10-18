@@ -21,11 +21,13 @@ import csv
 import json
 import time
 from pathlib import Path
-from typing import Any
 
 import torch
 
-from m2r.bench.runners.certification_structs import CertificationCsvRow, TokenizerCertResult
+from m2r.bench.runners.certification_structs import (
+    CertificationCsvRow,
+    TokenizerCertResult,
+)
 from m2r.catalog import ANALYSIS_TOKENIZERS
 
 
@@ -42,7 +44,7 @@ def load_corpus(data_file: str, max_samples: int = 100) -> list[str]:
     texts: list[str] = []
     path = Path(data_file)
     if not data_file or not path.exists() or path.is_dir():
-        print(f"Warning: data file not found, using fallback text.")
+        print("Warning: data file not found, using fallback text.")
         return [
             "The quick brown fox jumps over the lazy dog.",
             "Mathematics is the language of the universe.",
@@ -112,6 +114,7 @@ def run_certification_benchmark(
     run = None
     if wandb_project:
         import os
+
         env_path = Path(__file__).parents[3] / ".env"
         _loaded_env: dict[str, str] = {}
         if env_path.exists():
@@ -125,6 +128,7 @@ def run_certification_benchmark(
         if key:
             try:
                 import wandb
+
                 wandb.login(key=key, anonymous="allow")
                 run = wandb.init(
                     project=wandb_project or "m2r-certification",
@@ -187,9 +191,9 @@ def run_certification_benchmark(
         if not tokenized or not tokenized["input_ids"]:
             print(f"  Skip: tokenizer '{tok_type}' produced no valid tokens.")
             results[tok_type] = TokenizerCertResult(
-            status="skip",
-            reason="no valid tokens",
-        )
+                status="skip",
+                reason="no valid tokens",
+            )
             continue
         flat_ids = [tok for row in tokenized["input_ids"] for tok in row]
         if flat_ids and max(flat_ids) >= vocab_size:
@@ -259,10 +263,12 @@ def run_certification_benchmark(
 
             # W&B log at each step
             if run:
-                wandb.log({
-                    f"{tok_type}/step_loss": loss_val,
-                    f"{tok_type}/cumulative_tokens": (steps_completed) * tokens_per_step,
-                })
+                wandb.log(
+                    {
+                        f"{tok_type}/step_loss": loss_val,
+                        f"{tok_type}/cumulative_tokens": (steps_completed) * tokens_per_step,
+                    }
+                )
 
         # Compute aggregated metrics
         avg_loss = sum(step_losses) / len(step_losses) if step_losses else None
@@ -285,25 +291,27 @@ def run_certification_benchmark(
             total_time_s=round(total_time_s, 3),
         )
 
-        csv_rows.append(CertificationCsvRow(
-            tokenizer=tok_type,
-            status="complete",
-            first_loss=first_loss,
-            last_loss=last_loss,
-            avg_loss=round(avg_loss, 6) if avg_loss is not None else None,
-            min_loss=round(min_loss, 6) if min_loss is not None else None,
-            max_loss=round(max_loss, 6) if max_loss is not None else None,
-            loss_trend=round(loss_trend, 6),
-            steps=steps_completed,
-            total_tokens=steps_completed * tokens_per_step,
-            training_tps=round(training_tps, 2),
-            total_time_s=round(total_time_s, 3),
-            d_model=d_model,
-            n_layers=n_layers,
-            seq_len=seq_len,
-            vocab_size=vocab_size,
-            lr=lr,
-        ))
+        csv_rows.append(
+            CertificationCsvRow(
+                tokenizer=tok_type,
+                status="complete",
+                first_loss=first_loss,
+                last_loss=last_loss,
+                avg_loss=round(avg_loss, 6) if avg_loss is not None else None,
+                min_loss=round(min_loss, 6) if min_loss is not None else None,
+                max_loss=round(max_loss, 6) if max_loss is not None else None,
+                loss_trend=round(loss_trend, 6),
+                steps=steps_completed,
+                total_tokens=steps_completed * tokens_per_step,
+                training_tps=round(training_tps, 2),
+                total_time_s=round(total_time_s, 3),
+                d_model=d_model,
+                n_layers=n_layers,
+                seq_len=seq_len,
+                vocab_size=vocab_size,
+                lr=lr,
+            )
+        )
 
     # Print summary
     print("\n=== Certification Benchmark Summary ===")
@@ -344,8 +352,12 @@ def main() -> None:
     """CLI entry point for certification benchmark."""
     parser = argparse.ArgumentParser(description="20m-token certification benchmark")
     parser.add_argument("--data-file", type=str, default="", help="JSONL data file")
-    parser.add_argument("--tokenizer-types", type=str, default=",".join(ANALYSIS_TOKENIZERS),
-                        help="Comma-separated tokenizer types to test")
+    parser.add_argument(
+        "--tokenizer-types",
+        type=str,
+        default=",".join(ANALYSIS_TOKENIZERS),
+        help="Comma-separated tokenizer types to test",
+    )
     parser.add_argument("--total-tokens", type=int, default=20_000_000, help="Total training tokens")
     parser.add_argument("--d-model", type=int, default=128, help="Model dimension")
     parser.add_argument("--n-layers", type=int, default=2, help="Number of layers")
@@ -378,6 +390,7 @@ def main() -> None:
     # Exit code: 0 if all tokenizers completed, 1 if any failed
     all_complete = all(r.status == "complete" for r in results.values())
     import sys
+
     sys.exit(0 if all_complete else 1)
 
 

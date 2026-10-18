@@ -7,11 +7,11 @@ S_c = exp(G_c) * S_init + sum_{j<=c} exp(G_c - G_j) * B_j is one masked
 matmul over the chunk axis. Every exponent is <= 0, which is what keeps it
 stable. A Python loop here costs T/CHUNK sequential dispatches.
 """
+
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 from ..config import ModelConfig
 
@@ -37,12 +37,7 @@ def log_sigmoid(x: torch.Tensor) -> torch.Tensor:
     Naive log(sigmoid(x)) underflows to -inf below x ~ -100, and the decay term
     needs L[t] - L[j]; -inf - -inf is NaN. That killed MLX training at step 20.
     """
-    return (
-        torch.minimum(
-            x, torch.zeros((), dtype=x.dtype, device=x.device)
-        )
-        - torch.log1p(torch.exp(-x.abs()))
-    )
+    return torch.minimum(x, torch.zeros((), dtype=x.dtype, device=x.device)) - torch.log1p(torch.exp(-x.abs()))
 
 
 class LinearAttention(nn.Module):
@@ -98,9 +93,7 @@ class LinearAttention(nn.Module):
         dev = x.device
         C = min(self.CHUNK, max(1, T // 2))
         if T % C:
-            raise ValueError(
-                f"sequence length {T} must be a multiple of chunk {C}"
-            )
+            raise ValueError(f"sequence length {T} must be a multiple of chunk {C}")
         nc = T // C
         sh = (B, nc, C, h, ds)
         # The MATMUL inputs stay in the model dtype. AMX bf16 already
@@ -133,9 +126,7 @@ class LinearAttention(nn.Module):
         i = torch.arange(C, device=dev)
         causal = i[:, None] >= i[None, :]
         sc = (q @ k.transpose(-1, -2)) * rel
-        o = torch.where(
-            causal, sc, torch.zeros((), dtype=sc.dtype, device=dev)
-        ) @ v
+        o = torch.where(causal, sc, torch.zeros((), dtype=sc.dtype, device=dev)) @ v
 
         # each chunk's own contribution to the state
         dk = k * torch.exp(Lc[..., None] - L).to(q.dtype)[..., None]
@@ -144,13 +135,8 @@ class LinearAttention(nn.Module):
         # the scan, as one matmul over the chunk axis
         G = Lc.cumsum(1)  # [B, nc, h]
         Gm1 = G - Lc  # G shifted right
-        j_lt_c = (
-            torch.arange(nc, device=dev)[:, None]
-            > torch.arange(nc, device=dev)[None, :]
-        )
-        Wt = torch.exp(
-            (Gm1[:, :, None, :] - G[:, None, :, :]).clamp(max=0.0)
-        )
+        j_lt_c = torch.arange(nc, device=dev)[:, None] > torch.arange(nc, device=dev)[None, :]
+        Wt = torch.exp((Gm1[:, :, None, :] - G[:, None, :, :]).clamp(max=0.0))
         Wt = torch.where(
             j_lt_c[None, :, :, None],
             Wt,
@@ -164,12 +150,8 @@ class LinearAttention(nn.Module):
 
         o = o + (q * torch.exp(L).to(q.dtype)[..., None]) @ S_prev
 
-        tail = torch.exp(
-            (G[:, -1:, None, :] - G[:, None, :, :]).clamp(max=0.0)
-        )
-        S_out = (
-            tail.to(q.dtype).permute(0, 3, 1, 2) @ Bf
-        )[:, :, 0].reshape(B, h, ds, ds)
+        tail = torch.exp((G[:, -1:, None, :] - G[:, None, :, :]).clamp(max=0.0))
+        S_out = (tail.to(q.dtype).permute(0, 3, 1, 2) @ Bf)[:, :, 0].reshape(B, h, ds, ds)
         if state is not None:
             S_out = S_out + torch.exp(G[:, -1])[..., None, None] * state
 

@@ -14,7 +14,7 @@ import pytest
 import torch
 
 from m2r.model.core import Model, ModelConfig
-from m2r.data.special_tokens import SPECIAL_TOKEN_PUA, SPECIAL_TOKEN_NAMES
+from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
 from m2r.data.dataset import TokenizedDataset
 
 
@@ -108,16 +108,20 @@ class TestUnicodeSnapshot:
         self.dataset = _make_unicode_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_snapshot_returns_string(self):
         """Snapshot is a non-empty string."""
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         assert isinstance(snapshot, str)
@@ -129,11 +133,14 @@ class TestUnicodeSnapshot:
     def test_snapshot_contains_ascii(self):
         """Snapshot text contains readable ASCII characters."""
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         ascii_count = sum(1 for c in snapshot if c.isascii() and c.isprintable())
@@ -142,11 +149,14 @@ class TestUnicodeSnapshot:
     def test_snapshot_no_null_bytes(self):
         """Snapshot text does not contain null bytes (pad tokens stripped)."""
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         assert "\x00" not in snapshot, "Snapshot should not contain null bytes"
@@ -172,8 +182,11 @@ class TestUnicodeSnapshot:
         tgt = inp.clone()
 
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         # The model is untrained so predictions won't reproduce the PUA sequence.
@@ -189,15 +202,17 @@ class TestUnicodeSnapshot:
         inp = torch.tensor(ids, dtype=torch.long)
         tgt = inp.clone()
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="unicode",
         )
         # Every high-value token must appear as [N] in the output
         for tid in [300, 500, 10000, 16383]:
             assert f"[{tid}]" in snapshot, (
-                f"Token ID {tid} should be visible as [{tid}] in snapshot. "
-                f"Got: {snapshot[:500]}"
+                f"Token ID {tid} should be visible as [{tid}] in snapshot. Got: {snapshot[:500]}"
             )
 
 
@@ -215,16 +230,20 @@ class TestAmxBpeSnapshot:
         self.dataset = _make_amx_dataset()
         self.device = torch.device("cpu")
         from m2r.train import full_io_snapshot
+
         self.full_io_snapshot = full_io_snapshot
 
     def test_snapshot_returns_string(self):
         """Snapshot is a non-empty string for amx_bpe."""
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache={},
         )
@@ -237,11 +256,14 @@ class TestAmxBpeSnapshot:
     def test_snapshot_contains_readable_text(self):
         """Snapshot text is mostly readable ASCII for amx_bpe."""
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache={},
         )
@@ -255,11 +277,14 @@ class TestAmxBpeSnapshot:
     def test_snapshot_no_garbage_null_bytes(self):
         """Snapshot does not contain null bytes or binary garbage."""
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache={},
         )
@@ -269,12 +294,15 @@ class TestAmxBpeSnapshot:
     def test_snapshot_cache_reuse(self):
         """Tokenizer cache is reused across calls (no reload)."""
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         cache = {}
         self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache=cache,
         )
@@ -288,8 +316,11 @@ class TestAmxBpeSnapshot:
         inp = torch.tensor(ids, dtype=torch.long)
         tgt = inp.clone()
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache={},
         )
@@ -304,11 +335,14 @@ class TestAmxBpeSnapshot:
         text (via ids_to_text_amx), not a list of raw token IDs in brackets.
         """
         inp, tgt = _make_batch(self.dataset)
-        inp = inp[:_valid_seq_len(64)]
-        tgt = tgt[:_valid_seq_len(64)]
+        inp = inp[: _valid_seq_len(64)]
+        tgt = tgt[: _valid_seq_len(64)]
         snapshot = self.full_io_snapshot(
-            self.model, inp.unsqueeze(0), tgt.unsqueeze(0),
-            self.dataset.tokenizer, device=self.device,
+            self.model,
+            inp.unsqueeze(0),
+            tgt.unsqueeze(0),
+            self.dataset.tokenizer,
+            device=self.device,
             tokenizer_type="amx_bpe",
             tokenizer_cache={},
         )
@@ -324,6 +358,7 @@ class TestAmxBpeSnapshot:
         # If the entire prediction is bracketed numbers, that's the old bug.
         # Count how many lines look like "[N] [N] [N]"
         import re
+
         bracket_tokens = re.findall(r"\[\d+\]", pred_text)
         # Allow some bracket tokens (e.g. [0] for pad), but the majority
         # should be decoded text, not pure token ID lists.

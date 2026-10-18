@@ -3,9 +3,10 @@
 Used by ``elicitation/filter.py`` to replace bare ``dict[str, Any]``
 for trace quality summaries.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 

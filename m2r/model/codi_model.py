@@ -15,6 +15,7 @@ Loss = CE(latent) + λ * CE(discovery)
 
 Reference: "Chain-of-Discovery with Implicit reasoning" (CODI).
 """
+
 from __future__ import annotations
 
 from typing import List, Optional, Tuple
@@ -53,19 +54,13 @@ class CodiModel(TiedReadoutMixin, nn.Module):
         self.discovery_lambda = discovery_lambda
 
         # Shared embedding
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Encoder: shared SWA blocks
-        self.encoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_layers)
-        )
+        self.encoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
 
         # Decoder: shared SWA blocks
-        self.decoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_layers)
-        )
+        self.decoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
 
         # Discovery head: [d_model, vocab]
         self.discovery_head = nn.Linear(c.d_model, c.vocab_size, bias=False)
@@ -88,9 +83,7 @@ class CodiModel(TiedReadoutMixin, nn.Module):
         x = self._emb[idx]
         for block in self.encoder_blocks:
             if use_checkpointing:
-                x = torch.utils.checkpoint.checkpoint(
-                    block, x, mask, doc, use_reentrant=False
-                )
+                x = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
             else:
                 x = block(x, mask, doc)
         return x[:, -1, :]
@@ -126,9 +119,7 @@ class CodiModel(TiedReadoutMixin, nn.Module):
             x = h.unsqueeze(1)  # [B, 1, d]
             for block in self.decoder_blocks:
                 if use_checkpointing:
-                    x = torch.utils.checkpoint.checkpoint(
-                        block, x, mask, doc, use_reentrant=False
-                    )
+                    x = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
                 else:
                     x = block(x, mask, doc)
             h = x.squeeze(1)  # [B, d]
@@ -187,9 +178,7 @@ class CodiModel(TiedReadoutMixin, nn.Module):
             Combined loss scalar.
         """
         h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
-        _, discovery_states = self.generate_latents(
-            h, mask, use_checkpointing=use_checkpointing
-        )
+        _, discovery_states = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
 
         # Latent loss: cross-entropy on final latent state
         h_final = self.nf(h)
@@ -235,9 +224,7 @@ class CodiModel(TiedReadoutMixin, nn.Module):
                 # nll_disc is [n_disc_steps * B]; reshape and weight
                 nll_disc = nll_disc.reshape(disc_logits_stack.shape[0], -1)
                 w_expanded_2d = w.unsqueeze(0).expand(nll_disc.shape[0], -1)
-                disc_loss = (nll_disc * w_expanded_2d).sum() / w_expanded_2d.sum().clamp(
-                    min=1.0
-                )
+                disc_loss = (nll_disc * w_expanded_2d).sum() / w_expanded_2d.sum().clamp(min=1.0)
 
             loss = latent_loss + self.discovery_lambda * disc_loss
         else:

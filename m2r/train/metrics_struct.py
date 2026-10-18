@@ -3,6 +3,7 @@
 Provides ``FinalMetrics`` as a typed 42-field dataclass counterpart to the
 bare ``dict`` previously constructed in ``loop.py``.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, fields

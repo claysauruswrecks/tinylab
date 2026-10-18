@@ -15,9 +15,10 @@ all chain states.
 
 Reference: "Long Output Thinking Using Latent Tokens" (LOTUS).
 """
+
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 import torch
 import torch.nn as nn
@@ -72,7 +73,7 @@ class PoolAttention(nn.Module):
         v = self.wv(h).view(B, n_chains, self.n_heads, self.d_head).transpose(1, 2)
 
         # Scaled dot-product attention
-        scores = torch.matmul(q, k.transpose(-2, -1)) / (self.d_head ** 0.5)  # [B, h, n, n]
+        scores = torch.matmul(q, k.transpose(-2, -1)) / (self.d_head**0.5)  # [B, h, n, n]
         attn = F.softmax(scores, dim=-1)
         out = torch.matmul(attn, v)  # [B, h, n, d]
 
@@ -101,20 +102,15 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         self.n_chains = n_chains
 
         # Shared embedding
-        self._emb = nn.Parameter(
-            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
-        )
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Encoder: shared SWA blocks
-        self.encoder_blocks = nn.ModuleList(
-            Block(c, "swa") for _ in range(n_layers)
-        )
+        self.encoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
 
         # Decoder blocks: N independent chains, each with its own blocks
-        self.decoder_blocks = nn.ModuleList([
-            nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
-            for _ in range(n_chains)
-        ])
+        self.decoder_blocks = nn.ModuleList(
+            [nn.ModuleList(Block(c, "swa") for _ in range(n_layers)) for _ in range(n_chains)]
+        )
 
         # Shared pool attention over all chain states
         self.pool_attn = PoolAttention(c)
@@ -151,9 +147,7 @@ class LotusModel(TiedReadoutMixin, nn.Module):
                 x = block(x, mask, doc)
         return x[:, -1, :]
 
-    def generate_latents(
-        self, h: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
-    ) -> torch.Tensor:
+    def generate_latents(self, h: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False) -> torch.Tensor:
         """Generate latent tokens through N parallel chains.
 
         Each chain independently processes the latent token. At each step,
@@ -206,9 +200,7 @@ class LotusModel(TiedReadoutMixin, nn.Module):
         final = torch.stack(states, dim=1).mean(dim=1)  # [B, d]
         return final
 
-    def body(
-        self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False
-    ) -> torch.Tensor:
+    def body(self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False) -> torch.Tensor:
         """Forward: encode → latent generation → final norm."""
         h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
         h = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
