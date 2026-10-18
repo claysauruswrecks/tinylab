@@ -105,17 +105,24 @@ def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
             "best_val_loss",
         ):
             val = getattr(entry, key, None)
-            if val is not None:
+            if val is not None and val != "":
                 exp[key] = val
         experiments.append(exp)
 
     first = entries[0] if entries else None
     config = {
         "wandb_project": "m2r-gridbench",
-        "data_source": first.data_source if first else "local",
-        "data_file": first.data_file if first else "",
+        "data_source": "local",
         "experiments": experiments,
     }
+    ds = first.data_source if first and first.data_source else "local"
+    config["data_source"] = ds
+    df = first.data_file if first and first.data_file else ""
+    if df:
+        config["data_file"] = df
+    else:
+        # Default data file path
+        config["data_file"] = "~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"
 
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)

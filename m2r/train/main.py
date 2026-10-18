@@ -142,11 +142,15 @@ def train(args: argparse.Namespace) -> None:
     size_tag = f"{config.model.n_layers}l{config.model.d_model}"
     tok_tag = args.tokenizer_type
     seq_tag = str(config.data.sequence_length)
-    base_run_name = f"train__{args.model}__{size_tag}__{tok_tag}__{seq_tag}__{utc_ts}"
+    lr_tag = f"lr{args.lr:g}".replace(".", "p")
+    d_model_tag = f"d{config.model.d_model}"
+    base_run_name = f"train__{args.model}__{d_model_tag}__{size_tag}__{lr_tag}__{tok_tag}__{seq_tag}__{utc_ts}"
     run_name = base_run_name if exp_idx is None else f"{base_run_name}-{exp_idx:04d}"
 
     tok_tag_abbrev = {"amx_bpe": "bpe", "unicode": "uni"}.get(tok_tag, tok_tag)
-    ckpt_slug = f"{args.model}__{size_tag}__{tok_tag_abbrev}__{seq_tag}__{utc_ts}"
+    lr_tag = f"lr{args.lr:g}".replace(".", "p")
+    d_model_tag = f"d{config.model.d_model}"
+    ckpt_slug = f"{args.model}__{d_model_tag}__{size_tag}__{lr_tag}__{tok_tag_abbrev}__{seq_tag}__{utc_ts}"
     if exp_idx is not None:
         ckpt_slug += f"-{exp_idx:04d}"
 
