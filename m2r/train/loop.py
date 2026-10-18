@@ -466,9 +466,26 @@ def _run_reasoning_step(
             answer_end_token_id,
         ]
     ):
-        # Fallback to standard mode — but this shouldn't happen in reasoning mode
-        # Return a dummy loss to avoid crashing
-        raise RuntimeError("Reasoning tokens not found in tokenizer, falling back to standard mode")
+        # Reasoning tokens not found in tokenizer. Fall back to standard
+        # supervised training so the run does not crash.
+        print(
+            f"WARNING: reasoning tokens not found in tokenizer at step {step}. "
+            f"Skipping Quiet-STaR-Lite reasoning and using standard supervised loss.",
+            flush=True,
+        )
+        return _run_standard_step(
+            model,
+            optimizer,
+            input_ids,
+            labels,
+            loss_mask,
+            args,
+            config,
+            device,
+            amp_dtype,
+            use_cp,
+            use_amp,
+        )
 
     with torch.no_grad():
         generated_ids = input_ids.clone()
