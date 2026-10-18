@@ -23,12 +23,13 @@ from typing import Any
 
 import yaml
 
+from .metric_row_struct import GridMetricRow
 from .utils.score import composite_score
 
 
-def load_metrics(path: str) -> list[dict[str, Any]]:
+def load_metrics(path: str) -> list[GridMetricRow]:
     """Load grid_metrics.jsonl, skipping malformed lines."""
-    entries: list[dict[str, Any]] = []
+    entries: list[GridMetricRow] = []
     p = Path(path)
     if not p.exists():
         print(f"ERROR: File not found: {p}")
@@ -39,32 +40,32 @@ def load_metrics(path: str) -> list[dict[str, Any]]:
             if not line:
                 continue
             try:
-                entries.append(json.loads(line))
+                entries.append(GridMetricRow.from_dict(json.loads(line)))
             except json.JSONDecodeError:
                 print(f"WARNING: Skipping malformed line {i} in {p}")
     return entries
 
 
-def select_top(entries: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
+def select_top(entries: list[GridMetricRow], n: int) -> list[GridMetricRow]:
     """Filter successful, sort by composite score (training + inference), pick top N.
 
     Composite score = throughput_tok_s × inference_tok_s (geometric mean of both).
     Models with slow inference are penalized even if they train fast.
     """
-    successful = [e for e in entries if e.get("status") == "success"]
-    with_throughput = [e for e in successful if e.get("throughput_tok_s") is not None]
+    successful = [e for e in entries if e.status == "success"]
+    with_throughput = [e for e in successful if e.throughput_tok_s is not None]
 
     sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
     return sorted_entries[:n]
 
 
-def write_yaml(entries: list[dict[str, Any]], output_path: str) -> None:
+def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
     """Write selected experiments as YAML compatible with launch.py."""
     experiments = []
     for entry in entries:
         exp: dict[str, Any] = {
-            "name": entry.get("name", ""),
-            "model": entry.get("model", ""),
+            "name": entry.name or "",
+            "model": entry.model or "",
         }
         # Add numeric config params and metrics
         for key in ("d_model", "n_layers", "layer_types", "window", "d_ff",
@@ -75,16 +76,16 @@ def write_yaml(entries: list[dict[str, Any]], output_path: str) -> None:
                      "throughput_tok_s", "inference_tok_s", "inference_latency_s",
                      "loss", "params", "trainable_params", "l3_mb", "efficiency_ratio",
                      "duration_s", "tokens_seen", "steps", "best_val_loss"):
-            val = entry.get(key)
+            val = getattr(entry, key, None)
             if val is not None:
                 exp[key] = val
         experiments.append(exp)
 
-    first = entries[0] if entries else {}
+    first = entries[0] if entries else None
     config = {
         "wandb_project": "m2r-gridbench",
-        "data_source": first.get("data_source", "local"),
-        "data_file": first.get("data_file", ""),
+        "data_source": first.data_source if first else "local",
+        "data_file": first.data_file if first else "",
         "experiments": experiments,
     }
 
@@ -95,12 +96,12 @@ def write_yaml(entries: list[dict[str, Any]], output_path: str) -> None:
     print(f"Wrote {len(experiments)} experiment(s) to {out}")
 
 
-def print_report(entries: list[dict[str, Any]], top_n: int = 10) -> None:
+def print_report(entries: list[GridMetricRow], top_n: int = 10) -> None:
     """Print a human-readable report of grid results."""
-    successful = [e for e in entries if e.get("status") == "success"]
-    failed = [e for e in entries if e.get("status") == "failed"]
-    with_throughput = [e for e in successful if e.get("throughput_tok_s") is not None]
-    with_inference = [e for e in successful if e.get("inference_tok_s") is not None]
+    successful = [e for e in entries if e.status == "success"]
+    failed = [e for e in entries if e.status == "failed"]
+    with_throughput = [e for e in successful if e.throughput_tok_s is not None]
+    with_inference = [e for e in successful if e.inference_tok_s is not None]
 
     sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
 
@@ -108,13 +109,13 @@ def print_report(entries: list[dict[str, Any]], top_n: int = 10) -> None:
     print("GRID METRICS REPORT")
     print("=" * 80)
     print(f"Total experiments: {len(entries)}")
-    print(f"Successful: {len(successful)} ({len(successful)/len(entries)*100:.1f}%)")
-    print(f"Failed: {len(failed)} ({len(failed)/len(entries)*100:.1f}%)")
+    print(f"Successful: {len(successful)} ({len(successful)/len(entries)*100:.1f}%)" if entries else "")
+    print(f"Failed: {len(failed)} ({len(failed)/len(entries)*100:.1f}%)" if entries else "")
     print(f"With inference data: {len(with_inference)} ({len(with_inference)/len(successful)*100:.1f}%)" if successful else "")
     print()
 
     if sorted_entries:
-        throughputs = [e["throughput_tok_s"] for e in sorted_entries]
+        throughputs = [e.throughput_tok_s for e in sorted_entries if e.throughput_tok_s is not None]
         median_tp = sorted(throughputs)[len(throughputs) // 2]
         print(f"Median throughput: {median_tp:.0f} tok/s")
         print()
@@ -122,13 +123,13 @@ def print_report(entries: list[dict[str, Any]], top_n: int = 10) -> None:
         print(f"Top {min(top_n, len(sorted_entries))} by composite score (training × inference):")
         print("-" * 80)
         for i, e in enumerate(sorted_entries[:top_n], 1):
-            name = e.get("name", "?")
-            tp = e.get("throughput_tok_s", 0)
-            inf_tp = e.get("inference_tok_s", 0) or "N/A"
-            inf_lat = e.get("inference_latency_s", 0) or "N/A"
-            loss = e.get("loss", "?")
-            params = e.get("params", 0)
-            l3 = e.get("l3_mb", "?")
+            name = e.name or "?"
+            tp = e.throughput_tok_s or 0
+            inf_tp = e.inference_tok_s or "N/A"
+            inf_lat = e.inference_latency_s or "N/A"
+            loss = e.loss if e.loss is not None else "?"
+            params = e.params or 0
+            l3 = e.l3_mb if e.l3_mb is not None else "?"
             score = composite_score(e)
             params_str = f"{params/1e6:.1f}M" if params >= 1e6 else f"{params/1e3:.0f}K"
             print(f"  {i:>2}. {name:50s}  {tp:>10.0f} tok/s  inf={inf_tp:>8s} ({inf_lat}s)  loss={loss}  score={score:.0f}  params={params_str}  L3={l3}MB")
