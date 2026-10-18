@@ -618,10 +618,34 @@ def full_io_snapshot(
         target_text = ids_to_text_unicode(target_ids[0])
         gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[2D-body: no generation]"
 
+    def find_turn_assistant_pos(ids):
+        """Find the position of the first turn:assistant PUA sequence.
+
+        Returns the index after the 4-byte PUA marker, or None if not found.
+        Uses the same byte pattern as dataset.py.create_training_batch.
+        """
+        for i in range(len(ids) - 3):
+            if (ids[i] == 243 and ids[i + 1] == 176 and
+                    ids[i + 2] == 128 and ids[i + 3] == 129):
+                return i + 4
+        return None
+
+    def find_turn_user_pos(ids):
+        """Find the position of the first turn:user PUA sequence.
+
+        Returns the index after the 4-byte PUA marker, or None if not found.
+        """
+        for i in range(len(ids) - 3):
+            if (ids[i] == 243 and ids[i + 1] == 176 and
+                    ids[i + 2] == 128 and ids[i + 3] == 128):
+                return i + 4
+        return None
+
     def truncate_to_single_record(input_ids_tensor, tokenizer_type):
         raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], "tolist") else list(input_ids_tensor[0])
 
         if tokenizer_type == "amx_bpe":
+            # For amx_bpe, fall back to EOT-based slicing (legacy behavior)
             eot_suffix = 138
             first_eot_idx = None
             for i in range(len(raw_ids) - 3):
@@ -649,23 +673,28 @@ def full_io_snapshot(
                 decoded = "[amx tokenizer unavailable]"
             return sliced, decoded, (first_eot_idx is not None)
         else:
-            eot_suffix = 138
-            first_eot_idx = None
-            for i in range(len(raw_ids) - 3):
-                if (
-                    raw_ids[i] == 243
-                    and raw_ids[i + 1] == 176
-                    and raw_ids[i + 2] == 128
-                    and raw_ids[i + 3] == eot_suffix
-                ):
-                    first_eot_idx = i + 4
-                    break
-            if first_eot_idx is not None:
-                sliced = raw_ids[:first_eot_idx]
+            # For unicode tokenizer, use turn:assistant position to find
+            # the record boundary. This matches dataset.py.create_training_batch
+            # which also searches for the turn:assistant PUA marker.
+            ta_pos = find_turn_assistant_pos(raw_ids)
+            tu_pos = find_turn_user_pos(raw_ids)
+
+            if ta_pos is not None:
+                # Use content from turn:user to end of sequence
+                # (includes the full prompt + expected response context)
+                if tu_pos is not None:
+                    sliced = raw_ids[tu_pos:]  # start from turn:user
+                    input_valid = True
+                else:
+                    sliced = raw_ids[:2000]
+                    input_valid = False
             else:
+                # No turn:assistant found — no clean record boundary
                 sliced = raw_ids[:2000]
+                input_valid = False
+
             decoded = ids_to_text_unicode(sliced)
-            return sliced, decoded, (first_eot_idx is not None)
+            return sliced, decoded, input_valid
 
     input_sliced, input_text, input_valid = truncate_to_single_record(input_ids, tokenizer_type)
 
@@ -677,6 +706,11 @@ def full_io_snapshot(
         return text[:idx], text[idx + len(assistant_marker) :]
 
     def split_target_from_input(text, tokenizer_type):
+        """Extract target text after the first turn:assistant marker.
+
+        Uses the first occurrence (not last) to match the record boundary
+        established by truncate_to_single_record.
+        """
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)
         if idx < 0:
@@ -684,10 +718,15 @@ def full_io_snapshot(
         return text[idx + len(assistant_marker) :]
 
     def split_prompt_and_response(text, tokenizer_type):
+        """Split text into prompt and response at turn:assistant marker.
+
+        Uses find (first occurrence) to match truncate_to_single_record
+        which also uses the first turn:assistant as the record boundary.
+        """
         if tokenizer_type == "amx_bpe":
             return text, ""
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
-        idx = text.rfind(assistant_marker)
+        idx = text.find(assistant_marker)
         if idx < 0:
             return text, ""
         prompt = text[:idx]
