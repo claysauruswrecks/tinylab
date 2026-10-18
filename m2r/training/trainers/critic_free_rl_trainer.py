@@ -13,6 +13,7 @@ import torch
 from m2r.training.tracer import ReasoningTracer, TraceRecord
 from m2r.training.trainers._helpers import _tokenize_to_tensor
 from m2r.training.trainers.score_center import ScoreCenter
+from ..train_results import LossWithKlResult
 
 
 @dataclass
@@ -74,7 +75,7 @@ class CriticFreeRLTrainer:
                 problem_indices.append(i)
 
         if not all_records:
-            return {"loss": 0.0, "mean_reward": 0.0, "kl_penalty": 0.0}
+            return LossWithKlResult().to_dict()
 
         # Compute rewards
         raw_rewards = [1.0 if r.correct else 0.0 for r in all_records]

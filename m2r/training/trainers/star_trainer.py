@@ -12,6 +12,7 @@ import torch
 
 from m2r.training.tracer import ReasoningTracer, TraceRecord
 from m2r.training.trainers._helpers import _tokenize_to_tensor
+from ..train_results import TraceResult
 
 
 @dataclass
@@ -201,7 +202,7 @@ class StarTrainer:
     ) -> dict[str, float]:
         """Evaluate trace generation quality."""
         if not traces:
-            return {"coverage": 0.0, "avg_traces": 0.0, "valid_ratio": 0.0}
+            return TraceResult().to_dict()
 
         problems_with_traces = len(set(t.problem for t in traces))
         coverage = problems_with_traces / max(len(problems), 1)

@@ -13,6 +13,7 @@ import torch
 
 from m2r.training.tracer import ReasoningTracer, TraceRecord
 from m2r.training.trainers._helpers import _tokenize_to_tensor
+from ..train_results import LossResult
 
 
 @dataclass
@@ -102,7 +103,7 @@ class GRPOTrainer:
 
         if not all_records:
             print("GRPO: No traces generated")
-            return {"loss": 0.0, "mean_reward": 0.0}
+            return LossResult().to_dict()
 
         texts = [r.full_text for r in all_records]
         grouped = self._group_by_problem(all_records, problems)
