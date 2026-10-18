@@ -1,0 +1,47 @@
+"""Bench all families result struct.
+
+Typed result for ``bench/suites/bench_all_families.py`` so the
+benchmark does not carry ``dict[str, Any]`` through the call chain.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class BenchSeqResult:
+    """Per-sequence-length benchmark result.
+
+    Attributes:
+        forward_ms: Forward pass wall time in milliseconds.
+        tok_s: Tokens per second (forward throughput).
+        loss_step: Loss at the last step.
+        l3_cache_mb: Estimated L3 cache usage in megabytes.
+        inference_ms: Inference wall time (body + tied_logits) in ms.
+        inference_tok_s: Tokens per second (inference throughput).
+        tps_lps_ratio: Throughput / loss-step ratio.
+        seq_len: Sequence length.
+    """
+
+    forward_ms: float
+    tok_s: float
+    loss_step: float
+    l3_cache_mb: float
+    inference_ms: float
+    inference_tok_s: float
+    tps_lps_ratio: float
+    seq_len: int
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a dict for embedding in CSV or W&B."""
+        return {
+            "forward_ms": self.forward_ms,
+            "tok_s": self.tok_s,
+            "loss_step": self.loss_step,
+            "l3_cache_mb": self.l3_cache_mb,
+            "inference_ms": self.inference_ms,
+            "inference_tok_s": self.inference_tok_s,
+            "tps_lps_ratio": self.tps_lps_ratio,
+            "seq_len": self.seq_len,
+        }

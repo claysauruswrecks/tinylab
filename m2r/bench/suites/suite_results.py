@@ -10,6 +10,7 @@ All structs are frozen=True — mutations only via constructor kwargs.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
+from m2r.bench.suites.bench_all_families_struct import BenchSeqResult
 from typing import Any
 
 
@@ -524,7 +525,7 @@ class BenchAllFamilyResult:
     status: str = "ok"
     model_type: str | None = None
     error: str | None = None
-    seq_results: dict[str, dict[str, Any]] | None = None
+    seq_results: dict[str, BenchSeqResult] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {f.name: getattr(self, f.name) for f in fields(self)}

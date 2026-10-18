@@ -18,6 +18,7 @@ from typing import Any
 
 import torch
 
+from m2r.bench.suites.bench_all_families_struct import BenchSeqResult
 from m2r.bench.suites.suite_results import BenchAllFamilyResult
 
 
@@ -141,36 +142,31 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
         # Gather per-seq-len results
         import torch
         idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
-        seq_results: dict[str, dict[str, Any]] = {}
+        seq_results: dict[str, BenchSeqResult] = {}
 
         for seq_len in seq_lens:
             seq_idx = idx[:, :seq_len]
 
             # Axis 1: Forward throughput (tok/s)
             fwd_ms, fwd_loss = _measure_forward(model, seq_idx, mask, _body_with_mask, steps=n_steps)
-            s: dict[str, Any] = {
-                "forward_ms": round(fwd_ms, 3),
-                "tok_s": round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0,
-                "loss_step": round(fwd_loss, 6),
-            }
-
-            # Axis 3: L3 cache estimate
-            s["l3_cache_mb"] = round(_estimate_l3_mb(model), 2)
 
             # Axis 4: Inference speed (body + tied_logits)
             inf_ms = _measure_inference(model, seq_idx, mask, steps=n_steps)
-            s["inference_ms"] = round(inf_ms, 3)
-            s["inference_tok_s"] = round(
-                (batch_size * seq_len) / (inf_ms / 1000), 1
-            ) if inf_ms > 0 else 0
 
-            # TPS/LPS ratio
-            tok_s = s["tok_s"]
-            lps = s["loss_step"]
-            s["tps_lps_ratio"] = round(tok_s / lps, 2) if lps > 0 else 0
+            tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
+            inference_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
+            lps = round(fwd_loss, 6)
 
-            s["seq_len"] = seq_len
-            seq_results[f"seq_{seq_len}"] = s
+            seq_results[f"seq_{seq_len}"] = BenchSeqResult(
+                forward_ms=round(fwd_ms, 3),
+                tok_s=tok_s,
+                loss_step=lps,
+                l3_cache_mb=round(_estimate_l3_mb(model), 2),
+                inference_ms=round(inf_ms, 3),
+                inference_tok_s=inference_tok_s,
+                tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
+                seq_len=seq_len,
+            )
 
         all_results[family_name] = BenchAllFamilyResult(
             family=family_name, d_model=d_model, n_layers=n_layers,
