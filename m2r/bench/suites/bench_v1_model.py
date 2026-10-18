@@ -22,6 +22,7 @@ from m2r.model.core import Model
 from m2r.model.swa import swa_mask
 from m2r.model.v1.config import V1Config
 from m2r.model.v1.core import V1Model
+from m2r.bench.suites.bench_v1_model_structs import V1ModelBenchmarkRow, V1SmokeTestResult
 
 # ---------------------------------------------------------------------------
 # Config
@@ -201,13 +202,13 @@ def bench_forward_backward_v1(model, seq_len: int, iters: int = FB_ITERS):
 # Benchmark runner
 # ---------------------------------------------------------------------------
 
-def run_benchmarks():
+def run_benchmarks() -> list[V1ModelBenchmarkRow]:
     """Run full model benchmarks and write results to CSV."""
     print("=" * 60)
     print("Full Model Benchmarks — v0 vs v1")
     print("=" * 60)
 
-    results = []
+    results: list[V1ModelBenchmarkRow] = []
     configs = [
         ("v0", make_v0_config(), Model),
         ("v1", make_v1_config(), V1Model),
@@ -233,22 +234,22 @@ def run_benchmarks():
             print(f"fwd={fwd_ms:.1f}ms", end=", ", flush=True)
             print(f"fb={fb_ms:.1f}ms", flush=True)
 
-            results.append({
-                "model": name,
-                "component": "forward",
-                "seq_len": sl,
-                "forward_ms": round(fwd_ms, 3),
-                "forward_backward_ms": round(fb_ms, 3),
-                "params": params,
-            })
-            results.append({
-                "model": name,
-                "component": "forward_backward",
-                "seq_len": sl,
-                "forward_ms": round(fwd_ms, 3),
-                "forward_backward_ms": round(fb_ms, 3),
-                "params": params,
-            })
+            results.append(V1ModelBenchmarkRow(
+                model=name,
+                component="forward",
+                seq_len=sl,
+                forward_ms=round(fwd_ms, 3),
+                forward_backward_ms=round(fb_ms, 3),
+                params=params,
+            ))
+            results.append(V1ModelBenchmarkRow(
+                model=name,
+                component="forward_backward",
+                seq_len=sl,
+                forward_ms=round(fwd_ms, 3),
+                forward_backward_ms=round(fb_ms, 3),
+                params=params,
+            ))
 
     # Write CSV
     with open(OUT_CSV, "w", newline="") as f:
@@ -257,7 +258,7 @@ def run_benchmarks():
             "forward_ms", "forward_backward_ms", "params",
         ])
         writer.writeheader()
-        writer.writerows(results)
+        writer.writerows(r.to_dict() for r in results)
     print(f"\nResults written to {OUT_CSV}")
     return results
 
@@ -266,12 +267,13 @@ def run_benchmarks():
 # Smoke tests
 # ---------------------------------------------------------------------------
 
-def smoke_tests():
-    """Run smoke tests on V1Model."""
+def smoke_tests() -> V1SmokeTestResult:
+    """Run smoke tests on V1Model. Returns aggregated result."""
     print("\n" + "=" * 60)
     print("Smoke Tests — V1Model")
     print("=" * 60)
-    all_pass = True
+
+    checks: list[V1SmokeTestResult] = []
 
     config = make_v1_config()
     model = V1Model(config).to(DEVICE)
@@ -287,17 +289,20 @@ def smoke_tests():
     if hidden.shape == (B, 256, D_MODEL):
         print(f"hidden={tuple(hidden.shape)}", end=", ", flush=True)
     else:
-        print(f"FAIL: expected ({B}, 256, {D_MODEL}), got {tuple(hidden.shape)}")
-        all_pass = False
-        return all_pass
+        msg = f"expected ({B}, 256, {D_MODEL}), got {tuple(hidden.shape)}"
+        print(f"FAIL: {msg}")
+        checks.append(V1SmokeTestResult("shape", False, msg))
+        return V1SmokeTestResult("all", False, "; ".join(c.details for c in checks))
 
     if logits.shape == (B, 256, VOCAB):
         print(f"logits={tuple(logits.shape)}", end=" ", flush=True)
     else:
-        print(f"FAIL: expected ({B}, 256, {VOCAB}), got {tuple(logits.shape)}")
-        all_pass = False
-        return all_pass
+        msg = f"expected ({B}, 256, {VOCAB}), got {tuple(logits.shape)}"
+        print(f"FAIL: {msg}")
+        checks.append(V1SmokeTestResult("shape", False, msg))
+        return V1SmokeTestResult("all", False, "; ".join(c.details for c in checks))
 
+    checks.append(V1SmokeTestResult("shape", True))
     print("PASS")
 
     # --- (b) No NaN/Inf ---
@@ -310,9 +315,12 @@ def smoke_tests():
         if torch.isnan(t).any() or torch.isinf(t).any():
             print(f"\n  FAIL: {name} has NaN/Inf")
             has_nan_inf = True
-            all_pass = False
     if not has_nan_inf:
+        checks.append(V1SmokeTestResult("nan_inf", True))
         print("PASS")
+    else:
+        checks.append(V1SmokeTestResult("nan_inf", False, "NaN/Inf detected"))
+        return V1SmokeTestResult("all", False, "; ".join(c.details for c in checks))
 
     # --- (c) Gradient test ---
     print("\n(c) Gradient test ...", end=" ", flush=True)
@@ -332,10 +340,12 @@ def smoke_tests():
     with_grads = sum(1 for p in model.parameters() if p.grad is not None)
     print(f"params={num_params}, with_grads={with_grads}", end=" ", flush=True)
     if num_params > 0 and with_grads == num_params:
+        checks.append(V1SmokeTestResult("gradient", True))
         print("PASS")
     else:
-        print(f"FAIL: expected {num_params} grads, got {with_grads}")
-        all_pass = False
+        msg = f"expected {num_params} grads, got {with_grads}"
+        checks.append(V1SmokeTestResult("gradient", False, msg))
+        return V1SmokeTestResult("all", False, "; ".join(c.details for c in checks))
 
     # --- (d) Loss comparison ---
     print("\n(d) Loss comparison (v0 vs v1) ...", end=" ", flush=True)
@@ -361,6 +371,7 @@ def smoke_tests():
     else:
         print("INFO (losses are close — unlikely but possible at random init)")
         # Not a failure; BottleneckFFN could coincidentally produce similar output
+    checks.append(V1SmokeTestResult("loss_comparison", True))
 
     # --- (e) Document isolation test ---
     print("\n(e) Document isolation test ...", end=" ", flush=True)
@@ -370,54 +381,54 @@ def smoke_tests():
     try:
         hidden_doc = model.body(idx_doc, mask_doc)
         print(f"hidden shape={tuple(hidden_doc.shape)}", end=", ", flush=True)
+        checks.append(V1SmokeTestResult("doc_isolation", True))
     except Exception as e:
-        print(f"FAIL: {e}")
-        all_pass = False
-    else:
-        print("PASS (no crash with doc_ids)")
+        msg = str(e)
+        print(f"FAIL: {msg}")
+        checks.append(V1SmokeTestResult("doc_isolation", False, msg))
+        return V1SmokeTestResult("all", False, "; ".join(c.details for c in checks))
+    print("PASS (no crash with doc_ids)")
 
     # --- (f) State persistence test ---
     print("\n(f) State persistence test ...", end=" ", flush=True)
     model.eval()
-    outputs = []
     for i in range(5):
         idx_rep = torch.randint(0, VOCAB, (B, 32)).to(DEVICE)
         mask_rep = torch.zeros(B, 32).to(DEVICE)
         with torch.no_grad():
-            hidden_rep = model.body(idx_rep, mask_rep)
-        outputs.append(hidden_rep.clone())
+            _ = model.body(idx_rep, mask_rep)
         # Verify _aux is cleared (empty list after each call)
         if len(model._aux) != 0:
-            print(f"\n  FAIL: _aux={model._aux} (not cleared)")
-            all_pass = False
-            break
-    else:
-        print(f"5 repeated calls, all clean", end=", ", flush=True)
-    print("PASS")
+            msg = f"_aux={model._aux} (not cleared)"
+            checks.append(V1SmokeTestResult("state_persistence", False, msg))
+            return V1SmokeTestResult("all", False, "; ".join(c.details for c in checks))
+    checks.append(V1SmokeTestResult("state_persistence", True))
+    print("5 repeated calls, all clean, PASS")
 
     print("\n" + ("=" * 60))
+    all_pass = all(c.passed for c in checks)
     if all_pass:
         print("All smoke tests PASSED")
     else:
         print("Some smoke tests FAILED")
     print("=" * 60)
 
-    return all_pass
+    return V1SmokeTestResult("all", all_pass, "; ".join(c.details for c in checks if not c.passed))
 
 
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 
-def print_summary(results):
+def print_summary(results: list[V1ModelBenchmarkRow]):
     """Print v0 vs v1 summary table at L=512."""
     print("\n" + "=" * 60)
     print("Model Benchmark Summary (L=512)")
     print("=" * 60)
 
-    def get_row(name, comp):
+    def get_row(name: str, comp: str) -> V1ModelBenchmarkRow | None:
         for r in results:
-            if r["model"] == name and r["component"] == comp:
+            if r.model == name and r.component == comp:
                 return r
         return None
 
@@ -430,12 +441,12 @@ def print_summary(results):
         print("ERROR: Missing benchmark data")
         return
 
-    v0_fwd = r0_fwd["forward_ms"]
-    v1_fwd = r1_fwd["forward_ms"]
-    v0_fb = r0_fb["forward_backward_ms"]
-    v1_fb = r1_fb["forward_backward_ms"]
-    v0_params = r0_fwd["params"]
-    v1_params = r1_fwd["params"]
+    v0_fwd = r0_fwd.forward_ms
+    v1_fwd = r1_fwd.forward_ms
+    v0_fb = r0_fb.forward_backward_ms
+    v1_fb = r1_fb.forward_backward_ms
+    v0_params = r0_fwd.params
+    v1_params = r1_fwd.params
 
     print(f"{'':>10} {'forward_ms':>10} {'fb_ms':>10} {'params':>12}")
     print(f"{'v0 Model':>10} {v0_fwd:>10.1f} {v0_fb:>10.1f} {v0_params:>12,}")
@@ -470,7 +481,8 @@ def main():
     results = run_benchmarks()
 
     # 2. Smoke tests
-    all_pass = smoke_tests()
+    smoke_result = smoke_tests()
+    all_pass = smoke_result.passed
 
     # 3. Summary
     print_summary(results)
