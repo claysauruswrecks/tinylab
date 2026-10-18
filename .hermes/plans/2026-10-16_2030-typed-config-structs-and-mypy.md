@@ -32,6 +32,7 @@
 || Handoff | pending | |
 || 4.5 LossResult/LossWithKlResult/TraceResult structs | ✅ done | `training: add LossResult/LossWithKlResult/TraceResult structs for trainer stub returns` |
 || 4.6 GridMetricRow struct | ✅ done | `bench: add GridMetricRow struct for typed grid metrics rows in select_fastest` |
+|| 4.7 ExperimentDef struct | ✅ done | `bench: add ExperimentDef struct for typed experiment definitions in launch runner` |
 || Handoff | pending | |
 
 
