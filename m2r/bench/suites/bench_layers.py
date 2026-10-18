@@ -27,9 +27,10 @@ from m2r.model.core import Model, Block
 from m2r.model.swa import SlidingWindowAttention
 from m2r.model.lin_attn import LinearAttention
 from m2r.model.mlp import RMSNorm
+from m2r.bench.results_struct import BenchmarkResult, FullModelBenchmarkResult, ParamCountResult
 
 
-def benchmark_swa(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> dict:
+def benchmark_swa(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
     """Benchmark SlidingWindowAttention in isolation.
 
     SWA requires seq_len % 64 == 0. We round up to the nearest multiple of 64.
@@ -52,17 +53,17 @@ def benchmark_swa(config: ModelConfig, seq_len: int, device: str = "cpu", iters:
         t1 = time.perf_counter()
         times.append((t1 - t0) * 1000)  # ms
 
-    return {
-        "component": "sliding_window_attention",
-        "seq_len": aligned,
-        "mean_ms": sum(times) / len(times),
-        "min_ms": min(times),
-        "max_ms": max(times),
-        "p95_ms": sorted(times)[int(len(times) * 0.95)],
-    }
+    return BenchmarkResult(
+        component="sliding_window_attention",
+        seq_len=aligned,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
 
 
-def benchmark_lin_attn(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> dict:
+def benchmark_lin_attn(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
     """Benchmark LinearAttention in isolation.
 
     LA requires seq_len % chunk == 0 where chunk = min(64, max(1, T//2)).
@@ -85,17 +86,17 @@ def benchmark_lin_attn(config: ModelConfig, seq_len: int, device: str = "cpu", i
         t1 = time.perf_counter()
         times.append((t1 - t0) * 1000)
 
-    return {
-        "component": "linear_attention",
-        "seq_len": aligned,
-        "mean_ms": sum(times) / len(times),
-        "min_ms": min(times),
-        "max_ms": max(times),
-        "p95_ms": sorted(times)[int(len(times) * 0.95)],
-    }
+    return BenchmarkResult(
+        component="linear_attention",
+        seq_len=aligned,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
 
 
-def benchmark_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> dict:
+def benchmark_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
     """Benchmark GLU-MLP in isolation (gate, up, down)."""
     d_ff = config.d_ff
     g = nn.Linear(config.d_model, d_ff, bias=False)
@@ -118,17 +119,17 @@ def benchmark_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", iters:
         t1 = time.perf_counter()
         times.append((t1 - t0) * 1000)
 
-    return {
-        "component": "glu_mlp",
-        "seq_len": seq_len,
-        "mean_ms": sum(times) / len(times),
-        "min_ms": min(times),
-        "max_ms": max(times),
-        "p95_ms": sorted(times)[int(len(times) * 0.95)],
-    }
+    return BenchmarkResult(
+        component="glu_mlp",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
 
 
-def benchmark_rmsnorm(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> dict:
+def benchmark_rmsnorm(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
     """Benchmark RMSNorm in isolation."""
     model = RMSNorm(config.d_model, config.rms_eps)
     x = torch.randn(1, seq_len, config.d_model, device=device)
@@ -145,17 +146,17 @@ def benchmark_rmsnorm(config: ModelConfig, seq_len: int, device: str = "cpu", it
         t1 = time.perf_counter()
         times.append((t1 - t0) * 1000)
 
-    return {
-        "component": "rmsnorm",
-        "seq_len": seq_len,
-        "mean_ms": sum(times) / len(times),
-        "min_ms": min(times),
-        "max_ms": max(times),
-        "p95_ms": sorted(times)[int(len(times) * 0.95)],
-    }
+    return BenchmarkResult(
+        component="rmsnorm",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
 
 
-def benchmark_full_model(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50) -> dict:
+def benchmark_full_model(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50) -> FullModelBenchmarkResult:
     """Benchmark full model forward pass."""
     model = Model(config)
     model.eval()
@@ -195,19 +196,19 @@ def benchmark_full_model(config: ModelConfig, seq_len: int, device: str = "cpu",
         t1 = time.perf_counter()
         times_bw.append((t1 - t0) * 1000)
 
-    return {
-        "component": "full_model_forward",
-        "seq_len": seq_len,
-        "mean_ms": sum(times_fw) / len(times_fw),
-        "min_ms": min(times_fw),
-        "max_ms": max(times_fw),
-        "p95_ms": sorted(times_fw)[int(len(times_fw) * 0.95)],
-        "backward_mean_ms": sum(times_bw) / len(times_bw) if times_bw else None,
-        "backward_min_ms": min(times_bw) if times_bw else None,
-    }
+    return FullModelBenchmarkResult(
+        component="full_model_forward",
+        seq_len=seq_len,
+        mean_ms=sum(times_fw) / len(times_fw),
+        min_ms=min(times_fw),
+        max_ms=max(times_fw),
+        p95_ms=sorted(times_fw)[int(len(times_fw) * 0.95)],
+        backward_mean_ms=sum(times_bw) / len(times_bw) if times_bw else None,
+        backward_min_ms=min(times_bw) if times_bw else None,
+    )
 
 
-def benchmark_param_count(config: ModelConfig) -> dict:
+def benchmark_param_count(config: ModelConfig) -> ParamCountResult:
     """Benchmark parameter count and memory usage."""
     model = Model(config)
     total = sum(p.numel() for p in model.parameters())
@@ -222,12 +223,12 @@ def benchmark_param_count(config: ModelConfig) -> dict:
     # Sort by size
     params_sorted = sorted(params.items(), key=lambda x: -x[1])
 
-    return {
-        "total_params": total,
-        "bf16_size_mb": bf16_size / (1024 * 1024),
-        "fp32_size_mb": fp32_size / (1024 * 1024),
-        "top_params": params_sorted[:5],
-    }
+    return ParamCountResult(
+        total_params=total,
+        bf16_size_mb=bf16_size / (1024 * 1024),
+        fp32_size_mb=fp32_size / (1024 * 1024),
+        top_params=params_sorted[:5],
+    )
 
 
 def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: str = "m2r/bench"):
@@ -252,10 +253,10 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
     # Param count benchmark
     print("\n[1/7] Parameter count...")
     param_info = benchmark_param_count(config)
-    print(f"  Total params: {param_info['total_params']:,}")
-    print(f"  BF16 size: {param_info['bf16_size_mb']:.1f} MB")
-    print(f"  FP32 size: {param_info['fp32_size_mb']:.1f} MB")
-    results.append({"benchmark": "param_count", **param_info})
+    print(f"  Total params: {param_info.total_params:,}")
+    print(f"  BF16 size: {param_info.bf16_size_mb:.1f} MB")
+    print(f"  FP32 size: {param_info.fp32_size_mb:.1f} MB")
+    results.append({"benchmark": "param_count", **param_info.to_dict()})
 
     # Per-seq-len benchmarks
     for seq_len in seq_lens:
@@ -264,43 +265,43 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         # SWA
         print("  Swa attention...")
         swa_result = benchmark_swa(config, seq_len)
-        results.append(swa_result)
-        print(f"    mean={swa_result['mean_ms']:.1f}ms, "
-              f"min={swa_result['min_ms']:.1f}ms, "
-              f"p95={swa_result['p95_ms']:.1f}ms")
+        results.append(swa_result.to_dict())
+        print(f"    mean={swa_result.mean_ms:.1f}ms, "
+              f"min={swa_result.min_ms:.1f}ms, "
+              f"p95={swa_result.p95_ms:.1f}ms")
 
         # LinearAttention
         print("  Linear attention...")
         lin_result = benchmark_lin_attn(config, seq_len)
-        results.append(lin_result)
-        print(f"    mean={lin_result['mean_ms']:.1f}ms, "
-              f"min={lin_result['min_ms']:.1f}ms, "
-              f"p95={lin_result['p95_ms']:.1f}ms")
+        results.append(lin_result.to_dict())
+        print(f"    mean={lin_result.mean_ms:.1f}ms, "
+              f"min={lin_result.min_ms:.1f}ms, "
+              f"p95={lin_result.p95_ms:.1f}ms")
 
         # GLU-MLP
         print("  GLU-MLP...")
         mlp_result = benchmark_mlp(config, seq_len)
-        results.append(mlp_result)
-        print(f"    mean={mlp_result['mean_ms']:.1f}ms, "
-              f"min={mlp_result['min_ms']:.1f}ms, "
-              f"p95={mlp_result['p95_ms']:.1f}ms")
+        results.append(mlp_result.to_dict())
+        print(f"    mean={mlp_result.mean_ms:.1f}ms, "
+              f"min={mlp_result.min_ms:.1f}ms, "
+              f"p95={mlp_result.p95_ms:.1f}ms")
 
         # RMSNorm
         print("  RMSNorm...")
         rms_result = benchmark_rmsnorm(config, seq_len)
-        results.append(rms_result)
-        print(f"    mean={rms_result['mean_ms']:.1f}ms, "
-              f"min={rms_result['min_ms']:.1f}ms, "
-              f"p95={rms_result['p95_ms']:.1f}ms")
+        results.append(rms_result.to_dict())
+        print(f"    mean={rms_result.mean_ms:.1f}ms, "
+              f"min={rms_result.min_ms:.1f}ms, "
+              f"p95={rms_result.p95_ms:.1f}ms")
 
     # Full model benchmark
     print("\n[Full model]")
     full_result = benchmark_full_model(config, seq_lens[-1])
-    results.append(full_result)
-    print(f"  Forward: mean={full_result['mean_ms']:.1f}ms, "
-          f"min={full_result['min_ms']:.1f}ms")
-    if full_result.get("backward_mean_ms"):
-        print(f"  Backward: mean={full_result['backward_mean_ms']:.1f}ms")
+    results.append(full_result.to_dict())
+    print(f"  Forward: mean={full_result.mean_ms:.1f}ms, "
+          f"min={full_result.min_ms:.1f}ms")
+    if full_result.backward_mean_ms:
+        print(f"  Backward: mean={full_result.backward_mean_ms:.1f}ms")
 
     # Write CSV
     csv_path = output_path / "benchmarks.csv"
