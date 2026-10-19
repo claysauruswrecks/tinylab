@@ -56,7 +56,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 
-def build_run_slug(experiment: ExperimentDef) -> str:
+def build_run_slug(experiment: ExperimentDef | dict[str, Any]) -> str:
     """Build a unique run slug from an experiment definition.
 
     Used by build_train_args() for the --wandb-run-name flag and by
@@ -64,7 +64,10 @@ def build_run_slug(experiment: ExperimentDef) -> str:
     one place prevents the two from diverging (which broke metrics
     harvesting when they did).
     """
-    model_type = experiment.model
+    if isinstance(experiment, dict):
+        model_type = experiment.get("model", "unknown")
+    else:
+        model_type = experiment.model
     slug_parts = [model_type]
 
     sweep_keys = (
@@ -99,8 +102,14 @@ def build_run_slug(experiment: ExperimentDef) -> str:
         "tokens_per_step",
     )
 
+    # Helper to get value from either ExperimentDef or dict
+    def _get(obj, attr, default=None):
+        if isinstance(obj, dict):
+            return obj.get(attr, default)
+        return getattr(obj, attr, default)
+
     for key in sweep_keys:
-        val = getattr(experiment, key, None)
+        val = _get(experiment, key, None)
         if val is not None:
             if isinstance(val, bool):
                 if val:
@@ -111,23 +120,24 @@ def build_run_slug(experiment: ExperimentDef) -> str:
                 slug_parts.append(key + str(val))
 
     # Flag fields (True = include suffix)
-    if experiment.coconut:
-        lt = experiment.latent_tokens or 4
+    if _get(experiment, "coconut"):
+        lt = _get(experiment, "latent_tokens") or 4
         slug_parts.append("lat" + str(lt))
-    if experiment.fprm:
-        if experiment.fp_thresh is not None:
-            slug_parts.append("q" + str(experiment.fp_thresh))
-        if experiment.max_iter is not None:
-            slug_parts.append("iter" + str(experiment.max_iter))
-    if experiment.reasoning_mode:
+    if _get(experiment, "fprm"):
+        if _get(experiment, "fp_thresh") is not None:
+            slug_parts.append("q" + str(_get(experiment, "fp_thresh")))
+        if _get(experiment, "max_iter") is not None:
+            slug_parts.append("iter" + str(_get(experiment, "max_iter")))
+    if _get(experiment, "reasoning_mode"):
         slug_parts.append("reason")
-    if experiment.moe_routing:
+    if _get(experiment, "moe_routing"):
         slug_parts.append("moe")
-    if experiment.fixed_init:
+    if _get(experiment, "fixed_init"):
         slug_parts.append("fixed_init")
 
     # Data file suffix for data swap experiments
-    if experiment.data_file is not None and "synthetic" in str(experiment.data_file):
+    df = _get(experiment, "data_file")
+    if df is not None and "synthetic" in str(df):
         slug_parts.append("synthetic")
 
     slug_parts = [p for p in slug_parts if p is not None]
