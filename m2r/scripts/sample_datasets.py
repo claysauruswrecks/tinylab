@@ -138,14 +138,39 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
             print()
 
 
-def find_turn_assistant_pos(ids):
-    """Find the position of the first turn:assistant PUA sequence in token IDs.
+def find_turn_assistant_pos(ids, tokenizer_type="unicode"):
+    """Find the position of the first turn:assistant marker in token IDs.
 
-    The turn:assistant PUA is encoded as 4 bytes: [243, 176, 128, 129]
-    (0xF3, 0xB0, 0x80, 0x81).
+    For unicode tokenizer: searches for the 4-byte PUA sequence [243, 176, 128, 129]
+    (0xF3, 0xB0, 0x80, 0x81) that encodes <|atom:m2rlab:v0:assistant|>.
 
-    Returns the index of the 4th byte (the position after the full PUA marker).
+    For amx_bpe tokenizer: decodes a window of token IDs using the AMX BPE
+    tokenizer and searches for the text marker <|atom:m2rlab:v0:assistant|>.
+    Returns an approximate token position.
+
+    Returns the index after the PUA marker (unicode) or approximate position (amx_bpe).
     """
+    if tokenizer_type == "amx_bpe":
+        try:
+            from transformers import AutoTokenizer
+            amx_tok = AutoTokenizer.from_pretrained("m2rlab/amx-v1-16k-bpe")
+            window = 512
+            mid = len(ids) // 2
+            start = max(0, mid - window // 2)
+            end = min(len(ids), mid + window // 2)
+            window_ids = ids[start:end]
+            window_text = amx_tok.decode(window_ids)
+            marker = "<|atom:m2rlab:v0:assistant|>"
+            marker_pos = window_text.find(marker)
+            if marker_pos >= 0:
+                marker_text_before = window_text[:marker_pos]
+                approx_pos = start + len(marker_text_before)
+                return approx_pos
+        except Exception:
+            pass
+        return None
+
+    # unicode tokenizer: byte-pattern search
     for i in range(len(ids) - 3):
         if (ids[i] == 243 and ids[i+1] == 176 and
             ids[i+2] == 128 and ids[i+3] == 129):
@@ -153,19 +178,22 @@ def find_turn_assistant_pos(ids):
     return None
 
 
-def build_loss_mask(ids, vocab_size=16384):
+def build_loss_mask(ids, vocab_size=16384, tokenizer_type="unicode"):
     """Build a loss mask for a token sequence, matching dataset.py logic.
 
-    For unicode tokenizer (byte-level, vocab > 256), mask out everything
+    For unicode tokenizer (byte-level, vocab > 26), mask out everything
     before the first turn:assistant PUA sequence. The PUA marker itself and
     all preceding tokens are masked (loss=0). Loss starts at the first token
     after the turn:assistant marker (the first assistant token).
 
-    For all other tokenizers, the full sequence is graded (loss_mask=1 everywhere).
+    For amx_bpe tokenizer, uses text-based detection to find the assistant
+    marker. For all other tokenizers, the full sequence is graded
+    (loss_mask=1 everywhere).
 
     Args:
         ids: List of token IDs.
         vocab_size: Model vocabulary size.
+        tokenizer_type: One of "unicode" or "amx_bpe".
 
     Returns:
         List of 0s and 1s, same length as ids.
@@ -176,7 +204,7 @@ def build_loss_mask(ids, vocab_size=16384):
 
     # Check if this is a unicode tokenizer (byte-level, vocab > 256)
     if vocab_size > 256:
-        assistant_pos = find_turn_assistant_pos(clamped_ids)
+        assistant_pos = find_turn_assistant_pos(clamped_ids, tokenizer_type)
         if assistant_pos is not None:
             # Mask positions 0..assistant_pos-1 (the PUA marker + everything before it)
             for i in range(assistant_pos):
@@ -185,7 +213,7 @@ def build_loss_mask(ids, vocab_size=16384):
     return mask
 
 
-def show_training_batch(seq_ids, seq_length, vocab_size=16384):
+def show_training_batch(seq_ids, seq_length, vocab_size=16384, tokenizer_type="unicode"):
     """Show the full training batch structure, matching dataset.py.create_training_batch.
 
     Displays:
@@ -198,10 +226,10 @@ def show_training_batch(seq_ids, seq_length, vocab_size=16384):
     clamped_ids = [min(id, vocab_size - 1) for id in seq_ids]
 
     # Build loss mask
-    mask = build_loss_mask(clamped_ids, vocab_size)
+    mask = build_loss_mask(clamped_ids, vocab_size, tokenizer_type)
 
     # Find assistant position for annotation
-    assistant_pos = find_turn_assistant_pos(clamped_ids)
+    assistant_pos = find_turn_assistant_pos(clamped_ids, tokenizer_type)
 
     # Human-readable with mask overlay (using codebase function)
     readable = ids_to_text_unicode(torch.tensor(clamped_ids, dtype=torch.long))
@@ -325,7 +353,7 @@ def main():
             seq_ids = seq.tolist()
 
             print(f"\n  Streamed sequence {i+1}: {seq.shape[0]} tokens")
-            show_training_batch(seq_ids, seq.shape[0])
+            show_training_batch(seq_ids, seq.shape[0], tokenizer_type="unicode")
 
     else:
         print(f"  LC parquet not found at {lc_parquet}")
