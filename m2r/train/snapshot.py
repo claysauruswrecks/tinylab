@@ -8,6 +8,7 @@ snapshots (input/target/prediction with special tokens visible).
 from __future__ import annotations
 
 import time
+import warnings
 from pathlib import Path
 from typing import Optional
 
@@ -697,8 +698,9 @@ def full_io_snapshot(
                     first_eot_idx = False
                 decoded = ids_to_text_amx(torch.tensor(sliced), amx_tok)
             else:
-                sliced = raw_ids[:min(2048, len(raw_ids))]
-                decoded = "[amx tokenizer unavailable]"
+                warnings.warn("AMX tokenizer unavailable in truncate_to_single_record")
+                sliced = raw_ids[: min(2048, len(raw_ids))]
+                decoded = ids_to_text_unicode(sliced)
                 first_eot_idx = False
             return sliced, decoded, first_eot_idx
         else:

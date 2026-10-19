@@ -20,6 +20,7 @@ All defaults come from m2r.config.DataConfig / TrainConfig.
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -434,6 +435,8 @@ class TokenizedDataset:
         (e.g. LittleCurriculum-Chat), rows are formatted with the full
         namespace-special-token sequence before tokenisation.
         """
+        if not batch_texts:
+            return
         # Check if this batch contains structured LC-style rows
         has_lc_format = (
             isinstance(batch_texts[0], dict)
@@ -543,8 +546,8 @@ class TokenizedDataset:
                         marker_token_count = lo
                         loss_mask[0, :marker_token_count] = 0
                         found = True
-                except Exception:
-                    pass  # Fall through to full-sequence training
+                except Exception as e:
+                    warnings.warn(f"AMX tokenizer unavailable for loss mask: {e}")
             else:
                 # unicode: byte-pattern search
                 for i in range(len(ids) - 3):
