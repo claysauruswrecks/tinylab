@@ -103,7 +103,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         sigma = args.depth_sigma if args.depth_sigma is not None else 0.5
         lam = args.depth_lambda if args.depth_lambda is not None else 5
         depth_sampler = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
-        print(f"Depth sampler: mu={mu}, sigma={sigma}, lam={lam}")
+        warnings.warn(f"Depth sampler (CLI): mu={mu}, sigma={sigma}, lam={lam}")
     else:
         if config.model.depth_sampler_mu is not None or config.model.depth_sampler_sigma is not None:
             mu = config.model.depth_sampler_mu if config.model.depth_sampler_mu is not None else 3.0

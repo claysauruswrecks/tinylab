@@ -14,6 +14,7 @@ Layer type validation is extended to include the v1 layer types.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Tuple
 
@@ -128,7 +129,7 @@ class V1Config(ModelConfig):
             object.__setattr__(self, "latent_dim", self.d_model // 2)
             if self.latent_dim < 32:
                 raise ValueError(f"V1 bottleneck requires d_model >= 64 (got {self.d_model})")
-            print(f"V1 latent_dim auto-adjusted: {orig_latent} -> {self.latent_dim}")
+            warnings.warn(f"V1 latent_dim auto-adjusted: {orig_latent} -> {self.latent_dim}")
         if self.casted_linear and self.spectral_norm:
             # Can't use both casted_linear and spectral_norm on the same layer
             # Spectral norm wraps the Linear, casted_linear replaces it

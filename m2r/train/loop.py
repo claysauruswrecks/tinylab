@@ -78,7 +78,7 @@ def training_loop(session: TrainingSession) -> None:
     snap_actual_gen: int | None = None
 
     try:
-        print("Starting training loop...", flush=True)
+        warnings.warn("Starting training loop...")
         dl = create_dataloader(dataset)
         batch_iter = iter(dl)
         for batch in batch_iter:
