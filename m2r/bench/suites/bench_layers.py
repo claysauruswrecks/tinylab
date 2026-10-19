@@ -23,12 +23,12 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-from m2r.config import ModelConfig
-from m2r.model.core import Model
-from m2r.model.swa import SlidingWindowAttention
-from m2r.model.lin_attn import LinearAttention
-from m2r.model.mlp import RMSNorm
-from m2r.bench.results_struct import (
+from ...config import ModelConfig
+from ...model.core import Model
+from ...model.swa import SlidingWindowAttention
+from ...model.lin_attn import LinearAttention
+from ...model.mlp import RMSNorm
+from ..results_struct import (
     BenchmarkResult,
     FullModelBenchmarkResult,
     ParamCountResult,

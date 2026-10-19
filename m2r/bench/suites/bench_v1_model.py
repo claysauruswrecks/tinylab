@@ -17,12 +17,12 @@ import torch
 # ---------------------------------------------------------------------------
 # Imports
 # ---------------------------------------------------------------------------
-from m2r.config import ModelConfig
-from m2r.model.core import Model
-from m2r.model.swa import swa_mask
-from m2r.model.v1.config import V1Config
-from m2r.model.v1.core import V1Model
-from m2r.bench.suites.bench_v1_model_structs import (
+from ...config import ModelConfig
+from ...model.core import Model
+from ...model.swa import swa_mask
+from ...model.v1.config import V1Config
+from ...model.v1.core import V1Model
+from .bench_v1_model_structs import (
     V1ModelBenchmarkRow,
     V1SmokeTestResult,
 )

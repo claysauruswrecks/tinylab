@@ -10,7 +10,7 @@ import time
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import ComposedModelResult
+from .suite_results import ComposedModelResult
 
 
 name: str = "composed_models"
@@ -23,22 +23,22 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ComposedModelResult]:
         config = {}
 
     import torch
-    from m2r.config import ModelConfig
-    from m2r.model.best_block_model import BestBlockModel
-    from m2r.model.chain_pool_model import ChainPoolModel
-    from m2r.model.spec_router_model import SpecRouterModel
-    from m2r.model.ultra_model import UltraModel
-    from m2r.model.composition_model import CompositionModel
-    from m2r.model.sandwich_model import SandwichModel
-    from m2r.model.rlt_model import RLTModel
-    from m2r.model.coconut_model import CoconutModel
-    from m2r.model.lotus_model import LotusModel
-    from m2r.model.codi_model import CodiModel
-    from m2r.model.simcot_model import SimCoTModel
-    from m2r.model.fprm_model import FPRMModel
-    from m2r.model.v1.core import V1Model
-    from m2r.model.v1.config import V1Config
-    from m2r.model.core import Model, V2Model, HybridModel
+    from ...config import ModelConfig
+    from ...model.best_block_model import BestBlockModel
+    from ...model.chain_pool_model import ChainPoolModel
+    from ...model.spec_router_model import SpecRouterModel
+    from ...model.ultra_model import UltraModel
+    from ...model.composition_model import CompositionModel
+    from ...model.sandwich_model import SandwichModel
+    from ...model.rlt_model import RLTModel
+    from ...model.coconut_model import CoconutModel
+    from ...model.lotus_model import LotusModel
+    from ...model.codi_model import CodiModel
+    from ...model.simcot_model import SimCoTModel
+    from ...model.fprm_model import FPRMModel
+    from ...model.v1.core import V1Model
+    from ...model.v1.config import V1Config
+    from ...model.core import Model, V2Model, HybridModel
 
     suite17_results: dict[str, Any] = {}
     suite17_results["models"] = {}

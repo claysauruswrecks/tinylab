@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import TrainingMethodResult
+from .suite_results import TrainingMethodResult
 
 
 name: str = "training_methods"
@@ -22,9 +22,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, TrainingMethodResult]
 
     suite5_results: dict[str, TrainingMethodResult] = {}
     try:
-        from m2r.config import ModelConfig
-        from m2r.model.core import Model
-        from m2r.training import (
+        from ...config import ModelConfig
+        from ...model.core import Model
+        from ...training import (
             StarTrainer,
             TPTTrainer,
             QuietStarTrainer,
@@ -32,7 +32,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, TrainingMethodResult]
             CriticFreeRLTrainer,
             ScoreCenter,
         )
-        from m2r.data.tokenizer import UnicodeTokenizer
+        from ...data.tokenizer import UnicodeTokenizer
 
         cfg = ModelConfig(d_model=16, n_layers=1, vocab_size=64, layer_types=("lin",))
         model = Model(cfg).to("cpu")

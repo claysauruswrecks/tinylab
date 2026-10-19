@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import LoopBlockResult
+from .suite_results import LoopBlockResult
 
 
 name: str = "loop_block"
@@ -21,9 +21,9 @@ def run(config: dict[str, Any] | None = None) -> LoopBlockResult:
         config = {}
 
     import torch
-    from m2r.config import ModelConfig
-    from m2r.model.loop_block import LoopBlock
-    from m2r.model.core import Block
+    from ...config import ModelConfig
+    from ...model.loop_block import LoopBlock
+    from ...model.core import Block
 
     device = "cpu"
     d_model = 16

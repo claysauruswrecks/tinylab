@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import V2HybridModelResult
+from .suite_results import V2HybridModelResult
 
 
 name: str = "v2_hybrid"
@@ -22,8 +22,8 @@ def run(config: dict[str, Any] | None = None) -> dict[str, V2HybridModelResult]:
 
     import torch
     import torch.nn.functional as F
-    from m2r.config import ModelConfig
-    from m2r.model.core import V2Model, HybridModel
+    from ...config import ModelConfig
+    from ...model.core import V2Model, HybridModel
 
     device = "cpu"
     d_model = 16

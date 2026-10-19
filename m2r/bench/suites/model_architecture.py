@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import ModelArchitectureResult
-from m2r.bench.suites.suite4_structs import Suite4Result
+from .suite_results import ModelArchitectureResult
+from .suite4_structs import Suite4Result
 
 
 name: str = "model_architecture"
@@ -23,11 +23,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ModelArchitectureResu
         config = {}
 
     import torch
-    from m2r.config import ModelConfig
-    from m2r.model.swa import swa_mask
-    from m2r.catalog import ARCH_BUILDERS
-    from m2r.bench.utils.model_factory import _make_model, _v0_cfg
-    from m2r.training.next_token import align_next_token, scores_last_position
+    from ...config import ModelConfig
+    from ...model.swa import swa_mask
+    from ...catalog import ARCH_BUILDERS
+    from ..utils.model_factory import _make_model, _v0_cfg
+    from ...training.next_token import align_next_token, scores_last_position
 
     model_names = config.get("model_names", [key for key, _family in ARCH_BUILDERS])
 

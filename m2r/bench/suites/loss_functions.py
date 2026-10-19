@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 
-from m2r.bench.suites.suite_results import LossFunctionResult
+from .suite_results import LossFunctionResult
 
 
 name: str = "loss_functions"
@@ -22,10 +22,10 @@ def run(config: dict[str, Any] | None = None) -> LossFunctionResult:
         config = {}
 
     import torch
-    from m2r.config import ModelConfig
-    from m2r.model.core import Model
-    from m2r.model.swa import swa_mask
-    from m2r.training.next_token import align_next_token
+    from ...config import ModelConfig
+    from ...model.core import Model
+    from ...model.swa import swa_mask
+    from ...training.next_token import align_next_token
 
     cfg_loss = ModelConfig(d_model=16, n_layers=1, layer_types=("swa",), vocab_size=64)
     cfg_adaptive = ModelConfig(

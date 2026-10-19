@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import (
+from .suite_results import (
     GridBenchRow,
     GridBenchResult,
 )
@@ -27,7 +27,7 @@ def run(config: dict[str, Any] | None = None) -> GridBenchResult:
     if config is None:
         config = {}
 
-    from m2r.bench.runners.grid_bench import run_grid_bench
+    from ..runners.grid_bench import run_grid_bench
 
     grid_results = run_grid_bench(
         seq_lens=config.get("grid_seq_lens") or [16, 32, 64],

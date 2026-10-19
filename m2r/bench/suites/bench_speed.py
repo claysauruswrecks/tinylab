@@ -14,12 +14,12 @@ import torch.nn as nn
 
 from dataclasses import dataclass
 
-from m2r.config import ModelConfig
-from m2r.data.dataset import TokenizedDataset, create_dataloader
-from m2r.model.core import Model
-from m2r.model.swa import swa_mask
-from m2r.model.v1.config import V1Config
-from m2r.model.v1.core import V1Model
+from ...config import ModelConfig
+from ...data.dataset import TokenizedDataset, create_dataloader
+from ...model.core import Model
+from ...model.swa import swa_mask
+from ...model.v1.config import V1Config
+from ...model.v1.core import V1Model
 
 
 @dataclass

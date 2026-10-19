@@ -12,7 +12,7 @@ import torch
 import torch.optim as optim
 from typing import Any
 
-from m2r.bench.suites.suite_results import TrainingGridConfigResult, TrainingGridResult
+from .suite_results import TrainingGridConfigResult, TrainingGridResult
 
 
 name: str = "training_grid"
@@ -24,16 +24,16 @@ def run(config: dict[str, Any] | None = None) -> TrainingGridResult:
     if config is None:
         config = {}
 
-    from m2r.config import ModelConfig
-    from m2r.model.core import Model
-    from m2r.model.v1.core import V1Model
-    from m2r.model.ultra_model import UltraModel
-    from m2r.model.best_block_model import BestBlockModel
-    from m2r.model.composition_model import CompositionModel
-    from m2r.model.v1.config import V1Config
-    from m2r.model.swa import swa_mask
-    from m2r.catalog import BENCH_TRAIN_ROWS, GRID_TOKENS
-    from m2r.training.next_token import align_next_token, scores_last_position
+    from ...config import ModelConfig
+    from ...model.core import Model
+    from ...model.v1.core import V1Model
+    from ...model.ultra_model import UltraModel
+    from ...model.best_block_model import BestBlockModel
+    from ...model.composition_model import CompositionModel
+    from ...model.v1.config import V1Config
+    from ...model.swa import swa_mask
+    from ...catalog import BENCH_TRAIN_ROWS, GRID_TOKENS
+    from ...training.next_token import align_next_token, scores_last_position
 
     SUITE18_CONFIGS = [dict(row) for row in BENCH_TRAIN_ROWS]
 

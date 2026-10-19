@@ -13,7 +13,7 @@ import torch.nn.functional as F
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import ComponentBenchResult
+from .suite_results import ComponentBenchResult
 
 
 name: str = "component_benchmarks"
@@ -27,9 +27,9 @@ def run(config: dict[str, Any] | None = None) -> ComponentBenchResult:
     if config is None:
         config = {}
 
-    from m2r.config import ModelConfig
-    from m2r.model.core import Block, LinearAttentionBlock
-    from m2r.model.mlp import RMSNorm, ScalarRMSNorm
+    from ...config import ModelConfig
+    from ...model.core import Block, LinearAttentionBlock
+    from ...model.mlp import RMSNorm, ScalarRMSNorm
 
     class SimpleGLUMLP(nn.Module):
         def __init__(self, d):

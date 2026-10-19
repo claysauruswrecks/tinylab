@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import PrecisionScanResult
+from .suite_results import PrecisionScanResult
 
 
 name: str = "precision_scan"
@@ -21,8 +21,8 @@ def run(config: dict[str, Any] | None = None) -> PrecisionScanResult:
         config = {}
 
     import torch
-    from m2r.model.v1.core import V1Model
-    from m2r.model.v1.config import V1Config
+    from ...model.v1.core import V1Model
+    from ...model.v1.config import V1Config
 
     vocab_small = 64
     cfg_scan = V1Config(

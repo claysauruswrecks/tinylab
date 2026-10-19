@@ -9,7 +9,7 @@ import time
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import SpeedBenchmarkResult
+from .suite_results import SpeedBenchmarkResult
 
 
 name: str = "speed_benchmark"
@@ -22,8 +22,8 @@ def run(config: dict[str, Any] | None = None) -> SpeedBenchmarkResult:
         config = {}
 
     import torch
-    from m2r.model.v1.core import V1Model
-    from m2r.model.v1.config import V1Config
+    from ...model.v1.core import V1Model
+    from ...model.v1.config import V1Config
 
     vocab_small = 64
     cfg_speed = V1Config(

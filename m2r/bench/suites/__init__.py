@@ -14,7 +14,7 @@ import importlib
 from abc import ABC, abstractmethod
 from typing import Any
 
-from m2r.catalog import SUITES, cli_suites, runner_suites
+from ...catalog import SUITES, cli_suites, runner_suites
 
 
 class Suite(ABC):

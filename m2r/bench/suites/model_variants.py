@@ -63,7 +63,7 @@ class ModelVariant:
 
     def to_v0_config(self) -> None:  # type: ignore[empty-body]
         """Returns a ModelConfig for V0."""
-        from m2r.config import ModelConfig
+        from ...config import ModelConfig
 
         return ModelConfig(
             d_model=self.d_model,
@@ -85,7 +85,7 @@ class ModelVariant:
 
     def to_v1_config(self) -> None:  # type: ignore[empty-body]
         """Returns a V1Config for V1."""
-        from m2r.model.v1.config import V1Config
+        from ...model.v1.config import V1Config
 
         return V1Config(
             d_model=self.d_model,
@@ -194,12 +194,12 @@ def pin_to_core(core_id: int) -> None:
 def build_model(variant: ModelVariant, device: str = "cpu") -> nn.Module:  # type: ignore[no-untyped-def]
     """Build and return a model for the given variant."""
     if variant.model_type == "v0":
-        from m2r.model.core import Model
+        from ...model.core import Model
 
         cfg = variant.to_v0_config()
         model = Model(cfg)
     elif variant.model_type == "v1":
-        from m2r.model.v1.core import V1Model
+        from ...model.v1.core import V1Model
 
         cfg = variant.to_v1_config()
         model = V1Model(cfg)
@@ -274,7 +274,7 @@ def run_variant(
     import torch.nn as nn
     import torch.optim as optim
     from transformers import AutoTokenizer
-    from m2r.data.dataset import TokenizedDataset, create_dataloader
+    from ...data.dataset import TokenizedDataset, create_dataloader
 
     # Build tokenizer
     tokenizer = AutoTokenizer.from_pretrained("nvidia/NVIDIA-Nemotron-Nano-9B-v2")
@@ -296,7 +296,7 @@ def run_variant(
 
     # Create mask for attention
     if variant.model_type == "v0":
-        from m2r.model.swa import swa_mask
+        from ...model.swa import swa_mask
 
         mask = swa_mask(variant.to_v0_config(), dtype=torch.float32, device=device)
     else:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import OptimizationFeatureResult
+from .suite_results import OptimizationFeatureResult
 
 
 name: str = "optimization_features"
@@ -22,11 +22,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
 
     import torch
     import torch.nn.functional as F
-    from m2r.config import ModelConfig
-    from m2r.model.core import Model
-    from m2r.model.sandwich_model import SandwichModel
-    from m2r.model.swa import swa_mask
-    from m2r.training.next_token import align_next_token
+    from ...config import ModelConfig
+    from ...model.core import Model
+    from ...model.sandwich_model import SandwichModel
+    from ...model.swa import swa_mask
+    from ...training.next_token import align_next_token
 
     def _baseline_cfg():
         return ModelConfig(
@@ -40,8 +40,8 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
 
     # 1. gradient_checkpointing (V1Model supports this natively)
     try:
-        from m2r.model.v1.core import V1Model
-        from m2r.model.v1.config import V1Config
+        from ...model.v1.core import V1Model
+        from ...model.v1.config import V1Config
 
         v1_cfg = V1Config(
             d_model=16,
@@ -179,7 +179,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, OptimizationFeatureRe
 
     # 6. depth_sampling
     try:
-        from m2r.model.depth_sampler import DepthSampler
+        from ...model.depth_sampler import DepthSampler
 
         cfg_depth = ModelConfig(d_model=16, n_layers=1, layer_types=("swa",), vocab_size=64)
         sampler = DepthSampler()

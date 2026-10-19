@@ -16,7 +16,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-from m2r.config import ModelConfig
+from ...config import ModelConfig
 from dataclasses import dataclass
 
 
@@ -124,7 +124,7 @@ def benchmark_component(config, seq_len, fn, iters=100) -> V1BenchResult:
 
 
 def benchmark_banded_swa(config, seq_len):
-    from m2r.model.v1.banded_swa import BandedSlidingWindowAttention
+    from ...model.v1.banded_swa import BandedSlidingWindowAttention
 
     model = BandedSlidingWindowAttention(config)
     x = torch.randn(1, seq_len, config.d_model)
@@ -148,7 +148,7 @@ def benchmark_banded_swa(config, seq_len):
 
 
 def benchmark_vectorized_lin(config, seq_len):
-    from m2r.model.v1.vectorized_lin import VectorizedLinearAttention
+    from ...model.v1.vectorized_lin import VectorizedLinearAttention
 
     model = VectorizedLinearAttention(config)
     x = torch.randn(1, seq_len, config.d_model)
@@ -171,8 +171,8 @@ def benchmark_vectorized_lin(config, seq_len):
 
 
 def benchmark_bottleneck_ffn(config, seq_len):
-    from m2r.model.v1.config import V1Config
-    from m2r.model.v1.bottleneck_ffn import BottleneckFFN
+    from ...model.v1.config import V1Config
+    from ...model.v1.bottleneck_ffn import BottleneckFFN
 
     v1c = V1Config()
     model = BottleneckFFN(v1c)
@@ -196,7 +196,7 @@ def benchmark_bottleneck_ffn(config, seq_len):
 
 
 def benchmark_casted_linear(config, seq_len):
-    from m2r.model.v1.bottleneck_ffn import CastedLinear
+    from ...model.v1.bottleneck_ffn import CastedLinear
 
     in_f, out_f = config.d_model, config.d_model
     cl = CastedLinear(in_f, out_f, bias=False)
@@ -243,8 +243,8 @@ def test_swa_equivalence():
     BandedSWA uses a single SDPA call with a banded mask, while v0 uses
     chunked SDPA. Both apply RoPE, so outputs should be numerically close.
     """
-    from m2r.model.swa import SlidingWindowAttention
-    from m2r.model.v1.banded_swa import BandedSlidingWindowAttention
+    from ...model.swa import SlidingWindowAttention
+    from ...model.v1.banded_swa import BandedSlidingWindowAttention
 
     config = ModelConfig()
     swa_v0 = SlidingWindowAttention(config)
@@ -287,8 +287,8 @@ def test_lin_equivalence():
     intra-chunk attention, block-scan across chunks). Output should be
     byte-identical since the math is the same.
     """
-    from m2r.model.lin_attn import LinearAttention
-    from m2r.model.v1.vectorized_lin import VectorizedLinearAttention
+    from ...model.lin_attn import LinearAttention
+    from ...model.v1.vectorized_lin import VectorizedLinearAttention
 
     config = ModelConfig()
     lin_v0 = LinearAttention(config)
@@ -329,8 +329,8 @@ def test_lin_equivalence():
 
 def test_bottleneck_ffn_shape():
     """BottleneckFFN output shape and param reduction check."""
-    from m2r.model.v1.config import V1Config
-    from m2r.model.v1.bottleneck_ffn import BottleneckFFN
+    from ...model.v1.config import V1Config
+    from ...model.v1.bottleneck_ffn import BottleneckFFN
 
     config = ModelConfig()
     v1c = V1Config()
@@ -370,7 +370,7 @@ def test_casted_linear_equivalence():
     CastedLinear casts weights to bf16 internally, so there will be
     small rounding error even at fp32 input.
     """
-    from m2r.model.v1.bottleneck_ffn import CastedLinear
+    from ...model.v1.bottleneck_ffn import CastedLinear
 
     cl = CastedLinear(256, 256, bias=False)
     lin = nn.Linear(256, 256, bias=False)
@@ -398,7 +398,7 @@ def test_casted_linear_equivalence():
 
 def test_qknorm():
     """QKNorm shape and RMS preservation check."""
-    from m2r.model.v1.qk_norm import QKNorm
+    from ...model.v1.qk_norm import QKNorm
 
     config = ModelConfig()
     qkn = QKNorm(config)
@@ -423,7 +423,7 @@ def test_qknorm():
 
 def test_spectral_norm():
     """SpectralNorm output shape check."""
-    from m2r.model.v1.spectral_norm import spectral_normed_linear
+    from ...model.v1.spectral_norm import spectral_normed_linear
 
     sn = spectral_normed_linear(256, 256, bias=False)
     x = torch.randn(1, 16, 256)

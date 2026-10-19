@@ -55,14 +55,14 @@ class TestCertificationBench:
             lr=1e-2,
         )
         assert "unicode" in results
-        assert results["unicode"]["status"] == "complete"
-        # New fields: training_tps, avg_loss, min_loss, max_loss
         res = results["unicode"]
-        assert res["training_tps"] > 0, "training_tps must be positive"
-        assert res["avg_loss"] is not None, "avg_loss must be recorded"
-        assert res["min_loss"] is not None, "min_loss must be recorded"
-        assert res["max_loss"] is not None, "max_loss must be recorded"
-        assert res["total_time_s"] > 0, "total_time_s must be positive"
+        assert res.status == "complete"
+        # New fields: training_tps, avg_loss, min_loss, max_loss
+        assert res.training_tps > 0, "training_tps must be positive"
+        assert res.avg_loss is not None, "avg_loss must be recorded"
+        assert res.min_loss is not None, "min_loss must be recorded"
+        assert res.max_loss is not None, "max_loss must be recorded"
+        assert res.total_time_s > 0, "total_time_s must be positive"
 
     def test_multiple_tokenizer_types(self) -> None:
         """Benchmark runs with multiple tokenizer types."""

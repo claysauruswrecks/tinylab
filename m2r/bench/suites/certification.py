@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.runners.certification_bench import run_certification_benchmark
-from m2r.bench.suites.suite_results import CertificationResult
-from m2r.catalog import ANALYSIS_TOKENIZERS
+from ..runners.certification_bench import run_certification_benchmark
+from .suite_results import CertificationResult
+from ...catalog import ANALYSIS_TOKENIZERS
 
 name: str = "certification"
 description: str = "Certification benchmark for the catalog analysis tokenizers"

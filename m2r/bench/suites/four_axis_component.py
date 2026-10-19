@@ -17,7 +17,7 @@ import torch
 import torch.nn.functional as F
 from typing import Any
 
-from m2r.bench.suites.suite_results import FourAxisComponentResult
+from .suite_results import FourAxisComponentResult
 
 
 name: str = "four_axis_component"
@@ -31,18 +31,18 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
     if config is None:
         config = {}
 
-    from m2r.config import ModelConfig
-    from m2r.model.v1.bottleneck_ffn import BottleneckFFN, CastedLinear
-    from m2r.model.v1.qk_norm import QKNorm
-    from m2r.model.v1.vectorized_lin import VectorizedLinearAttention
-    from m2r.model.v1.banded_swa import BandedSlidingWindowAttention
-    from m2r.model.v1.spectral_norm import spectral_normed_linear
-    from m2r.model.mlp import ScalarRMSNorm
-    from m2r.model.lotus_model import PoolAttention
-    from m2r.model.mor_router import MoRRouter
-    from m2r.model.loop_block import LoopBlock
-    from m2r.model.swa import SlidingWindowAttention
-    from m2r.model.adaptive_softmax import AdaptiveSoftmaxHead
+    from ...config import ModelConfig
+    from ...model.v1.bottleneck_ffn import BottleneckFFN, CastedLinear
+    from ...model.v1.qk_norm import QKNorm
+    from ...model.v1.vectorized_lin import VectorizedLinearAttention
+    from ...model.v1.banded_swa import BandedSlidingWindowAttention
+    from ...model.v1.spectral_norm import spectral_normed_linear
+    from ...model.mlp import ScalarRMSNorm
+    from ...model.lotus_model import PoolAttention
+    from ...model.mor_router import MoRRouter
+    from ...model.loop_block import LoopBlock
+    from ...model.swa import SlidingWindowAttention
+    from ...model.adaptive_softmax import AdaptiveSoftmaxHead
 
     device = "cpu"
     d_model = 16

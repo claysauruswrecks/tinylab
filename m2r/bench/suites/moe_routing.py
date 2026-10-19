@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import MoERoutingResult
+from .suite_results import MoERoutingResult
 
 
 name: str = "moe_routing"
@@ -22,9 +22,9 @@ def run(config: dict[str, Any] | None = None) -> MoERoutingResult:
 
     import torch
     import torch.nn.functional as F
-    from m2r.config import ModelConfig
-    from m2r.model.moe import MoEMLP
-    from m2r.model.mor_router import MoRRouter
+    from ...config import ModelConfig
+    from ...model.moe import MoEMLP
+    from ...model.mor_router import MoRRouter
 
     device = "cpu"
     d_model = 16

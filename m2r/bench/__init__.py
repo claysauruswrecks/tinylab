@@ -10,16 +10,16 @@ Subpackages:
 from __future__ import annotations
 
 # Re-export key symbols for backward compatibility
-from m2r.bench.runners.grid import run_all
-from m2r.bench.runners.launch import build_train_args, main as launch_main
-from m2r.bench.runners.grid_bench import run_grid_bench
-from m2r.bench.runners.certification_bench import (
+from .runners.grid import run_all
+from .runners.launch import build_train_args, main as launch_main
+from .runners.grid_bench import run_grid_bench
+from .runners.certification_bench import (
     load_corpus,
     run_certification_benchmark,
 )
-from m2r.bench.utils.min_cfg_factory import _min_cfg, _min_cfg_with_kwargs
-from m2r.bench.suites import discover_suites
-from m2r.bench.suites import Suite
+from .utils.min_cfg_factory import _min_cfg, _min_cfg_with_kwargs
+from .suites import discover_suites
+from .suites import Suite
 
 __all__ = [
     "run_all",

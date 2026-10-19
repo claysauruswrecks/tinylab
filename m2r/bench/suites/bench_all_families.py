@@ -19,8 +19,8 @@ from typing import Any
 
 import torch
 
-from m2r.bench.suites.bench_all_families_struct import BenchSeqResult
-from m2r.bench.suites.suite_results import BenchAllFamilyResult
+from .bench_all_families_struct import BenchSeqResult
+from .suite_results import BenchAllFamilyResult
 
 
 name: str = "bench_all_families"
@@ -234,8 +234,8 @@ def build_model(
 
     # --- fprm family (must come before v0, since v0-fprm matches v0) ---
     if family_name in ("fprm", "v0-fprm"):
-        from m2r.model.fprm_model import FPRMModel
-        from m2r.config import ModelConfig
+        from ...model.fprm_model import FPRMModel
+        from ...config import ModelConfig
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -270,9 +270,9 @@ def build_model(
         "v0-d192",
         "v0-looped-sandwich",
     ):
-        from m2r.config import ModelConfig
-        from m2r.model.core import Model
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.core import Model
+        from ...model.swa import swa_mask
 
         layer_types = ("lin", "swa", "swa", "lin", "swa", "lin")[:n_layers]
         cfg = ModelConfig(
@@ -293,8 +293,8 @@ def build_model(
 
     # --- v1 family (V1Config + V1Model) ---
     if family_name == "v1":
-        from m2r.model.v1.config import V1Config
-        from m2r.model.v1.core import V1Model
+        from ...model.v1.config import V1Config
+        from ...model.v1.core import V1Model
 
         layer_types = ("vectorized_lin", "banded_swa") * (n_layers // 2 + 1)
         cfg = V1Config(
@@ -314,8 +314,8 @@ def build_model(
 
     # --- v2 family (LinearAttentionBlock, no SWA — config layer_types unused) ---
     if family_name == "v2":
-        from m2r.config import ModelConfig
-        from m2r.model.core import V2Model
+        from ...config import ModelConfig
+        from ...model.core import V2Model
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -334,8 +334,8 @@ def build_model(
 
     # --- hybrid family ---
     if family_name == "hybrid":
-        from m2r.config import ModelConfig
-        from m2r.model.core import HybridModel
+        from ...config import ModelConfig
+        from ...model.core import HybridModel
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -354,9 +354,9 @@ def build_model(
 
     # --- sandwich (looped) family ---
     if family_name in ("sandwich", "v0-looped-sandwich"):
-        from m2r.config import ModelConfig
-        from m2r.model.sandwich_model import SandwichModel
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.sandwich_model import SandwichModel
+        from ...model.swa import swa_mask
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -376,9 +376,9 @@ def build_model(
 
     # --- composition family ---
     if family_name == "composition":
-        from m2r.config import ModelConfig
-        from m2r.model.composition_model import CompositionModel
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.composition_model import CompositionModel
+        from ...model.swa import swa_mask
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -398,9 +398,9 @@ def build_model(
 
     # --- rlt family ---
     if family_name in ("rlt", "v0-rlt"):
-        from m2r.config import ModelConfig
-        from m2r.model.rlt_model import RLTModel
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.rlt_model import RLTModel
+        from ...model.swa import swa_mask
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -420,9 +420,9 @@ def build_model(
 
     # --- coconut family ---
     if family_name in ("coconut", "v0-coconut"):
-        from m2r.config import ModelConfig
-        from m2r.model.coconut_model import CoconutModel
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.coconut_model import CoconutModel
+        from ...model.swa import swa_mask
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -442,9 +442,9 @@ def build_model(
 
     # --- lotus family ---
     if family_name == "lotus":
-        from m2r.config import ModelConfig
-        from m2r.model.lotus_model import LotusModel
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.lotus_model import LotusModel
+        from ...model.swa import swa_mask
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -464,9 +464,9 @@ def build_model(
 
     # --- codi family ---
     if family_name == "codi":
-        from m2r.config import ModelConfig
-        from m2r.model.codi_model import CodiModel
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.codi_model import CodiModel
+        from ...model.swa import swa_mask
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -486,9 +486,9 @@ def build_model(
 
     # --- simcot family ---
     if family_name == "simcot":
-        from m2r.config import ModelConfig
-        from m2r.model.simcot_model import SimCoTModel
-        from m2r.model.swa import swa_mask
+        from ...config import ModelConfig
+        from ...model.simcot_model import SimCoTModel
+        from ...model.swa import swa_mask
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -508,8 +508,8 @@ def build_model(
 
     # --- composed models (best_block, chain_pool, spec_router, ultra) ---
     if family_name in ("best_block", "best-block"):
-        from m2r.config import ModelConfig
-        from m2r.model.best_block_model import BestBlockModel
+        from ...config import ModelConfig
+        from ...model.best_block_model import BestBlockModel
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -527,8 +527,8 @@ def build_model(
         return model, None
 
     if family_name in ("chain_pool", "chain-pool"):
-        from m2r.config import ModelConfig
-        from m2r.model.chain_pool_model import ChainPoolModel
+        from ...config import ModelConfig
+        from ...model.chain_pool_model import ChainPoolModel
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -546,8 +546,8 @@ def build_model(
         return model, None
 
     if family_name in ("spec_router", "spec-router"):
-        from m2r.config import ModelConfig
-        from m2r.model.spec_router_model import SpecRouterModel
+        from ...config import ModelConfig
+        from ...model.spec_router_model import SpecRouterModel
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -565,8 +565,8 @@ def build_model(
         return model, None
 
     if family_name == "ultra":
-        from m2r.config import ModelConfig
-        from m2r.model.ultra_model import UltraModel
+        from ...config import ModelConfig
+        from ...model.ultra_model import UltraModel
 
         cfg = ModelConfig(
             d_model=d_model,

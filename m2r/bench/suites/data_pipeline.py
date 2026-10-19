@@ -10,7 +10,7 @@ import torch
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import DataPipelineResult
+from .suite_results import DataPipelineResult
 
 
 name: str = "data_pipeline"
@@ -22,9 +22,9 @@ def run(config: dict[str, Any] | None = None) -> DataPipelineResult:
     if config is None:
         config = {}
 
-    from m2r.data.byte_tokenizer import ByteTokenizer
-    from m2r.data.closed_vocab import ClosedVocabBuilder, ClosedVocabConfig
-    from m2r.model.sliding_window_cache import SlidingWindowCache
+    from ...data.byte_tokenizer import ByteTokenizer
+    from ...data.closed_vocab import ClosedVocabBuilder, ClosedVocabConfig
+    from ...model.sliding_window_cache import SlidingWindowCache
 
     vocab_size_dp = 256
     d_model_dp = 16

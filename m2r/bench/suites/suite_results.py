@@ -10,7 +10,7 @@ All structs are frozen=True — mutations only via constructor kwargs.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from m2r.bench.suites.bench_all_families_struct import BenchSeqResult
+from .bench_all_families_struct import BenchSeqResult
 from typing import Any
 
 

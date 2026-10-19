@@ -10,7 +10,7 @@ from pathlib import Path
 
 from typing import Any
 
-from m2r.bench.suites.suite_results import ElicitationResult
+from .suite_results import ElicitationResult
 
 
 name: str = "elicitation"
@@ -25,17 +25,17 @@ def run(config: dict[str, Any] | None = None) -> ElicitationResult:
     suite8_results = {}
     try:
         import torch
-        from m2r.elicitation.tracer import generate_traces
-        from m2r.elicitation.filter import (
+        from ...elicitation.tracer import generate_traces
+        from ...elicitation.filter import (
             filter_traces,
             get_quality_summary,
             save_filtered_traces,
         )
-        from m2r.elicitation.retrain import retrain_model
-        from m2r.config import ModelConfig
-        from m2r.model.core import Model
-        from m2r.model.swa import swa_mask
-        from m2r.data.tokenizer import UnicodeTokenizer
+        from ...elicitation.retrain import retrain_model
+        from ...config import ModelConfig
+        from ...model.core import Model
+        from ...model.swa import swa_mask
+        from ...data.tokenizer import UnicodeTokenizer
 
         texts = [
             "Paris is in France",
