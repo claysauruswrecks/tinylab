@@ -307,6 +307,7 @@ def run_experiment(
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
+    log_file: object | None = None,  # file handle for stdout/stderr capture
 ) -> ExperimentResult:
     """Run a single experiment and return its result summary."""
     name = experiment.name
@@ -329,11 +330,21 @@ def run_experiment(
 
     start = time.time()
 
-    # Use Popen with process groups so Ctrl-C kills the child instantly.
-    # os.system() blocks in C-level wait and doesn't respond to Python signals.
+    # Capture stdout/stderr and write to log file to avoid pipe buffer deadlocks
+    from typing import cast, IO
+
+    if log_file is not None:
+        stdout_dest: IO[bytes] | int = cast(IO[bytes], log_file)
+        stderr_dest = stdout_dest
+    else:
+        stdout_dest = subprocess.PIPE
+        stderr_dest = stdout_dest
+
     proc = subprocess.Popen(
         full_cmd,
-        start_new_session=True,  # new process group for instant kill
+        start_new_session=True,
+        stdout=stdout_dest,
+        stderr=stderr_dest,
         env={
             **os.environ,
             "OMP_NUM_THREADS": str(os.cpu_count()),
@@ -360,6 +371,10 @@ def run_experiment(
         exit_code = proc.wait()
     finally:
         signal.signal(signal.SIGINT, old_handler)
+        if isinstance(stdout_dest, int):
+            pass  # PIPE — no file to close
+        else:
+            stdout_dest.close()  # type: ignore[union-attr]
 
     elapsed = time.time() - start
 
@@ -642,120 +657,128 @@ def main() -> None:
             print(" ".join(build_train_args(exp, exp_project, global_data_source, global_data_file)))
         return
 
-    # Run experiments sequentially
+    # Run experiments sequentially — write training output to a log file
+    # so the parent process never blocks on a full pipe buffer
     results: list[ExperimentResult] = []
     skipped: list[str] = []
     interrupted = False
-    for i, exp in enumerate(experiments):
-        if exp.disabled:
-            print(f"\n[SKIPPED] {exp.name} (disabled)")
-            skipped.append(exp.name)
-            continue
-        # Per-experiment wandb_project override
-        exp_project = exp.wandb_project
-        if exp_project:
-            actual_tokens = exp.total_tokens or 20_000_000
-            if actual_tokens >= 1_000_000:
-                token_label = f"{actual_tokens // 1_000_000}m"
+
+    log_path = Path("bench/output/grid_run.log")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_path, "w") as _log_fh:
+        for i, exp in enumerate(experiments):
+            if exp.disabled:
+                print(f"\n[SKIPPED] {exp.name} (disabled)")
+                skipped.append(exp.name)
+                continue
+            # Per-experiment wandb_project override
+            exp_project = exp.wandb_project
+            if exp_project:
+                actual_tokens = exp.total_tokens or 20_000_000
+                if actual_tokens >= 1_000_000:
+                    token_label = f"{actual_tokens // 1_000_000}m"
+                else:
+                    token_label = f"{actual_tokens // 1_000}k"
+                utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+                exp_project = f"{exp_project}-{token_label}-{utc_ts}"
             else:
-                token_label = f"{actual_tokens // 1_000}k"
-            utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-            exp_project = f"{exp_project}-{token_label}-{utc_ts}"
-        else:
-            exp_project = grid_project
+                exp_project = grid_project
+            try:
+                result = run_experiment(
+                    exp, i, exp_project, global_data_source, global_data_file,
+                    log_file=_log_fh,
+                )
+            except SystemExit as _e:
+                # Training main() calls sys.exit(0) on success — treat as completed
+                # (should not happen with Popen, but catch it defensively)
+                result = ExperimentResult(
+                    name=exp.name,
+                    model=exp.model,
+                    exit_code=0,
+                    elapsed_seconds=0,
+                    success=True,
+                    metrics=None,
+                )
+            results.append(result)
+
+        # Print summary
+        print(f"\n{'=' * 60}")
+        print("SUMMARY")
+        print(f"{'=' * 60}")
+        for r in results:
+            status = "PASS" if r.success else "FAIL"
+            print(f"  {r.name:30s} {status} ({r.elapsed_seconds:6.1f}s)")
+        for s in skipped:
+            print(f"  {s:30s} SKIP")
+
+        if interrupted:
+            print("\n\nGrid sweep interrupted by user (Ctrl-C).")
+
+        total_success = sum(1 for r in results if r.success)
+        total_run = len(results)
+        print(f"\n{total_success}/{total_run} experiments succeeded ({len(skipped)} skipped)")
+
+        # ------------------------------------------------------------------
+        # Write grid_metrics.jsonl — aggregate per-experiment metrics
+        # ------------------------------------------------------------------
         try:
-            result = run_experiment(exp, i, exp_project, global_data_source, global_data_file)
-        except SystemExit as _e:
-            # Training main() calls sys.exit(0) on success — treat as completed
-            # (should not happen with Popen, but catch it defensively)
-            result = ExperimentResult(
-                name=exp.name,
-                model=exp.model,
-                exit_code=0,
-                elapsed_seconds=0,
-                success=True,
-                metrics=None,
-            )
-        results.append(result)
+            jsonl_dir = Path("bench/output")
+            jsonl_dir.mkdir(parents=True, exist_ok=True)
+            jsonl_path = jsonl_dir / "grid_metrics.jsonl"
 
-    # Print summary
-    print(f"\n{'=' * 60}")
-    print("SUMMARY")
-    print(f"{'=' * 60}")
-    for r in results:
-        status = "PASS" if r.success else "FAIL"
-        print(f"  {r.name:30s} {status} ({r.elapsed_seconds:6.1f}s)")
-    for s in skipped:
-        print(f"  {s:30s} SKIP")
+            import json as _json
 
-    if interrupted:
-        print("\n\nGrid sweep interrupted by user (Ctrl-C).")
+            # Read existing entries (if any) to avoid duplicates
+            existing_keys: set[str] = set()
+            if jsonl_path.exists():
+                with open(jsonl_path) as _ef:
+                    for line in _ef:
+                        line = line.strip()
+                        if line:
+                            try:
+                                entry = _json.loads(line)
+                                existing_keys.add(entry.get("run_slug") or entry.get("name"))
+                            except _json.JSONDecodeError:
+                                pass
 
-    total_success = sum(1 for r in results if r.success)
-    total_run = len(results)
-    print(f"\n{total_success}/{total_run} experiments succeeded ({len(skipped)} skipped)")
+            # Append new results
+            with open(jsonl_path, "a") as _jf:
+                for r in results:
+                    slug = r.metrics.get("run_slug") if r.metrics else None
+                    slug = slug or r.name
+                    if slug in existing_keys:
+                        continue  # skip duplicates
+                    entry = {
+                        "name": r.name,
+                        "model": r.model,
+                        "status": "success" if r.success else "failed",
+                        "elapsed_seconds": r.elapsed_seconds,
+                    }
+                    if r.metrics is not None:
+                        entry.update(r.metrics)
+                    _jf.write(_json.dumps(entry) + "\n")
+                    existing_keys.add(slug)
 
-    # ------------------------------------------------------------------
-    # Write grid_metrics.jsonl — aggregate per-experiment metrics
-    # ------------------------------------------------------------------
-    try:
-        jsonl_dir = Path("bench/output")
-        jsonl_dir.mkdir(parents=True, exist_ok=True)
-        jsonl_path = jsonl_dir / "grid_metrics.jsonl"
-
-        import json as _json
-
-        # Read existing entries (if any) to avoid duplicates
-        existing_keys: set[str] = set()
-        if jsonl_path.exists():
-            with open(jsonl_path) as _ef:
-                for line in _ef:
-                    line = line.strip()
-                    if line:
-                        try:
-                            entry = _json.loads(line)
-                            existing_keys.add(entry.get("run_slug") or entry.get("name"))
-                        except _json.JSONDecodeError:
-                            pass
-
-        # Append new results
-        with open(jsonl_path, "a") as _jf:
+            # Count new entries written
+            new_count = 0
             for r in results:
                 slug = r.metrics.get("run_slug") if r.metrics else None
                 slug = slug or r.name
-                if slug in existing_keys:
-                    continue  # skip duplicates
-                entry = {
-                    "name": r.name,
-                    "model": r.model,
-                    "status": "success" if r.success else "failed",
-                    "elapsed_seconds": r.elapsed_seconds,
-                }
-                if r.metrics is not None:
-                    entry.update(r.metrics)
-                _jf.write(_json.dumps(entry) + "\n")
-                existing_keys.add(slug)
+                if slug not in existing_keys:
+                    new_count += 1
 
-        # Count new entries written
-        new_count = 0
-        for r in results:
-            slug = r.metrics.get("run_slug") if r.metrics else None
-            slug = slug or r.name
-            if slug not in existing_keys:
-                new_count += 1
+            if new_count > 0:
+                print(f"\nWrote {new_count} new entry(s) to {jsonl_path}")
+            else:
+                print(f"\nGrid metrics written to {jsonl_path}")
+        except Exception as _exc:
+            import traceback
+            print(f"\nERROR writing grid metrics: {_exc}")
+            traceback.print_exc()
 
-        if new_count > 0:
-            print(f"\nWrote {new_count} new entry(s) to {jsonl_path}")
-        else:
-            print(f"\nGrid metrics written to {jsonl_path}")
-    except Exception as _exc:
-        import traceback
-        print(f"\nERROR writing grid metrics: {_exc}")
-        traceback.print_exc()
-
-    # Exit with non-zero if any failed
-    if total_success != len(results):
-        sys.exit(1)
+        # Exit with non-zero if any failed
+        if total_success != len(results):
+            sys.exit(1)
 
 
 if __name__ == "__main__":
