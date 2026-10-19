@@ -104,6 +104,10 @@ def ids_to_text_amx(ids, amx_tok):
     Falls back to per-token decode when the batch decode returns
     an empty string (happens when all tokens map to whitespace or
     are un-decodable), so no generated token is silently dropped.
+
+    PUA characters are replaced with their corresponding visible
+    markers (e.g. <|atom:m2rlab:v0:turn:user|>) so the output can
+    be processed by marker-based split/truncate logic.
     """
     if amx_tok is None:
         return "[no amx tokenizer]"
@@ -118,6 +122,12 @@ def ids_to_text_amx(ids, amx_tok):
             else:
                 parts.append(f"[{tok_id}]")
         text = "".join(parts)
+    # Replace PUA characters with visible markers
+    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+    for name, pua_code in SPECIAL_TOKEN_PUA.items():
+        pua_char = chr(pua_code)
+        marker = "<|atom:m2rlab:v0:{name}|>".format(name=name)
+        text = text.replace(pua_char, marker)
     return text
 
 
@@ -645,33 +655,35 @@ def full_io_snapshot(
         raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], "tolist") else list(input_ids_tensor[0])
 
         if tokenizer_type == "amx_bpe":
-            # For amx_bpe, fall back to EOT-based slicing (legacy behavior)
-            eot_suffix = 138
-            first_eot_idx = None
-            for i in range(len(raw_ids) - 3):
-                if (
-                    raw_ids[i] == 243
-                    and raw_ids[i + 1] == 176
-                    and raw_ids[i + 2] == 128
-                    and raw_ids[i + 3] == eot_suffix
-                ):
-                    first_eot_idx = i + 4
-                    break
-            if first_eot_idx is not None:
-                sliced = raw_ids[:first_eot_idx]
-            else:
-                sliced = raw_ids[:2048]
+            # For amx_bpe, use text-based EOT marker detection.
+            # The AMX tokenizer decodes PUA token IDs to actual PUA
+            # characters (U+F0000+), which ids_to_text_amx replaces
+            # with visible markers like <|atom:m2rlab:v0:eot|>.
             if amx_tok is not None:
+                eot_marker = "<|atom:m2rlab:v0:eot|>"
+                lo, hi = 0, len(raw_ids)
+                eot_token_count = None
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    chunk = raw_ids[:mid]
+                    decoded_chunk = ids_to_text_amx(torch.tensor(chunk), amx_tok)
+                    if eot_marker in decoded_chunk:
+                        eot_token_count = mid
+                        hi = mid
+                    else:
+                        lo = mid + 1
+                if eot_token_count is not None:
+                    sliced = raw_ids[:eot_token_count]
+                    first_eot_idx = True
+                else:
+                    sliced = raw_ids[:min(2048, len(raw_ids))]
+                    first_eot_idx = False
                 decoded = ids_to_text_amx(torch.tensor(sliced), amx_tok)
-                from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
-
-                for name, pua_code in SPECIAL_TOKEN_PUA.items():
-                    pua_char = chr(pua_code)
-                    marker = f"<|atom:m2rlab:v0:{name}|>"
-                    decoded = decoded.replace(pua_char, marker)
             else:
+                sliced = raw_ids[:min(2048, len(raw_ids))]
                 decoded = "[amx tokenizer unavailable]"
-            return sliced, decoded, (first_eot_idx is not None)
+                first_eot_idx = False
+            return sliced, decoded, first_eot_idx
         else:
             # For unicode tokenizer, use turn:assistant position to find
             # the record boundary. This matches dataset.py.create_training_batch
@@ -722,9 +734,10 @@ def full_io_snapshot(
 
         Uses find (first occurrence) to match truncate_to_single_record
         which also uses the first turn:assistant as the record boundary.
+
+        Works for both amx_bpe and other tokenizer types because
+        ids_to_text_amx now replaces PUA characters with visible markers.
         """
-        if tokenizer_type == "amx_bpe":
-            return text, ""
         assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)
         if idx < 0:

@@ -181,6 +181,8 @@ class TokenizedDataset:
                 "Use 'amx_bpe', 'bpe', 'unicode', 'byte_only', or 'closed_vocab'."
             )
 
+        self._tokenizer_type = tokenizer_type
+
         # Discover text column (triggers one-row fetch from HF).
         self.text_column = self._find_text_column()
 
@@ -511,18 +513,50 @@ class TokenizedDataset:
 
         # For unicode tokenizer, mask out everything before the first
         # turn:assistant PUA sequence (bytes F3 B0 80 81 = 243 176 128 129).
+        # For amx_bpe, use text-based detection since PUA tokens decode to
+        # actual PUA characters that ids_to_text_amx replaces with markers.
         if hasattr(self.tokenizer, "vocab_size") and self.tokenizer.vocab_size > 256:
             ids = batch[0]  # [seq_length]
             found = False
-            for i in range(len(ids) - 3):
-                if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
-                    # Mask positions 0..i+3 (the turn:assistant PUA marker).
-                    # Everything after is graded so the model learns to
-                    # generate the newline, reasoning:start marker, and
-                    # reasoning content.
-                    loss_mask[0, : i + 4] = 0
-                    found = True
-                    break
+
+            if getattr(self, "_tokenizer_type", None) == "amx_bpe":
+                # amx_bpe: use text-based detection
+                try:
+                    from tokenizers import Tokenizer
+                    amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
+                    amx_tok = Tokenizer.from_file(str(amx_path))
+
+                    from m2r.train.snapshot import ids_to_text_amx
+                    text = ids_to_text_amx(seq, amx_tok)
+                    assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+                    marker_pos = text.find(assistant_marker)
+                    if marker_pos >= 0:
+                        # Binary search: find token count up to marker
+                        lo, hi = 0, len(ids)
+                        while lo < hi:
+                            mid = (lo + hi) // 2
+                            chunk_text = ids_to_text_amx(seq[:mid], amx_tok)
+                            if assistant_marker in chunk_text:
+                                hi = mid
+                            else:
+                                lo = mid + 1
+                        marker_token_count = lo
+                        loss_mask[0, :marker_token_count] = 0
+                        found = True
+                except Exception:
+                    pass  # Fall through to full-sequence training
+            else:
+                # unicode: byte-pattern search
+                for i in range(len(ids) - 3):
+                    if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
+                        # Mask positions 0..i+3 (the turn:assistant PUA marker).
+                        # Everything after is graded so the model learns to
+                        # generate the newline, reasoning:start marker, and
+                        # reasoning content.
+                        loss_mask[0, : i + 4] = 0
+                        found = True
+                        break
+
             if not found:
                 # No turn:assistant found — train on full sequence
                 loss_mask = torch.ones_like(batch, dtype=batch.dtype)
