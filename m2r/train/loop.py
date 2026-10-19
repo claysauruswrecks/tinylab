@@ -8,6 +8,7 @@ checkpointing, and final metrics output.
 from __future__ import annotations
 
 import time
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -336,8 +337,9 @@ def training_loop(session: TrainingSession) -> None:
     _loss_val = 0.0
     try:
         _loss_val = loss.item()
-    except Exception:
-        pass
+    except Exception as e:
+        warnings.warn(f"Could not read loss value at step {step}: {e}. Using best_val_loss as fallback.")
+        _loss_val = best_val_loss if best_val_loss < float("inf") else 1.0
     final_loss = _loss_val
     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
     efficiency_ratio = tok_per_sec / final_loss if final_loss > 0 else 0.0
@@ -425,19 +427,13 @@ def _run_reasoning_step(
     think_top_p = args.think_top_p
 
     tokenizer = None
-    # Try to get tokenizer from dataset
-    try:
-        if hasattr(args, "dataset_name"):
-            pass  # We don't have direct access here, use fallback
-    except Exception:
-        pass
 
     # Get think/end/answer token IDs
     if hasattr(tk_cache, "get") and tk_cache.get("tokenizer"):
         tokenizer = tk_cache["tokenizer"]
     else:
         # Fallback: create a minimal unicode tokenizer
-        from m2r.data.tokenizer import UnicodeTokenizer
+        from .tokenizer import UnicodeTokenizer
 
         tokenizer = UnicodeTokenizer()
 

@@ -17,7 +17,7 @@ import torch
 
 def _build_pua_map():
     """Return {fourth_byte: marker} for PUA special tokens."""
-    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+    from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
     pua_to_name: dict[int, str] = {}
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
@@ -124,7 +124,7 @@ def ids_to_text_amx(ids, amx_tok):
                 parts.append(f"[{tok_id}]")
         text = "".join(parts)
     # Replace PUA characters with visible markers
-    from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+    from ..data.special_tokens import SPECIAL_TOKEN_PUA
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
         pua_char = chr(pua_code)
         marker = "<|atom:m2rlab:v0:{name}|>".format(name=name)
@@ -191,7 +191,13 @@ def top_k_samples(
         special_id_candidates = {}
     elif tokenizer_type == "amx_bpe":
         if "amx_bpe" not in tokenizer_cache:
-            from tokenizers import Tokenizer
+            try:
+                from tokenizers import Tokenizer
+            except ImportError as e:
+                raise ImportError(
+                    "AMX BPE tokenizer requires the 'tokenizers' package. "
+                    "Install it with: pip install tokenizers"
+                ) from e
 
             amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
             tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
@@ -205,7 +211,13 @@ def top_k_samples(
 
     elif tokenizer_type == "bpe":
         if tokenizer_name_or_path not in tokenizer_cache:
-            from transformers import AutoTokenizer
+            try:
+                from transformers import AutoTokenizer
+            except ImportError as e:
+                raise ImportError(
+                    "BPE tokenizer requires the 'transformers' package. "
+                    "Install it with: pip install transformers"
+                ) from e
 
             tokenizer_cache[tokenizer_name_or_path] = AutoTokenizer.from_pretrained(
                 tokenizer_name_or_path,
@@ -344,7 +356,13 @@ def full_io_snapshot(
     amx_tok = None
     if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
         if "amx_bpe" not in tokenizer_cache:
-            from tokenizers import Tokenizer
+            try:
+                from tokenizers import Tokenizer
+            except ImportError as e:
+                raise ImportError(
+                    "AMX BPE tokenizer requires the 'tokenizers' package. "
+                    "Install it with: pip install tokenizers"
+                ) from e
 
             amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
             tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
@@ -357,7 +375,7 @@ def full_io_snapshot(
     input_list = input_ids[0].tolist() if hasattr(input_ids[0], "tolist") else list(input_ids[0])
 
     if tokenizer_type == "unicode":
-        from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
+        from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
         if 0xF0001 in SPECIAL_TOKEN_PUA.values():
             pass
@@ -432,6 +450,7 @@ def full_io_snapshot(
             loss = model.loss(idx, tgt, None, loss_mask=graded)
 
         generated = None
+        actual_gen_count = 0
         if assistant_pos is not None:
             prompt_ids = input_ids[:, :assistant_pos]
         else:
@@ -554,7 +573,6 @@ def full_io_snapshot(
             else:
                 prompt_ids = input_ids
             generated = prompt_ids.clone()
-            actual_gen_count = 0
             swa_window = None
             cfg = getattr(model, "c", None)
             if cfg is not None:
@@ -858,7 +876,7 @@ def full_io_snapshot(
     ]
     _gen_elapsed = time.time() - _gen_start
     _gen_tok_s = _gen_tokens / _gen_elapsed if _gen_elapsed > 0 else 0.0
-    _actual_gen_count = actual_gen_count if "actual_gen_count" in dir() else 0
+    _actual_gen_count = actual_gen_count
     result = "\\n".join(lines)
     if return_latency:
         return result, round(_gen_elapsed, 3), round(_gen_tok_s, 1), _actual_gen_count
