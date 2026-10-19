@@ -556,7 +556,13 @@ class Model(ModelMixin, nn.Module):
             # Update n_clusters if changed (rare, but handle it)
             if self._adaptive_head.n_clusters != n_clusters:
                 del self._adaptive_head
-                self.__init__(self.c)  # Reset; head rebuilt on next call
+                self._adaptive_head = AdaptiveSoftmaxHead(
+                    vocab_size=self.c.vocab_size,
+                    d_model=self.c.d_model,
+                    n_clusters=n_clusters,
+                    tied=True,
+                )
+                self._adaptive_head.set_embeddings(self.emb)
 
         # Get hidden states (chunked via body)
         h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
@@ -711,7 +717,13 @@ class V2Model(ModelMixin, nn.Module):
         else:
             if self._adaptive_head.n_clusters != n_clusters:
                 del self._adaptive_head
-                self.__init__(self.c, getattr(self, "_max_seq_len", None))
+                self._adaptive_head = AdaptiveSoftmaxHead(
+                    vocab_size=self.c.vocab_size,
+                    d_model=self.c.d_model,
+                    n_clusters=n_clusters,
+                    tied=True,
+                )
+                self._adaptive_head.set_embeddings(self.emb)
 
         h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
         t = tgt.reshape(-1)
@@ -848,7 +860,13 @@ class HybridModel(ModelMixin, nn.Module):
         else:
             if self._adaptive_head.n_clusters != n_clusters:
                 del self._adaptive_head
-                self.__init__(self.c)
+                self._adaptive_head = AdaptiveSoftmaxHead(
+                    vocab_size=self.c.vocab_size,
+                    d_model=self.c.d_model,
+                    n_clusters=n_clusters,
+                    tied=True,
+                )
+                self._adaptive_head.set_embeddings(self.emb)
 
         h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
         t = tgt.reshape(-1)
