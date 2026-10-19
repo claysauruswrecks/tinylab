@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -31,9 +32,9 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 import torch
-from m2r.config import Config
-from m2r.train import build_model, ids_to_text_amx, ids_to_text_unicode
-from m2r.infer import generate
+from .config import Config
+from .train import build_model, ids_to_text_amx, ids_to_text_unicode
+from .infer import generate
 
 
 # ---------------------------------------------------------------------------
@@ -121,8 +122,6 @@ class M2RChatModel:
         # e.g. final_v0__1l128__bpe__4096__20261017_0803.pt
         ckpt_name = Path(chat_config.checkpoint).name
         if d_model is None or n_layers is None:
-            import re
-
             m = re.search(r"(\d+)l(\d+)", ckpt_name)
             if m:
                 if n_layers is None:
@@ -165,8 +164,6 @@ class M2RChatModel:
 
     def _decode(self, ids: list[int]) -> str:
         """Decode token IDs to text."""
-        import torch
-
         ids_tensor = torch.tensor(ids, dtype=torch.long)
         if self.tokenizer_type == "amx_bpe" and self.tokenizer is not None:
             return ids_to_text_amx(ids_tensor, self.tokenizer)

@@ -8,22 +8,23 @@ for each model family.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any
 
 import torch
 
-from m2r.config import Config, ModelConfig
-from m2r.model.core import Model, V2Model, HybridModel
-from m2r.train.model_kwargs import make_model_kwargs
-from m2r.model.sandwich_model import SandwichModel
-from m2r.model.v1.core import V1Model, V1Config
-from m2r.model.coconut_model import CoconutModel
-from m2r.model.fprm_model import FPRMModel
-from m2r.model.rlt_model import RLTModel
-from m2r.model.lotus_model import LotusModel
-from m2r.model.codi_model import CodiModel
-from m2r.model.simcot_model import SimCoTModel
-from m2r.model.composition_model import CompositionModel
+from ..config import Config, ModelConfig
+from ..model.core import Model, V2Model, HybridModel
+from ..model.codi_model import CodiModel
+from ..model.composition_model import CompositionModel
+from ..model.coconut_model import CoconutModel
+from ..model.fprm_model import FPRMModel
+from ..model.lotus_model import LotusModel
+from ..model.rlt_model import RLTModel
+from ..model.sandwich_model import SandwichModel
+from ..model.simcot_model import SimCoTModel
+from ..model.v1.core import V1Model, V1Config
+from .model_kwargs import make_model_kwargs
 
 
 LAYER_VARIANTS: dict[str, dict[str, Any]] = {
@@ -158,14 +159,14 @@ def _build_v0_looped_sandwich(config: Config, **kwargs) -> torch.nn.Module:
         moe_routing=bool(kwargs.get("moe_routing", False)),
         moe_routes=int(kwargs.get("moe_routes", 4)),
     )
-    print(
+    warnings.warn(
         f"SandwichModel: prelude={prelude_layers}, core={core_blocks}, "
         f"R={loop_r}, coda={coda_layers}, params={model.stored_params():,}"
     )
     if depth_sampler is not None:
-        print(f"  Depth sampler: {depth_sampler}")
+        warnings.warn(f"  Depth sampler: {depth_sampler}")
     if early_exit:
-        print(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
+        warnings.warn(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
     return model  # type: ignore[no-any-return]
 
 
@@ -174,7 +175,7 @@ def _build_v0_coconut(config: Config, **kwargs) -> torch.nn.Module:
     n_layers = int(kwargs.get("n_layers", 6))
     latent_tokens = int(kwargs.get("latent_tokens", 4))
     model = CoconutModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens)
-    print(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
+    warnings.warn(f"CoconutModel: n_layers={n_layers}, latent_tokens={latent_tokens}, params={model.stored_params():,}")
     return model  # type: ignore[no-any-return]
 
 
@@ -201,7 +202,7 @@ def _build_v0_fprm(config: Config, **kwargs) -> torch.nn.Module:
     }
     fprm_kwargs = {k: v for k, v in kwargs.items() if k in fprm_accept}
     model = FPRMModel(config.model, **fprm_kwargs)
-    print(
+    warnings.warn(
         f"FPRMModel: max_iter={kwargs.get('max_iter', 64)}, fp_thresh={kwargs.get('fp_thresh', 1e-4)}, "
         f"training_mode={kwargs.get('training_mode', 'det')}, params={model.stored_params():,}"
     )
@@ -219,7 +220,7 @@ def _build_v0_rlt(config: Config, **kwargs) -> torch.nn.Module:
         decoder_layers=decoder_layers,
         sliding_window=sliding_window,
     )
-    print(
+    warnings.warn(
         f"RLTModel: encoder_layers={encoder_layers}, decoder_layers={decoder_layers}, sliding_window={sliding_window}, params={model.stored_params():,}"
     )
     return model  # type: ignore[no-any-return]
@@ -229,7 +230,7 @@ def _build_v0_rlt(config: Config, **kwargs) -> torch.nn.Module:
 def _build_lotus(config: Config, **kwargs) -> torch.nn.Module:
     n_chains = int(kwargs.get("n_chains", 4))
     model = LotusModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), n_chains=n_chains)
-    print("LotusModel: n_chains={}, params={:,}".format(n_chains, model.stored_params()))
+    warnings.warn("LotusModel: n_chains={}, params={:,}".format(n_chains, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
@@ -241,7 +242,7 @@ def _build_codi(config: Config, **kwargs) -> torch.nn.Module:
         n_layers=int(kwargs.get("n_layers", 6)),
         discovery_lambda=discovery_lambda,
     )
-    print("CodiModel: discovery_lambda={}, params={:,}".format(discovery_lambda, model.stored_params()))
+    warnings.warn("CodiModel: discovery_lambda={}, params={:,}".format(discovery_lambda, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
@@ -249,7 +250,7 @@ def _build_codi(config: Config, **kwargs) -> torch.nn.Module:
 def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
     d_mem = int(kwargs.get("d_mem", config.model.d_model))
     model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
-    print("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
+    warnings.warn("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
@@ -264,7 +265,7 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         n_experts=n_experts,
         depth_scale=depth_scale,
     )
-    print(
+    warnings.warn(
         "CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
             n_rounds, n_experts, depth_scale, model.stored_params()
         )
@@ -280,7 +281,7 @@ def build_model(config: Config, model_type: str, **kwargs) -> torch.nn.Module:
         return MODEL_REGISTRY[model_type](config, **kwargs)  # type: ignore[no-any-return]
     if model_type in LAYER_VARIANTS:
         cfg = _variant_config(config.model, LAYER_VARIANTS[model_type])
-        print(
+        warnings.warn(
             f"{model_type}: layer_types={cfg.layer_types}, n_layers={cfg.n_layers}, "
             f"d_model={cfg.d_model}, d_ff={cfg.d_ff}, window={cfg.window}"
         )

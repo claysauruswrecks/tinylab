@@ -35,9 +35,9 @@ os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 import torch  # noqa: E402
 
-from m2r.config import Config  # noqa: E402
-from m2r.data.dataset import TokenizedDataset  # noqa: E402
-from m2r.train import (  # noqa: E402
+from .config import Config  # noqa: E402
+from .data.dataset import TokenizedDataset  # noqa: E402
+from .train import (  # noqa: E402
     build_model,
     ids_to_text_unicode,
     ids_to_text_amx,
