@@ -230,6 +230,14 @@ def training_loop(session: TrainingSession) -> None:
                     stored,
                     grad_overlap,
                 )
+                # Propagate snapshot data to loop scope so it survives
+                # when validation never runs (short grid runs).
+                if step_metrics is not None:
+                    _, _, _, _, _snap_lat, _snap_tok, _snap_gen = step_metrics
+                    if _snap_lat is not None:
+                        snap_latency = _snap_lat
+                        snap_tok_s = _snap_tok
+                        snap_actual_gen = _snap_gen
 
             # Validation + ICL probes
             if step > 0 and step % config.train.val_every == 0:
