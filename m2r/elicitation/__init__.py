@@ -8,9 +8,9 @@ playbook:
 
 Usage::
 
-    from m2r.elicitation.tracer import generate_traces
-    from m2r.elicitation.filter import filter_traces
-    from m2r.elicitation.retrain import retrain_model
+    from .tracer import generate_traces
+    from .filter import filter_traces
+    from .retrain import retrain_model
 
     traces = generate_traces(model, dataset)
     filtered = filter_traces(traces, top_k=0.2)

@@ -190,7 +190,7 @@ def _generate_output(
     Returns:
         Generated text string.
     """
-    from m2r.data.tokenizer import UnicodeTokenizer
+    from ..data.tokenizer import UnicodeTokenizer
 
     # Determine which tokenizer path to take
     tok = None
