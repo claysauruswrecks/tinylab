@@ -25,10 +25,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ..config import ModelConfig
-from ..model.core import Block
-from ..model.mixin import TiedReadoutMixin
-from ..model.mlp import RMSNorm
-from ..model.swa import doc_ids, DOC_ISOLATION
+from .core import Block
+from .mixin import TiedReadoutMixin
+from .mlp import RMSNorm
+from .swa import doc_ids, DOC_ISOLATION
 
 
 class CodiModel(TiedReadoutMixin, nn.Module):

@@ -361,6 +361,10 @@ class MoEMLP(nn.Module):
             bank[child] = bank[parent]
         for master, model in getattr(self, "_pairs", []):
             master[child] = master[parent]
+        # Invalidate the master_pairs cache so the next call rebuilds
+        # with the updated bank data.
+        if hasattr(self, "_pairs"):
+            del self._pairs
         w = self.router.weight
         w[child] = w[parent] * (1 + SPLIT_JITTER * torch.randn_like(w[parent]))
         self.sel_bias[child] = -GROW_BIAS

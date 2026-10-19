@@ -280,7 +280,7 @@ class SandwichModel(nn.Module):
         tally = torch.zeros(c.vocab_size, dtype=lse.dtype, device=h.device)
         tally.scatter_add_(0, pool, torch.ones_like(pool, dtype=lse.dtype))
         cnt = tally[t]
-        match = tl.float() - (lk + log_q[t].float()) if log_q is not None else tl.float()
+        match = tl - (lk + log_q[t].float()) if log_q is not None else tl
         frac = (cnt * torch.exp(match - lse)).clamp(max=1.0 - 1e-4)
         lse = lse + torch.log1p(-frac)
 

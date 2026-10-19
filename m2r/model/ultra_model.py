@@ -27,6 +27,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+import os
+
 from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
@@ -34,7 +36,7 @@ from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
 from .spectral_swa import _SpectralSWA
 
 # Scalar norm for MoE branches to prevent expert collapse.
-MOE_SCALAR_NORM = __import__("os").environ.get("M2R_MOE_SCALARNORM", "") == "1"
+MOE_SCALAR_NORM = os.environ.get("M2R_MOE_SCALARNORM", "") == "1"
 
 
 class UltraBlock(nn.Module):
