@@ -607,6 +607,20 @@ def main() -> None:
         experiments = [ExperimentDef.from_dict(e) for e in yaml_config.get("experiments", [])]
         global_data_source = yaml_config.get("data_source")
         global_data_file = yaml_config.get("data_file")
+        global_compile = yaml_config.get("compile", False)
+        global_wandb_offline = yaml_config.get("wandb_offline", False)
+        global_total_tokens = yaml_config.get("total_tokens")
+
+        if global_compile or global_wandb_offline or global_total_tokens:
+            experiments = [
+                ExperimentDef(**{
+                    **e.to_dict(),
+                    "compile": e.compile or bool(global_compile),
+                    "wandb_offline": e.wandb_offline or bool(global_wandb_offline),
+                    "total_tokens": global_total_tokens if global_total_tokens is not None else e.total_tokens,
+                })
+                for e in experiments
+            ]
 
     if not experiments:
         print(f"ERROR: No experiments defined in {config_path}")
