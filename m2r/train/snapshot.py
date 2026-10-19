@@ -339,10 +339,23 @@ def full_io_snapshot(
     if eos_id is None:
         eos_id = 0
 
-    # Find the turn:assistant position in the input (for unicode tokenizer).
+    # Lazy-load AMX tokenizer for snapshots (needed for amx_bpe assistant_pos search)
+    amx_tok = None
+    if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
+        if "amx_bpe" not in tokenizer_cache:
+            from tokenizers import Tokenizer
+
+            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
+        amx_tok = tokenizer_cache.get("amx_bpe")
+
+    # Find the turn:assistant position in the input.
+    # For unicode: byte-pattern search [0xF3, 0xB0, 0x80, 0x81]
+    # For amx_bpe: text-based detection (AMX produces BPE token IDs, not byte sequences)
     assistant_pos = None
+    input_list = input_ids[0].tolist() if hasattr(input_ids[0], "tolist") else list(input_ids[0])
+
     if tokenizer_type == "unicode":
-        input_list = input_ids[0].tolist() if hasattr(input_ids[0], "tolist") else list(input_ids[0])
         from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
 
         if 0xF0001 in SPECIAL_TOKEN_PUA.values():
@@ -356,6 +369,21 @@ def full_io_snapshot(
             ):
                 assistant_pos = i + 4
                 break
+    elif tokenizer_type == "amx_bpe" and amx_tok is not None:
+        # Text-based detection: decode progressively to find assistant marker
+        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        lo, hi = 0, len(input_list)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            chunk_text = ids_to_text_amx(input_ids[0, :mid], amx_tok)
+            if assistant_marker in chunk_text:
+                hi = mid
+            else:
+                lo = mid + 1
+        if lo < len(input_list):
+            chunk_text = ids_to_text_amx(input_ids[0, :lo], amx_tok)
+            if assistant_marker in chunk_text:
+                assistant_pos = lo
 
     with torch.no_grad():
         model_name = type(model).__name__
@@ -607,17 +635,6 @@ def full_io_snapshot(
                     actual_gen_count += 1
                     if actual_gen_count >= max_new_tokens:
                         break
-
-    # Lazy-load AMX tokenizer for snapshots
-    if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
-        if "amx_bpe" not in tokenizer_cache:
-            from tokenizers import Tokenizer
-
-            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
-            tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
-        amx_tok = tokenizer_cache.get("amx_bpe")
-    else:
-        amx_tok = None
 
     if tokenizer_type == "amx_bpe":
         input_text = ids_to_text_amx(input_ids[0], amx_tok)
