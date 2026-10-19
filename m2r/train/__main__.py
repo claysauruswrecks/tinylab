@@ -10,8 +10,8 @@ Usage::
 from __future__ import annotations
 
 
-from m2r.train.cli import parse_args
-from m2r.train.main import train
+from .cli import parse_args
+from .main import train
 
 
 def main() -> None:

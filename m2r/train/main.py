@@ -17,14 +17,14 @@ from datetime import datetime
 import torch
 import wandb
 
-from m2r.config import Config
+from .config import Config
 from m2r.catalog import tokenizer_for, trainable_names
 from m2r.data.dataset import TokenizedDataset
-from m2r.train.config import assemble_model_kwargs, apply_cli_overrides
-from m2r.train.models import build_model, count_params
-from m2r.train.scheduler import CosineWarmupScheduler
-from m2r.train.loop import training_loop
-from m2r.train.session import TrainingSession
+from .config import assemble_model_kwargs, apply_cli_overrides
+from .models import build_model, count_params
+from .scheduler import CosineWarmupScheduler
+from .loop import training_loop
+from .session import TrainingSession
 
 
 def train(args: argparse.Namespace) -> None:

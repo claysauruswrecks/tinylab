@@ -1,7 +1,7 @@
 """Model architecture for M2R — tiny causal LM with hybrid linear/SWA attention."""
 
-from m2r.model.core import Model
-from m2r.model.swa import swa_mask
-from m2r.config import ModelConfig
+from .core import Model
+from .swa import swa_mask
+from ..config import ModelConfig
 
 __all__ = ["Model", "swa_mask", "ModelConfig"]

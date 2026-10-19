@@ -11,9 +11,9 @@ from typing import Any, Optional
 
 import torch
 
-from m2r.training.tracer import ReasoningTracer, TraceRecord
-from m2r.training.trainers._helpers import _tokenize_to_tensor
-from m2r.training.trainers.score_center import ScoreCenter
+from ..tracer import ReasoningTracer, TraceRecord
+from ._helpers import _tokenize_to_tensor
+from .score_center import ScoreCenter
 from ..train_results import LossWithKlResult
 
 

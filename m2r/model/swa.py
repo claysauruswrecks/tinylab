@@ -9,6 +9,7 @@ isolation. Uses GQA (Grouped Query Attention) via
 
 from __future__ import annotations
 
+import os
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -23,8 +24,8 @@ from .rope import rope
 # (token == BOS) numbers them.
 # ON BY DEFAULT since it was measured: +0.19 nats against a matched control.
 # Set M2R_DOC_ISOLATION=0 to turn it off.
-DOC_ISOLATION = __import__("os").environ.get("M2R_DOC_ISOLATION", "1") != "0"
-BOS_ID = int(__import__("os").environ.get("M2R_BOS_ID", "1"))
+DOC_ISOLATION = os.environ.get("M2R_DOC_ISOLATION", "1") != "0"
+BOS_ID = int(os.environ.get("M2R_BOS_ID", "1"))
 
 
 def doc_ids(idx: torch.Tensor) -> torch.Tensor:

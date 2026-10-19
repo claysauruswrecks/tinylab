@@ -10,7 +10,7 @@ from typing import Any
 
 import torch
 
-from m2r.training.trainers import (
+from .training.trainers import (
     GRPOTrainer,
     TPTTrainer,
     QuietStarTrainer,

@@ -445,7 +445,7 @@ def _run_reasoning_step(
         tokenizer = tk_cache["tokenizer"]
     else:
         # Fallback: create a minimal unicode tokenizer
-        from .tokenizer import UnicodeTokenizer
+        from m2r.data.tokenizer import UnicodeTokenizer
 
         tokenizer = UnicodeTokenizer()
 

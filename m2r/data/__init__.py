@@ -1,27 +1,27 @@
 """Data loading and preparation for M2R training."""
 
-from m2r.data.byte_tokenizer import ByteTokenizer
-from m2r.data.closed_vocab import (
+from .byte_tokenizer import ByteTokenizer
+from .closed_vocab import (
     ClosedVocabBuilder,
     ClosedVocabConfig,
     ClosedVocabTokenizer,
     build_closed_vocab,
 )
-from m2r.data.dataset import (
+from .dataset import (
     TokenizedDataset,
     create_dataset,
     create_dataloader,
     create_torch_dataloader,
     ensure_tokenizer,
 )
-from m2r.data.special_tokens import (
+from .special_tokens import (
     PUA_TO_NAME,
     SPECIAL_TOKEN_NAMES,
     SPECIAL_TOKEN_PUA,
     name_to_str,
     pua_to_str,
 )
-from m2r.data.tokenizer import UnicodeTokenizer
+from .tokenizer import UnicodeTokenizer
 
 __all__ = [
     "ByteTokenizer",

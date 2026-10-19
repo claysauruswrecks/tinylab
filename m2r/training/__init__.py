@@ -5,9 +5,9 @@ Re-exports from m2r.training.trainers and m2r.training.tracer.
 
 from __future__ import annotations
 
-from m2r.training.tracer import ReasoningTracer as ReasoningTracer
-from m2r.training.tracer import TraceRecord as TraceRecord
-from m2r.training.trainers import (
+from .tracer import ReasoningTracer as ReasoningTracer
+from .tracer import TraceRecord as TraceRecord
+from .trainers import (
     CriticFreeRLTrainer as CriticFreeRLTrainer,
     GRPOTrainer as GRPOTrainer,
     QuietStarTrainer as QuietStarTrainer,
