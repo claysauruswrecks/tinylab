@@ -307,7 +307,7 @@ def run_experiment(
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
-    log_file: object | None = None,  # file handle for stdout/stderr capture
+    log_file: Any | None = None,  # file handle for stdout/stderr capture
 ) -> ExperimentResult:
     """Run a single experiment and return its result summary."""
     name = experiment.name
@@ -330,21 +330,17 @@ def run_experiment(
 
     start = time.time()
 
-    # Capture stdout/stderr and write to log file to avoid pipe buffer deadlocks
-    from typing import cast, IO
-
-    if log_file is not None:
-        stdout_dest: IO[bytes] | int = cast(IO[bytes], log_file)
-        stderr_dest = stdout_dest
-    else:
-        stdout_dest = subprocess.PIPE
-        stderr_dest = stdout_dest
+    # Capture stdout/stderr via PIPE, then write to log file in parent
+    # This avoids pipe buffer deadlocks because the child writes to a PIPE
+    # (which the parent reads and flushes to disk) rather than a shell redirect.
+    stdout_pipe = subprocess.PIPE
+    stderr_pipe = subprocess.PIPE
 
     proc = subprocess.Popen(
         full_cmd,
         start_new_session=True,
-        stdout=stdout_dest,
-        stderr=stderr_dest,
+        stdout=stdout_pipe,
+        stderr=stderr_pipe,
         env={
             **os.environ,
             "OMP_NUM_THREADS": str(os.cpu_count()),
@@ -368,13 +364,22 @@ def run_experiment(
     old_handler = signal.signal(signal.SIGINT, _handle_sigint)
 
     try:
-        exit_code = proc.wait()
+        stdout_data, stderr_data = proc.communicate()
+        exit_code = proc.returncode
+        # Write captured output to log file
+        if log_file is not None and stdout_data:
+            log_file.write(stdout_data.decode("utf-8", errors="replace"))
+            log_file.flush()
+        if log_file is not None and stderr_data:
+            log_file.write(stderr_data.decode("utf-8", errors="replace"))
+            log_file.flush()
+    except Exception as exc:
+        print(f"ERROR running experiment: {exc}")
+        import traceback
+        traceback.print_exc()
+        exit_code = 1
     finally:
         signal.signal(signal.SIGINT, old_handler)
-        if isinstance(stdout_dest, int):
-            pass  # PIPE — no file to close
-        else:
-            stdout_dest.close()  # type: ignore[union-attr]
 
     elapsed = time.time() - start
 
