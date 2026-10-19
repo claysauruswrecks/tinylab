@@ -12,8 +12,8 @@ from typing import Any
 
 import torch
 
-from m2r.config import Config
-from m2r.data.dataset import TokenizedDataset
+from ..config import Config
+from ..data.dataset import TokenizedDataset
 
 
 @dataclass(frozen=True)

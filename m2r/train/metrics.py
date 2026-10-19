@@ -7,6 +7,7 @@ machine-readable JSON for grid aggregation by ``select_fastest.py``.
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 
 
@@ -26,4 +27,4 @@ def _write_metrics(metrics: dict, metrics_dir: Path) -> None:
     metrics_path = metrics_dir / f"metrics-{metrics['run_slug']}.json"
     with open(metrics_path, "w") as _f:
         json.dump(metrics, _f, indent=2)
-    print(f"Metrics written: {metrics_path}")
+    warnings.warn(f"Metrics written: {metrics_path}")
