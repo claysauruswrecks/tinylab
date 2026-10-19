@@ -11,7 +11,7 @@ Usage:
 
 from __future__ import annotations
 
-from m2r.data.tokenizer import UnicodeTokenizer
+from .tokenizer import UnicodeTokenizer
 
 
 class ByteTokenizer(UnicodeTokenizer):
