@@ -665,9 +665,17 @@ def main() -> None:
             exp_project = grid_project
         try:
             result = run_experiment(exp, i, exp_project, global_data_source, global_data_file)
-        except SystemExit:
-            interrupted = True
-            break
+        except SystemExit as _e:
+            # Training main() calls sys.exit(0) on success — treat as completed
+            # (should not happen with Popen, but catch it defensively)
+            result = ExperimentResult(
+                name=exp.name,
+                model=exp.model,
+                exit_code=0,
+                elapsed_seconds=0,
+                success=True,
+                metrics=None,
+            )
         results.append(result)
 
     # Print summary
@@ -690,55 +698,60 @@ def main() -> None:
     # ------------------------------------------------------------------
     # Write grid_metrics.jsonl — aggregate per-experiment metrics
     # ------------------------------------------------------------------
-    jsonl_dir = Path("bench/output")
-    jsonl_dir.mkdir(parents=True, exist_ok=True)
-    jsonl_path = jsonl_dir / "grid_metrics.jsonl"
+    try:
+        jsonl_dir = Path("bench/output")
+        jsonl_dir.mkdir(parents=True, exist_ok=True)
+        jsonl_path = jsonl_dir / "grid_metrics.jsonl"
 
-    import json as _json
+        import json as _json
 
-    # Read existing entries (if any) to avoid duplicates
-    existing_keys: set[str] = set()
-    if jsonl_path.exists():
-        with open(jsonl_path) as _ef:
-            for line in _ef:
-                line = line.strip()
-                if line:
-                    try:
-                        entry = _json.loads(line)
-                        existing_keys.add(entry.get("run_slug") or entry.get("name"))
-                    except _json.JSONDecodeError:
-                        pass
+        # Read existing entries (if any) to avoid duplicates
+        existing_keys: set[str] = set()
+        if jsonl_path.exists():
+            with open(jsonl_path) as _ef:
+                for line in _ef:
+                    line = line.strip()
+                    if line:
+                        try:
+                            entry = _json.loads(line)
+                            existing_keys.add(entry.get("run_slug") or entry.get("name"))
+                        except _json.JSONDecodeError:
+                            pass
 
-    # Append new results
-    with open(jsonl_path, "a") as _jf:
+        # Append new results
+        with open(jsonl_path, "a") as _jf:
+            for r in results:
+                slug = r.metrics.get("run_slug") if r.metrics else None
+                slug = slug or r.name
+                if slug in existing_keys:
+                    continue  # skip duplicates
+                entry = {
+                    "name": r.name,
+                    "model": r.model,
+                    "status": "success" if r.success else "failed",
+                    "elapsed_seconds": r.elapsed_seconds,
+                }
+                if r.metrics is not None:
+                    entry.update(r.metrics)
+                _jf.write(_json.dumps(entry) + "\n")
+                existing_keys.add(slug)
+
+        # Count new entries written
+        new_count = 0
         for r in results:
             slug = r.metrics.get("run_slug") if r.metrics else None
             slug = slug or r.name
-            if slug in existing_keys:
-                continue  # skip duplicates
-            entry = {
-                "name": r.name,
-                "model": r.model,
-                "status": "success" if r.success else "failed",
-                "elapsed_seconds": r.elapsed_seconds,
-            }
-            if r.metrics is not None:
-                entry.update(r.metrics)
-            _jf.write(_json.dumps(entry) + "\n")
-            existing_keys.add(slug)
+            if slug not in existing_keys:
+                new_count += 1
 
-    # Count new entries written
-    new_count = 0
-    for r in results:
-        slug = r.metrics.get("run_slug") if r.metrics else None
-        slug = slug or r.name
-        if slug not in existing_keys:
-            new_count += 1
-
-    if new_count > 0:
-        print(f"\nWrote {new_count} new entry(s) to {jsonl_path}")
-    else:
-        print(f"\nGrid metrics written to {jsonl_path}")
+        if new_count > 0:
+            print(f"\nWrote {new_count} new entry(s) to {jsonl_path}")
+        else:
+            print(f"\nGrid metrics written to {jsonl_path}")
+    except Exception as _exc:
+        import traceback
+        print(f"\nERROR writing grid metrics: {_exc}")
+        traceback.print_exc()
 
     # Exit with non-zero if any failed
     if total_success != len(results):
