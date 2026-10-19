@@ -100,6 +100,10 @@ class ExperimentDef:
 
     # W&B
     wandb_project: str | None = None
+    wandb_offline: bool = False
+
+    # Compile
+    compile: bool = False
 
     # Runtime
     disabled: bool = False
@@ -166,6 +170,8 @@ class ExperimentDef:
             use_checkpointing=bool(d.get("use_checkpointing", False)),
             fixed_init=bool(d.get("fixed_init", False)),
             wandb_project=d.get("wandb_project"),
+            wandb_offline=bool(d.get("wandb_offline", False)),
+            compile=bool(d.get("compile", False)),
             disabled=bool(d.get("disabled", False)),
         )
 

@@ -151,6 +151,12 @@ def build_train_args(
     if experiment.use_checkpointing:
         args.append("--use-checkpointing")
 
+    if experiment.compile:
+        args.append("--compile")
+
+    if experiment.wandb_offline:
+        args.append("--wandb-offline")
+
     if experiment.seq_len_cap is not None:
         args.extend(["--seq-len-cap", str(experiment.seq_len_cap)])
 
