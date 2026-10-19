@@ -9,19 +9,19 @@ from __future__ import annotations
 
 import time
 import warnings
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import torch
 import wandb
 
-from m2r.data.dataset import create_dataloader
-from m2r.train.eval import evaluate, icl_probes
-from m2r.train.metrics import _write_metrics
-from m2r.train.metrics_struct import FinalMetrics
-from m2r.train.session import TrainingSession
-from m2r.train.snapshot import full_io_snapshot
-from datetime import datetime, timezone
+from ..data.dataset import create_dataloader
+from .eval import evaluate, icl_probes
+from .metrics import _write_metrics
+from .metrics_struct import FinalMetrics
+from .session import TrainingSession
+from .snapshot import full_io_snapshot
 
 
 def training_loop(session: TrainingSession) -> None:
@@ -241,7 +241,11 @@ def training_loop(session: TrainingSession) -> None:
                     efficiency_ratio = 0.0
                     alpha = 0.0
                 else:
-                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _, _, _ = step_metrics
+                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _snap_lat, _snap_tok, _snap_gen = step_metrics
+                    if _snap_lat is not None:
+                        snap_latency = _snap_lat
+                        snap_tok_s = _snap_tok
+                        snap_actual_gen = _snap_gen
                 best_val_loss, snap_latency, snap_tok_s, snap_actual_gen = _run_validation(
                     step,
                     model,

@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import argparse
 import os
+import warnings
 
-from m2r.config import Config
-from m2r.model.depth_sampler import DepthSampler
-from m2r.train.model_kwargs_struct import ModelKwargs
+from ..config import Config
+from ..model.depth_sampler import DepthSampler
+from .model_kwargs_struct import ModelKwargs
 
 
 def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
@@ -53,41 +54,41 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.dff is not None:
         object.__setattr__(config.model, "d_ff_override", args.dff)
         object.__setattr__(config.model, "d_ff", args.dff)
-        print(f"d_ff override: {args.dff} (params: {config.model.stored_params():,})")
+        warnings.warn(f"d_ff override: {args.dff} (params: {config.model.stored_params():,})")
     if args.window is not None:
         object.__setattr__(config.model, "window", args.window)
-        print(f"SWA window override: {args.window}")
+        warnings.warn(f"SWA window override: {args.window}")
     if args.d_model is not None:
         object.__setattr__(config.model, "d_model", args.d_model)
-        print(f"d_model override: {args.d_model}")
+        warnings.warn(f"d_model override: {args.d_model}")
     if args.n_layers is not None:
         object.__setattr__(config.model, "n_layers", args.n_layers)
-        print(f"n_layers override: {args.n_layers}")
+        warnings.warn(f"n_layers override: {args.n_layers}")
     if args.encoder_layers is not None:
-        print(f"encoder_layers override: {args.encoder_layers}")
+        warnings.warn(f"encoder_layers override: {args.encoder_layers}")
     if args.decoder_layers is not None:
-        print(f"decoder_layers override: {args.decoder_layers}")
+        warnings.warn(f"decoder_layers override: {args.decoder_layers}")
     if args.readout is not None:
         object.__setattr__(config.model, "readout", args.readout)
-        print(f"readout override: {args.readout}")
+        warnings.warn(f"readout override: {args.readout}")
     if args.sliding_window is not None:
-        print(f"sliding_window override: {args.sliding_window}")
+        warnings.warn(f"sliding_window override: {args.sliding_window}")
     if args.d_state is not None:
         object.__setattr__(config.model, "d_state", args.d_state)
-        print(f"d_state override: {args.d_state}")
+        warnings.warn(f"d_state override: {args.d_state}")
     if args.act is not None:
         object.__setattr__(config.model, "act", args.act)
-        print(f"act override: {args.act}")
+        warnings.warn(f"act override: {args.act}")
     if args.layer_types is not None:
         object.__setattr__(config.model, "layer_types", tuple(args.layer_types.split(",")))
-        print(f"layer_types override: {config.model.layer_types}")
+        warnings.warn(f"layer_types override: {config.model.layer_types}")
     if args.bf16:
         args.dtype = "bf16"
     if args.wandb_offline:
         os.environ["WANDB_MODE"] = "offline"
     if args.adaptive_softmax:
         object.__setattr__(config.model, "adaptive_softmax", True)
-        print(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
+        warnings.warn(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
 
 
 def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
@@ -109,7 +110,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             sigma = config.model.depth_sampler_sigma if config.model.depth_sampler_sigma is not None else 0.5
             lam = config.model.depth_sampler_lam if config.model.depth_sampler_lam is not None else 5
             depth_sampler = DepthSampler(mu=mu, sigma=sigma, lam=lam, device="cpu")
-            print(f"Depth sampler (config): mu={mu}, sigma={sigma}, lam={lam}")
+            warnings.warn(f"Depth sampler (config): mu={mu}, sigma={sigma}, lam={lam}")
 
     kwargs = ModelKwargs(
         depth_sampler=depth_sampler,
@@ -144,6 +145,6 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
 
     model_kwargs = kwargs.to_dict()
     if args.model == "v0-looped-sandwich" and model_kwargs:
-        print(f"Model kwargs: {model_kwargs}")
+        warnings.warn(f"Model kwargs: {model_kwargs}")
 
     return model_kwargs

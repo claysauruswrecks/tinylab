@@ -7,14 +7,15 @@ for reverse-string and sum-mod-256 tasks.
 from __future__ import annotations
 
 import random
+import warnings
 
 import torch
 import torch.nn.functional as F
 
-from m2r.config import Config
-from m2r.data.dataset import TokenizedDataset
-from m2r.training.next_token import align_next_token, scores_last_position
-from m2r.train.icl_structs import IclProbeResult, IclSumResult
+from ..config import Config
+from ..data.dataset import TokenizedDataset
+from ..training.next_token import align_next_token, scores_last_position
+from .icl_structs import IclProbeResult, IclSumResult
 
 
 # ---------------------------------------------------------------------------
