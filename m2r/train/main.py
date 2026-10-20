@@ -327,7 +327,9 @@ def _wandb_login(offline: bool = False) -> None:
     if key:
         try:
             wandb.login(key=key, anonymous="allow")
-        except (AttributeError, Exception):
+        except Exception:
             print("W&B: login API changed or unavailable, continuing without explicit login")
+            import traceback
+            traceback.print_exc()
     else:
         print("WARNING: WANDB_API_KEY not found — logging disabled")

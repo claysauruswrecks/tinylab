@@ -217,11 +217,15 @@ class TokenizedDataset:
                 return _tok.get_vocab_size()
 
             def token_to_id(self, token: str) -> Optional[int]:
-                """Map a token string to its ID, or None if not in vocab."""
+                """Map token string to ID."""
                 try:
                     enc = _tok.encode(token)
-                    return enc.ids[0] if enc.ids else None
+                    if not enc.ids:
+                        warnings.warn(f"AMX BPE tokenizer returned empty encoding for token: {token}")
+                        return None
+                    return enc.ids[0]
                 except Exception:
+                    warnings.warn(f"AMX BPE tokenizer failed to encode token: {token}")
                     return None
 
             def convert_token_to_id(self, token: str) -> Optional[int]:
