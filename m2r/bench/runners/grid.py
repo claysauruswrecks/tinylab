@@ -421,21 +421,21 @@ def run_all(
     print("=" * 70)
     for suite_key, label, _ in _SUITE_META:
         sr = results.get(suite_key, {})
-        if isinstance(sr, dict):
-            if suite_key == "grid":
-                n = len(sr) if isinstance(sr, list) else 0
-                print(f"{label:<28s} | {n} rows")
-            elif suite_key == "certification":
-                n = len(sr) if isinstance(sr, dict) else 0
+        if suite_key == "grid":
+            n = len(sr) if isinstance(sr, list) else 0
+            print(f"{label:<28s} | {n} rows")
+        elif isinstance(sr, dict):
+            if suite_key == "certification":
+                n = len(sr)
                 print(f"{label:<28s} | {n} tokenizers")
             elif suite_key == "bpe":
                 err = "error" if "error" in sr else "ok"
                 print(f"{label:<28s} | status={err}")
             elif suite_key == "model_architecture":
-                n = len(sr) if isinstance(sr, dict) else 0
+                n = len(sr)
                 print(f"{label:<28s} | {n} models")
             elif suite_key == "training_methods":
-                if isinstance(sr, dict) and "error" not in sr:
+                if "error" not in sr:
                     _pass = sum(1 for v in sr.values() if isinstance(v, dict) and v.get("status") == "pass")
                     _fail = sum(1 for v in sr.values() if isinstance(v, dict) and v.get("status") == "fail")
                     print(f"{label:<28s} | {_pass} pass {_fail} fail")
@@ -444,10 +444,10 @@ def run_all(
                 else:
                     print(f"{label:<28s} | {sr}")
             elif suite_key == "optimization_features":
-                n = len(sr) if isinstance(sr, dict) and "error" not in sr else 0
+                n = len(sr) if "error" not in sr else 0
                 print(f"{label:<28s} | {n} features")
             elif suite_key == "loss_functions":
-                n = len(sr) if isinstance(sr, dict) and "error" not in sr else 0
+                n = len(sr) if "error" not in sr else 0
                 print(f"{label:<28s} | {n} loss types")
             elif suite_key == "elicitation":
                 err = "error" if "error" in sr else "ok"
@@ -532,28 +532,28 @@ def _write_md_report(
     lines.append("|-------|--------|")
     for suite_key, label, _ in _SUITE_META:
         sr = results.get(suite_key, {})
-        if isinstance(sr, dict):
-            if suite_key == "grid":
-                status = "ok" if isinstance(sr, list) else "error"
-            elif suite_key == "certification":
-                status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
+        if suite_key == "grid":
+            status = "ok" if isinstance(sr, list) else "error"
+        elif isinstance(sr, dict):
+            if suite_key == "certification":
+                status = "ok" if "error" not in sr else "error"
             elif suite_key == "bpe":
-                status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
+                status = "ok" if "error" not in sr else "error"
             elif suite_key == "model_architecture":
-                status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
+                status = "ok" if "error" not in sr else "error"
             elif suite_key == "training_methods":
-                if isinstance(sr, dict) and "error" not in sr:
+                if "error" not in sr:
                     _pass = sum(1 for v in sr.values() if isinstance(v, dict) and v.get("status") == "pass")
                     _fail = sum(1 for v in sr.values() if isinstance(v, dict) and v.get("status") == "fail")
                     status = f"{_pass} pass {_fail} fail"
                 else:
                     status = "error"
             elif suite_key == "optimization_features":
-                status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
+                status = "ok" if "error" not in sr else "error"
             elif suite_key == "loss_functions":
-                status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
+                status = "ok" if "error" not in sr else "error"
             elif suite_key == "elicitation":
-                status = "ok" if isinstance(sr, dict) and "error" not in sr else "error"
+                status = "ok" if "error" not in sr else "error"
             elif suite_key in (
                 "moe_routing",
                 "loop_block",
