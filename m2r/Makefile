@@ -23,7 +23,7 @@
 # All targets use `uv run` from the m2r/ directory.
 
 SHELL := /bin/bash
-M2R_MODULE := m2r.bench.runners.launch
+M2R_MODULE := m2r.bench.runners
 GRID_CONFIG := bench/experiments_grid_reduced.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
