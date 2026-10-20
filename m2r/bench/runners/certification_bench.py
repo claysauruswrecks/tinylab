@@ -24,11 +24,11 @@ from pathlib import Path
 
 import torch
 
-from m2r.bench.runners.certification_structs import (
+from .certification_structs import (
     CertificationCsvRow,
     TokenizerCertResult,
 )
-from m2r.catalog import ANALYSIS_TOKENIZERS
+from ...catalog import ANALYSIS_TOKENIZERS
 
 
 def load_corpus(data_file: str, max_samples: int = 100) -> list[str]:
@@ -98,10 +98,10 @@ def run_certification_benchmark(
     Returns:
         Dict mapping tokenizer type to result.
     """
-    from m2r.config import ModelConfig
-    from m2r.model.core import Model
-    from m2r.data import TokenizedDataset
-    from m2r.model.swa import swa_mask
+    from ...config import ModelConfig
+    from ...model.core import Model
+    from ...data import TokenizedDataset
+    from ...model.swa import swa_mask
 
     if tokenizer_types is None:
         tokenizer_types = list(ANALYSIS_TOKENIZERS)

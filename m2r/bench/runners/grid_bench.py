@@ -46,11 +46,11 @@ for k, v in _loaded_env.items():
     if k not in os.environ:
         os.environ[k] = v
 
-from m2r.config import ModelConfig
-from m2r.model.core import Model
-from m2r.model.swa import swa_mask
-from m2r.model.v1.config import V1Config
-from m2r.model.v1.core import V1Model
+from ...config import ModelConfig
+from ...model.core import Model
+from ...model.swa import swa_mask
+from ...model.v1.config import V1Config
+from ...model.v1.core import V1Model
 
 # ---------------------------------------------------------------------------
 # Config

@@ -30,7 +30,7 @@ from typing import Any
 
 import yaml
 
-from m2r.catalog import (
+from ...catalog import (
     AXES,
     COMBOS,
     DATA_FILES,
@@ -43,8 +43,8 @@ from m2r.catalog import (
     tokenizer_for,
     trainable_names,
 )
-from m2r.bench.runners.experiment_def import ExperimentDef
-from m2r.bench.runners.experiment_structs import ExperimentResult
+from .experiment_def import ExperimentDef
+from .experiment_structs import ExperimentResult
 
 # ---------------------------------------------------------------------------
 # Multi-core threading BEFORE any torch imports

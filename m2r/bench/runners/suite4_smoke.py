@@ -10,12 +10,12 @@ os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import torch
 
-from m2r.bench.suites.suite4_structs import Suite4Result
+from ..suites.suite4_structs import Suite4Result
 
-from m2r.bench.utils.min_cfg_factory import _min_cfg
-from m2r.bench.utils.model_factory import _make_model, _v0_cfg
-from m2r.model.swa import swa_mask
-from m2r.training.next_token import align_next_token, scores_last_position
+from ..utils.min_cfg_factory import _min_cfg
+from ..utils.model_factory import _make_model, _v0_cfg
+from ...model.swa import swa_mask
+from ...training.next_token import align_next_token, scores_last_position
 
 
 def _build_mask(cfg, device="cpu"):

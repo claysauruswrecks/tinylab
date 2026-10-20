@@ -9,9 +9,9 @@ Usage:
 
 from __future__ import annotations
 
-from m2r.config import ModelConfig
-from m2r.model.core import Model
-from m2r.model.sandwich_model import SandwichModel
+from ..config import ModelConfig
+from ..model.core import Model
+from ..model.sandwich_model import SandwichModel
 
 
 def _numel(model) -> int:

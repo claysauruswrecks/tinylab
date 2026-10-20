@@ -56,7 +56,7 @@ for k, v in _loaded_env.items():
 # Suite metadata for reporting
 # ---------------------------------------------------------------------------
 
-from m2r.catalog import ANALYSIS_TOKENIZERS, runner_suites
+from ...catalog import ANALYSIS_TOKENIZERS, runner_suites
 
 # Built from m2r.catalog.SUITES. Do not add a suite here.
 _SUITE_META = [(spec.key, spec.label, spec.module) for spec in runner_suites()]
