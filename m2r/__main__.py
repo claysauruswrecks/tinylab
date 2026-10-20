@@ -43,7 +43,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "infer":
-        from m2r.infer import main as infer_main
+        from .infer import main as infer_main
         # Re-parse with infer-specific args
         sys.argv = ["m2r-infer"]
         for k, v in vars(args).items():
@@ -54,8 +54,8 @@ def main() -> None:
                 sys.argv.append(str(v))
         infer_main()
     elif args.command == "train":
-        from m2r.train.cli import parse_args as train_parse
-        from m2r.train.main import train
+        from .train.cli import parse_args as train_parse
+        from .train.main import train
         sys.argv = ["train"]
         for k, v in vars(args).items():
             if k == "command":
