@@ -274,7 +274,7 @@ def train(args: argparse.Namespace) -> None:
         reasoning_log_every = args.reasoning_mode_log_every or effective_log_every
         effective_log_every = min(effective_log_every, reasoning_log_every)
 
-        reinforce_baseline_value = args.reinforce_baseline
+        reinforce_baseline_value = model_vocab_entropy
         reinforce_ema_alpha = args.reinforce_baseline_alpha
     else:
         reasoning_log_every = effective_log_every
