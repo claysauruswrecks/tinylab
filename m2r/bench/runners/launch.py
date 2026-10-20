@@ -623,14 +623,16 @@ def main() -> None:
         global_compile = yaml_config.get("compile", False)
         global_wandb_offline = yaml_config.get("wandb_offline", False)
         global_total_tokens = yaml_config.get("total_tokens")
+        global_wandb_project = yaml_config.get("wandb_project")
 
-        if global_compile or global_wandb_offline or global_total_tokens:
+        if global_compile or global_wandb_offline or global_total_tokens or global_wandb_project:
             experiments = [
                 ExperimentDef(**{
                     **e.to_dict(),
                     "compile": e.compile or bool(global_compile),
                     "wandb_offline": e.wandb_offline or bool(global_wandb_offline),
                     "total_tokens": global_total_tokens if global_total_tokens is not None else e.total_tokens,
+                    "wandb_project": global_wandb_project or e.wandb_project,
                 })
                 for e in experiments
             ]
