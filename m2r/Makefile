@@ -53,7 +53,7 @@ train train-all:
 	@echo "=== M2R Train-All: $(TOTAL_TOKENS) tokens, all model types ==="
 	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
-	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
+	PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
 
 # Parallel grid runner — faster with multiple workers
 train-all-parallel:
@@ -191,7 +191,7 @@ train-fast:
 	@echo "Re-running at 500M tokens on top models..."
 	@echo ""
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 500000000 --compile --wandb-offline
+	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 500000000 --compile --wandb-offline 2>&1 | tee bench/output/fast5_run.log
 
 # ---------------------------------------------------------------------------
 # Train-top: train the best model from grid search on 5 epochs
