@@ -62,6 +62,9 @@ def training_loop(session: TrainingSession) -> None:
     model_vocab_entropy = session.model_vocab_entropy
     train_start = session.train_start
 
+    # REINFORCE baseline: mutable container for EMA tracking across batches
+    reinforce_baseline = [reinforce_baseline_value or model_vocab_entropy]
+
     best_val_loss = float("inf")
     step = 0
     tokens_seen = 0
@@ -149,6 +152,8 @@ def training_loop(session: TrainingSession) -> None:
                     model_vocab_entropy,
                     step,
                     tk_cache,
+                    reinforce_baseline,
+                    reinforce_ema_alpha,
                 )
             else:
                 loss = _run_standard_step(
@@ -429,6 +434,8 @@ def _run_reasoning_step(
     model_vocab_entropy,
     step,
     tk_cache,
+    reinforce_baseline: list[float],
+    reinforce_ema_alpha: float,
 ) -> torch.Tensor:
     """Execute one Quiet-STaR-Lite reasoning step."""
 
@@ -674,9 +681,20 @@ def _run_reasoning_step(
         else:
             answer_loss = torch.tensor(0.0, device=device)
 
-    # Compute REINFORCE advantage: negative (answer_loss - entropy) means
-    # lower answer loss gives positive advantage → reinforce good thoughts.
-    advantage = -(answer_loss.item() - model_vocab_entropy)
+    # Compute REINFORCE advantage: zero-centered using EMA baseline.
+    # advantage = -(answer_loss - baseline) so lower answer loss gives
+    # positive advantage → reinforce good thoughts.
+    # EMA baseline tracks running average of past answer_loss values.
+    answer_loss_val = answer_loss.item()
+    alpha = reinforce_ema_alpha
+    baseline_val = reinforce_baseline[0]
+    baseline_val = alpha * baseline_val + (1 - alpha) * answer_loss_val
+    reinforce_baseline[0] = baseline_val
+    advantage = -(answer_loss_val - baseline_val)
+
+    # Clip advantage to prevent large updates (wiki: "advantage_clipping")
+    clip_val = getattr(args, "reinforce_advantage_clip", 5.0)
+    advantage = max(-clip_val, min(clip_val, advantage))
 
     # Apply REINFORCE bonus to the base sequence loss so the model learns
     # to generate useful thoughts, not just copy the base CE signal.
