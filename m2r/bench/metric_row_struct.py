@@ -73,6 +73,9 @@ class GridMetricRow:
     use_checkpointing: bool | None = None
     compile: bool | None = None
 
+    # Epochs
+    num_epochs: int | None = None
+
     # Data source
     data_source: str = ""
     data_file: str = ""
@@ -123,6 +126,7 @@ class GridMetricRow:
             dtype=d.get("dtype", ""),
             use_checkpointing=d.get("use_checkpointing"),
             compile=d.get("compile"),
+            num_epochs=d.get("num_epochs"),
             data_source=d.get("data_source", ""),
             data_file=d.get("data_file", ""),
             dataset_name=d.get("dataset_name", ""),

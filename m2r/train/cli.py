@@ -25,6 +25,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--weight-decay", type=float, default=None)
     p.add_argument("--grad-clip", type=float, default=None)
     p.add_argument("--total-tokens", type=int, default=None)
+    p.add_argument(
+        "--num-epochs",
+        type=int,
+        default=None,
+        help="Number of full passes through the dataset. Overrides --total-tokens when set (used by train-top).",
+    )
     p.add_argument("--tokens-per-step", type=int, default=None)
     p.add_argument("--wandb-project", type=str, default=None)
     p.add_argument("--wandb-run-name", type=str, default=None)

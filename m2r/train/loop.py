@@ -435,6 +435,7 @@ def training_loop(session: TrainingSession) -> None:
         dtype=args.dtype,
         use_checkpointing=args.use_checkpointing,
         compile=args.compile,
+        num_epochs=getattr(args, "num_epochs", None),
         data_source=config.data.data_source,
         data_file=config.data.data_file,
         dataset_name=config.data.dataset_name,

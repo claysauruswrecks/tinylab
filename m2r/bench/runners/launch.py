@@ -164,6 +164,9 @@ def build_train_args(
     if experiment.compile:
         args.append("--compile")
 
+    if experiment.num_epochs is not None:
+        args.extend(["--num-epochs", str(experiment.num_epochs)])
+
     if experiment.wandb_offline:
         args.append("--wandb-offline")
 
@@ -523,7 +526,7 @@ class GridConfig:
 
 def grid_config() -> GridConfig:
     return GridConfig(
-        wandb_project="m2r-gridbench",
+        wandb_project="m2r-train-all",
         data_source="local",
         data_file=DATA_FILES[0],
         experiments=grid_rows(),
@@ -663,11 +666,17 @@ def main() -> None:
     # One W&B project for this entire grid run
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     if args.profile == "grid":
-        default_project = "m2r-gridbench"
+        default_project = "m2r-train-all"
+    elif args.profile == "fast":
+        default_project = "m2r-train-fast"
+    elif args.profile == "top":
+        default_project = "m2r-train-top"
     else:
-        default_project = experiments[0].wandb_project or "m2r-gridbench"
+        default_project = experiments[0].wandb_project or "m2r-train-all"
     actual_tokens = experiments[0].total_tokens or 20_000_000
-    if actual_tokens >= 1_000_000:
+    if actual_tokens >= 1_000_000_000:
+        token_label = f"{actual_tokens // 1_000_000_000}b"
+    elif actual_tokens >= 1_000_000:
         token_label = f"{actual_tokens // 1_000_000}m"
     else:
         token_label = f"{actual_tokens // 1_000}k"
@@ -681,7 +690,9 @@ def main() -> None:
             exp_project = exp.wandb_project
             if exp_project:
                 actual_tokens = exp.total_tokens or 20_000_000
-                if actual_tokens >= 1_000_000:
+                if actual_tokens >= 1_000_000_000:
+                    token_label = f"{actual_tokens // 1_000_000_000}b"
+                elif actual_tokens >= 1_000_000:
                     token_label = f"{actual_tokens // 1_000_000}m"
                 else:
                     token_label = f"{actual_tokens // 1_000}k"
@@ -710,7 +721,9 @@ def main() -> None:
             exp_project = exp.wandb_project
             if exp_project:
                 actual_tokens = exp.total_tokens or 20_000_000
-                if actual_tokens >= 1_000_000:
+                if actual_tokens >= 1_000_000_000:
+                    token_label = f"{actual_tokens // 1_000_000_000}b"
+                elif actual_tokens >= 1_000_000:
                     token_label = f"{actual_tokens // 1_000_000}m"
                 else:
                     token_label = f"{actual_tokens // 1_000}k"

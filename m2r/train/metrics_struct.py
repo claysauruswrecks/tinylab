@@ -48,6 +48,7 @@ class FinalMetrics:
     dtype: str = ""
     use_checkpointing: bool = False
     compile: bool = False
+    num_epochs: int | None = None
     data_source: str = ""
     data_file: str = ""
     dataset_name: str = ""

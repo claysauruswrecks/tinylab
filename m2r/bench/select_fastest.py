@@ -91,6 +91,7 @@ def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
             "data_source",
             "data_file",
             "dataset_name",
+            "num_epochs",
             "throughput_tok_s",
             "inference_tok_s",
             "inference_latency_s",
@@ -111,7 +112,7 @@ def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
 
     first = entries[0] if entries else None
     config = {
-        "wandb_project": "m2r-gridbench",
+        "wandb_project": "m2r-train-fast",
         "data_source": "local",
         "experiments": experiments,
     }

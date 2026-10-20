@@ -105,6 +105,9 @@ class ExperimentDef:
     # Compile
     compile: bool = False
 
+    # Epochs (train-top)
+    num_epochs: int | None = None
+
     # Runtime
     disabled: bool = False
 
@@ -172,6 +175,7 @@ class ExperimentDef:
             wandb_project=d.get("wandb_project"),
             wandb_offline=bool(d.get("wandb_offline", False)),
             compile=bool(d.get("compile", False)),
+            num_epochs=d.get("num_epochs"),
             disabled=bool(d.get("disabled", False)),
         )
 

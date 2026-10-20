@@ -1,9 +1,9 @@
 # M2R training and benchmarking Makefile
 #
 # Usage:
-#   make train-all          # Run 250k-token grid of ~222 experiments
-#   make train-fast         # Select top-N by composite score, re-run at 500M tokens
-#   make train-top          # Train best model at 5 epochs (1.6B tokens)
+#   make train-all          # Run 500k-token grid of ~222 experiments
+#   make train-fast         # Select top-10 by composite score, re-run at 1B tokens
+#   make train-top          # Train best model at 5 epochs (5x entire math dataset)
 #   make train              # Alias for train-all
 #   make train-full         # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets
 #   make bench              # Alias for bench-quick
@@ -21,6 +21,8 @@
 #   make rlt-grid-smoke-all # Full grid + all models: 1M tokens
 #
 # All targets use `uv run` from the m2r/ directory.
+#
+# Pipeline: make train-all → make train-fast → make train-top
 
 SHELL := /bin/bash
 M2R_MODULE := m2r.bench.runners
@@ -28,14 +30,15 @@ GRID_CONFIG := bench/experiments_grid_reduced.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
 
-# Override total tokens per run (default 250k). Use short values for quick tests:
+# Override total tokens per run (default 500k for train-all).
+# Use short values for quick tests:
 #   make train-all TOTAL_TOKENS=100000   # 100k tokens (~30s per model)
 #   make train-all TOTAL_TOKENS=1000000  # 1M tokens (~5m per model)
-#   make train-all TOTAL_TOKENS=250000   # 250k tokens (default, ~1.5m per model)
-TOTAL_TOKENS ?= 250000
+#   make train-all TOTAL_TOKENS=500000   # 500k tokens (default, ~2.5m per model)
+TOTAL_TOKENS ?= 500000
 
-# Override top-N for train-fast (default 5)
-N ?= 5
+# Override top-N for train-fast (default 10)
+N ?= 10
 
 # ---------------------------------------------------------------------------
 # Training: one W&B project per invocation, timestamped, all model types
@@ -70,7 +73,7 @@ train-all-parallel:
 
 train-pipeline:
 	@echo "=== M2R Full Training Pipeline ==="
-	@echo "Step 1: Grid run (250k tokens, ~222 experiments)"
+	@echo "Step 1: Grid run (500k tokens, ~222 experiments)"
 	$(MAKE) train-all
 	@echo ""
 	@echo "Step 2: Select top $(N) by composite score → train-fast"
@@ -180,34 +183,53 @@ bench-all:
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)
 
 # ---------------------------------------------------------------------------
-# Train-fast: select top-N fastest experiments and re-run them
+# Train-fast: select top-N fastest experiments and re-run them at 1B tokens
 # ---------------------------------------------------------------------------
 
 .PHONY: train-fast
 
 train-fast:
 	@echo "=== M2R Train-Fast: selecting top $(N) fastest experiments by composite score ==="
-	@echo "Composite score = throughput_tok_s × inference_tok_s (geometric mean)"
-	@echo "Re-running at 500M tokens on top models..."
+	@echo "Composite score = throughput_tok_s x inference_tok_s (geometric mean)"
+	@echo "Re-running at 1B tokens on top models..."
 	@echo ""
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 500000000 2>&1 | tee bench/output/fast5_run.log
+	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 1000000000 2>&1 | tee bench/output/fast$(N)_run.log
 
 # ---------------------------------------------------------------------------
-# Train-top: train the best model from grid search on 5 epochs
-# Best: simcot (d_model=256, n_layers=1, window=64, lr=0.001)
-# Loss: 9.976, Inference: 162 tok/s — best loss/speed Pareto trade-off
-# 5 epochs = 79,543 seq × 4,096 tokens × 5 = 1,629,040,640
-# Estimated time: ~2.2 hours at 211k tok/s
+# Train-top: train the best model from train-fast at 5 epochs (5x entire dataset)
+# Best model = #1 entry from fastest10.yaml (top composite score from train-fast)
+# 5 epochs = 79,543 seq x 4,096 tokens x 5 = 1,629,040,640 tokens
 # ---------------------------------------------------------------------------
 
 .PHONY: train-top
 
 train-top:
 	@echo "=== M2R Train-Top: best composite-score model, 5 epochs (1.6B tokens) ==="
-	@echo "Config: d_model=256, n_layers=1, window=64, lr=0.001"
-	@echo "Dataset: LittleCurriculum-Chat (79,543 sequences × 4,096 tokens)"
-	@echo "Estimated time: ~2.2 hours at 211k tok/s"
-	@echo "Running via: $(UV_RUN) -m m2r.bench.runners --config bench/experiments_train_top.yaml"
-	@echo ""
-	$(UV_RUN) -m m2r.bench.runners --config bench/experiments_train_top.yaml --wandb-offline
+	@echo "Selecting best model from bench/output/fastest10.yaml..."
+	@BEST_MODEL=$$(python3 -c "import yaml; d=yaml.safe_load(open('bench/output/fastest10.yaml')); exp=d['experiments'][0]; print(exp['name']); [print(f'  {k}: {v}') for k,v in exp.items() if k not in ('wandb_project','data_source')]"); \
+	echo "Best model: $$BEST_MODEL"; \
+	echo "Generating train-top config..."; \
+	PYTHONPATH=.. uv run python3 -c " \
+import yaml, sys, datetime, os; \
+d = yaml.safe_load(open('bench/output/fastest10.yaml')); \
+exp = d['experiments'][0]; \
+now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M%S'); \
+top_config = { \
+    'wandb_project': 'm2r-train-top', \
+    'data_source': exp.get('data_source', 'local'), \
+    'data_file': exp.get('data_file', os.path.expanduser('~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet')), \
+    'experiments': [{ \
+        'name': f\"top-5epoch-{exp['name']}\", \
+        **{k: v for k, v in exp.items() if k not in ('wandb_project', 'data_source', 'data_file', 'name', 'total_tokens')}, \
+        'total_tokens': 1629040640, \
+        'num_epochs': 5, \
+    }] \
+}; \
+yaml.dump(top_config, open('bench/output/train_top.yaml', 'w'), default_flow_style=False); \
+print(f'Config written to bench/output/train_top.yaml'); \
+print(f'  Model: {exp[\"name\"]}'); \
+print(f'  Tokens: 1,629,040,640 (5 epochs)'); \
+"; \
+	echo ""; \
+	PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config bench/output/train_top.yaml --wandb-offline

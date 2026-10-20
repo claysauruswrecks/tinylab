@@ -72,9 +72,7 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # Experiment header
     # ------------------------------------------------------------------
-    total_steps = config.train.total_tokens // config.train.tokens_per_step
-    effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
-
+    # Create dataset first so we can estimate its size for num_epochs.
     dataset = TokenizedDataset(
         seq_length=config.data.sequence_length,
         vocab_size=config.model.vocab_size,
@@ -84,6 +82,18 @@ def train(args: argparse.Namespace) -> None:
         data_source=config.data.data_source,
         data_file=config.data.data_file,
     )
+
+    # If num_epochs is set, compute total_tokens from dataset size.
+    # Otherwise use config.train.total_tokens as-is.
+    num_epochs = getattr(args, "num_epochs", None)
+    if num_epochs is not None and num_epochs > 0:
+        num_samples = dataset.num_samples
+        seq_len = config.data.sequence_length
+        est_dataset_tokens = num_samples * seq_len
+        config.train.total_tokens = num_epochs * est_dataset_tokens
+        print(f"  num_epochs={num_epochs} → total_tokens={num_epochs} × {est_dataset_tokens:,} dataset tokens = {config.train.total_tokens:,}")
+    total_steps = config.train.total_tokens // config.train.tokens_per_step
+    effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
 
     print("\n" + "=" * 80)
     run_label = args.wandb_run_name or args.model
@@ -198,6 +208,7 @@ def train(args: argparse.Namespace) -> None:
                     "tokens_per_step": config.train.tokens_per_step,
                     "total_tokens": config.train.total_tokens,
                     "total_steps": total_steps,
+                    "num_epochs": getattr(args, "num_epochs", None),
                     "seed": config.train.seed,
                     "dtype": config.train.dtype,
                     "tokenizer_type": args.tokenizer_type,
