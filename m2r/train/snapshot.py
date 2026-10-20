@@ -377,8 +377,6 @@ def full_io_snapshot(
     if tokenizer_type == "unicode":
         from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-        if 0xF0001 in SPECIAL_TOKEN_PUA.values():
-            pass
         for i in range(len(input_list) - 3):
             if (
                 input_list[i] == 0xF3
@@ -523,8 +521,12 @@ def full_io_snapshot(
                         cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
                         top_p_indices = sorted_indices[: cutoff_idx + 1]
                         top_p_probs = probs[top_p_indices]
-                        top_p_probs = top_p_probs / top_p_probs.sum()
-                        next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
+                        total = top_p_probs.sum()
+                        if total < 1e-12:
+                            next_token = torch.multinomial(probs, 1).unsqueeze(0)
+                        else:
+                            top_p_probs = top_p_probs / total
+                            next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
                         if next_token.item() == think_end_token_id:
                             in_thought = False
                             next_token = torch.tensor(
@@ -623,8 +625,12 @@ def full_io_snapshot(
                         cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
                         top_p_indices = sorted_indices[: cutoff_idx + 1]
                         top_p_probs = probs[top_p_indices]
-                        top_p_probs = top_p_probs / top_p_probs.sum()
-                        next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
+                        total = top_p_probs.sum()
+                        if total < 1e-12:
+                            next_token = torch.multinomial(probs, 1).unsqueeze(0)
+                        else:
+                            top_p_probs = top_p_probs / total
+                            next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
                         if next_token.item() == think_end_token_id:
                             in_thought = False
                             next_token = torch.tensor(
