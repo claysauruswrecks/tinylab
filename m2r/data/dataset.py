@@ -485,7 +485,16 @@ class TokenizedDataset:
         )
         for ids in encoded["input_ids"]:
             # Clamp token IDs to vocab_size to fit the model's embedding table
-            self._buffer.extend(min(id, self.model_vocab_size - 1) for id in ids)
+            for id_val in ids:
+                if id_val >= self.model_vocab_size:
+                    warnings.warn(
+                        f"Token ID {id_val} >= model vocab_size {self.model_vocab_size}; "
+                        f"clamping to {self.model_vocab_size - 1}. "
+                        "Tokenizer vocab and model vocab size mismatch."
+                    )
+                    self._buffer.append(min(id_val, self.model_vocab_size - 1))
+                else:
+                    self._buffer.append(id_val)
 
         while len(self._buffer) >= self.seq_length:
             seq = self._buffer[: self.seq_length]
