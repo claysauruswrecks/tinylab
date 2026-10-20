@@ -58,9 +58,9 @@ train train-all:
 # Parallel grid runner — faster with multiple workers
 train-all-parallel:
 	@echo "=== M2R Train-All (parallel): $(TOTAL_TOKENS) tokens, $(WORKERS) workers ==="
-	@echo "Running: $(UV_RUN) -m m2r.bench.runners --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --parallel"
+	@echo "Running: $(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS)"
 	@echo ""
-	$(UV_RUN) -m m2r.bench.runners --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --parallel || true
+	$(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) || true
 
 # ---------------------------------------------------------------------------
 # Full pipeline: train-all → select top-N → train-fast → train-top
