@@ -811,9 +811,11 @@ def main() -> None:
             print(f"\nERROR writing grid metrics: {_exc}")
             traceback.print_exc()
 
-        # Exit with non-zero if any failed
+        # Don't exit with non-zero on failures — let the Makefile handle it.
+        # The grid completes ALL experiments and writes metrics regardless.
         if total_success != len(results):
-            sys.exit(1)
+            print(f"\nWARNING: {len(results) - total_success}/{total_run} experiment(s) failed.")
+            print("Grid metrics still written. Check bench/output/grid_metrics.jsonl for details.")
 
 
 if __name__ == "__main__":

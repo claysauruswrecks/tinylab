@@ -1,7 +1,9 @@
 # M2R training and benchmarking Makefile
 #
 # Usage:
-#   make train-all          # Run 20M-token training for every model type
+#   make train-all          # Run 250k-token grid of ~222 experiments
+#   make train-fast         # Select top-N by composite score, re-run at 500M tokens
+#   make train-top          # Train best model at 5 epochs (1.6B tokens)
 #   make train              # Alias for train-all
 #   make train-full         # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets
 #   make bench              # Alias for bench-quick
@@ -21,7 +23,7 @@
 # All targets use `uv run` from the m2r/ directory.
 
 SHELL := /bin/bash
-M2R_MODULE := m2r.bench.launch
+M2R_MODULE := m2r.bench.runners.launch
 GRID_CONFIG := bench/experiments_grid_reduced.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
@@ -39,7 +41,7 @@ N ?= 5
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top clean
+.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean
 
 clean:
 	@echo "=== Cleaning training outputs ==="
@@ -51,7 +53,26 @@ train train-all:
 	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
 	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
-	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
+	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) || true
+
+# ---------------------------------------------------------------------------
+# Full pipeline: train-all → select top-N → train-fast → train-top
+# ---------------------------------------------------------------------------
+
+.PHONY: train-pipeline
+
+train-pipeline:
+	@echo "=== M2R Full Training Pipeline ==="
+	@echo "Step 1: Grid run (250k tokens, ~222 experiments)"
+	$(MAKE) train-all
+	@echo ""
+	@echo "Step 2: Select top $(N) by composite score → train-fast"
+	$(MAKE) train-fast
+	@echo ""
+	@echo "Step 3: Train best model at 5 epochs → train-top"
+	$(MAKE) train-top
+	@echo ""
+	@echo "=== Pipeline complete ==="
 
 train-all-smoke:
 	@echo "=== M2R Train-All: 1M tokens, smoke test ==="
@@ -158,9 +179,12 @@ bench-all:
 .PHONY: train-fast
 
 train-fast:
-	@echo "=== M2R Train-Fast: selecting top $(N) fastest experiments ==="
+	@echo "=== M2R Train-Fast: selecting top $(N) fastest experiments by composite score ==="
+	@echo "Composite score = throughput_tok_s × inference_tok_s (geometric mean)"
+	@echo "Re-running at 500M tokens on top models..."
+	@echo ""
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@PYTHONPATH=.. uv run -m m2r.bench.runners.launch --config bench/output/fastest$(N).yaml --compile --wandb-offline
+	@PYTHONPATH=.. uv run -m m2r.bench.runners.launch --config bench/output/fastest$(N).yaml --total-tokens 500000000 --compile --wandb-offline
 
 # ---------------------------------------------------------------------------
 # Train-top: train the best model from grid search on 5 epochs
@@ -173,7 +197,7 @@ train-fast:
 .PHONY: train-top
 
 train-top:
-	@echo "=== M2R Train-Top: simcot best model, 5 epochs (1.6B tokens) ==="
+	@echo "=== M2R Train-Top: best composite-score model, 5 epochs (1.6B tokens) ==="
 	@echo "Config: d_model=256, n_layers=1, window=64, lr=0.001"
 	@echo "Dataset: LittleCurriculum-Chat (79,543 sequences × 4,096 tokens)"
 	@echo "Estimated time: ~2.2 hours at 211k tok/s"
