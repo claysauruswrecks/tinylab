@@ -191,7 +191,7 @@ train-fast:
 	@echo "Re-running at 500M tokens on top models..."
 	@echo ""
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 500000000 --compile --wandb-offline 2>&1 | tee bench/output/fast5_run.log
+	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 500000000 2>&1 | tee bench/output/fast5_run.log
 
 # ---------------------------------------------------------------------------
 # Train-top: train the best model from grid search on 5 epochs
