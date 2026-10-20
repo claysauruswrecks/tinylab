@@ -191,7 +191,7 @@ train-fast:
 	@echo "Re-running at 500M tokens on top models..."
 	@echo ""
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@PYTHONPATH=.. uv run -m m2r.bench.runners.launch --config bench/output/fastest$(N).yaml --total-tokens 500000000 --compile --wandb-offline
+	@PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 500000000 --compile --wandb-offline
 
 # ---------------------------------------------------------------------------
 # Train-top: train the best model from grid search on 5 epochs
@@ -208,6 +208,6 @@ train-top:
 	@echo "Config: d_model=256, n_layers=1, window=64, lr=0.001"
 	@echo "Dataset: LittleCurriculum-Chat (79,543 sequences × 4,096 tokens)"
 	@echo "Estimated time: ~2.2 hours at 211k tok/s"
-	@echo "Running via: $(UV_RUN) -m m2r.bench.runners.launch --config bench/experiments_train_top.yaml"
+	@echo "Running via: $(UV_RUN) -m m2r.bench.runners --config bench/experiments_train_top.yaml"
 	@echo ""
-	$(UV_RUN) -m m2r.bench.runners.launch --config bench/experiments_train_top.yaml --wandb-offline
+	$(UV_RUN) -m m2r.bench.runners --config bench/experiments_train_top.yaml --wandb-offline
