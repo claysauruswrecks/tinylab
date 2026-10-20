@@ -426,7 +426,7 @@ def full_io_snapshot(
         if is_2d_body:
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
-            from m2r.training.next_token import align_next_token
+            from ..training.next_token import align_next_token
 
             idx, tgt, graded = align_next_token(
                 input_ids,
@@ -439,7 +439,7 @@ def full_io_snapshot(
         else:
             hidden = model.body(input_ids, None)
             logits = model.tied_logits(hidden)
-            from m2r.training.next_token import align_next_token, scores_last_position
+            from ..training.next_token import align_next_token, scores_last_position
 
             idx, tgt, graded = align_next_token(
                 input_ids,
@@ -877,7 +877,7 @@ def full_io_snapshot(
     _gen_elapsed = time.time() - _gen_start
     _gen_tok_s = _gen_tokens / _gen_elapsed if _gen_elapsed > 0 else 0.0
     _actual_gen_count = actual_gen_count
-    result = "\\n".join(lines)
+    result = "\n".join(lines)
     if return_latency:
         return result, round(_gen_elapsed, 3), round(_gen_tok_s, 1), _actual_gen_count
     return result

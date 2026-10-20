@@ -86,7 +86,7 @@ def icl_probe_reverse_string(
     test_input = torch.randint(0, 100, (1, 16), device=device)
     test_output = model.body(test_input, None)
     if test_output.ndim == 2:
-        print("  ICL probes: SKIPPED (2D-body model)")
+        warnings.warn("ICL probes: SKIPPED (2D-body model)")
         return IclProbeResult(icl_accuracy=0.0, icl_reverse_loss=0.0, icl_trials=0)
 
     # Build ASCII printable alphabet for probing

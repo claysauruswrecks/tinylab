@@ -445,7 +445,7 @@ def _run_reasoning_step(
         tokenizer = tk_cache["tokenizer"]
     else:
         # Fallback: create a minimal unicode tokenizer
-        from m2r.data.tokenizer import UnicodeTokenizer
+        from ..data.tokenizer import UnicodeTokenizer
 
         tokenizer = UnicodeTokenizer()
 
@@ -692,7 +692,7 @@ def _run_standard_step(
     use_amp,
 ) -> torch.Tensor:
     """Execute one standard supervised training step."""
-    from m2r.training.next_token import align_next_token, scores_last_position
+    from ..training.next_token import align_next_token, scores_last_position
 
     optimizer.zero_grad()
     idx, tgt, graded = align_next_token(
@@ -762,7 +762,7 @@ def _log_step(
     Returns (tok_per_sec, l3_mb, efficiency_ratio, alpha, snap_latency,
     snap_tok_s, snap_actual_gen).
     """
-    from m2r.train.scheduler import compute_alpha
+    from .scheduler import compute_alpha
 
     elapsed = time.time() - train_start
     tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
