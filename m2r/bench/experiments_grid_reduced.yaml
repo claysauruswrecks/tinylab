@@ -1,2661 +1,2661 @@
-wandb_project: m2r-train-all
-data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+data_source: local
 experiments:
-- name: grid-v0-base
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
+- d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0
   n_layers: 1
-  d_model: 128
-  window: 64
-- name: grid-v0-n_layers-2
-  model: v0
-  total_tokens: 250000
+  name: grid-v0-base
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0
   n_layers: 2
-  d_model: 128
-  window: 64
-- name: grid-v0-n_layers-3
-  model: v0
-  total_tokens: 250000
+  name: grid-v0-n_layers-2
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0
   n_layers: 3
-  d_model: 128
-  window: 64
-- name: grid-v0-n_layers-4
-  model: v0
-  total_tokens: 250000
+  name: grid-v0-n_layers-3
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0
   n_layers: 4
-  d_model: 128
-  window: 64
-- name: grid-v0-n_layers-6
-  model: v0
-  total_tokens: 250000
+  name: grid-v0-n_layers-4
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0
   n_layers: 6
-  d_model: 128
-  window: 64
-- name: grid-v0-n_layers-12
-  model: v0
-  total_tokens: 250000
+  name: grid-v0-n_layers-6
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0
   n_layers: 12
-  d_model: 128
-  window: 64
-- name: grid-v0-d_model-192
-  model: v0
-  total_tokens: 250000
+  name: grid-v0-n_layers-12
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 192
   window: 64
-- name: grid-v0-d_model-256
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+- d_model: 192
+  grad_clip: 1.0
   lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-d_model-192
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 256
   window: 64
-- name: grid-v0-d_model-512
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+- d_model: 256
+  grad_clip: 1.0
   lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-d_model-256
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 512
   window: 64
-- name: grid-v0-window-128
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+- d_model: 512
+  grad_clip: 1.0
   lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-d_model-512
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0
   n_layers: 1
-  d_model: 128
+  name: grid-v0-window-128
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
   window: 128
-- name: grid-v0-window-256
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+- d_model: 128
+  grad_clip: 1.0
   lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-window-256
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 256
-- name: grid-v0-lr-0p0001
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+- d_model: 128
+  grad_clip: 1.0
   lr: 0.0001
+  model: v0
+  n_layers: 1
+  name: grid-v0-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
-- name: grid-v0-lr-0p0005
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+- d_model: 128
+  grad_clip: 1.0
   lr: 0.0005
+  model: v0
+  n_layers: 1
+  name: grid-v0-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
-- name: grid-v0-lr-0p001
-  model: v0
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+- d_model: 128
+  grad_clip: 1.0
   lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  window: 64
-- name: grid-v0-seq_len-512
   model: v0
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v0-lr-0p001
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
+  lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-seq_len-512
   seq_len: 512
-  n_layers: 1
-  d_model: 128
-  window: 64
-- name: grid-v0-seq_len-1024
-  model: v0
-  total_tokens: 250000
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
   grad_clip: 1.0
+  lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-seq_len-1024
   seq_len: 1024
-  n_layers: 1
-  d_model: 128
-  window: 64
-- name: grid-v0-reasoning_mode
-  model: v0
-  total_tokens: 250000
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
+  grad_clip: 1.0
+  lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-reasoning_mode
   reasoning_mode: true
-  thought_min_length: 4
-  thought_max_length: 16
   reinforcement_weight: 0.01
-- name: grid-v1-base
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
+  seq_len: 4096
+  thought_max_length: 16
+  thought_min_length: 4
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
-- name: grid-v1-n_layers-2
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-base
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v1
   n_layers: 2
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-n_layers-3
-  model: v1
-  total_tokens: 250000
+  name: grid-v1-n_layers-2
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v1
   n_layers: 3
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-n_layers-4
-  model: v1
-  total_tokens: 250000
+  name: grid-v1-n_layers-3
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v1
   n_layers: 4
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-n_layers-6
-  model: v1
-  total_tokens: 250000
+  name: grid-v1-n_layers-4
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v1
   n_layers: 6
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-n_layers-12
-  model: v1
-  total_tokens: 250000
+  name: grid-v1-n_layers-6
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v1
   n_layers: 12
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-d_model-192
-  model: v1
-  total_tokens: 250000
+  name: grid-v1-n_layers-12
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 192
   window: 64
+- d_model: 192
   dff: 512
-- name: grid-v1-d_model-256
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-d_model-192
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 256
   window: 64
+- d_model: 256
   dff: 512
-- name: grid-v1-d_model-512
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-d_model-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 512
   window: 64
+- d_model: 512
   dff: 512
-- name: grid-v1-window-128
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-d_model-512
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v1
   n_layers: 1
-  d_model: 128
+  name: grid-v1-window-128
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
   window: 128
+- d_model: 128
   dff: 512
-- name: grid-v1-window-256
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-window-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 256
-  dff: 512
-- name: grid-v1-d_ff-1024
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  window: 64
+- d_model: 128
   dff: 1024
-- name: grid-v1-lr-0p0001
+  grad_clip: 1.0
+  lr: 0.0003
   model: v1
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v1-d_ff-1024
+  seq_len: 4096
   tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0001
+  model: v1
+  n_layers: 1
+  name: grid-v1-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
-- name: grid-v1-lr-0p0005
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0005
+  model: v1
+  n_layers: 1
+  name: grid-v1-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
-- name: grid-v1-lr-0p001
-  model: v1
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-seq_len-512
   model: v1
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v1-lr-0p001
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
+  lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-seq_len-512
   seq_len: 512
-  n_layers: 1
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-seq_len-1024
-  model: v1
-  total_tokens: 250000
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
+  lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-seq_len-1024
   seq_len: 1024
-  n_layers: 1
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-v1-reasoning_mode
-  model: v1
-  total_tokens: 250000
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
+  grad_clip: 1.0
+  lr: 0.0003
+  model: v1
+  n_layers: 1
+  name: grid-v1-reasoning_mode
   reasoning_mode: true
-  thought_min_length: 4
-  thought_max_length: 16
   reinforcement_weight: 0.01
-- name: grid-v2-base
-  model: v2
-  total_tokens: 250000
+  seq_len: 4096
+  thought_max_length: 16
+  thought_min_length: 4
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  dff: 512
   window: 64
-- name: grid-v2-n_layers-2
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-base
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v2
   n_layers: 2
-  d_model: 128
-  dff: 512
-  window: 64
-- name: grid-v2-n_layers-3
-  model: v2
-  total_tokens: 250000
+  name: grid-v2-n_layers-2
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v2
   n_layers: 3
-  d_model: 128
-  dff: 512
-  window: 64
-- name: grid-v2-n_layers-4
-  model: v2
-  total_tokens: 250000
+  name: grid-v2-n_layers-3
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v2
   n_layers: 4
-  d_model: 128
-  dff: 512
-  window: 64
-- name: grid-v2-n_layers-6
-  model: v2
-  total_tokens: 250000
+  name: grid-v2-n_layers-4
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v2
   n_layers: 6
-  d_model: 128
-  dff: 512
-  window: 64
-- name: grid-v2-n_layers-12
-  model: v2
-  total_tokens: 250000
+  name: grid-v2-n_layers-6
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v2
   n_layers: 12
-  d_model: 128
-  dff: 512
-  window: 64
-- name: grid-v2-d_model-192
-  model: v2
-  total_tokens: 250000
+  name: grid-v2-n_layers-12
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 192
-  dff: 512
   window: 64
-- name: grid-v2-d_model-256
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 192
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-d_model-192
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 256
-  dff: 512
   window: 64
-- name: grid-v2-d_model-512
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 256
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-d_model-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 512
-  dff: 512
   window: 64
-- name: grid-v2-d_ff-1024
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 512
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-d_model-512
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
+  window: 64
+- d_model: 128
   dff: 1024
+  grad_clip: 1.0
+  lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-d_ff-1024
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
   window: 64
-- name: grid-v2-window-128
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-window-128
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  dff: 512
   window: 128
-- name: grid-v2-window-256
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-window-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  dff: 512
   window: 256
-- name: grid-v2-lr-0p0001
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0001
+  model: v2
+  n_layers: 1
+  name: grid-v2-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  dff: 512
   window: 64
-- name: grid-v2-lr-0p0005
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0005
+  model: v2
+  n_layers: 1
+  name: grid-v2-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  dff: 512
   window: 64
-- name: grid-v2-lr-0p001
-  model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  dff: 512
-  window: 64
-- name: grid-v2-seq_len-512
   model: v2
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v2-lr-0p001
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
+  lr: 0.0003
+  model: v2
+  n_layers: 1
+  name: grid-v2-seq_len-512
   seq_len: 512
-  n_layers: 1
-  d_model: 128
-  dff: 512
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
   window: 64
-- name: grid-v2-seq_len-1024
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
+  lr: 0.0003
   model: v2
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
+  n_layers: 1
+  name: grid-v2-seq_len-1024
   seq_len: 1024
-  n_layers: 1
-  d_model: 128
-  dff: 512
-  window: 64
-- name: grid-hybrid-base
-  model: hybrid
-  total_tokens: 250000
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
-- name: grid-hybrid-n_layers-2
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-base
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: hybrid
   n_layers: 2
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-hybrid-n_layers-3
-  model: hybrid
-  total_tokens: 250000
+  name: grid-hybrid-n_layers-2
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: hybrid
   n_layers: 3
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-hybrid-n_layers-4
-  model: hybrid
-  total_tokens: 250000
+  name: grid-hybrid-n_layers-3
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: hybrid
   n_layers: 4
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-hybrid-n_layers-6
-  model: hybrid
-  total_tokens: 250000
+  name: grid-hybrid-n_layers-4
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: hybrid
   n_layers: 6
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-hybrid-n_layers-12
-  model: hybrid
-  total_tokens: 250000
+  name: grid-hybrid-n_layers-6
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: hybrid
   n_layers: 12
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-hybrid-d_model-192
-  model: hybrid
-  total_tokens: 250000
+  name: grid-hybrid-n_layers-12
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 192
   window: 64
+- d_model: 192
   dff: 512
-- name: grid-hybrid-d_model-256
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-d_model-192
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 256
   window: 64
+- d_model: 256
   dff: 512
-- name: grid-hybrid-d_model-512
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-d_model-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 512
   window: 64
+- d_model: 512
   dff: 512
-- name: grid-hybrid-window-128
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-d_model-512
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: hybrid
   n_layers: 1
-  d_model: 128
+  name: grid-hybrid-window-128
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
   window: 128
+- d_model: 128
   dff: 512
-- name: grid-hybrid-window-256
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0003
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-window-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 256
-  dff: 512
-- name: grid-hybrid-d_ff-1024
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  window: 64
+- d_model: 128
   dff: 1024
-- name: grid-hybrid-lr-0p0001
+  grad_clip: 1.0
+  lr: 0.0003
   model: hybrid
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-hybrid-d_ff-1024
+  seq_len: 4096
   tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
+  grad_clip: 1.0
   lr: 0.0001
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
-- name: grid-hybrid-lr-0p0005
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.0005
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
-- name: grid-hybrid-lr-0p001
-  model: hybrid
-  total_tokens: 250000
-  tokenizer_type: unicode
+  grad_clip: 1.0
   lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-hybrid-seq_len-512
   model: hybrid
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-hybrid-lr-0p001
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- d_model: 128
+  dff: 512
   grad_clip: 1.0
+  lr: 0.0003
+  model: hybrid
+  n_layers: 1
+  name: grid-hybrid-seq_len-512
   seq_len: 512
-  n_layers: 1
-  d_model: 128
-  window: 64
-  dff: 512
-- name: grid-hybrid-seq_len-1024
-  model: hybrid
-  total_tokens: 250000
   tokenizer_type: unicode
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 1024
-  n_layers: 1
-  d_model: 128
   window: 64
+- d_model: 128
   dff: 512
-- name: grid-v0-coconut-base
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: hybrid
   n_layers: 1
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-n_layers-2
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
+  name: grid-hybrid-seq_len-1024
+  seq_len: 1024
+  tokenizer_type: unicode
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+  window: 64
+- coconut: true
+  d_model: 128
   grad_clip: 1.0
+  latent_tokens: 2
+  lr: 0.0003
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-base
   seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- coconut: true
+  d_model: 128
+  grad_clip: 1.0
+  latent_tokens: 2
+  lr: 0.0003
+  model: v0-coconut
   n_layers: 2
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-n_layers-3
-  model: v0-coconut
-  total_tokens: 250000
+  name: grid-v0-coconut-n_layers-2
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coconut: true
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  latent_tokens: 2
+  lr: 0.0003
+  model: v0-coconut
   n_layers: 3
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-n_layers-4
-  model: v0-coconut
-  total_tokens: 250000
+  name: grid-v0-coconut-n_layers-3
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coconut: true
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  latent_tokens: 2
+  lr: 0.0003
+  model: v0-coconut
   n_layers: 4
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-n_layers-6
-  model: v0-coconut
-  total_tokens: 250000
+  name: grid-v0-coconut-n_layers-4
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coconut: true
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  latent_tokens: 2
+  lr: 0.0003
+  model: v0-coconut
   n_layers: 6
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-n_layers-12
-  model: v0-coconut
-  total_tokens: 250000
+  name: grid-v0-coconut-n_layers-6
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coconut: true
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  latent_tokens: 2
+  lr: 0.0003
+  model: v0-coconut
   n_layers: 12
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-d_model-192
-  model: v0-coconut
-  total_tokens: 250000
+  name: grid-v0-coconut-n_layers-12
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coconut: true
   d_model: 192
+  grad_clip: 1.0
   latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-d_model-256
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-d_model-192
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coconut: true
   d_model: 256
+  grad_clip: 1.0
   latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-d_model-512
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-d_model-256
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coconut: true
   d_model: 512
+  grad_clip: 1.0
   latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-latent_tokens-4
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-d_model-512
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coconut: true
   d_model: 128
+  grad_clip: 1.0
   latent_tokens: 4
-  coconut: true
-- name: grid-v0-coconut-latent_tokens-8
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-latent_tokens-4
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coconut: true
   d_model: 128
+  grad_clip: 1.0
   latent_tokens: 8
-  coconut: true
-- name: grid-v0-coconut-lr-0p0001
+  lr: 0.0003
   model: v0-coconut
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v0-coconut-latent_tokens-8
+  seq_len: 4096
   tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- coconut: true
+  d_model: 128
+  grad_clip: 1.0
+  latent_tokens: 2
   lr: 0.0001
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coconut: true
   d_model: 128
+  grad_clip: 1.0
   latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-lr-0p0005
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0005
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coconut: true
   d_model: 128
+  grad_clip: 1.0
   latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-lr-0p001
-  model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-seq_len-512
   model: v0-coconut
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v0-coconut-lr-0p001
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coconut: true
+  d_model: 128
   grad_clip: 1.0
+  latent_tokens: 2
+  lr: 0.0003
+  model: v0-coconut
+  n_layers: 1
+  name: grid-v0-coconut-seq_len-512
   seq_len: 512
-  n_layers: 1
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- coconut: true
   d_model: 128
+  grad_clip: 1.0
   latent_tokens: 2
-  coconut: true
-- name: grid-v0-coconut-seq_len-1024
+  lr: 0.0003
   model: v0-coconut
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
+  n_layers: 1
+  name: grid-v0-coconut-seq_len-1024
   seq_len: 1024
-  n_layers: 1
-  d_model: 128
-  latent_tokens: 2
-  coconut: true
-- name: grid-v0-looped-sandwich-base
-  model: v0-looped-sandwich
-  total_tokens: 250000
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-n_layers-2
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-base
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
   n_layers: 2
-  d_model: 128
+  name: grid-v0-looped-sandwich-n_layers-2
   prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-n_layers-3
-  model: v0-looped-sandwich
-  total_tokens: 250000
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
   n_layers: 3
-  d_model: 128
+  name: grid-v0-looped-sandwich-n_layers-3
   prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-n_layers-4
-  model: v0-looped-sandwich
-  total_tokens: 250000
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
   n_layers: 4
-  d_model: 128
+  name: grid-v0-looped-sandwich-n_layers-4
   prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-n_layers-6
-  model: v0-looped-sandwich
-  total_tokens: 250000
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
   n_layers: 6
-  d_model: 128
+  name: grid-v0-looped-sandwich-n_layers-6
   prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-n_layers-12
-  model: v0-looped-sandwich
-  total_tokens: 250000
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
   grad_clip: 1.0
-  seq_len: 4096
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
   n_layers: 12
-  d_model: 128
+  name: grid-v0-looped-sandwich-n_layers-12
   prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-d_model-192
-  model: v0-looped-sandwich
-  total_tokens: 250000
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coda_layers: 2
+  core_blocks: 2
   d_model: 192
-  prelude_layers: 2
-  core_blocks: 2
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-d_model-256
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-d_model-192
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coda_layers: 2
+  core_blocks: 2
   d_model: 256
-  prelude_layers: 2
-  core_blocks: 2
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-d_model-512
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-d_model-256
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coda_layers: 2
+  core_blocks: 2
   d_model: 512
-  prelude_layers: 2
-  core_blocks: 2
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-seq_len-512
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-d_model-512
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
   grad_clip: 1.0
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-seq_len-512
+  prelude_layers: 2
   seq_len: 512
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-seq_len-1024
-  model: v0-looped-sandwich
-  total_tokens: 250000
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
   grad_clip: 1.0
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-seq_len-1024
+  prelude_layers: 2
   seq_len: 1024
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-lr-0p0001
-  model: v0-looped-sandwich
-  total_tokens: 250000
   tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- coda_layers: 2
+  core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
+  loop_r: 2
   lr: 0.0001
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-lr-0p0001
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-lr-0p0005
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0005
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-lr-0p0005
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-lr-0p001
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-prelude_layers-4
   model: v0-looped-sandwich
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v0-looped-sandwich-lr-0p001
+  prelude_layers: 2
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
+- coda_layers: 2
+  core_blocks: 2
   d_model: 128
+  grad_clip: 1.0
+  loop_r: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-prelude_layers-4
   prelude_layers: 4
-  core_blocks: 2
-  loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-core_blocks-4
-  model: v0-looped-sandwich
-  total_tokens: 250000
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 4
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-loop_r-4
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-core_blocks-4
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 4
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-loop_r-8
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-loop_r-4
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 8
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-loop_r-12
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-loop_r-8
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 12
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-loop_r-24
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-loop_r-12
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 24
-  coda_layers: 2
-- name: grid-v0-looped-sandwich-coda_layers-4
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-loop_r-24
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 4
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 4
-- name: grid-v0-looped-sandwich-moe_routing
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
   lr: 0.0003
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: grid-v0-looped-sandwich-coda_layers-4
+  prelude_layers: 2
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
+  d_model: 128
+  grad_clip: 1.0
   loop_r: 2
-  coda_layers: 2
+  lr: 0.0003
+  model: v0-looped-sandwich
   moe_routing: true
-- name: grid-v0-rlt-base
-  model: v0-rlt
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-v0-looped-sandwich-moe_routing
+  prelude_layers: 2
+  seq_len: 4096
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  readout: tied
-  encoder_layers: 1
+- d_model: 128
   decoder_layers: 1
-  sliding_window: 32
-  d_model: 128
-  n_layers: 2
-- name: grid-v0-rlt-readout-factorized
-  model: v0-rlt
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+  encoder_layers: 1
+  grad_clip: 1.0
   lr: 0.0003
+  model: v0-rlt
+  n_layers: 2
+  name: grid-v0-rlt-base
+  readout: tied
+  seq_len: 4096
+  sliding_window: 32
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
+- d_model: 128
+  decoder_layers: 1
+  encoder_layers: 1
   grad_clip: 1.0
-  seq_len: 4096
+  lr: 0.0003
+  model: v0-rlt
+  n_layers: 2
+  name: grid-v0-rlt-readout-factorized
   readout: factorized
-  encoder_layers: 1
-  decoder_layers: 1
+  seq_len: 4096
   sliding_window: 32
-  d_model: 128
-  n_layers: 2
-- name: grid-v0-rlt-encoder_layers-2
-  model: v0-rlt
-  total_tokens: 250000
   tokenizer_type: amx_bpe
-  lr: 0.0003
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  readout: tied
+- d_model: 128
+  decoder_layers: 1
   encoder_layers: 2
-  decoder_layers: 1
-  sliding_window: 32
-  d_model: 128
-  n_layers: 2
-- name: grid-v0-rlt-decoder_layers-2
-  model: v0-rlt
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+  grad_clip: 1.0
   lr: 0.0003
+  model: v0-rlt
+  n_layers: 2
+  name: grid-v0-rlt-encoder_layers-2
+  readout: tied
+  seq_len: 4096
+  sliding_window: 32
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  readout: tied
-  encoder_layers: 1
+- d_model: 128
   decoder_layers: 2
-  sliding_window: 32
-  d_model: 128
-  n_layers: 2
-- name: grid-lotus-base
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 64
-- name: grid-lotus-n_layers-2
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 2
-  window: 64
-- name: grid-lotus-n_layers-3
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 3
-  window: 64
-- name: grid-lotus-n_layers-4
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 4
-  window: 64
-- name: grid-lotus-n_layers-6
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 6
-  window: 64
-- name: grid-lotus-n_layers-12
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 12
-  window: 64
-- name: grid-lotus-window-128
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 128
-- name: grid-lotus-window-256
-  model: lotus
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 256
-- name: grid-codi-base
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 64
-- name: grid-codi-n_layers-2
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 2
-  window: 64
-- name: grid-codi-n_layers-3
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 3
-  window: 64
-- name: grid-codi-n_layers-4
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 4
-  window: 64
-- name: grid-codi-n_layers-6
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 6
-  window: 64
-- name: grid-codi-n_layers-12
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 12
-  window: 64
-- name: grid-codi-window-128
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 128
-- name: grid-codi-window-256
-  model: codi
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 256
-- name: grid-simcot-base
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 64
-- name: grid-simcot-n_layers-2
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 2
-  window: 64
-- name: grid-simcot-n_layers-3
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 3
-  window: 64
-- name: grid-simcot-n_layers-4
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 4
-  window: 64
-- name: grid-simcot-n_layers-6
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 6
-  window: 64
-- name: grid-simcot-n_layers-12
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 12
-  window: 64
-- name: grid-simcot-window-128
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 128
-- name: grid-simcot-window-256
-  model: simcot
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 256
-- name: grid-composition-base
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 64
-- name: grid-composition-n_layers-2
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 2
-  window: 64
-- name: grid-composition-n_layers-3
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 3
-  window: 64
-- name: grid-composition-n_layers-4
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 4
-  window: 64
-- name: grid-composition-n_layers-6
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 6
-  window: 64
-- name: grid-composition-n_layers-12
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 12
-  window: 64
-- name: grid-composition-window-128
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 128
-- name: grid-composition-window-256
-  model: composition
-  total_tokens: 250000
-  tokenizer_type: unicode
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  window: 256
-- name: grid-v0-allswa
-  model: v0-allswa
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-1l
-  model: v0-allswa-1l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l
-  model: v0-allswa-2l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d128
-  model: v0-allswa-2l-d128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d192
-  model: v0-allswa-2l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-f1024
-  model: v0-allswa-2l-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128
-  model: v0-allswa-2l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128-f1024
-  model: v0-allswa-2l-w128-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w64
-  model: v0-allswa-2l-w64
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l
-  model: v0-allswa-3l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l-w128
-  model: v0-allswa-3l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-4l
-  model: v0-allswa-4l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-6l-d192
-  model: v0-allswa-6l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-d192
-  model: v0-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-fprm
-  model: v0-fprm
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0003
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  fprm: true
-  d_model: 128
-  n_layers: 2
-  fp_thresh: 0.0001
-  max_iter: 64
-  training_mode: det
-  stepsize: 0.01
-  stepsize_decay: 0.99
-  decay_patience: 3
-  init_std: 0.02
-- name: grid-v0-allswa-lr-0p0001
-  model: v0-allswa
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-lr-0p0005
-  model: v0-allswa
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-lr-0p001
-  model: v0-allswa
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-1l-lr-0p0001
-  model: v0-allswa-1l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-1l-lr-0p0005
-  model: v0-allswa-1l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-1l-lr-0p001
-  model: v0-allswa-1l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-lr-0p0001
-  model: v0-allswa-2l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-lr-0p0005
-  model: v0-allswa-2l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-lr-0p001
-  model: v0-allswa-2l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d128-lr-0p0001
-  model: v0-allswa-2l-d128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d128-lr-0p0005
-  model: v0-allswa-2l-d128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d128-lr-0p001
-  model: v0-allswa-2l-d128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d192-lr-0p0001
-  model: v0-allswa-2l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d192-lr-0p0005
-  model: v0-allswa-2l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-d192-lr-0p001
-  model: v0-allswa-2l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-f1024-lr-0p0001
-  model: v0-allswa-2l-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-f1024-lr-0p0005
-  model: v0-allswa-2l-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-f1024-lr-0p001
-  model: v0-allswa-2l-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128-lr-0p0001
-  model: v0-allswa-2l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128-lr-0p0005
-  model: v0-allswa-2l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128-lr-0p001
-  model: v0-allswa-2l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128-f1024-lr-0p0001
-  model: v0-allswa-2l-w128-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128-f1024-lr-0p0005
-  model: v0-allswa-2l-w128-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w128-f1024-lr-0p001
-  model: v0-allswa-2l-w128-f1024
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w64-lr-0p0001
-  model: v0-allswa-2l-w64
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w64-lr-0p0005
-  model: v0-allswa-2l-w64
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-2l-w64-lr-0p001
-  model: v0-allswa-2l-w64
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l-lr-0p0001
-  model: v0-allswa-3l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l-lr-0p0005
-  model: v0-allswa-3l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l-lr-0p001
-  model: v0-allswa-3l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l-w128-lr-0p0001
-  model: v0-allswa-3l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l-w128-lr-0p0005
-  model: v0-allswa-3l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-3l-w128-lr-0p001
-  model: v0-allswa-3l-w128
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-4l-lr-0p0001
-  model: v0-allswa-4l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-4l-lr-0p0005
-  model: v0-allswa-4l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-4l-lr-0p001
-  model: v0-allswa-4l
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-6l-d192-lr-0p0001
-  model: v0-allswa-6l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-6l-d192-lr-0p0005
-  model: v0-allswa-6l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-allswa-6l-d192-lr-0p001
-  model: v0-allswa-6l-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-d192-lr-0p0001
-  model: v0-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-d192-lr-0p0005
-  model: v0-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-d192-lr-0p001
-  model: v0-d192
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-- name: grid-v0-fprm-lr-0p0001
-  model: v0-fprm
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  fprm: true
-  d_model: 128
-  n_layers: 2
-  fp_thresh: 0.0001
-  max_iter: 64
-  training_mode: det
-  stepsize: 0.01
-  stepsize_decay: 0.99
-  decay_patience: 3
-  init_std: 0.02
-- name: grid-v0-fprm-lr-0p0005
-  model: v0-fprm
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  fprm: true
-  d_model: 128
-  n_layers: 2
-  fp_thresh: 0.0001
-  max_iter: 64
-  training_mode: det
-  stepsize: 0.01
-  stepsize_decay: 0.99
-  decay_patience: 3
-  init_std: 0.02
-- name: grid-v0-fprm-lr-0p001
-  model: v0-fprm
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  fprm: true
-  d_model: 128
-  n_layers: 2
-  fp_thresh: 0.0001
-  max_iter: 64
-  training_mode: det
-  stepsize: 0.01
-  stepsize_decay: 0.99
-  decay_patience: 3
-  init_std: 0.02
-- name: grid-v0-rlt-lr-0p0001
-  model: v0-rlt
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  readout: tied
   encoder_layers: 1
-  decoder_layers: 1
-  sliding_window: 32
-  d_model: 128
-  n_layers: 2
-- name: grid-v0-rlt-lr-0p0005
+  grad_clip: 1.0
+  lr: 0.0003
   model: v0-rlt
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  readout: tied
-  encoder_layers: 1
-  decoder_layers: 1
-  sliding_window: 32
-  d_model: 128
   n_layers: 2
-- name: grid-v0-rlt-lr-0p001
-  model: v0-rlt
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.001
-  warmup: 2000
-  weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
+  name: grid-v0-rlt-decoder_layers-2
   readout: tied
-  encoder_layers: 1
-  decoder_layers: 1
+  seq_len: 4096
   sliding_window: 32
-  d_model: 128
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: lotus
+  n_layers: 1
+  name: grid-lotus-base
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: lotus
   n_layers: 2
-- name: grid-lotus-lr-0p0001
+  name: grid-lotus-n_layers-2
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
   model: lotus
-  total_tokens: 250000
+  n_layers: 3
+  name: grid-lotus-n_layers-3
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-lotus-lr-0p0005
+- grad_clip: 1.0
+  lr: 0.0003
   model: lotus
-  total_tokens: 250000
+  n_layers: 4
+  name: grid-lotus-n_layers-4
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0005
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-lotus-lr-0p001
+- grad_clip: 1.0
+  lr: 0.0003
   model: lotus
-  total_tokens: 250000
+  n_layers: 6
+  name: grid-lotus-n_layers-6
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-codi-lr-0p0001
+- grad_clip: 1.0
+  lr: 0.0003
+  model: lotus
+  n_layers: 12
+  name: grid-lotus-n_layers-12
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: lotus
+  n_layers: 1
+  name: grid-lotus-window-128
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 128
+- grad_clip: 1.0
+  lr: 0.0003
+  model: lotus
+  n_layers: 1
+  name: grid-lotus-window-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 256
+- grad_clip: 1.0
+  lr: 0.0003
   model: codi
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-codi-base
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-codi-lr-0p0005
+- grad_clip: 1.0
+  lr: 0.0003
   model: codi
-  total_tokens: 250000
+  n_layers: 2
+  name: grid-codi-n_layers-2
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0005
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-codi-lr-0p001
+- grad_clip: 1.0
+  lr: 0.0003
   model: codi
-  total_tokens: 250000
+  n_layers: 3
+  name: grid-codi-n_layers-3
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-simcot-lr-0p0001
+- grad_clip: 1.0
+  lr: 0.0003
+  model: codi
+  n_layers: 4
+  name: grid-codi-n_layers-4
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: codi
+  n_layers: 6
+  name: grid-codi-n_layers-6
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: codi
+  n_layers: 12
+  name: grid-codi-n_layers-12
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: codi
+  n_layers: 1
+  name: grid-codi-window-128
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 128
+- grad_clip: 1.0
+  lr: 0.0003
+  model: codi
+  n_layers: 1
+  name: grid-codi-window-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 256
+- grad_clip: 1.0
+  lr: 0.0003
   model: simcot
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-simcot-base
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-simcot-lr-0p0005
+- grad_clip: 1.0
+  lr: 0.0003
   model: simcot
-  total_tokens: 250000
+  n_layers: 2
+  name: grid-simcot-n_layers-2
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0005
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-simcot-lr-0p001
+- grad_clip: 1.0
+  lr: 0.0003
   model: simcot
-  total_tokens: 250000
+  n_layers: 3
+  name: grid-simcot-n_layers-3
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-composition-lr-0p0001
+- grad_clip: 1.0
+  lr: 0.0003
+  model: simcot
+  n_layers: 4
+  name: grid-simcot-n_layers-4
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: simcot
+  n_layers: 6
+  name: grid-simcot-n_layers-6
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: simcot
+  n_layers: 12
+  name: grid-simcot-n_layers-12
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: simcot
+  n_layers: 1
+  name: grid-simcot-window-128
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 128
+- grad_clip: 1.0
+  lr: 0.0003
+  model: simcot
+  n_layers: 1
+  name: grid-simcot-window-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 256
+- grad_clip: 1.0
+  lr: 0.0003
   model: composition
-  total_tokens: 250000
+  n_layers: 1
+  name: grid-composition-base
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-composition-lr-0p0005
+- grad_clip: 1.0
+  lr: 0.0003
   model: composition
-  total_tokens: 250000
+  n_layers: 2
+  name: grid-composition-n_layers-2
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.0005
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: grid-composition-lr-0p001
+- grad_clip: 1.0
+  lr: 0.0003
   model: composition
-  total_tokens: 250000
+  n_layers: 3
+  name: grid-composition-n_layers-3
+  seq_len: 4096
   tokenizer_type: unicode
-  lr: 0.001
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
   window: 64
-- name: allswa-6l
+- grad_clip: 1.0
+  lr: 0.0003
+  model: composition
+  n_layers: 4
+  name: grid-composition-n_layers-4
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: composition
+  n_layers: 6
+  name: grid-composition-n_layers-6
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: composition
+  n_layers: 12
+  name: grid-composition-n_layers-12
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0003
+  model: composition
+  n_layers: 1
+  name: grid-composition-window-128
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 128
+- grad_clip: 1.0
+  lr: 0.0003
+  model: composition
+  n_layers: 1
+  name: grid-composition-window-256
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 256
+- grad_clip: 1.0
+  lr: 0.0003
   model: v0-allswa
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
-  lr: 0.0005
-  warmup: 200
-  weight_decay: 0.1
-  grad_clip: 1.0
+  name: grid-v0-allswa
   seq_len: 4096
-  dtype: bf16
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-1l
+  name: grid-v0-allswa-1l
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-2l
+  name: grid-v0-allswa-2l
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-2l-d128
+  name: grid-v0-allswa-2l-d128
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-2l-d192
+  name: grid-v0-allswa-2l-d192
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-2l-f1024
+  name: grid-v0-allswa-2l-f1024
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-2l-w128
+  name: grid-v0-allswa-2l-w128
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-2l-w128-f1024
+  name: grid-v0-allswa-2l-w128-f1024
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-2l-w64
+  name: grid-v0-allswa-2l-w64
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-3l
+  name: grid-v0-allswa-3l
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-3l-w128
+  name: grid-v0-allswa-3l-w128
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-4l
+  name: grid-v0-allswa-4l
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-allswa-6l-d192
+  name: grid-v0-allswa-6l-d192
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0003
+  model: v0-d192
+  name: grid-v0-d192
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decay_patience: 3
+  fp_thresh: 0.0001
+  fprm: true
+  grad_clip: 1.0
+  init_std: 0.02
+  lr: 0.0003
+  max_iter: 64
+  model: v0-fprm
+  n_layers: 2
+  name: grid-v0-fprm
+  seq_len: 4096
+  stepsize: 0.01
+  stepsize_decay: 0.99
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  training_mode: det
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa
+  name: grid-v0-allswa-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa
+  name: grid-v0-allswa-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa
+  name: grid-v0-allswa-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-1l
+  name: grid-v0-allswa-1l-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-1l
+  name: grid-v0-allswa-1l-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-1l
+  name: grid-v0-allswa-1l-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-2l
+  name: grid-v0-allswa-2l-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-2l
+  name: grid-v0-allswa-2l-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-2l
+  name: grid-v0-allswa-2l-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-2l-d128
+  name: grid-v0-allswa-2l-d128-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-2l-d128
+  name: grid-v0-allswa-2l-d128-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-2l-d128
+  name: grid-v0-allswa-2l-d128-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-2l-d192
+  name: grid-v0-allswa-2l-d192-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-2l-d192
+  name: grid-v0-allswa-2l-d192-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-2l-d192
+  name: grid-v0-allswa-2l-d192-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-2l-f1024
+  name: grid-v0-allswa-2l-f1024-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-2l-f1024
+  name: grid-v0-allswa-2l-f1024-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-2l-f1024
+  name: grid-v0-allswa-2l-f1024-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-2l-w128
+  name: grid-v0-allswa-2l-w128-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-2l-w128
+  name: grid-v0-allswa-2l-w128-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-2l-w128
+  name: grid-v0-allswa-2l-w128-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-2l-w128-f1024
+  name: grid-v0-allswa-2l-w128-f1024-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-2l-w128-f1024
+  name: grid-v0-allswa-2l-w128-f1024-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-2l-w128-f1024
+  name: grid-v0-allswa-2l-w128-f1024-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-2l-w64
+  name: grid-v0-allswa-2l-w64-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-2l-w64
+  name: grid-v0-allswa-2l-w64-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-2l-w64
+  name: grid-v0-allswa-2l-w64-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-3l
+  name: grid-v0-allswa-3l-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-3l
+  name: grid-v0-allswa-3l-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-3l
+  name: grid-v0-allswa-3l-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-3l-w128
+  name: grid-v0-allswa-3l-w128-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-3l-w128
+  name: grid-v0-allswa-3l-w128-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-3l-w128
+  name: grid-v0-allswa-3l-w128-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-4l
+  name: grid-v0-allswa-4l-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-4l
+  name: grid-v0-allswa-4l-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-4l
+  name: grid-v0-allswa-4l-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-allswa-6l-d192
+  name: grid-v0-allswa-6l-d192-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa-6l-d192
+  name: grid-v0-allswa-6l-d192-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-allswa-6l-d192
+  name: grid-v0-allswa-6l-d192-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: v0-d192
+  name: grid-v0-d192-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0005
+  model: v0-d192
+  name: grid-v0-d192-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.001
+  model: v0-d192
+  name: grid-v0-d192-lr-0p001
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decay_patience: 3
+  fp_thresh: 0.0001
+  fprm: true
+  grad_clip: 1.0
+  init_std: 0.02
+  lr: 0.0001
+  max_iter: 64
+  model: v0-fprm
+  n_layers: 2
+  name: grid-v0-fprm-lr-0p0001
+  seq_len: 4096
+  stepsize: 0.01
+  stepsize_decay: 0.99
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  training_mode: det
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decay_patience: 3
+  fp_thresh: 0.0001
+  fprm: true
+  grad_clip: 1.0
+  init_std: 0.02
+  lr: 0.0005
+  max_iter: 64
+  model: v0-fprm
+  n_layers: 2
+  name: grid-v0-fprm-lr-0p0005
+  seq_len: 4096
+  stepsize: 0.01
+  stepsize_decay: 0.99
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  training_mode: det
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decay_patience: 3
+  fp_thresh: 0.0001
+  fprm: true
+  grad_clip: 1.0
+  init_std: 0.02
+  lr: 0.001
+  max_iter: 64
+  model: v0-fprm
+  n_layers: 2
+  name: grid-v0-fprm-lr-0p001
+  seq_len: 4096
+  stepsize: 0.01
+  stepsize_decay: 0.99
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  training_mode: det
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decoder_layers: 1
+  encoder_layers: 1
+  grad_clip: 1.0
+  lr: 0.0001
+  model: v0-rlt
+  n_layers: 2
+  name: grid-v0-rlt-lr-0p0001
+  readout: tied
+  seq_len: 4096
+  sliding_window: 32
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decoder_layers: 1
+  encoder_layers: 1
+  grad_clip: 1.0
+  lr: 0.0005
+  model: v0-rlt
+  n_layers: 2
+  name: grid-v0-rlt-lr-0p0005
+  readout: tied
+  seq_len: 4096
+  sliding_window: 32
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- d_model: 128
+  decoder_layers: 1
+  encoder_layers: 1
+  grad_clip: 1.0
+  lr: 0.001
+  model: v0-rlt
+  n_layers: 2
+  name: grid-v0-rlt-lr-0p001
+  readout: tied
+  seq_len: 4096
+  sliding_window: 32
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+- grad_clip: 1.0
+  lr: 0.0001
+  model: lotus
+  n_layers: 1
+  name: grid-lotus-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0005
+  model: lotus
+  n_layers: 1
+  name: grid-lotus-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.001
+  model: lotus
+  n_layers: 1
+  name: grid-lotus-lr-0p001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0001
+  model: codi
+  n_layers: 1
+  name: grid-codi-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0005
+  model: codi
+  n_layers: 1
+  name: grid-codi-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.001
+  model: codi
+  n_layers: 1
+  name: grid-codi-lr-0p001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0001
+  model: simcot
+  n_layers: 1
+  name: grid-simcot-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0005
+  model: simcot
+  n_layers: 1
+  name: grid-simcot-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.001
+  model: simcot
+  n_layers: 1
+  name: grid-simcot-lr-0p001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0001
+  model: composition
+  n_layers: 1
+  name: grid-composition-lr-0p0001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.0005
+  model: composition
+  n_layers: 1
+  name: grid-composition-lr-0p0005
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- grad_clip: 1.0
+  lr: 0.001
+  model: composition
+  n_layers: 1
+  name: grid-composition-lr-0p001
+  seq_len: 4096
+  tokenizer_type: unicode
+  total_tokens: 500000
+  warmup: 2000
+  weight_decay: 0.1
+  window: 64
+- dtype: bf16
+  grad_clip: 1.0
+  lr: 0.0005
+  model: v0-allswa
+  name: allswa-6l
+  seq_len: 4096
   seq_len_cap: 4096
-  tokens_per_step: 16384
-- name: looped-2-4-2-r12
-  model: v0-looped-sandwich
-  total_tokens: 250000
   tokenizer_type: amx_bpe
-  lr: 0.0005
+  tokens_per_step: 16384
+  total_tokens: 500000
   warmup: 200
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 4
-  loop_r: 12
-  coda_layers: 2
+  d_model: 128
   dtype: bf16
-  seq_len_cap: 4096
-  tokens_per_step: 16384
-- name: looped-2-2-2-r24
-  model: v0-looped-sandwich
-  total_tokens: 250000
-  tokenizer_type: amx_bpe
+  grad_clip: 1.0
+  loop_r: 12
   lr: 0.0005
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: looped-2-4-2-r12
+  prelude_layers: 2
+  seq_len: 4096
+  seq_len_cap: 4096
+  tokenizer_type: amx_bpe
+  tokens_per_step: 16384
+  total_tokens: 500000
   warmup: 200
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
-  prelude_layers: 2
+- coda_layers: 2
   core_blocks: 2
-  loop_r: 24
-  coda_layers: 2
+  d_model: 128
   dtype: bf16
+  grad_clip: 1.0
+  loop_r: 24
+  lr: 0.0005
+  model: v0-looped-sandwich
+  n_layers: 1
+  name: looped-2-2-2-r24
+  prelude_layers: 2
+  seq_len: 4096
   seq_len_cap: 4096
-  tokens_per_step: 16384
-- name: grid-v0-data-synthetic
-  model: v0
-  total_tokens: 250000
   tokenizer_type: amx_bpe
+  tokens_per_step: 16384
+  total_tokens: 500000
+  warmup: 200
+  weight_decay: 0.1
+- d_model: 128
+  data_file: data/synthetic_worked.jsonl
+  grad_clip: 1.0
   lr: 0.0003
+  model: v0
+  n_layers: 1
+  name: grid-v0-data-synthetic
+  seq_len: 4096
+  tokenizer_type: amx_bpe
+  total_tokens: 500000
   warmup: 2000
   weight_decay: 0.1
-  grad_clip: 1.0
-  seq_len: 4096
-  n_layers: 1
-  d_model: 128
   window: 64
-  data_file: data/synthetic_worked.jsonl
+wandb_project: m2r-train-all
