@@ -1,6 +1,5 @@
 wandb_project: m2r-train-fast
 compile: false
-wandb_offline: true
 data_source: local
 experiments:
 - name: grid-codi-lr-0p0005
