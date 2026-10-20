@@ -20,6 +20,7 @@ from typing import Optional
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .core import Block
@@ -172,6 +173,54 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
 
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
+
+    def compiled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Compiled loss function for torch.compile.
+
+        Wraps full_loss logic in a method that Dynamo can trace. The body,
+        tied logit readout, and loss computation all run inside a single
+        compiled graph, so both forward and backward benefit.
+
+        Args:
+            idx: Token indices [1, T].
+            tgt: Target indices [1, T] (used to gather per-token loss).
+            mask: Attention mask (passed to body).
+            use_checkpointing: If True, enables gradient checkpointing.
+
+        Returns:
+            Scalar loss tensor with gradient computed through the compiled graph.
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
+        t = tgt.reshape(-1)
+        lp = []
+        for i in range(0, h.shape[0], 512):
+            z = self.tied_logits(h[i : i + 512]).float()
+            lp.append(F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0])
+        lp = torch.cat(lp)
+        return -lp.mean()
+
+    def enable_compile(self, mode: str = "reduce-overhead") -> None:
+        """Compile the forward+loss path with torch.compile.
+
+        Wraps compiled_loss in a torch.compile'd version for the training loop.
+        Must be called after model is on device and has been initialized.
+
+        Args:
+            mode: torch.compile mode. "reduce-overhead" is recommended for
+                  large batch-like workloads (fewer kernel launches, cached
+                  autograd engine).
+        """
+        self._compiled_loss_fn = torch.compile(
+            self.compiled_loss,
+            mode=mode,
+            dynamic=False,
+        )
 
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder + final norm.
