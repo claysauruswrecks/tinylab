@@ -235,13 +235,13 @@ def train(args: argparse.Namespace) -> None:
         warmup_input = torch.randint(
             0,
             model_vocab_size,
-            (1, min(1024, config.data.sequence_length)),
+            (1, 256),
             device=device,
         )
         warmup_target = torch.randint(
             0,
             model_vocab_size,
-            (1, min(1024, config.data.sequence_length)),
+            (1, 256),
             device=device,
         )
         with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
