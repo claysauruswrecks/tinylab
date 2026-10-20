@@ -24,6 +24,73 @@ from .session import TrainingSession
 from .snapshot import full_io_snapshot
 
 
+def _pad_to_fit(x: torch.Tensor, model) -> tuple[torch.Tensor, int]:
+    """Pad sequence length to fit SWA window and chunking constraints.
+
+    Pads so that sequence length T satisfies:
+    - T % C == 0 where C = min(64, T // 2)
+    - T % swa_window == 0 if model uses SWA layers
+    """
+    T = x.shape[1]
+    swa_window = None
+    cfg = getattr(model, "c", None)
+    if cfg is not None:
+        lt = getattr(cfg, "layer_types", None)
+        if lt is not None:
+            if any("swa" in t for t in lt):
+                swa_window = getattr(cfg, "window", 256)
+    while True:
+        C = min(64, max(1, T // 2))
+        if T % C != 0:
+            pad = C - (T % C)
+            x = torch.cat(
+                [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                dim=1,
+            )
+            T = x.shape[1]
+            continue
+        if swa_window is not None and T % swa_window != 0:
+            pad = swa_window - (T % swa_window)
+            x = torch.cat(
+                [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                dim=1,
+            )
+            T = x.shape[1]
+            continue
+        return x, T
+
+
+def _pad_seq(x: torch.Tensor, model) -> torch.Tensor:
+    """Pad sequence to fit SWA window and chunking constraints (no dim=1 return)."""
+    T = x.shape[1]
+    swa_window = None
+    cfg = getattr(model, "c", None)
+    if cfg is not None:
+        lt = getattr(cfg, "layer_types", None)
+        if lt is not None:
+            if any("swa" in t for t in lt):
+                swa_window = getattr(cfg, "window", 256)
+    while True:
+        C = min(64, max(1, T // 2))
+        if T % C != 0:
+            pad = C - (T % C)
+            x = torch.cat(
+                [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                dim=1,
+            )
+            T = x.shape[1]
+            continue
+        if swa_window is not None and T % swa_window != 0:
+            pad = swa_window - (T % swa_window)
+            x = torch.cat(
+                [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
+                dim=1,
+            )
+            T = x.shape[1]
+            continue
+        return x
+
+
 def training_loop(session: TrainingSession) -> None:
     """Execute the training loop.
 
@@ -99,39 +166,10 @@ def training_loop(session: TrainingSession) -> None:
                 if loss_mask is not None:
                     loss_mask = loss_mask[:, :cap]
 
-            def _pad_to_fit(x: torch.Tensor) -> tuple[torch.Tensor, int]:
-                T = x.shape[1]
-                swa_window = None
-                cfg = getattr(model, "c", None)
-                if cfg is not None:
-                    lt = getattr(cfg, "layer_types", None)
-                    if lt is not None:
-                        if any("swa" in t for t in lt):
-                            swa_window = getattr(cfg, "window", 256)
-                while True:
-                    C = min(64, max(1, T // 2))
-                    if T % C != 0:
-                        pad = C - (T % C)
-                        x = torch.cat(
-                            [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
-                            dim=1,
-                        )
-                        T = x.shape[1]
-                        continue
-                    if swa_window is not None and T % swa_window != 0:
-                        pad = swa_window - (T % swa_window)
-                        x = torch.cat(
-                            [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
-                            dim=1,
-                        )
-                        T = x.shape[1]
-                        continue
-                    return x, T
-
-            input_ids, _ = _pad_to_fit(input_ids)
-            labels, _ = _pad_to_fit(labels)
+            input_ids, _ = _pad_to_fit(input_ids, model)
+            labels, _ = _pad_to_fit(labels, model)
             if loss_mask is not None:
-                loss_mask, _ = _pad_to_fit(loss_mask)
+                loss_mask, _ = _pad_to_fit(loss_mask, model)
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
@@ -572,35 +610,7 @@ def _run_reasoning_step(
             generated_ids = generated_ids[:, :cap]
 
         # Pad
-        def _pad_seq(x: torch.Tensor) -> torch.Tensor:
-            T = x.shape[1]
-            swa_window = None
-            cfg = getattr(model, "c", None)
-            if cfg is not None:
-                lt = getattr(cfg, "layer_types", None)
-                if lt is not None and any("swa" in t for t in lt):
-                    swa_window = getattr(cfg, "window", 256)
-            while True:
-                C = min(64, max(1, T // 2))
-                if T % C != 0:
-                    pad = C - (T % C)
-                    x = torch.cat(
-                        [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
-                        dim=1,
-                    )
-                    T = x.shape[1]
-                    continue
-                if swa_window is not None and T % swa_window != 0:
-                    pad = swa_window - (T % swa_window)
-                    x = torch.cat(
-                        [x, torch.zeros((1, pad), dtype=x.dtype, device=x.device)],
-                        dim=1,
-                    )
-                    T = x.shape[1]
-                    continue
-                return x
-
-        generated_ids = _pad_seq(generated_ids)
+        generated_ids = _pad_seq(generated_ids, model)
 
     # Find token positions
     think_start_pos = input_ids.shape[1]
@@ -611,8 +621,8 @@ def _run_reasoning_step(
     # Prepare inputs and labels
     augmented_input = generated_ids[:, :-1].contiguous()
     augmented_labels = generated_ids[:, 1:].contiguous()
-    augmented_input = _pad_seq(augmented_input)
-    augmented_labels = _pad_seq(augmented_labels)
+    augmented_input = _pad_seq(augmented_input, model)
+    augmented_labels = _pad_seq(augmented_labels, model)
 
     # Build graded mask
     graded = torch.zeros(1, generated_ids.shape[1], device=device)
