@@ -210,6 +210,30 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
 
+    def enable_compile(self, mode: str = "reduce-overhead") -> None:
+        """Enable torch.compile for the loss path."""
+        self._compiled_loss_fn = torch.compile(
+            self.compiled_loss,
+            mode=mode,
+            dynamic=False,
+        )
+
+    def compiled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Compilable loss matching full_loss.
+
+        Single cross-entropy on last token prediction.
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+        t = tgt[:, -1].reshape(-1)
+        logits = self.tied_logits(h)
+        return F.cross_entropy(logits, t)
+
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder + GRU + attn + readout + norm."""
         d = self.c.d_model

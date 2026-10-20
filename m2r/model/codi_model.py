@@ -235,6 +235,55 @@ class CodiModel(TiedReadoutMixin, nn.Module):
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
 
+    def enable_compile(self, mode: str = "reduce-overhead") -> None:
+        """Enable torch.compile for the loss path."""
+        self._compiled_loss_fn = torch.compile(
+            self.compiled_loss,
+            mode=mode,
+            dynamic=False,
+        )
+
+    def compiled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Compilable loss matching full_loss.
+
+        Latent loss + discovery loss, both targeting last token.
+        """
+        h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
+        _, discovery_states = self.generate_latents(h, mask, use_checkpointing=use_checkpointing)
+
+        h_final = self.nf(h)
+        t = tgt[:, -1].reshape(-1)  # [B]
+        logits = self.tied_logits(h_final)  # [B, vocab]
+
+        latent_loss = F.cross_entropy(logits, t)
+
+        if discovery_states:
+            disc_logits_list = []
+            for ds in discovery_states:
+                dl = self.discovery_head(ds)
+                disc_logits_list.append(dl)
+
+            disc_logits_stack = torch.stack(disc_logits_list)  # [n_disc, B, vocab]
+            t_expanded = t.unsqueeze(0).expand(disc_logits_stack.shape[0], -1)
+
+            disc_loss = F.cross_entropy(
+                disc_logits_stack.reshape(-1, self.c.vocab_size),
+                t_expanded.reshape(-1),
+                ignore_index=-100,
+            )
+
+            loss = latent_loss + self.discovery_lambda * disc_loss
+        else:
+            loss = latent_loss
+
+        return loss
+
     def stored_params(self) -> int:
         """Parameter count: embedding + encoder + decoder + discovery head + final norm."""
         d = self.c.d_model
