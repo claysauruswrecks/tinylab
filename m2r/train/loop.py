@@ -514,7 +514,12 @@ def _run_reasoning_step(
             cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
             top_p_indices = sorted_indices[: cutoff_idx + 1]
             top_p_probs = probs[top_p_indices]
-            top_p_probs = top_p_probs / top_p_probs.sum()
+            top_p_sum = top_p_probs.sum()
+            if top_p_sum > 0:
+                top_p_probs = top_p_probs / top_p_sum
+            else:
+                # Fallback to uniform distribution if all probs are zero
+                top_p_probs = torch.ones_like(top_p_probs) / len(top_p_probs)
 
             next_token = torch.multinomial(top_p_probs, 1).item()
             think_tokens.append(next_token)
@@ -774,18 +779,19 @@ def _log_step(
             grad_norm += p.grad.norm().item() ** 2
     grad_norm = grad_norm**0.5
 
-    normalized_loss = loss.item() / model_vocab_entropy
+    loss_val = loss.item()
+    normalized_loss = loss_val / model_vocab_entropy
 
     # 4-axis metrics
     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
-    efficiency_ratio = tok_per_sec / loss.item() if loss.item() > 0 else 0.0
+    efficiency_ratio = tok_per_sec / loss_val if loss_val > 0 else 0.0
 
-    loss_history.append((tokens_seen, loss.item()))
+    loss_history.append((tokens_seen, loss_val))
     alpha = compute_alpha(loss_history, window=50)
 
     wandb.log(
         {
-            "loss": loss.item(),
+            "loss": loss_val,
             "normalized_loss": normalized_loss,
             "lr": lr,
             "tokens_seen": tokens_seen,
@@ -803,7 +809,7 @@ def _log_step(
 
     print(
         f"Step {step:>8d} | "
-        f"Loss {loss.item():.4f} ({normalized_loss:.3f} norm) | "
+        f"Loss {loss_val:.4f} ({normalized_loss:.3f} norm) | "
         f"LR {lr:.6e} | "
         f"Toks {tokens_seen:>12d} | "
         f"{tok_per_sec:.0f} tok/s | "

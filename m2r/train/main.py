@@ -18,8 +18,8 @@ import torch
 import wandb
 
 from .config import Config
-from m2r.catalog import tokenizer_for, trainable_names
-from m2r.data.dataset import TokenizedDataset
+from ..catalog import tokenizer_for, trainable_names
+from ..data.dataset import TokenizedDataset
 from .config import assemble_model_kwargs, apply_cli_overrides
 from .models import build_model, count_params
 from .scheduler import CosineWarmupScheduler

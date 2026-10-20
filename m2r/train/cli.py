@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 
-from m2r.catalog import trainable_names
+from ..catalog import trainable_names
 
 
 def parse_args() -> argparse.Namespace:

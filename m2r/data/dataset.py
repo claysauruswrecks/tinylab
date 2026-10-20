@@ -166,11 +166,11 @@ class TokenizedDataset:
 
             self.tokenizer = UnicodeTokenizer(vocab_size=vocab_size)
         elif tokenizer_type == "byte_only":
-            from m2r.data import ByteTokenizer
+            from .byte_tokenizer import ByteTokenizer
 
             self.tokenizer = ByteTokenizer(vocab_size=vocab_size)
         elif tokenizer_type == "closed_vocab":
-            from m2r.data.closed_vocab import build_closed_vocab
+            from .closed_vocab import build_closed_vocab
 
             # Build with empty texts; byte-fallback range covers all inputs.
             # For production closed-vocab training, pass texts to
@@ -529,7 +529,7 @@ class TokenizedDataset:
                     amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
                     amx_tok = Tokenizer.from_file(str(amx_path))
 
-                    from m2r.train.snapshot import ids_to_text_amx
+                    from ..train.snapshot import ids_to_text_amx
                     text = ids_to_text_amx(seq, amx_tok)
                     assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
                     marker_pos = text.find(assistant_marker)
