@@ -183,26 +183,22 @@ class CoconutModel(TiedReadoutMixin, nn.Module):
     ) -> torch.Tensor:
         """Compiled loss function for torch.compile.
 
-        Wraps full_loss logic in a method that Dynamo can trace. The body,
-        tied logit readout, and loss computation all run inside a single
-        compiled graph, so both forward and backward benefit.
+        Wraps full_loss logic in a method that Dynamo can trace. Coconut
+        produces [B, d_model] → [B, vocab] and targets the last token.
 
         Args:
             idx: Token indices [1, T].
-            tgt: Target indices [1, T] (used to gather per-token loss).
+            tgt: Target indices [1, T] (only tgt[:, -1] is used).
             mask: Attention mask (passed to body).
             use_checkpointing: If True, enables gradient checkpointing.
 
         Returns:
             Scalar loss tensor with gradient computed through the compiled graph.
         """
-        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(-1, self.c.d_model)
-        t = tgt.reshape(-1)
-        lp = []
-        for i in range(0, h.shape[0], 512):
-            z = self.tied_logits(h[i : i + 512]).float()
-            lp.append(F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0])
-        lp = torch.cat(lp)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)  # [B, d_model]
+        t = tgt[:, -1]  # [B] — last position target
+        z = self.tied_logits(h).float()  # [B, vocab]
+        lp = F.log_softmax(z, -1).gather(1, t[:, None])[:, 0]
         return -lp.mean()
 
     def enable_compile(self, mode: str = "reduce-overhead") -> None:
