@@ -41,7 +41,7 @@ N ?= 5
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean
 
 clean:
 	@echo "=== Cleaning training outputs ==="
@@ -50,10 +50,17 @@ clean:
 	@echo "Cleaned wandb-data/ and bench/output/"
 
 train train-all:
-	@echo "=== M2R Training: $(TOTAL_TOKENS) tokens, all model types ==="
+	@echo "=== M2R Train-All: $(TOTAL_TOKENS) tokens, all model types ==="
 	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
-	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) || true
+	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
+
+# Parallel grid runner — faster with multiple workers
+train-all-parallel:
+	@echo "=== M2R Train-All (parallel): $(TOTAL_TOKENS) tokens, $(WORKERS) workers ==="
+	@echo "Running: $(UV_RUN) -m m2r.bench.runners --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --parallel"
+	@echo ""
+	$(UV_RUN) -m m2r.bench.runners --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --parallel || true
 
 # ---------------------------------------------------------------------------
 # Full pipeline: train-all → select top-N → train-fast → train-top
