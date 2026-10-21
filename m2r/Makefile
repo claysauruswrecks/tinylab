@@ -53,8 +53,10 @@ N ?= 10
 .PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
 
 # ---------------------------------------------------------------------------
-# Help: list all available targets
+# Default: help — list all available targets (first target = default)
 # ---------------------------------------------------------------------------
+
+.DEFAULT_GOAL := help
 
 help:
 	@echo "M2R Training and Benchmarking Makefile"
@@ -100,6 +102,10 @@ help:
 	@echo "  WORKERS=N               Number of parallel workers (default: 4)"
 	@echo "  SEQ_LENS=4096           Comma-separated seq lengths for bench-all"
 
+# ---------------------------------------------------------------------------
+# Cleanup targets (safe default is help, not clean)
+# ---------------------------------------------------------------------------
+
 clean:
 	@echo "=== Cleaning training outputs ==="
 	@rm -rf wandb-data/metrics-*.json
@@ -115,6 +121,10 @@ clean-all:
 	@rm -f train-all-*.log
 	@rm -f output.log
 	@echo "Cleaned wandb-data/, bench/output/, checkpoints/, and log files."
+
+# ---------------------------------------------------------------------------
+# Training: one W&B project per invocation, timestamped, all model types
+# ---------------------------------------------------------------------------
 
 train train-all:
 	@echo "=== M2R Train-All: $(TOTAL_TOKENS) tokens, all model types ==="
