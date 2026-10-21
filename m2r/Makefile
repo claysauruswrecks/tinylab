@@ -23,8 +23,17 @@
 #   make rlt-grid-1m        # RLT grid: 1M tokens (6 exp)
 #   make rlt-grid           # RLT grid: $(TOTAL_TOKENS) tokens (6 exp)
 #   make rlt-grid-smoke-all # Full grid + all models: 1M tokens
-#   make clean              # Remove metrics, output, and log files (safe)
+#   make clean              # Remove the latest run's output directory (safe)
 #   make clean-all          # Remove all generated artifacts including checkpoints
+#
+# Output namespace:
+#   Each run gets a timestamped directory under bench/output/:
+#     bench/output/20261021_090000/
+#       grid_run.log          — stderr/stdout capture
+#       grid_metrics.jsonl    — aggregated metrics
+#       fastest10.yaml        — top-N selection (from train-fast)
+#       train_top.yaml        — best model config (from train-top)
+#   bench/output/latest → symlink to the most recent run directory
 #
 # All targets use `uv run` from the m2r/ directory.
 #
@@ -47,10 +56,23 @@ TOTAL_TOKENS ?= 500000
 N ?= 10
 
 # ---------------------------------------------------------------------------
+# Output namespace: timestamped directories with latest symlink
+# ---------------------------------------------------------------------------
+
+# Generate a unique run ID for this invocation
+RUNID := $(shell date +%Y%m%d_%H%M%S)
+
+# Output directory for this run
+OUTPUT_DIR := bench/output/$(RUNID)
+
+# Symlink to the most recent run (updated after each train-all)
+LATEST := bench/output/latest
+
+# ---------------------------------------------------------------------------
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -90,7 +112,7 @@ help:
 	@echo ""
 	@echo "Utility:"
 	@echo "  make dry-run            Print training commands without executing"
-	@echo "  make clean              Remove metrics, output, and log files (safe)"
+	@echo "  make clean              Remove the latest run's output directory (safe)"
 	@echo "  make clean-all          Remove all generated artifacts including checkpoints"
 	@echo ""
 	@echo "Pipeline:"
@@ -101,16 +123,27 @@ help:
 	@echo "  N=N                     Override top-N for train-fast (default: 10)"
 	@echo "  WORKERS=N               Number of parallel workers (default: 4)"
 	@echo "  SEQ_LENS=4096           Comma-separated seq lengths for bench-all"
+	@echo ""
+	@echo "Output namespace:"
+	@echo "  bench/output/$(RUNID)/  — timestamped run directory"
+	@echo "  bench/output/latest →   — symlink to most recent run"
+	@echo "  Each run is isolated; old runs are preserved on disk."
 
 # ---------------------------------------------------------------------------
 # Cleanup targets (safe default is help, not clean)
 # ---------------------------------------------------------------------------
 
 clean:
-	@echo "=== Cleaning training outputs ==="
-	@rm -rf wandb-data/metrics-*.json
-	@rm -rf bench/output/
-	@echo "Cleaned wandb-data/ and bench/output/"
+	@echo "=== Cleaning latest run output ==="
+	@if [ -L bench/output/latest ]; then \
+		LATEST_TARGET=$$(readlink bench/output/latest); \
+		echo "Removing latest run: bench/output/$$LATEST_TARGET/"; \
+		rm -rf "bench/output/$$LATEST_TARGET"; \
+		rm -f bench/output/latest; \
+	else \
+		echo "No latest symlink found. Nothing to clean."; \
+	fi
+	@echo "Cleaned."
 
 clean-all:
 	@echo "=== Cleaning ALL generated artifacts ==="
@@ -128,16 +161,27 @@ clean-all:
 
 train train-all:
 	@echo "=== M2R Train-All: $(TOTAL_TOKENS) tokens, all model types ==="
-	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --output-dir $(OUTPUT_DIR)"
 	@echo ""
-	PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS)
+	PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --output-dir $(OUTPUT_DIR)
+	@echo ""
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
 
 # Parallel grid runner — faster with multiple workers
 train-all-parallel:
 	@echo "=== M2R Train-All (parallel): $(TOTAL_TOKENS) tokens, $(WORKERS) workers ==="
-	@echo "Running: $(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS)"
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Running: $(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR)"
 	@echo ""
-	$(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) || true
+	$(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR) || true
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
 
 # ---------------------------------------------------------------------------
 # Full pipeline: train-all → select top-N → train-fast → train-top
@@ -147,7 +191,9 @@ train-all-parallel:
 
 train-pipeline:
 	@echo "=== M2R Full Training Pipeline ==="
-	@echo "Step 1: Grid run (500k tokens, ~222 experiments)"
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Step 1: Grid run ($(TOTAL_TOKENS) tokens, ~222 experiments)"
 	$(MAKE) train-all
 	@echo ""
 	@echo "Step 2: Select top $(N) by composite score → train-fast"
@@ -157,6 +203,8 @@ train-pipeline:
 	$(MAKE) train-top
 	@echo ""
 	@echo "=== Pipeline complete ==="
+	@echo "Output: $(OUTPUT_DIR)/"
+	@echo "Latest: bench/output/latest → $(RUNID)"
 
 train-all-smoke:
 	@echo "=== M2R Train-All: 1M tokens, smoke test ==="
@@ -264,12 +312,22 @@ bench-all:
 
 train-fast:
 	@echo "=== M2R Train-Fast: selecting top $(N) fastest experiments by composite score ==="
-	@echo "Composite score = throughput_tok_s x inference_tok_s (geometric mean)"
-	@echo "Re-running at 1B tokens on top models..."
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Composite score = throughput_tok_s x inference_tok_s / (throughput_tok_s + inference_tok_s)"
+	@echo "(harmonic mean).  Re-running at 1B tokens on top models..."
 	@echo ""
-	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@rm -f bench/output/grid_run.log bench/output/fast$(N)_run.log
-	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 1000000000
+	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest \
+		--input $(OUTPUT_DIR)/grid_metrics.jsonl \
+		--top $(N) \
+		--output $(OUTPUT_DIR)/fastest$(N).yaml
+	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners \
+		--config $(OUTPUT_DIR)/fastest$(N).yaml \
+		--total-tokens 1000000000 \
+		--output-dir $(OUTPUT_DIR)
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
 
 # ---------------------------------------------------------------------------
 # Train-top: train the best model from train-fast at 5 epochs (5x entire dataset)
@@ -281,7 +339,17 @@ train-fast:
 
 train-top:
 	@echo "=== M2R Train-Top: best composite-score model, 5 epochs (1.6B tokens) ==="
-	@echo "Selecting best model from bench/output/fastest10.yaml..."
-	@PYTHONPATH=.. uv run -m m2r.bench.gen_train_top
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Selecting best model from $(OUTPUT_DIR)/fastest10.yaml..."
+	@PYTHONPATH=.. uv run -m m2r.bench.gen_train_top \
+		--input $(OUTPUT_DIR)/fastest10.yaml \
+		--output $(OUTPUT_DIR)/train_top.yaml
 	@echo ""
-	@PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config bench/output/train_top.yaml --wandb-offline
+	@PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) \
+		--config $(OUTPUT_DIR)/train_top.yaml \
+		--wandb-offline \
+		--output-dir $(OUTPUT_DIR)
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"

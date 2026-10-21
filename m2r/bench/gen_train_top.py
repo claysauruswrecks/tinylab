@@ -1,18 +1,19 @@
-"""Generate train-top YAML from fastest10.yaml.
+"""Generate train-top YAML from fastest{N}.yaml.
 
-Reads the #1 experiment from bench/output/fastest10.yaml (top composite score
-from train-fast), then writes bench/output/train_top.yaml with 5 epochs
-(1,629,040,640 tokens).
+Reads the #1 experiment from the fastest-N output, then writes
+train_top.yaml with 5 epochs (1,629,040,640 tokens).
 
 Usage::
 
-    PYTHONPATH=.. uv run -m m2r.bench.gen_train_top
+    PYTHONPATH=.. uv run -m m2r.bench.gen_train_top \
+        --input bench/output/20261021_090000/fastest10.yaml \
+        --output bench/output/20261021_090000/train_top.yaml
 
 """
 
 from __future__ import annotations
 
-import datetime
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -32,7 +33,24 @@ TOTAL_TOKENS_5EPOCHS = 1_629_040_640
 
 
 def main() -> None:
-    fastest_path = Path("bench/output/fastest10.yaml")
+    parser = argparse.ArgumentParser(
+        description="Generate train-top YAML from fastest-N selection"
+    )
+    parser.add_argument(
+        "--input", "-i",
+        type=str,
+        default="bench/output/fastest10.yaml",
+        help="Path to fastest{N}.yaml (default: bench/output/fastest10.yaml)",
+    )
+    parser.add_argument(
+        "--output", "-o",
+        type=str,
+        default="bench/output/train_top.yaml",
+        help="Path to write train_top.yaml (default: bench/output/train_top.yaml)",
+    )
+    args = parser.parse_args()
+
+    fastest_path = Path(args.input)
     if not fastest_path.exists():
         print(f"ERROR: {fastest_path} not found. Run `make train-fast` first.")
         sys.exit(1)
@@ -42,7 +60,7 @@ def main() -> None:
 
     experiments = config.get("experiments", [])
     if not experiments:
-        print("ERROR: No experiments in fastest10.yaml.")
+        print("ERROR: No experiments in fastest{N}.yaml.")
         sys.exit(1)
 
     best = experiments[0]
@@ -67,7 +85,7 @@ def main() -> None:
         ],
     }
 
-    out_path = Path("bench/output/train_top.yaml")
+    out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w") as f:
         yaml.dump(top_config, f, default_flow_style=False)

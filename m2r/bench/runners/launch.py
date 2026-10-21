@@ -563,6 +563,12 @@ def main() -> None:
         help="Path to experiment YAML file (default: bench/experiments_grid_all.yaml)",
     )
     parser.add_argument(
+        "--output-dir",
+        type=str,
+        default="bench/output",
+        help="Directory for output files: grid_run.log, grid_metrics.jsonl (default: bench/output)",
+    )
+    parser.add_argument(
         "--profile",
         choices=("smoke", "grid"),
         default=None,
@@ -711,7 +717,7 @@ def main() -> None:
     skipped: list[str] = []
     interrupted = False
 
-    log_path = Path("bench/output/grid_run.log")
+    log_path = Path(args.output_dir) / "grid_run.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "w") as _log_fh:
         for i, exp in enumerate(experiments):
@@ -772,7 +778,7 @@ def main() -> None:
         # Write grid_metrics.jsonl — aggregate per-experiment metrics
         # ------------------------------------------------------------------
         try:
-            jsonl_dir = Path("bench/output")
+            jsonl_dir = Path(args.output_dir)
             jsonl_dir.mkdir(parents=True, exist_ok=True)
             jsonl_path = jsonl_dir / "grid_metrics.jsonl"
 
@@ -830,7 +836,7 @@ def main() -> None:
         # The grid completes ALL experiments and writes metrics regardless.
         if total_success != len(results):
             print(f"\nWARNING: {len(results) - total_success}/{total_run} experiment(s) failed.")
-            print("Grid metrics still written. Check bench/output/grid_metrics.jsonl for details.")
+            print(f"Grid metrics still written. Check {args.output_dir}/grid_metrics.jsonl for details.")
 
 
 if __name__ == "__main__":
