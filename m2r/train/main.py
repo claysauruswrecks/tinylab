@@ -90,8 +90,9 @@ def train(args: argparse.Namespace) -> None:
         num_samples = dataset.num_samples
         seq_len = config.data.sequence_length
         est_dataset_tokens = num_samples * seq_len
-        config.train.total_tokens = num_epochs * est_dataset_tokens
-        print(f"  num_epochs={num_epochs} → total_tokens={num_epochs} × {est_dataset_tokens:,} dataset tokens = {config.train.total_tokens:,}")
+        total_tokens = num_epochs * est_dataset_tokens
+        object.__setattr__(config.train, "total_tokens", total_tokens)
+        print(f"  num_epochs={num_epochs} → total_tokens={total_tokens:,}")
     total_steps = config.train.total_tokens // config.train.tokens_per_step
     effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
 
