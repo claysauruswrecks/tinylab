@@ -1,11 +1,15 @@
 # M2R training and benchmarking Makefile
 #
 # Usage:
+#   make help               # Show this help message and all available targets
 #   make train-all          # Run 500k-token grid of ~222 experiments
 #   make train-fast         # Select top-10 by composite score, re-run at 1B tokens
 #   make train-top          # Train best model at 5 epochs (5x entire math dataset)
+#   make train-pipeline     # Run train-all → train-fast → train-top sequentially
 #   make train              # Alias for train-all
 #   make train-full         # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets
+#   make train-all-smoke    # 1M-token smoke test (all model types)
+#   make train-all-parallel # Parallel grid runner (requires WORKERS=N)
 #   make bench              # Alias for bench-quick
 #   make bench-quick        # Run the full suite of quick benchmarks
 #   make bench-smoke        # Speed/throughput smoke check (no eval benchmarks yet)
@@ -19,6 +23,8 @@
 #   make rlt-grid-1m        # RLT grid: 1M tokens (6 exp)
 #   make rlt-grid           # RLT grid: $(TOTAL_TOKENS) tokens (6 exp)
 #   make rlt-grid-smoke-all # Full grid + all models: 1M tokens
+#   make clean              # Remove metrics, output, and log files (safe)
+#   make clean-all          # Remove all generated artifacts including checkpoints
 #
 # All targets use `uv run` from the m2r/ directory.
 #
@@ -44,13 +50,71 @@ N ?= 10
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-grid-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
+
+# ---------------------------------------------------------------------------
+# Help: list all available targets
+# ---------------------------------------------------------------------------
+
+help:
+	@echo "M2R Training and Benchmarking Makefile"
+	@echo "======================================"
+	@echo ""
+	@echo "Training:"
+	@echo "  make train-all          Run 500k-token grid of ~222 experiments"
+	@echo "  make train-fast         Select top-10 by composite score, re-run at 1B tokens"
+	@echo "  make train-top          Train best model at 5 epochs (5x entire math dataset)"
+	@echo "  make train-pipeline     Run train-all → train-fast → train-top sequentially"
+	@echo "  make train              Alias for train-all"
+	@echo "  make train-full         Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets"
+	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
+	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
+	@echo ""
+	@echo "Benchmarking:"
+	@echo "  make bench              Alias for bench-quick"
+	@echo "  make bench-quick        Run the full suite of quick benchmarks"
+	@echo "  make bench-smoke        Speed/throughput smoke check"
+	@echo "  make bench-smoke-all    All 16 families, 1 seq len"
+	@echo "  make bench-all          All 16 families, configurable seq lengths"
+	@echo "  make bench-speed        v0 vs v1 forward/backward speed comparison"
+	@echo "  make bench-layers       Component-level latency benchmarks (v0)"
+	@echo "  make bench-v1           v1 component benchmarks + equivalence tests"
+	@echo ""
+	@echo "RLT Grid:"
+	@echo "  make rlt-grid-smoke     RLT grid: 1M tokens, smoke test (4 exp)"
+	@echo "  make rlt-grid-1m        RLT grid: 1M tokens (6 exp)"
+	@echo "  make rlt-grid           RLT grid: $(TOTAL_TOKENS) tokens (6 exp)"
+	@echo "  make rlt-grid-smoke-all Full grid + all models: 1M tokens"
+	@echo ""
+	@echo "Utility:"
+	@echo "  make dry-run            Print training commands without executing"
+	@echo "  make clean              Remove metrics, output, and log files (safe)"
+	@echo "  make clean-all          Remove all generated artifacts including checkpoints"
+	@echo ""
+	@echo "Pipeline:"
+	@echo "  make train-pipeline     Full pipeline: train-all → train-fast → train-top"
+	@echo ""
+	@echo "Variables:"
+	@echo "  TOTAL_TOKENS=N          Override token count (default: 500000)"
+	@echo "  N=N                     Override top-N for train-fast (default: 10)"
+	@echo "  WORKERS=N               Number of parallel workers (default: 4)"
+	@echo "  SEQ_LENS=4096           Comma-separated seq lengths for bench-all"
 
 clean:
 	@echo "=== Cleaning training outputs ==="
 	@rm -rf wandb-data/metrics-*.json
 	@rm -rf bench/output/
 	@echo "Cleaned wandb-data/ and bench/output/"
+
+clean-all:
+	@echo "=== Cleaning ALL generated artifacts ==="
+	@rm -rf wandb-data/
+	@rm -rf bench/output/
+	@rm -rf checkpoints/
+	@rm -f wandb/*.log wandb/*.json
+	@rm -f train-all-*.log
+	@rm -f output.log
+	@echo "Cleaned wandb-data/, bench/output/, checkpoints/, and log files."
 
 train train-all:
 	@echo "=== M2R Train-All: $(TOTAL_TOKENS) tokens, all model types ==="
@@ -194,7 +258,8 @@ train-fast:
 	@echo "Re-running at 1B tokens on top models..."
 	@echo ""
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest --input bench/output/grid_metrics.jsonl --top $(N) --output bench/output/fastest$(N).yaml
-	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 1000000000 2>&1 | tee bench/output/fast$(N)_run.log
+	@rm -f bench/output/grid_run.log bench/output/fast$(N)_run.log
+	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners --config bench/output/fastest$(N).yaml --total-tokens 1000000000
 
 # ---------------------------------------------------------------------------
 # Train-top: train the best model from train-fast at 5 epochs (5x entire dataset)
