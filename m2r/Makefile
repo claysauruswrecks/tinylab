@@ -325,6 +325,7 @@ train-fast:
 	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners \
 		--config $(OUTPUT_DIR)/fastest$(N).yaml \
 		--total-tokens 1000000000 \
+		--wandb-project m2r-train-fast \
 		--output-dir $(OUTPUT_DIR)
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"

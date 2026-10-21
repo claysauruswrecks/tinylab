@@ -598,6 +598,12 @@ def main() -> None:
         default=None,
         help="Override total_tokens for all experiments (default: use config value)",
     )
+    parser.add_argument(
+        "--wandb-project",
+        type=str,
+        default=None,
+        help="Override W&B project name for this run",
+    )
     args = parser.parse_args()
 
     experiments: list[ExperimentDef] = []
@@ -679,6 +685,8 @@ def main() -> None:
         default_project = "m2r-train-fast"
     elif args.profile == "top":
         default_project = "m2r-train-top"
+    elif args.wandb_project:
+        default_project = args.wandb_project
     else:
         default_project = experiments[0].wandb_project or "m2r-train-all"
     actual_tokens = experiments[0].total_tokens or 20_000_000
