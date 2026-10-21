@@ -350,7 +350,6 @@ train-top:
 	@echo ""
 	@PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) \
 		--config $(OUTPUT_DIR)/train_top.yaml \
-		--wandb-offline \
 		--output-dir $(OUTPUT_DIR)
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
