@@ -319,7 +319,7 @@ train-fast:
 	@echo "(harmonic mean).  Re-running at 1B tokens on top models..."
 	@echo ""
 	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest \
-		--input $(OUTPUT_DIR)/grid_metrics.jsonl \
+		--input $(LATEST)/grid_metrics.jsonl \
 		--top $(N) \
 		--output $(OUTPUT_DIR)/fastest$(N).yaml
 	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners \
@@ -343,9 +343,9 @@ train-top:
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
 	@mkdir -p $(OUTPUT_DIR)
-	@echo "Selecting best model from $(OUTPUT_DIR)/fastest10.yaml..."
+	@echo "Selecting best model from $(LATEST)/fastest10.yaml..."
 	@PYTHONPATH=.. uv run -m m2r.bench.gen_train_top \
-		--input $(OUTPUT_DIR)/fastest10.yaml \
+		--input $(LATEST)/fastest10.yaml \
 		--output $(OUTPUT_DIR)/train_top.yaml
 	@echo ""
 	@PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) \
