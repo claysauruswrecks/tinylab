@@ -282,29 +282,6 @@ train-fast:
 train-top:
 	@echo "=== M2R Train-Top: best composite-score model, 5 epochs (1.6B tokens) ==="
 	@echo "Selecting best model from bench/output/fastest10.yaml..."
-	@BEST_MODEL=$$(python3 -c "import yaml; d=yaml.safe_load(open('bench/output/fastest10.yaml')); exp=d['experiments'][0]; print(exp['name']); [print(f'  {k}: {v}') for k,v in exp.items() if k not in ('wandb_project','data_source')]"); \
-	echo "Best model: $$BEST_MODEL"; \
-	echo "Generating train-top config..."; \
-	PYTHONPATH=.. uv run python3 -c " \
-import yaml, sys, datetime, os; \
-d = yaml.safe_load(open('bench/output/fastest10.yaml')); \
-exp = d['experiments'][0]; \
-now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M%S'); \
-top_config = { \
-    'wandb_project': 'm2r-train-top', \
-    'data_source': exp.get('data_source', 'local'), \
-    'data_file': exp.get('data_file', os.path.expanduser('~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet')), \
-    'experiments': [{ \
-        'name': f\"top-5epoch-{exp['name']}\", \
-        **{k: v for k, v in exp.items() if k not in ('wandb_project', 'data_source', 'data_file', 'name', 'total_tokens')}, \
-        'total_tokens': 1629040640, \
-        'num_epochs': 5, \
-    }] \
-}; \
-yaml.dump(top_config, open('bench/output/train_top.yaml', 'w'), default_flow_style=False); \
-print(f'Config written to bench/output/train_top.yaml'); \
-print(f'  Model: {exp[\"name\"]}'); \
-print(f'  Tokens: 1,629,040,640 (5 epochs)'); \
-"; \
-	echo ""; \
-	PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config bench/output/train_top.yaml --wandb-offline
+	@PYTHONPATH=.. uv run -m m2r.bench.gen_train_top
+	@echo ""
+	@PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config bench/output/train_top.yaml --wandb-offline

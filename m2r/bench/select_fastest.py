@@ -50,8 +50,8 @@ def load_metrics(path: str) -> list[GridMetricRow]:
 def select_top(entries: list[GridMetricRow], n: int) -> list[GridMetricRow]:
     """Filter successful, sort by composite score (training + inference), pick top N.
 
-    Composite score = throughput_tok_s × inference_tok_s (geometric mean of both).
-    Models with slow inference are penalized even if they train fast.
+    Composite score = throughput_tok_s x inference_tok_s / (throughput_tok_s + inference_tok_s)
+    (harmonic mean).  Models with slow inference are penalised even if they train fast.
     """
     successful = [e for e in entries if e.status == "success"]
     with_throughput = [e for e in successful if e.throughput_tok_s is not None]

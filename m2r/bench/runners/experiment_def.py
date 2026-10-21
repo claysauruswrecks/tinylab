@@ -180,6 +180,11 @@ class ExperimentDef:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert back to plain dict (for YAML export or downstream use)."""
+        """Convert back to plain dict (for YAML export or downstream use).
+
+        All fields are included except ``None`` values.  Empty lists
+        (e.g. ``layer_types=[]``) are preserved so downstream overrides
+        do not silently drop them.
+        """
         import dataclasses
-        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self) if getattr(self, f.name) is not None and getattr(self, f.name) != []}
+        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self) if getattr(self, f.name) is not None}

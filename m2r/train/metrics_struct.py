@@ -62,8 +62,29 @@ class FinalMetrics:
             self.layer_types = []
 
     def to_dict(self) -> dict[str, Any]:
-        """Return a dict with the same keys/values as the original metrics dict."""
-        return {k: v for k, v in vars(self).items()}
+        """Return a dict with the same keys/values as the original metrics dict.
+
+        Excludes default-zero fields to keep the JSON compact.
+        """
+        d = vars(self)
+        zero_defaults = {
+            "throughput_tok_s": 0.0,
+            "inference_tok_s": 0.0,
+            "inference_seq_len_s": 0.0,
+            "inference_tokens": 0,
+            "params": 0,
+            "loss": 0.0,
+            "eval_loss": 0.0,
+            "eval_acc": 0.0,
+            "eval_tokens": 0,
+            "eval_steps": 0,
+            "eval_count": 0,
+            "layer_types": [],
+            "moe_info": {},
+            "inference_metrics": {},
+            "training_metrics": {},
+        }
+        return {k: v for k, v in d.items() if v != zero_defaults.get(k)}
 
     @property
     def field_count(self) -> int:
