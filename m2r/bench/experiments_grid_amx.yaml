@@ -1,0 +1,40 @@
+wandb_project: m2r-gridbench
+data_source: local
+data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+experiments:
+- name: grid-v0-amx-6l-256d
+  model: v0
+  total_tokens: 20000000
+  tokenizer_type: amx_bpe
+  lr: 0.0003
+  warmup: 2000
+  weight_decay: 0.1
+  grad_clip: 1.0
+  seq_len: 4096
+  n_layers: 6
+  d_model: 256
+  window: 256
+  d_ff: 640
+  d_state: 32
+  q_heads: 2
+  d_head: 32
+  kv_heads: 1
+  wandb_offline: true
+- name: grid-codi-amx-6l-256d
+  model: codi
+  total_tokens: 20000000
+  tokenizer_type: unicode
+  lr: 0.0003
+  warmup: 2000
+  weight_decay: 0.1
+  grad_clip: 1.0
+  seq_len: 4096
+  n_layers: 6
+  d_model: 256
+  window: 256
+  d_ff: 640
+  d_state: 32
+  q_heads: 2
+  d_head: 32
+  kv_heads: 1
+  wandb_offline: true
