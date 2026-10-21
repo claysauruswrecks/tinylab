@@ -702,21 +702,7 @@ def main() -> None:
     if args.dry_run:
         for exp in experiments:
             print(f"\n--- {exp.name} ---")
-            # Per-experiment wandb_project override
-            exp_project = exp.wandb_project
-            if exp_project:
-                actual_tokens = exp.total_tokens or 20_000_000
-                if actual_tokens >= 1_000_000_000:
-                    token_label = f"{actual_tokens // 1_000_000_000}b"
-                elif actual_tokens >= 1_000_000:
-                    token_label = f"{actual_tokens // 1_000_000}m"
-                else:
-                    token_label = f"{actual_tokens // 1_000}k"
-                utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-                exp_project = f"{exp_project}-{token_label}-{utc_ts}"
-            else:
-                exp_project = grid_project
-            print(" ".join(build_train_args(exp, exp_project, global_data_source, global_data_file)))
+            print(" ".join(build_train_args(exp, grid_project, global_data_source, global_data_file)))
         return
 
     # Run experiments sequentially — write training output to a log file
@@ -733,23 +719,10 @@ def main() -> None:
                 print(f"\n[SKIPPED] {exp.name} (disabled)")
                 skipped.append(exp.name)
                 continue
-            # Per-experiment wandb_project override
-            exp_project = exp.wandb_project
-            if exp_project:
-                actual_tokens = exp.total_tokens or 20_000_000
-                if actual_tokens >= 1_000_000_000:
-                    token_label = f"{actual_tokens // 1_000_000_000}b"
-                elif actual_tokens >= 1_000_000:
-                    token_label = f"{actual_tokens // 1_000_000}m"
-                else:
-                    token_label = f"{actual_tokens // 1_000}k"
-                utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-                exp_project = f"{exp_project}-{token_label}-{utc_ts}"
-            else:
-                exp_project = grid_project
+            # All experiments in this grid run share the same W&B project
             try:
                 result = run_experiment(
-                    exp, i, exp_project, global_data_source, global_data_file,
+                    exp, i, grid_project, global_data_source, global_data_file,
                     log_file=_log_fh,
                 )
             except SystemExit as _e:
