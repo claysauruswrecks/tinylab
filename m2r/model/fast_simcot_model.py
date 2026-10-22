@@ -182,13 +182,13 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         else:
             self.logit_bias = None
 
-    def forward(
+    def encode(
         self,
         idx: torch.Tensor,
         mask: torch.Tensor,
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
-        """Forward pass through the model.
+        """Encode input sequence through SWA blocks.
 
         Args:
             idx: Token indices [B, T].
@@ -196,13 +196,11 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             use_checkpointing: Whether to use gradient checkpointing.
 
         Returns:
-            Normalized hidden states [B, T, d_model].
+            Hidden states [B, T, d_model].
         """
-        self._aux = []  # Reset aux loss collection
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]
 
-        # Process through SWA blocks
         for block in self.blocks:
             if use_checkpointing:
                 x = torch.utils.checkpoint.checkpoint(
@@ -212,9 +210,27 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             else:
                 x = block(x, mask, doc)
 
-        # Get last hidden state
-        h = x[:, -1, :]  # [B, d_model]
+        return x
 
+    def generate_latents(
+        self,
+        h: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Generate latent tokens and update memory.
+
+        Args:
+            h: Hidden states from encoder [B, d_model] (last position).
+            mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
+
+        Returns:
+            Tuple of (h, m, a) where:
+                h: Final hidden state [B, d_model]
+                m: Final memory state [B, d_mem]
+                a: Attention projection [B, n_heads * d_head]
+        """
         # Initialize memory
         m = torch.zeros(h.shape[0], self.d_mem, device=h.device, dtype=h.dtype)
 
@@ -225,20 +241,72 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
 
         # Split into update, reset, new gates
         z = torch.sigmoid(gates[:, :self.d_mem])  # update gate
-        r = torch.sigmoid(gates[:, self.d_mem:2*self.d_mem])  # reset gate
         n_cell = torch.tanh(gates[:, 2*self.d_mem:])  # new memory
 
-        # Compute final memory (n_cell already computed above)
+        # Compute final memory
         m_final = (1 - z) * m + z * n_cell  # [B, d_mem]
 
+        # Compute attention weights
+        a = self.attn_proj(h)  # [B, n_heads * d_head]
+
+        return h, m_final, a
+
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Forward: encode → latent generation → final norm.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
+
+        Returns:
+            Normalized hidden state [B, d_model].
+        """
+        # Encode input sequence
+        h_encoded = self.encode(idx, mask, use_checkpointing=use_checkpointing)
+
+        # Get last hidden state
+        h_last = h_encoded[:, -1, :]  # [B, d_model]
+
+        # Generate latents and update memory
+        _, m, _ = self.generate_latents(
+            h=h_last,
+            mask=mask,
+            use_checkpointing=use_checkpointing,
+        )
+
         # Efficient readout
-        combined = torch.cat([h, m_final], dim=-1)  # [B, d + d_mem]
+        combined = torch.cat([h_last, m], dim=-1)  # [B, d + d_mem]
         h_read = self.readout(combined)  # [B, d_model]
 
         # Apply residual from original hidden state
-        h_read = h_read + h  # Residual connection
+        h_read = h_read + h_last  # Residual connection
 
         return self.nf(h_read)
+
+    def forward(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Thin wrapper over body → tied_logits → logits.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
+
+        Returns:
+            Logits [B, vocab].
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+        return self.tied_logits(h)
 
     def full_loss(
         self,
@@ -249,7 +317,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
         """Exact softmax loss over vocabulary."""
-        h = self.forward(idx, mask, use_checkpointing=use_checkpointing)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h)
         if loss_mask is None:
