@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
-"""Train SimCoT — 6-layer SWA + GRU on math data.
-
-Architecture:
-    x → [6 SWA blocks] → h_enc
-    x → [6 SWA blocks] → h_dec
-    h_enc, h_dec → GRU → readout → logits
-
-Expected: ~232k tok/s on this machine (per earlier Docker runs).
-"""
+"""Train SimCoT on math reasoning data."""
 import subprocess, sys
 
+data_file = "/Users/couchetard/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet"
 cmd = [
     sys.executable, "-m", "m2r.train",
     "--model", "simcot",
-    "--data-file", "/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet",
     "--data-source", "local",
-    "--lr", "3e-05",
-    "--seq-len-cap", "1024",
-    "--n-layers", "6",
+    "--data-file", data_file,
     "--d-model", "256",
+    "--n-layers", "6",
+    "--seq-len", "4096",
+    "--lr", "3e-05",
+    "--warmup", "2000",
+    "--weight-decay", "0.1",
+    "--grad-clip", "1.0",
+    "--tokenizer-type", "unicode",
+    "--total-tokens", "3145728000",
     "--dtype", "bf16",
-    "--total-tokens", "20000000",
-    "--log-every", "5",
+    "--seq-len-cap", "4096",
+    "--wandb-offline",
+    "--wandb-project", "m2r-train-simcot-math",
+    "--wandb-dir", "wandb-data",
+    "--max-iter", "3000",
 ]
 
-subprocess.run(cmd)
+result = subprocess.run(cmd, cwd="/Users/couchetard/openagent-workspace/private/littlemachines", timeout=3600)
+sys.exit(result.returncode)
