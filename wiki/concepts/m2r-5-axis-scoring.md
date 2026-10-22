@@ -32,7 +32,8 @@ Each axis is **log-normalized** to a 0–1 range before computing the geometric 
 |------|-----------|-----------|-----------|
 | train_tok_s | 271 | 186,000 | 686× |
 | infer_tok_s | 0.3 | 272 | 906× |
-| 1/loss | 0.082 | 0.500 | 6× |
+| 1/val_loss | 1.17 | 10,000 | 8,500× |
+| 1/train_loss | 0.082 | 0.500 | 6× |
 | 1/l3_mb | 0.007 | 0.143 | 20× |
 | 1/params | 2.7e-8 | 4.8e-7 | 17× |
 
@@ -51,6 +52,17 @@ def log_normalize(value, low, high):
 ### Why log, not linear?
 
 Linear normalization would squash the narrow-range axes (loss: 5–10x) to near-zero contribution when the wide-range axes (throughput: 686×) span the full 0–1 range. Log compression gives all axes comparable influence on the final score.
+
+## Collapse Detection
+
+**Critical:** A model that has not learned anything will appear attractive if it has low parameter count or high throughput, because its loss is technically "low" (high 1/loss) relative to the worst models.
+
+The scoring system detects collapsed models using a threshold on validation loss:
+
+- **best_val_loss > 0.1**: Model is collapsed (not learning). Gets a 90% penalty on final score.
+- **Training loss > 15**: For batches without validation loss, models with loss > 15 are collapsed.
+
+This prevents collapsed models from ranking at the top of the Pareto frontier.
 
 ## Temporal Stability
 
@@ -81,20 +93,27 @@ uv run m2r/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
 - **Score 0.7–0.9**: Good, but one or more axes are weak
 - **Score 0.5–0.7**: Mediocre — dominated by better models
 - **Score <0.5**: Poor — significant weakness on at least one axis
+- **Score <0.1**: Likely collapsed or severely deficient
 
-## Examples (1B token batch, step-averaged)
+## Examples (1B token batch, corrected scoring)
 
-| Rank | Model | Score | Train TP | Loss | L3 | Params |
-|------|-------|-------|---------|------|-----|--------|
-| 1 | v0 coconut seq_len=512 | 0.0095 | 628k | 0.54 | 10MB | 2.6M |
-| 2 | simcot lr=0.001 | 0.0083 | 496k | 0.28 | 22MB | 5.8M |
-| 6 | lotus lr=0.001 | 0.0080 | 419k | 0.24 | 27MB | 7.0M |
-| 7 | codi base | 0.0073 | 401k | 0.31 | 36MB | 9.5M |
+| Rank | Model | Score | Train TP | Val Loss | L3 | Params |
+|------|-------|-------|---------|----------|-----|--------|
+| 1 | simcot lr=0.0001 | 0.815 | 499k | 0.0002 | 22MB | 5.8M |
+| 2 | simcot base | 0.805 | 497k | 0.0004 | 22MB | 5.8M |
+| 3 | simcot lr=0.0005 | 0.792 | 495k | 0.0007 | 22MB | 5.8M |
+| 4 | lotus lr=0.001 | 0.762 | 418k | 0.0006 | 27MB | 7.0M |
+| 5 | simcot lr=0.001 | 0.730 | 496k | 0.0074 | 22MB | 5.8M |
+| 6 | codi lr=0.0001 | 0.729 | 581k | 0.0001 | 36MB | 9.5M |
+| 7 | codi base | 0.723 | 401k | 0.0002 | 36MB | 9.5M |
+| 8 | codi lr=0.0005 | 0.687 | 470k | 0.0013 | 36MB | 9.5M |
+| 9 | codi lr=0.001 | 0.681 | 400k | 0.0018 | 36MB | 9.5M |
+| 10 | **v0 coconut** seq_len=512 | **0.008** | 628k | **0.8555** | 10MB | 2.6M |
 
-**Key insight**: v0 coconut wins despite worse loss (0.54 vs 0.24 for lotus) because it is **3× faster in training**, **3× smaller**, and uses **3× less L3 cache**. The geometric mean of its five axes beats all competitors.
+**Key insight**: Simcot dominates the Pareto frontier. The v0 coconut seq_len=512 is correctly identified as collapsed (val_loss=0.86, score penalized by 90%).
 
 ## Design History
 
 - **v1 (original)**: `train_tok_s × 1/val_loss × gen_tok_s` (3-axis geometric mean)
 - **v2**: `sqrt(train_tok_s × inference_tok_s)` (2-axis, name not updated)
-- **v3 (current)**: 5-axis Pareto with log normalization and step-averaging
+- **v3 (current)**: 5-axis Pareto with log normalization, step-averaging, and collapse detection
