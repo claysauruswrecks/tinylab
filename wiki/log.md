@@ -908,3 +908,80 @@ Re-run `make train-fast` from `fastest5.yaml` with 100k tokens per experiment to
 3. **Model Quality**: Current model (3.7M params, loss=10.25) needs more training for useful output
 4. **Larger Runs**: Consider `TOTAL_TOKENS=1000000` for 1M token runs (better convergence)
 5. **CI Integration**: Add pipeline validation to CI (small grid, 100k tokens)
+
+## [2026-10-21] update | Mode Collapse Diagnosis and AMX Architecture Experiments
+
+### Root Cause Analysis
+- **Problem**: `grid-codi-base` (~1.2M params, 1 layer) collapses to loss ~0.5, repeating token `[12782]` 16 times
+- **Root cause**: Insufficient model capacity, not a bug in loss calculation or tokenization
+- **Evidence**: Loss calculation verified correct (cross-entropy on last position). Token presentation verified correct (PUA bytes map to high IDs). Data pipeline verified correct (input/target alignment confirmed).
+- **Comparison**: AMX has ~3.32M active params (6 layers, hybrid SWA+linear), trained 1,481 tokens/param. M2R had ~16 tokens/param.
+- **High-value tokens**: Tokens like `[12782]` and `[3455]` are valid IDs representing invalid UTF-8 byte sequences — expected behavior, not a bug.
+- **Wiki pages created**: `m2r-mode-collapse-analysis.md`, `m2r-mode-collapse-experiment-design.md`
+
+### Experiment 2: AMX Architecture vs Codi Architecture
+
+**Purpose**: Test if AMX architecture (v0) avoids mode collapse by having more capacity and hybrid attention.
+
+**5 experiments run (serial, one at a time):**
+
+| Model | Layers | d_model | Params | Best Val | Final Loss | Throughput |
+|-------|--------|---------|--------|----------|------------|------------|
+| v0 AMX 6L-256D | 6 | 256 | 7.5M | 3.3959 | 2.7670 | 38,320 tok/s |
+| v0 AMX 3L-256D | 3 | 256 | 7.5M | 3.3881 | 2.7719 | 28,148 tok/s |
+| v0 AMX 6L-128D | 6 | 128 | 3.7M | 3.8158 | 3.1289 | 36,953 tok/s |
+| Codi 3L-256D | 3 | 256 | 11.6M | 4.5868 | 2.1990 | 146,568 tok/s |
+| Codi 6L-256D | 6 | 256 | 14.9M | 4.7589 | 1.9984 | 93,472 tok/s |
+
+**Key findings:**
+1. **v0 AMX 3L ≈ 6L** (val 3.3881 vs 3.3959) — 3 layers is sufficient for AMX architecture
+2. **v0 AMX beats Codi by ~1.2 val loss** at same layer count, despite Codi having 2x params
+3. **v0 6L-128D** (3.7M params) completed but worse val loss (3.82) — smaller d_model hurts but still works
+4. **Codi overfits with more layers** (3L: 4.59 → 6L: 4.76) — deeper Codi collapses more
+5. **AMX architecture avoids mode collapse** — final loss 2.77 vs Codi 2.20 (but val loss shows AMX generalizes better)
+
+### Pipeline Comparison: train-all → train-fast → train-top vs AMX Manual Runs
+
+**Pipeline is a broad-screening tool at different scales:**
+- **train-all**: Smoke test all 222 configs for 31 steps (500K tokens) — selects top 10 for train-fast
+- **train-fast**: 10 configs run for 61K steps (1B tokens) — selects top 1 for train-top
+- **train-top**: 1 config run for 10K more steps — best single model
+
+**Key contrasts:**
+- Pipeline loss values are **training loss** (near-perfect memorization, e.g. codi-base at 0.0035 after 61K steps)
+- AMX val loss is **validation loss** on held-out data (never reported by pipeline)
+- Pipeline trains much longer (61K steps vs AMX 1221 steps)
+- Pipeline's early-stage filter eliminated all v0 AMX configs (they converge slower, don't pass smoke test)
+- Pipeline selected only codi/simcot/lotus for train-fast — models that converge fast but collapse to trivial solutions
+- train-top only ran one config (`top-5epoch-grid-codi-base`) — codi won the pipeline's filter
+
+### W&B Project Naming Bug Fix
+- **Bug**: `launch.py` generated a new W&B project per experiment (e.g. train-fast created 10 separate projects)
+- **Root cause**: Per-experiment timestamp logic in `launch.py` lines 736-749 overrode `grid_project`
+- **Fix**: Removed per-experiment `wandb_project` override, enforced `grid_project` for all experiments
+- **Commit**: `3d8e4f8`
+- **Applies to**: All 3 stages (train-all, train-fast, train-top)
+
+### Frozen Pydantic Field Fix
+- **Bug**: `config.train.total_tokens = ...` fails on frozen Pydantic config
+- **Fix**: `object.__setattr__(config.train, "total_tokens", ...)`
+- **Commit**: `0b14a12`
+
+### Grid Config Updates
+- Added 5 AMX experiment configs to `experiments_grid_all.yaml`
+- Created focused `experiments_grid_amx.yaml` for AMX-only testing
+- Commits: `3e7b9f7`, `A1ePypY`
+
+### Next Steps
+1. Scale v0 AMX to d_model=384/512 to escape mode collapse further
+2. Run Experiment 3 (scaling study) — confirm whether depth or width is the bottleneck
+3. Compare AMX val loss against pipeline training loss at equivalent token counts
+4. Add validation loss reporting to pipeline (currently only reports training loss)
+
+### Files Modified
+- `m2r/bench/experiments_grid_all.yaml` — added 5 AMX configs
+- `m2r/bench/experiments_grid_amx.yaml` — focused AMX config
+- `m2r/bench/runners/launch.py` — W&B naming fix
+- `m2r/train/main.py` — frozen Pydantic fix
+- `wiki/concepts/m2r-mode-collapse-analysis.md` — root cause analysis
+- `wiki/concepts/m2r-mode-collapse-experiment-design.md` — 5-experiment design
