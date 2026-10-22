@@ -862,8 +862,11 @@ def _log_step(
                 "LotusModel",
                 "CodiModel",
                 "SimCoTModel",
+                "SimV1Model",
                 "CompositionModel",
                 "SandwichModel",
+                "HybridV2Model",
+                "HybridV3Model",
             ]
         )
         _snap_tokens = 16 if _is_slow else 64
@@ -979,8 +982,11 @@ def _run_validation(
                 "LotusModel",
                 "CodiModel",
                 "SimCoTModel",
+                "SimV1Model",
                 "CompositionModel",
                 "SandwichModel",
+                "HybridV2Model",
+                "HybridV3Model",
             ]
         )
         _wbtoks = 16 if _is_slow else 64

@@ -14,7 +14,10 @@ from typing import Any
 import torch
 
 from ..config import Config, ModelConfig
-from ..model.core import Model, V2Model, HybridModel
+from ..model.core import Model, V2Model
+from ..model.hybrid_model import HybridModel as HybridModelNew
+from ..model.hybrid_v2_model import HybridV2Model
+from ..model.hybrid_v3_model import HybridV3Model
 from ..model.codi_model import CodiModel
 from ..model.composition_model import CompositionModel
 from ..model.coconut_model import CoconutModel
@@ -23,6 +26,7 @@ from ..model.lotus_model import LotusModel
 from ..model.rlt_model import RLTModel
 from ..model.sandwich_model import SandwichModel
 from ..model.simcot_model import SimCoTModel
+from ..model.simv1_model import SimV1Model
 from ..model.v1.core import V1Model, V1Config
 from .model_kwargs import make_model_kwargs
 
@@ -130,8 +134,24 @@ def _build_v2(config: Config, **kwargs) -> torch.nn.Module:
 
 @register_model("hybrid")
 def _build_hybrid(config: Config, **kwargs) -> torch.nn.Module:
-    # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
-    return HybridModel(config.model)  # type: ignore[no-any-return]
+    # Hybrid: GRU memory + Linear Attention + Sliding Window
+    n_gru = int(kwargs.get("n_gru", 2))
+    n_lin = int(kwargs.get("n_lin", 2))
+    n_swa = int(kwargs.get("n_swa", 2))
+    d_mem = int(kwargs.get("d_mem", 64))
+    model = HybridModelNew(
+        config.model,
+        n_gru=n_gru,
+        n_lin=n_lin,
+        n_swa=n_swa,
+        d_mem=d_mem,
+    )
+    warnings.warn(
+        "HybridModel: n_gru={}, n_lin={}, n_swa={}, d_mem={}, params={:,}".format(
+            n_gru, n_lin, n_swa, d_mem, model.stored_params()
+        )
+    )
+    return model  # type: ignore[no-any-return]
 
 
 @register_model("v0-looped-sandwich")
@@ -167,6 +187,28 @@ def _build_v0_looped_sandwich(config: Config, **kwargs) -> torch.nn.Module:
         warnings.warn(f"  Depth sampler: {depth_sampler}")
     if early_exit:
         warnings.warn(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("hybridv2")
+def _build_hybridv2(config: Config, **kwargs) -> torch.nn.Module:
+    # HybridV2: 1 GRU + (n_layers-1) LinearAttn — GRU for intelligence,
+    # LinearAttn for O(T) speed.
+    n_layers = int(kwargs.get("n_layers", 6))
+    d_mem = int(kwargs.get("d_mem", 64))
+    model = HybridV2Model(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("HybridV2Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("hybridv3")
+def _build_hybridv3(config: Config, **kwargs) -> torch.nn.Module:
+    # HybridV3: n_layers LinearAttn + 1 GRU readout — V2 speed + SimCoT intelligence.
+    # No GRU at init (avoids sequential bottleneck), GRU only at readout.
+    n_layers = int(kwargs.get("n_layers", 6))
+    d_mem = int(kwargs.get("d_mem", 64))
+    model = HybridV3Model(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("HybridV3Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
@@ -251,6 +293,17 @@ def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
     d_mem = int(kwargs.get("d_mem", config.model.d_model))
     model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
     warnings.warn("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("simv1")
+def _build_simv1(config: Config, **kwargs) -> torch.nn.Module:
+    # SimV1: single-path SWA + GRU memory — SimCoT speed with fewer params.
+    # No encoder/decoder split (single path), SWA blocks (no pos_emb overhead).
+    n_layers = int(kwargs.get("n_layers", 6))
+    d_mem = int(kwargs.get("d_mem", 16))
+    model = SimV1Model(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("SimV1Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 

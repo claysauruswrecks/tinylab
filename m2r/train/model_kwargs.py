@@ -64,6 +64,10 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "n_chains",
         # codi
         "discovery_lambda",
+        # hybrid
+        "n_gru",
+        "n_lin",
+        "n_swa",
         # simcot
         "d_mem",
         # readout

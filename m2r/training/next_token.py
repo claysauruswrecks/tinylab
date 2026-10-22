@@ -23,8 +23,11 @@ LAST_POSITION_MODELS = (
     "LotusModel",
     "CodiModel",
     "SimCoTModel",
+    "SimV1Model",
     "CompositionModel",
     "HybridModel",
+    "HybridV2Model",
+    "HybridV3Model",
 )
 
 
