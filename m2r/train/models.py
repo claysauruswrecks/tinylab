@@ -27,6 +27,7 @@ from ..model.rlt_model import RLTModel
 from ..model.sandwich_model import SandwichModel
 from ..model.simcot_model import SimCoTModel
 from ..model.simv1_model import SimV1Model
+from ..model.fast_simcot_model import FastSimCoTModel
 from ..model.v1.core import V1Model, V1Config
 from .model_kwargs import make_model_kwargs
 
@@ -304,6 +305,17 @@ def _build_simv1(config: Config, **kwargs) -> torch.nn.Module:
     d_mem = int(kwargs.get("d_mem", 16))
     model = SimV1Model(config.model, n_layers=n_layers, d_mem=d_mem)
     warnings.warn("SimV1Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("fastsimcot")
+def _build_fastsimcot(config: Config, **kwargs) -> torch.nn.Module:
+    # FastSimCoT: optimized SimCoT with single-path architecture,
+    # shared GRU projections, and efficient readout.
+    n_layers = int(kwargs.get("n_layers", 6))
+    d_mem = int(kwargs.get("d_mem", config.model.d_model))
+    model = FastSimCoTModel(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 

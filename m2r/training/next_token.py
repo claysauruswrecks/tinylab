@@ -24,6 +24,7 @@ LAST_POSITION_MODELS = (
     "CodiModel",
     "SimCoTModel",
     "SimV1Model",
+    "FastSimCoTModel",
     "CompositionModel",
     "HybridModel",
     "HybridV2Model",

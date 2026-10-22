@@ -43,6 +43,7 @@ FAMILIES: tuple[Family, ...] = (
     Family("codi", "unicode"),
     Family("simcot", "unicode"),
     Family("simv1", "unicode"),
+    Family("fastsimcot", "unicode"),
     Family("hybridv2", "unicode"),
     Family("hybridv3", "unicode"),
     Family("composition", "unicode"),
@@ -99,6 +100,7 @@ FAMILY_AXES: dict[str, tuple[str, ...]] = {
     "codi": ("n_layers", "window"),
     "simcot": ("n_layers", "window"),
     "simv1": ("n_layers", "window", "d_mem", "lr", "seq_len"),
+    "fastsimcot": ("n_layers", "window", "d_mem", "lr", "seq_len"),
     "composition": ("n_layers", "window"),
 }
 
@@ -423,6 +425,7 @@ ARCH_BUILDERS: tuple[tuple[str, str], ...] = (
     ("codi", "codi"),
     ("simcot", "simcot"),
     ("simv1", "simv1"),
+    ("fastsimcot", "fastsimcot"),
     ("hybridv2", "hybridv2"),
     ("hybridv3", "hybridv3"),
     ("fprm", "v0-fprm"),
