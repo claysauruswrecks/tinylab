@@ -1,0 +1,89 @@
+# Top 10 models by 5-axis Pareto score (1B token batch, corrected scoring)
+# Updated: 2026-10-21 with collapse detection (val_loss > 0.1 = 90% penalty)
+#
+# Architecture breakdown:
+#   1-5: simcot (dominant)
+#   6: lotus
+#   7-9: codi (competitive but 40% more params)
+#   10: v0 coconut [COLLAPSED]
+
+- rank: 1
+  name: grid-simcot-lr-0p0001
+  score: 0.815208
+  train_tok_s: 498673.2
+  inference_tok_s: 313.0
+  best_val_loss: 0.000221
+  l3_mb: 22.26
+  params: 5834048
+- rank: 2
+  name: grid-simcot-base
+  score: 0.804942
+  train_tok_s: 496810.0
+  inference_tok_s: 312.5
+  best_val_loss: 0.000367
+  l3_mb: 22.26
+  params: 5834048
+- rank: 3
+  name: grid-simcot-lr-0p0005
+  score: 0.791645
+  train_tok_s: 494737.8
+  inference_tok_s: 317.6
+  best_val_loss: 0.000682
+  l3_mb: 22.26
+  params: 5834048
+- rank: 4
+  name: grid-lotus-lr-0p001
+  score: 0.761567
+  train_tok_s: 418216.9
+  inference_tok_s: 252.6
+  best_val_loss: 0.000591
+  l3_mb: 26.57
+  params: 6966272
+- rank: 5
+  name: grid-simcot-lr-0p001
+  score: 0.729787
+  train_tok_s: 495536.7
+  inference_tok_s: 315.5
+  best_val_loss: 0.007402
+  l3_mb: 22.26
+  params: 5834048
+- rank: 6
+  name: grid-codi-lr-0p0001
+  score: 0.728692
+  train_tok_s: 580569.8
+  inference_tok_s: 301.5
+  best_val_loss: 0.000144
+  l3_mb: 36.13
+  params: 9471232
+- rank: 7
+  name: grid-codi-base
+  score: 0.723098
+  train_tok_s: 401448.4
+  inference_tok_s: 297.6
+  best_val_loss: 0.000200
+  l3_mb: 36.13
+  params: 9471232
+- rank: 8
+  name: grid-codi-lr-0p0005
+  score: 0.687213
+  train_tok_s: 470398.9
+  inference_tok_s: 300.9
+  best_val_loss: 0.001309
+  l3_mb: 36.13
+  params: 9471232
+- rank: 9
+  name: grid-codi-lr-0p001
+  score: 0.680557
+  train_tok_s: 400032.6
+  inference_tok_s: 293.6
+  best_val_loss: 0.001781
+  l3_mb: 36.13
+  params: 9471232
+- rank: 10
+  name: grid-v0-coconut-seq_len-512
+  score: 0.008027
+  train_tok_s: 627546.7
+  inference_tok_s: 178.8
+  best_val_loss: 0.855466
+  l3_mb: 10.06
+  params: 2638464 # COLLAPSED - val_loss > 0.1
