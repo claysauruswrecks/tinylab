@@ -30,6 +30,7 @@ cmd = [
     "--dtype", "fp32",  # Use fp32 for stable CPU training
     "--seq-len-cap", "4096",
     "--wandb-offline",
+    "--label-smoothing", "0.05",
     "--wandb-project", "m2r-train-fastsimcot-math",
     "--wandb-dir", "wandb-data",
     "--max-iter", "3000",
