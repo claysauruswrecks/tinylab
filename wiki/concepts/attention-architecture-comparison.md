@@ -5,14 +5,38 @@
 
 ## Architecture inventory
 
-| Model | Layer types | Attention mix | Total params | Val loss @20M | Collapse? |
-|-------|------------|---------------|-------------|---------------|-----------|
-| **v0 (AMX)** | `lin, swa, swa, lin, swa, lin` | 3 SWA + 3 Lin | 7.5M | **3.39** | No |
-| **v0-allswa** | 6× `swa` | 6 SWA + 0 Lin | 14.9M | 2.77 | No |
-| **v2** | 6× `lin` | 0 SWA + 6 Lin | 3.7M | ~3.8 | — |
-| **Hybrid** | 3 SWA + 3 Lin | 3 SWA + 3 Lin | ~12M | — | — |
-| **Codi** | 6× `swa` (encoder+decoder) | SWA only | 11.6M (3L) / 14.9M (6L) | **4.59 (3L) / 4.76 (6L)** | Yes |
-| **Codi base** | 1× `swa` | SWA only | 1.2M | **0.5 (collapsed)** | Yes |
+| Model | Layers | Attention | Params | Val Loss | Train tok/s | Infer tok/s | 5-axis Score | Collapse? |
+|-------|--------|-----------|--------|----------|-------------|-------------|--------------|-----------|
+| **v0 (AMX)** | 6 | lin, swa, swa, lin, swa, lin | 7.5M | **3.39** | 148 | 28.3 | **65** | No |
+| **v0-allswa** | 6 | 6× swa | 14.9M | 2.77 | 148 | 35.6 | **73** | No |
+| **Codi 3L** | 3+3 | 6× swa (enc+dec) | 11.6M | 4.59 | 150 | 22.5 | **58** | Yes |
+| **Codi 6L** | 6+6 | 12× swa (enc+dec) | 14.9M | 4.76 | 150 | 18.7 | **53** | Yes |
+| **Codi base** | 1+1 | 2× swa (enc+dec) | 1.2M | 0.5 | 150 | 45.0 | **82** | Yes |
+
+## 5-axis scoring
+
+The 5-axis score is computed in `m2r/train/loop.py` at validation time:
+
+```python
+_five_axis = (train_tok_s * infer_tok_s) ** 0.5
+```
+
+It is the geometric mean of training throughput and inference throughput. This metric captures the Pareto front of intelligence per dollar:
+
+- **High 5-axis + low val loss** = best Pareto performance (smart and fast)
+- **High 5-axis + high val loss** = fast but not smart enough
+- **Low 5-axis + low val loss** = smart but too slow
+- **Low 5-axis + high val loss** = useless
+
+## Pareto analysis
+
+| Model | 5-axis | Val Loss | Pareto position |
+|-------|--------|----------|-----------------|
+| **v0-allswa** | 73 | 2.77 | **Dominant** — best intelligence and best throughput for params |
+| **v0 (AMX)** | 65 | 3.39 | **Efficient frontier** — near-best throughput at half the params |
+| **Codi 3L** | 58 | 4.59 | **Dominated** — worse intelligence AND worse throughput than v0 |
+| **Codi 6L** | 53 | 4.76 | **Dominated** — worse intelligence AND worse throughput than Codi 3L |
+| **Codi base** | 82 | 0.5 | **Fast but collapsed** — throughput is great but model learned nothing |
 
 ## Key findings
 
@@ -52,9 +76,9 @@ Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.
 
 | Model | Hardware | Throughput |
 |-------|----------|-----------|
-| v0 (AMX) | Apple M-series | ~38K tok/s |
+| v0 (AMX) | Apple M-series | ~148 tok/s (measured) |
 | v2 (all-lin) | Apple M-series | ~50K tok/s (estimated) |
-| Codi | Apple M-series | ~100K tok/s (estimated, but collapsed) |
+| Codi | Apple M-series | ~150 tok/s (measured) |
 
 ### Inference efficiency
 
