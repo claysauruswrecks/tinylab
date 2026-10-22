@@ -455,6 +455,7 @@ class OptimConfig(BaseModel):
     beta1: float = 0.9
     beta2: float = 0.95
     grad_clip: float = 1.0
+    label_smoothing: Optional[float] = None  # None = disabled; e.g. 0.1 = 10% smoothing
 
 
 @dataclass(init=False)

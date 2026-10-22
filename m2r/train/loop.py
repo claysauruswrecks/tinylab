@@ -123,6 +123,7 @@ def training_loop(session: TrainingSession) -> None:
     use_amp = session.use_amp
     amp_dtype = session.amp_dtype
     use_cp = session.use_cp
+    label_smoothing = session.label_smoothing
     ckpt_slug = session.ckpt_slug
     run_name = session.run_name
     model_kwargs = session.model_kwargs
@@ -192,6 +193,7 @@ def training_loop(session: TrainingSession) -> None:
                     tk_cache,
                     reinforce_baseline,
                     reinforce_ema_alpha,
+                    label_smoothing,
                 )
             else:
                 loss = _run_standard_step(
@@ -206,6 +208,7 @@ def training_loop(session: TrainingSession) -> None:
                     amp_dtype,
                     use_cp,
                     use_amp,
+                    label_smoothing,
                 )
 
             # Backward pass
@@ -475,6 +478,7 @@ def _run_reasoning_step(
     tk_cache,
     reinforce_baseline: list[float],
     reinforce_ema_alpha: float,
+    label_smoothing: float | None = None,
 ) -> torch.Tensor:
     """Execute one Quiet-STaR-Lite reasoning step."""
 
@@ -539,6 +543,7 @@ def _run_reasoning_step(
             amp_dtype,
             use_cp,
             use_amp,
+            label_smoothing,
         )
 
     with torch.no_grad():
@@ -647,6 +652,7 @@ def _run_reasoning_step(
                 None,
                 loss_mask=full_mask,
                 use_checkpointing=use_cp,
+                label_smoothing=label_smoothing,
             )
 
             answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
@@ -659,6 +665,7 @@ def _run_reasoning_step(
                     None,
                     loss_mask=graded_answer,
                     use_checkpointing=use_cp,
+                    label_smoothing=label_smoothing,
                 )
             else:
                 answer_loss = torch.tensor(0.0, device=device)
@@ -676,6 +683,7 @@ def _run_reasoning_step(
             None,
             loss_mask=full_mask,
             use_checkpointing=use_cp,
+            label_smoothing=label_smoothing,
         )
 
         answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
@@ -688,6 +696,7 @@ def _run_reasoning_step(
                 None,
                 loss_mask=graded_answer,
                 use_checkpointing=use_cp,
+                label_smoothing=label_smoothing,
             )
         else:
             answer_loss = torch.tensor(0.0, device=device)
@@ -724,6 +733,7 @@ def _run_standard_step(
     amp_dtype,
     use_cp,
     use_amp,
+    label_smoothing: float | None = None,
 ) -> torch.Tensor:
     """Execute one standard supervised training step."""
     from ..training.next_token import align_next_token, scores_last_position
@@ -751,6 +761,7 @@ def _run_standard_step(
                     None,
                     loss_mask=graded,
                     use_checkpointing=use_cp,
+                    label_smoothing=label_smoothing,
                 )
     else:
         if args.compile and hasattr(model, "_compiled_loss_fn"):
@@ -762,6 +773,7 @@ def _run_standard_step(
                 None,
                 loss_mask=graded,
                 use_checkpointing=use_cp,
+                label_smoothing=label_smoothing,
             )
 
     return loss

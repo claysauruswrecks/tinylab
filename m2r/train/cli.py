@@ -100,6 +100,12 @@ def parse_args() -> argparse.Namespace:
         help="Training dtype (default: bf16). fp16 may produce NaN on this CPU/PyTorch build.",
     )
     p.add_argument(
+        "--label-smoothing",
+        type=float,
+        default=None,
+        help="Label smoothing factor (0.0 = disabled, 0.1 = standard). Prevents mode collapse.",
+    )
+    p.add_argument(
         "--use-checkpointing",
         action="store_true",
         default=False,

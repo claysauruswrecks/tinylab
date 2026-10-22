@@ -321,6 +321,7 @@ def train(args: argparse.Namespace) -> None:
             reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
             amp_dtype=amp_dtype if use_amp else None,
             use_cp=use_cp,
+            label_smoothing=getattr(args, "label_smoothing", None),
             ckpt_slug=ckpt_slug,
             run_name=run_name,
             model_kwargs=model_kwargs,
