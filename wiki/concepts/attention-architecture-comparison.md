@@ -5,7 +5,7 @@
 
 ## Architecture inventory
 
-| Model | Layers | Attention | Params | Val Loss | Train tok/s | Infer tok/s | 5-axis Score | Collapse? |
+| Model | Layers | Attention | Params | Val Loss | Train tok/s | Infer tok/s | Throughput Score | Collapse? |
 |-------|--------|-----------|--------|----------|-------------|-------------|--------------|-----------|
 | **v0 (AMX)** | 6 | lin, swa, swa, lin, swa, lin | 7.5M | **3.39** | 148 | 28.3 | **65** | No |
 | **v0-allswa** | 6 | 6× swa | 14.9M | 2.77 | 148 | 35.6 | **73** | No |
@@ -13,25 +13,27 @@
 | **Codi 6L** | 6+6 | 12× swa (enc+dec) | 14.9M | 4.76 | 150 | 18.7 | **53** | Yes |
 | **Codi base** | 1+1 | 2× swa (enc+dec) | 1.2M | 0.5 | 150 | 45.0 | **82** | Yes |
 
-## 5-axis scoring
+## Throughput composite score
 
-The 5-axis score is computed in `m2r/train/loop.py` at validation time:
+The throughput composite score is computed in `m2r/train/loop.py` at validation time:
 
 ```python
 _five_axis = (train_tok_s * infer_tok_s) ** 0.5
 ```
 
-It is the geometric mean of training throughput and inference throughput. This metric captures the Pareto front of intelligence per dollar:
+It is the geometric mean of training throughput and inference throughput. This metric captures the Pareto front of intelligence per dollar.
 
-- **High 5-axis + low val loss** = best Pareto performance (smart and fast)
-- **High 5-axis + high val loss** = fast but not smart enough
-- **Low 5-axis + low val loss** = smart but too slow
-- **Low 5-axis + high val loss** = useless
+**Naming note:** The variable is named `_five_axis` but only uses 2 axes (train_tok_s, infer_tok_s). The function logs many other metrics to W&B (val_loss, l3_mb, efficiency_ratio, icl_accuracy, alpha), but only these 2 feed into this score. Do not assume "5-axis" means 5 separate axes — it is a 2-axis throughput composite.
+
+- **High throughput score + low val loss** = best Pareto performance (smart and fast)
+- **High throughput score + high val loss** = fast but not smart enough
+- **Low throughput score + low val loss** = smart but too slow
+- **Low throughput score + high val loss** = useless
 
 ## Pareto analysis
 
-| Model | 5-axis | Val Loss | Pareto position |
-|-------|--------|----------|-----------------|
+| Model | Throughput Score | Val Loss | Pareto position |
+|-------|------------------|----------|-----------------|
 | **v0-allswa** | 73 | 2.77 | **Dominant** — best intelligence and best throughput for params |
 | **v0 (AMX)** | 65 | 3.39 | **Efficient frontier** — near-best throughput at half the params |
 | **Codi 3L** | 58 | 4.59 | **Dominated** — worse intelligence AND worse throughput than v0 |
@@ -58,7 +60,15 @@ Linear attention layers provide:
 
 The v0 AMX architecture uses `lin, swa, swa, lin, swa, lin` — not pure alternating. The pattern groups SWA layers together (swa, swa) which may allow the network to build rich representations before linear layers distill them.
 
-### Codi collapses despite using SWA
+### Codi is NOT faster than v0 despite being "SWA only"
+
+| Model | Train tok/s | Infer tok/s |
+|-------|-------------|-------------|
+| v0 (AMX) | 148 | 28.3 |
+| Codi 3L | 150 | 22.5 |
+| Codi 6L | 150 | 18.7 |
+
+Codi trains at ~150 tok/s — essentially the same as v0. Despite being "SWA only," it gains no throughput advantage because the encoder-decoder structure has no speed benefit over v0's single-stack design. Do not assume SWA-only = faster throughput — model structure (encoder-decoder bottleneck) dominates throughput, not attention type.
 
 Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.8. The difference:
 
