@@ -79,8 +79,9 @@ class TestFastSimCoTModel:
         params = sum(p.numel() for p in model.parameters())
         
         # With parameter sharing, the model has fewer parameters
-        # For d_model=64, n_layers=4, d_mem=32, vocab_size=512, we expect < 300K params
-        assert params < 300_000, f"Unexpected param count: {params}"
+        # For d_model=64, n_layers=4, d_mem=32, vocab_size=512, we expect < 301K params
+        # (seq_readout adds d_model*d_model = 4096 extra params)
+        assert params < 301_000, f"Unexpected param count: {params}"
 
     def test_model_with_different_d_mem(self, config):
         """Test FastSimCoT with different d_mem values."""
