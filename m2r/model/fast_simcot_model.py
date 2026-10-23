@@ -187,6 +187,38 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
 
         return self.nf(h_read)
 
+    def seq_body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Forward: encode → seq_readout → norm.
+
+        Uses the per-position readout trained with sequence loss.
+        Returns normalized hidden state at last position [B, d_model].
+        """
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self._emb[idx]
+
+        for block in self.blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    block, x, mask, doc, use_reentrant=False,
+                    preserve_rng_state=False,
+                )
+            else:
+                x = block(x, mask, doc)  # [B, T, d]
+
+        # Use per-position readout instead of GRU
+        h_last = x[:, -1, :]  # [B, d]
+        h_read = self.seq_readout(h_last)  # [B, d]
+
+        # Residual
+        h_read = h_read + h_last
+
+        return self.nf(h_read)
+
     def forward(
         self,
         idx: torch.Tensor,

@@ -202,7 +202,9 @@ def generate(
         # 2D-body models: body returns [B, d_model], need to append tokens
         for _ in range(max_new_tokens):
             with torch.no_grad():
-                h = model.body(_pad_sequence(generated, swa_window), None)  # [B, d_model]
+                # Use seq_body if available (FastSimCoT with sequence loss)
+                body_fn = getattr(model, "seq_body", model.body)
+                h = body_fn(_pad_sequence(generated, swa_window), None)  # [B, d_model]
                 l = model.tied_logits(h)  # [B, V]
 
             if temperature > 0:
