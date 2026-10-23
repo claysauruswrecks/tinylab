@@ -209,11 +209,12 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         Args:
             label_smoothing: Smoothing factor (0.0 = standard CE, 0.1 = smooth).
         """
+        ls = label_smoothing if label_smoothing is not None else 0.0
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h)
 
-        if label_smoothing > 0.0:
+        if ls > 0.0:
             # Label-smoothed cross-entropy
             num_classes = logits.size(-1)
             smooth_target = torch.full_like(logits, label_smoothing / num_classes)
