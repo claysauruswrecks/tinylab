@@ -412,6 +412,12 @@ def parse_args() -> argparse.Namespace:
         help="REINFORCE loss weight multiplier (default 1.0).",
     )
     p.add_argument(
+        "--debug-dump",
+        action="store_true",
+        default=False,
+        help="Load the first training record, render it with special tokens visible, print it, and exit without training.",
+    )
+    p.add_argument(
         "--reasoning-mode-log-every",
         type=int,
         default=None,

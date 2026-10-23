@@ -83,6 +83,18 @@ def train(args: argparse.Namespace) -> None:
         data_file=config.data.data_file,
     )
 
+    # ------------------------------------------------------------------
+    # Debug dump: print first record and exit
+    # ------------------------------------------------------------------
+    if getattr(args, "debug_dump", False):
+        _debug_dump_first_record(dataset, args.tokenizer_type)
+        return
+
+    # ------------------------------------------------------------------
+    # Experiment header
+    # ------------------------------------------------------------------
+    print("\n" + "=" * 80)
+
     # If num_epochs is set, compute total_tokens from dataset size.
     # Otherwise use config.train.total_tokens as-is.
     num_epochs = getattr(args, "num_epochs", None)
@@ -346,3 +358,114 @@ def _wandb_login(offline: bool = False) -> None:
             traceback.print_exc()
     else:
         print("WARNING: WANDB_API_KEY not found — logging disabled")
+
+
+# ------------------------------------------------------------------
+# Debug dump helpers
+# ------------------------------------------------------------------
+
+def _debug_dump_first_record(dataset, tokenizer_type: str, tokenizer_name: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2") -> None:
+    """Load the first training record, render it with special tokens visible, and exit."""
+    print("=" * 80)
+    print("  DEBUG DUMP — first training record")
+    print("=" * 80)
+
+    # Grab one sequence from the streaming dataset
+    seq = next(iter(dataset))
+    print(f"\n  Raw sequence length: {len(seq)} tokens")
+    print(f"  Tokenizer type: {tokenizer_type}")
+    print(f"  Tokenizer vocab size: {dataset.tokenizer.vocab_size:,}")
+
+    # Wrap as a training batch (this applies the loss mask)
+    batch = dataset.create_training_batch(seq)
+    input_ids = batch["input_ids"][0]  # [seq_len]
+    labels = batch["labels"][0]  # [seq_len]
+    loss_mask = batch["loss_mask"][0]  # [seq_len]
+
+    print(f"\n  Input IDs shape: {input_ids.shape}")
+    print(f"  Labels shape: {labels.shape}")
+    print(f"  Loss mask: {int(loss_mask.sum().item())}/{len(loss_mask)} positions graded")
+
+    # Render input text with special tokens visible
+    print(f"\n  [INPUT TEXT]")
+    if tokenizer_type == "unicode":
+        from .snapshot import ids_to_text_unicode
+        input_text = ids_to_text_unicode(input_ids)
+        target_text = ids_to_text_unicode(labels)
+    elif tokenizer_type == "amx_bpe":
+        from .snapshot import ids_to_text_amx
+        from pathlib import Path
+        try:
+            from tokenizers import Tokenizer
+            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            amx_tok = Tokenizer.from_file(str(amx_path))
+            input_text = ids_to_text_amx(input_ids, amx_tok)
+            target_text = ids_to_text_amx(labels, amx_tok)
+        except Exception:
+            input_text = f"[AMX tokenizer unavailable — showing token IDs]"
+            target_text = input_text
+    else:
+        from transformers import AutoTokenizer
+        hf_tok = AutoTokenizer.from_pretrained(tokenizer_name)
+        input_text = hf_tok.decode(input_ids.tolist())
+        target_text = hf_tok.decode(labels.tolist())
+
+    print(f"  {input_text}")
+
+    # Render target text (expected output)
+    print(f"\n  [TARGET TEXT]")
+    print(f"  {target_text}")
+
+    # Show loss-masked target (what the model actually learns from)
+    masked_target_ids = labels * loss_mask
+    print(f"\n  [MASKED TARGET — graded positions only]")
+    if tokenizer_type == "unicode":
+        print(f"  {ids_to_text_unicode(masked_target_ids)}")
+    elif tokenizer_type == "amx_bpe":
+        try:
+            from tokenizers import Tokenizer
+            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            amx_tok = Tokenizer.from_file(str(amx_path))
+            print(f"  {ids_to_text_amx(masked_target_ids, amx_tok)}")
+        except Exception:
+            print(f"  [AMX tokenizer unavailable]")
+    else:
+        print(f"  {hf_tok.decode(masked_target_ids.tolist())}")
+
+    # Show token ID breakdown
+    print(f"\n  [TOKEN ID SUMMARY]")
+    unique_ids = torch.unique(input_ids)
+    print(f"  Unique token IDs: {len(unique_ids)} (of {len(input_ids)} total)")
+    # Show first 50 and last 50 token IDs
+    print(f"  First 50 IDs: {input_ids[:50].tolist()}")
+    if len(input_ids) > 50:
+        print(f"  Last 50 IDs:  {input_ids[-50:].tolist()}")
+
+    # Show raw source data if available (for local parquet/jsonl sources)
+    if dataset.data_source == "local":
+        try:
+            if dataset.data_file.endswith(".parquet"):
+                import pandas as pd
+                df = pd.read_parquet(dataset.data_file).head(1)
+                print(f"\n  [RAW SOURCE RECORD — first row of parquet file]")
+                for k, v in df.iloc[0].items():
+                    print(f"    {k}: {str(v)[:200]}")
+            elif dataset.data_file.endswith(".jsonl"):
+                import json
+                with open(dataset.data_file, "r") as f:
+                    raw = json.loads(f.readline())
+                print(f"\n  [RAW SOURCE RECORD — first line of data file]")
+                if isinstance(raw, dict):
+                    for k, v in raw.items():
+                        print(f"    {k}: {str(v)[:200]}")
+                else:
+                    print(f"    {str(raw)[:500]}")
+            else:
+                print(f"\n  [RAW SOURCE — unknown format: {dataset.data_file}]")
+        except Exception as e:
+            print(f"\n  [RAW SOURCE — could not read: {e}]")
+
+    print(f"\n  [END OF DUMP — exiting without training]")
+    print("=" * 80)
+    import sys
+    sys.exit(0)
