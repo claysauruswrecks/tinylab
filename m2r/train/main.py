@@ -63,6 +63,22 @@ def train(args: argparse.Namespace) -> None:
     device = torch.device("cpu")
 
     # ------------------------------------------------------------------
+    # Debug dump: print first record and exit (before model/build)
+    # ------------------------------------------------------------------
+    if getattr(args, "debug_dump", False):
+        dataset = TokenizedDataset(
+            seq_length=config.data.sequence_length,
+            vocab_size=config.model.vocab_size,
+            tokenizer_type=args.tokenizer_type,
+            dataset_name=config.data.dataset_name,
+            dataset_config=config.data.dataset_config,
+            data_source=config.data.data_source,
+            data_file=config.data.data_file,
+        )
+        _debug_dump_first_record(dataset, args.tokenizer_type)
+        return
+
+    # ------------------------------------------------------------------
     # Model
     # ------------------------------------------------------------------
     model = build_model(config, args.model, **model_kwargs)
@@ -72,7 +88,7 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # Experiment header
     # ------------------------------------------------------------------
-    # Create dataset first so we can estimate its size for num_epochs.
+    # Create dataset reference for header info
     dataset = TokenizedDataset(
         seq_length=config.data.sequence_length,
         vocab_size=config.model.vocab_size,
@@ -82,13 +98,6 @@ def train(args: argparse.Namespace) -> None:
         data_source=config.data.data_source,
         data_file=config.data.data_file,
     )
-
-    # ------------------------------------------------------------------
-    # Debug dump: print first record and exit
-    # ------------------------------------------------------------------
-    if getattr(args, "debug_dump", False):
-        _debug_dump_first_record(dataset, args.tokenizer_type)
-        return
 
     # ------------------------------------------------------------------
     # Experiment header
@@ -364,34 +373,58 @@ def _wandb_login(offline: bool = False) -> None:
 # Debug dump helpers
 # ------------------------------------------------------------------
 
-def _debug_dump_first_record(dataset, tokenizer_type: str, tokenizer_name: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2") -> None:
-    """Load the first training record, render it with special tokens visible, and exit."""
+def _debug_dump_first_record(dataset, tokenizer_type: str) -> None:
+    """Print the first raw text record and its tokenized form, then exit.
+
+    This runs before any model creation or training setup.  It shows
+    exactly what text the model sees and how the tokenizer converts it
+    to token IDs.
+    """
     print("=" * 80)
     print("  DEBUG DUMP — first training record")
     print("=" * 80)
 
-    # Grab one sequence from the streaming dataset
-    seq = next(iter(dataset))
-    print(f"\n  Raw sequence length: {len(seq)} tokens")
-    print(f"  Tokenizer type: {tokenizer_type}")
+    # Get the raw text from the first dataset row
+    stream = dataset.dataset["train"]
+    first_item = next(iter(stream))
+
+    # Extract raw text (handle structured LC rows)
+    if isinstance(first_item, dict) and "problem" in first_item and "solution" in first_item:
+        raw_text = dataset._format_lc_row(
+            first_item["problem"],
+            first_item.get("answer", ""),
+            first_item.get("solution", ""),
+        )
+    elif isinstance(first_item, dict) and "text" in first_item:
+        raw_text = first_item["text"]
+    elif isinstance(first_item, dict):
+        messages = first_item.get("messages", [])
+        if messages:
+            user_msg = next((m for m in messages if m.get("role") == "user"), None)
+            if user_msg and "content" in user_msg:
+                raw_text = user_msg["content"]
+            else:
+                raw_text = str(first_item)
+        else:
+            raw_text = str(first_item)
+    else:
+        raw_text = str(first_item)
+
+    print(f"\n  [RAW TEXT]\n  {raw_text}")
+
+    # Tokenize
+    encoded = dataset.tokenizer([raw_text], truncation=False, padding=False, return_tensors=None)
+    token_ids = encoded["input_ids"][0]
+
+    print(f"\n  Tokenizer type: {tokenizer_type}")
     print(f"  Tokenizer vocab size: {dataset.tokenizer.vocab_size:,}")
+    print(f"  Sequence length: {len(token_ids)} tokens")
 
-    # Wrap as a training batch (this applies the loss mask)
-    batch = dataset.create_training_batch(seq)
-    input_ids = batch["input_ids"][0]  # [seq_len]
-    labels = batch["labels"][0]  # [seq_len]
-    loss_mask = batch["loss_mask"][0]  # [seq_len]
-
-    print(f"\n  Input IDs shape: {input_ids.shape}")
-    print(f"  Labels shape: {labels.shape}")
-    print(f"  Loss mask: {int(loss_mask.sum().item())}/{len(loss_mask)} positions graded")
-
-    # Render input text with special tokens visible
-    print(f"\n  [INPUT TEXT]")
+    # Render tokenized text
+    print(f"\n  [TOKENIZED TEXT]")
     if tokenizer_type == "unicode":
         from .snapshot import ids_to_text_unicode
-        input_text = ids_to_text_unicode(input_ids)
-        target_text = ids_to_text_unicode(labels)
+        print(f"  {ids_to_text_unicode(torch.tensor(token_ids, dtype=torch.long))}")
     elif tokenizer_type == "amx_bpe":
         from .snapshot import ids_to_text_amx
         from pathlib import Path
@@ -399,49 +432,25 @@ def _debug_dump_first_record(dataset, tokenizer_type: str, tokenizer_name: str =
             from tokenizers import Tokenizer
             amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
             amx_tok = Tokenizer.from_file(str(amx_path))
-            input_text = ids_to_text_amx(input_ids, amx_tok)
-            target_text = ids_to_text_amx(labels, amx_tok)
+            print(f"  {ids_to_text_amx(torch.tensor(token_ids, dtype=torch.long), amx_tok)}")
         except Exception:
-            input_text = f"[AMX tokenizer unavailable — showing token IDs]"
-            target_text = input_text
+            print(f"  [AMX tokenizer unavailable — showing token IDs]")
+            print(f"  First 50 IDs: {token_ids[:50]}")
+            print(f"  Last 50 IDs:  {token_ids[-50:]}")
     else:
         from transformers import AutoTokenizer
-        hf_tok = AutoTokenizer.from_pretrained(tokenizer_name)
-        input_text = hf_tok.decode(input_ids.tolist())
-        target_text = hf_tok.decode(labels.tolist())
+        hf_tok = AutoTokenizer.from_pretrained("nvidia/NVIDIA-Nemotron-Nano-9B-v2")
+        print(f"  {hf_tok.decode(token_ids)}")
 
-    print(f"  {input_text}")
-
-    # Render target text (expected output)
-    print(f"\n  [TARGET TEXT]")
-    print(f"  {target_text}")
-
-    # Show loss-masked target (what the model actually learns from)
-    masked_target_ids = labels * loss_mask
-    print(f"\n  [MASKED TARGET — graded positions only]")
-    if tokenizer_type == "unicode":
-        print(f"  {ids_to_text_unicode(masked_target_ids)}")
-    elif tokenizer_type == "amx_bpe":
-        try:
-            from tokenizers import Tokenizer
-            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
-            amx_tok = Tokenizer.from_file(str(amx_path))
-            print(f"  {ids_to_text_amx(masked_target_ids, amx_tok)}")
-        except Exception:
-            print(f"  [AMX tokenizer unavailable]")
-    else:
-        print(f"  {hf_tok.decode(masked_target_ids.tolist())}")
-
-    # Show token ID breakdown
+    # Token ID summary
     print(f"\n  [TOKEN ID SUMMARY]")
-    unique_ids = torch.unique(input_ids)
-    print(f"  Unique token IDs: {len(unique_ids)} (of {len(input_ids)} total)")
-    # Show first 50 and last 50 token IDs
-    print(f"  First 50 IDs: {input_ids[:50].tolist()}")
-    if len(input_ids) > 50:
-        print(f"  Last 50 IDs:  {input_ids[-50:].tolist()}")
+    unique_ids = torch.unique(torch.tensor(token_ids, dtype=torch.long))
+    print(f"  Unique token IDs: {len(unique_ids)} (of {len(token_ids)} total)")
+    print(f"  First 50 IDs: {token_ids[:50]}")
+    if len(token_ids) > 50:
+        print(f"  Last 50 IDs:  {token_ids[-50:]}")
 
-    # Show raw source data if available (for local parquet/jsonl sources)
+    # Show raw source data if available
     if dataset.data_source == "local":
         try:
             if dataset.data_file.endswith(".parquet"):
