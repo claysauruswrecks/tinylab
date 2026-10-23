@@ -49,6 +49,7 @@ class ModelKwargs:
     decoder_layers: int | None = None
     sliding_window: int | None = None
     readout: str | None = None
+    sequence_loss: bool = False
     adaptive_softmax: bool = False
     chunks: tuple[int, ...] | None = None
 

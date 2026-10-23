@@ -139,6 +139,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         decoder_layers=args.decoder_layers,
         sliding_window=args.sliding_window,
         readout=args.readout,
+        sequence_loss=bool(getattr(args, "sequence_loss", False)),
         adaptive_softmax=bool(config.model.adaptive_softmax),
         chunks=config.model.chunks if config.model.adaptive_softmax else None,
     )

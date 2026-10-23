@@ -70,6 +70,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "n_swa",
         # simcot
         "d_mem",
+        # fastsimcot
+        "sequence_loss",
         # readout
         "readout",
         # composition
@@ -135,6 +137,8 @@ class ModelKwargs:
     discovery_lambda: float | None = None
     # simcot
     d_mem: int | None = None
+    # fastsimcot
+    sequence_loss: bool | None = None
     # readout
     readout: str | None = None
     # composition

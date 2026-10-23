@@ -314,8 +314,10 @@ def _build_fastsimcot(config: Config, **kwargs) -> torch.nn.Module:
     # shared GRU projections, and efficient readout.
     n_layers = int(kwargs.get("n_layers", 6))
     d_mem = int(kwargs.get("d_mem", config.model.d_model))
-    model = FastSimCoTModel(config.model, n_layers=n_layers, d_mem=d_mem)
-    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
+    sequence_loss = bool(kwargs.get("sequence_loss", False))
+    model = FastSimCoTModel(config.model, n_layers=n_layers, d_mem=d_mem, sequence_loss=sequence_loss)
+    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, seq_loss={}, params={:,}".format(
+        n_layers, d_mem, sequence_loss, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 

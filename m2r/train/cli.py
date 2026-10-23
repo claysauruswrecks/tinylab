@@ -424,6 +424,12 @@ def parse_args() -> argparse.Namespace:
         help="Log reasoning metrics every N steps. Overrides --log-every for reasoning mode.",
     )
     p.add_argument(
+        "--sequence-loss",
+        action="store_true",
+        default=False,
+        help="Enable full-sequence loss for FastSimCoT (overwrites last-position-only). Prevents mode collapse by training on all positions.",
+    )
+    p.add_argument(
         "--training-method",
         type=str,
         default="standard",

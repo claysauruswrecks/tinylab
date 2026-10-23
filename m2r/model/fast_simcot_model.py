@@ -83,16 +83,22 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         c: ModelConfig,
         n_layers: int = 1,
         d_mem: int | None = None,
+        sequence_loss: bool = False,
     ) -> None:
         super().__init__()
         self.c = c
         self.d_mem = d_mem if d_mem is not None else c.d_model
+        self.sequence_loss = sequence_loss
 
         # Shared embedding (tied input/output)
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Single-path SWA blocks (same as SimCoT's encoder)
         self.blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
+
+        # Per-position readout for sequence loss mode
+        # Uses a small linear projection from d_model to d_model, then tied embedding
+        self.seq_readout = nn.Linear(c.d_model, c.d_model, bias=False)
 
         # GRU memory cell
         self.gru = GRUCell(c.d_model, self.d_mem)
@@ -204,18 +210,38 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         use_checkpointing: bool = False,
         label_smoothing: float = 0.0,
     ) -> torch.Tensor:
-        """Cross-entropy loss over last position.
+        """Cross-entropy loss.
+
+        Uses last-position-only loss by default (same as SimCoT).
+        Set sequence_loss=True in __init__ for full-sequence loss mode.
 
         Args:
             label_smoothing: Smoothing factor (0.0 = standard CE, 0.1 = smooth).
         """
+        if self.sequence_loss:
+            return self._full_sequence_loss(
+                idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
+            )
+        return self._last_position_loss(
+            idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
+        )
+
+    def _last_position_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor],
+        use_checkpointing: bool,
+        label_smoothing: float,
+    ) -> torch.Tensor:
+        """Last-position-only loss (original FastSimCoT behavior)."""
         ls = label_smoothing if label_smoothing is not None else 0.0
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h)
 
         if ls > 0.0:
-            # Label-smoothed cross-entropy
             num_classes = logits.size(-1)
             smooth_target = torch.full_like(logits, label_smoothing / num_classes)
             smooth_target.scatter_(1, t.unsqueeze(1), 1.0 - label_smoothing)
@@ -230,6 +256,73 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             w = loss_mask[:, -1].to(h.dtype)
             nll = F.cross_entropy(logits, t, reduction="none")
             return (nll * w).sum() / w.sum().clamp(min=1.0)
+
+    def _full_sequence_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor],
+        use_checkpointing: bool,
+        label_smoothing: float,
+    ) -> torch.Tensor:
+        """Full-sequence loss over all positions.
+
+        Uses encoder hidden states directly (bypassing GRU readout).
+        Each position predicts the next token via per-position readout.
+        This prevents last-position-only collapse.
+        """
+        ls = label_smoothing if label_smoothing is not None else 0.0
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self._emb[idx]  # [B, T, d]
+
+        # Run through SWA blocks to get per-position hidden states
+        for block in self.blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    block, x, mask, doc, use_reentrant=False,
+                    preserve_rng_state=False,
+                )
+            else:
+                x = block(x, mask, doc)  # [B, T, d]
+
+        # Project each position to d_model, then to logits via tied embedding
+        x_proj = self.seq_readout(x)  # [B, T, d]
+        logits = x_proj @ self._emb.t()  # [B, T, vocab]
+
+        # Shift targets: position i predicts token i+1
+        targets = tgt[:, 1:]  # [B, T-1]
+        logit_seq = logits[:, :-1]  # [B, T-1, vocab]
+
+        # Shift loss_mask to match targets
+        w = loss_mask[:, 1:].to(x.dtype) if loss_mask is not None else None
+
+        if ls > 0.0:
+            num_classes = logits.size(-1)
+            # Reshape for sequence loss
+            log_softmax = F.log_softmax(logit_seq.reshape(-1, num_classes), dim=-1)
+            targets_flat = targets.reshape(-1)
+            smooth_target = torch.full_like(log_softmax, ls / num_classes)
+            smooth_target.scatter_(1, targets_flat.unsqueeze(1), 1.0 - ls)
+            loss = -log_softmax.mul(smooth_target).sum(dim=-1)  # [B*(T-1)]
+
+            if w is not None:
+                w_flat = w.reshape(-1)
+                return (loss * w_flat).sum() / w_flat.sum().clamp(min=1.0)
+            else:
+                return loss.mean()
+        else:
+            if w is None:
+                return F.cross_entropy(
+                    logit_seq.reshape(-1, logits.size(-1)), targets.reshape(-1),
+                )
+            else:
+                nll = F.cross_entropy(
+                    logit_seq.reshape(-1, logits.size(-1)), targets.reshape(-1),
+                    reduction="none",
+                )
+                w_flat = w.reshape(-1)
+                return (nll * w_flat).sum() / w_flat.sum().clamp(min=1.0)
 
     # Alias for train.py compatibility
     loss = full_loss
@@ -256,7 +349,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         return F.cross_entropy(logits, t)
 
     def stored_params(self) -> int:
-        """Parameter count: embedding + blocks + GRU + readout + norm."""
+        """Parameter count: embedding + blocks + seq_readout + GRU + readout + norm."""
         d = self.c.d_model
         vocab = self.c.vocab_size
         n = len(self.blocks)
@@ -282,10 +375,13 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         block_cost = 2 * d + swa_cost + mlp_cost  # 2 norms + mixer + mlp
         blocks = n * block_cost
 
+        # Per-position readout for sequence loss: [d, d]
+        seq_readout = d * d
+
         # GRU: 4 projections [d+dm, dm] + [dm, d]
         gru = 3 * (d + dm) * dm + dm * d
 
         # Readout: [d + dm, d]
         readout = (d + dm) * d
 
-        return emb + norms + blocks + gru + readout
+        return emb + norms + blocks + seq_readout + gru + readout
