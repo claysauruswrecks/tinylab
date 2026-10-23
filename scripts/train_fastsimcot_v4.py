@@ -20,14 +20,15 @@ DATA_PATH = (
 
 CMD = [
     sys.executable, "-m", "m2r.train",
-    "fastsimcot",
-    "--data-path", DATA_PATH,
+    "--model", "fastsimcot",
+    "--data-source", "local",
+    "--data-file", DATA_PATH,
     "--d-model", "256",
     "--n-layers", "6",
     "--d-mem", "256",
     "--window", "128",
     "--act", "gelu",
-    "--lr", "0.00001",
+    "--lr", "1e-05",
     "--warmup", "2000",
     "--grad-clip", "0.0",
     "--dtype", "fp32",
@@ -40,6 +41,7 @@ CMD = [
     "--wandb-offline",
     "--wandb-project", "m2r-train-fastsimcot-v4",
     "--wandb-dir", "wandb-data",
+    "--max-iter", "3000",
 ]
 
 if __name__ == "__main__":
