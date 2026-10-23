@@ -263,9 +263,9 @@ All training runs use an Apple M4 Max (ARM64) CPU with 48 GB RAM. No GPU is used
 | Seq len cap | 4,096 | 1,024 | 4,096 |
 | Dtype | fp32 | fp32 | fp32 |
 | Max iterations | 3,000 (script) | 3,000 (script) | 3,000 (script) |
-| Actual steps run | 104,000 | 11,800 | 10,600 |
+| Actual steps run | 192,000 | 11,800 | 10,600 |
 
-**Important note:** The script commands specified `--max-iter 3000` for all runs, but v3 and SimCoT ran far beyond this limit (104,000 and 10,600 steps respectively). The v4 run stopped at 11,800 steps. These discrepancies suggest the max-iter parameter was overridden or the runs were not properly constrained. This is a reproducibility concern.
+**Important note:** The script commands specified `--max-iter 3000` for all runs, but v3 and SimCoT ran far beyond this limit (192,000 and 10,600 steps respectively). The v4 run stopped at 11,800 steps. These discrepancies suggest the max-iter parameter was overridden or the runs were not properly constrained. This is a reproducibility concern.
 
 ### 4.6 Comparison Models
 
@@ -283,7 +283,7 @@ We do not include AMX v0 results in the tables because no training log exists fo
 
 | Model | Step 1000 | Step 1500 | Step 2000 | Best | Best Step | Final Step |
 |---|---|---|---|---|---|---|
-| FastSimCoT-v3 | 7.2779 | **2.0197** | 4.9993 | 0.0002 | ~87,500 | 104,000 |
+| FastSimCoT-v3 | 7.2779 | **2.0197** | 4.9993 | 0.0002 | ~87,500 | 192,000 |
 | FastSimCoT-v4 | 8.6464 | 2.3294 | 6.3634 | 0.0616 | 6,000 | 11,800 |
 | SimCoT + LS | 5.9691 | 1.9960 | 3.7180 | 0.0655 | 10,500 | 10,600 |
 
@@ -398,7 +398,7 @@ However, the single-path design may struggle with tasks that require extended re
 
 This work has several important limitations:
 
-1. **Short training duration:** All runs completed fewer than 110,000 steps. The models may benefit from extended training. The v3 run reached 104,000 steps but did not converge; the validation loss continued to oscillate.
+1. **Short training duration:** All runs completed fewer than 200,000 steps. The models may benefit from extended training. The v3 run reached 192,000 steps but did not converge; the validation loss continued to oscillate.
 
 2. **No external benchmarks:** We report only validation loss on the training dataset. We do not report accuracy on any held-out test set or standardized benchmark. The validation loss is computed on the same dataset used for training, which may overestimate performance.
 
@@ -470,7 +470,7 @@ FastSimCoT is a single-path structured memory architecture that simplifies SimCo
 | Log every | 100 | 100 | 100 |
 | torch.compile | OFF | OFF | OFF |
 | Total tokens | 3,145,728,000 | 194,969,600 | 3,145,728,000 |
-| Actual steps | 104,000 | 11,800 | 10,600 |
+| Actual steps | 192,000 | 11,800 | 10,600 |
 
 ### B. Reproduction Instructions
 
@@ -542,7 +542,7 @@ python -m m2r.train \
   --max-iter 3000
 ```
 
-**Note:** The `--max-iter 3000` parameter does not reliably constrain the number of training steps. v3 ran to 104,000 steps, SimCoT ran to 10,600 steps, and v4 ran to 11,800 steps. Reproducing these runs requires monitoring the actual step count.
+**Note:** The `--max-iter 3000` parameter does not reliably constrain the number of training steps. v3 ran to 192,000 steps, SimCoT ran to 10,600 steps, and v4 ran to 11,800 steps. Reproducing these runs requires monitoring the actual step count.
 
 ### C. Additional Training Curves
 
