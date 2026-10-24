@@ -84,11 +84,13 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         n_layers: int = 1,
         d_mem: int | None = None,
         sequence_loss: bool = False,
+        gru_sequence_loss: bool = False,
     ) -> None:
         super().__init__()
         self.c = c
         self.d_mem = d_mem if d_mem is not None else c.d_model
         self.sequence_loss = sequence_loss
+        self.gru_sequence_loss = gru_sequence_loss
 
         # Shared embedding (tied input/output)
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
@@ -246,10 +248,15 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
 
         Uses last-position-only loss by default (same as SimCoT).
         Set sequence_loss=True in __init__ for full-sequence loss mode.
+        Set gru_sequence_loss=True to also train the GRU readout with sequence loss.
 
         Args:
             label_smoothing: Smoothing factor (0.0 = standard CE, 0.1 = smooth).
         """
+        if self.gru_sequence_loss:
+            return self._gru_sequence_loss(
+                idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
+            )
         if self.sequence_loss:
             return self._full_sequence_loss(
                 idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
@@ -288,6 +295,126 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             w = loss_mask[:, -1].to(h.dtype)
             nll = F.cross_entropy(logits, t, reduction="none")
             return (nll * w).sum() / w.sum().clamp(min=1.0)
+
+    def _gru_sequence_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor],
+        use_checkpointing: bool,
+        label_smoothing: float,
+    ) -> torch.Tensor:
+        """GRU sequence loss — trains the GRU readout with sequence data.
+
+        Key difference from _full_sequence_loss:
+        - _full_sequence_loss uses seq_readout (linear projection) on encoder outputs
+        - _gru_sequence_loss feeds encoder hidden states to the GRU sequentially,
+          then uses the GRU readout (concat(h, m) → readout) to predict each token
+
+        This trains the GRU to handle multi-step input, matching autoregressive
+        generation where the GRU processes one token at a time.
+
+        Process:
+        1. Encode input through SWA blocks → [B, T, d_model]
+        2. For each position t: feed h_t to GRU → get (m_t, h_out_t)
+        3. Readout: concat(h_out_t, m_t) → logits_t
+        4. Predict tgt[t+1] from logits_t
+        5. Backprop through entire GRU sequence
+
+        This is essentially teacher-forced autoregressive training of the GRU.
+        """
+        ls = label_smoothing if label_smoothing is not None else 0.0
+        B, T, d = idx.shape[0], idx.shape[1], self.c.d_model
+        vocab = self.c.vocab_size
+
+        # Run encoder to get per-position hidden states
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self._emb[idx]  # [B, T, d]
+
+        for block in self.blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    block, x, mask, doc, use_reentrant=False,
+                    preserve_rng_state=False,
+                )
+            else:
+                x = block(x, mask, doc)  # [B, T, d]
+
+        # Initialize GRU memory
+        m = torch.zeros(B, self.d_mem, device=x.device, dtype=x.dtype)
+
+        # Process encoder states through GRU sequentially
+        # At each position t: h_t → GRU → (m_t, h_out_t) → readout → logits_t
+        all_logits = []
+
+        for t in range(T):
+            h_t = x[:, t, :]  # [B, d]
+
+            # One GRU step
+            concat = torch.cat([h_t, m], dim=-1)  # [B, d + d_mem]
+            z = torch.sigmoid(self.gru.gru_wz(concat))  # update gate [B, d_mem]
+            r = torch.sigmoid(self.gru.gru_wr(concat))  # reset gate [B, d_mem]
+            n = torch.tanh(self.gru.gru_wn(concat))     # new memory [B, d_mem]
+
+            # Expand reset gate
+            r_exp = r.repeat_interleave(self.c.d_model // self.d_mem, dim=-1)
+            x_gated = h_t * r_exp
+
+            # New memory candidate
+            n_gated = torch.tanh(self.gru.gru_wn(torch.cat([x_gated, m], dim=-1)))
+            m = (1 - z) * m + z * n_gated
+
+            # Project memory to output
+            h_out = self.gru.gru_wo(m)  # [B, d]
+
+            # Readout: concat(h_out, m) → d_model
+            combined = torch.cat([h_out, m], dim=-1)  # [B, d + d_mem]
+            h_read = self.readout(combined)  # [B, d]
+
+            # Residual
+            h_read = h_read + h_t
+
+            # Norm + tied logits
+            h_norm = self.nf(h_read)
+            logits_t = h_read @ self._emb.t()  # [B, vocab] — use h_read, not h_norm
+            all_logits.append(logits_t)
+
+        # Stack all logits: [B, T, vocab]
+        all_logits = torch.stack(all_logits, dim=1)  # [B, T, vocab]
+
+        # Shift targets: position t predicts tgt[t+1]
+        targets = tgt[:, 1:]  # [B, T-1]
+        logit_seq = all_logits[:, :-1]  # [B, T-1, vocab]
+
+        # Shift loss_mask
+        w = loss_mask[:, 1:].to(x.dtype) if loss_mask is not None else None
+
+        if ls > 0.0:
+            num_classes = vocab
+            log_softmax = F.log_softmax(logit_seq.reshape(-1, num_classes), dim=-1)
+            targets_flat = targets.reshape(-1)
+            smooth_target = torch.full_like(log_softmax, ls / num_classes)
+            smooth_target.scatter_(1, targets_flat.unsqueeze(1), 1.0 - ls)
+            loss = -log_softmax.mul(smooth_target).sum(dim=-1)
+
+            if w is not None:
+                w_flat = w.reshape(-1)
+                return (loss * w_flat).sum() / w_flat.sum().clamp(min=1.0)
+            else:
+                return loss.mean()
+        else:
+            if w is None:
+                return F.cross_entropy(
+                    logit_seq.reshape(-1, vocab), targets.reshape(-1),
+                )
+            else:
+                nll = F.cross_entropy(
+                    logit_seq.reshape(-1, vocab), targets.reshape(-1),
+                    reduction="none",
+                )
+                w_flat = w.reshape(-1)
+                return (nll * w_flat).sum() / w_flat.sum().clamp(min=1.0)
 
     def _full_sequence_loss(
         self,

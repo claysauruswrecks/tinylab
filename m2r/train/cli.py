@@ -430,6 +430,12 @@ def parse_args() -> argparse.Namespace:
         help="Enable full-sequence loss for FastSimCoT (overwrites last-position-only). Prevents mode collapse by training on all positions.",
     )
     p.add_argument(
+        "--gru-sequence-loss",
+        action="store_true",
+        default=False,
+        help="Enable GRU sequence loss for FastSimCoT (overwrites all other loss modes). Trains the GRU readout with sequence data by feeding encoder hidden states sequentially. Fixes autoregressive collapse by matching training distribution to inference distribution.",
+    )
+    p.add_argument(
         "--training-method",
         type=str,
         default="standard",

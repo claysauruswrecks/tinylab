@@ -315,9 +315,13 @@ def _build_fastsimcot(config: Config, **kwargs) -> torch.nn.Module:
     n_layers = int(kwargs.get("n_layers", 6))
     d_mem = int(kwargs.get("d_mem", config.model.d_model))
     sequence_loss = bool(kwargs.get("sequence_loss", False))
-    model = FastSimCoTModel(config.model, n_layers=n_layers, d_mem=d_mem, sequence_loss=sequence_loss)
-    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, seq_loss={}, params={:,}".format(
-        n_layers, d_mem, sequence_loss, model.stored_params()))
+    gru_sequence_loss = bool(kwargs.get("gru_sequence_loss", False))
+    model = FastSimCoTModel(
+        config.model, n_layers=n_layers, d_mem=d_mem,
+        sequence_loss=sequence_loss, gru_sequence_loss=gru_sequence_loss,
+    )
+    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, seq_loss={}, gru_seq_loss={}, params={:,}".format(
+        n_layers, d_mem, sequence_loss, gru_sequence_loss, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
