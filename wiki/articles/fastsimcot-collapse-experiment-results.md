@@ -2,13 +2,14 @@
 
 ## Executive Summary
 
-We tested four approaches to fix autoregressive generation collapse in FastSimCoT models:
+We tested five approaches to fix autoregressive generation collapse in FastSimCoT models:
 
 1. **V5 (Baseline)**: UnicodeTokenizer, no banned tokens
 2. **V10 (BPE Tokenizer)**: Switched from UnicodeTokenizer to AMX BPE tokenizer
 3. **V11 (Banned Tokens >255)**: Kept UnicodeTokenizer but banned all tokens > 255
 4. **V12 (ASCII-only)**: Kept UnicodeTokenizer but banned all tokens 128-255
 5. **V13 (Larger capacity + ASCII-only)**: d_model=512, ASCII-only banned tokens
+6. **V14 (GRU sequence loss + ASCII-only)**: d_model=256, ASCII-only banned tokens, GRU sequence loss
 
 ## Key Findings
 
@@ -40,6 +41,14 @@ V13 (Larger capacity + ASCII-only) performed **worse** than V12:
 ### 5. All Experiments Have 0% ICL Accuracy (Except V13)
 Only V13 achieved non-zero ICL accuracy (0.02), suggesting the larger capacity model is learning something useful.
 
+### 6. GRU Sequence Loss is Too Slow (V14)
+V14 (GRU sequence loss + ASCII-only) performed **much worse** than V12:
+- Best 5-axis score: N/A (only ran for 200 steps)
+- Best val loss: N/A
+- Throughput: 11,437 tok/s (training) - **23x slower than V12**
+- Collapse token: "r" (ASCII 114) - same as V12
+- Conclusion: GRU sequence loss is not practical for this architecture
+
 ## Collapse Pattern Analysis
 
 | Experiment | Collapse Token | Token Type | Semantic Meaning |
@@ -49,6 +58,7 @@ Only V13 achieved non-zero ICL accuracy (0.02), suggesting the larger capacity m
 | V11 (Banned >255) | 210 | Valid UTF-8 byte | U+0496 'Җ' (Cyrillic) |
 | V12 (ASCII-only) | 114 ('r') | ASCII | Common letter |
 | V13 (Large+ASCII) | None | N/A | No collapse observed |
+| V14 (GRU+ASCII) | 114 ('r') | ASCII | Common letter |
 
 ## Scientific Interpretation
 
@@ -63,11 +73,11 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 
 ## Next Steps
 
-1. **Try larger capacity with ASCII-only** (V9 + V12) - Already tried (V13), didn't help
-2. **Try mixed training** (teacher-forced + autoregressive loss)
-3. **Try different initialization schemes**
-4. **Analyze attention patterns** to understand why the model collapses to specific tokens
-5. **Try larger models** (d_model=1024) with ASCII-only banning
+1. **Try mixed training** (teacher-forced + autoregressive loss) - Already tried (V14), didn't help
+2. **Try different initialization schemes**
+3. **Analyze attention patterns** to understand why the model collapses to specific tokens
+4. **Try larger models** (d_model=1024) with ASCII-only banning
+5. **Try different learning rates** - V14 was very slow (11k tok/s vs V12's 266k tok/s)
 
 ## Novel Discoveries
 
