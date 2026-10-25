@@ -56,6 +56,7 @@ class ModelConfig(BaseModel):
     vocab_size: int = 16384
     readout: str = "tied"  # tied embeddings, flat softmax readout (factorized head not yet impl)
     logit_bias: str = "none"  # none or unigram
+    banned_tokens: tuple[int, ...] = ()  # Token IDs to ban during generation/training
 
     # Adaptive softmax (factorized head): replaces sampled softmax with
     # hierarchical softmax over clustered vocab chunks.  When enabled,
@@ -105,6 +106,7 @@ class ModelConfig(BaseModel):
         # Convert tuple fields to tuple (ensure immutability)
         object.__setattr__(self, "layer_types", tuple(self.layer_types))
         object.__setattr__(self, "moe_layers", tuple(self.moe_layers))
+        object.__setattr__(self, "banned_tokens", tuple(self.banned_tokens))
 
         # Apply d_ff override if specified (for memory ablation testing)
         if self.d_ff_override is not None:
@@ -200,6 +202,7 @@ class ModelConfig(BaseModel):
             "rope_base",
             "readout",
             "logit_bias",
+            "banned_tokens",
             "act",
             "n_experts",
             "k_experts",
@@ -370,6 +373,7 @@ class ModelConfig(BaseModel):
             "rope_base",
             "readout",
             "logit_bias",
+            "banned_tokens",
             "act",
             "n_experts",
             "k_experts",

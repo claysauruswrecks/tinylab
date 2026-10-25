@@ -436,6 +436,18 @@ def parse_args() -> argparse.Namespace:
         help="Enable GRU sequence loss for FastSimCoT (overwrites all other loss modes). Trains the GRU readout with sequence data by feeding encoder hidden states sequentially. Fixes autoregressive collapse by matching training distribution to inference distribution.",
     )
     p.add_argument(
+        "--autoregressive-loss",
+        action="store_true",
+        default=False,
+        help="Enable autoregressive loss for FastSimCoT (Experiment 4). Trains the model step-by-step, encoding each prefix separately and feeding it through the GRU one step at a time. Directly addresses H4: training-task mismatch.",
+    )
+    p.add_argument(
+        "--banned-tokens",
+        type=str,
+        default=None,
+        help="Ban token IDs during training/inference. Format: 'start-end' (e.g. '256-16383') or comma-separated (e.g. '4535,3863,7123'). For UnicodeTokenizer, use '256-16383' to ban all tokens outside valid UTF-8 byte range.",
+    )
+    p.add_argument(
         "--training-method",
         type=str,
         default="standard",

@@ -527,6 +527,10 @@ class Model(ModelMixin, nn.Module):
         self._aux = []
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self.emb[idx]
+        # Handle None mask: build a causal mask if needed
+        if mask is None:
+            T = idx.shape[1]
+            mask = torch.tril(torch.ones(T, T, device=idx.device, dtype=torch.bool))[None, :, :]
         for b in self.blocks:
             if use_checkpointing:
                 # checkpoint() runs forward, keeps only x for backward.

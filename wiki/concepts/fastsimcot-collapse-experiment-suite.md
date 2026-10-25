@@ -1,18 +1,8 @@
----
-title: FastSimCoT Autoregressive Collapse — Experiment Suite
-created: 2026-10-23
-updated: 2026-10-23
-type: concept
-tags: [experiment-design, mode-collapse, autoregressive, fastsimcot, scientific-method]
-confidence: high
-state: current
----
-
 # FastSimCoT Autoregressive Collapse — Experiment Suite
 
 ## Problem Statement
 
-FastSimCoT models (SimCoT variant with single-path SWA + GRU) achieve near-zero validation loss (~0.0002) during training but produce incoherent, random text during autoregressive inference. The model collapses to repeating 1-5 tokens regardless of architecture changes (last-position loss, full-sequence loss, seq_readout bypass).
+FastSimCoT models (SimCoT variant with single-path SWA + GRU) achieve near-zero validation loss (~0.0002) during training but produce incoherent, random text during autoregressive inference. The model collapses to repeating 1-5 tokens regardless of architecture changes.
 
 ## Root Cause Hypotheses
 
@@ -58,15 +48,66 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 
 **Prediction:** This fix alone is insufficient; we need both a trained readout AND autoregressive training.
 
-## Experiment Matrix
+### H6: Tokenizer Artifact (NEW)
 
-| Exp | Hypothesis | What Changes | Training Mode | Inference Mode | Cost |
-|-----|-----------|--------------|---------------|----------------|------|
-| 1 | H1: GRU sequence training | Train GRU with sequence loss | Full-sequence (GRU + seq_readout) | body() (GRU readout) | Low (1 run) |
-| 2 | H2: KV caching | Add KV cache to SWA blocks | Same as baseline | Autoregressive with cache | Low (inference-only) |
-| 3 | H3: Larger capacity | d_model=512, 6 layers | Same as v5 | Same as v5 | Medium (2 runs) |
-| 4 | H4: Autoregressive training | Teacher-forced autoregressive loss | Autoregressive (self-predicted) | Same as v5 | Medium (2 runs) |
-| 5 | H1+H4: Combined | GRU sequence + autoregressive training | Both GRU and seq_readout with seq loss | Same as v5 | Medium (1 run) |
+**Claim:** The UnicodeTokenizer produces rare Unicode codepoints (e.g., 4535, 3863, 7123) that have zero training signal. The model collapses to these tokens because they are "safe" choices when uncertain — they have no training signal to compete against common characters.
+
+**Fix:** Ban tokens that are not valid UTF-8 bytes (0-255) or use a BPE tokenizer.
+
+**Prediction:** Banning rare tokens will force the model to choose from valid UTF-8 bytes, which have training signal.
+
+## Experiment Results
+
+### Phase 1: Quick Tests (Completed)
+
+| Exp | Hypothesis | Status | Best Val Loss | Best 5-Axis Score | Collapse Token | Result |
+|-----|-----------|--------|---------------|-------------------|----------------|--------|
+| 1 | H1: GRU sequence training | ✅ Complete | 1.56 | 685 | 4535 (Hangul) | ❌ Failed |
+| 2 | H2: KV caching | ❌ Discarded | N/A | N/A | N/A | N/A |
+| 3 | H3: Larger capacity | ✅ Complete | 0.0367 | 2533 | 3863 (Tibetan) | ❌ Failed |
+| 4 | H4: Autoregressive training | ❌ Abandoned | N/A | N/A | N/A | N/A |
+| 5 | H1+H4: Combined | ❌ Abandoned | N/A | N/A | N/A | N/A |
+
+### Phase 2: Tokenizer Tests (Completed)
+
+| Exp | Hypothesis | Status | Best Val Loss | Best 5-Axis Score | Collapse Token | Result |
+|-----|-----------|--------|---------------|-------------------|----------------|--------|
+| V5 | Baseline (Unicode, no ban) | ✅ Complete | 1.694 | 3572 | 4535 (Hangul) | ❌ Failed |
+| V6 | GRU seq loss | ✅ Complete | 1.56 | 685 | 4535 (Hangul) | ❌ Failed |
+| V7 | Autoregressive loss | ❌ Abandoned | N/A | N/A | N/A | N/A |
+| V8 | Larger window (256) | ✅ Complete | 0.0390 | 2785 | 4535 (Hangul) | ❌ Failed |
+| V9 | Larger capacity (d_model=512) | ✅ Complete | 0.0367 | 2533 | 3863 (Tibetan) | ❌ Failed |
+| V10 | BPE tokenizer | ✅ Complete | 0.126 | 2838 | "ATEATE..." | ❌ Failed |
+| V11 | Banned tokens >255 | ✅ Complete | 0.0635 | 4060 | 210 (Cyrillic) | ✅ Partial |
+| V12 | ASCII-only (ban 128-255) | ✅ Complete | 0.0624 | 4096 | "r" (ASCII 114) | ✅ Best |
+
+### Key Findings
+
+1. **H1 (GRU sequence training) is FALSE.** Collapse persists even with GRU sequence loss.
+2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
+3. **H3 (Larger capacity) is FALSE.** Larger models still collapse, just to different tokens.
+4. **H4 (Autoregressive training) is INFEASIBLE.** Too slow (~500x slower than teacher-forced).
+5. **H6 (Tokenizer artifact) is PARTIALLY TRUE.** Banning tokens improves 5-axis score by 14-15%, but collapse persists.
+
+### Novel Discoveries
+
+1. **Collapse tokens migrate through rare Unicode blocks** (Batak → Old Permic → Hangul → Z Notation → Cyrillic)
+2. **Token 4535 (Hangul Jamo) is a stable collapse attractor** that appears across different architectures (V6, V8)
+3. **Banning tokens > 255 prevents collapse to rare Unicode codepoints** but doesn't eliminate collapse entirely
+4. **ASCII-only ban (128-255) achieves the highest 5-axis score** (4096)
+5. **BPE tokenizer performs worse than UnicodeTokenizer with banned tokens**
+6. **All experiments have 0% ICL accuracy**, suggesting the collapse is still present but less severe
+
+## Execution Plan
+
+Run experiments serially (one at a time), document results, then decide next steps.
+
+### Phase 3: Next Steps (Pending)
+
+- **Experiment 6:** Larger capacity + ASCII-only (V9 + V12)
+- **Experiment 7:** Mixed training (teacher-forced + autoregressive loss)
+- **Experiment 8:** Different initialization schemes
+- **Experiment 9:** Attention pattern analysis
 
 ## Validation Criteria
 
@@ -77,21 +118,7 @@ For each experiment, we measure:
 3. **Repetition Penalty:** Max consecutive repeated tokens (Target: < 5)
 4. **Semantic Coherence:** Manual check of generated text (binary: coherent vs gibberish)
 5. **Val Loss:** Held-out validation loss (Target: < 2.0)
-
-## Execution Plan
-
-Run experiments serially (one at a time), document results, then decide next steps.
-
-### Phase 1: Quick Tests (Low Cost)
-- **Experiment 1:** Fix GRU readout training (highest priority — lowest cost, highest leverage)
-- **Experiment 2:** KV caching test (inference-only, no training needed)
-
-### Phase 2: Capacity Tests (Medium Cost)
-- **Experiment 3:** Larger model (d_model=512)
-- **Experiment 4:** Autoregressive training
-
-### Phase 3: Combined (If Phase 1-2 succeed partially)
-- **Experiment 5:** Combine best fixes from Phase 1-2
+6. **5-Axis Score:** Composite metric (train_tok_s × infer_tok_s)^0.5 (Target: > 4000)
 
 ## See Also
 
@@ -100,3 +127,4 @@ Run experiments serially (one at a time), document results, then decide next ste
 - [[m2r-architecture]] — Model architecture definitions
 - [[training-inference-mismatch]] — Training vs inference gap
 - [[inference-quality-assessment]] — How to measure generation quality
+- [[fastsimcot-collapse-experiment-results]] — Detailed results

@@ -85,12 +85,14 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         d_mem: int | None = None,
         sequence_loss: bool = False,
         gru_sequence_loss: bool = False,
+        autoregressive_loss: bool = False,
     ) -> None:
         super().__init__()
         self.c = c
         self.d_mem = d_mem if d_mem is not None else c.d_model
         self.sequence_loss = sequence_loss
         self.gru_sequence_loss = gru_sequence_loss
+        self.autoregressive_loss = autoregressive_loss
 
         # Shared embedding (tied input/output)
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
@@ -235,6 +237,135 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         return self.tied_logits(h)
 
+    def _autoregressive_loss_fn(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: Optional[torch.Tensor] = None,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+        label_smoothing: float = 0.0,
+    ) -> torch.Tensor:
+        """Autoregressive loss — trains the model step by step.
+
+        For each position t:
+        1. Encode the prefix [0..t] through SWA blocks
+        2. Get last hidden state h_t
+        3. GRU step: (h_t, m_{t-1}) -> (m_t, h_out_t)
+        4. Readout: concat(h_out_t, m_t) -> logits_t
+        5. Predict tgt[t+1] from logits_t
+
+        This matches the inference procedure exactly (except teacher-forcing
+        uses ground truth instead of model predictions).
+
+        Key difference from _gru_sequence_loss:
+        - _gru_sequence_loss encodes the FULL sequence once, then feeds
+          per-position hidden states to GRU (one big forward pass)
+        - This method encodes each PREFIX separately, matching how the model
+          generates tokens one at a time during inference
+
+        This directly addresses H4: training-task mismatch.
+
+        Note: The SWA blocks require sequence length to be a multiple of
+        window size. We truncate each prefix to the nearest multiple of
+        window. The last partial chunk is dropped.
+        """
+        ls = label_smoothing if label_smoothing is not None else 0.0
+        B, T = idx.shape[0], idx.shape[1]
+        W = self.c.window
+        vocab = self.c.vocab_size
+
+        # Initialize GRU memory
+        m = torch.zeros(B, self.d_mem, device=idx.device, dtype=idx.dtype)
+
+        all_losses = []
+
+        for t in range(T - 1):  # Each position predicts the next token
+            # Truncate prefix to multiple of window (SWA constraint)
+            prefix_len = t + 1
+            truncated_len = (prefix_len // W) * W
+            if truncated_len < W:
+                # Prefix is shorter than one window — skip this step
+                # (early positions don't have enough context)
+                continue
+
+            # Encode truncated prefix [0..truncated_len-1] through SWA blocks
+            prefix = idx[:, :truncated_len]  # [B, truncated_len]
+            doc = doc_ids(prefix) if DOC_ISOLATION else None
+            x = self._emb[prefix]  # [B, truncated_len, d]
+
+            # Build causal mask for this prefix if provided
+            cur_mask = mask[:, :truncated_len, :truncated_len] if mask is not None else None
+
+            for block in self.blocks:
+                if use_checkpointing:
+                    x = torch.utils.checkpoint.checkpoint(
+                        block, x, cur_mask, doc,
+                        use_reentrant=False, preserve_rng_state=False,
+                    )
+                else:
+                    x = block(x, cur_mask, doc)  # [B, truncated_len, d]
+
+            # Get last hidden state (from the truncated prefix)
+            h_t = x[:, -1, :]  # [B, d]
+
+            # One GRU step
+            concat = torch.cat([h_t, m], dim=-1)  # [B, d + d_mem]
+            z = torch.sigmoid(self.gru.gru_wz(concat))
+            r = torch.sigmoid(self.gru.gru_wr(concat))
+            n = torch.tanh(self.gru.gru_wn(concat))
+
+            # Expand reset gate
+            r_exp = r.repeat_interleave(self.c.d_model // self.d_mem, dim=-1)
+            x_gated = h_t * r_exp
+
+            # New memory candidate
+            n_gated = torch.tanh(self.gru.gru_wn(torch.cat([x_gated, m], dim=-1)))
+            m = (1 - z) * m + z * n_gated
+
+            # Project memory to output
+            h_out = self.gru.gru_wo(m)
+
+            # Readout: concat(h_out, m) -> d_model
+            combined = torch.cat([h_out, m], dim=-1)
+            h_read = self.readout(combined)
+
+            # Residual
+            h_read = h_read + h_t
+
+            # Tied logits
+            logits_t = h_read @ self._emb.t()  # [B, vocab]
+
+            # Target is the token after the truncated prefix
+            target = tgt[:, truncated_len].reshape(-1)
+
+            if ls > 0.0:
+                smooth_target = torch.full_like(logits_t, ls / vocab)
+                smooth_target.scatter_(1, target.unsqueeze(1), 1.0 - ls)
+                loss = -F.log_softmax(logits_t, dim=-1).mul(smooth_target).sum(dim=-1)
+                all_losses.append(loss)
+            else:
+                all_losses.append(F.cross_entropy(logits_t, target, reduction="none"))
+
+        # Stack losses: [B, num_valid_steps]
+        losses = torch.stack(all_losses, dim=1)
+
+        # Apply loss mask — only for positions that are multiples of window
+        if loss_mask is not None:
+            # Collect the target positions we actually computed losses for
+            valid_positions = []
+            for t in range(T - 1):
+                prefix_len = t + 1
+                truncated_len = (prefix_len // W) * W
+                if truncated_len >= W:
+                    valid_positions.append(truncated_len)
+            if valid_positions:
+                w = loss_mask[:, valid_positions].to(losses.dtype)
+                w_flat = w.reshape(-1)
+                return (losses.reshape(-1) * w_flat).sum() / w_flat.sum().clamp(min=1.0)
+
+        return losses.mean()
+
     def full_loss(
         self,
         idx: torch.Tensor,
@@ -249,10 +380,15 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         Uses last-position-only loss by default (same as SimCoT).
         Set sequence_loss=True in __init__ for full-sequence loss mode.
         Set gru_sequence_loss=True to also train the GRU readout with sequence loss.
+        Set autoregressive_loss=True for autoregressive step-by-step loss.
 
         Args:
             label_smoothing: Smoothing factor (0.0 = standard CE, 0.1 = smooth).
         """
+        if self.autoregressive_loss:
+            return self._autoregressive_loss_fn(
+                idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
+            )
         if self.gru_sequence_loss:
             return self._gru_sequence_loss(
                 idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,

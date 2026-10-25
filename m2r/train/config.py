@@ -89,6 +89,15 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.adaptive_softmax:
         object.__setattr__(config.model, "adaptive_softmax", True)
         warnings.warn(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
+    if args.banned_tokens is not None:
+        # Parse banned tokens: 'start-end' or 'a,b,c'
+        if '-' in args.banned_tokens and not ',' in args.banned_tokens:
+            start, end = args.banned_tokens.split('-')
+            banned = tuple(range(int(start), int(end) + 1))
+        else:
+            banned = tuple(int(x) for x in args.banned_tokens.split(','))
+        object.__setattr__(config.model, "banned_tokens", banned)
+        warnings.warn(f"Banned tokens: {len(banned)} tokens ({banned[0]}..{banned[-1] if len(banned) > 0 else 'N/A'})")
 
 
 def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
@@ -141,6 +150,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         readout=args.readout,
         sequence_loss=bool(getattr(args, "sequence_loss", False)),
         gru_sequence_loss=bool(getattr(args, "gru_sequence_loss", False)),
+        autoregressive_loss=bool(getattr(args, "autoregressive_loss", False)),
         adaptive_softmax=bool(config.model.adaptive_softmax),
         chunks=config.model.chunks if config.model.adaptive_softmax else None,
     )

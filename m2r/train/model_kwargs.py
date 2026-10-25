@@ -73,6 +73,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         # fastsimcot
         "sequence_loss",
         "gru_sequence_loss",
+        "autoregressive_loss",
         # readout
         "readout",
         # composition
@@ -141,6 +142,7 @@ class ModelKwargs:
     # fastsimcot
     sequence_loss: bool | None = None
     gru_sequence_loss: bool | None = None
+    autoregressive_loss: bool | None = None
     # readout
     readout: str | None = None
     # composition

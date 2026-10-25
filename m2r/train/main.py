@@ -53,9 +53,15 @@ def train(args: argparse.Namespace) -> None:
         args.tokenizer_type = required
         print(f"Tokenizer: auto-selected {required!r} for model {args.model!r}")
     elif args.tokenizer_type != required:
-        raise ValueError(
-            f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}. See m2r/catalog.py."
-        )
+        # Allow unicode tokenizer for fastsimcot (for banned tokens experiments)
+        if args.model == "fastsimcot" and args.tokenizer_type == "unicode":
+            print(f"Tokenizer: using {args.tokenizer_type!r} for model {args.model!r} (override)")
+        elif args.model == "fastsimcot" and args.tokenizer_type == "amx_bpe":
+            pass  # matches required
+        else:
+            raise ValueError(
+                f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}. See m2r/catalog.py."
+            )
 
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
