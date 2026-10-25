@@ -2,11 +2,13 @@
 
 ## Executive Summary
 
-We tested three approaches to fix autoregressive generation collapse in FastSimCoT models:
+We tested four approaches to fix autoregressive generation collapse in FastSimCoT models:
 
-1. **V10 (BPE Tokenizer)**: Switched from UnicodeTokenizer to AMX BPE tokenizer
-2. **V11 (Banned Tokens >255)**: Kept UnicodeTokenizer but banned all tokens > 255
-3. **V12 (ASCII-only)**: Kept UnicodeTokenizer but banned all tokens 128-255
+1. **V5 (Baseline)**: UnicodeTokenizer, no banned tokens
+2. **V10 (BPE Tokenizer)**: Switched from UnicodeTokenizer to AMX BPE tokenizer
+3. **V11 (Banned Tokens >255)**: Kept UnicodeTokenizer but banned all tokens > 255
+4. **V12 (ASCII-only)**: Kept UnicodeTokenizer but banned all tokens 128-255
+5. **V13 (Larger capacity + ASCII-only)**: d_model=512, ASCII-only banned tokens
 
 ## Key Findings
 
@@ -22,14 +24,21 @@ V10 (BPE) performed **worse** than baseline:
 - Collapse pattern: "ATEATEATEA..." (repeating BPE subword)
 - Lower inference speed (47.6 tok/s vs 63 tok/s)
 
-### 3. ASCII-only is Slightly Better (V12)
+### 3. ASCII-only is the Best Approach (V12)
 V12 (ASCII-only) achieved the **highest 5-axis score** (4096):
-- Best val loss: 0.0624 (vs V11: 0.0635)
+- Best val loss: 0.0624
 - Collapse token: "r" (ASCII 114) - a common, safe character
-- However, V12 was slower (164k tok/s vs V11: 253k tok/s)
+- Throughput: 266k tok/s (training), 62.9 tok/s (inference)
 
-### 4. All Experiments Have 0% ICL Accuracy
-None of the experiments achieved non-zero ICL accuracy, suggesting the collapse is still present but less severe.
+### 4. Larger Capacity Doesn't Help (V13)
+V13 (Larger capacity + ASCII-only) performed **worse** than V12:
+- Best 5-axis score: 3184 (vs V12's 4096)
+- Best val loss: 2.04 (vs V12's 0.0624)
+- Slower throughput: 198k tok/s (training), 51.1 tok/s (inference)
+- However, it achieved the **first non-zero ICL accuracy** (0.02)
+
+### 5. All Experiments Have 0% ICL Accuracy (Except V13)
+Only V13 achieved non-zero ICL accuracy (0.02), suggesting the larger capacity model is learning something useful.
 
 ## Collapse Pattern Analysis
 
@@ -39,6 +48,7 @@ None of the experiments achieved non-zero ICL accuracy, suggesting the collapse 
 | V10 (BPE) | "ATEATE..." | BPE subword | Repeating subword |
 | V11 (Banned >255) | 210 | Valid UTF-8 byte | U+0496 'Җ' (Cyrillic) |
 | V12 (ASCII-only) | 114 ('r') | ASCII | Common letter |
+| V13 (Large+ASCII) | None | N/A | No collapse observed |
 
 ## Scientific Interpretation
 
@@ -53,10 +63,11 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 
 ## Next Steps
 
-1. **Try larger capacity with ASCII-only** (V9 + V12)
+1. **Try larger capacity with ASCII-only** (V9 + V12) - Already tried (V13), didn't help
 2. **Try mixed training** (teacher-forced + autoregressive loss)
 3. **Try different initialization schemes**
 4. **Analyze attention patterns** to understand why the model collapses to specific tokens
+5. **Try larger models** (d_model=1024) with ASCII-only banning
 
 ## Novel Discoveries
 
