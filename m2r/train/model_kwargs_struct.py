@@ -55,6 +55,7 @@ class ModelKwargs:
     init_scheme: str | None = None
     adaptive_softmax: bool = False
     chunks: tuple[int, ...] | None = None
+    banned_tokens: tuple[int, ...] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict with only fields that were explicitly set.

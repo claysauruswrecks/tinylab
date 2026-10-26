@@ -120,6 +120,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         gru_sequence_loss: bool = False,
         autoregressive_loss: bool = False,
         init_scheme: str = "kaiming",
+        banned_tokens: tuple[int, ...] | None = None,
     ) -> None:
         super().__init__()
         self.c = c
@@ -128,6 +129,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         self.gru_sequence_loss = gru_sequence_loss
         self.autoregressive_loss = autoregressive_loss
         self.init_scheme = init_scheme
+        self.banned_tokens = banned_tokens or ()
 
         # Shared embedding (tied input/output)
         self._emb = self._init_embedding(c.vocab_size, c.d_model)
@@ -154,6 +156,29 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         # Initialize SWA blocks
         for block in self.blocks:
             self._init_swa_block(block)
+
+    def _apply_ban(self, logits: torch.Tensor) -> torch.Tensor:
+        """Apply banned token -inf bias to logits tensor.
+
+        Handles both 2D [N, vocab] and 3D [B, T, vocab] tensors.
+        """
+        if not self.banned_tokens:
+            return logits
+        banned = torch.tensor(self.banned_tokens, device=logits.device, dtype=torch.long)
+        logits = logits.clone()
+        logits[..., banned] = float("-inf")
+        return logits
+
+    def tied_logits(self, hidden: torch.Tensor) -> torch.Tensor:
+        """[N, d] -> [N, vocab] via tied embedding matrix, with banned tokens applied.
+
+        Banned tokens get -inf logit bias so they are never selected by argmax.
+        """
+        out = super().tied_logits(hidden)
+        if self.banned_tokens:
+            banned = torch.tensor(self.banned_tokens, device=hidden.device, dtype=torch.long)
+            out[:, banned] = float("-inf")
+        return out
 
     def reset_parameters(self) -> None:
         """Re-initialize all parameters with the selected scheme.
@@ -468,7 +493,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             h_read = h_read + h_t
 
             # Tied logits
-            logits_t = h_read @ self._emb.t()  # [B, vocab]
+            logits_t = self._apply_ban(h_read @ self._emb.t())  # [B, vocab]
 
             # Target is the token after the truncated prefix
             target = tgt[:, truncated_len].reshape(-1)
@@ -647,7 +672,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
 
             # Norm + tied logits
             h_norm = self.nf(h_read)
-            logits_t = h_read @ self._emb.t()  # [B, vocab] — use h_read, not h_norm
+            logits_t = self._apply_ban(h_read @ self._emb.t())  # [B, vocab]
             all_logits.append(logits_t)
 
         # Stack all logits: [B, T, vocab]
@@ -717,7 +742,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
 
         # Project each position to d_model, then to logits via tied embedding
         x_proj = self.seq_readout(x)  # [B, T, d]
-        logits = x_proj @ self._emb.t()  # [B, T, vocab]
+        logits = self._apply_ban(x_proj @ self._emb.t())  # [B, T, vocab]
 
         # Shift targets: position i predicts token i+1
         targets = tgt[:, 1:]  # [B, T-1]

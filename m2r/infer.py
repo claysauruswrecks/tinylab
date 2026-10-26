@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -541,6 +542,12 @@ def main() -> None:
         help="Nucleus sampling threshold",
     )
     parser.add_argument(
+        "--banned-tokens",
+        type=str,
+        default=None,
+        help="Token IDs to ban during generation. Format: 'start-end' (e.g. '256-16383'), 'a,b,c', or 'pua-safe'.",
+    )
+    parser.add_argument(
         "--max-new-tokens",
         type=int,
         default=256,
@@ -582,6 +589,22 @@ def main() -> None:
         help="Device to run on (default: cpu)",
     )
     args = parser.parse_args()
+
+    # Parse banned tokens
+    banned_tokens = None
+    if args.banned_tokens:
+        raw = args.banned_tokens
+        if raw == "pua-safe":
+            pua_bytes = {128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 176, 243}
+            banned_non_pua = sorted(set(range(128, 256)) - pua_bytes)
+            banned_high = list(range(256, 16384))
+            banned_tokens = tuple(banned_non_pua + banned_high)
+        elif "-" in raw and "," not in raw:
+            start, end = raw.split("-")
+            banned_tokens = tuple(range(int(start), int(end) + 1))
+        else:
+            banned_tokens = tuple(int(x) for x in raw.split(","))
+        print(f"Banned tokens: {len(banned_tokens)} IDs ({banned_tokens[0]}..{banned_tokens[-1] if banned_tokens else 'N/A'})", file=sys.stderr)
 
     # ------------------------------------------------------------------
     # Load tokenizer
@@ -676,6 +699,7 @@ def main() -> None:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             top_p=args.top_p,
+            banned_tokens=banned_tokens,
         )
         input_len = prompt_ids.shape[1]
         text = decode_generation(generated, tokenizer, tokenizer_type, input_len)

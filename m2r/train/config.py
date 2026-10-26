@@ -162,6 +162,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         init_scheme=args.init_scheme if args.init_scheme else None,
         adaptive_softmax=bool(config.model.adaptive_softmax),
         chunks=config.model.chunks if config.model.adaptive_softmax else None,
+        banned_tokens=getattr(config.model, "banned_tokens", None),
     )
 
     model_kwargs = kwargs.to_dict()
