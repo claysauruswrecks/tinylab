@@ -94,6 +94,18 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             fan_in, fan_out = vocab_size, d_model
             std = math.sqrt(6.0 / (fan_in + fan_out))
             return nn.Parameter(torch.randn(vocab_size, d_model) * std)
+        elif self.init_scheme == "orthogonal":
+            # Orthogonal init: square matrix, then pad if needed
+            size = min(vocab_size, d_model)
+            mat = torch.empty(vocab_size, d_model)
+            mat[:size, :size].uniform_(-1, 1)
+            u, s, vh = torch.linalg.svd(mat[:size, :size], full_matrices=False)
+            mat[:size, :size] = u @ vh
+            if vocab_size > d_model:
+                mat[d_model:, :] = mat[:vocab_size - d_model, :].clone()
+            elif d_model > vocab_size:
+                mat[:, vocab_size:] = mat[:, :vocab_size].t().clone()
+            return nn.Parameter(mat)
         else:
             # Kaiming uniform-like (default, current behavior)
             # std = d_model^-0.5
@@ -222,6 +234,17 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         if self.init_scheme == "xavier":
             # Xavier uniform: std = sqrt(6 / (fan_in + fan_out))
             std = math.sqrt(6.0 / (fan_in + fan_out))
+        elif self.init_scheme == "orthogonal":
+            # Orthogonal init: use torch.nn.init.orthogonal_ with gain=1.0
+            # orthogonal_ expects (min_dim, max_dim) and returns (min_dim, max_dim)
+            # Linear weight is (fan_out, fan_in), so we need to handle the shape
+            weight = nn.init.orthogonal_(
+                torch.empty(fan_out, fan_in),
+                gain=1.0,
+            )
+            # Copy back to the layer's weight
+            linear_layer.weight.data = weight
+            return linear_layer.weight.data
         else:
             # Kaiming uniform: std = sqrt(2 / fan_in)
             std = math.sqrt(2.0 / fan_in)

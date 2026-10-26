@@ -31,10 +31,4 @@ class TiedReadoutMixin:
         out = hidden @ self._emb.t()
         if b is not None:
             out = out + b
-        # Apply banned token bias
-        c = getattr(self, 'c', None)
-        if c is not None and getattr(c, 'banned_tokens', ()):
-            banned = torch.tensor(c.banned_tokens, device=out.device, dtype=torch.long)
-            if banned.numel() > 0:
-                out[:, banned] = float('-inf')
         return out

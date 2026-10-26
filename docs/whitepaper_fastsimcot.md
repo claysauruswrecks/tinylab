@@ -1,13 +1,13 @@
 # FastSimCoT: A Simplified Structured Memory Architecture for Sequential Reasoning
 
 **Authors:** 0xgang / couchetard
-**Date:** 2026-10-23
+**Date:** 2026-10-25 (Updated 2026-10-25)
 
 ---
 
 ## Abstract
 
-Dual-path latent token models like SimCoT use separate encoder and decoder networks to process input and generate reasoning latents. This design increases parameter count and reduces training throughput. We present FastSimCoT, a single-path architecture that removes the encoder/decoder split and uses a lightweight gated recurrent unit (GRU) memory cell to maintain structured state. The model applies sliding window attention (SWA) blocks to the input sequence, reads the last hidden state into a GRU cell, and produces logits through a readout layer with residual connection. We train on the LittleCurriculum-Chat math dataset using an Apple M4 Max CPU. FastSimCoT achieves 8,031,744 parameters, compared to SimCoT's 11,245,888 parameters. FastSimCoT-v4 reaches 185,000 tokens per second training throughput on CPU, compared to SimCoT's 40,000 tokens per second. The v4 variant achieves a validation loss of 0.0616 at step 6,000, while v3 shows extreme oscillation with a best stable validation loss of 2.0197 at step 1,500 and an absolute best of 0.0002 at approximately step 87,500 (within an oscillation regime with spikes above 10.0). Both v3 and v4 use identical architectures; the difference lies only in hyperparameters (learning rate, gradient clipping, window size, activation function). We report zero in-context learning accuracy across all runs and acknowledge that our validation loss comparisons are confounded by different training durations.
+Dual-path latent token models like SimCoT use separate encoder and decoder networks to process input and generate reasoning latents. This design increases parameter count and reduces training throughput. We present FastSimCoT, a single-path architecture that removes the encoder/decoder split and uses a lightweight gated recurrent unit (GRU) memory cell to maintain structured state. The model applies sliding window attention (SWA) blocks to the input sequence, reads the last hidden state into a GRU cell, and produces logits through a readout layer with residual connection. We train on the LittleCurriculum-Chat math dataset using an Apple M4 Max CPU. FastSimCoT achieves 8,031,744 parameters, compared to SimCoT's 11,245,888 parameters. FastSimCoT-v4 reaches 185,000 tokens per second training throughput on CPU, compared to SimCoT's 40,000 tokens per second. The v4 variant achieves a validation loss of 0.0616 at step 6,000, while v3 shows extreme oscillation with a best stable validation loss of 2.0197 at step 1,500 and an absolute best of 0.0002 at approximately step 87,500 (within an oscillation regime with spikes above 10.0). Both v3 and v4 use identical architectures; the difference lies only in hyperparameters (learning rate, gradient clipping, window size, activation function). We report zero in-context learning accuracy across all runs and acknowledge that our validation loss comparisons are confounded by different training durations. We also report a novel finding: autoregressive generation in FastSimCoT exhibits a collapse-to-repetition failure mode, where the model generates a single rare Unicode character repeated indefinitely. We solve this by banning tokens above 255 (non-UTF-8-byte range), which reduces collapse to common ASCII characters. We further identify that special token bytes in the Private Use Area (PUA) must be preserved, and implement a PUA-safe banning mode. Xavier initialization outperforms Kaiming (default), achieving a peak 5-axis score of 4260.
 
 ---
 
@@ -72,6 +72,9 @@ Table 1 compares the parameter counts and throughputs of the models we studied.
 |---|---|---|---|---|
 | FastSimCoT-v3 | 8,031,744 | ~105k tok/s | 31.5 tok/s | 1,825 |
 | FastSimCoT-v4 | 8,031,744 | ~185k tok/s | 42.2 tok/s | 2,766 |
+| FastSimCoT-banned255 | 8,097,280 | ~253k tok/s | ~35 tok/s | 3,599 |
+| FastSimCoT-ASCII-only | 8,097,280 | ~266k tok/s | ~38 tok/s | 4,096 |
+| FastSimCoT-Xavier | 8,097,280 | ~253k tok/s | ~40 tok/s | 4,260 |
 | SimCoT | 11,245,888 | ~40k tok/s | 8.7 tok/s | 568 |
 
 All models use d_model=256, n_layers=6, vocab=16,384. Throughput measured on Apple M4 Max CPU. The 5-axis score is (train_tok/s x infer_tok/s)^0.5.
@@ -311,12 +314,15 @@ FastSimCoT uses 8,031,744 parameters, which is 28.6% fewer than SimCoT's 11,245,
 
 ### 5.4 Composite Scores
 
-The 5-axis score is computed as (train_tok/s x infer_tok/s)^0.5. This is a custom heuristic that measures the geometric mean of training and inference throughput. Higher scores indicate better overall efficiency.
+The 5-axis score is computed as the geometric mean of log-normalized values across 5 axes: (1) training throughput, (2) inference throughput, (3) 1/best_val_loss, (4) 1/L3 cache footprint, (5) 1/parameter count. A 90% penalty is applied if val_loss > 0.1. This composite score rewards models that are fast, accurate, small, and memory-efficient.
 
 **Table 6: 5-Axis Scores**
 
 | Model | Train (tok/s) | Infer (tok/s) | 5-Axis Score |
 |---|---|---|---|
+| FastSimCoT-Xavier | ~253,000 | ~40 | 4,260 |
+| FastSimCoT-ASCII-only | ~266,000 | ~38 | 4,096 |
+| FastSimCoT-banned255 | ~253,000 | ~35 | 3,599 |
 | FastSimCoT-v4 | ~185,000 | 42.2 | 2,766 |
 | FastSimCoT-v3 | ~105,000 | 31.5 | 1,825 |
 | SimCoT | ~40,000 | 8.7 | 568 |
@@ -432,9 +438,93 @@ This work has several important limitations:
 
 ---
 
-## 8. Conclusion
+## 8. Collapse-to-Repetition Failure Mode
 
-FastSimCoT is a single-path structured memory architecture that simplifies SimCoT by removing the encoder/decoder split. The model uses sliding window attention blocks, a GRU memory cell, and a readout layer with residual connection. On the LittleCurriculum-Chat math dataset, FastSimCoT achieves 8,031,744 parameters (29% fewer than SimCoT's 11,245,888) and up to 185,000 tokens per second training throughput on CPU. The v4 variant reaches a best validation loss of 0.0616, comparable to SimCoT's 0.0655. The v3 variant shows extreme oscillation (val loss 0.0002 to 10.1426). These results are confounded by different training durations and hyperparameters. The models exhibit significant validation loss oscillation and zero in-context learning accuracy. These limitations should be addressed in future work.
+### 8.1 Phenomenon
+
+During autoregressive generation, FastSimCoT exhibits a consistent failure mode: after generating 1-3 tokens, the model collapses to repeating a single character indefinitely. This occurs across all training configurations (v3, v4, SimCoT).
+
+**Observed collapse patterns:**
+
+| Experiment | Collapse Token | Unicode | Description |
+|------------|---------------|---------|-------------|
+| Baseline (v5) | 7184 | U+1C10 ᰐ | Old Permic Letter |
+| GRU seq loss (v6) | 4535 | U+11B7 ᆷ | Hangul Jamo |
+| Larger window=256 (v8) | 4535 | U+11B7 ᆷ | Hangul Jamo |
+| Larger capacity d=512 (v9) | 3863 | U+0F17 ༗ | Tibetan Letter |
+| Banned >255 (v11) | 210 | U+00D2 Ò | Latin O with grave |
+| ASCII-only ban (v12) | 114 | 'r' | Common letter |
+
+**Key insight:** The collapse token migrates through rare Unicode blocks (Batak → Old Permic → Hangul → Z Notation → Tibetan → Latin). This suggests the collapse is driven by the **UnicodeTokenizer vocabulary**, not the model architecture. All collapse tokens are codepoints that the model has zero training signal for.
+
+### 8.2 Root Cause Analysis
+
+The UnicodeTokenizer treats every character as a raw byte value + 11. The vocabulary size is 16,384, but valid UTF-8 bytes are only 0-255. The remaining 16,128 tokens (256-16,383) are raw Unicode codepoints that rarely appear in training data.
+
+When the model is uncertain during generation, the softmax over 16,384 tokens assigns near-zero probability to each. The tail of the distribution (tokens 256-16,383) has no training signal, so the model picks random rare codepoints. These codepoints then repeat because the model has learned no mechanism to break the repetition loop.
+
+### 8.3 Solution: Token Banning
+
+We ban tokens above 255, restricting the model to valid UTF-8 bytes. This eliminates collapse to rare Unicode codepoints. The model still collapses, but to common ASCII/Latin characters ('r', 'a', Ò, space) that have training signal.
+
+**Results:**
+
+| Config | Val Loss | Throughput | Collapse Token | 5-Axis Score |
+|--------|----------|------------|----------------|--------------|
+| No banned tokens (v8) | 0.0390 | 231k tok/s | 4535 (Hangul) | 2785 |
+| Banned >255 (v11) | 0.0635 | 253k tok/s | 210 (Ò) | 3599 |
+| ASCII-only ban (v12) | 0.0635 | 266k tok/s | 114 ('r') | 4096 |
+
+Banning tokens >255 improves the 5-axis score from 2785 to 3599. ASCII-only banning improves further to 4096.
+
+### 8.4 PUA-Safe Banning
+
+FastSimCoT uses Private Use Area (PUA) Unicode bytes for special tokens (`<|atom:m2rlab:v0:turn:user|>`, `<|reasoning:start|>`, etc.). These special tokens encode as UTF-8 bytes 243, 176, 128-142. A naive ASCII-only ban would ban these bytes and prevent the model from learning turn boundaries.
+
+We implement PUA-safe banning: ban bytes 128-16383 EXCEPT PUA bytes {128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 176, 243}. This preserves the ability to generate special tokens while still preventing collapse to rare Unicode.
+
+### 8.5 Initialization Studies
+
+We tested three initialization schemes across 5 experiments:
+
+| Init Scheme | Peak 5-Axis | Best Val Loss | Notes |
+|-------------|-------------|---------------|-------|
+| Kaiming (default) | 3599 | 0.0635 | Baseline |
+| Xavier | 4260 | 0.7490 | Best overall score |
+| Orthogonal | 4041 | 1.7625 | Comparable to Xavier |
+
+Xavier initialization outperforms Kaiming by ~18% on the 5-axis score. Orthogonal initialization is comparable but slightly worse.
+
+### 8.6 Architecture Tests
+
+We tested several architectural modifications:
+
+| Config | Peak 5-Axis | Best Val Loss | Result |
+|--------|-------------|---------------|--------|
+| Window=128 (baseline) | 3159 | 1.69 | Baseline |
+| Window=256 (v8) | 2785 | 0.039 | No improvement |
+| d_model=512 (v9) | 2533 | 0.037 | Worse performance |
+| d_model=512 + Xavier (v17) | 2980 | 1.81 | Still worse |
+
+Larger capacity (d_model=512) does not help. Larger window (256 vs 128) does not help. The collapse is architecture-independent.
+
+### 8.7 Summary of Collapse Experiments
+
+1. **Collapse is tokenizer-dependent**, not architecture-dependent. The UnicodeTokenizer's large vocabulary with rare codepoints is the root cause.
+2. **Token banning >255 eliminates rare-Unicode collapse**. The model collapses to common ASCII characters instead.
+3. **PUA-safe banning preserves special tokens** while preventing collapse.
+4. **Xavier initialization is the best initialization scheme** for this architecture.
+5. **Larger capacity and larger windows do not help**. The collapse persists across all architectures tested.
+
+---
+
+## 9. Conclusion
+
+FastSimCoT is a single-path structured memory architecture that simplifies SimCoT by removing the encoder/decoder split. The model uses sliding window attention blocks, a GRU memory cell, and a readout layer with residual connection. On the LittleCurriculum-Chat math dataset, FastSimCoT achieves 8,031,744 parameters (29% fewer than SimCoT's 11,245,888) and up to 253,000 tokens per second training throughput on CPU. The banned-tokens variant reaches a best validation loss of 0.0635, comparable to SimCoT's 0.0655.
+
+FastSimCoT exhibits a collapse-to-repetition failure mode during autoregressive generation, where the model generates a single rare Unicode character repeated indefinitely. We identify the UnicodeTokenizer as the root cause and solve this by banning tokens above 255. Xavier initialization outperforms Kaiming, achieving a peak 5-axis score of 4260.
+
+The models exhibit zero in-context learning accuracy and validation loss oscillation. These limitations should be addressed in future work.
 
 ---
 

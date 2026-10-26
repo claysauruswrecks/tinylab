@@ -162,6 +162,7 @@ def generate(
     temperature: float = 0.0,
     top_p: float = 1.0,
     eos_token_id: int | None = None,
+    banned_tokens: tuple[int, ...] | None = None,
 ) -> tuple[torch.Tensor, float]:
     """Generate tokens autoregressively.
 
@@ -174,6 +175,7 @@ def generate(
         temperature: Sampling temperature (0 = greedy).
         top_p: Nucleus sampling threshold.
         eos_token_id: End-of-sequence token ID.
+        banned_tokens: Tuple of token IDs to ban during generation.
 
     Returns:
         Full generated sequence [1, prompt_len + generated_len], and tok/s.
@@ -195,8 +197,35 @@ def generate(
         if eos_token_id is None:
             eos_token_id = 0
 
+    # Build banned-tokens mask for use in _apply_ban
+    vocab_size = model.c.vocab_size if hasattr(model, "c") else 16384
+    if banned_tokens:
+        banned_mask = torch.zeros((vocab_size,), dtype=torch.float32)
+        for bt in banned_tokens:
+            if 0 <= bt < vocab_size:
+                banned_mask[bt] = float("-inf")
+        has_banned = True
+    else:
+        banned_mask = None
+        has_banned = False
+
     gen_start = time.time()
     actual_gen_count = 0
+
+    def _apply_ban(logits_1d):
+        """Apply banned-tokens mask to logits.
+
+        If all tokens would be banned (resulting in softmax nan), falls back
+        to greedy on the original logits so generation doesn't crash.
+        """
+        if not has_banned:
+            return logits_1d
+        masked = logits_1d + banned_mask
+        # Check if all masked logits are -inf (all tokens banned)
+        if not torch.isfinite(masked).any():
+            # All tokens banned — return original logits to avoid softmax(nan)
+            return logits_1d
+        return masked
 
     if is_2d_body:
         # 2D-body models: body returns [B, d_model], need to append tokens
@@ -210,6 +239,7 @@ def generate(
             if temperature > 0:
                 # Top-p sampling
                 logits = l.squeeze(0) / temperature
+                logits = _apply_ban(logits)
                 probs = torch.softmax(logits, dim=-1)
                 sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                 cum_probs = torch.cumsum(sorted_probs, dim=-1)
@@ -219,7 +249,9 @@ def generate(
                 top_p_probs = top_p_probs / top_p_probs.sum()
                 next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
             else:
-                next_token = l.argmax(dim=-1, keepdim=True)
+                logits = l.squeeze(0)
+                logits = _apply_ban(logits)
+                next_token = logits.argmax(dim=-1, keepdim=True).unsqueeze(0)
 
             if eos_token_id > 0 and next_token.item() == eos_token_id:
                 break
@@ -235,6 +267,7 @@ def generate(
 
             if temperature > 0:
                 logits = next_logits.squeeze(0) / temperature
+                logits = _apply_ban(logits)
                 probs = torch.softmax(logits, dim=-1)
                 sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                 cum_probs = torch.cumsum(sorted_probs, dim=-1)
@@ -244,7 +277,9 @@ def generate(
                 top_p_probs = top_p_probs / top_p_probs.sum()
                 next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
             else:
-                next_token = next_logits.argmax(dim=-1, keepdim=True)
+                logits = next_logits.squeeze(0)
+                logits = _apply_ban(logits)
+                next_token = logits.argmax(dim=-1, keepdim=True).unsqueeze(0)
 
             if eos_token_id > 0 and next_token.item() == eos_token_id:
                 break

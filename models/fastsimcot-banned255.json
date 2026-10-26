@@ -1,0 +1,26 @@
+{
+  "name": "fastsimcot-banned255",
+  "description": "FastSimCoT with banned tokens >255. Prevents collapse to rare Unicode. Best val loss: 0.0635. Throughput: 253k tok/s.",
+  "architecture": {
+    "model_type": "fastsimcot",
+    "d_model": 256,
+    "n_layers": 6,
+    "window": 256,
+    "activation": "relu2",
+    "tokenizer": "unicode",
+    "vocab_size": 16384,
+    "banned_tokens": "256-16383",
+    "init_scheme": "kaiming"
+  },
+  "training": {
+    "val_loss": 0.0635,
+    "throughput_tok_s": 253914,
+    "total_tokens": 194969600,
+    "steps": 11900,
+    "lr": 1e-05,
+    "warmup_steps": 2000,
+    "seq_len_cap": 1024
+  },
+  "file": "/Users/couchetard/openagent-workspace/private/littlemachines/models/fastsimcot-banned255.pt",
+  "source_checkpoint": "/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/final_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt"
+}
