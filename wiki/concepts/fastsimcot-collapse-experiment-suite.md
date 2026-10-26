@@ -84,17 +84,19 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 || V14 | GRU sequence + ASCII-only | ✅ Complete (failed early) | N/A | N/A | "r" (ASCII 114) | ❌ Failed |
 || V15 | Xavier init + ASCII-only | ✅ Complete (partial) | 0.7675 | 4260 | " " (ASCII 32) | ✅ Best |
 || V16 | Xavier init + ASCII-only (full) | ✅ Complete | 0.7490 | ~4120 | " " (ASCII 32) | ✅ Best |
+|| V17 | Xavier + ASCII + d_model=512 | ✅ Complete (partial) | 1.8057 | ~2980 | h + control chars | ❌ Failed |
 
 ### Key Findings
 
 1. **H1 (GRU sequence training) is FALSE.** Collapse persists even with GRU sequence loss.
 2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
-3. **H3 (Larger capacity) is FALSE.** Larger models still collapse, just to different tokens.
+3. **H3 (Larger capacity) is FALSE.** Larger models still collapse, just to different tokens. V17 (d_model=512 + Xavier + ASCII) performed worse than V16 (d_model=256 + Xavier + ASCII).
 4. **H4 (Autoregressive training) is INFEASIBLE.** Too slow (~500x slower than teacher-forced).
 5. **H6 (Tokenizer artifact) is PARTIALLY TRUE.** Banning tokens improves 5-axis score by 14-15%, but collapse persists.
 6. **Xavier initialization + ASCII-only achieves the best 5-axis score** (4260 vs V12's 4096).
 7. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02).
 8. **GRU sequence loss + ASCII-only (V14) is too slow** (11k tok/s) and fails early.
+9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120.
 
 ### Novel Discoveries
 
@@ -106,6 +108,7 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 6. **All experiments have 0% ICL accuracy**, suggesting the collapse is still present but less severe
 7. **Xavier initialization improves over default Kaiming init** — V15 achieves 4260 vs V12's 4096
 8. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02)
+9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120. This confirms that larger capacity does not help.
 
 ## Execution Plan
 
