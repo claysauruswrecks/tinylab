@@ -202,3 +202,85 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 10. **Orthogonal initialization (V18) achieves comparable 5-axis score** to Xavier (4041 vs 4120), but higher val loss (1.7625 vs 0.7490). Xavier is the best init scheme.
 11. **V19 (PUA-safe banned tokens + Xavier) achieves best val loss** (0.0952) of any experiment. Preserving PUA bytes (128-142, 176, 243) for special tokens does not hurt performance. The model generates special tokens correctly during autoregressive generation.
 12. **Xavier initialization + ASCII-only (V15) achieves highest 5-axis score** (4260) of any experiment.
+
+## V20-V26 Results (Training-Time Banned Tokens, BPE, BCE)
+
+### V20: Wired Banned Tokens (Training)
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Died at 121k tok/s |
+| **Steps** | ~12,000 |
+| **Best val_loss** | 0.7853 |
+| **Collapse token** | ? |
+| **Key finding** | Checkpoint config did NOT contain `banned_tokens`, confirming wiring fix was not applied to saved checkpoints. Inference produced empty predictions. |
+
+### V21: PUA-Safe Banned + Training (Restarted)
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Died at step 250 |
+| **Throughput** | 7,806 tok/s |
+| **Key finding** | Inf loss. Root cause: "pua-safe" ban logic incorrectly banned bytes 128-255 (except PUA), leaving only ~144 allowed tokens. **Fix:** Corrected ban logic to ban only tokens 256-16383. |
+
+### V22: PUA-Safe + Training (Fixed Logic)
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Died at step 360 |
+| **Key finding** | Inf loss continued. Root cause: `fastsimcot` model family was using `amx_bpe` tokenizer. Banning tokens 256-16383 bans valid BPE subwords. **Fix:** Reverted `fastsimcot` to `unicode` tokenizer in `m2r/catalog.py`. |
+
+### V23: PUA-Safe + Unicode Tokenizer + Wired Bans
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ✅ Complete (partial) |
+| **Steps** | 98,320+ |
+| **Best val_loss** | 3.4165 (step 22,500) |
+| **5-axis score** | 302 |
+| **Throughput** | ~5,100 tok/s |
+| **Collapse token** | 227 ('ã'), 254 ('þ'), 187 ('»'), 165 ('¥'), 156 ('œ'), 242 ('ö'), 44 (',') |
+| **Key finding** | First run with correct config. Model generates valid ASCII and PUA bytes (0-255), preventing collapse to rare Unicode codepoints. Collapses to valid bytes. By step 98,320 generates recognizable characters ('1', '2', 'a', 'e', ',') but output remains repetitive. |
+
+### V24: BPE Tokenizer
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Died at 6.8k tok/s |
+| **Throughput** | 6,803 tok/s (below 10k threshold) |
+| **Steps** | ~2,750 |
+| **Key finding** | First successful BPE run with dataset tokenizer caching fix. Model generated coherent text initially but collapsed to punctuation (`,` and `.`) by step 2,750. Process died after ~414 seconds. |
+
+### V25: BCE Loss
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Hung at init |
+| **Key finding** | Script hung during initialization. No meaningful output. |
+
+### V26: Unicode + Banned + BCE
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Died at step 2,940 |
+| **Key finding** | BCE loss + banned tokens together is too restrictive. Model learned to output nothing to avoid high loss or banned tokens. Empty predictions. |
+
+### Comparison: V20-V26 by Outcome
+
+| Experiment | Key Outcome | Collapse Type |
+|------------|-------------|---------------|
+| V20 (Wired bans) | Empty predictions | N/A |
+| V21 (PUA-safe + training) | Inf loss (ban logic bug) | N/A |
+| V22 (PUA-safe + training, fixed) | Inf loss (BPE tokenizer bug) | N/A |
+| V23 (PUA-safe + unicode) | Valid bytes only | Repetitive (227, 254, 187, 165) |
+| V24 (BPE) | Collapsed to punctuation | `,` and `.` |
+| V25 (BCE) | Hung at init | N/A |
+| V26 (Unicode + banned + BCE) | Empty predictions | N/A |
+
+### Additional Novel Discoveries (V20-V26)
+
+12. **Training-time banned tokens cause inf loss** when the model predicts banned target tokens. PUA-safe banning during training is necessary but not sufficient for coherence.
+13. **BPE tokenizer + dataset tokenizer caching fix** is required for viable BPE training. Without caching, BPE data loading is too slow.
+14. **BCE loss + banned tokens is too restrictive** — the model learns to output nothing. BCE loss alone (V25) hung at initialization.
+15. **PUA bytes (128-142, 176, 243) are valid UTF-8** and should not be banned. The "pua-safe" ban logic must preserve these bytes.
+16. **V23 (PUA-safe + unicode + wired bans) confirms the model can learn to generate recognizable characters** ('1', '2', 'a', 'e', ',') but output remains repetitive. More training or different approach may be needed.

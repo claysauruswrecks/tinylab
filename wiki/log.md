@@ -985,3 +985,27 @@ Re-run `make train-fast` from `fastest5.yaml` with 100k tokens per experiment to
 - `m2r/train/main.py` — frozen Pydantic fix
 - `wiki/concepts/m2r-mode-collapse-analysis.md` — root cause analysis
 - `wiki/concepts/m2r-mode-collapse-experiment-design.md` — 5-experiment design
+
+## [2026-10-26] update | V20-V26 experiment results, DRY refactoring, unified entry points
+
+Updated `wiki/concepts/fastsimcot-collapse-experiment-suite.md`:
+- Added V20-V26 results table and detailed descriptions
+- Added Phase 6 (DRY refactoring + unified entry points)
+- Added Phase 7 (Next Steps)
+- Updated Novel Discoveries (15 total now)
+- Updated Hypothesis Status (12 items)
+- Fixed remaining open questions
+
+Updated `wiki/articles/fastsimcot-collapse-experiment-results.md`:
+- Added V20-V26 Results section with 7 experiment tables
+- Added Comparison table (V20-V26 by outcome)
+- Added Additional Novel Discoveries (12-16)
+
+Key findings:
+- V23 (PUA-safe + unicode + wired bans) is the first run with correct config, model generates valid UTF-8 bytes (0-255)
+- V23 generates recognizable characters ('1', '2', 'a', 'e', ',') but output remains repetitive
+- Training-time banned tokens cause inf loss when model predicts banned target tokens
+- BCE loss + banned tokens is too restrictive (empty predictions)
+- Inference-time banned tokens (V11) achieved best balance: 5-axis score 3599, valid byte output, no training instability
+- DRY refactoring: created train_base.py, consolidated 26 scripts to ~13 lines each
+- Unified entry point: created experiments_fastsimcot.yaml, extended ExperimentDef, added make train-fastsimcot target
