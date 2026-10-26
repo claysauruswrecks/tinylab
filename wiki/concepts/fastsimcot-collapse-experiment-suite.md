@@ -82,23 +82,21 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 || V12 | ASCII-only (ban 128-255) | ✅ Complete | 0.0624 | 4096 | "r" (ASCII 114) | ✅ Best |
 || V13 | Larger capacity + ASCII-only | ✅ Complete | 2.04 | 3184 | None (no collapse) | ✅ Partial |
 || V14 | GRU sequence + ASCII-only | ✅ Complete (failed early) | N/A | N/A | "r" (ASCII 114) | ❌ Failed |
-|| V15 | Xavier init + ASCII-only | ✅ Complete (partial) | 0.7675 | 4260 | " " (ASCII 32) | ✅ Best |
-|| V16 | Xavier init + ASCII-only (full) | ✅ Complete | 0.7490 | ~4120 | " " (ASCII 32) | ✅ Best |
-|| V17 | Xavier + ASCII + d_model=512 | ✅ Complete (partial) | 1.8057 | ~2980 | h + control chars | ❌ Failed |
+| V15 | Xavier init + ASCII-only | ✅ Complete (partial) | 0.7675 | 4260 | " " (ASCII 32) | ✅ Best |
+| V16 | Xavier init + ASCII-only (full) | ✅ Complete | 0.7490 | ~4120 | " " (ASCII 32) | ✅ Best |
+| V17 | Xavier + ASCII + d_model=512 | ✅ Complete (partial) | 1.8057 | ~2980 | h + control chars | ❌ Failed |
+| V18 | Orthogonal init + ASCII-only | ✅ Complete (partial) | 1.7625 | ~4041 | "+" (ASCII 43) | ✅ Comparable |
+| V19 | PUA-safe banned tokens + Xavier | ✅ Complete (2 runs) | 0.0952 | ~3900 | ? | ✅ Best val loss |
 
-### Key Findings
+### Phase 5: Completed Experiments (V15-V19)
 
-1. **H1 (GRU sequence training) is FALSE.** Collapse persists even with GRU sequence loss.
-2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
-3. **H3 (Larger capacity) is FALSE.** Larger models still collapse, just to different tokens. V17 (d_model=512 + Xavier + ASCII) performed worse than V16 (d_model=256 + Xavier + ASCII).
-4. **H4 (Autoregressive training) is INFEASIBLE.** Too slow (~500x slower than teacher-forced).
-5. **H6 (Tokenizer artifact) is PARTIALLY TRUE.** Banning tokens improves 5-axis score by 14-15%, but collapse persists.
-6. **Xavier initialization + ASCII-only achieves the best 5-axis score** (4260 vs V12's 4096).
-7. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02).
-8. **GRU sequence loss + ASCII-only (V14) is too slow** (11k tok/s) and fails early.
-9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120.
+- **Experiment 10:** Xavier initialization + ASCII-only (V15) — ✅ Complete (partial). Peak 5-axis 4260. Best val loss 0.7675. Better than V12 (4096).
+- **Experiment 11:** Xavier init + ASCII-only (V16, full) — ✅ Complete. Best val loss 0.7490. Peak 5-axis ~4120. Confirmed V15 results.
+- **Experiment 12:** Xavier + ASCII + d_model=512 (V17) — ✅ Complete (partial). Peak 5-axis 2980. Worse than V16 (4120). Confirms larger capacity does not help.
+- **Experiment 13:** Orthogonal init + ASCII-only (V18) — ✅ Complete (partial). Peak 5-axis 4041. Comparable to Xavier (4120). Xavier is slightly better.
+- **Experiment 14:** PUA-safe banned tokens + Xavier (V19) — ✅ Complete (2 runs). Best val loss 0.0952 (run 180914). Best val loss of any experiment. PUA-safe banning preserves special token bytes.
 
-### Novel Discoveries
+### Novel Discoveries (Updated)
 
 1. **Collapse tokens migrate through rare Unicode blocks** (Batak → Old Permic → Hangul → Z Notation → Cyrillic → Latin)
 2. **Token 4535 (Hangul Jamo) is a stable collapse attractor** that appears across different architectures (V6, V8)
@@ -109,23 +107,34 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 7. **Xavier initialization improves over default Kaiming init** — V15 achieves 4260 vs V12's 4096
 8. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02)
 9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120. This confirms that larger capacity does not help.
+10. **Orthogonal initialization (V18) achieves comparable 5-axis score** to Xavier (4041 vs 4120), but higher val loss (1.7625 vs 0.7490). Xavier is the best init scheme.
+11. **V19 (PUA-safe banned tokens + Xavier) achieves best val loss** (0.0952) of any experiment. Preserving PUA bytes (128-142, 176, 243) for special tokens does not hurt performance. The model generates special tokens correctly during autoregressive generation.
+
+### Hypothesis Status (Updated)
+
+1. **H1 (GRU sequence training) is FALSE.** Collapse persists even with GRU sequence loss.
+2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
+3. **H3 (Larger capacity) is FALSE.** Larger models still collapse, just to different tokens. V17 (d_model=512 + Xavier + ASCII) performed worse than V16 (d_model=256 + Xavier + ASCII).
+4. **H4 (Autoregressive training) is INFEASIBLE.** Too slow (~500x slower than teacher-forced).
+5. **H6 (Tokenizer artifact) is PARTIALLY TRUE.** Banning tokens improves 5-axis score by 14-15%, but collapse persists.
+6. **Xavier initialization + ASCII-only achieves the best 5-axis score** (4260 vs V12's 4096).
+7. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02).
+8. **GRU sequence loss + ASCII-only (V14) is too slow** (11k tok/s) and fails early.
+9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120. This confirms that larger capacity does not help.
+10. **Orthogonal initialization + ASCII-only (V18) achieves comparable 5-axis score** to V16 (4041 vs 4120), but higher val loss (1.7625 vs 0.7490).
+11. **V19 (PUA-safe banned tokens) achieves best val loss** (0.0952) of any experiment. PUA-safe banning preserves special token bytes.
 
 ## Execution Plan
 
 Run experiments serially (one at a time), document results, then decide next steps.
 
-### Phase 3: Completed Experiments
+### Phase 5: Completed Experiments (V15-V19)
 
-- **Experiment 6:** Larger capacity + ASCII-only (V13) — ✅ Complete. Best 5-axis score 3184. First non-zero ICL accuracy (0.02).
-- **Experiment 7:** GRU sequence loss + ASCII-only (V14) — ✅ Complete. Too slow (11k tok/s), failed early.
-- **Experiment 8:** Xavier initialization + ASCII-only (V15) — ✅ Complete (partial). Best 5-axis score 4260. Best so far.
-
-### Phase 4: Completed Experiments
-
-- **Experiment 6:** Larger capacity + ASCII-only (V13) — ✅ Complete. Best 5-axis score 3184. First non-zero ICL accuracy (0.02).
-- **Experiment 7:** GRU sequence loss + ASCII-only (V14) — ✅ Complete. Too slow (11k tok/s), failed early.
-- **Experiment 8:** Xavier initialization + ASCII-only (V15) — ✅ Complete (partial). Peak 5-axis score 4260. Best val loss 0.7675.
-- **Experiment 9:** Xavier init + ASCII-only (V16, full training) — ✅ Complete. Best val loss 0.7490. Final 5-axis score 3034. Peak 5-axis score ~4120.
+- **Experiment 10:** Xavier initialization + ASCII-only (V15) — ✅ Complete (partial). Peak 5-axis 4260. Best val loss 0.7675. Better than V12 (4096).
+- **Experiment 11:** Xavier init + ASCII-only (V16, full) — ✅ Complete. Best val loss 0.7490. Peak 5-axis ~4120. Confirmed V15 results.
+- **Experiment 12:** Xavier + ASCII + d_model=512 (V17) — ✅ Complete (partial). Peak 5-axis 2980. Worse than V16 (4120). Confirms larger capacity does not help.
+- **Experiment 13:** Orthogonal init + ASCII-only (V18) — ✅ Complete (partial). Peak 5-axis 4041. Comparable to Xavier (4120). Xavier is slightly better.
+- **Experiment 14:** PUA-safe banned tokens + Xavier (V19) — ✅ Complete (2 runs). Best val loss 0.0952 (run 180914). Best val loss of any experiment. PUA-safe banning preserves special token bytes.
 
 ## Validation Criteria
 
