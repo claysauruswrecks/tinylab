@@ -132,22 +132,28 @@ def _get_swa_window(model: torch.nn.Module) -> int | None:
     return None
 
 
-def _pad_sequence(seq: torch.Tensor, swa_window: int | None) -> torch.Tensor:
-    """Pad sequence to satisfy SWA window and linear attention chunk constraints."""
+def _pad_sequence(seq: torch.Tensor, swa_window: int | None, last_token: int | None = None) -> torch.Tensor:
+    """Pad sequence to satisfy SWA window and linear attention chunk constraints.
+
+    For autoregressive generation, pads with the last real token (not zeros)
+    so the GRU memory in 2D-body models sees a real token at the end position.
+    """
     T = seq.shape[1]
     while True:
         # Linear attention constraint: T % C == 0 where C = min(64, max(1, T//2))
         C = min(64, max(1, T // 2))
         if T % C != 0:
             pad = C - (T % C)
-            pad_ids = torch.zeros((1, pad), dtype=seq.dtype, device=seq.device)
+            pad_val = last_token if last_token is not None else 0
+            pad_ids = torch.full((1, pad), pad_val, dtype=seq.dtype, device=seq.device)
             seq = torch.cat([seq, pad_ids], dim=1)
             T = seq.shape[1]
             continue
         # SWA constraint: T % window == 0
         if swa_window is not None and T % swa_window != 0:
             pad = swa_window - (T % swa_window)
-            pad_ids = torch.zeros((1, pad), dtype=seq.dtype, device=seq.device)
+            pad_val = last_token if last_token is not None else 0
+            pad_ids = torch.full((1, pad), pad_val, dtype=seq.dtype, device=seq.device)
             seq = torch.cat([seq, pad_ids], dim=1)
             T = seq.shape[1]
             continue
@@ -230,11 +236,13 @@ def generate(
 
     if is_2d_body:
         # 2D-body models: body returns [B, d_model], need to append tokens
+        # Track the last real token for padding
+        last_real_token = int(prompt_ids[0, -1].item())
         for _ in range(max_new_tokens):
             with torch.no_grad():
                 # Use seq_body if available (FastSimCoT with sequence loss)
                 body_fn = getattr(model, "seq_body", model.body)
-                h = body_fn(_pad_sequence(generated, swa_window), None)  # [B, d_model]
+                h = body_fn(_pad_sequence(generated, swa_window, last_real_token), None)  # [B, d_model]
                 l = model.tied_logits(h)  # [B, V]
 
             if temperature > 0:
@@ -254,15 +262,17 @@ def generate(
                 logits = _apply_ban(logits)
                 next_token = logits.argmax(dim=-1, keepdim=True).unsqueeze(0)
 
-            if eos_token_id > 0 and next_token.item() == eos_token_id:
-                break
+            last_real_token = int(next_token.item())
             generated = torch.cat([generated, next_token], dim=1)
             actual_gen_count += 1
+            if eos_token_id > 0 and last_real_token == eos_token_id:
+                break
     else:
         # 3D-body models: standard autoregressive generation
+        last_real_token = int(prompt_ids[0, -1].item())
         for step in range(max_new_tokens):
             with torch.no_grad():
-                h = model.body(_pad_sequence(generated, swa_window), None)
+                h = model.body(_pad_sequence(generated, swa_window, last_real_token), None)
                 l = model.tied_logits(h)
                 next_logits = l[:, -1, :]  # [1, V]
 
@@ -282,7 +292,8 @@ def generate(
                 logits = _apply_ban(logits)
                 next_token = logits.argmax(dim=-1, keepdim=True).unsqueeze(0)
 
-            if eos_token_id > 0 and next_token.item() == eos_token_id:
+            last_real_token = int(next_token.item())
+            if eos_token_id > 0 and last_real_token == eos_token_id:
                 break
             generated = torch.cat([generated, next_token], dim=1)
             actual_gen_count += 1
