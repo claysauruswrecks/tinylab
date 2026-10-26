@@ -43,7 +43,7 @@ FAMILIES: tuple[Family, ...] = (
     Family("codi", "unicode"),
     Family("simcot", "unicode"),
     Family("simv1", "unicode"),
-    Family("fastsimcot", "amx_bpe"),
+    Family("fastsimcot", "unicode"),
     Family("hybridv2", "unicode"),
     Family("hybridv3", "unicode"),
     Family("composition", "unicode"),
