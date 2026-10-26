@@ -10,6 +10,7 @@
 #   make train-full         # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets
 #   make train-all-smoke    # 1M-token smoke test (all model types)
 #   make train-all-parallel # Parallel grid runner (requires WORKERS=N)
+#   make train-fastsimcot   Run fastsimcot experiments (V3-V26 suite)
 #   make bench              # Alias for bench-quick
 #   make bench-quick        # Run the full suite of quick benchmarks
 #   make bench-smoke        # Speed/throughput smoke check (no eval benchmarks yet)
@@ -42,6 +43,7 @@
 SHELL := /bin/bash
 M2R_MODULE := m2r.bench.runners
 GRID_CONFIG := bench/experiments_grid_reduced.yaml
+FASTSIMCOT_CONFIG := bench/experiments_fastsimcot.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
 
@@ -72,7 +74,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help train-fastsimcot
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -93,6 +95,7 @@ help:
 	@echo "  make train-full         Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets"
 	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
+	@echo "  make train-fastsimcot   Run fastsimcot experiments (V3-V26 suite)"
 	@echo ""
 	@echo "Benchmarking:"
 	@echo "  make bench              Alias for bench-quick"
@@ -180,6 +183,22 @@ train-all-parallel:
 	@echo "Running: $(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR)"
 	@echo ""
 	$(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR) || true
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# FastSimCoT: run fastsimcot experiments via the YAML runner
+# ---------------------------------------------------------------------------
+
+train-fastsimcot:
+	@echo "=== M2R FastSimCoT Training ==="
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(FASTSIMCOT_CONFIG)"
+	@echo ""
+	PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) --config $(FASTSIMCOT_CONFIG) --output-dir $(OUTPUT_DIR)
+	@echo ""
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
 

@@ -235,6 +235,14 @@ def build_train_args(
     if experiment.moe_routes is not None:
         args.extend(["--moe-routes", str(experiment.moe_routes)])
 
+    # FastSimCoT-specific: banned tokens, BCE loss, init scheme
+    if experiment.banned_tokens is not None:
+        args.extend(["--banned-tokens", str(experiment.banned_tokens)])
+    if experiment.bce_loss:
+        args.append("--bce-loss")
+    if experiment.init_scheme is not None:
+        args.extend(["--init-scheme", str(experiment.init_scheme)])
+
     # Model dimension/depth overrides (Phase 7+8+9, gridbench)
     if experiment.d_model is not None:
         args.extend(["--d-model", str(experiment.d_model)])

@@ -6,7 +6,7 @@ the common CMD template. This keeps data paths, defaults, and CLI args
 in one place.
 
 Usage in experiment scripts:
-    from scripts.train_base import BASE, build_cmd
+    from scripts.train_base import BASE, build_cmd, UV_RUN_CMD
 
     # Default (unicode tokenizer, no bans, CE loss)
     cmd = build_cmd()
@@ -35,6 +35,9 @@ Usage in experiment scripts:
     # Xavier init
     cmd = build_cmd(init_scheme="xavier")
     subprocess.run(cmd, cwd=BASE)
+
+    # Print the full uv run command (for Makefile/dry-run)
+    print(" ".join(UV_RUN_CMD + build_cmd()))
 """
 
 import sys
@@ -44,13 +47,18 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 BASE = SCRIPTS_DIR.parent  # /Users/couchetard/openagent-workspace/private/littlemachines
 
-# Data file — local littlelearner-chat dataset (preferred over HuggingFace cache)
+# Canonical data file — use the OpenAgent public path (same data as HuggingFace cache)
+# Symlink: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/...
+# Points to: /Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet
 OPENAGENT_PUBLIC = Path("/Users/couchetard/openagent-workspace/public")
 DATA_FILE = str(OPENAGENT_PUBLIC / "littlelearner-chat" / "math.parquet")
 
+# uv run entry point (consistent with Makefile)
+UV_RUN_CMD = ["uv", "run", "-m", "m2r.train"]
+
 # Default CLI arguments shared by all FastSimCoT experiments
 DEFAULT_CMD = [
-    sys.executable, "-m", "m2r.train",
+    *UV_RUN_CMD,
     "--model", "fastsimcot",
     "--data-source", "local",
     "--data-file", DATA_FILE,

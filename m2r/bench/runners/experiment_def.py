@@ -69,6 +69,11 @@ class ExperimentDef:
     moe_routing: bool = False
     moe_routes: int | None = None
 
+    # FastSimCoT-specific
+    banned_tokens: str | None = None
+    bce_loss: bool = False
+    init_scheme: str | None = None
+
     # Coconut (v0-coconut)
     coconut: bool = False
     latent_tokens: int | None = None
@@ -151,6 +156,9 @@ class ExperimentDef:
             coda_layers=d.get("coda_layers"),
             moe_routing=bool(d.get("moe_routing", False)),
             moe_routes=d.get("moe_routes"),
+            banned_tokens=d.get("banned_tokens"),
+            bce_loss=bool(d.get("bce_loss", False)),
+            init_scheme=d.get("init_scheme"),
             coconut=bool(d.get("coconut", False)),
             latent_tokens=d.get("latent_tokens"),
             fprm=bool(d.get("fprm", False)),
