@@ -83,6 +83,7 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 || V13 | Larger capacity + ASCII-only | ✅ Complete | 2.04 | 3184 | None (no collapse) | ✅ Partial |
 || V14 | GRU sequence + ASCII-only | ✅ Complete (failed early) | N/A | N/A | "r" (ASCII 114) | ❌ Failed |
 || V15 | Xavier init + ASCII-only | ✅ Complete (partial) | 0.7675 | 4260 | " " (ASCII 32) | ✅ Best |
+|| V16 | Xavier init + ASCII-only (full) | ✅ Complete | 0.7490 | ~4120 | " " (ASCII 32) | ✅ Best |
 
 ### Key Findings
 
@@ -116,12 +117,12 @@ Run experiments serially (one at a time), document results, then decide next ste
 - **Experiment 7:** GRU sequence loss + ASCII-only (V14) — ✅ Complete. Too slow (11k tok/s), failed early.
 - **Experiment 8:** Xavier initialization + ASCII-only (V15) — ✅ Complete (partial). Best 5-axis score 4260. Best so far.
 
-### Phase 4: Next Steps (Pending)
+### Phase 4: Completed Experiments
 
-- **Experiment 10:** Xavier init + ASCII-only + larger capacity (d_model=512) — Combine V13 + V15
-- **Experiment 11:** Xavier init + ASCII-only + larger window (256) — Combine V8 + V15
-- **Experiment 12:** Full training of V15 to completion (11,900 steps) — V15 was killed at step 10,300
-- **Experiment 13:** Attention pattern analysis on V15 vs V12 — Understand why Xavier helps
+- **Experiment 6:** Larger capacity + ASCII-only (V13) — ✅ Complete. Best 5-axis score 3184. First non-zero ICL accuracy (0.02).
+- **Experiment 7:** GRU sequence loss + ASCII-only (V14) — ✅ Complete. Too slow (11k tok/s), failed early.
+- **Experiment 8:** Xavier initialization + ASCII-only (V15) — ✅ Complete (partial). Peak 5-axis score 4260. Best val loss 0.7675.
+- **Experiment 9:** Xavier init + ASCII-only (V16, full training) — ✅ Complete. Best val loss 0.7490. Final 5-axis score 3034. Peak 5-axis score ~4120.
 
 ## Validation Criteria
 
