@@ -74,6 +74,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "sequence_loss",
         "gru_sequence_loss",
         "autoregressive_loss",
+        "init_scheme",
         # readout
         "readout",
         # composition
@@ -143,6 +144,7 @@ class ModelKwargs:
     sequence_loss: bool | None = None
     gru_sequence_loss: bool | None = None
     autoregressive_loss: bool | None = None
+    init_scheme: str | None = None
     # readout
     readout: str | None = None
     # composition

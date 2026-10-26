@@ -52,6 +52,7 @@ class ModelKwargs:
     sequence_loss: bool = False
     gru_sequence_loss: bool = False
     autoregressive_loss: bool = False
+    init_scheme: str | None = None
     adaptive_softmax: bool = False
     chunks: tuple[int, ...] | None = None
 

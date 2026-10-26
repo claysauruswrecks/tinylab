@@ -13,6 +13,7 @@ Architecture:
 
 from __future__ import annotations
 
+import math
 from typing import Any, Optional, Tuple
 
 import torch
@@ -78,6 +79,26 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
     proven Block(swa) components for correctness.
     """
 
+    def _init_embedding(self, vocab_size: int, d_model: int) -> nn.Parameter:
+        """Initialize embedding with selected scheme.
+
+        Args:
+            vocab_size: Size of vocabulary.
+            d_model: Dimension of model.
+
+        Returns:
+            Initialized embedding parameter.
+        """
+        if self.init_scheme == "xavier":
+            # Xavier uniform: std = sqrt(6 / (fan_in + fan_out))
+            fan_in, fan_out = vocab_size, d_model
+            std = math.sqrt(6.0 / (fan_in + fan_out))
+            return nn.Parameter(torch.randn(vocab_size, d_model) * std)
+        else:
+            # Kaiming uniform-like (default, current behavior)
+            # std = d_model^-0.5
+            return nn.Parameter(torch.randn(vocab_size, d_model) * (d_model**-0.5))
+
     def __init__(
         self,
         c: ModelConfig,
@@ -86,6 +107,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         sequence_loss: bool = False,
         gru_sequence_loss: bool = False,
         autoregressive_loss: bool = False,
+        init_scheme: str = "kaiming",
     ) -> None:
         super().__init__()
         self.c = c
@@ -93,21 +115,18 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         self.sequence_loss = sequence_loss
         self.gru_sequence_loss = gru_sequence_loss
         self.autoregressive_loss = autoregressive_loss
+        self.init_scheme = init_scheme
 
         # Shared embedding (tied input/output)
-        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
-
-        # Single-path SWA blocks (same as SimCoT's encoder)
-        self.blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
+        self._emb = self._init_embedding(c.vocab_size, c.d_model)
 
         # Per-position readout for sequence loss mode
-        # Uses a small linear projection from d_model to d_model, then tied embedding
         self.seq_readout = nn.Linear(c.d_model, c.d_model, bias=False)
 
         # GRU memory cell
         self.gru = GRUCell(c.d_model, self.d_mem)
 
-        # Readout: concat(h, m) → d_model
+        # Readout: concat(h, m) -> d_model
         self.readout = nn.Linear(c.d_model + self.d_mem, c.d_model, bias=False)
 
         # Final norm + tied readout
@@ -116,6 +135,98 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
         else:
             self.logit_bias = None
+
+        # Single-path SWA blocks (same as SimCoT's encoder)
+        self.blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
+
+        # Initialize SWA blocks
+        for block in self.blocks:
+            self._init_swa_block(block)
+
+    def reset_parameters(self) -> None:
+        """Re-initialize all parameters with the selected scheme.
+
+        Xavier initialization sets std = sqrt(2 / (fan_in + fan_out)) for
+        linear layers, which gives better gradient flow when fan_in != fan_out.
+        The default Kaiming init uses std = d_model^-0.5 (same for square mats).
+        """
+        d = self.c.d_model
+        vocab = self.c.vocab_size
+
+        # Re-init embedding
+        self._emb.data = self._init_embedding(vocab, d)
+
+        # Re-init SWA blocks
+        for block in self.blocks:
+            self._init_swa_block(block)
+
+        # Re-init GRU
+        self._init_gru()
+
+        # Re-init readout
+        self._init_readout(d)
+
+        # Re-init seq_readout
+        self.seq_readout.weight.data = self._init_linear_weight(self.seq_readout)
+
+        # Re-init norm weights (LayerNorm has learnable weight/bias)
+        if hasattr(self.nf, 'weight'):
+            self.nf.weight.data.fill_(1.0)
+        if hasattr(self.nf, 'bias'):
+            self.nf.bias.data.zero_()
+
+    def _init_swa_block(self, block) -> None:
+        """Initialize a single SWA block's parameters."""
+        # Mixer weights
+        self._init_swa_mixer(block.mixer)
+        # MLP weights
+        if block.moe is None:
+            block.g.weight.data = self._init_linear_weight(block.g)
+            block.u.weight.data = self._init_linear_weight(block.u)
+            block.d.weight.data = self._init_linear_weight(block.d)
+        else:
+            for expert in block.moe.experts:
+                expert.w1.weight.data = self._init_linear_weight(expert.w1)
+                expert.w2.weight.data = self._init_linear_weight(expert.w2)
+                expert.w3.weight.data = self._init_linear_weight(expert.w3)
+
+    def _init_swa_mixer(self, mixer: SlidingWindowAttention) -> None:
+        """Initialize SWA mixer (attention) weights."""
+        mixer.wq.weight.data = self._init_linear_weight(mixer.wq)
+        mixer.wk.weight.data = self._init_linear_weight(mixer.wk)
+        mixer.wv.weight.data = self._init_linear_weight(mixer.wv)
+        mixer.wo.weight.data = self._init_linear_weight(mixer.wo)
+
+    def _init_gru(self) -> None:
+        """Initialize GRU cell weights."""
+        self.gru.gru_wz.weight.data = self._init_linear_weight(self.gru.gru_wz)
+        self.gru.gru_wr.weight.data = self._init_linear_weight(self.gru.gru_wr)
+        self.gru.gru_wn.weight.data = self._init_linear_weight(self.gru.gru_wn)
+        self.gru.gru_wo.weight.data = self._init_linear_weight(self.gru.gru_wo)
+
+    def _init_readout(self, d: int) -> None:
+        """Initialize readout weights."""
+        self.readout.weight.data = self._init_linear_weight(self.readout)
+
+    def _init_linear_weight(self, linear_layer: nn.Linear) -> torch.Tensor:
+        """Initialize a Linear layer's weight with selected scheme.
+
+        Args:
+            linear_layer: The linear layer to initialize.
+
+        Returns:
+            Initialized weight tensor (assigned in-place).
+        """
+        fan_in = linear_layer.in_features
+        fan_out = linear_layer.out_features
+        if self.init_scheme == "xavier":
+            # Xavier uniform: std = sqrt(6 / (fan_in + fan_out))
+            std = math.sqrt(6.0 / (fan_in + fan_out))
+        else:
+            # Kaiming uniform: std = sqrt(2 / fan_in)
+            std = math.sqrt(2.0 / fan_in)
+        return linear_layer.weight.data
+
 
     def encode(
         self,

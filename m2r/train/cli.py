@@ -448,6 +448,13 @@ def parse_args() -> argparse.Namespace:
         help="Ban token IDs during training/inference. Format: 'start-end' (e.g. '256-16383') or comma-separated (e.g. '4535,3863,7123'). For UnicodeTokenizer, use '256-16383' to ban all tokens outside valid UTF-8 byte range.",
     )
     p.add_argument(
+        "--init-scheme",
+        type=str,
+        default=None,
+        choices=["kaiming", "xavier"],
+        help="Weight initialization scheme for FastSimCoT: 'kaiming' (default, current behavior) or 'xavier' (sqrt(6/(fan_in+fan_out)) for better gradient flow with non-square matrices).",
+    )
+    p.add_argument(
         "--training-method",
         type=str,
         default="standard",

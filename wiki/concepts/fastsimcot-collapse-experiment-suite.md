@@ -77,9 +77,12 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 | V7 | Autoregressive loss | ❌ Abandoned | N/A | N/A | N/A | N/A |
 | V8 | Larger window (256) | ✅ Complete | 0.0390 | 2785 | 4535 (Hangul) | ❌ Failed |
 | V9 | Larger capacity (d_model=512) | ✅ Complete | 0.0367 | 2533 | 3863 (Tibetan) | ❌ Failed |
-| V10 | BPE tokenizer | ✅ Complete | 0.126 | 2838 | "ATEATE..." | ❌ Failed |
-| V11 | Banned tokens >255 | ✅ Complete | 0.0635 | 4060 | 210 (Cyrillic) | ✅ Partial |
-| V12 | ASCII-only (ban 128-255) | ✅ Complete | 0.0624 | 4096 | "r" (ASCII 114) | ✅ Best |
+|| V10 | BPE tokenizer | ✅ Complete | 0.126 | 2838 | "ATEATE..." | ❌ Failed |
+|| V11 | Banned tokens >255 | ✅ Complete | 0.0635 | 4060 | 210 (Latin 'Ò') | ✅ Partial |
+|| V12 | ASCII-only (ban 128-255) | ✅ Complete | 0.0624 | 4096 | "r" (ASCII 114) | ✅ Best |
+|| V13 | Larger capacity + ASCII-only | ✅ Complete | 2.04 | 3184 | None (no collapse) | ✅ Partial |
+|| V14 | GRU sequence + ASCII-only | ✅ Complete (failed early) | N/A | N/A | "r" (ASCII 114) | ❌ Failed |
+|| V15 | Xavier init + ASCII-only | ✅ Complete (partial) | 0.7675 | 4260 | " " (ASCII 32) | ✅ Best |
 
 ### Key Findings
 
@@ -88,26 +91,37 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 3. **H3 (Larger capacity) is FALSE.** Larger models still collapse, just to different tokens.
 4. **H4 (Autoregressive training) is INFEASIBLE.** Too slow (~500x slower than teacher-forced).
 5. **H6 (Tokenizer artifact) is PARTIALLY TRUE.** Banning tokens improves 5-axis score by 14-15%, but collapse persists.
+6. **Xavier initialization + ASCII-only achieves the best 5-axis score** (4260 vs V12's 4096).
+7. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02).
+8. **GRU sequence loss + ASCII-only (V14) is too slow** (11k tok/s) and fails early.
 
 ### Novel Discoveries
 
-1. **Collapse tokens migrate through rare Unicode blocks** (Batak → Old Permic → Hangul → Z Notation → Cyrillic)
+1. **Collapse tokens migrate through rare Unicode blocks** (Batak → Old Permic → Hangul → Z Notation → Cyrillic → Latin)
 2. **Token 4535 (Hangul Jamo) is a stable collapse attractor** that appears across different architectures (V6, V8)
 3. **Banning tokens > 255 prevents collapse to rare Unicode codepoints** but doesn't eliminate collapse entirely
 4. **ASCII-only ban (128-255) achieves the highest 5-axis score** (4096)
 5. **BPE tokenizer performs worse than UnicodeTokenizer with banned tokens**
 6. **All experiments have 0% ICL accuracy**, suggesting the collapse is still present but less severe
+7. **Xavier initialization improves over default Kaiming init** — V15 achieves 4260 vs V12's 4096
+8. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02)
 
 ## Execution Plan
 
 Run experiments serially (one at a time), document results, then decide next steps.
 
-### Phase 3: Next Steps (Pending)
+### Phase 3: Completed Experiments
 
-- **Experiment 6:** Larger capacity + ASCII-only (V9 + V12)
-- **Experiment 7:** Mixed training (teacher-forced + autoregressive loss)
-- **Experiment 8:** Different initialization schemes
-- **Experiment 9:** Attention pattern analysis
+- **Experiment 6:** Larger capacity + ASCII-only (V13) — ✅ Complete. Best 5-axis score 3184. First non-zero ICL accuracy (0.02).
+- **Experiment 7:** GRU sequence loss + ASCII-only (V14) — ✅ Complete. Too slow (11k tok/s), failed early.
+- **Experiment 8:** Xavier initialization + ASCII-only (V15) — ✅ Complete (partial). Best 5-axis score 4260. Best so far.
+
+### Phase 4: Next Steps (Pending)
+
+- **Experiment 10:** Xavier init + ASCII-only + larger capacity (d_model=512) — Combine V13 + V15
+- **Experiment 11:** Xavier init + ASCII-only + larger window (256) — Combine V8 + V15
+- **Experiment 12:** Full training of V15 to completion (11,900 steps) — V15 was killed at step 10,300
+- **Experiment 13:** Attention pattern analysis on V15 vs V12 — Understand why Xavier helps
 
 ## Validation Criteria
 

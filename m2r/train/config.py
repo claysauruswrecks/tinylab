@@ -98,6 +98,8 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
             banned = tuple(int(x) for x in args.banned_tokens.split(','))
         object.__setattr__(config.model, "banned_tokens", banned)
         warnings.warn(f"Banned tokens: {len(banned)} tokens ({banned[0]}..{banned[-1] if len(banned) > 0 else 'N/A'})")
+    if args.init_scheme is not None:
+        warnings.warn(f"Init scheme override: {args.init_scheme}")
 
 
 def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
@@ -151,6 +153,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         sequence_loss=bool(getattr(args, "sequence_loss", False)),
         gru_sequence_loss=bool(getattr(args, "gru_sequence_loss", False)),
         autoregressive_loss=bool(getattr(args, "autoregressive_loss", False)),
+        init_scheme=args.init_scheme if args.init_scheme else None,
         adaptive_softmax=bool(config.model.adaptive_softmax),
         chunks=config.model.chunks if config.model.adaptive_softmax else None,
     )
