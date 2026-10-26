@@ -155,3 +155,25 @@ For each experiment, we measure:
 - [[training-inference-mismatch]] — Training vs inference gap
 - [[inference-quality-assessment]] — How to measure generation quality
 - [[fastsimcot-collapse-experiment-results]] — Detailed results
+
+## H5: SWA Padding Bug (Discovered Oct 26)
+
+**Claim:** The `_pad_sequence()` function in `m2r/infer.py` pads sequences with zeros to satisfy the SWA window constraint (T % 128 == 0). During autoregressive generation, this means the last position is always a zero-padded token. The `FastSimCoTModel.body()` takes `h_encoded[:, -1, :]` (last position), which is always the zero-padded token. The GRU memory therefore sees the same input at every generation step, producing identical output.
+
+**Fix:** Pass the last real token to `_pad_sequence()` so padding uses the actual generated token instead of zeros.
+
+**Evidence:**
+- Before fix: model generated 1 unique token out of 50, identical logits at every step
+- After fix: model generates 39-43 unique tokens out of 50, logits change between steps
+- All checkpoints (V11, V19, V18, V16, d512) show 39-43 unique tokens after fix
+- Collapse rate dropped from 100% to 4-8%
+
+**Status:** FIXED in commit 987a9d0. The model still generates random bytes (not coherent text), but the collapse-to-constant behavior is resolved.
+
+## Remaining Open Questions
+
+1. **Why random bytes, not coherent text?** The model generates diverse but meaningless byte sequences. It has not learned the structure of the training data. This may require: more training data, BPE tokenizer, longer training, or different architecture.
+
+2. **Banned tokens effect:** Banning tokens > 255 prevents collapse to rare Unicode codepoints. Combined with the padding fix, the model now generates valid UTF-8 bytes with real diversity.
+
+3. **V20 training:** The V20 run (banned tokens properly wired) was started but not yet completed. Results pending.
