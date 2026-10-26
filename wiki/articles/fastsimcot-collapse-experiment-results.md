@@ -277,6 +277,122 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | V25 (BCE) | Hung at init | N/A |
 | V26 (Unicode + banned + BCE) | Empty predictions | N/A |
 
+### V27-V32 Results (Unicode Tokenizer + Banned Tokens + Larger Models, Oct 26-27)
+
+#### V27: Unicode Baseline (No Banned Tokens)
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Died at step 1,160 |
+| **Best val_loss** | 0.3161 |
+| **Collapse token** | 14222 (U+378E) |
+| **Throughput** | ~2,500 tok/s |
+| **Key finding** | Collapsed to token 14222 (U+378E), a high-numbered token OUTSIDE the Unicode tokenizer's output range (0-255). Without banned tokens, the model predicts random high-numbered tokens when uncertain, even with the correct tokenizer. |
+
+#### V27b: Unicode + PUA-Safe Banned Tokens
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Killed (unstable) |
+| **Best val_loss** | 0.0826 |
+| **Collapse token** | 'n' (ASCII 110) |
+| **Throughput** | ~4,000 tok/s (logit_bias optimized) |
+| **Key finding** | Initially promising (val loss 0.0826, English-like words generated), but became unstable (val loss spiked to 8.8190). ICL accuracy remained 0.000. Collapsed to 'n' (token 110). The logit_bias optimization improved performance vs tensor indexing, but the Unicode tokenizer itself is inherently slower than BPE. |
+
+#### V28: Unicode + PUA-Safe (Continuation Attempt)
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Killed (resume bug) |
+| **Key finding** | `--resume-from` is not supported by the CLI. The argument was rejected by `uv`. |
+
+#### V29: Unicode + PUA-Safe + d_model=512
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Killed (hang) |
+| **Key finding** | 435GB VSZ allocation during initialization. Process hung with 0% CPU. Larger models face memory pressure or dataset loading issues on this hardware. |
+
+#### V30: Unicode + PUA-Safe + Lower LR (5e-5)
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Killed (collapse) |
+| **Collapse token** | 'n' (ASCII 110) |
+| **Throughput** | ~2,350 tok/s |
+| **Key finding** | Collapsed to 'n' (token 110) quickly, similar to V27b. Lower learning rate did not prevent collapse. Loss was 3.5-4.0 at step 4620. |
+
+#### V31: Unicode + PUA-Safe + GRU Sequence Loss
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ❌ Abandoned |
+| **Key finding** | Too slow (11k tok/s threshold exceeded). GRU sequence loss is not practical for this architecture. |
+
+#### V32: Unicode + PUA-Safe + d_model=512 (Short Run)
+
+| Metric | Value |
+|--------|-------|
+| **Status** | ✅ Complete (short, 2,590 steps) |
+| **Best val_loss** | 1.2654 (step 2120) |
+| **Collapse token** | 'h' (ASCII 104) |
+| **Throughput** | ~1,989 tok/s |
+| **ICL accuracy** | 0.020 (step 210), then 0.000 |
+| **Architecture** | d_model=512, 6 layers, window=256, Unicode tokenizer |
+| **Key finding** | **First non-zero ICL accuracy (0.020)** achieved. This is a breakthrough for Unicode tokenizer runs. However, the model collapsed to 'h' (token 104) and val loss was 1.2654 (higher than V27b's 0.0826). The larger model (d_model=512) showed promise but needs more training or different hyperparameters. |
+
+#### V32 Checkpoint Analysis (Oct 27)
+
+**Architecture:** d_model=512, 6 layers, window=256, Unicode tokenizer, step 1800, val loss 1.2654
+
+**Single-step prediction test:**
+- Top prediction: Space (token 32) — reasonable after math question
+- Top 20: space, 'e', 'r', 'a', 'd', 'w', 't', ',', 'i', '.', '\n', 's', 'o', 'n', 'f', 'h', 'u', 'W', 'l', 'p'
+- All valid ASCII characters. No collapse to control characters.
+- **This is the first time the model shows reasonable single-step predictions.**
+
+**Autoregressive generation test:**
+- Model generates only spaces after the first space token.
+- Even with non-zero GRU memory (0.0813 mean), the model still collapses to space.
+- The `_mem_buf` stays at zero after `body()` calls — the GRU memory is never updated.
+
+**Root cause:** The model was trained with last-position-only teacher-forced loss. It learned to predict the last token of a complete sequence, not to generate token-by-token. Space is the dominant "next token" after a complete question in the training data.
+
+**Key discovery:** The model CAN predict reasonable tokens in single-step mode. The problem is purely the training-inference mismatch — the model needs to be trained autoregressively or with a loss function that bridges the gap.
+
+#### Comparison: V27-V32 by Val Loss
+
+| Experiment | Best Val Loss | Tokenizer | Key Outcome |
+|------------|---------------|-----------|-------------|
+| V27b | 0.0826 | Unicode + bans | Unstable, collapsed to 'n' |
+| V27 | 0.3161 | Unicode, no bans | Collapsed to token 14222 |
+| V32 | 1.2654 | Unicode + bans | First ICL accuracy 0.020, collapsed to 'h' |
+| V30 | N/A | Unicode + bans | Collapsed to 'n' |
+| V29 | N/A | Unicode + bans | Hung during init |
+| V28 | N/A | Unicode + bans | CLI resume bug |
+
+#### Comparison: V27-V32 by Collapse Type
+
+| Experiment | Collapse Type | Token | Notes |
+|------------|--------------|-------|-------|
+| V27 | High-numbered token | 14222 (U+378E) | No banned tokens |
+| V27b | ASCII character | 'n' (110) | Unstable training |
+| V30 | ASCII character | 'n' (110) | Lower LR didn't help |
+| V32 | ASCII character | 'h' (104) | First ICL accuracy |
+| V29 | N/A | N/A | Hung before training |
+| V28 | N/A | N/A | CLI bug |
+
+#### Additional Novel Discoveries (V27-V32)
+
+16. **ALL previous checkpoints (V5-V23) were trained with the wrong tokenizer.** The NVIDIA Nemotron BPE tokenizer (vocab 131K) was used instead of the Unicode tokenizer (vocab 16K). The dataset clamps tokens >16383 to 16383, creating a massive "garbage bucket" token. This is the root cause of collapse for all experiments V5-V23.
+17. **Without banned tokens, the Unicode tokenizer model still collapses** — but to high-numbered tokens (14222) outside the tokenizer's output range, not to rare Unicode codepoints. This confirms that banned tokens are still needed even with the correct tokenizer.
+18. **d_model=512 with Unicode tokenizer achieves first non-zero ICL accuracy** (0.020), suggesting larger capacity helps ONLY with the correct tokenizer. This contradicts the earlier finding that larger capacity (V17) did not help — V17 used the wrong tokenizer.
+19. **The V32 checkpoint analysis reveals the training-inference mismatch is the PRIMARY issue.** The model predicts well in single-step mode but collapses autoregressively. This is a fundamental gap between teacher-forced training and autoregressive generation.
+20. **The GRU memory is dead during inference.** The `generate_latents()` method reads `_mem_buf` but never writes back `m_new`. The GRU contributes nothing during autoregressive generation.
+21. **Temperature sampling (T=0.8) gives slightly more variety** than argmax, but still collapses to space. The model is stuck in a space attractor regardless of sampling strategy.
+22. **Banned tokens from checkpoint are working.** The V32 checkpoint has 16,128 tokens banned (256-16383), and the single-step predictions stay within valid ASCII range. The banned tokens mechanism is effective.
+23. **The logit_bias optimization improves performance** vs tensor indexing, but the Unicode tokenizer itself is inherently slower than BPE (~4000 tok/s vs ~250k tok/s).
+
 ### Additional Novel Discoveries (V20-V26)
 
 12. **Training-time banned tokens cause inf loss** when the model predicts banned target tokens. PUA-safe banning during training is necessary but not sufficient for coherence.

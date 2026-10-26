@@ -95,67 +95,58 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 | V25 | BCE loss | ❌ Hung at init | N/A | N/A | N/A | Did not start |
 | V26 | Unicode + banned + BCE | ❌ Died at step 2940 | N/A | N/A | N/A | Empty predictions |
 
-### Phase 6: Training-Time Banned Tokens (V20-V26)
+### Phase 8: Unicode Tokenizer + Banned Tokens + Larger Models (V27-V32, Oct 26-27)
 
-- **V20 (Wired bans during training):** `banned_tokens` was properly wired through the model builder, but the checkpoint config did NOT contain `banned_tokens`, confirming the wiring fix was not applied to saved checkpoints. Best val loss 0.7853. Inference produced empty predictions — model learned to output only masked tokens. Died at 121k tok/s.
-- **V21 (PUA-safe banned + training):** Restarted with `nohup`. Died at step 250 with inf loss and 7806 tok/s. Root cause: "pua-safe" ban logic incorrectly banned bytes 128-255 (except PUA bytes), leaving only ~144 allowed tokens. **Fix:** Corrected ban logic to ban only tokens 256-16383, preserving all bytes 0-255.
-- **V22 (PUA-safe + training, fixed logic):** Died at step 360 with inf loss. Root cause: `fastsimcot` model family was using `amx_bpe` tokenizer. Banning tokens 256-16383 bans valid BPE subwords, causing inf loss. **Fix:** Reverted `fastsimcot` to `unicode` tokenizer in `m2r/catalog.py`.
-- **V23 (PUA-safe + unicode tokenizer + wired bans):** First run with correct config. Model generates valid ASCII and PUA bytes (0-255), preventing collapse to rare Unicode codepoints. Collapses to valid bytes: 227 ('ã'), 254 ('þ'), 187 ('»'), 165 ('¥'), 156 ('œ'), 242 ('ö'), 44 (','). By step 98,320 the model generates recognizable characters ('1', '2', 'a', 'e', ',') but output remains repetitive. Val loss 3.4165 at step 22,500. Throughput ~5,100 tok/s.
-- **V24 (BPE tokenizer):** First successful BPE run with dataset tokenizer caching fix. Model generated coherent text initially but collapsed to punctuation (`,` and `.`) by step 2,750. Throughput 6,803 tok/s (below 10k threshold). Process died after ~414 seconds.
-- **V25 (BCE loss):** Script hung during initialization. No meaningful output.
-- **V26 (Unicode + banned + BCE):** BCE loss + banned tokens together is too restrictive. Model learned to output nothing to avoid high loss or banned tokens. Died at step 2,940 with empty predictions.
+| Exp | Config | Status | Best Val Loss | Collapse Token | Result |
+|-----|--------|--------|---------------|----------------|--------|
+| V27 | Unicode, no bans | ❌ Died at step 1,160 | 0.3161 | 14222 (U+378E) | Collapsed to high-numbered token outside tokenizer range |
+| V27b | Unicode, PUA-safe bans | ❌ Killed (unstable) | 0.0826 | 'n' (ASCII 110) | Unstable training, val loss spiked to 8.8, ICL accuracy 0.000 |
+| V28 | Unicode, PUA-safe, continuation | ❌ Killed (resume bug) | N/A | N/A | `--resume-from` not supported by CLI |
+| V29 | Unicode, PUA-safe, d_model=512 | ❌ Killed (hang) | N/A | N/A | 435GB VSZ allocation, hung during initialization |
+| V30 | Unicode, PUA-safe, LR=5e-5 | ❌ Killed (collapse) | N/A | 'n' (ASCII 110) | Lower LR did not prevent collapse |
+| V31 | Unicode, PUA-safe, GRU seq loss | ❌ Abandoned | N/A | N/A | Too slow (11k tok/s threshold exceeded) |
+| V32 | Unicode, PUA-safe, d_model=512 | ✅ Complete (short) | 1.2654 | 'h' (ASCII 104) | First non-zero ICL accuracy (0.020), then collapsed to 'h' |
 
-### Novel Discoveries (Updated)
+### Critical Discovery: Tokenizer Mismatch (Oct 27)
 
-1. **Collapse tokens migrate through rare Unicode blocks** (Batak → Old Permic → Hangul → Z Notation → Cyrillic → Latin)
-2. **Token 4535 (Hangul Jamo) is a stable collapse attractor** that appears across different architectures (V6, V8)
-3. **Banning tokens > 255 prevents collapse to rare Unicode codepoints** but doesn't eliminate collapse entirely
-4. **ASCII-only ban (128-255) achieves the highest 5-axis score** (4096)
-5. **BPE tokenizer performs worse than UnicodeTokenizer with banned tokens**
-6. **All experiments have 0% ICL accuracy**, suggesting the collapse is still present but less severe
-7. **Xavier initialization improves over default Kaiming init** — V15 achieves 4260 vs V12's 4096
-8. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02)
-9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120. This confirms that larger capacity does not help.
-10. **Orthogonal initialization (V18) achieves comparable 5-axis score** to Xavier (4041 vs 4120), but higher val loss (1.7625 vs 0.7490). Xavier is the best init scheme.
-11. **V19 (PUA-safe banned tokens + Xavier) achieves best val loss** (0.0952) of any experiment. Preserving PUA bytes (128-142, 176, 243) for special tokens does not hurt performance.
-12. **Training-time banned tokens cause inf loss** when the model predicts banned target tokens. PUA-safe banning during training is necessary but not sufficient for coherence.
-13. **BPE tokenizer + dataset tokenizer caching fix** is required for viable BPE training. Without caching, BPE data loading is too slow.
-14. **BCE loss + banned tokens is too restrictive** — the model learns to output nothing. BCE loss alone (V25) hung at initialization.
-15. **PUA bytes (128-142, 176, 243) are valid UTF-8** and should not be banned. The "pua-safe" ban logic must preserve these bytes.
+**Finding:** ALL previous checkpoints (V5-V23) were trained with the NVIDIA Nemotron BPE tokenizer (vocab 131K), NOT the Unicode tokenizer (vocab 16K) as the filenames and catalog implied. The dataset code clamps tokens >16383 to 16383, creating a massive "garbage bucket" token that absorbs thousands of distinct BPE subwords. This is the **root cause of collapse for all previous experiments**.
 
-### Hypothesis Status (Updated)
+**Evidence:**
+- Nemotron tokenizer produces tokens up to 121,169 (vocab size 131,072)
+- Model embedding table has only 16,384 entries
+- 99.6% of Nemotron tokens are clamped to token 16383
+- Unicode tokenizer produces tokens strictly in 0-255 range (max 243), 100% fit within embedding table
+- Unicode tokenization yields meaningful English text tokens
+
+**Fix:** All new training runs must use `--tokenizer-type unicode`. The `fastsimcot` model family must use the Unicode tokenizer to match the model's 16K embedding table.
+
+### V32 Checkpoint Analysis (Oct 27)
+
+**Architecture:** d_model=512, 6 layers, window=256, Unicode tokenizer, step 1800, val loss 1.2654
+
+**Key findings:**
+1. **Single-step prediction works:** Top tokens are space, 'e', 'r', 'a', 'd' — all valid ASCII. First time the model stays within valid tokens at scale.
+2. **Banned tokens are working from checkpoint:** 16,128 tokens banned (256-16383), keeping predictions within valid ASCII range.
+3. **Autoregressive collapse:** Model generates only spaces after the first space token.
+4. **GRU memory is dead:** The `_mem_buf` is never updated during inference. The `generate_latents()` method reads `_mem_buf` but never writes back `m_new`.
+5. **Root cause:** The model was trained with last-position-only teacher-forced loss. It learned to predict the last token of a complete sequence, not to generate token-by-token. Space is the dominant "next token" after a complete question in the training data.
+
+**Conclusion:** The model works for single-step prediction but fails autoregressive generation because it was never trained autoregressively. The fix requires autoregressive training or a different loss function.
+
+### Hypothesis Status (Updated to Oct 27)
 
 1. **H1 (GRU sequence training) is FALSE.** Collapse persists even with GRU sequence loss.
 2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
-3. **H3 (Larger capacity) is FALSE.** Larger models still collapse, just to different tokens. V17 (d_model=512 + Xavier + ASCII) performed worse than V16 (d_model=256 + Xavier + ASCII).
-4. **H4 (Autoregressive training) is INFEASIBLE.** Too slow (~500x slower than teacher-forced).
-5. **H6 (Tokenizer artifact) is PARTIALLY TRUE.** Banning tokens improves 5-axis score by 14-15%, but collapse persists. The model still collapses to valid bytes (e.g., 227 'ã', 254 'þ') but not to rare Unicode.
-6. **Xavier initialization + ASCII-only achieves the best 5-axis score** (4260 vs V12's 4096).
-7. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02).
-8. **GRU sequence loss + ASCII-only (V14) is too slow** (11k tok/s) and fails early.
-9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120. This confirms that larger capacity does not help.
-10. **Orthogonal initialization + ASCII-only (V18) achieves comparable 5-axis score** to V16 (4041 vs 4120), but higher val loss (1.7625 vs 0.7490).
-11. **V19 (PUA-safe banned tokens) achieves best val loss** (0.0952) of any experiment. PUA-safe banning preserves special token bytes.
-12. **Training-time banned tokens are not sufficient** to prevent collapse — the model still learns to output repetitive bytes. Inference-time banned tokens (V11, V19) are more effective.
-
-## Execution Plan
-
-Run experiments serially (one at a time), document results, then decide next steps.
-
-### Phase 6: DRY Refactoring and Unified Entry Points (Oct 26)
-
-- **Problem:** 26 duplicated training scripts with inconsistent data paths and CLI arguments.
-- **Solution:** Created `scripts/train_base.py` to centralize common CMD templates, data paths (`/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet`), and build logic. Refactored V20-V26 to import from `train_base.py`, reducing lines from ~45 to ~13.
-- **Unified Entry Point:** Created `m2r/bench/experiments_fastsimcot.yaml` with 10 fastsimcot experiments. Extended `ExperimentDef` in `m2r/bench/runners/experiment_def.py` to support `banned_tokens`, `bce_loss`, and `init_scheme` fields. Updated `build_train_args()` in `m2r/bench/runners/launch.py` to pass new flags. Added `make train-fastsimcot` target to `m2r/Makefile`.
-- **Verification:** `make train-fastsimcot` dry-run generates correct commands for all 10 experiments.
-- **Reference:** `scripts/consolidated_experiments.py` documents all 26 experiments, their unique flags, and results summary.
-
-### Phase 7: Next Steps
-
-1. **Investigate V23 collapse to valid bytes:** Model generates valid UTF-8 bytes (0-255) but output remains repetitive. Possible causes: insufficient training data, need for BPE tokenizer with proper vocab, or architectural changes.
-2. **Test BPE tokenizer with larger capacity:** V24 collapsed to punctuation at 6.8k tok/s. Try BPE with d_model=512 or larger window.
-3. **Evaluate inference-time only banned tokens:** V11 (inference-time banned > 255) achieved 5-axis score 3599 with coherent byte output. This may be the best approach — bans at inference time prevent collapse without training instability.
-4. **Consider longer training:** V23 ran 98k steps (~194M tokens). The model is learning specific characters but not coherent text. More data or longer training may be needed.
+3. **H3 (Larger capacity) is PARTIALLY TRUE.** d_model=512 (V32) achieved first non-zero ICL accuracy (0.020) with Unicode tokenizer, but d_model=512 with BPE (V17) performed worse than d_model=256. Larger capacity helps ONLY with correct tokenizer.
+4. **H4 (Autoregressive training) is INFEASIBLE (teacher-forced).** Too slow (~500x slower). However, the V32 analysis shows the model CAN predict single-step tokens correctly. The fix may be a lighter approach than full autoregressive training.
+5. **H6 (Tokenizer artifact) is CONFIRMED ROOT CAUSE.** The Nemotron BPE tokenizer mismatch caused collapse for ALL experiments V5-V23. The fix is to use Unicode tokenizer with the 16K embedding table.
+6. **Token 4535 (Hangul Jamo) is a stable collapse attractor** that appears across different architectures (V6, V8). This was a symptom of the BPE tokenizer mismatch, not the root cause.
+7. **Xavier initialization + ASCII-only achieves the best 5-axis score** (4260) among BPE-trained experiments.
+8. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02).
+9. **GRU sequence loss + ASCII-only (V14) is too slow** (11k tok/s) and fails early.
+10. **V19 (PUA-safe banned tokens + Xavier) achieves best val loss** (0.0952) of any BPE-trained experiment.
+11. **Training-time banned tokens are not sufficient** to prevent collapse — the model still learns to output repetitive bytes.
+12. **The V32 analysis reveals the training-inference mismatch is the PRIMARY issue:** The model predicts well in single-step mode but collapses autoregressively. This is a fundamental gap between teacher-forced training and autoregressive generation.
 
 ## Validation Criteria
 

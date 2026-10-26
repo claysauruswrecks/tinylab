@@ -39,7 +39,7 @@ Each line shows: experiment name -> unique flags beyond the base config.
 # V18 -> init-scheme=orthogonal, banned-tokens=128-16383
 # V19 -> init-scheme=xavier, banned-tokens=pua-safe
 #
-# === Modern (v20-v26, use local parquet, use train_base.py) ===
+# === Modern (v20-v32, use local parquet, use train_base.py) ===
 #
 # V20 -> banned-tokens=256-16383 (wired through model builder)
 # V21 -> banned-tokens=pua-safe
@@ -48,6 +48,13 @@ Each line shows: experiment name -> unique flags beyond the base config.
 # V24 -> tokenizer-type=amx_bpe
 # V25 -> bce-loss
 # V26 -> banned-tokens=pua-safe, bce-loss  (DIED — model outputs nothing)
+# V27 -> unicode tokenizer, no bans  (collapsed to token 14222)
+# V27b -> unicode tokenizer, pua-safe bans  (unstable, collapsed to 'n')
+# V28 -> unicode tokenizer, pua-safe, continuation  (CLI resume bug)
+# V29 -> unicode tokenizer, pua-safe, d_model=512  (hung during init)
+# V30 -> unicode tokenizer, pua-safe, lr=5e-5  (collapsed to 'n')
+# V31 -> unicode tokenizer, pua-safe, gru-sequence-loss  (too slow)
+# V32 -> unicode tokenizer, pua-safe, d_model=512  (first ICL accuracy 0.020)
 #
 # === Results Summary ===
 #
@@ -166,6 +173,18 @@ EXPERIMENTS = {
     "v26": {
         "banned_tokens": "pua-safe",
         "bce_loss": True,
+    },
+    "v27": {
+        "tokenizer_type": "unicode",
+    },
+    "v27b": {
+        "tokenizer_type": "unicode",
+        "banned_tokens": "pua-safe",
+    },
+    "v32": {
+        "d_model": "512",
+        "tokenizer_type": "unicode",
+        "banned_tokens": "pua-safe",
     },
 }
 
