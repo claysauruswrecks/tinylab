@@ -92,11 +92,10 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.banned_tokens is not None:
         # Parse banned tokens: 'start-end', 'a,b,c', or 'pua-safe'
         if args.banned_tokens == 'pua-safe':
-            # PUA-safe: ban all bytes 128-255 except PUA bytes, plus tokens 256-16383
-            pua_bytes = {128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 176, 243}
-            banned_non_pua = sorted(set(range(128, 256)) - pua_bytes)
-            banned_high = list(range(256, 16384))
-            banned = tuple(banned_non_pua + banned_high)
+            # PUA-safe: ban all tokens 256-16383.
+            # All PUA special token bytes [128-142, 176, 243] are < 256,
+            # so they are naturally preserved and NOT banned.
+            banned = tuple(range(256, 16384))
         elif '-' in args.banned_tokens and not ',' in args.banned_tokens:
             start, end = args.banned_tokens.split('-')
             banned = tuple(range(int(start), int(end) + 1))
@@ -159,6 +158,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         sequence_loss=bool(getattr(args, "sequence_loss", False)),
         gru_sequence_loss=bool(getattr(args, "gru_sequence_loss", False)),
         autoregressive_loss=bool(getattr(args, "autoregressive_loss", False)),
+        bce_loss=bool(getattr(args, "bce_loss", False)),
         init_scheme=args.init_scheme if args.init_scheme else None,
         adaptive_softmax=bool(config.model.adaptive_softmax),
         chunks=config.model.chunks if config.model.adaptive_softmax else None,

@@ -442,6 +442,12 @@ def parse_args() -> argparse.Namespace:
         help="Enable autoregressive loss for FastSimCoT (Experiment 4). Trains the model step-by-step, encoding each prefix separately and feeding it through the GRU one step at a time. Directly addresses H4: training-task mismatch.",
     )
     p.add_argument(
+        "--bce-loss",
+        action="store_true",
+        default=False,
+        help="Enable binary cross-entropy loss for FastSimCoT. Instead of softmax over all vocab, uses sigmoid + BCE per token. Prevents the 'competition' problem where rare tokens lose to common ones in softmax denominator. Addresses H1: distribution mismatch.",
+    )
+    p.add_argument(
         "--banned-tokens",
         type=str,
         default=None,

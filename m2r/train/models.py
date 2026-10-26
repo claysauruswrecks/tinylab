@@ -317,17 +317,18 @@ def _build_fastsimcot(config: Config, **kwargs) -> torch.nn.Module:
     sequence_loss = bool(kwargs.get("sequence_loss", False))
     gru_sequence_loss = bool(kwargs.get("gru_sequence_loss", False))
     autoregressive_loss = bool(kwargs.get("autoregressive_loss", False))
+    bce_loss = bool(kwargs.get("bce_loss", False))
     init_scheme = kwargs.get("init_scheme", "kaiming") or "kaiming"
     banned_tokens = kwargs.get("banned_tokens", None)
     model = FastSimCoTModel(
         config.model, n_layers=n_layers, d_mem=d_mem,
         sequence_loss=sequence_loss, gru_sequence_loss=gru_sequence_loss,
-        autoregressive_loss=autoregressive_loss,
+        autoregressive_loss=autoregressive_loss, bce_loss=bce_loss,
         init_scheme=init_scheme,
         banned_tokens=banned_tokens,
     )
-    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, seq_loss={}, gru_seq_loss={}, ar_loss={}, init_scheme={}, banned={}, params={:,}".format(
-        n_layers, d_mem, sequence_loss, gru_sequence_loss, autoregressive_loss, init_scheme or "kaiming", len(banned_tokens) if banned_tokens else 0, model.stored_params()))
+    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, seq_loss={}, gru_seq_loss={}, ar_loss={}, bce_loss={}, init_scheme={}, banned={}, params={:,}".format(
+        n_layers, d_mem, sequence_loss, gru_sequence_loss, autoregressive_loss, bce_loss, init_scheme or "kaiming", len(banned_tokens) if banned_tokens else 0, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 

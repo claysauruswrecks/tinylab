@@ -119,6 +119,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         sequence_loss: bool = False,
         gru_sequence_loss: bool = False,
         autoregressive_loss: bool = False,
+        bce_loss: bool = False,
         init_scheme: str = "kaiming",
         banned_tokens: tuple[int, ...] | None = None,
     ) -> None:
@@ -128,6 +129,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         self.sequence_loss = sequence_loss
         self.gru_sequence_loss = gru_sequence_loss
         self.autoregressive_loss = autoregressive_loss
+        self.bce_loss = bce_loss
         self.init_scheme = init_scheme
         self.banned_tokens = banned_tokens or ()
 
@@ -548,6 +550,10 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             return self._autoregressive_loss_fn(
                 idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
             )
+        if self.bce_loss:
+            return self._bce_loss(
+                idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
+            )
         if self.gru_sequence_loss:
             return self._gru_sequence_loss(
                 idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
@@ -590,6 +596,43 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             w = loss_mask[:, -1].to(h.dtype)
             nll = F.cross_entropy(logits, t, reduction="none")
             return (nll * w).sum() / w.sum().clamp(min=1.0)
+
+    def _bce_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor],
+        use_checkpointing: bool,
+        label_smoothing: float,
+    ) -> torch.Tensor:
+        """Binary cross-entropy loss — treats each token as independent.
+
+        Instead of softmax over all vocab (cross-entropy), uses sigmoid
+        on logits and binary cross-entropy per token. This prevents
+        the "competition" problem where rare tokens lose to common ones.
+
+        BCE is better for the UnicodeTokenizer case because:
+        - Each token position has its own independent probability
+        - No softmax competition across 16k tokens
+        - Rare tokens can have their own probability without
+          being suppressed by the softmax denominator
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+        t = tgt[:, -1].reshape(-1)
+        logits = self.tied_logits(h)  # [B, vocab]
+
+        # Sigmoid + BCE per token
+        probs = torch.sigmoid(logits)  # [B, vocab]
+        target_one_hot = F.one_hot(t, num_classes=logits.size(-1)).to(logits.dtype)
+        bce = -(target_one_hot * torch.log(probs + 1e-8) +
+                (1 - target_one_hot) * torch.log(1 - probs + 1e-8))
+        loss = bce.mean(dim=-1)  # [B]
+
+        if loss_mask is None:
+            return loss.mean()
+        w = loss_mask[:, -1].to(h.dtype)
+        return (loss * w).sum() / w.sum().clamp(min=1.0)
 
     def _gru_sequence_loss(
         self,
