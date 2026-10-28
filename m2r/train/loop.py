@@ -1047,32 +1047,51 @@ def _run_validation(
             _sagen_tok_s = snap_actual_gen / snap_latency
 
     # Weighted 5-axis scoring (25/25/20/15/15) with loss floor
+    # Normalize each axis to 0-1 range using log scaling
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1
-    _loss_axis = 1.0 / max(val_loss, 1e-8)
-    _l3_axis = 1.0 / max(l3_mb, 1e-8)
-    _params_axis = 1.0 / max(stored, 1e-8)
+    _loss_inv = 1.0 / max(val_loss, 1e-8)
+    _l3_inv = 1.0 / max(l3_mb, 1e-8)
+    _params_inv = 1.0 / max(stored, 1e-8)
 
-    # Log all 5 axes separately for W&B
+    # Log all 5 axes separately for W&B (raw values)
     wandb.log({
         "axis_train_tok_s": _train_tok_s,
         "axis_infer_tok_s": _infer_tok_s,
-        "axis_loss": _loss_axis,
-        "axis_l3_mb": _l3_axis,
-        "axis_params": _params_axis,
+        "axis_loss": _loss_inv,
+        "axis_l3_mb": _l3_inv,
+        "axis_params": _params_inv,
     }, step=step)
 
-    # Weighted arithmetic mean
+    # Log normalized axes for debugging
+    def _log_norm(value, lo, hi):
+        if hi <= lo:
+            return 0.0
+        if value <= lo:
+            return 0.0
+        if value >= hi:
+            return 1.0
+        import math
+        return (math.log10(max(value, 1e-10)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
+
+    _s_train = _log_norm(_train_tok_s, 200.0, 5000.0)
+    _s_infer = _log_norm(_infer_tok_s, 1.0, 100.0)
+    _s_loss = _log_norm(_loss_inv, 1.0, 10.0)
+    _s_l3 = _log_norm(_l3_inv, 0.01, 100.0)
+    _s_params = _log_norm(_params_inv, 1e-7, 1e-5)
+
+    # Weighted arithmetic mean of normalized axes
     _five_axis = (
-        0.25 * _train_tok_s
-        + 0.25 * _infer_tok_s
-        + 0.20 * _loss_axis
-        + 0.15 * _l3_axis
-        + 0.15 * _params_axis
+        0.25 * _s_train
+        + 0.25 * _s_infer
+        + 0.20 * _s_loss
+        + 0.15 * _s_l3
+        + 0.15 * _s_params
     )
 
-    # Loss floor: if best_val_loss > 0.1, multiply score by 0.1
-    _score_modifier = 0.1 if best_val_loss > 0.1 else 1.0
+    # Loss floor: if best_val_loss > 2.0, multiply score by 0.1
+    # Raised from 0.1 to 2.0 because 500K token runs have much higher loss
+    _score_modifier = 0.1 if best_val_loss > 2.0 else 1.0
     _five_axis *= _score_modifier
 
     wandb.log(
@@ -1087,11 +1106,11 @@ def _run_validation(
             "inference_actual_gen_tok_s": _sagen_tok_s,
             "five_axis_score": _five_axis,
             "five_axis_score_unscaled": (
-                0.25 * _train_tok_s
-                + 0.25 * _infer_tok_s
-                + 0.20 * _loss_axis
-                + 0.15 * _l3_axis
-                + 0.15 * _params_axis
+                0.25 * _s_train
+                + 0.25 * _s_infer
+                + 0.20 * _s_loss
+                + 0.15 * _s_l3
+                + 0.15 * _s_params
             ),
             "alpha": alpha,
         },
@@ -1102,10 +1121,10 @@ def _run_validation(
             f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)"
         )
         print(
-            f"  5-axis score: {_five_axis:.0f} "
-            f"(train={_train_tok_s:.0f}x0.25 + infer={_infer_tok_s:.1f}x0.25 + "
-            f"loss={_loss_axis:.2f}x0.20 + l3={_l3_axis:.2f}x0.15 + "
-            f"params={_params_axis:.2f}x0.15)"
+            f"  5-axis score: {_five_axis:.2f} "
+            f"(train={_s_train:.2f}x0.25 + infer={_s_infer:.2f}x0.25 + "
+            f"loss={_s_loss:.2f}x0.20 + l3={_s_l3:.2f}x0.15 + "
+            f"params={_s_params:.2f}x0.15)"
             + (f" [loss floor x0.1 applied]" if _score_modifier < 1.0 else "")
         )
 
