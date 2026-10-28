@@ -382,8 +382,9 @@ def train(args: argparse.Namespace) -> None:
     except RuntimeError as exc:
         if "EARLY_STOP_LOW_THROUGHPUT" in str(exc):
             print("\n" + "=" * 80)
-            print("  TRAINING ABORTED: training throughput below 10,000 tok/s threshold")
+            print("  TRAINING ABORTED: training throughput below 100 tok/s threshold")
             print("  This indicates model collapse or a serious issue.")
+            print("  (Note: GRU sequence loss is much slower than last-position loss on CPU)")
             print("=" * 80)
         else:
             raise
