@@ -25,9 +25,12 @@ from ..model.fprm_model import FPRMModel
 from ..model.lotus_model import LotusModel
 from ..model.rlt_model import RLTModel
 from ..model.sandwich_model import SandwichModel
+from ..model.codi_allswa_model import CodiAllSWAModel
+from ..model.codi_model import CodiModel
+from ..model.fast_simcot_model import FastSimCoTModel
+from ..model.simcot_allswa_model import SimCoTAllSWAModel
 from ..model.simcot_model import SimCoTModel
 from ..model.simv1_model import SimV1Model
-from ..model.fast_simcot_model import FastSimCoTModel
 from ..model.v1.core import V1Model, V1Config
 from .model_kwargs import make_model_kwargs
 
@@ -305,6 +308,35 @@ def _build_simv1(config: Config, **kwargs) -> torch.nn.Module:
     d_mem = int(kwargs.get("d_mem", 16))
     model = SimV1Model(config.model, n_layers=n_layers, d_mem=d_mem)
     warnings.warn("SimV1Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("simcot-allswa")
+def _build_simcot_allswa(config: Config, **kwargs) -> torch.nn.Module:
+    """Single-path all-SWA SimCoT with structured memory.
+
+    Merges simcot's encoder/decoder split into a single path of SWA blocks.
+    Keeps the GRU memory and attention-projection readout.
+    """
+    n_layers = int(kwargs.get("n_layers", 6))
+    d_mem = int(kwargs.get("d_mem", 16))
+    model = SimCoTAllSWAModel(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("SimCoTAllSWAModel: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("codi-allswa")
+def _build_codi_allswa(config: Config, **kwargs) -> torch.nn.Module:
+    """Single-path all-SWA Codi with discovery head.
+
+    Merges codi's encoder/decoder split into a single path of SWA blocks.
+    Keeps the discovery head mechanism (auxiliary vocab prediction loss).
+    """
+    n_layers = int(kwargs.get("n_layers", 6))
+    latent_tokens = int(kwargs.get("latent_tokens", 4))
+    discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
+    model = CodiAllSWAModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens, discovery_lambda=discovery_lambda)
+    warnings.warn("CodiAllSWAModel: n_layers={}, latent_tokens={}, discovery_lambda={}, params={:,}".format(n_layers, latent_tokens, discovery_lambda, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
