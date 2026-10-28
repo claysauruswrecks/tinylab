@@ -461,6 +461,12 @@ def parse_args() -> argparse.Namespace:
         help="Weight initialization scheme for FastSimCoT: 'kaiming' (default, current behavior), 'xavier' (sqrt(6/(fan_in+fan_out)) for better gradient flow with non-square matrices), or 'orthogonal' (orthogonal matrix initialization).",
     )
     p.add_argument(
+        "--resume-from",
+        type=str,
+        default=None,
+        help="Path to a checkpoint .pt file to resume training from. Loads model weights, optimizer state, and scheduler state.",
+    )
+    p.add_argument(
         "--training-method",
         type=str,
         default="standard",

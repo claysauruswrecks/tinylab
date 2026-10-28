@@ -719,3 +719,146 @@ python -m m2r.train \
 4. **bf16 stalls on CPU:** The bf16 dtype causes training to stall on Apple M4 Max CPU. All runs must use fp32.
 
 5. **Loss normalization:** Training loss is normalized by the vocabulary entropy baseline (9.7041). Validation loss is not normalized. This makes direct comparison of train and val loss values misleading.
+
+---
+
+## 10. Byte Encoding and the Tokenizer Mismatch (V27-V32)
+
+### 10.1 The BPE Tokenizer Catastrophe
+
+Between experiments V5 and V23, we used the NVIDIA Nemotron tokenizer (BPE, vocab=256,032) instead of our Unicode byte tokenizer. This was a critical error that produced completely misleading results.
+
+**What happened:** The Nemotron BPE tokenizer splits text into subword tokens. When the FastSimCoT model generated these tokens autoregressively, the BPE tokens did not correspond to meaningful subwords in the model's training distribution. The model had learned to predict byte-level tokens (from the Unicode tokenizer), but the BPE tokenizer produced completely different token IDs. This mismatch meant the model was generating tokens that had no semantic meaning in the training data.
+
+**Evidence:** The collapse tokens from the BPE experiments (V5-V23) were always rare Unicode codepoints (U+1C10 ᰐ, U+11B7 ᆷ, U+0F17 ༗) — characters that the BPE tokenizer would never produce from valid English text. This is a smoking gun: the BPE tokens were being interpreted as Unicode codepoints by the decoder, producing garbage.
+
+**Resolution:** We reverted to the Unicode byte tokenizer (vocab=16,384) for V27+, which treats each character as a raw byte value. This is PUA-safe because special tokens are encoded as bytes 128-142 and 176, 243, which are in the Private Use Area.
+
+### 10.2 Unicode Byte Tokenizer Design
+
+The UnicodeTokenizer (m2r/data/tokenizer.py) works as follows:
+
+1. Split text on whitespace/punctuation boundaries
+2. Encode each character as its Unicode codepoint value
+3. Clamp to vocab_size=16,384 (values >16383 are clamped)
+
+This produces tokens in the range [0, 16383]. Valid UTF-8 bytes are 0-255. The remaining 16,128 tokens (256-16383) are raw Unicode codepoints that rarely appear in training data.
+
+**PUA-safe special tokens:** The special tokens (defined in m2r/data/special_tokens.py) encode to specific byte values:
+- `<|atom:m2rlab:v0:turn:user|>` → bytes 128-142, 243
+- `<|reasoning:start|>` → bytes 128-142, 176
+- `<|reasoning:end|>` → bytes 128-142, 176
+- `<|final_answer:start|>` → bytes 128-142, 176
+- `<|final_answer:end|>` → bytes 128-142, 176
+
+These bytes (128-142, 176, 243) are in the Private Use Area and must be preserved during token banning.
+
+### 10.3 PUA-Safe Token Banning
+
+We implement PUA-safe token banning to prevent collapse while preserving special tokens:
+
+**Banned range:** 256-16383 (all non-UTF-8-byte codepoints)
+**Exceptions (PUA-safe):** 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 176, 243
+
+This allows the model to generate special tokens while preventing collapse to rare Unicode characters.
+
+### 10.4 V27-V32 Experiment History
+
+| Version | Change | Val Loss | Train Tok/s | Collapse |
+|---------|--------|----------|-------------|----------|
+| V27 | Unicode tokenizer + banned >255 | 0.0390 | 231,000 | Still collapses to common chars |
+| V28 | Xavier init + banned >255 | 0.7490 | 253,000 | Better, but not collapse-free |
+| V29 | Larger model (d=512) | 0.0370 | 200,000 | Still collapses |
+| V30 | Larger window (256) | 0.0635 | 253,000 | No improvement |
+| V31 | ASCII-only ban | 0.0635 | 266,000 | Collapse to 'r' |
+| V32 | PUA-safe ban + d=512 + 2560 steps | 0.0635 | 253,000 | First non-zero ICL (0.020) |
+
+**Key finding:** V32 is the first experiment to show non-zero ICL accuracy (0.020). This suggests that the combination of PUA-safe banning, larger model capacity, and extended training is beginning to produce meaningful reasoning behavior.
+
+### 10.5 The Remaining Problem: Training Strategy
+
+Despite V32's progress, the model still collapses to repetition during autoregressive generation. The root cause is now the **training strategy**, not the tokenizer.
+
+The model is trained with `_last_position_loss` — it predicts only the token at the last position. During autoregressive generation, the model must predict every position sequentially. The GRU memory cell is never trained on multi-step input, so it has no mechanism to handle the autoregressive regime.
+
+**Solution (V33+):** Train with `_gru_sequence_loss` — the GRU processes the full sequence during training via teacher forcing. This matches the autoregressive generation regime and should eliminate the collapse.
+
+---
+
+## 11. V33: Sequence-Level GRU Training (In Progress)
+
+### 11.1 Objective
+
+Train the GRU memory cell on the full input sequence (not just the last position) so it learns to handle multi-step autoregressive generation.
+
+### 11.2 Method
+
+The `_gru_sequence_loss` method (m2r/model/fast_simcot_model.py, lines 678-796) works as follows:
+
+1. Encode the full sequence through SWA blocks to get per-position hidden states
+2. Feed each hidden state sequentially into the GRU (teacher-forced)
+3. Use the GRU output (concat(h, m) → readout) to predict each token
+4. Compute cross-entropy loss at every position
+5. Average the loss over all positions
+
+This trains the GRU to handle the same input pattern it will see during autoregressive generation.
+
+### 11.3 Expected Results
+
+- Elimination of collapse-to-repetition during generation
+- Non-zero ICL accuracy (V32 achieved 0.020)
+- Better validation loss convergence
+
+### 11.4 Early Stopping and Scoring
+
+V33 introduces:
+- **Early stopping:** Abort training if train throughput < 10,000 tok/s
+- **Weighted 5-axis scoring:** 25% train tok/s, 25% infer tok/s, 20% loss, 15% L3 MB, 15% params
+- **Loss floor:** If best val loss > 0.1, multiply score by 0.1
+
+This scoring system rewards fast models even if their loss is not optimal, which is appropriate for early exploration.
+
+---
+
+## 12. Deployment: OpenAI-Compatible API
+
+The FastSimCoT model can be served via an OpenAI-compatible API endpoint (m2r/api_server.py). The server supports:
+
+- `/v1/chat/completions` endpoint with message format
+- `/v1/models` endpoint listing available models
+- FastSimCoT model loading from checkpoint files
+- Banned tokens and Unicode tokenizer integration
+- Autoregressive generation with temperature and max tokens
+
+**Example usage:**
+
+```bash
+# Start the API server
+python -m m2r.api_server \
+  --checkpoint checkpoints/final_fastsimcot__d512__6l512__lr5e-05__uni__64__20261026_1708.pt \
+  --port 8000
+
+# Query the model
+curl http://localhost:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "littlemachines/fastsimcot",
+    "messages": [{"role": "user", "content": "Solve: 2 + 2 = ?"}],
+    "max_tokens": 100,
+    "temperature": 0.7
+  }'
+```
+
+The API server handles token banning, PUA-safe special tokens, and autoregressive generation with proper mask generation.
+
+---
+
+## 13. Future Work
+
+1. **Complete V33 training:** Run the sequence-level GRU training and verify collapse elimination.
+2. **Larger models:** Test d_model=1024, 12, 18, 24 layers to find the scaling curve.
+3. **Extended training:** Train for 100M+ tokens to observe convergence.
+4. **ICL improvement:** Design ICL-compatible training data to teach the GRU to handle in-context examples.
+5. **GPU training:** Port to GPU for faster experimentation.
+6. **Evaluation:** Develop proper evaluation metrics beyond validation loss (accuracy, ICL accuracy, reasoning benchmarks).
+7. **OSS release:** Clean up the repository for public release (this work).

@@ -159,27 +159,53 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         for block in self.blocks:
             self._init_swa_block(block)
 
+        # Set up banned token bias (fast vector-add based)
+        self._setup_logit_bias()
+
+    def _setup_logit_bias(self) -> None:
+        """Set up logit_bias for banned tokens.
+
+        Instead of indexing with a large banned tensor (slow), we use
+        logit_bias addition which is just a vector add (fast).
+        """
+        if not self.banned_tokens:
+            if self.logit_bias is not None:
+                self.logit_bias.zero_()
+            return
+        # Create bias: -inf for banned tokens, 0 for allowed tokens
+        bias = torch.zeros(self.c.vocab_size)
+        if self.banned_tokens:
+            bias[torch.tensor(self.banned_tokens, dtype=torch.long)] = float("-inf")
+        self.register_buffer('_logit_bias', bias)
+        # Also set the model's logit_bias if using tied logit_bias mechanism
+        if self.logit_bias is not None:
+            self.logit_bias = None  # Disable the model's built-in logit_bias
+        self.register_buffer('_active_logit_bias', bias)
+
     def _apply_ban(self, logits: torch.Tensor) -> torch.Tensor:
         """Apply banned token -inf bias to logits tensor.
 
-        Handles both 2D [N, vocab] and 3D [B, T, vocab] tensors.
+        Uses logit_bias addition (vector add) which is O(vocab) and
+        much faster than indexed assignment which is O(banned_count).
         """
         if not self.banned_tokens:
             return logits
-        banned = torch.tensor(self.banned_tokens, device=logits.device, dtype=torch.long)
-        logits = logits.clone()
-        logits[..., banned] = float("-inf")
-        return logits
+        # Ensure the cached bias is on the right device
+        if not hasattr(self, '_active_logit_bias'):
+            self._setup_logit_bias()
+        return logits + self._active_logit_bias
 
     def tied_logits(self, hidden: torch.Tensor) -> torch.Tensor:
         """[N, d] -> [N, vocab] via tied embedding matrix, with banned tokens applied.
 
         Banned tokens get -inf logit bias so they are never selected by argmax.
+        Uses logit_bias addition (vector add) for performance.
         """
         out = super().tied_logits(hidden)
         if self.banned_tokens:
-            banned = torch.tensor(self.banned_tokens, device=hidden.device, dtype=torch.long)
-            out[:, banned] = float("-inf")
+            if not hasattr(self, '_active_logit_bias'):
+                self._setup_logit_bias()
+            return out + self._active_logit_bias
         return out
 
     def reset_parameters(self) -> None:
@@ -303,6 +329,14 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
 
         return x
 
+    def reset_memory(self) -> None:
+        """Reset GRU memory buffer to zeros.
+
+        Call at the start of each training batch to ensure clean state.
+        """
+        if hasattr(self, '_mem_buf'):
+            self._mem_buf.zero_()
+
     def generate_latents(
         self,
         h: torch.Tensor,
@@ -325,6 +359,13 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
 
         m = self._mem_buf.to(h.device).expand(h.shape[0], -1).to(h.dtype)
         m_new, h_out = self.gru(h, m)
+
+        # Detach memory from computation graph to prevent double-backward.
+        # In teacher-forced mode the GRU state should reset each batch,
+        # so we only persist it for inference (autoregressive) runs.
+        m_detached = m_new.detach()
+        self._mem_buf = m_detached
+
         return h_out, m_new
 
     def body(

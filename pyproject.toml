@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "m2r"
+version = "0.1.0"
+description = "FastSimCoT — Tiny Causal Language Model for Collapse Research"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.12"
+dependencies = [
+    "torch>=2.14",
+    "transformers>=5.17",
+    "tokenizers>=0.23",
+    "wandb>=0.30",
+    "datasets>=5.0",
+    "pandas>=3.0",
+    "pyarrow>=25",
+    "safetensors>=0.8",
+    "tqdm>=4.70",
+    "pydantic>=2.13",
+    "hf-xet>=1.6",
+    "rich>=15",
+    "typer>=0.27",
+    "httpx>=0.28",
+    "mypy>=2.4",
+    "pytest>=9.1",
+    "ruff>=0.17",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=2.4",
+    "pytest>=9.1",
+    "ruff>=0.17",
+]
+
+[project.scripts]
+m2r-train = "m2r.train.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["m2r*"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+
+[tool.ruff]
+line-length = 120

@@ -537,13 +537,19 @@ class TokenizedDataset:
 
             if getattr(self, "_tokenizer_type", None) == "amx_bpe":
                 # amx_bpe: use text-based detection
-                try:
-                    from tokenizers import Tokenizer
-                    amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
-                    amx_tok = Tokenizer.from_file(str(amx_path))
+                # Cache the tokenizer to avoid repeated loads
+                if not hasattr(self, "_amx_loss_mask_tok"):
+                    try:
+                        from tokenizers import Tokenizer
+                        amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
+                        self._amx_loss_mask_tok = Tokenizer.from_file(str(amx_path))
+                    except Exception as e:
+                        warnings.warn(f"AMX tokenizer unavailable for loss mask: {e}")
+                        self._amx_loss_mask_tok = None
 
+                if self._amx_loss_mask_tok is not None:
                     from ..train.snapshot import ids_to_text_amx
-                    text = ids_to_text_amx(seq, amx_tok)
+                    text = ids_to_text_amx(seq, self._amx_loss_mask_tok)
                     assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
                     marker_pos = text.find(assistant_marker)
                     if marker_pos >= 0:
@@ -551,7 +557,7 @@ class TokenizedDataset:
                         lo, hi = 0, len(ids)
                         while lo < hi:
                             mid = (lo + hi) // 2
-                            chunk_text = ids_to_text_amx(seq[:mid], amx_tok)
+                            chunk_text = ids_to_text_amx(seq[:mid], self._amx_loss_mask_tok)
                             if assistant_marker in chunk_text:
                                 hi = mid
                             else:
@@ -559,8 +565,6 @@ class TokenizedDataset:
                         marker_token_count = lo
                         loss_mask[0, :marker_token_count] = 0
                         found = True
-                except Exception as e:
-                    warnings.warn(f"AMX tokenizer unavailable for loss mask: {e}")
             else:
                 # unicode: byte-pattern search
                 for i in range(len(ids) - 3):

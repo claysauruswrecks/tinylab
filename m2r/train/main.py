@@ -92,6 +92,22 @@ def train(args: argparse.Namespace) -> None:
     stored, trainable = count_params(model)
 
     # ------------------------------------------------------------------
+    # Resume from checkpoint (model weights only — optimizer comes later)
+    # ------------------------------------------------------------------
+    start_step = 0
+    ckpt_path = getattr(args, "resume_from", None)
+    if ckpt_path:
+        print(f"\nLoading checkpoint from: {ckpt_path}")
+        ckpt = torch.load(ckpt_path, map_location="cpu")
+        model.load_state_dict(ckpt["model_state"], strict=False)
+        print(f"  Model weights loaded.")
+        if "step" in ckpt:
+            start_step = ckpt["step"]
+            print(f"  Checkpoint step: {start_step}.")
+        else:
+            print(f"  No step info in checkpoint — starting from step 0.")
+
+    # ------------------------------------------------------------------
     # Experiment header
     # ------------------------------------------------------------------
     # Create dataset reference for header info
@@ -163,6 +179,12 @@ def train(args: argparse.Namespace) -> None:
         betas=(config.optim.beta1, config.optim.beta2),
     )
 
+    # ------------------------------------------------------------------
+    # Resume optimizer + scheduler state
+    # ------------------------------------------------------------------
+    if ckpt_path and "optimizer_state" in ckpt:
+        optimizer.load_state_dict(ckpt["optimizer_state"])
+        print(f"  Optimizer state loaded from checkpoint.")
     # ------------------------------------------------------------------
     # LR scheduler
     # ------------------------------------------------------------------
@@ -328,34 +350,43 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # Training loop
     # ------------------------------------------------------------------
-    training_loop(
-        TrainingSession(
-            model=model,
-            optimizer=optimizer,
-            scheduler=scheduler,
-            dataset=dataset,
-            config=config,
-            args=args,
-            device=device,
-            run=run,
-            stored=stored,
-            trainable=trainable,
-            total_steps=total_steps,
-            effective_log_every=effective_log_every,
-            reasoning_mode=reasoning_mode,
-            reasoning_log_every=reasoning_log_every,
-            reinforce_baseline_value=reinforce_baseline_value if reasoning_mode else None,
-            reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
-            amp_dtype=amp_dtype if use_amp else None,
-            use_cp=use_cp,
-            label_smoothing=getattr(args, "label_smoothing", None),
-            ckpt_slug=ckpt_slug,
-            run_name=run_name,
-            model_kwargs=model_kwargs,
-            model_vocab_entropy=model_vocab_entropy,
-            train_start=train_start,
+    try:
+        training_loop(
+            TrainingSession(
+                model=model,
+                optimizer=optimizer,
+                scheduler=scheduler,
+                dataset=dataset,
+                config=config,
+                args=args,
+                device=device,
+                run=run,
+                stored=stored,
+                trainable=trainable,
+                total_steps=total_steps,
+                effective_log_every=effective_log_every,
+                reasoning_mode=reasoning_mode,
+                reasoning_log_every=reasoning_log_every,
+                reinforce_baseline_value=reinforce_baseline_value if reasoning_mode else None,
+                reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
+                amp_dtype=amp_dtype if use_amp else None,
+                use_cp=use_cp,
+                label_smoothing=getattr(args, "label_smoothing", None),
+                ckpt_slug=ckpt_slug,
+                run_name=run_name,
+                model_kwargs=model_kwargs,
+                model_vocab_entropy=model_vocab_entropy,
+                train_start=train_start,
+            )
         )
-    )
+    except RuntimeError as exc:
+        if "EARLY_STOP_LOW_THROUGHPUT" in str(exc):
+            print("\n" + "=" * 80)
+            print("  TRAINING ABORTED: training throughput below 10,000 tok/s threshold")
+            print("  This indicates model collapse or a serious issue.")
+            print("=" * 80)
+        else:
+            raise
 
 
 def _wandb_login(offline: bool = False) -> None:

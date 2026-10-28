@@ -738,6 +738,10 @@ def _run_standard_step(
     """Execute one standard supervised training step."""
     from ..training.next_token import align_next_token, scores_last_position
 
+    # Reset GRU memory at start of each batch (teacher-forced mode)
+    if hasattr(model, 'reset_memory'):
+        model.reset_memory()
+
     optimizer.zero_grad()
     idx, tgt, graded = align_next_token(
         input_ids,
@@ -1030,9 +1034,34 @@ def _run_validation(
         if snap_actual_gen and snap_latency and snap_latency > 0:
             _sagen_tok_s = snap_actual_gen / snap_latency
 
+    # Weighted 5-axis scoring (25/25/20/15/15) with loss floor
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1
-    _five_axis = (_train_tok_s * _infer_tok_s) ** 0.5
+    _loss_axis = 1.0 / max(val_loss, 1e-8)
+    _l3_axis = 1.0 / max(l3_mb, 1e-8)
+    _params_axis = 1.0 / max(stored, 1e-8)
+
+    # Log all 5 axes separately for W&B
+    wandb.log({
+        "axis_train_tok_s": _train_tok_s,
+        "axis_infer_tok_s": _infer_tok_s,
+        "axis_loss": _loss_axis,
+        "axis_l3_mb": _l3_axis,
+        "axis_params": _params_axis,
+    }, step=step)
+
+    # Weighted arithmetic mean
+    _five_axis = (
+        0.25 * _train_tok_s
+        + 0.25 * _infer_tok_s
+        + 0.20 * _loss_axis
+        + 0.15 * _l3_axis
+        + 0.15 * _params_axis
+    )
+
+    # Loss floor: if best_val_loss > 0.1, multiply score by 0.1
+    _score_modifier = 0.1 if best_val_loss > 0.1 else 1.0
+    _five_axis *= _score_modifier
 
     wandb.log(
         {
@@ -1045,6 +1074,13 @@ def _run_validation(
             "inference_actual_gen_count": snap_actual_gen,
             "inference_actual_gen_tok_s": _sagen_tok_s,
             "five_axis_score": _five_axis,
+            "five_axis_score_unscaled": (
+                0.25 * _train_tok_s
+                + 0.25 * _infer_tok_s
+                + 0.20 * _loss_axis
+                + 0.15 * _l3_axis
+                + 0.15 * _params_axis
+            ),
             "alpha": alpha,
         },
         step=step,
@@ -1053,7 +1089,23 @@ def _run_validation(
         print(
             f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)"
         )
-        print(f"  5-axis score: {_five_axis:.0f} (train={_train_tok_s:.0f} tok/s x infer={_infer_tok_s:.1f} tok/s)^0.5")
+        print(
+            f"  5-axis score: {_five_axis:.0f} "
+            f"(train={_train_tok_s:.0f}x0.25 + infer={_infer_tok_s:.1f}x0.25 + "
+            f"loss={_loss_axis:.2f}x0.20 + l3={_l3_axis:.2f}x0.15 + "
+            f"params={_params_axis:.2f}x0.15)"
+            + (f" [loss floor x0.1 applied]" if _score_modifier < 1.0 else "")
+        )
+
+    # Early stopping: abort if training throughput < 10,000 tok/s
+    if step > 0 and step % config.train.val_every == 0:
+        if tok_per_sec < 10000:
+            print(
+                f"\n  EARLY STOP: training throughput {tok_per_sec:.0f} tok/s "
+                f"below 10,000 threshold. Aborting.",
+                flush=True,
+            )
+            raise RuntimeError("EARLY_STOP_LOW_THROUGHPUT")
 
     if val_loss < best_val_loss:
         best_val_loss = val_loss
