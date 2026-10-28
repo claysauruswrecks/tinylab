@@ -187,3 +187,30 @@ For each experiment, we measure:
 1. **Why does teacher forcing NOT translate to autoregressive stability?** V35 shows the model achieves val loss 0.82 (strong learning) but still collapses during autoregressive generation. The GRU memory diverges during generation because teacher forcing never exposes it to its own errors. This is the core unsolved problem.
 2. **What would fix autoregressive collapse?** Candidates: (a) curriculum learning (short→long sequences), (b) exposure bias correction (more aggressive scheduled sampling), (c) GRU readout redesign (m → readout instead of concat(h,m) → readout), (d) RL fine-tuning for autoregressive stability, (e) architectural changes to the GRU memory mechanism.
 3. **Best approach:** Inference-time banned tokens (V11) achieved the best balance among BPE-trained experiments. For Unicode runs, V35 achieves the lowest val loss (0.82) but still collapses. The gap between training quality and inference quality remains the primary research challenge.
+
+## New Findings: SWA Architecture + Reasoning Research (Oct 28)
+
+### Key Literature (8 papers reviewed)
+
+1. **Token Cues (Wang et al., Oct 2026):** Fixing the first 2 tokens brings reasoning to RL levels. For SWA models, token cues have **maximum leverage** because the first tokens are always within the attention window.
+2. **Self-Play Pretraining (Cowsik et al., Sep 2026):** Two models learn in tandem — a generator proposes byte sequences at the frontier of learner's capabilities. Directly applicable to our Unicode byte encoding.
+3. **Sliding Window Beats Linear Attention (Aug 2026):** SWA with attention sinks outperforms linear attention on long-context reasoning tasks by 2-10x. Window=512 obtains best average performance.
+4. **SWA for Reinforced Reasoning (SWARR, Apr 2026):** SWA8k-RL matches full-attention models on math reasoning. **RL is the key** — MLE-only training doesn't adapt trajectories to SWA constraints.
+5. **Locality of Thought (Prystawski et al., 2023):** CoT reasoning is effective when training data has local structure. **Perfect match for SWA** — our window size is the receptive field for local reasoning.
+6. **Intrinsic Stability Limits (Liao, Feb 2026):** Decision advantage decays exponentially with chain length. Critical length L* beyond which inference becomes unstable. Our window=64 may hit this limit.
+7. **Bayesian Repetition Penalty (Fan et al., Jul 2026):** Inference-time fix that reverses attention collapse without training changes. Can be deployed immediately.
+8. **Dense Local Dependencies (Hajra, May 2025):** SWA is more effective than global attention for short-range dependencies, which dominate language modeling.
+
+### Recommended V36+ Approaches
+
+1. **Token Cues (Immediate, No Retraining):** Modify API server to prefill reasoning cue token. Expected impact: high (Wang et al.).
+2. **Larger Window Size (window=256 or 512):** Trade-off: slower inference but better reasoning. Expected impact: medium-high.
+3. **RL Adaptation (SWARR-style):** Train with GRPO/DPO on self-generated reasoning trajectories. Expected impact: high.
+4. **Self-Play Curriculum (Cowsik et al.):** Generator creates data at the edge of learner's capabilities. Expected impact: high (novel approach).
+5. **Bayesian Repetition Penalty (Inference Fix):** Add frozen output-layer bias to penalize repeated tokens. Expected impact: medium (mitigates symptoms).
+
+### See Also
+
+- [[swa-architecture-reasoning-research]] — Full SWA-specific research review
+- [[exposure-bias-literature-review]] — Exposure bias and GRU collapse literature
+- [[gru-sequence-loss-collapse-analysis]] — FastSimCoT-specific collapse analysis

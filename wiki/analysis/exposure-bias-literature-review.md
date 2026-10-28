@@ -277,3 +277,12 @@ Implementation:
 8. Ross & Bagnell (2014). "AggreVaTe: Learning from Demonstrations." AISTATS 2014.
 9. He et al. (2019). "Exposure Bias versus Self-Recovery." ACL 2019. arXiv:1905.10617.
 10. Goyal et al. (2016). "Professor Forcing." arXiv:1610.09038.
+11. Wang et al. (2026). "Base Models Can Reason By Taking a Cue From Training Data." arXiv:2610.06851.
+12. Cowsik et al. (2026). "Self-Play Pretraining with Zero Data." arXiv:2609.30063.
+13. "Sliding-Window Beats Linear Attention." arXiv:2608.28444.
+14. "Architecture-Aware RL Makes SWA Competitive in Math Reasoning." arXiv:2606.11634.
+
+## See Also
+
+- [[swa-architecture-reasoning-research]] — SWA-specific research on reasoning and collapse
+- [[gru-sequence-loss-collapse-analysis]] — FastSimCoT-specific collapse analysis
