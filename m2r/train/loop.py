@@ -304,7 +304,7 @@ def training_loop(session: TrainingSession) -> None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
                         snap_actual_gen = _snap_gen
-                best_val_loss, snap_latency, snap_tok_s, snap_actual_gen = _run_validation(
+                best_val_loss, best_score, score_no_improve, snap_latency, snap_tok_s, snap_actual_gen = _run_validation(
                     step,
                     model,
                     dataset,
@@ -312,6 +312,8 @@ def training_loop(session: TrainingSession) -> None:
                     device,
                     run,
                     best_val_loss,
+                    best_score,
+                    score_no_improve,
                     ckpt_slug,
                     run_name,
                     args,
@@ -953,6 +955,8 @@ def _run_validation(
     device,
     run,
     best_val_loss,
+    best_score,
+    score_no_improve,
     ckpt_slug,
     run_name,
     args,
@@ -1156,4 +1160,4 @@ def _run_validation(
         )
         print(f"  Checkpoint saved: {ckpt_path}")
 
-    return best_val_loss, snap_latency, snap_tok_s, snap_actual_gen
+    return best_val_loss, best_score, score_no_improve, snap_latency, snap_tok_s, snap_actual_gen
