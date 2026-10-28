@@ -105,7 +105,10 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 | V29 | Unicode, PUA-safe, d_model=512 | ❌ Killed (hang) | N/A | N/A | 435GB VSZ allocation, hung during initialization |
 | V30 | Unicode, PUA-safe, LR=5e-5 | ❌ Killed (collapse) | N/A | 'n' (ASCII 110) | Lower LR did not prevent collapse |
 | V31 | Unicode, PUA-safe, GRU seq loss | ❌ Abandoned | N/A | N/A | Too slow (11k tok/s threshold exceeded) |
-| V32 | Unicode, PUA-safe, d_model=512 | ✅ Complete (short) | 1.2654 | 'h' (ASCII 104) | First non-zero ICL accuracy (0.020), then collapsed to 'h' |
+| 32 | Unicode, PUA-safe, d_model=512 | ✅ Complete (short) | 1.2654 | 'h' (ASCII 104) | First non-zero ICL accuracy (0.020), then collapsed to 'h' |
+| 33 | Unicode, PUA-safe, GRU seq loss, seq-len=1024 | ✅ Complete (short, 2,590 steps) | 2.1918 | 'e' (ASCII 101) | First GRU sequence loss run. Loss dropped from 4.17 → 2.19. Inference collapsed to 'e'[188][188]... (valid byte 188). 5-axis score: 5 (loss floor applied). |
+| 34 | V33 + scheduled sampling (teacher forcing dropout) | ❌ Early stopped (step 2000) | 1.3220 | '[188]' | Scheduled sampling enabled (10%→50% linearly). Loss dropped 2.39→1.14. Val loss 1.3220. Inference: 14.0 tok/s (collapsed to raw byte IDs). 5-axis score: 9 → 10 (early stop). |
+| 35 | V34 + normalized scoring + more steps | ❌ Early stopped (step 4000) | 0.8208 | '[13810][12936]...' | GRU seq loss + scheduled sampling + normalized 5-axis scoring. Loss dropped 5.70→0.93. Best checkpoint at step 2500. Inference: 14.0 tok/s (collapsed to raw byte IDs). 5-axis score: 0.34 (best) → 0.33 → early stop. |
 
 ### Critical Discovery: Tokenizer Mismatch (Oct 27)
 
@@ -133,20 +136,14 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 
 **Conclusion:** The model works for single-step prediction but fails autoregressive generation because it was never trained autoregressively. The fix requires autoregressive training or a different loss function.
 
-### Hypothesis Status (Updated to Oct 27)
+### Hypothesis Status (Updated to Oct 28)
 
-1. **H1 (GRU sequence training) is FALSE.** Collapse persists even with GRU sequence loss.
+1. **H1 (GRU sequence training) is INCONCLUSIVE.** V33 (GRU seq loss) achieved val loss 2.19, V34 achieved 1.32, V35 achieved 0.82 — all significant improvements. BUT autoregressive inference still collapses in ALL cases. Teacher forcing with GRU sequence loss trains the GRU to predict correctly during teacher forcing, but does NOT fix autoregressive stability. The GRU memory diverges during generation.
 2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
-3. **H3 (Larger capacity) is PARTIALLY TRUE.** d_model=512 (V32) achieved first non-zero ICL accuracy (0.020) with Unicode tokenizer, but d_model=512 with BPE (V17) performed worse than d_model=256. Larger capacity helps ONLY with correct tokenizer.
-4. **H4 (Autoregressive training) is INFEASIBLE (teacher-forced).** Too slow (~500x slower). However, the V32 analysis shows the model CAN predict single-step tokens correctly. The fix may be a lighter approach than full autoregressive training.
-5. **H6 (Tokenizer artifact) is CONFIRMED ROOT CAUSE.** The Nemotron BPE tokenizer mismatch caused collapse for ALL experiments V5-V23. The fix is to use Unicode tokenizer with the 16K embedding table.
-6. **Token 4535 (Hangul Jamo) is a stable collapse attractor** that appears across different architectures (V6, V8). This was a symptom of the BPE tokenizer mismatch, not the root cause.
-7. **Xavier initialization + ASCII-only achieves the best 5-axis score** (4260) among BPE-trained experiments.
-8. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02).
-9. **GRU sequence loss + ASCII-only (V14) is too slow** (11k tok/s) and fails early.
-10. **V19 (PUA-safe banned tokens + Xavier) achieves best val loss** (0.0952) of any BPE-trained experiment.
-11. **Training-time banned tokens are not sufficient** to prevent collapse — the model still learns to output repetitive bytes.
-12. **The V32 analysis reveals the training-inference mismatch is the PRIMARY issue:** The model predicts well in single-step mode but collapses autoregressively. This is a fundamental gap between teacher-forced training and autoregressive generation.
+3. **H3 (Larger capacity) is PARTIALLY TRUE.** d_model=512 with Unicode tokenizer achieves first non-zero ICL accuracy (0.020), but larger capacity alone does not fix collapse. d_model=512 with BPE (V17) performed worse than d_model=256. Larger capacity helps ONLY with correct tokenizer.
+4. **H4 (Autoregressive training) is INFEASIBLE (teacher-forced).** Full autoregressive training is ~500x slower. However, scheduled sampling (V34-V35) is a lighter approach that partially simulates it. It improves training loss but does not fix inference collapse.
+5. **H6 (Tokenizer artifact) is CONFIRMED ROOT CAUSE for V5-V23.** The Nemotron BPE tokenizer mismatch caused collapse for all experiments V5-V23. The fix is to use Unicode tokenizer with the 16K embedding table. For V33-V35, the tokenizer is correct but collapse still occurs — this is a separate issue (training-inference mismatch).
+6. **The V35 results conclusively show that teacher forcing (even with GRU sequence loss + scheduled sampling) does NOT fix autoregressive collapse.** The model learns the training objective (val loss drops from 2.19 → 0.82) but the autoregressive generation path remains unstable. This is the primary research finding of the V33-V35 series.
 
 ## Validation Criteria
 
@@ -182,10 +179,8 @@ For each experiment, we measure:
 
 **Status:** FIXED in commit 987a9d0. The model still generates random bytes (not coherent text), but the collapse-to-constant behavior is resolved.
 
-## Remaining Open Questions
+## Remaining Open Questions (Updated Oct 28)
 
-1. **Why random bytes, not coherent text?** The model generates diverse but meaningless byte sequences. It has not learned the structure of the training data. This may require: more training data, BPE tokenizer, longer training, or different architecture.
-
-2. **Banned tokens effect:** Banning tokens > 255 prevents collapse to rare Unicode codepoints. Combined with the padding fix, the model now generates valid UTF-8 bytes with real diversity. V23 (PUA-safe + unicode + wired bans) confirms the model can learn to generate recognizable characters ('1', '2', 'a', 'e', ',') but output remains repetitive.
-
-3. **Best approach:** Inference-time banned tokens (V11) achieved the best balance — 5-axis score 3599, valid byte output, no training instability. Training-time banned tokens cause inf loss when the model predicts banned target tokens.
+1. **Why does teacher forcing NOT translate to autoregressive stability?** V35 shows the model achieves val loss 0.82 (strong learning) but still collapses during autoregressive generation. The GRU memory diverges during generation because teacher forcing never exposes it to its own errors. This is the core unsolved problem.
+2. **What would fix autoregressive collapse?** Candidates: (a) curriculum learning (short→long sequences), (b) exposure bias correction (more aggressive scheduled sampling), (c) GRU readout redesign (m → readout instead of concat(h,m) → readout), (d) RL fine-tuning for autoregressive stability, (e) architectural changes to the GRU memory mechanism.
+3. **Best approach:** Inference-time banned tokens (V11) achieved the best balance among BPE-trained experiments. For Unicode runs, V35 achieves the lowest val loss (0.82) but still collapses. The gap between training quality and inference quality remains the primary research challenge.

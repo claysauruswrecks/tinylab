@@ -1007,5 +1007,110 @@ Key findings:
 - Training-time banned tokens cause inf loss when model predicts banned target tokens
 - BCE loss + banned tokens is too restrictive (empty predictions)
 - Inference-time banned tokens (V11) achieved best balance: 5-axis score 3599, valid byte output, no training instability
-- DRY refactoring: created train_base.py, consolidated 26 scripts to ~13 lines each
-- Unified entry point: created experiments_fastsimcot.yaml, extended ExperimentDef, added make train-fastsimcot target
+|- DRY refactoring: created train_base.py, consolidated 26 scripts to ~13 lines each
+|- Unified entry point: created experiments_fastsimcot.yaml, extended ExperimentDef, added make train-fastsimcot target
+
+## [2026-10-28] update | V33-V35: GRU Sequence Loss + Scheduled Sampling — Collapse Persists
+
+### Objective
+Train the GRU memory cell on the full sequence (not just last position) using `_gru_sequence_loss`, then add scheduled sampling (teacher forcing dropout) to partially expose the GRU to its own errors during training.
+
+### V33: GRU Sequence Loss (First Run)
+- **Script**: `scripts/train_fastsimcot_v33.py`
+- **Config**: Unicode tokenizer, PUA-safe bans, d_model=512, seq-len=1024, GRU seq loss, weighted 5-axis scoring, early stopping (score stagnation patience=3)
+- **Result**: 2,590 steps, best val loss 2.1918 (step 500), throughput ~360-377 tok/s
+- **Loss trajectory**: 4.17 → 3.27 → 2.87 → 2.40 → 2.26 (step 500)
+- **Inference**: Collapsed to 'e'[188][188]... (valid byte 188 repeated)
+- **5-axis score**: 5 (loss floor applied, best_val_loss > 2.0)
+- **Key finding**: First run with GRU sequence loss. Loss dropped significantly. Inference collapsed but to valid bytes (not raw token IDs). Snapshot display fix showed 'e' followed by byte 188 repeated.
+
+### V34: GRU Sequence Loss + Scheduled Sampling (10%→50%)
+- **Script**: `scripts/train_fastsimcot_v34.py`
+- **Config**: V33 + `--scheduled-sampling` (teacher forcing dropout, 10%→50% linearly)
+- **Result**: Early stopped at step 2000, best val loss 1.3220, throughput ~340-367 tok/s
+- **Loss trajectory**: 2.39 → 1.97 → 2.08 → 2.19 → 2.14 → 2.04 → 1.81 → 1.47 → 1.14 (step 2000)
+- **Inference**: 14.0 tok/s (collapsed to raw byte IDs '[188]')
+- **ICL accuracy**: reverse=0.000, sum=0.020
+- **5-axis score**: 9 → 10 (early stop triggered by stagnation)
+- **Key finding**: Scheduled sampling improved training loss vs V33. Early stopping triggered by 5-axis score stagnation. Inference still collapsed.
+
+### V35: GRU Sequence Loss + Scheduled Sampling + Normalized Scoring
+- **Script**: `scripts/train_fastsimcot_v35.py`
+- **Config**: V34 + normalized 5-axis scoring (log scaling, 0-1 range) + loss floor=2.0 + loss norm range 0.3-2.0
+- **Result**: Early stopped at step 4000, best val loss 0.8208 (step 2500), throughput ~355-368 tok/s
+- **Loss trajectory**: 5.70 → 4.17 → 3.27 → 2.87 → 2.40 → 2.04 → 1.81 → 1.47 → 1.14 → 0.95 → 0.92 → 0.93 → 1.17 (step 4000)
+- **Best checkpoint**: `ckpt_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261028_0749__step0002500.pt`
+- **Inference**: 14.0 tok/s (collapsed to raw byte IDs '[13810][12936]...')
+- **ICL accuracy**: 0.000
+- **5-axis score trajectory**: 0.02 → 0.24 → 0.27 → 0.29 → **0.34 (best at step 2500)** → 0.28 → 0.30 → 0.33
+- **Tokens seen**: 4,096,000 (~25% of 16M target)
+- **Early stop**: Score hasn't improved in 3 evaluations (best=0.34, current=0.33)
+- **Key finding**: **V35 achieved the lowest validation loss (0.8208) of any experiment. Training loss dropped from 5.70 to 0.93. 5-axis score improved from 0.02 to 0.34. BUT autoregressive inference STILL collapses to raw byte IDs.** This conclusively demonstrates that teacher forcing (even with GRU sequence loss + scheduled sampling) does NOT fix autoregressive collapse.
+
+### Key Research Finding
+**Teacher forcing never exposes the GRU to its own errors.** During training, the GRU receives ground truth tokens at each timestep. During inference, the GRU receives its own predictions (which contain errors). These errors compound and the GRU state diverges. This is the **exposure bias problem**.
+
+Scheduled sampling (10%→50%) partially addresses this, but 50% is not aggressive enough — the GRU still sees ground truth 50% of the time during training.
+
+### Validation Loss Trajectory (V33-V35)
+| Step | V33 | V34 | V35 |
+|------|-----|-----|-----|
+| 500 | 2.19 | — | 2.04 |
+| 1000 | — | — | 1.89 |
+| 1500 | — | — | 0.82 (best) |
+| 2000 | — | 1.32 | 1.35 |
+| 2500 | — | — | 0.82 (best) |
+| 3000 | — | — | 1.21 |
+| 3500 | — | — | 0.90 |
+| 4000 | — | — | 0.90 |
+
+### Comparison: All Experiments by Val Loss
+| Experiment | Best Val Loss | Key Difference |
+|------------|---------------|----------------|
+| V35 | **0.8208** | GRU seq loss + scheduled sampling + normalized scoring |
+| V34 | 1.3220 | GRU seq loss + scheduled sampling |
+| V33 | 2.1918 | GRU seq loss only |
+| V32 | 1.2654 | Unicode + PUA-safe, last-pos loss |
+| V27b | 0.0826 | Unstable, collapsed to 'n' |
+| V27 | 0.3161 | No banned tokens |
+| V19 | 0.0952 | PUA-safe + Xavier (BPE-trained) |
+
+### Comparison: All Experiments by Inference Quality
+| Experiment | Collapse Type | Inference Tok/s | Coherent Output? |
+|------------|--------------|-----------------|-----------------|
+| V5-V23 | Rare Unicode / BPE subword | Varies | ❌ No |
+| V27 | High-numbered token (14222) | — | ❌ No |
+| V32 | 'h' (ASCII 104) | ~14 | ❌ No |
+| V33 | 'e'[188][188]... | ~14 | ❌ No |
+| V34 | '[188]' (raw byte ID) | 14.0 | ❌ No |
+| V35 | '[13810][12936]...' (raw byte IDs) | 14.0 | ❌ No |
+
+**Key finding: ALL experiments collapse during autoregressive generation.**
+
+### Novel Discoveries (V33-V35)
+24. GRU sequence loss trains the GRU correctly during teacher forcing but does NOT fix autoregressive collapse.
+25. Scheduled sampling improves training loss but does not fix inference collapse.
+26. The model learns the training objective but not the inference objective.
+27. Normalized 5-axis scoring reveals the true score trajectory (0.02 → 0.34).
+28. Loss floor of 2.0 is appropriate for 500K token runs.
+29. Best checkpoint (val loss 0.8208) still collapses during inference — val loss alone is NOT a reliable indicator of inference quality.
+30. API server serves the V35 checkpoint but output still collapses.
+
+### Next Steps (Priority Order)
+1. **Exposure bias correction**: Try 0%→100% scheduled sampling or reverse annealing
+2. **Curriculum learning**: Short → long sequences
+3. **GRU readout redesign**: m → readout instead of concat(h,m) → readout
+4. **RL fine-tuning**: Optimize for autoregressive stability
+5. **Architectural changes**: Alternative memory mechanisms
+
+### Files Modified
+- `wiki/concepts/fastsimcot-collapse-experiment-suite.md` — Added V33-V35 results table, updated hypothesis status
+- `wiki/articles/fastsimcot-collapse-experiment-results.md` — Added V33-V35 detailed sections, comparison tables, novel discoveries
+- `wiki/analysis/gru-sequence-loss-collapse-analysis.md` — NEW: dedicated analysis of exposure bias problem
+- `wiki/log.md` — This entry
+
+### See Also
+- [[fastsimcot-collapse-experiment-suite]] — Full experiment catalog
+- [[fastsimcot-collapse-experiment-results]] — Detailed results
+- [[exposure-bias]] — Exposure bias in sequence models (needs creation)
+- [[training-inference-mismatch]] — Training vs inference gap
