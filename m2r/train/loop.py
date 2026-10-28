@@ -134,6 +134,8 @@ def training_loop(session: TrainingSession) -> None:
     reinforce_baseline = [reinforce_baseline_value or model_vocab_entropy]
 
     best_val_loss = float("inf")
+    best_score = float("-inf")
+    score_no_improve = 0
     step = 0
     tokens_seen = 0
     batch_size = 1
@@ -1097,15 +1099,21 @@ def _run_validation(
             + (f" [loss floor x0.1 applied]" if _score_modifier < 1.0 else "")
         )
 
-    # Early stopping: abort if training throughput < 100 tok/s (GRU sequence loss is slow on CPU)
+    # Early stopping: abort if 5-axis score hasn't improved in N evaluations
+    # This is better than throughput alone because it catches collapse from any angle
     if step > 0 and step % config.train.val_every == 0:
-        if tok_per_sec < 100:
+        if _five_axis > best_score:
+            best_score = _five_axis
+            score_no_improve = 0
+        else:
+            score_no_improve += 1
+        if score_no_improve >= config.train.early_stop_patience:
             print(
-                f"\n  EARLY STOP: training throughput {tok_per_sec:.0f} tok/s "
-                f"below 100 threshold. Aborting.",
+                f"\n  EARLY STOP: 5-axis score hasn't improved in {score_no_improve} evaluations "
+                f"(best={best_score:.0f}, current={_five_axis:.0f}). Aborting.",
                 flush=True,
             )
-            raise RuntimeError("EARLY_STOP_LOW_THROUGHPUT")
+            raise RuntimeError("EARLY_STOP_LOW_SCORE")
 
     if val_loss < best_val_loss:
         best_val_loss = val_loss

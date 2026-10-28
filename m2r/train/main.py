@@ -380,11 +380,16 @@ def train(args: argparse.Namespace) -> None:
             )
         )
     except RuntimeError as exc:
-        if "EARLY_STOP_LOW_THROUGHPUT" in str(exc):
+        if "EARLY_STOP_LOW_SCORE" in str(exc):
             print("\n" + "=" * 80)
-            print("  TRAINING ABORTED: training throughput below 100 tok/s threshold")
+            print("  TRAINING ABORTED: 5-axis composite score hasn't improved")
+            print("  This indicates the model has stopped learning.")
+            print("  Check val_loss and ICL accuracy trends for details.")
+            print("=" * 80)
+        elif "EARLY_STOP_LOW_THROUGHPUT" in str(exc):
+            print("\n" + "=" * 80)
+            print("  TRAINING ABORTED: training throughput below threshold")
             print("  This indicates model collapse or a serious issue.")
-            print("  (Note: GRU sequence loss is much slower than last-position loss on CPU)")
             print("=" * 80)
         else:
             raise

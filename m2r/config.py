@@ -483,6 +483,7 @@ class TrainConfig(BaseModel):
     full_positions: int = 4096
     n_negatives: int = 128
     negatives: str = "uniform"
+    early_stop_patience: int = 3  # Number of evals without improvement before abort
 
 
 @dataclass(init=False)
