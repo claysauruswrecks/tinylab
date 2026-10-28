@@ -457,7 +457,7 @@ def parse_args() -> argparse.Namespace:
         "--scheduled-sampling",
         action="store_true",
         default=False,
-        help="Enable scheduled sampling for GRU sequence loss. Randomly replaces ground-truth tokens with model predictions during training (10% to 50% linearly increasing). Forces GRU to learn recovery from its own mistakes.",
+        help="Enable scheduled sampling for GRU sequence loss. Randomly replaces ground-truth tokens with model predictions during training (10%% to 50%% linearly increasing). Forces GRU to learn recovery from its own mistakes.",
     )
     p.add_argument(
         "--init-scheme",
