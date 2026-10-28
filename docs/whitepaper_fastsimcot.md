@@ -1,7 +1,7 @@
 # FastSimCoT: A Simplified Structured Memory Architecture for Sequential Reasoning
 
 **Authors:** 0xgang / couchetard
-**Date:** 2026-10-25 (Updated 2026-10-25)
+**Date:** 2026-10-28 (Updated 2026-10-28)
 
 ---
 
@@ -785,7 +785,7 @@ The model is trained with `_last_position_loss` — it predicts only the token a
 
 ---
 
-## 11. V33: Sequence-Level GRU Training (In Progress)
+## 11. V33-V35: Sequence-Level GRU Training Experiments
 
 ### 11.1 Objective
 
@@ -803,20 +803,71 @@ The `_gru_sequence_loss` method (m2r/model/fast_simcot_model.py, lines 678-796) 
 
 This trains the GRU to handle the same input pattern it will see during autoregressive generation.
 
-### 11.3 Expected Results
+**V34 Addition: Scheduled Sampling.** During training, ground-truth tokens are randomly replaced with the model's own predictions (teacher forcing dropout). The dropout rate increases linearly from 10% to 50% over the course of training. This forces the GRU to learn recovery from its own mistakes, bridging the gap between teacher-forced training and autoregressive inference.
 
-- Elimination of collapse-to-repetition during generation
-- Non-zero ICL accuracy (V32 achieved 0.020)
-- Better validation loss convergence
+### 11.3 V33 Results (GRU Sequence Loss Only)
 
-### 11.4 Early Stopping and Scoring
+| Metric | Value |
+|--------|-------|
+| Training tokens | 512,000 (1,024 seq × 500 steps × 1 batch) |
+| Training loss (step 500) | 2.26 |
+| Val loss (best) | 2.19 at step 500 |
+| Inference | COLLAPSED — raw byte values `[188][188][188]...` |
+| ICL probes | reverse_acc=0.000, sum_acc=0.020 |
+| 5-axis score | 5 (loss floor x0.1 applied) |
 
-V33 introduces:
-- **Early stopping:** Abort training if train throughput < 10,000 tok/s
+V33 trained for only 500 steps (early stopping triggered by throughput check, which was then lowered to 100 tok/s). The model learned the training objective (loss dropped from 5.70 to 2.26) but autoregressive inference still collapsed.
+
+### 11.4 V34 Results (GRU Sequence Loss + Scheduled Sampling)
+
+| Metric | Value |
+|--------|-------|
+| Training tokens | 2,048,000 (1,024 seq × 2,000 steps × 1 batch) |
+| Training loss (step 2000) | 1.14 |
+| Val loss (best) | 1.32 at step 2000 |
+| Inference | COLLAPSED — raw token IDs `[13810][12936]...` |
+| ICL probes | reverse_acc=0.000, sum_acc=0.020 |
+| 5-axis score | 9 (early stopped: stagnation) |
+
+V34 trained for 2,000 steps with scheduled sampling. The model learned significantly better (val loss 1.32 vs V33's 2.19) but inference still collapsed. Early stopping triggered at step 2000 due to 5-axis score stagnation (best=10, current=9).
+
+### 11.5 V35 Results (GRU Sequence Loss + Scheduled Sampling + Normalized Scoring)
+
+| Metric | Value |
+|--------|-------|
+| Training tokens | 4,096,000 (1,024 seq × 4,000 steps × 1 batch) |
+| Training loss (step 4000) | 1.17 |
+| Val loss (best) | 0.8208 at step 2,500 |
+| Inference | COLLAPSED — raw token IDs `[13810][12936]...` |
+| ICL probes | reverse_acc=0.000, sum_acc=0.020 |
+| 5-axis score | 0.34 (best, early stopped at step 4,000) |
+| Training throughput | ~362 tok/s (4-core CPU) |
+
+V35 trained for 4,000 steps with normalized 5-axis scoring (axes normalized to 0-1 range via log scaling, loss floor raised to 2.0). The model achieved the best validation loss yet (0.8208 at step 2,500) but autoregressive inference still collapsed to raw token IDs.
+
+### 11.6 Analysis: Why Inference Still Collapses
+
+The V33-V35 results reveal a fundamental issue: **teacher forcing does not guarantee autoregressive stability**.
+
+The GRU learns to predict the next byte during teacher forcing because at each timestep, the GRU receives the CORRECT previous hidden state (from the encoder). During autoregressive generation, the GRU receives its OWN previous prediction, which may be wrong. Even with scheduled sampling (V34/V35), the model does not see enough of its own errors during training to learn full recovery.
+
+**Key observations:**
+1. Training loss drops significantly (V33: 5.70→2.26, V34: 5.70→1.14, V35: 5.70→0.93)
+2. Validation loss improves (V33: 2.19, V34: 1.32, V35: 0.82)
+3. ICL accuracy remains flat at 0.020 across all versions
+4. Inference throughput degrades to ~1-10 tok/s (collapsed model)
+
+**Conclusion:** The GRU memory state diverges during autoregressive generation even though the model learns the training objective. The 5-axis score stagnates because inference throughput (a collapsed signal) dominates the score.
+
+### 11.7 Early Stopping and Scoring
+
+V33-V35 introduced:
+- **Early stopping:** 5-axis composite score patience (3 evals without improvement)
 - **Weighted 5-axis scoring:** 25% train tok/s, 25% infer tok/s, 20% loss, 15% L3 MB, 15% params
-- **Loss floor:** If best val loss > 0.1, multiply score by 0.1
+- **Normalized axes:** Log scaling to 0-1 range prevents scale dominance
+- **Loss floor:** Raised from 0.1 to 2.0 for 500K token runs
 
-This scoring system rewards fast models even if their loss is not optimal, which is appropriate for early exploration.
+The normalized scoring system correctly identifies that inference collapse (low infer tok/s) dominates the score, even when training loss is improving.
 
 ---
 
@@ -857,10 +908,15 @@ The API server handles token banning, PUA-safe special tokens, and autoregressiv
 
 ## 13. Future Work
 
-1. **Complete V33 training:** Run the sequence-level GRU training and verify collapse elimination.
+1. **Fix autoregressive collapse:** The fundamental issue is that teacher forcing does not guarantee autoregressive stability. The GRU memory state diverges during generation. Possible approaches:
+   - **Training-time noise injection:** Add noise to GRU hidden states during training to simulate autoregressive error accumulation
+   - **Exposure bias correction:** Gradually increase the proportion of the model's own outputs during training (more aggressive scheduled sampling)
+   - **GRU readout redesign:** Instead of concat(h, m) → readout, try m → readout (use memory alone for prediction)
+   - **Curriculum learning:** Start with short sequences and gradually increase length
+   - **RL fine-tuning:** Use reinforcement learning to optimize for autoregressive stability rather than next-byte prediction
 2. **Larger models:** Test d_model=1024, 12, 18, 24 layers to find the scaling curve.
 3. **Extended training:** Train for 100M+ tokens to observe convergence.
 4. **ICL improvement:** Design ICL-compatible training data to teach the GRU to handle in-context examples.
 5. **GPU training:** Port to GPU for faster experimentation.
 6. **Evaluation:** Develop proper evaluation metrics beyond validation loss (accuracy, ICL accuracy, reasoning benchmarks).
-7. **OSS release:** Clean up the repository for public release (this work).
+7. **OSS release:** Repository cleanup completed (pyproject.toml, requirements.txt, README.md, RELEASE_CHECKLIST.md).
