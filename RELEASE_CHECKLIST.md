@@ -89,6 +89,12 @@
 - **Scheduled sampling** (teacher forcing dropout) improves training loss but does NOT fix collapse
 - **5-axis normalized scoring** correctly identifies inference collapse as the dominant failure mode
 - **Teacher forcing ≠ autoregressive stability** — the GRU learns during teacher forcing but diverges during generation
+- **Fast 6-layer SWA models** — simcot (~212k tok/s) and codi (~214k tok/s) are fastest architectures
+- **Token Cues** (Wang et al., Oct 2026) — Fixing first 2 tokens brings base model reasoning to RL levels
+- **SWARR** (Apr 2026) — RL is the key to SWA reasoning; MLE-only training doesn't adapt to SWA constraints
+- **Locality of Thought** — SWA's local receptive field matches CoT reasoning structure
+- **Bayesian Repetition Penalty** (Fan et al.) — Inference-time fix for collapsed attractors
+- **Intrinsic Stability Limits** (Liao, Feb 2026) — Decision advantage decays exponentially with chain length
 
 ## Files Modified/Created
 - `scripts/train_fastsimcot_v33.py` (NEW)
@@ -106,8 +112,15 @@
 - `pyproject.toml` (NEW)
 - `requirements.txt` (CLEANED)
 - `README.md` (REWRITTEN)
-- `RELEASE_CHECKLIST.md` (NEW)
+- `RELEASE_CHECKLIST.md` (PATCHED)
 - `docs/whitepaper_fastsimcot.md` (PATCHED)
+
+## Wiki Updates
+- `wiki/analysis/swa-architecture-reasoning-research.md` (NEW) — 8 papers on SWA + reasoning
+- `wiki/analysis/exposure-bias-literature-review.md` (PATCHED) — Cross-links to SWA research
+- `wiki/concepts/fastsimcot-collapse-experiment-suite.md` (PATCHED) — V36+ recommendations
+- `wiki/articles/fastsimcot-collapse-experiment-results.md` (PATCHED) — Discoveries 36-43
+- `wiki/log.md` (PATCHED) — Complete research log
 
 ## Git Commits
 - `051d6dd` — Update whitepaper: V33-V35 results, collapse analysis
