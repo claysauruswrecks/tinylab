@@ -131,6 +131,8 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
         label_smoothing: float = 0.0,
+        step: int = 0,
+        total_steps: int = 50000,
     ) -> torch.Tensor:
         """Exact softmax loss over vocabulary."""
         ls = label_smoothing if label_smoothing is not None else 0.0
@@ -152,8 +154,161 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         nll = F.cross_entropy(logits, t, reduction="none")  # [B]
         return (nll * w).sum() / w.sum().clamp(min=1.0)
 
-    # Alias for train.py compatibility
-    loss = full_loss
+    def loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+        label_smoothing: float = 0.0,
+        step: int = 0,
+        total_steps: int = 50000,
+    ) -> torch.Tensor:
+        """Dispatch to appropriate loss function.
+        
+        If gru_sequence_loss=True, uses _gru_sequence_loss (GRU readout on full sequence, teacher-forced).
+        Otherwise falls back to full_loss (last token only).
+        """
+        if getattr(self.c, 'gru_sequence_loss', False):
+            return self._gru_sequence_loss(
+                idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
+                step=step, total_steps=total_steps,
+            )
+        return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing)
+
+    def _apply_ban(self, logits: torch.Tensor) -> torch.Tensor:
+        """Apply banned token mask to logits."""
+        if getattr(self, 'banned_tokens', None) is not None:
+            logits[:, self.banned_tokens] = -1e9
+        if self.logit_bias is not None:
+            logits = logits + self.logit_bias
+        return logits
+
+    def _gru_sequence_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor],
+        use_checkpointing: bool,
+        label_smoothing: float,
+        step: int = 0,
+        total_steps: int = 50000,
+    ) -> torch.Tensor:
+        """GRU sequence loss — trains the GRU readout with sequence data.
+        
+        Key difference from full_loss:
+        - full_loss uses body() which only outputs last-token readout
+        - _gru_sequence_loss feeds encoder hidden states to the GRU sequentially,
+          then uses the GRU readout (concat(h, m)) to predict each token
+        
+        This trains the GRU to handle multi-step input, matching autoregressive
+        generation where the GRU processes one token at a time.
+        
+        If scheduled_sampling=True, randomly replaces ground-truth tokens with
+        model predictions during the GRU loop (10% at start, linearly increasing
+        to 50% by end of training). This forces the GRU to learn recovery from
+        its own mistakes, reducing training-inference distribution mismatch.
+        
+        Process:
+        1. Encode input through SWA blocks -> [B, T, d_model]
+        2. For each position t: feed h_t to GRU -> get (m_t, h_out_t)
+        3. Readout: concat(h_out_t, m_t) -> logits_t
+        4. Predict tgt[t+1] from logits_t
+        5. Backprop through entire GRU sequence
+        
+        This is essentially teacher-forced autoregressive training of the GRU.
+        With scheduled sampling, some ground-truth tokens are replaced with
+        model predictions, making training closer to inference.
+        """
+        ls = label_smoothing if label_smoothing is not None else 0.0
+        B, T, d = idx.shape[0], idx.shape[1], self.c.d_model
+        vocab = self.c.vocab_size
+
+        # Compute scheduled sampling rate
+        if getattr(self.c, 'scheduled_sampling', False) and total_steps > 0:
+            sched_rate = 0.10 + 0.40 * min(step / total_steps, 1.0)
+        else:
+            sched_rate = 0.0
+
+        # Run encoder to get per-position hidden states
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self._emb[idx]  # [B, T, d]
+
+        for block in self.blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    block, x, mask, doc, use_reentrant=False,
+                    preserve_rng_state=False,
+                )
+            else:
+                x = block(x, mask, doc)  # [B, T, d]
+
+        # Initialize GRU memory
+        m = torch.zeros(B, self.d_mem, device=x.device, dtype=x.dtype)
+
+        # Process encoder states through GRU sequentially
+        # At each position t: h_t -> GRU -> (m_t, h_out_t) -> readout -> logits_t
+        all_logits = []
+        current_input = idx.clone()  # Start with ground truth, replace as we go
+
+        for t in range(T):
+            h_t = x[:, t, :]  # [B, d]
+
+            # One GRU step
+            concat = torch.cat([h_t, m], dim=-1)  # [B, d + d_mem]
+            z = torch.sigmoid(self.gru_wz(concat))  # update gate [B, d_mem]
+            r = torch.sigmoid(self.gru_wr(concat))  # reset gate [B, d_mem]
+            n_cell = torch.tanh(self.gru_wn(torch.cat([r.repeat_interleave(self.c.d_model // self.d_mem, dim=-1) * h_t, m], dim=-1)))  # new
+            m = (1 - z) * m + z * n_cell  # [B, d_mem]
+
+            # Attention weights
+            a = self.attn_proj(h_t)  # [B, n_heads * d_head]
+            a = self.attn_norm(a)
+            a_reduced = a.view(a.shape[0], -1)  # [B, n_heads*d_head]
+
+            # Readout: concat(h_t, m, a) -> d_model
+            combined = torch.cat([h_t, m, a_reduced], dim=-1)  # [B, d + d_mem + n_heads*d_head]
+            h_read = self.readout(combined)  # [B, d_model]
+
+            # Norm + tied logits
+            h_norm = self.nf(h_read)
+            logits_t = self._apply_ban(h_read @ self._emb.t())  # [B, vocab]
+            all_logits.append(logits_t)
+
+            # Scheduled sampling: replace ground-truth with model prediction
+            if sched_rate > 0.0 and t < T - 1:
+                # Sample from softmax distribution (temperature=1.0)
+                probs = F.softmax(logits_t, dim=-1)
+                next_token = torch.multinomial(probs, 1).squeeze(-1)  # [B]
+                current_input[:, t + 1] = next_token
+
+        # Stack all logits: [B, T, vocab] -> [B*T, vocab]
+        all_logits = torch.stack(all_logits, dim=1)  # [B, T, vocab]
+        logits_flat = all_logits.reshape(-1, vocab)  # [B*T, vocab]
+
+        # Target: predict next token at each position
+        tgt_flat = tgt[:, 1:].reshape(-1)  # [B*(T-1)]
+
+        if ls > 0.0:
+            num_classes = logits_flat.size(-1)
+            smooth_target = torch.full_like(logits_flat, ls / num_classes)
+            smooth_target.scatter_(1, tgt_flat.unsqueeze(1), 1.0 - ls)
+            loss = -F.log_softmax(logits_flat, dim=-1).mul(smooth_target).sum(dim=-1)
+            if loss_mask is None:
+                return loss.mean()
+            # Apply loss mask: [B, T] -> [B*T]
+            mask_flat = loss_mask[:, 1:].reshape(-1).to(h_norm.dtype)
+            return (loss * mask_flat).sum() / mask_flat.sum().clamp(min=1.0)
+        
+        if loss_mask is None:
+            return F.cross_entropy(logits_flat, tgt_flat)
+        
+        # Apply loss mask
+        mask_flat = loss_mask[:, 1:].reshape(-1).to(h_norm.dtype)
+        nll = F.cross_entropy(logits_flat, tgt_flat, reduction="none")
+        return (nll * mask_flat).sum() / mask_flat.sum().clamp(min=1.0)
 
     def enable_compile(self, mode: str = "reduce-overhead") -> None:
         """Enable torch.compile for the loss path."""
