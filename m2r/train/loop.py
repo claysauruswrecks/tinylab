@@ -1129,6 +1129,9 @@ def _run_validation(
         best_val_loss = val_loss
         ckpt_path = Path(args.ckpt_dir) / f"best_{ckpt_slug}.pt"
         ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+        # Remove existing file to avoid FileExistsError on some platforms
+        if ckpt_path.exists():
+            ckpt_path.unlink()
         torch.save(
             {
                 "step": step,
