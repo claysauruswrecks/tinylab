@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-16 | Total pages: 200
+> Updated: 2026-10-28 | Total pages: 201
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -186,6 +186,13 @@
 - [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
 - [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
 - [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
+
+## Analysis (new 2026-10-28)
+
+||- [[all-swa-architecture-analysis|All-SWA Architecture Analysis]] — simcot/codi vs fastsimcot architecture comparison; 2-path vs 1-path analysis; new simcot-allswa and codi-allswa model types
+||- [[exposure-bias-literature-review|Exposure Bias Literature Review]] — Bengio (1999), Goyal (2016), DYSI (2023), Flipped Classroom, geometric regulation, autoregressive generation as imitation learning
+||- [[gru-sequence-loss-collapse-analysis|GRU Sequence Loss Collapse Analysis]] — Why training loss drops but autoregressive inference collapses; exposure bias in GRU memory; evidence from V33-V35
+||- [[swa-architecture-reasoning-research|SWA Architecture + Reasoning Research]] — 8 papers on SWA vs linear attention, reasoning emergence, token cues, self-play, SWARR, locality of thought, Bayesian penalty
 
 ## Comparisons
 

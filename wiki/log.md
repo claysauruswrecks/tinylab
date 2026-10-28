@@ -1247,4 +1247,75 @@ Our allSWA architecture is **naturally suited for reasoning** because:
 ### Files Modified
 - `wiki/analysis/swa-architecture-reasoning-research.md` — NEW: Full SWA-specific research review with 8 papers, synthesis, and V36+ recommendations
 - `wiki/analysis/exposure-bias-literature-review.md` — Updated with 4 new references and cross-links to SWA research
-- `wiki/concepts/fastsimcot-collapse-experiment-suite.md` — Added new findings section with 8 papers and 5 V36+ approaches
+|- `wiki/concepts/fastsimcot-collapse-experiment-suite.md` — Added new findings section with 8 papers and 5 V36+ approaches
+
+## [2026-10-28] create | All-SWA Architecture — simcot/codi Analysis + New Model Types
+
+### Objective
+Identify the fastest 6-layer all-SWA models in the repo, analyze whether simcot/codi are truly all-SWA, and create pure all-SWA variants if not existing.
+
+### Key Findings
+
+#### Architecture Analysis
+| Model | Path | Layers | SWA Blocks | GRU | Encoder/Decoder Split |
+|-------|------|--------|------------|-----|----------------------|
+| simcot | 2-path | n + n | Yes | Yes | Yes |
+| codi | 2-path | n + 1 | Yes | Yes | Yes |
+| fastsimcot | 1-path | n | Yes | Yes | No |
+| v0-allswa | 1-path | n | Yes | No | No |
+
+**Conclusion:** simcot and codi are **NOT** pure all-SWA — they use an encoder/decoder split. fastsimcot IS the all-SWA version (single path, SWA blocks, GRU). No all-SWA codi variant existed.
+
+#### New Model Types Created
+1. **simcot-allswa** (`m2r/model/simcot_allswa_model.py`): Single-path merger of SimCoT architecture. Merges simcot's encoder/decoder into one path of SWA blocks with SimCoT-style structured memory (GRU + attention-projection readout). Registered as model type `simcot-allswa`.
+
+2. **codi-allswa** (`m2r/model/codi_allswa_model.py`): Single-path merger of Codi architecture. Merges codi's encoder/decoder into one path of SWA blocks with Codi's discovery head (latent tokens + discovery lambda). Registered as model type `codi-allswa`.
+
+#### Training Scripts
+- **V36** (`scripts/train_simcot_allswa_v36.py`): simcot-allswa with GRU sequence loss + scheduled sampling
+- **V37** (`scripts/train_codi_allswa_v37.py`): codi-allswa with GRU sequence loss + scheduled sampling + discovery head
+
+#### Grid Config
+- `m2r/bench/experiments_allswa.yaml`: 9 experiments (5 simcot-allswa + 4 codi-allswa)
+  - d_model=128/256, n_layers=4/6, window=64/128/256, d_mem=16/32
+  - codi tests discovery_lambda=0.1/0.5
+  - All use Unicode tokenizer, 500K total tokens
+
+#### Makefile
+- Added `train-allswa` target: runs both all-SWA variants via grid runner
+- Added `ALLSWA_CONFIG` variable pointing to `bench/experiments_allswa.yaml`
+- Help text updated with `make train-allswa` entry
+
+#### Hypothesis
+The encoder/decoder split in simcot/codi may hurt autoregressive stability because:
+1. Encoder processes the full sequence once (good for teacher forcing)
+2. Decoder then needs to iterate autoregressively with GRU memory
+3. This creates a mismatch: encoder sees full context, decoder must recover from partial predictions
+
+A single-path all-SWA model processes everything in one forward pass, so the GRU memory is trained on the same context the encoder sees. This may improve autoregressive stability.
+
+### Smoke Test Results
+Both models build, forward, loss, and backward pass correctly:
+- simcot-allswa: 1,759,168 params (d=128, l=4, d_mem=16)
+- codi-allswa: 1,775,552 params (d=128, l=4, d_mem=16)
+
+### Wiki Updates
+- Created `wiki/analysis/all-swa-architecture-analysis.md` — full architecture comparison table
+- Updated `wiki/concepts/fastsimcot-collapse-experiment-suite.md` — added all-SWA as collapse candidate (f), cross-link to new analysis page
+
+### Files Modified/Created
+- `m2r/model/simcot_allswa_model.py` — NEW: simcot-allswa model type
+- `m2r/model/codi_allswa_model.py` — NEW: codi-allswa model type
+- `m2r/train/models.py` — registered both model types
+- `scripts/train_simcot_allswa_v36.py` — NEW: V36 training script
+- `scripts/train_codi_allswa_v37.py` — NEW: V37 training script
+- `m2r/Makefile` — added train-allswa target
+- `m2r/bench/experiments_allswa.yaml` — NEW: all-SWA grid config
+- `wiki/analysis/all-swa-architecture-analysis.md` — NEW: architecture comparison
+- `wiki/concepts/fastsimcot-collapse-experiment-suite.md` — updated with all-SWA findings
+
+### Next Steps
+1. Launch V36 and V37 training (serial, per user's 0-concurrency rule)
+2. Compare all-SWA vs 2-path simcot/codi on autoregressive stability
+3. If all-SWA improves stability, make it the default architecture for simcot/codi
+

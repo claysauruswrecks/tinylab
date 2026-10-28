@@ -76,8 +76,22 @@
 - [x] Collapse analysis: teacher forcing ≠ autoregressive stability
 - [x] Future work: concrete approaches to fix collapse
 
+## Phase 8: All-SWA Architecture (simcot/codi) ✅
+- [x] Analyzed simcot/codi architecture — confirmed 2-path (encoder/decoder split), NOT pure all-SWA
+- [x] Created `simcot-allswa` model type — single-path merger of SimCoT architecture
+- [x] Created `codi-allswa` model type — single-path merger of Codi architecture with discovery head
+- [x] Registered both in `m2r/train/models.py`
+- [x] Created V36 (simcot-allswa) and V37 (codi-allswa) training scripts
+- [x] Created `m2r/bench/experiments_allswa.yaml` — 9 experiments (5 simcot-allswa + 4 codi-allswa)
+- [x] Added `make train-allswa` target to Makefile
+- [x] Smoke-tested both models: build, forward, loss, backward pass OK
+- [x] Created `wiki/analysis/all-swa-architecture-analysis.md`
+- [x] Updated `wiki/concepts/fastsimcot-collapse-experiment-suite.md` with all-SWA findings
+- [x] Updated `wiki/log.md` with all-SWA analysis
+- [x] Updated `wiki/index.md` — added Analysis section, new page entry
+
 ## Known Issues
-1. **Autoregressive collapse persists across V33-V35** — Despite GRU sequence loss and scheduled sampling, the model collapses to raw token IDs during autoregressive generation. The GRU memory state diverges during generation even though training loss improves. This is the primary open research question.
+1. **Autoregressive collapse persists across V33-V35** — Despite GRU sequence loss and scheduled sampling, the model collapses to raw token IDs during autoregressive generation. The GRU memory state diverges during generation even though training loss improves. This is the primary open research question. **Hypothesis:** The encoder/decoder split in simcot/codi may contribute to collapse. All-SWA variants (V36/V37) will test this.
 2. **ICL accuracy flat at 0.020** — No improvement across V32-V35. The model does not learn in-context learning.
 3. **API server uses custom HTTPServer** — Not FastAPI. This is fine for single-model serving.
 4. **CPU-only training** — No CUDA support in training scripts. GPU support can be added later.
@@ -95,6 +109,8 @@
 - **Locality of Thought** — SWA's local receptive field matches CoT reasoning structure
 - **Bayesian Repetition Penalty** (Fan et al.) — Inference-time fix for collapsed attractors
 - **Intrinsic Stability Limits** (Liao, Feb 2026) — Decision advantage decays exponentially with chain length
+- **simcot/codi use 2-path architecture** — Not pure all-SWA; encoder/decoder split may hurt autoregressive stability
+- **fastsimcot IS the all-SWA version** — Single path, SWA blocks, GRU (already tested in V33-V35)
 
 ## Files Modified/Created
 - `scripts/train_fastsimcot_v33.py` (NEW)

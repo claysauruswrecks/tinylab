@@ -198,7 +198,7 @@ For each experiment, we measure:
 
 2. **Why does Token Cues fail?** Token Cues (Wang et al.) works on RL-trained models that already have reasoning capabilities. Our models are in early MLE training and have not developed latent reasoning representations. Token Cues is a prompt-level intervention that amplifies existing capabilities — it cannot create capabilities that do not exist.
 
-3. **What would fix autoregressive collapse?** Candidates: (a) Self-Play Pretraining (Cowsik et al.) — generate synthetic data at the frontier of the model's capabilities, (b) Imitation Loss (DYSI, Lin & Joty) — train with both teacher and student loss to bridge exposure bias, (c) Professor Forcing (Goyal et al.) — adversarial training to make the model robust to its own mistakes, (d) RL fine-tuning (SWARR-style) — train on self-generated trajectories, (e) Curriculum learning (short→long sequences, flipped classroom).
+3. **What would fix autoregressive collapse?** Candidates: (a) Self-Play Pretraining (Cowsik et al.) — generate synthetic data at the frontier of the model's capabilities, (b) Imitation Loss (DYSI, Lin & Joty) — train with both teacher and student loss to bridge exposure bias, (c) Professor Forcing (Goyal et al.) — adversarial training to make the model robust to its own mistakes, (d) RL fine-tuning (SWARR-style) — train on self-generated trajectories, (e) Curriculum learning (short→long sequences, flipped classroom), (f) **All-SWA architecture** — merge simcot/codi's encoder/decoder split into single-path models to eliminate context distribution shift.
 
 4. **Best approach:** Self-Play Pretraining is the most promising V36 candidate because it (a) generates data the model can actually process (no exposure bias), (b) builds reasoning capabilities from scratch rather than trying to elicit them, and (c) is naturally compatible with our Unicode byte encoding.
 
@@ -228,3 +228,4 @@ For each experiment, we measure:
 - [[swa-architecture-reasoning-research]] — Full SWA-specific research review
 - [[exposure-bias-literature-review]] — Exposure bias and GRU collapse literature
 - [[gru-sequence-loss-collapse-analysis]] — FastSimCoT-specific collapse analysis
+- [[all-swa-architecture-analysis]] — simcot/codi architecture comparison and all-SWA variants
