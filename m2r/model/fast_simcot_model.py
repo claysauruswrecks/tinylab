@@ -120,6 +120,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         gru_sequence_loss: bool = False,
         autoregressive_loss: bool = False,
         bce_loss: bool = False,
+        scheduled_sampling: bool = False,
         init_scheme: str = "kaiming",
         banned_tokens: tuple[int, ...] | None = None,
     ) -> None:
@@ -130,6 +131,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         self.gru_sequence_loss = gru_sequence_loss
         self.autoregressive_loss = autoregressive_loss
         self.bce_loss = bce_loss
+        self.scheduled_sampling = scheduled_sampling
         self.init_scheme = init_scheme
         self.banned_tokens = banned_tokens or ()
 
@@ -576,6 +578,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
         label_smoothing: float = 0.0,
+        **kwargs,
     ) -> torch.Tensor:
         """Cross-entropy loss.
 
@@ -598,6 +601,8 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         if self.gru_sequence_loss:
             return self._gru_sequence_loss(
                 idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
+                step=kwargs.get("step", 0),
+                total_steps=kwargs.get("total_steps", 50000),
             )
         if self.sequence_loss:
             return self._full_sequence_loss(
@@ -683,29 +688,44 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         loss_mask: Optional[torch.Tensor],
         use_checkpointing: bool,
         label_smoothing: float,
+        step: int = 0,
+        total_steps: int = 50000,
     ) -> torch.Tensor:
         """GRU sequence loss — trains the GRU readout with sequence data.
 
         Key difference from _full_sequence_loss:
         - _full_sequence_loss uses seq_readout (linear projection) on encoder outputs
         - _gru_sequence_loss feeds encoder hidden states to the GRU sequentially,
-          then uses the GRU readout (concat(h, m) → readout) to predict each token
+          then uses the GRU readout (concat(h, m) -> readout) to predict each token
 
         This trains the GRU to handle multi-step input, matching autoregressive
         generation where the GRU processes one token at a time.
 
+        If scheduled_sampling=True, randomly replaces ground-truth tokens with
+        model predictions during the GRU loop (10% at start, linearly increasing
+        to 50% by end of training). This forces the GRU to learn recovery from
+        its own mistakes, reducing training-inference distribution mismatch.
+
         Process:
-        1. Encode input through SWA blocks → [B, T, d_model]
-        2. For each position t: feed h_t to GRU → get (m_t, h_out_t)
-        3. Readout: concat(h_out_t, m_t) → logits_t
+        1. Encode input through SWA blocks -> [B, T, d_model]
+        2. For each position t: feed h_t to GRU -> get (m_t, h_out_t)
+        3. Readout: concat(h_out_t, m_t) -> logits_t
         4. Predict tgt[t+1] from logits_t
         5. Backprop through entire GRU sequence
 
         This is essentially teacher-forced autoregressive training of the GRU.
+        With scheduled sampling, some ground-truth tokens are replaced with
+        model predictions, making training closer to inference.
         """
         ls = label_smoothing if label_smoothing is not None else 0.0
         B, T, d = idx.shape[0], idx.shape[1], self.c.d_model
         vocab = self.c.vocab_size
+
+        # Compute scheduled sampling rate
+        if self.scheduled_sampling and total_steps > 0:
+            sched_rate = 0.10 + 0.40 * min(step / total_steps, 1.0)
+        else:
+            sched_rate = 0.0
 
         # Run encoder to get per-position hidden states
         doc = doc_ids(idx) if DOC_ISOLATION else None
@@ -724,8 +744,9 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         m = torch.zeros(B, self.d_mem, device=x.device, dtype=x.dtype)
 
         # Process encoder states through GRU sequentially
-        # At each position t: h_t → GRU → (m_t, h_out_t) → readout → logits_t
+        # At each position t: h_t -> GRU -> (m_t, h_out_t) -> readout -> logits_t
         all_logits = []
+        current_input = idx.clone()  # Start with ground truth, replace as we go
 
         for t in range(T):
             h_t = x[:, t, :]  # [B, d]
@@ -747,7 +768,7 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             # Project memory to output
             h_out = self.gru.gru_wo(m)  # [B, d]
 
-            # Readout: concat(h_out, m) → d_model
+            # Readout: concat(h_out, m) -> d_model
             combined = torch.cat([h_out, m], dim=-1)  # [B, d + d_mem]
             h_read = self.readout(combined)  # [B, d]
 
@@ -758,6 +779,15 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
             h_norm = self.nf(h_read)
             logits_t = self._apply_ban(h_read @ self._emb.t())  # [B, vocab]
             all_logits.append(logits_t)
+
+            # Scheduled sampling: replace ground-truth with model prediction
+            if sched_rate > 0.0 and t < T - 1:
+                # Sample from softmax distribution (temperature=1.0)
+                probs = F.softmax(logits_t, dim=-1)
+                next_pred = torch.multinomial(probs, 1).squeeze(-1)  # [B]
+                # Replace with probability sched_rate
+                mask_replace = torch.rand(B, device=idx.device) < sched_rate
+                current_input[mask_replace, t + 1] = next_pred[mask_replace]
 
         # Stack all logits: [B, T, vocab]
         all_logits = torch.stack(all_logits, dim=1)  # [B, T, vocab]

@@ -454,6 +454,12 @@ def parse_args() -> argparse.Namespace:
         help="Ban token IDs during training/inference. Format: 'start-end' (e.g. '256-16383') or comma-separated (e.g. '4535,3863,7123'). For UnicodeTokenizer, use 'pua-safe' to ban all tokens outside valid UTF-8 byte range (0-127) plus tokens 256-16383, while preserving PUA special token bytes (128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 176, 243).",
     )
     p.add_argument(
+        "--scheduled-sampling",
+        action="store_true",
+        default=False,
+        help="Enable scheduled sampling for GRU sequence loss. Randomly replaces ground-truth tokens with model predictions during training (10% to 50% linearly increasing). Forces GRU to learn recovery from its own mistakes.",
+    )
+    p.add_argument(
         "--init-scheme",
         type=str,
         default=None,

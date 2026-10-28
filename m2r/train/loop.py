@@ -211,6 +211,8 @@ def training_loop(session: TrainingSession) -> None:
                     use_cp,
                     use_amp,
                     label_smoothing,
+                    step,
+                    total_steps,
                 )
 
             # Backward pass
@@ -736,6 +738,8 @@ def _run_standard_step(
     use_cp,
     use_amp,
     label_smoothing: float | None = None,
+    step: int = 0,
+    total_steps: int = 50000,
 ) -> torch.Tensor:
     """Execute one standard supervised training step."""
     from ..training.next_token import align_next_token, scores_last_position
@@ -780,6 +784,8 @@ def _run_standard_step(
                 loss_mask=graded,
                 use_checkpointing=use_cp,
                 label_smoothing=label_smoothing,
+                step=step,
+                total_steps=total_steps,
             )
 
     return loss
