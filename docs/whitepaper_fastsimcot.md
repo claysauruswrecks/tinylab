@@ -836,13 +836,15 @@ The FastSimCoT model can be served via an OpenAI-compatible API endpoint (m2r/ap
 # Start the API server
 python -m m2r.api_server \
   --checkpoint checkpoints/final_fastsimcot__d512__6l512__lr5e-05__uni__64__20261026_1708.pt \
+  --model-type fastsimcot \
+  --banned-tokens 256-16383 \
   --port 8000
 
 # Query the model
 curl http://localhost:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "littlemachines/fastsimcot",
+    "model": "m2r",
     "messages": [{"role": "user", "content": "Solve: 2 + 2 = ?"}],
     "max_tokens": 100,
     "temperature": 0.7
