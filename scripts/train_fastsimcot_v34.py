@@ -52,6 +52,7 @@ CMD = (
     f"--data-file {DATA} "
     f"--init-scheme xavier "
     f"--ckpt-dir checkpoints "
+    f"--ckpt checkpoints/best_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261027_2148.pt "
     f"--gru-sequence-loss "
     f"--scheduled-sampling "
     f"--wandb-offline "
