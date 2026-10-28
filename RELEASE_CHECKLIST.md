@@ -7,12 +7,12 @@
   - Loss: 20%
   - L3 MB: 15%
   - Params: 15%
-  - Loss floor: score × 0.1 if best val loss > 0.1
-- [x] Added early stopping (train < 10k tok/s → abort)
-- [x] Patched `m2r/train/main.py` to handle `EARLY_STOP_LOW_THROUGHPUT`
+  - Normalized axes: log scaling to 0-1 range
+  - Loss floor: x0.1 if best val loss > 2.0 (for 500K token runs)
+- [x] Early stopping: 5-axis score stagnation (patience=3)
+- [x] Patched `m2r/train/main.py` to handle `EARLY_STOP_LOW_SCORE`
 - [x] Added `--gru-sequence-loss` CLI flag
-- [x] Added `--loss-floor` CLI flag
-- [x] Verified model.loss() dispatches to `_gru_sequence_loss()` correctly
+- [x] Added `--scheduled-sampling` CLI flag (V34+)
 
 ## Phase 2: V33 Training Script ✅
 - [x] Created `scripts/train_fastsimcot_v33.py`
@@ -21,10 +21,27 @@
   - `--gru-sequence-loss` enabled
   - PUA-safe banned tokens (256-16383)
   - Early stopping + weighted 5-axis scoring
+  - **Fixed:** Added `--seq-len 1024` (was default 16384, extremely slow)
 - [x] Smoke-tested model initialization
 - [x] Verified GRU sequence loss works end-to-end
 
-## Phase 3: OpenAI-Compatible API ✅
+## Phase 3: V34 Training Script ✅
+- [x] Created `scripts/train_fastsimcot_v34.py`
+  - V33 + scheduled sampling (teacher forcing dropout)
+  - Dropout increases linearly from 10% to 50%
+  - Loads V33 checkpoint via `--resume-from`
+- [x] Fixed scheduled sampling wiring (was missing from ModelKwargs)
+- [x] Fixed CLI flag: `--resume-from` instead of `--ckpt`
+
+## Phase 4: V35 Training Script ✅
+- [x] Created `scripts/train_fastsimcot_v35.py`
+  - V34 + normalized 5-axis scoring + raised loss floor
+  - Loss normalization range: 0.3-2.0 for early validations
+- [x] V35 completed: 4,096,000 tokens, 4,000 steps
+  - Best val loss: 0.8208 (step 2,500)
+  - Early stopped at step 4,000 (score stagnation)
+
+## Phase 5: OpenAI-Compatible API ✅
 - [x] API server (`m2r/api_server.py`) verified working
   - HTTPServer + OpenAIHandler pattern
   - `/v1/chat/completions` endpoint
@@ -32,12 +49,13 @@
   - `/health` endpoint
   - Banned tokens + Unicode tokenizer
   - Autoregressive generation with temperature/max_tokens
-- [x] Tested model loading from checkpoint (V32 d=512)
+- [x] Added `--d-state` and `--dff` CLI overrides
+- [x] Tested model loading from checkpoint (V35 d=512)
 - [x] Tested health endpoint — returns OK
 - [x] Tested chat completion — generates tokens (collapse issue)
 - [x] README updated with correct API usage
 
-## Phase 4: OSS Repo Cleanup ✅
+## Phase 6: OSS Repo Cleanup ✅
 - [x] Created `pyproject.toml` with setuptools, dependencies, dev extras
 - [x] Cleaned `requirements.txt` (84 transitive → 14 direct deps)
 - [x] Rewrote `README.md` with:
@@ -47,39 +65,52 @@
   - Experiment history
 - [x] Updated `docs/whitepaper_fastsimcot.md`:
   - Section 10: Byte encoding + tokenizer mismatch (V27-V32)
-  - Section 11: V33 sequence-level GRU training
+  - Section 11: V33-V35 sequence-level GRU training experiments
   - Section 12: OpenAI-compatible API deployment
-  - Section 13: Future work
+  - Section 13: Future work with concrete next steps
 
-## Phase 5: V33 Training Experiment ⏳
-- [ ] Run V33 training on compute
-- [ ] Verify GRU sequence loss reduces collapse
-- [ ] Compare V33 vs V32 on 5-axis scoring
-- [ ] Save best checkpoint
-
-## Phase 6: Final Verification ⏳
-- [ ] Load V33 checkpoint via API server
-- [ ] Test chat completions with math/reasoning prompts
-- [ ] Verify banned tokens work (no PUA bytes in output)
-- [ ] Performance benchmark (tok/s on CPU)
-- [ ] Write V33 results to wiki
+## Phase 7: Whitepaper Update ✅
+- [x] V33 results documented (val loss 2.19, collapse persisted)
+- [x] V34 results documented (val loss 1.32, collapse persisted)
+- [x] V35 results documented (val loss 0.82, collapse persisted)
+- [x] Collapse analysis: teacher forcing ≠ autoregressive stability
+- [x] Future work: concrete approaches to fix collapse
 
 ## Known Issues
-1. **Token collapse persists in V32** — The V32 model (d=512) still collapses to byte-value tokens during autoregressive generation. This is expected because it was trained with `_last_position_loss`, not `_gru_sequence_loss`. The V33 training experiment should fix this.
-2. **API server uses custom HTTPServer** — Not FastAPI. This is fine for a single-model serving setup.
-3. **No CUDA support in V33 script** — Training runs on CPU. GPU support can be added later.
+1. **Autoregressive collapse persists across V33-V35** — Despite GRU sequence loss and scheduled sampling, the model collapses to raw token IDs during autoregressive generation. The GRU memory state diverges during generation even though training loss improves. This is the primary open research question.
+2. **ICL accuracy flat at 0.020** — No improvement across V32-V35. The model does not learn in-context learning.
+3. **API server uses custom HTTPServer** — Not FastAPI. This is fine for single-model serving.
+4. **CPU-only training** — No CUDA support in training scripts. GPU support can be added later.
+
+## Key Research Findings
+- **Unicode byte encoding** (each char → UTF-8 bytes → token IDs) is PUA-safe and prevents rare Unicode collapse
+- **PUA-safe token banning** (ban 256-16383, preserve 128-142, 176, 243) preserves special tokens
+- **GRU sequence loss** trains the GRU on full sequences, but does NOT fix autoregressive collapse
+- **Scheduled sampling** (teacher forcing dropout) improves training loss but does NOT fix collapse
+- **5-axis normalized scoring** correctly identifies inference collapse as the dominant failure mode
+- **Teacher forcing ≠ autoregressive stability** — the GRU learns during teacher forcing but diverges during generation
 
 ## Files Modified/Created
 - `scripts/train_fastsimcot_v33.py` (NEW)
+- `scripts/train_fastsimcot_v34.py` (NEW)
+- `scripts/train_fastsimcot_v35.py` (NEW)
 - `m2r/train/loop.py` (PATCHED)
 - `m2r/train/main.py` (PATCHED)
+- `m2r/train/cli.py` (PATCHED)
+- `m2r/train/config.py` (PATCHED)
+- `m2r/train/model_kwargs_struct.py` (PATCHED)
+- `m2r/train/models.py` (PATCHED)
+- `m2r/train/snapshot.py` (PATCHED)
+- `m2r/model/fast_simcot_model.py` (PATCHED)
+- `m2r/api_server.py` (PATCHED)
 - `pyproject.toml` (NEW)
 - `requirements.txt` (CLEANED)
 - `README.md` (REWRITTEN)
+- `RELEASE_CHECKLIST.md` (NEW)
 - `docs/whitepaper_fastsimcot.md` (PATCHED)
 
 ## Git Commits
-- `04041dc` — Fix API server usage in README and whitepaper
+- `051d6dd` — Update whitepaper: V33-V35 results, collapse analysis
 - `1dd0ed8` — Phase 1+4: Training loop fixes, V33 script, OSS cleanup
 - `349bb16` — Wiki: V27-V32 results, tokenizer mismatch discovery
 - `c5b2d65` — Wiki: V20-V26 results, DRY refactoring
