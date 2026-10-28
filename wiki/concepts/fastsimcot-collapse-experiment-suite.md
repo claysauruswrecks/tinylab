@@ -110,6 +110,16 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 | 34 | V33 + scheduled sampling (teacher forcing dropout) | ❌ Early stopped (step 2000) | 1.3220 | '[188]' | Scheduled sampling enabled (10%→50% linearly). Loss dropped 2.39→1.14. Val loss 1.3220. Inference: 14.0 tok/s (collapsed to raw byte IDs). 5-axis score: 9 → 10 (early stop). |
 | 35 | V34 + normalized scoring + more steps | ❌ Early stopped (step 4000) | 0.8208 | '[13810][12936]...' | GRU seq loss + scheduled sampling + normalized 5-axis scoring. Loss dropped 5.70→0.93. Best checkpoint at step 2500. Inference: 14.0 tok/s (collapsed to raw byte IDs). 5-axis score: 0.34 (best) → 0.33 → early stop. |
 
+### Token Cues Test Results (Oct 28)
+
+| Model | Config | Standard Output | Token Cues Output | Result |
+|-------|--------|----------------|-------------------|--------|
+| SimCoT | d=256, 6l, mixed lin/swa | Empty | Newline + raw bytes | ❌ Failed |
+| V35 | d=512, 6l, all-SWA, GRU seq loss | Raw token IDs [2723]... | Raw token IDs [8232]... | ❌ Failed |
+| V35 | d=512, 6l, all-SWA, GRU seq loss | Raw token IDs [7625]... | Raw token IDs [1959]... | ❌ Failed |
+
+**Finding:** Token Cues prefilling does NOT fix autoregressive collapse. Token Cues requires the model to already have reasoning capabilities (works on RL-trained models like Llama 3 8B). Our models are in early training and have not developed latent reasoning representations yet.
+
 ### Critical Discovery: Tokenizer Mismatch (Oct 27)
 
 **Finding:** ALL previous checkpoints (V5-V23) were trained with the NVIDIA Nemotron BPE tokenizer (vocab 131K), NOT the Unicode tokenizer (vocab 16K) as the filenames and catalog implied. The dataset code clamps tokens >16383 to 16383, creating a massive "garbage bucket" token that absorbs thousands of distinct BPE subwords. This is the **root cause of collapse for all previous experiments**.
@@ -182,11 +192,15 @@ For each experiment, we measure:
 
 **Status:** FIXED in commit 987a9d0. The model still generates random bytes (not coherent text), but the collapse-to-constant behavior is resolved.
 
-## Remaining Open Questions (Updated Oct 28)
+## Remaining Open Questions (Updated Oct 28, Post-Token-Cues Test)
 
 1. **Why does teacher forcing NOT translate to autoregressive stability?** V35 shows the model achieves val loss 0.82 (strong learning) but still collapses during autoregressive generation. The GRU memory diverges during generation because teacher forcing never exposes it to its own errors. This is the core unsolved problem.
-2. **What would fix autoregressive collapse?** Candidates: (a) curriculum learning (short→long sequences), (b) exposure bias correction (more aggressive scheduled sampling), (c) GRU readout redesign (m → readout instead of concat(h,m) → readout), (d) RL fine-tuning for autoregressive stability, (e) architectural changes to the GRU memory mechanism.
-3. **Best approach:** Inference-time banned tokens (V11) achieved the best balance among BPE-trained experiments. For Unicode runs, V35 achieves the lowest val loss (0.82) but still collapses. The gap between training quality and inference quality remains the primary research challenge.
+
+2. **Why does Token Cues fail?** Token Cues (Wang et al.) works on RL-trained models that already have reasoning capabilities. Our models are in early MLE training and have not developed latent reasoning representations. Token Cues is a prompt-level intervention that amplifies existing capabilities — it cannot create capabilities that do not exist.
+
+3. **What would fix autoregressive collapse?** Candidates: (a) Self-Play Pretraining (Cowsik et al.) — generate synthetic data at the frontier of the model's capabilities, (b) Imitation Loss (DYSI, Lin & Joty) — train with both teacher and student loss to bridge exposure bias, (c) Professor Forcing (Goyal et al.) — adversarial training to make the model robust to its own mistakes, (d) RL fine-tuning (SWARR-style) — train on self-generated trajectories, (e) Curriculum learning (short→long sequences, flipped classroom).
+
+4. **Best approach:** Self-Play Pretraining is the most promising V36 candidate because it (a) generates data the model can actually process (no exposure bias), (b) builds reasoning capabilities from scratch rather than trying to elicit them, and (c) is naturally compatible with our Unicode byte encoding.
 
 ## New Findings: SWA Architecture + Reasoning Research (Oct 28)
 
