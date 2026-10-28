@@ -46,8 +46,22 @@ from .infer import generate
 def parse_banned_tokens(raw: str) -> tuple[int, ...]:
     """Parse a comma-separated list of ints or ranges (e.g. '256-16383').
 
+    Also supports 'pua-safe' which bans all tokens outside valid UTF-8 byte
+    range (0-127) plus tokens 256-16383, while preserving PUA special token
+    bytes (128-142, 176, 243).
+
     Returns a sorted tuple of unique banned token IDs.
     """
+    if raw.strip() == "pua-safe":
+        # Allow: 0-142 (PUA tokens 128-142), 143-255, 243
+        # Ban: 143-242 (except 243), 244-16383
+        tokens = set()
+        for i in range(143, 243):
+            tokens.add(i)
+        for i in range(244, 16384):
+            tokens.add(i)
+        return tuple(sorted(tokens))
+
     tokens = set()
     for part in raw.split(","):
         part = part.strip()
@@ -84,6 +98,8 @@ class ChatModelConfig:
         "n_layers",
         "model_type",
         "banned_tokens",
+        "d_state",
+        "dff",
     )
 
     def __init__(
@@ -98,6 +114,8 @@ class ChatModelConfig:
         n_layers: int | None = None,
         model_type: str = "v0",
         banned_tokens: tuple[int, ...] = (),
+        d_state: int | None = None,
+        dff: int | None = None,
     ) -> None:
         self.checkpoint = checkpoint
         self.tokenizer_type = tokenizer_type
@@ -109,6 +127,8 @@ class ChatModelConfig:
         self.n_layers = n_layers
         self.model_type = model_type
         self.banned_tokens = banned_tokens
+        self.d_state = d_state
+        self.dff = dff
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +167,13 @@ class M2RChatModel:
             object.__setattr__(cfg.model, "d_model", d_model)
         if n_layers is not None:
             object.__setattr__(cfg.model, "n_layers", n_layers)
+
+        # Apply d_state and dff overrides
+        if chat_config.d_state is not None:
+            object.__setattr__(cfg.model, "d_state", chat_config.d_state)
+        if chat_config.dff is not None:
+            object.__setattr__(cfg.model, "d_ff", chat_config.dff)
+            object.__setattr__(cfg.model, "d_ff_override", chat_config.dff)
 
         # Try to infer d_model / n_layers from checkpoint filename
         # e.g. final_v0__1l128__bpe__4096__20261017_0803.pt
@@ -388,6 +415,18 @@ def main():
         default="",
         help="Comma-separated list of banned token IDs or ranges (e.g. '256-16383,17,42')",
     )
+    parser.add_argument(
+        "--d-state",
+        type=int,
+        default=None,
+        help="Override d_state for state-space models (default: auto from checkpoint name)",
+    )
+    parser.add_argument(
+        "--dff",
+        type=int,
+        default=None,
+        help="Override d_ff (default: auto from checkpoint name)",
+    )
     args = parser.parse_args()
 
     # Auto-detect tokenizer_type from model_type if not specified
@@ -414,6 +453,8 @@ def main():
         n_layers=args.n_layers,
         model_type=args.model_type,
         banned_tokens=banned_tokens,
+        d_state=args.d_state,
+        dff=args.dff,
     )
     model = M2RChatModel(chat_config)
     OpenAIHandler.model = model
