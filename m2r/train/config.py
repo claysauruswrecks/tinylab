@@ -159,6 +159,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         gru_sequence_loss=bool(getattr(args, "gru_sequence_loss", False)),
         autoregressive_loss=bool(getattr(args, "autoregressive_loss", False)),
         bce_loss=bool(getattr(args, "bce_loss", False)),
+        scheduled_sampling=bool(getattr(args, "scheduled_sampling", False)),
         init_scheme=args.init_scheme if args.init_scheme else None,
         adaptive_softmax=bool(config.model.adaptive_softmax),
         chunks=config.model.chunks if config.model.adaptive_softmax else None,
