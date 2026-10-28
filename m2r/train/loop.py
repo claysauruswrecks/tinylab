@@ -1076,7 +1076,7 @@ def _run_validation(
 
     _s_train = _log_norm(_train_tok_s, 200.0, 5000.0)
     _s_infer = _log_norm(_infer_tok_s, 1.0, 100.0)
-    _s_loss = _log_norm(_loss_inv, 1.0, 10.0)
+    _s_loss = _log_norm(_loss_inv, 0.3, 2.0)
     _s_l3 = _log_norm(_l3_inv, 0.01, 100.0)
     _s_params = _log_norm(_params_inv, 1e-7, 1e-5)
 
