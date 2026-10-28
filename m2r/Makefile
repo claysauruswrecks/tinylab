@@ -43,7 +43,8 @@
 SHELL := /bin/bash
 M2R_MODULE := m2r.bench.runners
 GRID_CONFIG := bench/experiments_grid_reduced.yaml
-FASTSIMCOT_CONFIG := bench/experiments_fastsimcot.yaml
+FASTSIMCOT_CONFIG  ?= bench/experiments_fastsimcot.yaml
+ALLSWA_CONFIG      ?= bench/experiments_allswa.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
 
@@ -74,7 +75,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help train-fastsimcot
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help train-fastsimcot train-allswa
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -96,6 +97,7 @@ help:
 	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo "  make train-fastsimcot   Run fastsimcot experiments (V3-V26 suite)"
+	@echo "  make train-allswa       Run all-SWA experiments (simcot-allswa, codi-allswa)"
 	@echo ""
 	@echo "Benchmarking:"
 	@echo "  make bench              Alias for bench-quick"
@@ -370,5 +372,22 @@ train-top:
 	@PYTHONUNBUFFERED=1 $(UV_RUN) -m $(M2R_MODULE) \
 		--config $(OUTPUT_DIR)/train_top.yaml \
 		--output-dir $(OUTPUT_DIR)
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# Train all-SWA: simcot-allswa and codi-allswa variants
+# ---------------------------------------------------------------------------
+
+.PHONY: train-allswa
+
+train-allswa:
+	@echo "=== M2R Train-AllSWA: simcot-allswa + codi-allswa ==="
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Grid config: $(ALLSWA_CONFIG)"
+	@echo "Total tokens: $(TOTAL_TOKENS)"
+	@echo ""
+	@$(UV_RUN) -m $(M2R_MODULE) --config $(ALLSWA_CONFIG) --total-tokens $(TOTAL_TOKENS) --wandb-project m2r-train-allswa --output-dir $(OUTPUT_DIR)
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
