@@ -9,11 +9,13 @@ This trains the GRU to handle multi-step input, matching autoregressive generati
 
 Key changes from V32:
   - _gru_sequence_loss instead of _last_position_loss
+  - --seq-len 1024 (same as V32, not default 16384)
+  - --banned-tokens pua-safe (same as V32)
   - Weighted 5-axis scoring (25/25/20/15/15) with loss floor
   - Early stopping: train < 10k tok/s abort, infer < 50 tok/s mark collapsed
   - d_model=512, n_layers=6, window=256 (same as V32)
   - lr=1e-4, warmup=1000
-  - seq_len=1024, total_tokens=50M (5x more than V32)
+  - seq_len=1024, total_tokens=50M (2.5x more than V32)
 
 Expected runtime: ~15-20 hours at ~2700 tok/s on Apple M4 Max CPU.
 """
@@ -28,7 +30,8 @@ CMD = (
     f"uv run python -m m2r.train "
     f"--model fastsimcot "
     f"--tokenizer-type unicode "
-    f"--banned-tokens 256-16383 "
+    f"--banned-tokens pua-safe "
+    f"--seq-len 1024 "
     f"--d-model 512 "
     f"--n-layers 6 "
     f"--dff 1024 "
