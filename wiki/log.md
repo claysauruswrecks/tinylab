@@ -1113,4 +1113,64 @@ Scheduled sampling (10%→50%) partially addresses this, but 50% is not aggressi
 - [[fastsimcot-collapse-experiment-suite]] — Full experiment catalog
 - [[fastsimcot-collapse-experiment-results]] — Detailed results
 - [[exposure-bias]] — Exposure bias in sequence models (needs creation)
-- [[training-inference-mismatch]] — Training vs inference gap
+- [[exposure-bias-literature-review]] — Literature review on exposure bias and collapse mitigation strategies
+
+## [2026-10-28] update | Literature Review: Exposure Bias and Token Collapse Solutions
+
+### Objective
+Search the web for solutions to autoregressive token collapse (exposure bias) in sequence models, particularly for RNN/GRU-based architectures.
+
+### Search Queries Executed
+1. `autoregressive token collapse exposure bias teacher forcing fix`
+2. `scheduled sampling 100 percent curriculum learning autoregressive stability`
+3. `GRU memory divergence autoregressive generation collapse solution`
+4. `"teacher forcing" "free running" curriculum training sequence collapse prevention`
+5. `professor forcing imitation loss exposure bias mitigation`
+6. `reinforcement learning autoregressive generation stability mode collapse`
+
+### Key Papers Found
+
+#### 1. Bengio et al. (2015) — Scheduled Sampling (arXiv:1506.03099)
+- **Core idea**: Decaying epsilon (teacher forcing probability) from 1.0 to a minimum over training steps
+- **Key insight**: Flipping the coin per-token was better than per-sequence (consecutive errors amplify early)
+- **Relevance**: This is what we implemented in V34/V35. However, we used 10%→50% which is too conservative. The minimum epsilon should go much lower (toward 0).
+
+#### 2. Goyal et al. (2016) — Professor Forcing (arXiv:1610.09038)
+- **Core idea**: Use adversarial domain adaptation to make GRU dynamics indistinguishable between teacher-forcing mode and free-running mode
+- **How it works**: Train a discriminator to distinguish hidden states from teacher-forced vs. free-running mode. The GRU tries to fool the discriminator (adversarial training).
+- **Relevance**: **Most relevant for us.** Our GRU produces different hidden states when fed ground truth vs. self-generated tokens. Professor forcing directly addresses this mismatch by matching hidden state distributions.
+- **Trade-off**: Requires training a discriminator, adds complexity, GAN-style training can be unstable.
+
+#### 3. Lin & Joty (2023) — DYSI: Dynamic Scheduled Sampling + Imitation Loss (arXiv:2301.13753)
+- **Core idea**: Combine scheduled sampling with an imitation loss (inspired by professor forcing but without adversarial training)
+- **How it works**: Schedule based on **training accuracy** (not steps), so no manual tuning needed. **Imitation loss**: uses teacher-forced decoder as "expert" and regularizes self-generated decoder to behave indistinguishably.
+- **Relevance**: **Best fit for our setup.** Simpler version of professor forcing that works within MLE-based training. We'd add an imitation loss term that penalizes divergence between GRU hidden states from teacher-forced vs. self-generated tokens.
+
+#### 4. "Flipped Classroom" (2022) — Increasing Curriculum (arXiv:2210.08959)
+- **Core idea**: Starting with free running and **increasing** teacher forcing (opposite of Bengio) consistently outperforms all other strategies by 15-80% on chaotic systems.
+- **Relevance**: Counterintuitive but suggests we should try starting with 0% teacher forcing and increasing it over training.
+
+#### 5. Du & Tanaka-Ishii (2026) — Geometric Regulation (arXiv:2605.00435)
+- **Core idea**: Treat mode collapse as geometric collapse of internal trajectory into low-dimensional subspace; apply low-rank damping to the value cache.
+- **Relevance**: **Inference-time solution**, not training-time. Designed for Transformers (KV cache), not our GRU architecture. Core idea (state-space intervention) could be adapted.
+
+#### 6. "Why Exposure Bias Matters" (2022) — Imitation Learning Perspective (arXiv:2204.01171)
+- **Core idea**: Formalize exposure bias as error accumulation in behavior cloning; errors accumulate quadratically with sequence length. **Stochastic sampling with temperature > 1.0 reduces exposure bias** and produces more coherent text.
+- **Relevance**: Confirms exposure bias is real but suggests the fix might be partly in decoding, not just training.
+
+### Recommended Next Steps for V36 (Priority Order)
+
+1. **Imitation loss (from DYSI, Lin & Joty 2023):** Add MSE loss between GRU hidden states from teacher-forced vs. self-generated modes. Simplest change, directly targets root cause.
+2. **More aggressive scheduled sampling:** Instead of 10%→50%, try 100%→0% (full free running at end). "Flipped Classroom" suggests starting with 0% teacher forcing and increasing.
+3. **Professor forcing (Goyal et al. 2016):** Add discriminator to match hidden state distributions. More complex but more principled.
+4. **Free-running training:** Train entirely in free-running mode (no teacher forcing). Slow but eliminates exposure bias by definition.
+5. **Inference-time intervention:** Add state-space regularization that prevents GRU hidden state from converging to low-dimensional subspace.
+
+### Full Literature Review
+See [[exposure-bias-literature-review]] for the complete analysis with detailed methodology, mathematical formulations, and implementation recipes.
+
+### Files Modified
+- `wiki/analysis/exposure-bias-literature-review.md` — NEW: Full literature review with 6 papers, analysis, and V36 recommendations
+- `wiki/analysis/gru-sequence-loss-collapse-analysis.md` — Updated with literature-informed recommendations
+- `wiki/concepts/fastsimcot-collapse-experiment-suite.md` — Updated hypothesis status with literature context
+- `wiki/articles/fastsimcot-collapse-experiment-results.md` — Added literature findings (discoveries 31-35)

@@ -510,3 +510,11 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 28. **Loss floor of 2.0 is appropriate for 500K token runs.** The floor prevents early high-loss validations from dominating the score. For V35, the loss floor was applied at step 500 (val loss 2.04 > 2.0), then lifted at step 1000 (val loss 1.89 < 2.0).
 29. **The best checkpoint at step 2500 with val loss 0.8208 still collapses during inference.** This confirms that val loss alone is NOT a reliable indicator of inference quality. A model can achieve excellent validation loss and still collapse autoregressively.
 30. **API server serves the V35 checkpoint but output still collapses.** Tested with `--d-state 32` override. The model loads and generates but output is `[13810][12936]...` raw byte IDs.
+
+#### Additional Novel Discoveries (Literature Review, Oct 28)
+
+31. **Literature review identifies this as the exposure bias problem** (Bengio et al. 2015, Goyal et al. 2016). Teacher forcing creates a distribution mismatch between training (ground truth inputs) and inference (self-generated inputs). See [[exposure-bias-literature-review]].
+32. **Scheduled sampling (10%→50%) was too conservative** — the GRU still sees ground truth 50% of the time. Full free-running or imitation loss is needed to fully bridge the training-inference gap.
+33. **"Flipped Classroom" (2022) suggests starting with 0% teacher forcing and increasing it** may outperform standard scheduled sampling by 15-80% on chaotic systems. This is the opposite of Bengio's approach.
+34. **DYSI (Lin & Joty 2023) combines scheduled sampling with imitation loss** — the most promising approach for V36. The imitation loss makes the self-generated decoder behave indistinguishably from the teacher-forced decoder.
+35. **Professor forcing (Goyal et al. 2016) targets the root cause** by using adversarial training to match hidden state distributions between teacher-forced and free-running modes.

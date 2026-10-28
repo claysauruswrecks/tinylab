@@ -136,14 +136,16 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 
 **Conclusion:** The model works for single-step prediction but fails autoregressive generation because it was never trained autoregressively. The fix requires autoregressive training or a different loss function.
 
-### Hypothesis Status (Updated to Oct 28)
+### Hypothesis Status (Updated to Oct 28, Post-Literature Review)
 
-1. **H1 (GRU sequence training) is INCONCLUSIVE.** V33 (GRU seq loss) achieved val loss 2.19, V34 achieved 1.32, V35 achieved 0.82 — all significant improvements. BUT autoregressive inference still collapses in ALL cases. Teacher forcing with GRU sequence loss trains the GRU to predict correctly during teacher forcing, but does NOT fix autoregressive stability. The GRU memory diverges during generation.
+1. **H1 (GRU sequence training) is INCONCLUSIVE.** V33 (GRU seq loss) achieved val loss 2.19, V34 achieved 1.32, V35 achieved 0.82 — all significant improvements. BUT autoregressive inference still collapses in ALL cases. Literature review (Oct 28) identifies this as the **exposure bias problem**: teacher forcing trains the GRU on ground truth tokens, but inference uses self-generated tokens, causing hidden state distribution shift. Scheduled sampling (10%→50%) was too conservative — the GRU still sees ground truth 50% of the time. See [[exposure-bias-literature-review]].
 2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
 3. **H3 (Larger capacity) is PARTIALLY TRUE.** d_model=512 with Unicode tokenizer achieves first non-zero ICL accuracy (0.020), but larger capacity alone does not fix collapse. d_model=512 with BPE (V17) performed worse than d_model=256. Larger capacity helps ONLY with correct tokenizer.
-4. **H4 (Autoregressive training) is INFEASIBLE (teacher-forced).** Full autoregressive training is ~500x slower. However, scheduled sampling (V34-V35) is a lighter approach that partially simulates it. It improves training loss but does not fix inference collapse.
-5. **H6 (Tokenizer artifact) is CONFIRMED ROOT CAUSE for V5-V23.** The Nemotron BPE tokenizer mismatch caused collapse for all experiments V5-V23. The fix is to use Unicode tokenizer with the 16K embedding table. For V33-V35, the tokenizer is correct but collapse still occurs — this is a separate issue (training-inference mismatch).
-6. **The V35 results conclusively show that teacher forcing (even with GRU sequence loss + scheduled sampling) does NOT fix autoregressive collapse.** The model learns the training objective (val loss drops from 2.19 → 0.82) but the autoregressive generation path remains unstable. This is the primary research finding of the V33-V35 series.
+4. **H4 (Autoregressive training) is INFEASIBLE** as a full solution (too slow for 16384 sequences), but **free-running training with short sequences** (from "Flipped Classroom" literature) is a viable V36 candidate.
+5. **H5 (Curriculum learning) is PROMISING.** Literature suggests starting with 0% teacher forcing and increasing it (opposite of Bengio's approach). See [[exposure-bias-literature-review]].
+6. **H6 (Tokenizer mismatch) is CONFIRMED.** This was the root cause for V5-V23. Fixed in V32+ with Unicode tokenizer + PUA-safe.
+7. **H7 (GRU memory bug) is FALSE.** Bug was already fixed in code before V33.
+8. **H8 (Loss function) is PARTIALLY TRUE.** BCE was not the primary issue; sequence-level training is critical. But sequence-level training alone is insufficient due to exposure bias.
 
 ## Validation Criteria
 
@@ -164,6 +166,7 @@ For each experiment, we measure:
 - [[training-inference-mismatch]] — Training vs inference gap
 - [[inference-quality-assessment]] — How to measure generation quality
 - [[fastsimcot-collapse-experiment-results]] — Detailed results
+- [[exposure-bias-literature-review]] — Literature review on exposure bias and collapse mitigation strategies
 
 ## H5: SWA Padding Bug (Discovered Oct 26)
 
