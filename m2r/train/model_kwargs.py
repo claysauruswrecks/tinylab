@@ -76,6 +76,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "autoregressive_loss",
         "bce_loss",
         "scheduled_sampling",
+        "imitation_loss",
+        "imitation_lambda",
         "init_scheme",
         "banned_tokens",
         # readout
@@ -149,6 +151,8 @@ class ModelKwargs:
     autoregressive_loss: bool | None = None
     bce_loss: bool | None = None
     scheduled_sampling: bool | None = None
+    imitation_loss: bool | None = None
+    imitation_lambda: float | None = None
     init_scheme: str | None = None
     banned_tokens: tuple[int, ...] | None = None
     # readout
