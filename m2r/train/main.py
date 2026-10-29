@@ -58,6 +58,10 @@ def train(args: argparse.Namespace) -> None:
             print(f"Tokenizer: using {args.tokenizer_type!r} for model {args.model!r} (override)")
         elif args.model == "fastsimcot" and args.tokenizer_type == "amx_bpe":
             pass  # matches required
+        elif args.model == "v1" and args.tokenizer_type == "amx_bpe":
+            print(f"Tokenizer: using {args.tokenizer_type!r} for model {args.model!r} (override)")
+        elif args.model == "hybrid" and args.tokenizer_type == "amx_bpe":
+            print(f"Tokenizer: using {args.tokenizer_type!r} for model {args.model!r} (override)")
         else:
             raise ValueError(
                 f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}. See m2r/catalog.py."

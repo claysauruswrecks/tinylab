@@ -32,7 +32,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ..config import ModelConfig
-from .core import Block, LinearAttentionBlock
+from .core import Block, LinearAttentionBlock, _label_smooth_ce
 from .mixin import TiedReadoutMixin
 from .mlp import RMSNorm
 from .swa import doc_ids, DOC_ISOLATION
@@ -240,9 +240,49 @@ class HybridModel(TiedReadoutMixin, nn.Module):
 
         return x[:, -1, :]
 
+    def encode_full(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Encode input sequence → full hidden states [B, T, d_model].
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask.
+            use_checkpointing: Whether to use gradient checkpointing.
+
+        Returns:
+            Full hidden states [B, T, d_model].
+        """
+        doc = doc_ids(idx) if DOC_ISOLATION else None
+        x = self._emb[idx]
+
+        # GRU memory blocks (no mask needed)
+        h = torch.zeros(x.shape[0], x.shape[1], self.d_mem, device=x.device)
+        for gru_block in self.gru_blocks:
+            x, h = gru_block(x, h)
+
+        # Linear attention blocks (no mask needed)
+        for lin_block in self.lin_blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(lin_block, x, None, doc, use_reentrant=False)
+            else:
+                x = lin_block(x, None, doc)
+
+        # Sliding window blocks (mask needed)
+        for swa_block in self.swa_blocks:
+            if use_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(swa_block, x, mask, doc, use_reentrant=False)
+            else:
+                x = swa_block(x, mask, doc)
+
+        return x
+
     def body(self, idx: torch.Tensor, mask: torch.Tensor, use_checkpointing: bool = False) -> torch.Tensor:
-        """Forward: encode → final norm."""
-        h = self.encode(idx, mask, use_checkpointing=use_checkpointing)
+        """Forward: encode → final norm. Returns full sequence [B, T, d_model]."""
+        h = self.encode_full(idx, mask, use_checkpointing=use_checkpointing)
         return self.nf(h)
 
     def full_loss(
@@ -252,15 +292,30 @@ class HybridModel(TiedReadoutMixin, nn.Module):
         mask: torch.Tensor,
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
+        label_smoothing: float = 0.0,
+        step: Optional[int] = None,
+        total_steps: Optional[int] = None,
     ) -> torch.Tensor:
-        """Exact softmax loss over vocabulary."""
+        """Exact softmax loss over vocabulary. Handles 3D body output."""
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
-        t = tgt[:, -1].reshape(-1)
-        logits = self.tied_logits(h)
+        # If body returns 3D [B, T, d_model], use last position like v0
+        if h.ndim == 3:
+            t = tgt[:, -1].reshape(-1)
+            logits = self.tied_logits(h[:, -1, :])
+        else:
+            # 2D output [B, d_model] — original path
+            t = tgt[:, -1].reshape(-1)
+            logits = self.tied_logits(h)
+        ls = label_smoothing if label_smoothing is not None else 0.0
         if loss_mask is None:
+            if ls > 0:
+                lp = F.log_softmax(logits.float(), -1).gather(1, t.unsqueeze(1))[:, 0]
+                return _label_smooth_ce(lp, self.c.vocab_size, ls)
             return F.cross_entropy(logits, t)
         w = loss_mask[:, -1].to(h.dtype)
         nll = F.cross_entropy(logits, t, reduction="none")
+        if ls > 0:
+            return (nll * w).sum() / w.sum().clamp(min=1.0)
         return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     # Alias for train.py compatibility (train.py calls model.loss(...))

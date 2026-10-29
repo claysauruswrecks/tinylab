@@ -115,18 +115,12 @@ def _build_v1(config: Config, **kwargs) -> torch.nn.Module:
         rms_eps=config.model.rms_eps,
         rope_base=config.model.rope_base,
     )
-    # V1 uses unicode tokenizer (vocab_size=16384), not BPE.
-    # Auto-selection in train.py enforces this.
-    if v1_cfg.vocab_size == 131072:
-        # Check if config.model.vocab_size was explicitly changed from V0 default
-        # by comparing against what V0Config() would produce
-        default_v0 = ModelConfig()
-        if config.model.vocab_size != default_v0.vocab_size:
-            # Explicitly set — keep it
-            pass
-        else:
-            # Using default — V1 keeps its own 16k
-            v1_cfg.vocab_size = 16384
+    # V1 uses unicode tokenizer by default (vocab_size=16384).
+    # For AMX BPE, the tokenizer also has 16384 vocab but different token
+    # semantics (whole words vs bytes). Keep config vocab_size as-is.
+    # For HuggingFace BPE (131072 vocab), clamp to model's vocab_size.
+    if v1_cfg.vocab_size > 16384:
+        v1_cfg.vocab_size = config.model.vocab_size
     return V1Model(v1_cfg)  # type: ignore[no-any-return]
 
 

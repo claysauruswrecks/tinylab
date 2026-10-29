@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Test simcot checkpoint for coherent output."""
+import sys
+sys.path.insert(0, '.')
+
+import torch
+from m2r.data.tokenizer import UnicodeTokenizer
+from m2r.infer import build_prompt, generate, decode_generation
+from m2r.train.models import build_model
+from m2r.config import Config
+
+# Load config from checkpoint
+ckpt = torch.load("checkpoints/best_simcot__d256__6l256__lr3e-05__uni__4096__20261022_1652.pt", weights_only=False)
+config = Config(**ckpt["config"])
+
+# Build model
+model = build_model(config, "simcot")
+model.load_state_dict(ckpt["model_state"])
+model.eval()
+
+tokenizer = UnicodeTokenizer()
+
+# Test generation
+prompt = "What is 2 + 2?"
+prompt_ids = build_prompt(prompt, "unicode", tokenizer)
+print(f"\n[PROMPT: {prompt}]")
+print(f"[PROMPT_IDS shape: {prompt_ids.shape}]")
+
+generated, tok_s = generate(
+    model,
+    prompt_ids,
+    tokenizer,
+    "unicode",
+    max_new_tokens=64,
+    temperature=0.0,  # greedy
+)
+
+# Decode
+input_len = prompt_ids.shape[1]
+text = decode_generation(generated, tokenizer, "unicode", input_len)
+print(f"\n[GENERATED]: {text}")
+print(f"[tok/s]: {tok_s:.1f}")

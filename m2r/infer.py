@@ -79,9 +79,15 @@ def build_prompt(token: str, tokenizer_type: str, tokenizer: object) -> torch.Te
         enc = tokenizer.encode(text)
         return torch.tensor([enc.ids], dtype=torch.long)
     elif tokenizer_type == "unicode":
-        # For unicode, we encode characters as byte values + 11 offset
+        # For unicode, encode characters as UTF-8 bytes (matches training)
         chars = f"<|atom:m2rlab:v0:turn:user|>{token}<|atom:m2rlab:v0:turn:assistant|>"
-        ids = [ord(c) + 11 for c in chars]
+        ids = []
+        for ch in chars:
+            try:
+                for b in ch.encode("utf-8"):
+                    ids.append(b)
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                pass
         return torch.tensor([ids], dtype=torch.long)
     else:
         text = f"<|atom:m2rlab:v0:turn:user|>{token}<|atom:m2rlab:v0:turn:assistant|>"

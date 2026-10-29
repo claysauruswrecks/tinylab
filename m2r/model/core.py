@@ -444,6 +444,7 @@ class ModelMixin:
         n_clusters: int = 8,
         use_checkpointing: bool = False,
         label_smoothing: float | None = None,
+        **kwargs,
     ) -> torch.Tensor:
         """Dispatch to full or adaptive softmax loss based on config."""
         if self.c.adaptive_softmax:
@@ -527,10 +528,10 @@ class Model(ModelMixin, nn.Module):
         self._aux = []
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self.emb[idx]
-        # Handle None mask: build a causal mask if needed
+        # Handle None mask: build a SWA mask if needed
         if mask is None:
-            T = idx.shape[1]
-            mask = torch.tril(torch.ones(T, T, device=idx.device, dtype=torch.bool))[None, :, :]
+            from ..model.swa import swa_mask
+            mask = swa_mask(self.c)
         for b in self.blocks:
             if use_checkpointing:
                 # checkpoint() runs forward, keeps only x for backward.

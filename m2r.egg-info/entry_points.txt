@@ -1,0 +1,2 @@
+[console_scripts]
+m2r-train = m2r.train.cli:main
