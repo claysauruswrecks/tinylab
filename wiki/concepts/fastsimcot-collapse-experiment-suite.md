@@ -156,7 +156,8 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 5. **H5 (Curriculum learning) is PROMISING.** Literature suggests starting with 0% teacher forcing and increasing it (opposite of Bengio's approach). See [[exposure-bias-literature-review]].
 6. **H6 (Tokenizer mismatch) is CONFIRMED.** This was the root cause for V5-V23. Fixed in V32+ with Unicode tokenizer + PUA-safe.
 7. **H7 (GRU memory bug) is FALSE.** Bug was already fixed in code before V33.
-8. **H8 (Loss function) is PARTIALLY TRUE.** BCE was not the primary issue; sequence-level training is critical. But sequence-level training alone is insufficient due to exposure bias.
+8. **H8 (Loss function) is PARTIALLY TRUE.** BCE was not the primary issue; sequence-level training is critical. But sequence-level training alone is insufficient due to exposure bias. |
+9. **H9 (Single-path all-SWA architecture) is FALSE.** V36 tested single-path all-SWA SimCoT (d=256, 6l, d_mem=16, window=64, dff=512) with GRU sequence loss and scheduled sampling. Model trained at ~15k tok/s, loss dropped to 0.0000, but inference still collapsed to '[6615]' (49.1 tok/s). ICL: reverse_acc=0.000, sum_acc=0.000. 5-axis score stagnated at 0.69. Single-path architecture does NOT fix autoregressive collapse. |
 
 ## Validation Criteria
 
