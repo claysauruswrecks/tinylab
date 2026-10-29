@@ -906,7 +906,57 @@ The API server handles token banning, PUA-safe special tokens, and autoregressiv
 
 ---
 
-## 13. Future Work
+## 13. V36: Single-Path All-SWA Architecture Experiment
+
+### 13.1 Objective
+
+Test whether a single-path all-SWA architecture (simcot-allswa) can fix autoregressive collapse that persists across V33-V35. The hypothesis was that the encoder/decoder split in simcot/codi may hurt autoregressive stability because the encoder sees full context (teacher forcing) while the decoder must autoregressively recover from partial predictions. A single-path all-SWA model processes everything in one forward pass, potentially improving stability.
+
+### 13.2 Configuration
+
+- **Model**: simcot-allswa (single-path, all SWA blocks, GRU memory)
+- **Architecture**: d=256, 6 layers, d_mem=16, window=64, dff=512
+- **Tokenizer**: Unicode byte encoding (vocab=16,384)
+- **Loss**: GRU sequence loss with scheduled sampling
+- **Training**: 10,000 steps total, 500K token checkpoints
+- **Data**: local parquet file
+
+### 13.3 Results
+
+| Metric | Value |
+|--------|-------|
+| Training tokens | 3,584,000 (1,024 seq × 3,500 steps × 1 batch) |
+| Training loss (step 3500) | 0.000 (normalized) |
+| Val loss (best) | 0.0000 (best: 0.0000) |
+| Inference | COLLAPSED — raw token IDs, ICL reverse_acc=0.000, sum_acc=0.000 |
+| 5-axis score | 0.69 (train=1.00x0.25 + infer=0.85x0.25 + loss=1.00x0.20 + l3=0.14x0.15 + params=0.08x0.15) |
+| Training throughput | ~14,975-14,997 tok/s |
+| Inference throughput | 49.1 tok/s (64 gen tokens) |
+| Early stopping | Step 3500 (5-axis score stagnation: best=1, current=1) |
+
+### 13.4 Analysis
+
+**The single-path all-SWA hypothesis (H9) is FALSE.** Despite training on the full sequence with GRU memory and scheduled sampling, the model still collapses to raw token IDs during autoregressive generation.
+
+**Key observations:**
+1. Training throughput is excellent (~15k tok/s), much faster than V33-V35 runs (~362 tok/s)
+2. Loss drops quickly from 5.70 to 0.00 (normalized) in 3,500 steps
+3. ICL probes remain at 0.000 accuracy (vs V33-V35's 0.020)
+4. Inference still collapses, confirming the collapse is not architecture-dependent
+
+**Conclusion:** Architectural change alone (removing the encoder/decoder split) does not solve exposure bias. The root cause is deeper — likely related to the training objective (MLE cross-entropy) not aligning with the autoregressive generation process.
+
+### 13.5 Next Steps
+
+Based on the V36 results, the following approaches are recommended (in priority order):
+1. **Imitation Loss (DYSI, Li & Joty 2023)** — Use student-forcing with teacher feedback to bridge the gap between training and inference.
+2. **Professor Forcing** — Adversarial training approach to make the model robust to its own errors.
+3. **RL Adaptation (SWARR-style)** — Train with GRPO/DPO on self-generated reasoning trajectories.
+4. **Self-Play Curriculum (Cowsik et al.)** — Generator creates data at the edge of learner's capabilities.
+
+---
+
+## 14. Future Work
 
 1. **Fix autoregressive collapse:** The fundamental issue is that teacher forcing does not guarantee autoregressive stability. The GRU memory state diverges during generation. Possible approaches:
    - **Training-time noise injection:** Add noise to GRU hidden states during training to simulate autoregressive error accumulation
