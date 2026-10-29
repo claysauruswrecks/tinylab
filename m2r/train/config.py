@@ -165,6 +165,8 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         chunks=config.model.chunks if config.model.adaptive_softmax else None,
         banned_tokens=getattr(config.model, "banned_tokens", None),
         d_mem=args.d_mem if hasattr(args, "d_mem") and args.d_mem is not None else None,
+        imitation_loss=bool(getattr(args, "imitation_loss", False)),
+        imitation_lambda=getattr(args, "imitation_lambda", 0.5),
     )
 
     model_kwargs = kwargs.to_dict()

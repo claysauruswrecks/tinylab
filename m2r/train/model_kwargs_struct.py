@@ -59,6 +59,8 @@ class ModelKwargs:
     chunks: tuple[int, ...] | None = None
     banned_tokens: tuple[int, ...] | None = None
     d_mem: int | None = None
+    imitation_loss: bool = False
+    imitation_lambda: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict with only fields that were explicitly set.

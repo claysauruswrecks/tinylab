@@ -185,6 +185,18 @@ def parse_args() -> argparse.Namespace:
         help="Override d_mem for simcot/simv1/fastsimcot models. Defaults to config value.",
     )
     p.add_argument(
+        "--imitation-loss",
+        action="store_true",
+        default=False,
+        help="Enable imitation loss from DYSI (Lin & Joty, 2023). Adds MSE penalty between teacher-forced and self-generated GRU hidden states to bridge exposure bias.",
+    )
+    p.add_argument(
+        "--imitation-lambda",
+        type=float,
+        default=0.5,
+        help="Weight for imitation loss term (default: 0.5). Total loss = CE + lambda * imitation_loss.",
+    )
+    p.add_argument(
         "--act",
         type=str,
         default=None,

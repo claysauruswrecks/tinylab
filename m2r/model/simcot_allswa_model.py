@@ -47,10 +47,18 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         c: ModelConfig,
         n_layers: int = 1,
         d_mem: int | None = 16,
+        gru_sequence_loss: bool = False,
+        scheduled_sampling: bool = False,
+        imitation_loss: bool = False,
+        imitation_lambda: float = 0.5,
     ) -> None:
         super().__init__()
         self.c = c
         self.d_mem = d_mem if d_mem is not None else c.d_model
+        self.gru_sequence_loss = gru_sequence_loss
+        self.scheduled_sampling = scheduled_sampling
+        self.imitation_loss = imitation_loss
+        self.imitation_lambda = imitation_lambda
 
         # Shared embedding
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
@@ -170,7 +178,7 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         If gru_sequence_loss=True, uses _gru_sequence_loss (GRU readout on full sequence, teacher-forced).
         Otherwise falls back to full_loss (last token only).
         """
-        if getattr(self.c, 'gru_sequence_loss', False):
+        if self.gru_sequence_loss:
             return self._gru_sequence_loss(
                 idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing,
                 step=step, total_steps=total_steps,
@@ -211,12 +219,19 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         to 50% by end of training). This forces the GRU to learn recovery from
         its own mistakes, reducing training-inference distribution mismatch.
         
+        If imitation_loss=True, adds an imitation loss term that penalizes
+        divergence between GRU hidden states from teacher-forced mode vs.
+        self-generated mode. This is from DYSI (Lin & Joty, 2023) and directly
+        targets exposure bias by making the GRU behave indistinguishably
+        regardless of input source.
+        
         Process:
         1. Encode input through SWA blocks -> [B, T, d_model]
         2. For each position t: feed h_t to GRU -> get (m_t, h_out_t)
         3. Readout: concat(h_out_t, m_t) -> logits_t
         4. Predict tgt[t+1] from logits_t
         5. Backprop through entire GRU sequence
+        6. If imitation_loss: also run self-generated mode and compute MSE loss
         
         This is essentially teacher-forced autoregressive training of the GRU.
         With scheduled sampling, some ground-truth tokens are replaced with
@@ -227,10 +242,14 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         vocab = self.c.vocab_size
 
         # Compute scheduled sampling rate
-        if getattr(self.c, 'scheduled_sampling', False) and total_steps > 0:
+        if self.scheduled_sampling and total_steps > 0:
             sched_rate = 0.10 + 0.40 * min(step / total_steps, 1.0)
         else:
             sched_rate = 0.0
+
+        # Check if imitation loss is enabled
+        use_imitation = self.imitation_loss
+        imitation_lambda = self.imitation_lambda
 
         # Run encoder to get per-position hidden states
         doc = doc_ids(idx) if DOC_ISOLATION else None
@@ -245,13 +264,72 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
             else:
                 x = block(x, mask, doc)  # [B, T, d]
 
+        # ---- TEACHER-FORCED MODE ----
         # Initialize GRU memory
-        m = torch.zeros(B, self.d_mem, device=x.device, dtype=x.dtype)
+        m_tf = torch.zeros(B, self.d_mem, device=x.device, dtype=x.dtype)
+        hidden_states_tf = []  # Store GRU hidden states for imitation loss
 
-        # Process encoder states through GRU sequentially
-        # At each position t: h_t -> GRU -> (m_t, h_out_t) -> readout -> logits_t
+        for t in range(T):
+            h_t = x[:, t, :]  # [B, d]
+
+            # One GRU step
+            concat = torch.cat([h_t, m_tf], dim=-1)  # [B, d + d_mem]
+            z = torch.sigmoid(self.gru_wz(concat))  # update gate [B, d_mem]
+            r = torch.sigmoid(self.gru_wr(concat))  # reset gate [B, d_mem]
+            n_cell = torch.tanh(self.gru_wn(torch.cat([r.repeat_interleave(self.c.d_model // self.d_mem, dim=-1) * h_t, m_tf], dim=-1)))  # new
+            m_tf = (1 - z) * m_tf + z * n_cell  # [B, d_mem]
+
+            # Store hidden state for imitation loss
+            if use_imitation:
+                hidden_states_tf.append(m_tf.clone())
+
+        # ---- SELF-GENERATED MODE (for imitation loss) ----
+        m_sg = torch.zeros(B, self.d_mem, device=x.device, dtype=x.dtype)
+        hidden_states_sg = []
+
+        if use_imitation:
+            current_input = idx.clone()
+            for t in range(T):
+                h_t = x[:, t, :]  # [B, d]
+
+                # One GRU step
+                concat = torch.cat([h_t, m_sg], dim=-1)
+                z = torch.sigmoid(self.gru_wz(concat))
+                r = torch.sigmoid(self.gru_wr(concat))
+                n_cell = torch.tanh(self.gru_wn(torch.cat([r.repeat_interleave(self.c.d_model // self.d_mem, dim=-1) * h_t, m_sg], dim=-1)))
+                m_sg = (1 - z) * m_sg + z * n_cell
+
+                hidden_states_sg.append(m_sg.clone())
+
+                # Sample next token from the GRU's own prediction
+                if t < T - 1:
+                    # Build readout for this timestep
+                    a = self.attn_proj(h_t)
+                    a = self.attn_norm(a)
+                    a_reduced = a.view(a.shape[0], -1)
+                    combined = torch.cat([h_t, m_sg, a_reduced], dim=-1)
+                    h_read = self.readout(combined)
+                    h_norm = self.nf(h_read)
+                    logits_t = self._apply_ban(h_read @ self._emb.t())
+                    probs = F.softmax(logits_t, dim=-1)
+                    next_token = torch.multinomial(probs, 1).squeeze(-1)
+                    current_input[:, t + 1] = next_token
+
+        # ---- COMPUTE IMITATION LOSS ----
+        imitation_loss = torch.tensor(0.0, device=x.device, dtype=x.dtype)
+        if use_imitation:
+            # Compute MSE between hidden states at each timestep
+            mse_losses = []
+            for t in range(T):
+                mse = F.mse_loss(hidden_states_tf[t], hidden_states_sg[t].detach())
+                mse_losses.append(mse)
+            imitation_loss = torch.stack(mse_losses).mean()
+
+        # ---- COMPUTE CE LOSS (teacher-forced mode) ----
+        # Re-run teacher-forced mode with logits collection
+        m = torch.zeros(B, self.d_mem, device=x.device, dtype=x.dtype)
         all_logits = []
-        current_input = idx.clone()  # Start with ground truth, replace as we go
+        current_input = idx.clone()
 
         for t in range(T):
             h_t = x[:, t, :]  # [B, d]
@@ -284,31 +362,36 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
                 next_token = torch.multinomial(probs, 1).squeeze(-1)  # [B]
                 current_input[:, t + 1] = next_token
 
-        # Stack all logits: [B, T, vocab] -> [B*T, vocab]
-        all_logits = torch.stack(all_logits, dim=1)  # [B, T, vocab]
-        logits_flat = all_logits.reshape(-1, vocab)  # [B*T, vocab]
+        # Stack all logits: [B, T, vocab] -> [B*(T-1), vocab]
+        # Drop the last logit (position T-1 has no target)
+        all_logits = torch.stack(all_logits, dim=1)[:, :-1, :]  # [B, T-1, vocab]
+        logits_flat = all_logits.reshape(-1, vocab)  # [B*(T-1), vocab]
 
-        # Target: predict next token at each position
+        # Target: predict next token at each position (positions 1..T-1)
         tgt_flat = tgt[:, 1:].reshape(-1)  # [B*(T-1)]
 
         if ls > 0.0:
             num_classes = logits_flat.size(-1)
             smooth_target = torch.full_like(logits_flat, ls / num_classes)
             smooth_target.scatter_(1, tgt_flat.unsqueeze(1), 1.0 - ls)
-            loss = -F.log_softmax(logits_flat, dim=-1).mul(smooth_target).sum(dim=-1)
+            ce_loss = -F.log_softmax(logits_flat, dim=-1).mul(smooth_target).sum(dim=-1)
             if loss_mask is None:
-                return loss.mean()
-            # Apply loss mask: [B, T] -> [B*T]
-            mask_flat = loss_mask[:, 1:].reshape(-1).to(h_norm.dtype)
-            return (loss * mask_flat).sum() / mask_flat.sum().clamp(min=1.0)
-        
-        if loss_mask is None:
-            return F.cross_entropy(logits_flat, tgt_flat)
-        
-        # Apply loss mask
-        mask_flat = loss_mask[:, 1:].reshape(-1).to(h_norm.dtype)
-        nll = F.cross_entropy(logits_flat, tgt_flat, reduction="none")
-        return (nll * mask_flat).sum() / mask_flat.sum().clamp(min=1.0)
+                ce_loss = ce_loss.mean()
+            else:
+                mask_flat = loss_mask[:, 1:].reshape(-1).to(h_norm.dtype)
+                ce_loss = (ce_loss * mask_flat).sum() / mask_flat.sum().clamp(min=1.0)
+        else:
+            if loss_mask is None:
+                ce_loss = F.cross_entropy(logits_flat, tgt_flat)
+            else:
+                mask_flat = loss_mask[:, 1:].reshape(-1).to(h_norm.dtype)
+                nll = F.cross_entropy(logits_flat, tgt_flat, reduction="none")
+                ce_loss = (nll * mask_flat).sum() / mask_flat.sum().clamp(min=1.0)
+
+        # Total loss = CE loss + lambda * imitation loss
+        if use_imitation:
+            return ce_loss + imitation_lambda * imitation_loss
+        return ce_loss
 
     def enable_compile(self, mode: str = "reduce-overhead") -> None:
         """Enable torch.compile for the loss path."""
