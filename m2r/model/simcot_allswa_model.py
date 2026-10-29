@@ -51,6 +51,8 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         scheduled_sampling: bool = False,
         imitation_loss: bool = False,
         imitation_lambda: float = 0.5,
+        professor_forcing: bool = False,
+        noise_scale: float = 0.3,
     ) -> None:
         super().__init__()
         self.c = c
@@ -59,6 +61,8 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         self.scheduled_sampling = scheduled_sampling
         self.imitation_loss = imitation_loss
         self.imitation_lambda = imitation_lambda
+        self.professor_forcing = professor_forcing
+        self.noise_scale = noise_scale
 
         # Shared embedding
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
@@ -251,9 +255,22 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
         use_imitation = self.imitation_loss
         imitation_lambda = self.imitation_lambda
 
+        # Check if professor forcing is enabled
+        use_professor = self.professor_forcing
+        noise_scale = self.noise_scale
+
         # Run encoder to get per-position hidden states
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]  # [B, T, d]
+
+        # Professor Forcing: add noise to input embeddings
+        if use_professor:
+            # Noise scale decreases over training (like scheduled sampling)
+            if total_steps > 0:
+                current_noise = noise_scale * (1.0 - 0.5 * min(step / total_steps, 1.0))
+            else:
+                current_noise = noise_scale
+            x = x + torch.randn_like(x) * current_noise
 
         for block in self.blocks:
             if use_checkpointing:
@@ -291,6 +308,14 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
             current_input = idx.clone()
             for t in range(T):
                 h_t = x[:, t, :]  # [B, d]
+
+                # Professor Forcing: add noise to hidden state
+                if use_professor:
+                    if total_steps > 0:
+                        current_noise = noise_scale * (1.0 - 0.5 * min(step / total_steps, 1.0))
+                    else:
+                        current_noise = noise_scale
+                    h_t = h_t + torch.randn_like(h_t) * current_noise
 
                 # One GRU step
                 concat = torch.cat([h_t, m_sg], dim=-1)
@@ -333,6 +358,14 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
 
         for t in range(T):
             h_t = x[:, t, :]  # [B, d]
+
+            # Professor Forcing: add noise to hidden state
+            if use_professor:
+                if total_steps > 0:
+                    current_noise = noise_scale * (1.0 - 0.5 * min(step / total_steps, 1.0))
+                else:
+                    current_noise = noise_scale
+                h_t = h_t + torch.randn_like(h_t) * current_noise
 
             # One GRU step
             concat = torch.cat([h_t, m], dim=-1)  # [B, d + d_mem]

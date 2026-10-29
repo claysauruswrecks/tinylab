@@ -324,15 +324,19 @@ def _build_simcot_allswa(config: Config, **kwargs) -> torch.nn.Module:
     scheduled_sampling = bool(kwargs.get("scheduled_sampling", False))
     imitation_loss = bool(kwargs.get("imitation_loss", False))
     imitation_lambda = float(kwargs.get("imitation_lambda", 0.5))
+    professor_forcing = bool(kwargs.get("professor_forcing", False))
+    noise_scale = float(kwargs.get("noise_scale", 0.3))
     model = SimCoTAllSWAModel(
         config.model, n_layers=n_layers, d_mem=d_mem,
         gru_sequence_loss=gru_sequence_loss,
         scheduled_sampling=scheduled_sampling,
         imitation_loss=imitation_loss,
         imitation_lambda=imitation_lambda,
+        professor_forcing=professor_forcing,
+        noise_scale=noise_scale,
     )
-    warnings.warn("SimCoTAllSWAModel: n_layers={}, d_mem={}, gru_seq={}, sched={}, imitation={}, lambda={:.1f}, params={:,}".format(
-        n_layers, d_mem, gru_sequence_loss, scheduled_sampling, imitation_loss, imitation_lambda, model.stored_params()))
+    warnings.warn("SimCoTAllSWAModel: n_layers={}, d_mem={}, gru_seq={}, sched={}, imitation={}, lambda={:.1f}, prof={}, noise={:.2f}, params={:,}".format(
+        n_layers, d_mem, gru_sequence_loss, scheduled_sampling, imitation_loss, imitation_lambda, professor_forcing, noise_scale, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
