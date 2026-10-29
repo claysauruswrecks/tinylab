@@ -197,6 +197,18 @@ def parse_args() -> argparse.Namespace:
         help="Weight for imitation loss term (default: 0.5). Total loss = CE + lambda * imitation_loss.",
     )
     p.add_argument(
+        "--professor-forcing",
+        action="store_true",
+        default=False,
+        help="Enable Professor Forcing (Wu et al. 2016). Adds noise to input embeddings during teacher forcing to train the model to denoise and recover from its own mistakes.",
+    )
+    p.add_argument(
+        "--noise-scale",
+        type=float,
+        default=0.3,
+        help="Initial noise scale for Professor Forcing (default: 0.3). Noise decreases linearly to 0.5x over training.",
+    )
+    p.add_argument(
         "--act",
         type=str,
         default=None,

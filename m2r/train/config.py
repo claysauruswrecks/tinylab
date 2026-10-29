@@ -167,6 +167,8 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         d_mem=args.d_mem if hasattr(args, "d_mem") and args.d_mem is not None else None,
         imitation_loss=bool(getattr(args, "imitation_loss", False)),
         imitation_lambda=getattr(args, "imitation_lambda", 0.5),
+        professor_forcing=bool(getattr(args, "professor_forcing", False)),
+        noise_scale=getattr(args, "noise_scale", 0.3),
     )
 
     model_kwargs = kwargs.to_dict()

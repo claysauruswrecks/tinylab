@@ -61,6 +61,8 @@ class ModelKwargs:
     d_mem: int | None = None
     imitation_loss: bool = False
     imitation_lambda: float | None = None
+    professor_forcing: bool = False
+    noise_scale: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict with only fields that were explicitly set.
