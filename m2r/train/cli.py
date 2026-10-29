@@ -179,6 +179,12 @@ def parse_args() -> argparse.Namespace:
         help="Override d_state for v1/v2 models. Defaults to config value (64).",
     )
     p.add_argument(
+        "--d-mem",
+        type=int,
+        default=None,
+        help="Override d_mem for simcot/simv1/fastsimcot models. Defaults to config value.",
+    )
+    p.add_argument(
         "--act",
         type=str,
         default=None,
