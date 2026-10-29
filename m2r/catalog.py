@@ -42,12 +42,15 @@ FAMILIES: tuple[Family, ...] = (
     Family("lotus", "unicode"),
     Family("codi", "unicode"),
     Family("simcot", "unicode"),
+    Family("simcot-allswa", "unicode"),
     Family("simv1", "unicode"),
     Family("fastsimcot", "unicode"),
     Family("fastsimcot", "amx_bpe"),
     Family("hybridv2", "unicode"),
     Family("hybridv3", "unicode"),
     Family("composition", "unicode"),
+    Family("codi", "unicode"),
+    Family("codi-allswa", "unicode"),
     Family("best-block", "unicode", trainable=False),
     Family("chain-pool", "unicode", trainable=False),
     Family("spec-router", "unicode", trainable=False),
@@ -100,9 +103,12 @@ FAMILY_AXES: dict[str, tuple[str, ...]] = {
     "lotus": ("n_layers", "window"),
     "codi": ("n_layers", "window"),
     "simcot": ("n_layers", "window"),
+    "simcot-allswa": ("n_layers", "window"),
     "simv1": ("n_layers", "window", "d_mem", "lr", "seq_len"),
     "fastsimcot": ("n_layers", "window", "d_mem", "lr", "seq_len"),
     "composition": ("n_layers", "window"),
+    "codi": ("n_layers", "window"),
+    "codi-allswa": ("n_layers", "window"),
 }
 
 # Fields that must ride with a flag. Copied from old grids. Not new sweeps.
@@ -425,6 +431,7 @@ ARCH_BUILDERS: tuple[tuple[str, str], ...] = (
     ("lotus", "lotus"),
     ("codi", "codi"),
     ("simcot", "simcot"),
+    ("simcot-allswa", "simcot-allswa"),
     ("simv1", "simv1"),
     ("fastsimcot", "fastsimcot"),
     ("hybridv2", "hybridv2"),
@@ -434,6 +441,8 @@ ARCH_BUILDERS: tuple[tuple[str, str], ...] = (
     ("chain_pool", "chain-pool"),
     ("spec_router", "spec-router"),
     ("ultra", "ultra"),
+    ("codi", "codi"),
+    ("codi-allswa", "codi-allswa"),
 )
 
 # Copied from suite 18. model is the builder key the suite already switches on.
