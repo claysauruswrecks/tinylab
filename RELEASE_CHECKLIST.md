@@ -90,9 +90,26 @@
 - [x] Updated `wiki/log.md` with all-SWA analysis
 - [x] Updated `wiki/index.md` — added Analysis section, new page entry
 
+## Phase 9: V36 — Single-Path All-SWA SimCoT (Completed)
+|- [x] Created `scripts/train_simcot_allswa_v36.py`
+|- [x] V36 completed: 3,584,000 tokens, 3,500 steps
+  - Model: simcot-allswa, d=256, 6l, d_mem=16, window=64, dff=512
+  - Throughput: ~15k tok/s (very fast)
+  - Val loss: 0.0000 (best: 0.0000)
+  - Inference: 49.1 tok/s (collapsed to '[6615]')
+  - ICL: reverse_acc=0.000, sum_acc=0.000
+  - 5-axis score: 0.69 (stagnated, early stopped)
+  - **Conclusion: Single-path all-SWA did NOT fix autoregressive collapse**
+|- [x] Updated wiki with V36 results and hypothesis status
+
+## Phase 10: V37 — Single-Path All-SWA Codi (Pending)
+|- [ ] Create `scripts/train_codi_allswa_v37.py`
+|- [ ] Train codi-allswa model
+|- [ ] Evaluate results
+
 ## Known Issues
-1. **Autoregressive collapse persists across V33-V35** — Despite GRU sequence loss and scheduled sampling, the model collapses to raw token IDs during autoregressive generation. The GRU memory state diverges during generation even though training loss improves. This is the primary open research question. **Hypothesis:** The encoder/decoder split in simcot/codi may contribute to collapse. All-SWA variants (V36/V37) will test this.
-2. **ICL accuracy flat at 0.020** — No improvement across V32-V35. The model does not learn in-context learning.
+1. **Autoregressive collapse persists across V33-V36** — Despite GRU sequence loss, scheduled sampling, and single-path all-SWA architecture, the model collapses to raw token IDs during autoregressive generation. The GRU memory state diverges during generation even though training loss improves. This is the primary open research question. **Hypothesis:** The exposure bias problem requires more aggressive curriculum learning or RL fine-tuning. Next: Self-Play Pretraining or Imitation Loss (DYSI).
+2. **ICL accuracy flat at 0.020** — No improvement across V32-V36. The model does not learn in-context learning.
 3. **API server uses custom HTTPServer** — Not FastAPI. This is fine for single-model serving.
 4. **CPU-only training** — No CUDA support in training scripts. GPU support can be added later.
 
@@ -111,6 +128,9 @@
 - **Intrinsic Stability Limits** (Liao, Feb 2026) — Decision advantage decays exponentially with chain length
 - **simcot/codi use 2-path architecture** — Not pure all-SWA; encoder/decoder split may hurt autoregressive stability
 - **fastsimcot IS the all-SWA version** — Single path, SWA blocks, GRU (already tested in V33-V35)
+- **Single-path all-SWA (V36) did NOT fix collapse** — simcot-allswa trained at ~15k tok/s, loss 0.0000, but inference collapsed to '[6615]' (49.1 tok/s). Architecture is NOT the root cause.
+- **Self-Play Pretraining (Cowsik et al., Sep 2026)** — Most promising next approach: two models learn in tandem, generator creates data at frontier of learner's capabilities
+- **Imitation Loss (DYSI, Lin & Joty, 2023)** — Second most promising: train with both teacher and student loss to bridge exposure bias
 
 ## Files Modified/Created
 - `scripts/train_fastsimcot_v33.py` (NEW)
