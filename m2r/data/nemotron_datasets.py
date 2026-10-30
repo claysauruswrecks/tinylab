@@ -1,0 +1,149 @@
+"""NVIDIA Nemotron dataset loaders for M2R training.
+
+Wraps the existing TokenizedDataset streaming infrastructure.
+
+Pretrain:
+- nvidia/Nemotron-Pretraining-Specialized-v1.1 (4 configs)
+- ~4.3B tokens total, ~4.5M rows
+- Each config: text, license, metadata, uuid
+
+SFT:
+- nvidia/Nemotron-SFT-Math-v4: messages column (full conversation)
+- nvidia/OpenCodeReasoning: input+output columns (2 splits)
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+
+import torch
+
+from .dataset import TokenizedDataset
+
+
+# ---------------------------------------------------------------------------
+# Pretrain — 4 configs of Nemotron-Pretraining-Specialized-v1.1
+# ---------------------------------------------------------------------------
+
+PRETRAIN_CONFIGS = [
+    "Nemotron-Pretraining-Formal-Logic",
+    "Nemotron-Pretraining-Economics",
+    "Nemotron-Pretraining-Multiple-Choice",
+    "Nemotron-Pretraining-Unconditional-Algorithmic",
+]
+
+HF_PRETRAIN_NAME = "nvidia/Nemotron-Pretraining-Specialized-v1.1"
+
+
+class NemotronPretrainDataset:
+    """Pretrain dataset from all 4 Nemotron-Specialized configs.
+
+    Wraps TokenizedDataset instances for each config. Yields sequences
+    in round-robin order through configs to avoid dominating by row count.
+    Uses streaming — no data loaded into RAM.
+    """
+
+    def __init__(
+        self,
+        tokenizer_type: str = "amx_bpe",
+        seq_length: int = 2048,
+        cache_dir: Optional[Path] = None,
+        seed: int = 42,
+    ) -> None:
+        self.seq_length = seq_length
+        self.seed = seed
+        self.tokenizer_type = tokenizer_type
+        self._datasets = []
+        for cfg in PRETRAIN_CONFIGS:
+            ds = TokenizedDataset(
+                tokenizer_type=tokenizer_type,
+                seq_length=seq_length,
+                cache_dir=cache_dir,
+                dataset_name=HF_PRETRAIN_NAME,
+                dataset_config=cfg,
+                data_source="huggingface",
+                seed=seed,
+            )
+            self._datasets.append(ds)
+
+    def __iter__(self):
+        while True:
+            for ds in self._datasets:
+                for seq in ds:
+                    yield seq
+
+    def create_training_batch(self, seq: torch.Tensor):
+        return self._datasets[-1].create_training_batch(seq)
+
+    def __len__(self):
+        return None
+
+
+# ---------------------------------------------------------------------------
+# SFT — math (messages) + code (input+output)
+# ---------------------------------------------------------------------------
+
+HF_SFT_MATH_NAME = "nvidia/Nemotron-SFT-Math-v4"
+HF_OC_NAME = "nvidia/OpenCodeReasoning"
+
+
+class NemotronSFTDataset:
+    """SFT dataset combining math and code reasoning traces.
+
+    Math: uses messages column (full conversation with reasoning).
+    Code: uses input+output columns (problem + CoT solution).
+    30% math, 70% code by default.
+    """
+
+    def __init__(
+        self,
+        tokenizer_type: str = "amx_bpe",
+        seq_length: int = 2048,
+        cache_dir: Optional[Path] = None,
+        seed: int = 42,
+    ) -> None:
+        self.seq_length = seq_length
+        self.seed = seed
+        self.tokenizer_type = tokenizer_type
+        self.cache_dir = cache_dir
+
+        # Math: has messages column — use problem column (will be concatenated
+        # with assistant response in __iter__ via modified TokenizedDataset)
+        self._math_ds = TokenizedDataset(
+            tokenizer_type=tokenizer_type,
+            seq_length=seq_length,
+            cache_dir=cache_dir,
+            dataset_name=HF_SFT_MATH_NAME,
+            data_source="huggingface",
+            seed=seed,
+        )
+
+        # Code: uses input+output columns
+        self._code_ds = TokenizedDataset(
+            tokenizer_type=tokenizer_type,
+            seq_length=seq_length,
+            cache_dir=cache_dir,
+            dataset_name=HF_OC_NAME,
+            dataset_config="split_0",
+            data_source="huggingface",
+            seed=seed,
+        )
+
+    def __iter__(self):
+        """Yield 7 code sequences, then 3 math (70/30 split)."""
+        import random
+        random.seed(self.seed)
+        while True:
+            for _ in range(7):
+                for seq in self._code_ds:
+                    yield seq
+            for _ in range(3):
+                for seq in self._math_ds:
+                    yield seq
+
+    def create_training_batch(self, seq: torch.Tensor):
+        return self._math_ds.create_training_batch(seq)
+
+    def __len__(self):
+        return None

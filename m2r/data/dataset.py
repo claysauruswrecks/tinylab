@@ -251,25 +251,27 @@ class TokenizedDataset:
 
     def _find_text_column(self) -> str:
         """Return the name of the text column in the dataset."""
-        # Fast-path: data sources that don't need HF datasets import
         if self.data_source == "arithmetic":
             return "text"
-
         if self.data_source == "local" and self.data_file:
             return "text"
-
         if self.data_source == "mathcamps":
             return "statement"
 
         from datasets import load_dataset
 
-        # HuggingFace streaming — discover config-aware columns
+        # Handle OpenCodeReasoning: config IS the split
+        load_config = self.dataset_config if self.dataset_config else None
         dataset = load_dataset(
             self.dataset_name,
-            self.dataset_config if self.dataset_config else None,
+            load_config,
             streaming=True,
         )
-        sample = next(iter(dataset["train"]))
+        # Determine the correct split key
+        split_key = "train"
+        if "train" not in dataset:
+            split_key = list(dataset.keys())[0]
+        sample = next(iter(dataset[split_key]))
         cols = list(sample.keys())
 
         # Config-aware priority
@@ -278,6 +280,10 @@ class TokenizedDataset:
                 return "problem"
             if "instruction" in sample:
                 return "instruction"
+
+        # For OpenCodeReasoning-style datasets (input+output, no text column)
+        if "input" in sample and "output" in sample:
+            return "__input_output__"
 
         # Generic fallbacks
         for col in ("text", "content", "message", "dialogue", "summary"):
@@ -358,17 +364,7 @@ class TokenizedDataset:
     # -- iteration (the streaming engine) -------------------------------------
 
     def __iter__(self) -> Iterator[torch.Tensor]:
-        """Yield ``[seq_length]`` token tensors in an infinite loop.
-
-        Text is tokenised in a streaming fashion — no full dataset is
-        loaded into RAM.  Tokens are buffered and sliced into fixed-length
-        sequences.
-
-        The stream loops over the dataset repeatedly (epoch-after-epoch) so
-        the generator is suitable for long-running training loops.  The
-        training loop should control termination (e.g. via ``total_tokens``
-        or step count).
-        """
+        """Yield ``[seq_length]`` token tensors in an infinite loop."""
         token_buffer: list[str] = []
         batch_size = 8
 
@@ -376,8 +372,15 @@ class TokenizedDataset:
             stream = self.dataset["train"]
             for item in stream:
                 if isinstance(item, dict) and "problem" in item and "solution" in item and "answer" in item:
-                    # Pass full dict for LC-style structured rows so _process_batch can format with special tokens
                     token_buffer.append(item)
+                elif self.text_column == "__input_output__" and isinstance(item, dict):
+                    # OpenCodeReasoning: concatenate input + output
+                    inp = item.get("input", "")
+                    out = item.get("output", "")
+                    if inp and out:
+                        token_buffer.append(f"{inp}\n\n{out}")
+                    else:
+                        continue
                 elif isinstance(item, dict):
                     token_buffer.append(item[self.text_column])
                 else:
@@ -386,7 +389,6 @@ class TokenizedDataset:
                     yield from self._process_batch(token_buffer)
                     token_buffer = []
 
-            # Process any remaining text at end of epoch.
             if token_buffer:
                 yield from self._process_batch(token_buffer)
                 token_buffer = []
@@ -461,6 +463,13 @@ class TokenizedDataset:
                         item.get("solution", ""),
                     )
                 )
+            # Handle OpenCodeReasoning-style input+output format
+            elif self.text_column == "__input_output__" and isinstance(item, dict):
+                inp = item.get("input", "")
+                out = item.get("output", "")
+                if inp and out:
+                    texts_to_tokenize.append(f"{inp}\n\n{out}")
+                continue
             elif isinstance(item, dict) and "text" in item:
                 texts_to_tokenize.append(item["text"])
             elif isinstance(item, dict):
