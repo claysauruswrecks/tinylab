@@ -149,6 +149,7 @@ def build_train_args(
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
+    global_dataset_name: str | None = None,
 ) -> list[str]:
     """Convert an experiment definition into CLI-style args for train.py."""
     args: list[str] = []
@@ -209,10 +210,13 @@ def build_train_args(
     # Top-level config defaults, then experiment-level override
     data_source = global_data_source
     data_file = global_data_file
+    dataset_name = global_dataset_name
     if experiment.data_source is not None:
         data_source = experiment.data_source
     if experiment.data_file is not None:
         data_file = experiment.data_file
+    if experiment.dataset_name is not None:
+        dataset_name = experiment.dataset_name
     if data_source is None:
         # No data_source specified anywhere — fail explicitly
         print("ERROR: No data_source configured. Set top-level or per-experiment data_source + data_file.")
@@ -220,8 +224,8 @@ def build_train_args(
     args.extend(["--data-source", str(data_source)])
     if data_file is not None:
         args.extend(["--data-file", str(data_file)])
-    if experiment.dataset_name is not None:
-        args.extend(["--dataset-name", str(experiment.dataset_name)])
+    if dataset_name is not None:
+        args.extend(["--dataset-name", str(dataset_name)])
     if experiment.dataset_config is not None:
         args.extend(["--dataset-config", str(experiment.dataset_config)])
 
@@ -338,6 +342,7 @@ def run_experiment(
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
+    global_dataset_name: str | None = None,
     log_file: Any | None = None,  # file handle for stdout/stderr capture
 ) -> ExperimentResult:
     """Run a single experiment and return its result summary."""
@@ -350,7 +355,7 @@ def run_experiment(
     print(f"{'=' * 60}")
 
     # Build CLI args
-    cli_args = build_train_args(experiment, wandb_project, global_data_source, global_data_file)
+    cli_args = build_train_args(experiment, wandb_project, global_data_source, global_data_file, global_dataset_name)
     full_cmd = [
         sys.executable,
         "-m",
@@ -622,6 +627,7 @@ def main() -> None:
     config_path: Path
     global_data_source: str | None = None
     global_data_file: str | None = None
+    global_dataset_name: str | None = None
 
     if args.profile == "smoke":
         experiments = smoke_config()
@@ -644,6 +650,7 @@ def main() -> None:
         experiments = [ExperimentDef.from_dict(e) for e in yaml_config.get("experiments", [])]
         global_data_source = yaml_config.get("data_source")
         global_data_file = yaml_config.get("data_file")
+        global_dataset_name = yaml_config.get("dataset_name")
         global_compile = yaml_config.get("compile", False)
         global_wandb_offline = yaml_config.get("wandb_offline", False)
         global_total_tokens = yaml_config.get("total_tokens")
@@ -714,7 +721,7 @@ def main() -> None:
     if args.dry_run:
         for exp in experiments:
             print(f"\n--- {exp.name} ---")
-            print(" ".join(build_train_args(exp, grid_project, global_data_source, global_data_file)))
+            print(" ".join(build_train_args(exp, grid_project, global_data_source, global_data_file, global_dataset_name)))
         return
 
     # Run experiments sequentially — write training output to a log file
@@ -735,7 +742,7 @@ def main() -> None:
             try:
                 result = run_experiment(
                     exp, i, grid_project, global_data_source, global_data_file,
-                    log_file=_log_fh,
+                    global_dataset_name, log_file=_log_fh,
                 )
             except SystemExit as _e:
                 # Training main() calls sys.exit(0) on success — treat as completed
