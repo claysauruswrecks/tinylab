@@ -452,6 +452,8 @@ def training_loop(session: TrainingSession) -> None:
         inference_latency_s=snap_latency,
         inference_tok_s=snap_tok_s,
         inference_actual_gen_count=snap_actual_gen,
+        five_axis_score=round(best_score, 4) if best_score and best_score > float("-inf") else None,
+        best_score=round(best_score, 4) if best_score and best_score > float("-inf") else None,
     ).to_dict()
 
     metrics_dir = Path(args.wandb_dir) if args.wandb_dir else Path("wandb-data")
