@@ -5,13 +5,17 @@
 #   make nemo-pretrain-simcot TOTAL_TOKENS=4300000000
 #
 # Each config trains on one of the 4 Nemotron pretrain subsets.
-# For full 4.3B-token coverage, run all 4 configs sequentially.
+# For full 8.4B-token coverage, run all 4 configs sequentially.
 #
 # Datasets:
 #   nvidia/Nemotron-Pretraining-Specialized-v1.1 (4 configs)
-#   ~4.3B tokens total, ~4.5M rows
+#   ~8.4B tokens total, ~4.5M rows
 #   Each config: text, license, metadata, uuid
 #   Text is plain string — no special formatting needed.
+#
+# Usage:
+#   make nemo-pretrain              # Run all 4 configs sequentially
+#   make nemo-pretrain TOTAL_TOKENS=2100000000  # 2.1B per config (full dataset)
 
 data_source: huggingface
 dataset_name: nvidia/Nemotron-Pretraining-Specialized-v1.1
@@ -26,7 +30,7 @@ experiments:
     weight_decay: 0.1
     grad_clip: 1.0
     seq_len: 2048
-    total_tokens: 1075000000  # ~1B tokens per config (4 configs * 1B = 4.3B)
+    total_tokens: 2100000000  # ~2.1B tokens per config (4 configs * 2.1B = 8.4B)
     tokens_per_step: 65536   # batch_size=32 * seq_len=2048
     dtype: bf16
     wandb_offline: true
@@ -41,7 +45,7 @@ experiments:
     weight_decay: 0.1
     grad_clip: 1.0
     seq_len: 2048
-    total_tokens: 1075000000
+    total_tokens: 2100000000  # ~2.1B tokens per config (4 configs * 2.1B = 8.4B)
     tokens_per_step: 65536
     dtype: bf16
     wandb_offline: true
@@ -56,7 +60,7 @@ experiments:
     weight_decay: 0.1
     grad_clip: 1.0
     seq_len: 2048
-    total_tokens: 1075000000
+    total_tokens: 2100000000  # ~2.1B tokens per config (4 configs * 2.1B = 8.4B)
     tokens_per_step: 65536
     dtype: bf16
     wandb_offline: true
@@ -71,7 +75,7 @@ experiments:
     weight_decay: 0.1
     grad_clip: 1.0
     seq_len: 2048
-    total_tokens: 1075000000
+    total_tokens: 2100000000  # ~2.1B tokens per config (4 configs * 2.1B = 8.4B)
     tokens_per_step: 65536
     dtype: bf16
     wandb_offline: true
