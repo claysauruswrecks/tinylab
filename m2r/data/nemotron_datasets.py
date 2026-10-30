@@ -108,13 +108,13 @@ class NemotronSFTDataset:
         self.tokenizer_type = tokenizer_type
         self.cache_dir = cache_dir
 
-        # Math: has messages column — use problem column (will be concatenated
-        # with assistant response in __iter__ via modified TokenizedDataset)
+        # Math: has messages column — use messages (full conversation with reasoning)
         self._math_ds = TokenizedDataset(
             tokenizer_type=tokenizer_type,
             seq_length=seq_length,
             cache_dir=cache_dir,
             dataset_name=HF_SFT_MATH_NAME,
+            dataset_config=None,  # SFT-Math-v4 has no named configs, uses 'default'
             data_source="huggingface",
             seed=seed,
         )

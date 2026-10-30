@@ -127,7 +127,7 @@ class TokenizedDataset:
         vocab_size: int = 16384,
         tokenizer_type: str = "unicode",
         dataset_name: str = "littlelearner/LittleCurriculum-Chat",
-        dataset_config: str = "math",
+        dataset_config: Optional[str] = None,
         data_source: str = "huggingface",
         data_file: str = "",
         seed: int = 0,
@@ -276,6 +276,10 @@ class TokenizedDataset:
 
         # Config-aware priority
         if self.data_source == "huggingface":
+            # SFT datasets: prefer messages (full conversation with reasoning)
+            # over problem/instruction (question only) to preserve reasoning traces.
+            if "messages" in sample:
+                return "messages"
             if "problem" in sample:
                 return "problem"
             if "instruction" in sample:
@@ -350,6 +354,16 @@ class TokenizedDataset:
         return self._dataset
 
     @property
+    def _split_key(self) -> str:
+        """Return the split key for this dataset."""
+        # Ensure dataset is loaded first
+        dataset = self.dataset  # triggers lazy load
+        cfg = self.dataset_config
+        if cfg and cfg in dataset:
+            return cfg
+        return "train"
+
+    @property
     def pad_id(self) -> int:
         """Pad token ID — tokenizer default or explicitly passed."""
         if getattr(self.tokenizer, "pad_token_id", None) is not None:
@@ -365,11 +379,11 @@ class TokenizedDataset:
 
     def __iter__(self) -> Iterator[torch.Tensor]:
         """Yield ``[seq_length]`` token tensors in an infinite loop."""
-        token_buffer: list[str] = []
+        token_buffer: list[Any] = []
         batch_size = 8
 
         while True:
-            stream = self.dataset["train"]
+            stream = self.dataset[self._split_key]
             for item in stream:
                 if isinstance(item, dict) and "problem" in item and "solution" in item and "answer" in item:
                     token_buffer.append(item)
@@ -381,6 +395,10 @@ class TokenizedDataset:
                         token_buffer.append(f"{inp}\n\n{out}")
                     else:
                         continue
+                elif self.text_column == "messages" and isinstance(item, dict):
+                    # SFT datasets with messages: pass whole dict so
+                    # _process_batch can format the full conversation
+                    token_buffer.append(item)
                 elif isinstance(item, dict):
                     token_buffer.append(item[self.text_column])
                 else:
@@ -472,6 +490,19 @@ class TokenizedDataset:
                 continue
             elif isinstance(item, dict) and "text" in item:
                 texts_to_tokenize.append(item["text"])
+            elif self.text_column == "messages" and isinstance(item, dict):
+                # Full conversation format: convert to model-readable text
+                messages = item.get("messages", [])
+                if messages:
+                    parts = []
+                    for msg in messages:
+                        role = msg.get("role", "")
+                        content = msg.get("content", "")
+                        if role and content:
+                            parts.append(f"<|atom:m2rlab:v0:turn:{role}|>\n{content}")
+                    texts_to_tokenize.append("\n".join(parts))
+                else:
+                    texts_to_tokenize.append(str(item))
             elif isinstance(item, dict):
                 # Extract from first user message in chat format
                 messages = item.get("messages", [])
