@@ -11,6 +11,13 @@ generation. Training with AR loss on the first window teaches the GRU to
 handle multi-step input. The teacher-forced loss on the rest teaches the
 model to predict the final answer.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 import sys
 from pathlib import Path

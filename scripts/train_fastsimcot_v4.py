@@ -7,6 +7,13 @@ FastSimCoT-v4: ultra-stable config for best final val_loss.
 - No label smoothing for clean loss landscape
 - fp32 dtype for stable CPU training
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

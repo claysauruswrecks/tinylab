@@ -8,6 +8,13 @@ V29 will use d_model=512 to see if more capacity helps.
 Training target: 50M tokens (faster than 194M).
 Expected runtime: ~2-3 hours at ~5000 tok/s.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 import sys
 

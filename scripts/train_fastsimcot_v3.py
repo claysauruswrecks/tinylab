@@ -6,6 +6,13 @@ FastSimCoT-v3: tuned hyperparameters for best val_loss.
 - Higher grad-clip (2.0) to reduce oscillation
 - No label smoothing for cleaner loss landscape
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

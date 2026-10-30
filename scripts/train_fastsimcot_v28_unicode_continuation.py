@@ -14,6 +14,13 @@ The model needs more training to learn coherent reasoning text.
 Note: The CLI does not support --resume-from, so this starts from scratch.
 The checkpoint from V27b is saved for reference.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 import sys
 

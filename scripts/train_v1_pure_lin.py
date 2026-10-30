@@ -5,6 +5,24 @@ Hypothesis: Pure Linear Attention avoids autoregressive collapse because
 Linear Attention provides global context at every layer, unlike SWA which
 only sees a sliding window. This should prevent the repetition loop that
 causes collapse.
+
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,
+        model="v1",
+        d_model=256,
+        n_layers=6,
+        seq_len=1024,
+        lr=3e-5,
+        warmup=500,
+        extra_flags=["--weight-decay", "0.1", "--grad-clip", "1.0",
+                     "--total-tokens", "3145728000", "--dtype", "fp32",
+                     "--label-smoothing", "0.05", "--wandb-offline",
+                     "--max-iter", "3000",
+                     "--layer-types", "vectorized_lin,vectorized_lin,vectorized_lin,vectorized_lin,vectorized_lin,vectorized_lin"],
+    )
 """
 import subprocess, sys
 

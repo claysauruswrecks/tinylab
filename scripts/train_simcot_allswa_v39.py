@@ -18,6 +18,13 @@ Key configs:
   - d=256, 6 layers, d_mem=16, professor_forcing=True, noise_scale=0.3
   - scheduled_sampling=True (combined with professor forcing for robustness)
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

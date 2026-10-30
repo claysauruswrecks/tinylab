@@ -10,6 +10,13 @@ Configuration:
 - d_model=256, 6 layers, window=128
 - Target: 194,969,600 tokens (~11,900 steps)
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

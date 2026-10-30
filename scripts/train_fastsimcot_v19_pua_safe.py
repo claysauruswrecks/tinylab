@@ -12,6 +12,13 @@ output special tokens while still avoiding collapse to rare Unicode codepoints.
 
 Expected: 5-axis score > 4260 (V15's peak) + ability to generate special tokens.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

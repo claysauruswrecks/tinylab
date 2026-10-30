@@ -9,6 +9,21 @@ This matches the inference procedure exactly:
 
 This directly addresses the training-inference mismatch that caused
 garbage output in all previous FastSimCoT runs with gru_sequence_loss.
+
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,
+        d_model=512,
+        n_layers=6,
+        window=128,
+        tokenizer_type="unicode",
+        banned_tokens="pua-safe",
+        init_scheme="kaiming",
+        autoregressive_loss=True,
+        extra_flags=["--log-every", "5", "--eval-every", "250", "--max-iter", "5000"],
+    )
 """
 import subprocess
 from scripts.train_base import build_cmd

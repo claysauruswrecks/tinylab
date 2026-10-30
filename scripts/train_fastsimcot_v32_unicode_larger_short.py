@@ -11,6 +11,13 @@ This should help the model learn coherent reasoning text.
 Training target: 20M tokens (faster than 50M).
 Expected runtime: ~2 hours at ~2700 tok/s.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 import sys
 

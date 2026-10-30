@@ -10,6 +10,13 @@ Hypothesis: Larger capacity + Xavier init + ASCII-only will achieve:
 
 Expected: 5-axis score > 4500
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

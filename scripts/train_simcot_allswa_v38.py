@@ -19,6 +19,13 @@ Key configs:
   - d=256, 6 layers, d_mem=16, imitation_loss=True, imitation_lambda=0.5
   - scheduled_sampling=True (combined with imitation loss for robustness)
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

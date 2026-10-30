@@ -10,6 +10,13 @@ This should work for autoregressive generation because:
 2. Standard Transformer autoregressive training (next-token prediction)
 3. No GRU to complicate inference
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 
 cmd = [

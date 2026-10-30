@@ -13,6 +13,13 @@ This combines:
 - simcot-allswa's structured memory (GRU + attention projection)
 - GRU sequence loss for better training
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

@@ -7,6 +7,13 @@ that avoids the collapse seen in pure SWA models.
 
 Expected: standard Transformer autoregressive training -> coherent generation.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 
 cmd = [

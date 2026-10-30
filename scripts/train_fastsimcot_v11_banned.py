@@ -12,6 +12,13 @@ collapse to rare Unicode codepoints.
 This is a quick, low-cost test — same architecture as V5/V8, just with
 banned tokens.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

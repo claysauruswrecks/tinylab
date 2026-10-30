@@ -12,6 +12,20 @@ Design rationale:
 
 Expected: 12 layers should give better reasoning than 6, while
 keeping the single-path design fast.
+
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,
+        model="simv1",
+        n_layers=12,
+        d_model=256,
+        seq_len=1024,
+        lr=3e-5,
+        extra_flags=["--dtype", "bf16", "--total-tokens", "20000000",
+                     "--log-every", "5"],
+    )
 """
 import subprocess, sys
 

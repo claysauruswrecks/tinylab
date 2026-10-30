@@ -18,6 +18,13 @@ the training distribution with the inference distribution.
 
 Same stable config: fp32, low LR, no grad clip.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

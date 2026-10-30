@@ -8,6 +8,13 @@ memory fix and logit_bias optimization.
 Hypothesis: d_model=512 has enough capacity for coherent reasoning with
 Unicode tokenizer, but needs the GRU memory fix and stable training.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

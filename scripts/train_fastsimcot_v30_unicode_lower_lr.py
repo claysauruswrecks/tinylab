@@ -8,6 +8,13 @@ instability.
 Training target: 50M tokens.
 Expected runtime: ~4 hours at ~3100 tok/s.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 import sys
 

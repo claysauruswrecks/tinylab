@@ -7,6 +7,13 @@ Hypothesis: The model has ~8M parameters but needs more capacity to learn both t
 
 Prediction: Larger models will produce more diverse and coherent output.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys

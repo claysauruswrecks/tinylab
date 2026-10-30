@@ -15,6 +15,13 @@ with V1 architecture (banded_swa + vectorized_lin attention).
 Expected: If BPE prevents collapse, then the tokenizer granularity is
 the root cause of V1Model collapse.
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 import subprocess
 
 cmd = [

@@ -17,6 +17,13 @@ Configuration:
   - Resumes from V32 best checkpoint
   - Short run: 5M tokens (~600 steps at seq_len=1024, tokens_per_step=1024)
 """
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    cmd = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
+
 
 import subprocess
 import sys
