@@ -113,7 +113,7 @@ curl http://localhost:8000/v1/chat/completions \
 | V32 | Unicode + PUA-safe bans + d_model=512 | First non-zero ICL accuracy (0.020) |
 | V33 | GRU sequence loss (in progress) | Training with full-sequence loss |
 
-See `docs/whitepaper_fastsimcot.md` and `wiki/concepts/fastsimcot-collapse-experiment-suite.md` for the full experiment history.
+See `m2r/docs/whitepaper_fastsimcot.md` and `wiki/concepts/fastsimcot-collapse-experiment-suite.md` for the full experiment history.
 
 ## Project Structure
 
@@ -143,7 +143,7 @@ m2r/
   api_server.py          # OpenAI-compatible API server
 scripts/
   train_fastsimcot_v33.py  # GRU sequence loss training
-docs/
+m2r/docs/
   whitepaper_fastsimcot.md # Research whitepaper
 ```
 

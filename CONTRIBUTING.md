@@ -30,7 +30,7 @@ littlemachines/
 │   └── tests/              # Unit tests
 ├── scripts/                # Training experiment scripts (v1+++ series)
 ├── wiki/                   # Documentation (concepts + entities)
-├── docs/                   # Research documents
+├── m2r/docs/               # Research documents
 ├── LICENSE
 └── README.md
 ```
