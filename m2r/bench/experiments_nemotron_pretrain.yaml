@@ -1,0 +1,79 @@
+# Nemotron Pretrain-Specialized-v1.1 — single config experiments
+#
+# Usage:
+#   make nemo-pretrain TOTAL_TOKENS=4300000000
+#   make nemo-pretrain-simcot TOTAL_TOKENS=4300000000
+#
+# Each config trains on one of the 4 Nemotron pretrain subsets.
+# For full 4.3B-token coverage, run all 4 configs sequentially.
+#
+# Datasets:
+#   nvidia/Nemotron-Pretraining-Specialized-v1.1 (4 configs)
+#   ~4.3B tokens total, ~4.5M rows
+#   Each config: text, license, metadata, uuid
+#   Text is plain string — no special formatting needed.
+
+data_source: huggingface
+dataset_name: nvidia/Nemotron-Pretraining-Specialized-v1.1
+tokenizer_type: amx_bpe
+
+experiments:
+  # --- Formal Logic ---
+  - name: v0-nemo-formal-logic
+    model: v0
+    lr: 3e-4
+    warmup: 1000
+    weight_decay: 0.1
+    grad_clip: 1.0
+    seq_len: 2048
+    total_tokens: 1075000000  # ~1B tokens per config (4 configs * 1B = 4.3B)
+    tokens_per_step: 65536   # batch_size=32 * seq_len=2048
+    dtype: bf16
+    wandb_offline: true
+    compile: true
+    dataset_config: Nemotron-Pretraining-Formal-Logic
+
+  # --- Economics ---
+  - name: v0-nemo-economics
+    model: v0
+    lr: 3e-4
+    warmup: 1000
+    weight_decay: 0.1
+    grad_clip: 1.0
+    seq_len: 2048
+    total_tokens: 1075000000
+    tokens_per_step: 65536
+    dtype: bf16
+    wandb_offline: true
+    compile: true
+    dataset_config: Nemotron-Pretraining-Economics
+
+  # --- Multiple Choice ---
+  - name: v0-nemo-multiple-choice
+    model: v0
+    lr: 3e-4
+    warmup: 1000
+    weight_decay: 0.1
+    grad_clip: 1.0
+    seq_len: 2048
+    total_tokens: 1075000000
+    tokens_per_step: 65536
+    dtype: bf16
+    wandb_offline: true
+    compile: true
+    dataset_config: Nemotron-Pretraining-Multiple-Choice
+
+  # --- Unconditional Algorithmic ---
+  - name: v0-nemo-algorithmic
+    model: v0
+    lr: 3e-4
+    warmup: 1000
+    weight_decay: 0.1
+    grad_clip: 1.0
+    seq_len: 2048
+    total_tokens: 1075000000
+    tokens_per_step: 65536
+    dtype: bf16
+    wandb_offline: true
+    compile: true
+    dataset_config: Nemotron-Pretraining-Unconditional-Algorithmic

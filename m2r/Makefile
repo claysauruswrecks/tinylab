@@ -75,7 +75,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help train-fastsimcot train-allswa
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help train-fastsimcot train-allswa train-nemo-pretrain
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -98,6 +98,7 @@ help:
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo "  make train-fastsimcot   Run fastsimcot experiments (V3-V26 suite)"
 	@echo "  make train-allswa       Run all-SWA experiments (simcot-allswa, codi-allswa)"
+	@echo "  make train-nemo-pretrain Train on NVIDIA Nemotron Pretraining-Specialized-v1.1"
 	@echo ""
 	@echo "Benchmarking:"
 	@echo "  make bench              Alias for bench-quick"
@@ -389,5 +390,24 @@ train-allswa:
 	@echo "Total tokens: $(TOTAL_TOKENS)"
 	@echo ""
 	@$(UV_RUN) -m $(M2R_MODULE) --config $(ALLSWA_CONFIG) --total-tokens $(TOTAL_TOKENS) --wandb-project m2r-train-allswa --output-dir $(OUTPUT_DIR)
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# Nemotron Pretrain: train on NVIDIA Nemotron Pretraining-Specialized-v1.1
+# ---------------------------------------------------------------------------
+
+.PHONY: train-nemo-pretrain
+
+train-nemo-pretrain:
+	@echo "=== M2R Train-Nemotron-Pretrain: $(TOTAL_TOKENS) tokens ==="
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Grid config: experiments_nemotron_pretrain.yaml"
+	@echo "Total tokens: $(TOTAL_TOKENS)"
+	@echo "Datasets: nvidia/Nemotron-Pretraining-Specialized-v1.1 (4 configs)"
+	@echo "Dataset path: ~/.cache/huggingface/hub/nvidia___nemotron-pretraining-specialized-v1.1"
+	@echo ""
+	@$(UV_RUN) -m $(M2R_MODULE) --config experiments_nemotron_pretrain.yaml --total-tokens $(TOTAL_TOKENS) --wandb-project m2r-nemo-pretrain --output-dir $(OUTPUT_DIR)
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"

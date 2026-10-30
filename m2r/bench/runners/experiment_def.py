@@ -57,6 +57,8 @@ class ExperimentDef:
     seq_len_cap: int | None = None
     data_source: str | None = None
     data_file: str | None = None
+    dataset_name: str | None = None
+    dataset_config: str | None = None
     tokenizer_type: str | None = None
 
     # Model structure
@@ -149,6 +151,8 @@ class ExperimentDef:
             seq_len_cap=d.get("seq_len_cap"),
             data_source=d.get("data_source"),
             data_file=d.get("data_file"),
+            dataset_name=d.get("dataset_name"),
+            dataset_config=d.get("dataset_config"),
             tokenizer_type=d.get("tokenizer_type"),
             prelude_layers=d.get("prelude_layers"),
             core_blocks=d.get("core_blocks"),

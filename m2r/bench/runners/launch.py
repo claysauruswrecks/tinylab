@@ -220,6 +220,10 @@ def build_train_args(
     args.extend(["--data-source", str(data_source)])
     if data_file is not None:
         args.extend(["--data-file", str(data_file)])
+    if experiment.dataset_name is not None:
+        args.extend(["--dataset-name", str(experiment.dataset_name)])
+    if experiment.dataset_config is not None:
+        args.extend(["--dataset-config", str(experiment.dataset_config)])
 
     if experiment.prelude_layers is not None:
         args.extend(["--prelude-layers", str(experiment.prelude_layers)])
