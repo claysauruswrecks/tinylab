@@ -9,25 +9,25 @@ root cause of collapse.
 
 V27 uses the Unicode tokenizer (16,384 tokens) which matches the model's
 embedding table size. This eliminates token clamping entirely.
+
+To reproduce with Nemotron pretrain data:
+    from scripts.train_base import build_cmd_hf
+    CMD = build_cmd_hf(
+        dataset_type="pretrain",
+        data_file=None,  # stream from HuggingFace
+    )
 """
 import subprocess
 import sys
+from scripts.train_base import build_cmd
 
-CMD = [
-    "uv", "run", "-m", "m2r.train",
-    "--model", "fastsimcot",
-    "--data-source", "local",
-    "--data-file", "/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet",
-    "--seq-len", "1024",
-    "--total-tokens", "194969600",
-    "--tokens-per-step", "1024",
-    "--lr", "1e-4",
-    "--warmup", "100",
-    "--log-every", "10",
-    "--eval-every", "500",
-    "--max-iter", "19000",
-    "--tokenizer-type", "unicode",
-]
+CMD = build_cmd(
+    extra_flags=[
+        "--data-source", "local",
+        "--data-file", "/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet",
+        "--tokenizer-type", "unicode",
+    ],
+)
 
 print("V27: Unicode tokenizer baseline (no bans, no BCE)")
 print("CMD:", " ".join(CMD))

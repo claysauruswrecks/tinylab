@@ -17,48 +17,61 @@ Key changes from V32:
   - lr=1e-4, warmup=1000
   - seq_len=1024, total_tokens=50M (2.5x more than V32)
 
-Expected runtime: ~15-20 hours at ~2700 tok/s on Apple M4 Max CPU.
+To reproduce with Nemotron pretrain data instead of local parquet:
+    from scripts.train_base import build_cmd_hf
+    CMD = " ".join(build_cmd_hf(
+        dataset_type="pretrain",
+        data_file="/path/to/math.parquet",
+        model="fastsimcot",
+        d_model=512,
+        n_layers=6,
+        window=256,
+        tokenizer_type="unicode",
+        banned_tokens="pua-safe",
+        init_scheme="xavier",
+        gru_sequence_loss=True,
+        seq_len=1024,
+        total_tokens=50_000_000,
+        lr=1e-4,
+        warmup=1000,
+        extra_flags=["--ckpt-dir", "checkpoints"],
+    ))
 """
 
 import subprocess
 import sys
 from pathlib import Path
 
+from scripts.train_base import build_cmd
+
 DATA = Path("/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet")
 
-CMD = (
-    f"uv run python -m m2r.train "
-    f"--model fastsimcot "
-    f"--tokenizer-type unicode "
-    f"--banned-tokens pua-safe "
-    f"--seq-len 1024 "
-    f"--d-model 512 "
-    f"--n-layers 6 "
-    f"--dff 1024 "
-    f"--window 256 "
-    f"--lr 0.0001 "
-    f"--warmup 1000 "
-    f"--total-tokens 50000000 "
-    f"--tokens-per-step 1024 "
-    f"--log-every 100 "
-    f"--eval-every 500 "
-    f"--data-source local "
-    f"--data-file {DATA} "
-    f"--init-scheme xavier "
-    f"--ckpt-dir checkpoints "
-    f"--gru-sequence-loss "
+cmd = build_cmd(
+    d_model=512,
+    n_layers=6,
+    window=256,
+    tokenizer_type="unicode",
+    banned_tokens="pua-safe",
+    init_scheme="xavier",
+    gru_sequence_loss=True,
+    extra_flags=[
+        "--seq-len", "1024",
+        "--total-tokens", "50000000",
+        "--lr", "0.0001",
+        "--warmup", "1000",
+        "--log-every", "100",
+        "--eval-every", "500",
+        "--data-file", str(DATA),
+        "--ckpt-dir", "checkpoints",
+    ],
 )
 
 print("=" * 80)
 print("V33: GRU sequence loss + weighted 5-axis scoring + early stopping")
 print("=" * 80)
 print(f"Data: {DATA}")
-print(f"CMD: {CMD}")
+print(f"CMD: {' '.join(cmd)}")
 print("=" * 80)
 
-result = subprocess.run(
-    CMD,
-    shell=True,
-    cwd=str(Path(__file__).parent.parent),
-)
+result = subprocess.run(cmd)
 sys.exit(result.returncode)

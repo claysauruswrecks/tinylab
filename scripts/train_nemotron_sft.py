@@ -2,13 +2,13 @@
 """SFT fine-tuning on NVIDIA Nemotron math + code reasoning data.
 
 Usage:
-    python scripts/train_nemotron_sft.py \\
-        --model v0 \\
-        --tokenizer-type amx_bpe \\
-        --seq-len 2048 \\
-        --total-tokens 500000000 \\
-        --lr 1e-4 \\
-        --warmup 500 \\
+    python scripts/train_nemotron_sft.py \
+        --model v0 \
+        --tokenizer-type amx_bpe \
+        --seq-len 2048 \
+        --total-tokens 500000000 \
+        --lr 1e-4 \
+        --warmup 500 \
         --resume-from checkpoints/pretrain_nemotron/last.pt
 """
 
@@ -18,6 +18,7 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from m2r.data.nemotron_datasets import NemotronSFTDataset
 from m2r.train.main import train
 
 
@@ -45,7 +46,17 @@ def main():
     if args.tokens_per_step is None:
         args.tokens_per_step = args.batch_size * args.seq_len
 
-    train(args)
+    # Create the SFT dataset wrapper (30% math, 70% code)
+    print("Creating NemotronSFTDataset...")
+    dataset = NemotronSFTDataset(
+        tokenizer_type=args.tokenizer_type,
+        seq_length=args.seq_len,
+        seed=args.seed,
+    )
+    print(f"  Math: nvidia/Nemotron-SFT-Math-v4")
+    print(f"  Code: nvidia/OpenCodeReasoning (split_0)")
+
+    train(args, dataset=dataset)
 
 
 if __name__ == "__main__":
