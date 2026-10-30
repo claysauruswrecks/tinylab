@@ -873,11 +873,11 @@ def _log_step(
         flush=True,
     )
 
-    # Model I/O snapshots
+    # Model I/O snapshots (skip step 0 to avoid MPS crash on first generation)
     snap_latency = None
     snap_tok_s = None
     snap_actual_gen = None
-    if step % effective_log_every == 0:
+    if step > 0 and step % effective_log_every == 0:
         _name = type(model).__name__
         _is_slow = any(
             _k in _name
