@@ -34,6 +34,7 @@ def build_args():
     parser.add_argument("--tokenizer-type", default="amx_bpe")
     # Data
     parser.add_argument("--seq-len", type=int, default=2048)
+    parser.add_argument("--seq-len-cap", type=int, default=None)
     parser.add_argument("--total-tokens", type=int, default=4_300_000_000)
     parser.add_argument("--tokens-per-step", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=32)

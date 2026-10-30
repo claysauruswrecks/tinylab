@@ -79,6 +79,22 @@ class NemotronPretrainDataset:
     def __len__(self):
         return None
 
+    @property
+    def num_samples(self):
+        """Approximate total samples across all configs (for num_epochs calc)."""
+        total = 0
+        for ds in self._datasets:
+            try:
+                total += ds.num_samples
+            except (AttributeError, TypeError):
+                pass
+        return total if total > 0 else None
+
+    @property
+    def tokenizer(self):
+        """Return the tokenizer from the first underlying dataset."""
+        return self._datasets[0].tokenizer
+
 
 # ---------------------------------------------------------------------------
 # SFT — math (messages) + code (input+output)
