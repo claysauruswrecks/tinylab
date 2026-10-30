@@ -13,6 +13,7 @@ import os
 import random
 import time
 from datetime import datetime
+from typing import Any
 
 import torch
 import wandb
@@ -27,7 +28,15 @@ from .loop import training_loop
 from .session import TrainingSession
 
 
-def train(args: argparse.Namespace) -> None:
+def train(args: argparse.Namespace, dataset: Any = None) -> None:
+    """Train the model.
+
+    Args:
+        args: Parsed CLI arguments.
+        dataset: Optional custom dataset. When provided, replaces the
+            auto-created TokenizedDataset. Useful for wrapped datasets
+            like NemotronPretrainDataset that iterate multiple configs.
+    """
     _wandb_login(offline=args.wandb_offline)
 
     # ------------------------------------------------------------------
@@ -76,15 +85,16 @@ def train(args: argparse.Namespace) -> None:
     # Debug dump: print first record and exit (before model/build)
     # ------------------------------------------------------------------
     if getattr(args, "debug_dump", False):
-        dataset = TokenizedDataset(
-            seq_length=config.data.sequence_length,
-            vocab_size=config.model.vocab_size,
-            tokenizer_type=args.tokenizer_type,
-            dataset_name=config.data.dataset_name,
-            dataset_config=config.data.dataset_config,
-            data_source=config.data.data_source,
-            data_file=config.data.data_file,
-        )
+        if dataset is None:
+            dataset = TokenizedDataset(
+                seq_length=config.data.sequence_length,
+                vocab_size=config.model.vocab_size,
+                tokenizer_type=args.tokenizer_type,
+                dataset_name=config.data.dataset_name,
+                dataset_config=config.data.dataset_config,
+                data_source=config.data.data_source,
+                data_file=config.data.data_file,
+            )
         _debug_dump_first_record(dataset, args.tokenizer_type)
         return
 
@@ -115,15 +125,16 @@ def train(args: argparse.Namespace) -> None:
     # Experiment header
     # ------------------------------------------------------------------
     # Create dataset reference for header info
-    dataset = TokenizedDataset(
-        seq_length=config.data.sequence_length,
-        vocab_size=config.model.vocab_size,
-        tokenizer_type=args.tokenizer_type,
-        dataset_name=config.data.dataset_name,
-        dataset_config=config.data.dataset_config,
-        data_source=config.data.data_source,
-        data_file=config.data.data_file,
-    )
+    if dataset is None:
+        dataset = TokenizedDataset(
+            seq_length=config.data.sequence_length,
+            vocab_size=config.model.vocab_size,
+            tokenizer_type=args.tokenizer_type,
+            dataset_name=config.data.dataset_name,
+            dataset_config=config.data.dataset_config,
+            data_source=config.data.data_source,
+            data_file=config.data.data_file,
+        )
 
     # ------------------------------------------------------------------
     # Experiment header
@@ -426,18 +437,27 @@ def _debug_dump_first_record(dataset, tokenizer_type: str) -> None:
     This runs before any model creation or training setup.  It shows
     exactly what text the model sees and how the tokenizer converts it
     to token IDs.
+
+    Works with both TokenizedDataset and wrapped datasets
+    (e.g. NemotronPretrainDataset).
     """
     print("=" * 80)
     print("  DEBUG DUMP — first training record")
     print("=" * 80)
 
-    # Get the raw text from the first dataset row
-    stream = dataset.dataset["train"]
+    # For wrapped datasets, get the first underlying dataset
+    if hasattr(dataset, "_datasets") and len(dataset._datasets) > 0:
+        base_ds = dataset._datasets[0]
+    else:
+        base_ds = dataset
+
+    # Get raw text from the underlying dataset's stream
+    stream = base_ds.dataset[base_ds._split_key]
     first_item = next(iter(stream))
 
     # Extract raw text (handle structured LC rows)
     if isinstance(first_item, dict) and "problem" in first_item and "solution" in first_item:
-        raw_text = dataset._format_lc_row(
+        raw_text = base_ds._format_lc_row(
             first_item["problem"],
             first_item.get("answer", ""),
             first_item.get("solution", ""),
@@ -457,14 +477,14 @@ def _debug_dump_first_record(dataset, tokenizer_type: str) -> None:
     else:
         raw_text = str(first_item)
 
-    print(f"\n  [RAW TEXT]\n  {raw_text}")
+    print(f"\n  [RAW TEXT]\n  {raw_text[:500]}")
 
-    # Tokenize
-    encoded = dataset.tokenizer([raw_text], truncation=False, padding=False, return_tensors=None)
+    # Tokenize using the underlying dataset's tokenizer
+    encoded = base_ds.tokenizer([raw_text], truncation=False, padding=False, return_tensors=None)
     token_ids = encoded["input_ids"][0]
 
     print(f"\n  Tokenizer type: {tokenizer_type}")
-    print(f"  Tokenizer vocab size: {dataset.tokenizer.vocab_size:,}")
+    print(f"  Tokenizer vocab size: {base_ds.tokenizer.vocab_size:,}")
     print(f"  Sequence length: {len(token_ids)} tokens")
 
     # Render tokenized text
@@ -498,17 +518,17 @@ def _debug_dump_first_record(dataset, tokenizer_type: str) -> None:
         print(f"  Last 50 IDs:  {token_ids[-50:]}")
 
     # Show raw source data if available
-    if dataset.data_source == "local":
+    if base_ds.data_source == "local":
         try:
-            if dataset.data_file.endswith(".parquet"):
+            if base_ds.data_file.endswith(".parquet"):
                 import pandas as pd
-                df = pd.read_parquet(dataset.data_file).head(1)
+                df = pd.read_parquet(base_ds.data_file).head(1)
                 print(f"\n  [RAW SOURCE RECORD — first row of parquet file]")
                 for k, v in df.iloc[0].items():
                     print(f"    {k}: {str(v)[:200]}")
-            elif dataset.data_file.endswith(".jsonl"):
+            elif base_ds.data_file.endswith(".jsonl"):
                 import json
-                with open(dataset.data_file, "r") as f:
+                with open(base_ds.data_file, "r") as f:
                     raw = json.loads(f.readline())
                 print(f"\n  [RAW SOURCE RECORD — first line of data file]")
                 if isinstance(raw, dict):
@@ -517,7 +537,7 @@ def _debug_dump_first_record(dataset, tokenizer_type: str) -> None:
                 else:
                     print(f"    {str(raw)[:500]}")
             else:
-                print(f"\n  [RAW SOURCE — unknown format: {dataset.data_file}]")
+                print(f"\n  [RAW SOURCE — unknown format: {base_ds.data_file}]")
         except Exception as e:
             print(f"\n  [RAW SOURCE — could not read: {e}]")
 
