@@ -1076,11 +1076,11 @@ def _run_validation(
         import math
         return (math.log10(max(value, 1e-10)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
 
-    _s_train = _log_norm(_train_tok_s, 200.0, 5000.0)
-    _s_infer = _log_norm(_infer_tok_s, 1.0, 100.0)
-    _s_loss = _log_norm(_loss_inv, 0.3, 2.0)
-    _s_l3 = _log_norm(_l3_inv, 0.01, 100.0)
-    _s_params = _log_norm(_params_inv, 1e-7, 1e-5)
+    _s_train = _log_norm(_train_tok_s, 271.0, 186000.0)
+    _s_infer = _log_norm(_infer_tok_s, 0.3, 272.0)
+    _s_loss = _log_norm(_loss_inv, 1.0 / 0.8555, 1.0 / 0.0001)  # 1.17 - 10000
+    _s_l3 = _log_norm(_l3_inv, 1.0 / 140.0, 1.0 / 7.0)
+    _s_params = _log_norm(_params_inv, 1.0 / 36700000.0, 1.0 / 2100000.0)
 
     # Weighted arithmetic mean of normalized axes
     _five_axis = (
