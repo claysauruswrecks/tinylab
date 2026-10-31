@@ -1,0 +1,21 @@
+# Composition model on Nemotron Pretrain — Formal-Logic (first run)
+# Model: composition (fastest 6-layer by train speed: 90k tok/s)
+
+data_source: huggingface
+dataset_name: nvidia/Nemotron-Pretraining-Specialized-v1.1
+tokenizer_type: amx_bpe
+
+experiments:
+  - name: composition-nemo-formal-logic
+    model: composition
+    lr: 3e-4
+    warmup: 1000
+    weight_decay: 0.1
+    grad_clip: 1.0
+    seq_len: 2048
+    total_tokens: 2100000000  # 2.1B tokens (full Formal-Logic config)
+    tokens_per_step: 65536   # batch_size=32 * seq_len=2048
+    dtype: bf16
+    wandb_offline: true
+    compile: true
+    dataset_config: Nemotron-Pretraining-Formal-Logic

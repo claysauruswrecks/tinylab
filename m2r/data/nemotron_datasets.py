@@ -46,14 +46,16 @@ class NemotronPretrainDataset:
 
     def __init__(
         self,
-        tokenizer_type: str = "amx_bpe",
+        tokenizer_type: str = "unicode",
         seq_length: int = 2048,
         cache_dir: Optional[Path] = None,
         seed: int = 42,
+        vocab_size: int = 16384,
     ) -> None:
         self.seq_length = seq_length
         self.seed = seed
         self.tokenizer_type = tokenizer_type
+        self.vocab_size = vocab_size
         self._datasets = []
         for cfg in PRETRAIN_CONFIGS:
             ds = TokenizedDataset(
@@ -64,6 +66,7 @@ class NemotronPretrainDataset:
                 dataset_config=cfg,
                 data_source="huggingface",
                 seed=seed,
+                vocab_size=vocab_size,
             )
             self._datasets.append(ds)
 
@@ -74,7 +77,7 @@ class NemotronPretrainDataset:
                     yield seq
 
     def create_training_batch(self, seq: torch.Tensor):
-        return self._datasets[-1].create_training_batch(seq)
+        return self._datasets[0].create_training_batch(seq)
 
     def __len__(self):
         return None
@@ -114,14 +117,16 @@ class NemotronSFTDataset:
 
     def __init__(
         self,
-        tokenizer_type: str = "amx_bpe",
+        tokenizer_type: str = "unicode",
         seq_length: int = 2048,
         cache_dir: Optional[Path] = None,
         seed: int = 42,
+        vocab_size: int = 16384,
     ) -> None:
         self.seq_length = seq_length
         self.seed = seed
         self.tokenizer_type = tokenizer_type
+        self.vocab_size = vocab_size
         self.cache_dir = cache_dir
 
         # Math: has messages column — use messages (full conversation with reasoning)
@@ -133,6 +138,7 @@ class NemotronSFTDataset:
             dataset_config=None,  # SFT-Math-v4 has no named configs, uses 'default'
             data_source="huggingface",
             seed=seed,
+            vocab_size=vocab_size,
         )
 
         # Code: uses input+output columns
@@ -144,6 +150,7 @@ class NemotronSFTDataset:
             dataset_config="split_0",
             data_source="huggingface",
             seed=seed,
+            vocab_size=vocab_size,
         )
 
     def __iter__(self):

@@ -1,0 +1,17 @@
+data_source: huggingface
+dataset_name: nvidia/Nemotron-Pretraining-Specialized-v1.1
+
+experiments:
+  - name: simcot-nemo-formal-logic-smoke
+    model: simcot
+    lr: 0.0001
+    warmup: 1000
+    weight_decay: 0.1
+    grad_clip: 1.0
+    seq_len: 2048
+    total_tokens: 1000000
+    tokens_per_step: 65536
+    dtype: bf16
+    wandb_offline: true
+    compile: true
+    dataset_config: Nemotron-Pretraining-Formal-Logic

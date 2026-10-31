@@ -248,3 +248,15 @@ class CompositionModel(nn.Module):
             total += vocab
 
         return total
+
+    # ------------------------------------------------------------------ #
+    #  Compilation                                                         #
+    # ------------------------------------------------------------------ #
+
+    def enable_compile(self, mode: str = "reduce-overhead") -> None:
+        """Enable torch.compile on the model body.
+
+        Args:
+            mode: Compilation mode (default: reduce-overhead).
+        """
+        self.body = torch.compile(self.body, mode=mode)

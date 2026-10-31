@@ -170,7 +170,26 @@ class ModelConfig(BaseModel):
         overrides: dict[str, Any] = {}
 
         # --- model-specific defaults ---
-        if name == "best_block":
+        if name == "simcot":
+            # 499k tok/s config: all-SWA, d_state=16, d_ff=512
+            overrides["d_state"] = 16
+            overrides["d_ff"] = 512
+            overrides["layer_types"] = ("swa", "swa", "swa", "swa", "swa", "swa")
+        elif name == "simcot-allswa":
+            # All-SWA variant (slower, prone to collapse)
+            overrides["d_state"] = 32
+            overrides["d_ff"] = 640
+            overrides["layer_types"] = ("swa", "swa", "swa", "swa", "swa", "swa")
+        elif name == "simv1":
+            # SimCoT v1 with GRU memory
+            overrides["d_state"] = 32
+            overrides["d_ff"] = 640
+        elif name == "fastsimcot":
+            # FastSimCoT: 1-path, all-SWA
+            overrides["d_state"] = 32
+            overrides["d_ff"] = 640
+            overrides["layer_types"] = ("swa", "swa", "swa", "swa", "swa", "swa")
+        elif name == "best_block":
             overrides["n_experts"] = 8
             overrides["k_experts"] = 4
             overrides["moe_layers"] = tuple(range(self.n_layers))
@@ -231,10 +250,12 @@ class ModelConfig(BaseModel):
         }
         merged = {k: getattr(self, k, None) for k in known}
 
-        # Always regenerate layer_types to match n_layers — even when
-        # there are no model-specific overrides (e.g. chain_pool).
+        # Always regenerate layer_types to match n_layers — unless a
+        # model-specific override already specified layer_types (e.g. simcot
+        # uses all-SWA layers).
         nl = merged.get("n_layers") or self.n_layers
-        merged["layer_types"] = tuple(("lin", "swa")[(i % 2)] for i in range(nl))
+        if "layer_types" not in overrides:
+            merged["layer_types"] = tuple(("lin", "swa")[(i % 2)] for i in range(nl))
 
         # Reset derived fields so model_post_init recomputes them
         merged["d_ff_e"] = 0

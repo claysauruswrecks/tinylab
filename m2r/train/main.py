@@ -122,19 +122,44 @@ def train(args: argparse.Namespace, dataset: Any = None) -> None:
             print(f"  No step info in checkpoint — starting from step 0.")
 
     # ------------------------------------------------------------------
-    # Experiment header
+    # Dataset — auto-select NemotronPretrainDataset for Nemotron HF datasets
     # ------------------------------------------------------------------
-    # Create dataset reference for header info
+    from ..data.nemotron_datasets import (
+        NemotronPretrainDataset,
+        NemotronSFTDataset,
+    )
+
+    _NEMOTRON_PRETRAIN_NAME = "nvidia/Nemotron-Pretraining-Specialized-v1.1"
+    _NEMOTRON_SFT_MATH_NAME = "nvidia/Nemotron-SFT-Math-v4"
+    _NEMOTRON_OC_NAME = "nvidia/OpenCodeReasoning"
+
     if dataset is None:
-        dataset = TokenizedDataset(
-            seq_length=config.data.sequence_length,
-            vocab_size=config.model.vocab_size,
-            tokenizer_type=args.tokenizer_type,
-            dataset_name=config.data.dataset_name,
-            dataset_config=config.data.dataset_config,
-            data_source=config.data.data_source,
-            data_file=config.data.data_file,
-        )
+        if args.data_source == "huggingface" and args.dataset_name == _NEMOTRON_PRETRAIN_NAME:
+            print(f"Dataset: NemotronPretrainDataset (tokenizer={args.tokenizer_type})")
+            dataset = NemotronPretrainDataset(
+                tokenizer_type=args.tokenizer_type,
+                seq_length=config.data.sequence_length,
+                seed=config.train.seed,
+                vocab_size=config.model.vocab_size,
+            )
+        elif args.data_source == "huggingface" and args.dataset_name in (_NEMOTRON_SFT_MATH_NAME, _NEMOTRON_OC_NAME):
+            print(f"Dataset: NemotronSFTDataset (tokenizer={args.tokenizer_type})")
+            dataset = NemotronSFTDataset(
+                tokenizer_type=args.tokenizer_type,
+                seq_length=config.data.sequence_length,
+                seed=config.train.seed,
+                vocab_size=config.model.vocab_size,
+            )
+        else:
+            dataset = TokenizedDataset(
+                seq_length=config.data.sequence_length,
+                vocab_size=config.model.vocab_size,
+                tokenizer_type=args.tokenizer_type,
+                dataset_name=config.data.dataset_name,
+                dataset_config=config.data.dataset_config,
+                data_source=config.data.data_source,
+                data_file=config.data.data_file,
+            )
 
     # ------------------------------------------------------------------
     # Experiment header

@@ -288,8 +288,10 @@ def _build_codi(config: Config, **kwargs) -> torch.nn.Module:
 
 @register_model("simcot")
 def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
-    d_mem = int(kwargs.get("d_mem", config.model.d_model))
-    model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
+    # Apply model-specific config (all-SWA, d_state=16, d_ff=512)
+    model_cfg = config.model.model("simcot")
+    d_mem = int(kwargs.get("d_mem", model_cfg.d_model))
+    model = SimCoTModel(model_cfg, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
     warnings.warn("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
@@ -298,9 +300,10 @@ def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
 def _build_simv1(config: Config, **kwargs) -> torch.nn.Module:
     # SimV1: single-path SWA + GRU memory — SimCoT speed with fewer params.
     # No encoder/decoder split (single path), SWA blocks (no pos_emb overhead).
+    model_cfg = config.model.model("simv1")
     n_layers = int(kwargs.get("n_layers", 6))
     d_mem = int(kwargs.get("d_mem", 16))
-    model = SimV1Model(config.model, n_layers=n_layers, d_mem=d_mem)
+    model = SimV1Model(model_cfg, n_layers=n_layers, d_mem=d_mem)
     warnings.warn("SimV1Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
@@ -312,6 +315,7 @@ def _build_simcot_allswa(config: Config, **kwargs) -> torch.nn.Module:
     Merges simcot's encoder/decoder split into a single path of SWA blocks.
     Keeps the GRU memory and attention-projection readout.
     """
+    model_cfg = config.model.model("simcot-allswa")
     n_layers = int(kwargs.get("n_layers", 6))
     d_mem = int(kwargs.get("d_mem", 16))
     gru_sequence_loss = bool(kwargs.get("gru_sequence_loss", False))
@@ -321,7 +325,7 @@ def _build_simcot_allswa(config: Config, **kwargs) -> torch.nn.Module:
     professor_forcing = bool(kwargs.get("professor_forcing", False))
     noise_scale = float(kwargs.get("noise_scale", 0.3))
     model = SimCoTAllSWAModel(
-        config.model, n_layers=n_layers, d_mem=d_mem,
+        model_cfg, n_layers=n_layers, d_mem=d_mem,
         gru_sequence_loss=gru_sequence_loss,
         scheduled_sampling=scheduled_sampling,
         imitation_loss=imitation_loss,
@@ -341,9 +345,9 @@ def _build_codi_allswa(config: Config, **kwargs) -> torch.nn.Module:
     Merges codi's encoder/decoder split into a single path of SWA blocks.
     Keeps the discovery head mechanism (auxiliary vocab prediction loss).
     """
+    discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
     n_layers = int(kwargs.get("n_layers", 6))
     latent_tokens = int(kwargs.get("latent_tokens", 4))
-    discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
     model = CodiAllSWAModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens, discovery_lambda=discovery_lambda)
     warnings.warn("CodiAllSWAModel: n_layers={}, latent_tokens={}, discovery_lambda={}, params={:,}".format(n_layers, latent_tokens, discovery_lambda, model.stored_params()))
     return model  # type: ignore[no-any-return]
@@ -353,8 +357,9 @@ def _build_codi_allswa(config: Config, **kwargs) -> torch.nn.Module:
 def _build_fastsimcot(config: Config, **kwargs) -> torch.nn.Module:
     # FastSimCoT: optimized SimCoT with single-path architecture,
     # shared GRU projections, and efficient readout.
+    model_cfg = config.model.model("fastsimcot")
     n_layers = int(kwargs.get("n_layers", 6))
-    d_mem = int(kwargs.get("d_mem", config.model.d_model))
+    d_mem = int(kwargs.get("d_mem", model_cfg.d_model))
     sequence_loss = bool(kwargs.get("sequence_loss", False))
     gru_sequence_loss = bool(kwargs.get("gru_sequence_loss", False))
     autoregressive_loss = bool(kwargs.get("autoregressive_loss", False))
@@ -363,7 +368,7 @@ def _build_fastsimcot(config: Config, **kwargs) -> torch.nn.Module:
     init_scheme = kwargs.get("init_scheme", "kaiming") or "kaiming"
     banned_tokens = kwargs.get("banned_tokens", None)
     model = FastSimCoTModel(
-        config.model, n_layers=n_layers, d_mem=d_mem,
+        model_cfg, n_layers=n_layers, d_mem=d_mem,
         sequence_loss=sequence_loss, gru_sequence_loss=gru_sequence_loss,
         autoregressive_loss=autoregressive_loss, bce_loss=bce_loss,
         scheduled_sampling=scheduled_sampling,

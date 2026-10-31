@@ -40,7 +40,6 @@ __all__ = [
     "SPECIAL_TOKEN_NAMES",
     "SPECIAL_TOKEN_PUA",
     "UnicodeTokenizer",
-    "_sanitize",
     "build_closed_vocab",
     "create_dataset",
     "create_dataloader",
