@@ -24,7 +24,7 @@
 |-------|--------|--------|
 | 0 Plan review | completed | 5e06a1b |
 | 1.1 Add BCE-compatible loss path | completed | f3f1ce3 |
-| 1.2 Fix `_find_text_column()` and integrate Nemotron pretrain datasets | pending | |
+| 1.2 Fix `_find_text_column()` and integrate Nemotron pretrain datasets | completed | 1f0847b |
 | 1.3 Add SFT dataset support (Nemotron-SFT-Math-v4, OpenCodeReasoning) | pending | |
 | 1.4 Update training config for multi-epoch pretrain | pending | |
 | 1.5 Update API server for simcot model | pending | |
