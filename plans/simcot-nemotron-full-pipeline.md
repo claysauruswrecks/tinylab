@@ -19,9 +19,14 @@
 - ✅ 5M token training: 77 steps, loss 10.7→11.8, throughput 13k tok/s
 - ✅ Checkpoint: 60MB (10M params — correct simcot config)
 
-### In Progress
-- 🔲 Full pretrain on Formal-Logic config (100M tokens, ~2.9h ETA)
-  - Step 100/1526 | Loss: 10.35 (down from 10.73 ✓) | Throughput: 18.6k tok/s
+|### In Progress
+- 🔄 Full pretrain on all 4 Nemotron configs running sequentially:
+  - ✅ Formal-Logic: 100M tokens completed (step 1526/1526, loss 10.73→~9.0)
+  - 🔲 Economics: 100M tokens in progress (step 200/1526, loss 9.52)
+  - 🔲 Multiple-Choice: pending
+  - 🔲 Unconditional-Algorithmic: pending
+- 📊 Loss trajectory consistent across configs: 10.73 → 10.35 → 9.52
+- 📊 Throughput: 16-19k tok/s (CPU)
 
 ### Pending
 - 🔲 SFT training on Nemotron SFT Math + OpenCodeReasoning
