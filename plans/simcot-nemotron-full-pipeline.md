@@ -10,17 +10,18 @@
 
 ## Status
 
-### Completed
+|### Completed
 - ✅ `config.model.model("simcot")` returns all-SWA, d_state=16, d_ff=512
 - ✅ `_build_simcot` uses model-specific config (not base config)
 - ✅ `NemotronPretrainDataset` supports `tokenizer_type="unicode"` and `vocab_size`
 - ✅ `main.py` auto-detects Nemotron datasets and uses `NemotronPretrainDataset`
 - ✅ Smoke test: 1M tokens on Formal-Logic — loss 10.7→11.1, throughput ~11k tok/s
-- ✅ 5M token training: 76 steps, loss 10.7→11.8, throughput 12-13k tok/s
+- ✅ 5M token training: 77 steps, loss 10.7→11.8, throughput 13k tok/s
 - ✅ Checkpoint: 60MB (10M params — correct simcot config)
 
 ### In Progress
-- 🔲 Full pretrain on all 4 Nemotron configs with multiple epochs
+- 🔲 Full pretrain on Formal-Logic config (100M tokens, ~2.9h ETA)
+  - Step 100/1526 | Loss: 10.35 (down from 10.73 ✓) | Throughput: 18.6k tok/s
 
 ### Pending
 - 🔲 SFT training on Nemotron SFT Math + OpenCodeReasoning
