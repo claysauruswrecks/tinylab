@@ -110,8 +110,11 @@ def train(args: argparse.Namespace) -> None:
         )
 
     # If num_epochs is set, compute total_tokens from dataset size.
+    # Priority: CLI --num-epochs > config.data.num_epochs > default (1).
     # Otherwise use config.train.total_tokens as-is.
     num_epochs = getattr(args, "num_epochs", None)
+    if num_epochs is None:
+        num_epochs = config.data.num_epochs
     if num_epochs is not None and num_epochs > 0:
         num_samples = dataset.num_samples
         seq_len = config.data.sequence_length

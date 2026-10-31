@@ -51,6 +51,8 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
         object.__setattr__(config.data, "dataset_config", args.dataset_config)
     if args.data_file is not None:
         object.__setattr__(config.data, "data_file", args.data_file)
+    if args.num_epochs is not None:
+        object.__setattr__(config.data, "num_epochs", args.num_epochs)
     if args.dff is not None:
         object.__setattr__(config.model, "d_ff_override", args.dff)
         object.__setattr__(config.model, "d_ff", args.dff)

@@ -435,6 +435,7 @@ class DataConfig(BaseModel):
     model_config = ConfigDict(frozen=True, from_attributes=True)
     sequence_length: int = 16384
     seq_len_cap: int | None = None  # Cap sequences to max length (None = no cap)
+    num_epochs: int = 1  # Number of full passes through the dataset (1 = single pass, >1 = multi-epoch)
     tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
     dataset_name: str = "littlelearner/LittleCurriculum-Chat"
     dataset_config: str = "math"  # "math" or "general_knowledge"
