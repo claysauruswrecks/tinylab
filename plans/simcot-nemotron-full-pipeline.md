@@ -21,12 +21,13 @@
 
 |### In Progress
 - 🔄 Full pretrain on all 4 Nemotron configs running sequentially:
-  - ✅ Formal-Logic: 100M tokens completed (step 1526/1526, loss 10.73→~9.0)
-  - 🔲 Economics: 100M tokens in progress (step 200/1526, loss 9.52)
-  - 🔲 Multiple-Choice: pending
+  - ✅ Formal-Logic: 100M tokens complete (loss 10.73→~9.0, checkpoint saved)
+  - ✅ Economics: 100M tokens complete (loss 10.73→7.97, checkpoint saved)
+  - 🔲 Multiple-Choice: 700/1526 steps (45.9M/100M tokens, loss 7.76)
   - 🔲 Unconditional-Algorithmic: pending
-- 📊 Loss trajectory consistent across configs: 10.73 → 10.35 → 9.52
-- 📊 Throughput: 16-19k tok/s (CPU)
+- 📊 Loss trajectory consistent across configs: 10.73 → 10.34 → 9.50 → 7.76
+- 📊 Throughput: 17-19k tok/s (CPU)
+- 📊 ETA: ~1 hour remaining per config × 2 = ~2 hours total
 
 ### Pending
 - 🔲 SFT training on Nemotron SFT Math + OpenCodeReasoning
