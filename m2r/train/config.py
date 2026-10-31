@@ -89,6 +89,8 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.adaptive_softmax:
         object.__setattr__(config.model, "adaptive_softmax", True)
         warnings.warn(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
+    if args.loss is not None:
+        warnings.warn(f"Loss type: {args.loss}")
 
 
 def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:

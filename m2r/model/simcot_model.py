@@ -83,6 +83,9 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         else:
             self.logit_bias = None
 
+        # Separate BCE head: d_model → vocab_size (independent of tied embeddings)
+        self.bce_head = nn.Linear(c.d_model, c.vocab_size, bias=False)
+
     def encode(
         self,
         idx: torch.Tensor,
@@ -210,6 +213,49 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
 
+    def bce_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Binary cross-entropy loss over vocabulary dimension.
+
+        Uses a separate linear head (bce_head: d_model → vocab_size) so it
+        does not interfere with the tied-embedding readout used by full_loss().
+
+        Args:
+            idx: Token indices [B, T].
+            tgt: Target token indices [B, T].
+            mask: Attention mask.
+            loss_mask: Optional per-sample mask [B].
+            use_checkpointing: Whether to use gradient checkpointing.
+
+        Returns:
+            Scalar BCE loss.
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+        t = tgt[:, -1].reshape(-1)  # [B]
+
+        # BCE head produces logits [B, vocab_size]
+        bce_logits = self.bce_head(h)  # [B, vocab_size]
+
+        # Build binary target vector: 1-hot at target position
+        B = t.shape[0]
+        targets = torch.zeros(B, self.c.vocab_size, dtype=h.dtype, device=h.device)
+        targets.scatter_(1, t.unsqueeze(1), 1.0)  # [B, vocab_size]
+
+        # BCE with logits (numerically stable)
+        bce = F.binary_cross_entropy_with_logits(bce_logits, targets, reduction="none")  # [B, vocab_size]
+
+        if loss_mask is None:
+            return bce.mean()
+        w = loss_mask[:, -1].to(h.dtype)  # [B]
+        per_sample = bce.sum(dim=1)  # [B]
+        return (per_sample * w).sum() / w.sum().clamp(min=1.0)
+
     def enable_compile(self, mode: str = "reduce-overhead") -> None:
         """Enable torch.compile for the loss path."""
         self._compiled_loss_fn = torch.compile(
@@ -235,7 +281,7 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         return F.cross_entropy(logits, t)
 
     def stored_params(self) -> int:
-        """Parameter count: embedding + encoder + decoder + GRU + attn + readout + norm."""
+        """Parameter count: embedding + encoder + decoder + GRU + attn + readout + norm + bce_head."""
         d = self.c.d_model
         vocab = self.c.vocab_size
         n = self.encoder_blocks.__len__()
@@ -274,4 +320,7 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         # Readout: [2*d + attn_out_dim, d]
         readout = (2 * d + attn_out_dim) * d
 
-        return emb + norms + body + gru + attn + readout
+        # BCE head: [d_model, vocab_size]
+        bce_head = d * vocab
+
+        return emb + norms + body + gru + attn + readout + bce_head

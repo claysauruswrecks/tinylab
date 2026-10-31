@@ -420,4 +420,11 @@ def parse_args() -> argparse.Namespace:
         "'quiet-star' (generate only for uncertain), 'grpo' (Group Relative Policy Optimization), "
         "'critic-free' (GRPO-like without critic model).",
     )
+    p.add_argument(
+        "--loss",
+        type=str,
+        default="cross_entropy",
+        choices=["cross_entropy", "bce"],
+        help="Loss function to use: 'cross_entropy' (default, softmax over vocab) or 'bce' (binary cross-entropy with separate head). BCE is only available for SimCoTModel.",
+    )
     return p.parse_args()

@@ -745,6 +745,35 @@ def _run_standard_step(
             if args.compile and hasattr(model, "_compiled_loss_fn"):
                 loss = _compiled_next_token_loss()
             else:
+                if getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
+                    loss = model.bce_loss(
+                        idx,
+                        tgt,
+                        None,
+                        loss_mask=graded,
+                        use_checkpointing=use_cp,
+                    )
+                else:
+                    loss = model.loss(
+                        idx,
+                        tgt,
+                        None,
+                        loss_mask=graded,
+                        use_checkpointing=use_cp,
+                    )
+    else:
+        if args.compile and hasattr(model, "_compiled_loss_fn"):
+            loss = _compiled_next_token_loss()
+        else:
+            if getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
+                loss = model.bce_loss(
+                    idx,
+                    tgt,
+                    None,
+                    loss_mask=graded,
+                    use_checkpointing=use_cp,
+                )
+            else:
                 loss = model.loss(
                     idx,
                     tgt,
@@ -752,17 +781,6 @@ def _run_standard_step(
                     loss_mask=graded,
                     use_checkpointing=use_cp,
                 )
-    else:
-        if args.compile and hasattr(model, "_compiled_loss_fn"):
-            loss = _compiled_next_token_loss()
-        else:
-            loss = model.loss(
-                idx,
-                tgt,
-                None,
-                loss_mask=graded,
-                use_checkpointing=use_cp,
-            )
 
     return loss
 
