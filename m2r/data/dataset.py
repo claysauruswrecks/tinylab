@@ -279,6 +279,11 @@ class TokenizedDataset:
             if "instruction" in sample:
                 return "instruction"
 
+        # Nemotron-SFT-Math-v4 uses 'messages'; OpenCodeReasoning uses 'input'
+        for col in ("messages", "input"):
+            if col in sample:
+                return col
+
         # Generic fallbacks
         for col in ("text", "content", "message", "dialogue", "summary"):
             if col in sample:

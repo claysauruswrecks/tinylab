@@ -20,6 +20,12 @@ import wandb
 from .config import Config
 from ..catalog import tokenizer_for, trainable_names
 from ..data.dataset import TokenizedDataset
+from ..data.nemotron_datasets import (
+    NemotronPretrainDataset,
+    NemotronSFTDataset,
+    is_nemotron_pretrain,
+    is_nemotron_sft,
+)
 from .config import assemble_model_kwargs, apply_cli_overrides
 from .models import build_model, count_params
 from .scheduler import CosineWarmupScheduler
@@ -73,15 +79,35 @@ def train(args: argparse.Namespace) -> None:
     # Experiment header
     # ------------------------------------------------------------------
     # Create dataset first so we can estimate its size for num_epochs.
-    dataset = TokenizedDataset(
-        seq_length=config.data.sequence_length,
-        vocab_size=config.model.vocab_size,
-        tokenizer_type=args.tokenizer_type,
-        dataset_name=config.data.dataset_name,
-        dataset_config=config.data.dataset_config,
-        data_source=config.data.data_source,
-        data_file=config.data.data_file,
-    )
+    # Auto-detect Nemotron datasets and use appropriate wrappers.
+    if is_nemotron_pretrain(config.data.dataset_name):
+        dataset = NemotronPretrainDataset(
+            tokenizer_type=args.tokenizer_type,
+            seq_length=config.data.sequence_length,
+            cache_dir=None,
+            seed=config.train.seed,
+            vocab_size=config.model.vocab_size,
+        )
+        print(f"  Data source:  Nemotron Pretrain (auto-detected from {config.data.dataset_name})")
+    elif is_nemotron_sft(config.data.dataset_name):
+        dataset = NemotronSFTDataset(
+            tokenizer_type=args.tokenizer_type,
+            seq_length=config.data.sequence_length,
+            cache_dir=None,
+            seed=config.train.seed,
+            vocab_size=config.model.vocab_size,
+        )
+        print(f"  Data source:  Nemotron SFT (auto-detected from {config.data.dataset_name})")
+    else:
+        dataset = TokenizedDataset(
+            seq_length=config.data.sequence_length,
+            vocab_size=config.model.vocab_size,
+            tokenizer_type=args.tokenizer_type,
+            dataset_name=config.data.dataset_name,
+            dataset_config=config.data.dataset_config,
+            data_source=config.data.data_source,
+            data_file=config.data.data_file,
+        )
 
     # If num_epochs is set, compute total_tokens from dataset size.
     # Otherwise use config.train.total_tokens as-is.

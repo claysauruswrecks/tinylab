@@ -35,6 +35,29 @@ PRETRAIN_CONFIGS = [
 
 HF_PRETRAIN_NAME = "nvidia/Nemotron-Pretraining-Specialized-v1.1"
 
+# Aliases recognized by auto-detection in main.py
+_NEMOTRON_PRETRAIN_ALIASES = {
+    "nvidia/Nemotron-Pretraining-Specialized-v1.1",
+    "nvidia/Nemotron-Pretraining-Specialized",
+}
+
+_NEMOTRON_SFT_ALIASES = {
+    "nvidia/Nemotron-SFT-Math-v4",
+    "nvidia/Nemotron-SFT-Math",
+    "nvidia/OpenCodeReasoning",
+    "nvidia/OpenCodeReasoning-v1",
+}
+
+
+def is_nemotron_pretrain(dataset_name: str) -> bool:
+    """Check if dataset_name matches a Nemotron pretrain dataset."""
+    return dataset_name in _NEMOTRON_PRETRAIN_ALIASES
+
+
+def is_nemotron_sft(dataset_name: str) -> bool:
+    """Check if dataset_name matches a Nemotron SFT dataset."""
+    return dataset_name in _NEMOTRON_SFT_ALIASES
+
 
 class NemotronPretrainDataset:
     """Pretrain dataset from all 4 Nemotron-Specialized configs.
@@ -170,3 +193,16 @@ class NemotronSFTDataset:
 
     def __len__(self):
         return None
+
+    @property
+    def num_samples(self):
+        """Approximate total samples across math + code (for num_epochs calc)."""
+        try:
+            return (self._math_ds.num_samples or 0) + (self._code_ds.num_samples or 0)
+        except (AttributeError, TypeError):
+            return None
+
+    @property
+    def tokenizer(self):
+        """Return the tokenizer from the math underlying dataset."""
+        return self._math_ds.tokenizer
