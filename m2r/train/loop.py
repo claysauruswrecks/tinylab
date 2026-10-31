@@ -123,7 +123,6 @@ def training_loop(session: TrainingSession) -> None:
     use_amp = session.use_amp
     amp_dtype = session.amp_dtype
     use_cp = session.use_cp
-    label_smoothing = session.label_smoothing
     ckpt_slug = session.ckpt_slug
     run_name = session.run_name
     model_kwargs = session.model_kwargs
@@ -134,8 +133,6 @@ def training_loop(session: TrainingSession) -> None:
     reinforce_baseline = [reinforce_baseline_value or model_vocab_entropy]
 
     best_val_loss = float("inf")
-    best_score = float("-inf")
-    score_no_improve = 0
     step = 0
     tokens_seen = 0
     batch_size = 1
@@ -195,7 +192,6 @@ def training_loop(session: TrainingSession) -> None:
                     tk_cache,
                     reinforce_baseline,
                     reinforce_ema_alpha,
-                    label_smoothing,
                 )
             else:
                 loss = _run_standard_step(
@@ -210,9 +206,6 @@ def training_loop(session: TrainingSession) -> None:
                     amp_dtype,
                     use_cp,
                     use_amp,
-                    label_smoothing,
-                    step,
-                    total_steps,
                 )
 
             # Backward pass
@@ -304,7 +297,7 @@ def training_loop(session: TrainingSession) -> None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
                         snap_actual_gen = _snap_gen
-                best_val_loss, best_score, score_no_improve, snap_latency, snap_tok_s, snap_actual_gen = _run_validation(
+                best_val_loss, snap_latency, snap_tok_s, snap_actual_gen = _run_validation(
                     step,
                     model,
                     dataset,
@@ -312,8 +305,6 @@ def training_loop(session: TrainingSession) -> None:
                     device,
                     run,
                     best_val_loss,
-                    best_score,
-                    score_no_improve,
                     ckpt_slug,
                     run_name,
                     args,
@@ -452,8 +443,6 @@ def training_loop(session: TrainingSession) -> None:
         inference_latency_s=snap_latency,
         inference_tok_s=snap_tok_s,
         inference_actual_gen_count=snap_actual_gen,
-        five_axis_score=round(best_score, 4) if best_score and best_score > float("-inf") else None,
-        best_score=round(best_score, 4) if best_score and best_score > float("-inf") else None,
     ).to_dict()
 
     metrics_dir = Path(args.wandb_dir) if args.wandb_dir else Path("wandb-data")
@@ -486,7 +475,6 @@ def _run_reasoning_step(
     tk_cache,
     reinforce_baseline: list[float],
     reinforce_ema_alpha: float,
-    label_smoothing: float | None = None,
 ) -> torch.Tensor:
     """Execute one Quiet-STaR-Lite reasoning step."""
 
@@ -551,7 +539,6 @@ def _run_reasoning_step(
             amp_dtype,
             use_cp,
             use_amp,
-            label_smoothing,
         )
 
     with torch.no_grad():
@@ -660,7 +647,6 @@ def _run_reasoning_step(
                 None,
                 loss_mask=full_mask,
                 use_checkpointing=use_cp,
-                label_smoothing=label_smoothing,
             )
 
             answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
@@ -673,7 +659,6 @@ def _run_reasoning_step(
                     None,
                     loss_mask=graded_answer,
                     use_checkpointing=use_cp,
-                    label_smoothing=label_smoothing,
                 )
             else:
                 answer_loss = torch.tensor(0.0, device=device)
@@ -691,7 +676,6 @@ def _run_reasoning_step(
             None,
             loss_mask=full_mask,
             use_checkpointing=use_cp,
-            label_smoothing=label_smoothing,
         )
 
         answer_input = generated_ids[:, answer_start_pos:answer_end_pos].contiguous()
@@ -704,7 +688,6 @@ def _run_reasoning_step(
                 None,
                 loss_mask=graded_answer,
                 use_checkpointing=use_cp,
-                label_smoothing=label_smoothing,
             )
         else:
             answer_loss = torch.tensor(0.0, device=device)
@@ -741,16 +724,9 @@ def _run_standard_step(
     amp_dtype,
     use_cp,
     use_amp,
-    label_smoothing: float | None = None,
-    step: int = 0,
-    total_steps: int = 50000,
 ) -> torch.Tensor:
     """Execute one standard supervised training step."""
     from ..training.next_token import align_next_token, scores_last_position
-
-    # Reset GRU memory at start of each batch (teacher-forced mode)
-    if hasattr(model, 'reset_memory'):
-        model.reset_memory()
 
     optimizer.zero_grad()
     idx, tgt, graded = align_next_token(
@@ -775,7 +751,6 @@ def _run_standard_step(
                     None,
                     loss_mask=graded,
                     use_checkpointing=use_cp,
-                    label_smoothing=label_smoothing,
                 )
     else:
         if args.compile and hasattr(model, "_compiled_loss_fn"):
@@ -787,9 +762,6 @@ def _run_standard_step(
                 None,
                 loss_mask=graded,
                 use_checkpointing=use_cp,
-                label_smoothing=label_smoothing,
-                step=step,
-                total_steps=total_steps,
             )
 
     return loss
@@ -875,11 +847,11 @@ def _log_step(
         flush=True,
     )
 
-    # Model I/O snapshots (skip step 0 to avoid MPS crash on first generation)
+    # Model I/O snapshots
     snap_latency = None
     snap_tok_s = None
     snap_actual_gen = None
-    if step > 0 and step % effective_log_every == 0:
+    if step % effective_log_every == 0:
         _name = type(model).__name__
         _is_slow = any(
             _k in _name
@@ -890,12 +862,8 @@ def _log_step(
                 "LotusModel",
                 "CodiModel",
                 "SimCoTModel",
-                "SimV1Model",
-                "FastSimCoTModel",
                 "CompositionModel",
                 "SandwichModel",
-                "HybridV2Model",
-                "HybridV3Model",
             ]
         )
         _snap_tokens = 16 if _is_slow else 64
@@ -957,8 +925,6 @@ def _run_validation(
     device,
     run,
     best_val_loss,
-    best_score,
-    score_no_improve,
     ckpt_slug,
     run_name,
     args,
@@ -1013,12 +979,8 @@ def _run_validation(
                 "LotusModel",
                 "CodiModel",
                 "SimCoTModel",
-                "SimV1Model",
-                "FastSimCoTModel",
                 "CompositionModel",
                 "SandwichModel",
-                "HybridV2Model",
-                "HybridV3Model",
             ]
         )
         _wbtoks = 16 if _is_slow else 64
@@ -1048,53 +1010,9 @@ def _run_validation(
         if snap_actual_gen and snap_latency and snap_latency > 0:
             _sagen_tok_s = snap_actual_gen / snap_latency
 
-    # Weighted 5-axis scoring (25/25/20/15/15) with loss floor
-    # Normalize each axis to 0-1 range using log scaling
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1
-    _loss_inv = 1.0 / max(val_loss, 1e-8)
-    _l3_inv = 1.0 / max(l3_mb, 1e-8)
-    _params_inv = 1.0 / max(stored, 1e-8)
-
-    # Log all 5 axes separately for W&B (raw values)
-    wandb.log({
-        "axis_train_tok_s": _train_tok_s,
-        "axis_infer_tok_s": _infer_tok_s,
-        "axis_loss": _loss_inv,
-        "axis_l3_mb": _l3_inv,
-        "axis_params": _params_inv,
-    }, step=step)
-
-    # Log normalized axes for debugging
-    def _log_norm(value, lo, hi):
-        if hi <= lo:
-            return 0.0
-        if value <= lo:
-            return 0.0
-        if value >= hi:
-            return 1.0
-        import math
-        return (math.log10(max(value, 1e-10)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
-
-    _s_train = _log_norm(_train_tok_s, 271.0, 186000.0)
-    _s_infer = _log_norm(_infer_tok_s, 0.3, 272.0)
-    _s_loss = _log_norm(_loss_inv, 1.0 / 0.8555, 1.0 / 0.0001)  # 1.17 - 10000
-    _s_l3 = _log_norm(_l3_inv, 1.0 / 140.0, 1.0 / 7.0)
-    _s_params = _log_norm(_params_inv, 1.0 / 36700000.0, 1.0 / 2100000.0)
-
-    # Weighted arithmetic mean of normalized axes
-    _five_axis = (
-        0.25 * _s_train
-        + 0.25 * _s_infer
-        + 0.20 * _s_loss
-        + 0.15 * _s_l3
-        + 0.15 * _s_params
-    )
-
-    # Loss floor: if best_val_loss > 2.0, multiply score by 0.1
-    # Raised from 0.1 to 2.0 because 500K token runs have much higher loss
-    _score_modifier = 0.1 if best_val_loss > 2.0 else 1.0
-    _five_axis *= _score_modifier
+    _five_axis = (_train_tok_s * _infer_tok_s) ** 0.5
 
     wandb.log(
         {
@@ -1107,13 +1025,6 @@ def _run_validation(
             "inference_actual_gen_count": snap_actual_gen,
             "inference_actual_gen_tok_s": _sagen_tok_s,
             "five_axis_score": _five_axis,
-            "five_axis_score_unscaled": (
-                0.25 * _s_train
-                + 0.25 * _s_infer
-                + 0.20 * _s_loss
-                + 0.15 * _s_l3
-                + 0.15 * _s_params
-            ),
             "alpha": alpha,
         },
         step=step,
@@ -1122,37 +1033,12 @@ def _run_validation(
         print(
             f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)"
         )
-        print(
-            f"  5-axis score: {_five_axis:.2f} "
-            f"(train={_s_train:.2f}x0.25 + infer={_s_infer:.2f}x0.25 + "
-            f"loss={_s_loss:.2f}x0.20 + l3={_s_l3:.2f}x0.15 + "
-            f"params={_s_params:.2f}x0.15)"
-            + (f" [loss floor x0.1 applied]" if _score_modifier < 1.0 else "")
-        )
-
-    # Early stopping: abort if 5-axis score hasn't improved in N evaluations
-    # This is better than throughput alone because it catches collapse from any angle
-    if step > 0 and step % config.train.val_every == 0:
-        if _five_axis > best_score:
-            best_score = _five_axis
-            score_no_improve = 0
-        else:
-            score_no_improve += 1
-        if score_no_improve >= config.train.early_stop_patience:
-            print(
-                f"\n  EARLY STOP: 5-axis score hasn't improved in {score_no_improve} evaluations "
-                f"(best={best_score:.0f}, current={_five_axis:.0f}). Aborting.",
-                flush=True,
-            )
-            raise RuntimeError("EARLY_STOP_LOW_SCORE")
+        print(f"  5-axis score: {_five_axis:.0f} (train={_train_tok_s:.0f} tok/s x infer={_infer_tok_s:.1f} tok/s)^0.5")
 
     if val_loss < best_val_loss:
         best_val_loss = val_loss
         ckpt_path = Path(args.ckpt_dir) / f"best_{ckpt_slug}.pt"
         ckpt_path.parent.mkdir(parents=True, exist_ok=True)
-        # Remove existing file to avoid FileExistsError on some platforms
-        if ckpt_path.exists():
-            ckpt_path.unlink()
         torch.save(
             {
                 "step": step,
@@ -1184,4 +1070,4 @@ def _run_validation(
         )
         print(f"  Checkpoint saved: {ckpt_path}")
 
-    return best_val_loss, best_score, score_no_improve, snap_latency, snap_tok_s, snap_actual_gen
+    return best_val_loss, snap_latency, snap_tok_s, snap_actual_gen

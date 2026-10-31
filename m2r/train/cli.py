@@ -100,12 +100,6 @@ def parse_args() -> argparse.Namespace:
         help="Training dtype (default: bf16). fp16 may produce NaN on this CPU/PyTorch build.",
     )
     p.add_argument(
-        "--label-smoothing",
-        type=float,
-        default=None,
-        help="Label smoothing factor (0.0 = disabled, 0.1 = standard). Prevents mode collapse.",
-    )
-    p.add_argument(
         "--use-checkpointing",
         action="store_true",
         default=False,
@@ -177,36 +171,6 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Override d_state for v1/v2 models. Defaults to config value (64).",
-    )
-    p.add_argument(
-        "--d-mem",
-        type=int,
-        default=None,
-        help="Override d_mem for simcot/simv1/fastsimcot models. Defaults to config value.",
-    )
-    p.add_argument(
-        "--imitation-loss",
-        action="store_true",
-        default=False,
-        help="Enable imitation loss from DYSI (Lin & Joty, 2023). Adds MSE penalty between teacher-forced and self-generated GRU hidden states to bridge exposure bias.",
-    )
-    p.add_argument(
-        "--imitation-lambda",
-        type=float,
-        default=0.5,
-        help="Weight for imitation loss term (default: 0.5). Total loss = CE + lambda * imitation_loss.",
-    )
-    p.add_argument(
-        "--professor-forcing",
-        action="store_true",
-        default=False,
-        help="Enable Professor Forcing (Wu et al. 2016). Adds noise to input embeddings during teacher forcing to train the model to denoise and recover from its own mistakes.",
-    )
-    p.add_argument(
-        "--noise-scale",
-        type=float,
-        default=0.3,
-        help="Initial noise scale for Professor Forcing (default: 0.3). Noise decreases linearly to 0.5x over training.",
     )
     p.add_argument(
         "--act",
@@ -442,65 +406,10 @@ def parse_args() -> argparse.Namespace:
         help="REINFORCE loss weight multiplier (default 1.0).",
     )
     p.add_argument(
-        "--debug-dump",
-        action="store_true",
-        default=False,
-        help="Load the first training record, render it with special tokens visible, print it, and exit without training.",
-    )
-    p.add_argument(
         "--reasoning-mode-log-every",
         type=int,
         default=None,
         help="Log reasoning metrics every N steps. Overrides --log-every for reasoning mode.",
-    )
-    p.add_argument(
-        "--sequence-loss",
-        action="store_true",
-        default=False,
-        help="Enable full-sequence loss for FastSimCoT (overwrites last-position-only). Prevents mode collapse by training on all positions.",
-    )
-    p.add_argument(
-        "--gru-sequence-loss",
-        action="store_true",
-        default=False,
-        help="Enable GRU sequence loss for FastSimCoT (overwrites all other loss modes). Trains the GRU readout with sequence data by feeding encoder hidden states sequentially. Fixes autoregressive collapse by matching training distribution to inference distribution.",
-    )
-    p.add_argument(
-        "--autoregressive-loss",
-        action="store_true",
-        default=False,
-        help="Enable autoregressive loss for FastSimCoT (Experiment 4). Trains the model step-by-step, encoding each prefix separately and feeding it through the GRU one step at a time. Directly addresses H4: training-task mismatch.",
-    )
-    p.add_argument(
-        "--bce-loss",
-        action="store_true",
-        default=False,
-        help="Enable binary cross-entropy loss for FastSimCoT. Instead of softmax over all vocab, uses sigmoid + BCE per token. Prevents the 'competition' problem where rare tokens lose to common ones in softmax denominator. Addresses H1: distribution mismatch.",
-    )
-    p.add_argument(
-        "--banned-tokens",
-        type=str,
-        default=None,
-        help="Ban token IDs during training/inference. Format: 'start-end' (e.g. '256-16383') or comma-separated (e.g. '4535,3863,7123'). For UnicodeTokenizer, use 'pua-safe' to ban all tokens outside valid UTF-8 byte range (0-127) plus tokens 256-16383, while preserving PUA special token bytes (128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 176, 243).",
-    )
-    p.add_argument(
-        "--scheduled-sampling",
-        action="store_true",
-        default=False,
-        help="Enable scheduled sampling for GRU sequence loss. Randomly replaces ground-truth tokens with model predictions during training (10%% to 50%% linearly increasing). Forces GRU to learn recovery from its own mistakes.",
-    )
-    p.add_argument(
-        "--init-scheme",
-        type=str,
-        default=None,
-        choices=["kaiming", "xavier", "orthogonal"],
-        help="Weight initialization scheme for FastSimCoT: 'kaiming' (default, current behavior), 'xavier' (sqrt(6/(fan_in+fan_out)) for better gradient flow with non-square matrices), or 'orthogonal' (orthogonal matrix initialization).",
-    )
-    p.add_argument(
-        "--resume-from",
-        type=str,
-        default=None,
-        help="Path to a checkpoint .pt file to resume training from. Loads model weights, optimizer state, and scheduler state.",
     )
     p.add_argument(
         "--training-method",

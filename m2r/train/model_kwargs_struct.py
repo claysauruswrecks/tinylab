@@ -49,20 +49,8 @@ class ModelKwargs:
     decoder_layers: int | None = None
     sliding_window: int | None = None
     readout: str | None = None
-    sequence_loss: bool = False
-    gru_sequence_loss: bool = False
-    autoregressive_loss: bool = False
-    bce_loss: bool = False
-    scheduled_sampling: bool = False
-    init_scheme: str | None = None
     adaptive_softmax: bool = False
     chunks: tuple[int, ...] | None = None
-    banned_tokens: tuple[int, ...] | None = None
-    d_mem: int | None = None
-    imitation_loss: bool = False
-    imitation_lambda: float | None = None
-    professor_forcing: bool = False
-    noise_scale: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict with only fields that were explicitly set.

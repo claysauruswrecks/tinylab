@@ -57,23 +57,6 @@ from .adaptive_softmax import AdaptiveSoftmaxHead
 # be confounded by something else that changed at the same time.
 GRADED_GRANULE = int(os.environ.get("M2R_GRADED_GRANULE", "0"))
 
-def _label_smooth_ce(log_probs: torch.Tensor, vocab_size: int, alpha: float) -> torch.Tensor:
-    """Compute cross-entropy loss with label smoothing.
-
-    Args:
-        log_probs: Log probabilities [N] for the correct class.
-        vocab_size: Size of the vocabulary.
-        alpha: Smoothing factor (0 = no smoothing, 1 = uniform).
-
-    Returns:
-        Scalar loss tensor.
-    """
-    nll = -log_probs.mean()
-    uniform = math.log(1.0 / vocab_size)
-    smoothed = (1.0 - alpha) * nll + alpha * uniform
-    return smoothed
-
-
 # Two ways out of expert collapse to 1, both off by default.
 #
 #   SCALARNORM  the gain in front of a MoE branch is one number.
@@ -413,7 +396,6 @@ class ModelMixin:
         mask: torch.Tensor,
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
-        label_smoothing: float | None = None,
     ) -> torch.Tensor:
         """Exact softmax over the whole vocabulary. Reference for the sampled
         path and what validation reports; too slow to train on."""
@@ -425,14 +407,8 @@ class ModelMixin:
             lp.append(F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0])
         lp = torch.cat(lp)
         if loss_mask is None:
-            if label_smoothing is not None and label_smoothing > 0:
-                return _label_smooth_ce(lp, self.c.vocab_size, label_smoothing)
             return -lp.mean()
         w = loss_mask.reshape(-1).to(lp.dtype)
-        if label_smoothing is not None and label_smoothing > 0:
-            nll = -(lp * w).sum() / w.sum().clamp(min=1.0)
-            uniform = math.log(1.0 / self.c.vocab_size)
-            return (1.0 - label_smoothing) * nll + label_smoothing * uniform
         return -(lp * w).sum() / w.sum().clamp(min=1.0)
 
     def loss(
@@ -443,14 +419,13 @@ class ModelMixin:
         loss_mask: Optional[torch.Tensor] = None,
         n_clusters: int = 8,
         use_checkpointing: bool = False,
-        label_smoothing: float | None = None,
-        **kwargs,
     ) -> torch.Tensor:
         """Dispatch to full or adaptive softmax loss based on config."""
         if self.c.adaptive_softmax:
             return self.adaptive_loss(idx, tgt, mask, n_clusters, use_checkpointing)
-        l = self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing, label_smoothing)
-        return l
+        if loss_mask is not None:
+            return self.full_loss(idx, tgt, mask, loss_mask, use_checkpointing)
+        return self.full_loss(idx, tgt, mask, use_checkpointing=use_checkpointing)
 
     def stored_params(self) -> int:
         """Parameter count: sum of all registered parameter sizes.
@@ -528,10 +503,6 @@ class Model(ModelMixin, nn.Module):
         self._aux = []
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self.emb[idx]
-        # Handle None mask: build a SWA mask if needed
-        if mask is None:
-            from ..model.swa import swa_mask
-            mask = swa_mask(self.c)
         for b in self.blocks:
             if use_checkpointing:
                 # checkpoint() runs forward, keeps only x for backward.

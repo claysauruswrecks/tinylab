@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
 import time
 from pathlib import Path
 
@@ -79,15 +78,9 @@ def build_prompt(token: str, tokenizer_type: str, tokenizer: object) -> torch.Te
         enc = tokenizer.encode(text)
         return torch.tensor([enc.ids], dtype=torch.long)
     elif tokenizer_type == "unicode":
-        # For unicode, encode characters as UTF-8 bytes (matches training)
+        # For unicode, we encode characters as byte values + 11 offset
         chars = f"<|atom:m2rlab:v0:turn:user|>{token}<|atom:m2rlab:v0:turn:assistant|>"
-        ids = []
-        for ch in chars:
-            try:
-                for b in ch.encode("utf-8"):
-                    ids.append(b)
-            except (UnicodeEncodeError, UnicodeDecodeError):
-                pass
+        ids = [ord(c) + 11 for c in chars]
         return torch.tensor([ids], dtype=torch.long)
     else:
         text = f"<|atom:m2rlab:v0:turn:user|>{token}<|atom:m2rlab:v0:turn:assistant|>"
@@ -108,10 +101,6 @@ def decode_generation(
     gen_ids = generated_ids[0][input_len:]
     if tokenizer_type == "amx_bpe":
         return ids_to_text_amx(gen_ids, tokenizer)
-    elif tokenizer_type == "bpe":
-        # Decode using the BPE tokenizer (NVIDIA Nemotron)
-        flat = gen_ids.tolist()
-        return tokenizer.decode(flat)
     else:
         return ids_to_text_unicode(gen_ids)
 
@@ -142,28 +131,22 @@ def _get_swa_window(model: torch.nn.Module) -> int | None:
     return None
 
 
-def _pad_sequence(seq: torch.Tensor, swa_window: int | None, last_token: int | None = None) -> torch.Tensor:
-    """Pad sequence to satisfy SWA window and linear attention chunk constraints.
-
-    For autoregressive generation, pads with the last real token (not zeros)
-    so the GRU memory in 2D-body models sees a real token at the end position.
-    """
+def _pad_sequence(seq: torch.Tensor, swa_window: int | None) -> torch.Tensor:
+    """Pad sequence to satisfy SWA window and linear attention chunk constraints."""
     T = seq.shape[1]
     while True:
         # Linear attention constraint: T % C == 0 where C = min(64, max(1, T//2))
         C = min(64, max(1, T // 2))
         if T % C != 0:
             pad = C - (T % C)
-            pad_val = last_token if last_token is not None else 0
-            pad_ids = torch.full((1, pad), pad_val, dtype=seq.dtype, device=seq.device)
+            pad_ids = torch.zeros((1, pad), dtype=seq.dtype, device=seq.device)
             seq = torch.cat([seq, pad_ids], dim=1)
             T = seq.shape[1]
             continue
         # SWA constraint: T % window == 0
         if swa_window is not None and T % swa_window != 0:
             pad = swa_window - (T % swa_window)
-            pad_val = last_token if last_token is not None else 0
-            pad_ids = torch.full((1, pad), pad_val, dtype=seq.dtype, device=seq.device)
+            pad_ids = torch.zeros((1, pad), dtype=seq.dtype, device=seq.device)
             seq = torch.cat([seq, pad_ids], dim=1)
             T = seq.shape[1]
             continue
@@ -179,11 +162,8 @@ def generate(
     temperature: float = 0.0,
     top_p: float = 1.0,
     eos_token_id: int | None = None,
-    banned_tokens: tuple[int, ...] | None = None,
-    repetition_penalty: float = 1.1,
-    collapse_threshold: int = 3,
 ) -> tuple[torch.Tensor, float]:
-    """Generate tokens autoregressively with collapse mitigation.
+    """Generate tokens autoregressively.
 
     Args:
         model: The M2R model.
@@ -194,9 +174,6 @@ def generate(
         temperature: Sampling temperature (0 = greedy).
         top_p: Nucleus sampling threshold.
         eos_token_id: End-of-sequence token ID.
-        banned_tokens: Tuple of token IDs to ban during generation.
-        repetition_penalty: Penalty for repeated tokens (>1.0 applies penalty).
-        collapse_threshold: Stop if same token repeats this many times.
 
     Returns:
         Full generated sequence [1, prompt_len + generated_len], and tok/s.
@@ -218,75 +195,19 @@ def generate(
         if eos_token_id is None:
             eos_token_id = 0
 
-    # Build banned-tokens mask for use in _apply_ban
-    vocab_size = model.c.vocab_size if hasattr(model, "c") else 16384
-    if banned_tokens:
-        banned_mask = torch.zeros((vocab_size,), dtype=torch.float32)
-        for bt in banned_tokens:
-            if 0 <= bt < vocab_size:
-                banned_mask[bt] = float("-inf")
-        has_banned = True
-    else:
-        banned_mask = None
-        has_banned = False
-
     gen_start = time.time()
     actual_gen_count = 0
-    # Track consecutive repeats for collapse detection
-    consecutive_count = 0
-    last_token = None
-
-    def _apply_ban(logits_1d):
-        """Apply banned-tokens mask to logits.
-
-        If all tokens would be banned (resulting in softmax nan), falls back
-        to greedy on the original logits so generation doesn't crash.
-        """
-        if not has_banned:
-            return logits_1d
-        masked = logits_1d + banned_mask
-        # Check if all masked logits are -inf (all tokens banned)
-        if not torch.isfinite(masked).any():
-            # All tokens banned — return original logits to avoid softmax(nan)
-            return logits_1d
-        return masked
-
-    def _apply_repetition_penalty(logits, tokens, penalty):
-        """Apply repetition penalty to logits for previously generated tokens."""
-        if penalty == 1.0:
-            return logits
-        tokens_flat = tokens.view(-1)
-        for t in tokens_flat:
-            t = t.item()
-            if 0 <= t < logits.shape[0]:
-                if logits[t] < 0:
-                    logits[t] /= penalty
-                else:
-                    logits[t] *= penalty
-        return logits
 
     if is_2d_body:
         # 2D-body models: body returns [B, d_model], need to append tokens
-        last_real_token = int(prompt_ids[0, -1].item())
         for _ in range(max_new_tokens):
             with torch.no_grad():
-                # Use seq_body if available (FastSimCoT with sequence loss)
-                body_fn = getattr(model, "seq_body", model.body)
-                h = body_fn(_pad_sequence(generated, swa_window, last_real_token), None)  # [B, d_model]
+                h = model.body(_pad_sequence(generated, swa_window), None)  # [B, d_model]
                 l = model.tied_logits(h)  # [B, V]
-
-            logits = l.squeeze(0)
-
-            # Apply repetition penalty
-            if repetition_penalty > 1.0 and generated.shape[1] > 0:
-                logits = _apply_repetition_penalty(logits, generated, repetition_penalty)
-
-            # Apply banned tokens
-            logits = _apply_ban(logits)
 
             if temperature > 0:
                 # Top-p sampling
-                logits = logits / temperature
+                logits = l.squeeze(0) / temperature
                 probs = torch.softmax(logits, dim=-1)
                 sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                 cum_probs = torch.cumsum(sorted_probs, dim=-1)
@@ -296,45 +217,22 @@ def generate(
                 top_p_probs = top_p_probs / top_p_probs.sum()
                 next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
             else:
-                next_token = logits.argmax(dim=-1, keepdim=True).unsqueeze(0)
+                next_token = l.argmax(dim=-1, keepdim=True)
 
-            last_real_token = int(next_token.item())
-
-            # Collapse detection
-            if last_token is not None and last_real_token == last_token:
-                consecutive_count += 1
-            else:
-                consecutive_count = 0
-                last_token = last_real_token
-
-            if consecutive_count >= collapse_threshold:
-                print(f"\\n[Collapsed: token {last_real_token} repeated {consecutive_count + 1} times, stopping early]", file=sys.stderr)
+            if eos_token_id > 0 and next_token.item() == eos_token_id:
                 break
-
             generated = torch.cat([generated, next_token], dim=1)
             actual_gen_count += 1
-            if eos_token_id > 0 and last_real_token == eos_token_id:
-                break
     else:
         # 3D-body models: standard autoregressive generation
-        last_real_token = int(prompt_ids[0, -1].item())
         for step in range(max_new_tokens):
             with torch.no_grad():
-                h = model.body(_pad_sequence(generated, swa_window, last_real_token), None)
+                h = model.body(_pad_sequence(generated, swa_window), None)
                 l = model.tied_logits(h)
                 next_logits = l[:, -1, :]  # [1, V]
 
-            logits = next_logits.squeeze(0)
-
-            # Apply repetition penalty
-            if repetition_penalty > 1.0 and generated.shape[1] > 0:
-                logits = _apply_repetition_penalty(logits, generated, repetition_penalty)
-
-            # Apply banned tokens
-            logits = _apply_ban(logits)
-
             if temperature > 0:
-                logits = logits / temperature
+                logits = next_logits.squeeze(0) / temperature
                 probs = torch.softmax(logits, dim=-1)
                 sorted_probs, sorted_indices = torch.sort(probs, descending=True)
                 cum_probs = torch.cumsum(sorted_probs, dim=-1)
@@ -344,22 +242,9 @@ def generate(
                 top_p_probs = top_p_probs / top_p_probs.sum()
                 next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
             else:
-                next_token = logits.argmax(dim=-1, keepdim=True).unsqueeze(0)
+                next_token = next_logits.argmax(dim=-1, keepdim=True)
 
-            last_real_token = int(next_token.item())
-
-            # Collapse detection
-            if last_token is not None and last_real_token == last_token:
-                consecutive_count += 1
-            else:
-                consecutive_count = 0
-                last_token = last_real_token
-
-            if consecutive_count >= collapse_threshold:
-                print(f"\\n[Collapsed: token {last_real_token} repeated {consecutive_count + 1} times, stopping early]", file=sys.stderr)
-                break
-
-            if eos_token_id > 0 and last_real_token == eos_token_id:
+            if eos_token_id > 0 and next_token.item() == eos_token_id:
                 break
             generated = torch.cat([generated, next_token], dim=1)
             actual_gen_count += 1
@@ -619,24 +504,6 @@ def main() -> None:
         help="Nucleus sampling threshold",
     )
     parser.add_argument(
-        "--banned-tokens",
-        type=str,
-        default=None,
-        help="Token IDs to ban during generation. Format: 'start-end' (e.g. '256-16383'), 'a,b,c', or 'pua-safe'.",
-    )
-    parser.add_argument(
-        "--repetition-penalty",
-        type=float,
-        default=1.1,
-        help="Repetition penalty for generated tokens (>1.0 applies penalty, 1.0 = no penalty)",
-    )
-    parser.add_argument(
-        "--collapse-threshold",
-        type=int,
-        default=3,
-        help="Stop generation if same token repeats this many times (collapse detection)",
-    )
-    parser.add_argument(
         "--max-new-tokens",
         type=int,
         default=256,
@@ -678,22 +545,6 @@ def main() -> None:
         help="Device to run on (default: cpu)",
     )
     args = parser.parse_args()
-
-    # Parse banned tokens
-    banned_tokens = None
-    if args.banned_tokens:
-        raw = args.banned_tokens
-        if raw == "pua-safe":
-            pua_bytes = {128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 176, 243}
-            banned_non_pua = sorted(set(range(128, 256)) - pua_bytes)
-            banned_high = list(range(256, 16384))
-            banned_tokens = tuple(banned_non_pua + banned_high)
-        elif "-" in raw and "," not in raw:
-            start, end = raw.split("-")
-            banned_tokens = tuple(range(int(start), int(end) + 1))
-        else:
-            banned_tokens = tuple(int(x) for x in raw.split(","))
-        print(f"Banned tokens: {len(banned_tokens)} IDs ({banned_tokens[0]}..{banned_tokens[-1] if banned_tokens else 'N/A'})", file=sys.stderr)
 
     # ------------------------------------------------------------------
     # Load tokenizer
@@ -788,7 +639,6 @@ def main() -> None:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             top_p=args.top_p,
-            banned_tokens=banned_tokens,
         )
         input_len = prompt_ids.shape[1]
         text = decode_generation(generated, tokenizer, tokenizer_type, input_len)

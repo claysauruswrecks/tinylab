@@ -127,7 +127,7 @@ class TokenizedDataset:
         vocab_size: int = 16384,
         tokenizer_type: str = "unicode",
         dataset_name: str = "littlelearner/LittleCurriculum-Chat",
-        dataset_config: Optional[str] = None,
+        dataset_config: str = "math",
         data_source: str = "huggingface",
         data_file: str = "",
         seed: int = 0,
@@ -251,43 +251,33 @@ class TokenizedDataset:
 
     def _find_text_column(self) -> str:
         """Return the name of the text column in the dataset."""
+        # Fast-path: data sources that don't need HF datasets import
         if self.data_source == "arithmetic":
             return "text"
+
         if self.data_source == "local" and self.data_file:
             return "text"
+
         if self.data_source == "mathcamps":
             return "statement"
 
         from datasets import load_dataset
 
-        # Handle OpenCodeReasoning: config IS the split
-        load_config = self.dataset_config if self.dataset_config else None
+        # HuggingFace streaming — discover config-aware columns
         dataset = load_dataset(
             self.dataset_name,
-            load_config,
+            self.dataset_config if self.dataset_config else None,
             streaming=True,
         )
-        # Determine the correct split key
-        split_key = "train"
-        if "train" not in dataset:
-            split_key = list(dataset.keys())[0]
-        sample = next(iter(dataset[split_key]))
+        sample = next(iter(dataset["train"]))
         cols = list(sample.keys())
 
         # Config-aware priority
         if self.data_source == "huggingface":
-            # SFT datasets: prefer messages (full conversation with reasoning)
-            # over problem/instruction (question only) to preserve reasoning traces.
-            if "messages" in sample:
-                return "messages"
             if "problem" in sample:
                 return "problem"
             if "instruction" in sample:
                 return "instruction"
-
-        # For OpenCodeReasoning-style datasets (input+output, no text column)
-        if "input" in sample and "output" in sample:
-            return "__input_output__"
 
         # Generic fallbacks
         for col in ("text", "content", "message", "dialogue", "summary"):
@@ -354,16 +344,6 @@ class TokenizedDataset:
         return self._dataset
 
     @property
-    def _split_key(self) -> str:
-        """Return the split key for this dataset."""
-        # Ensure dataset is loaded first
-        dataset = self.dataset  # triggers lazy load
-        cfg = self.dataset_config
-        if cfg and cfg in dataset:
-            return cfg
-        return "train"
-
-    @property
     def pad_id(self) -> int:
         """Pad token ID — tokenizer default or explicitly passed."""
         if getattr(self.tokenizer, "pad_token_id", None) is not None:
@@ -378,26 +358,25 @@ class TokenizedDataset:
     # -- iteration (the streaming engine) -------------------------------------
 
     def __iter__(self) -> Iterator[torch.Tensor]:
-        """Yield ``[seq_length]`` token tensors in an infinite loop."""
-        token_buffer: list[Any] = []
+        """Yield ``[seq_length]`` token tensors in an infinite loop.
+
+        Text is tokenised in a streaming fashion — no full dataset is
+        loaded into RAM.  Tokens are buffered and sliced into fixed-length
+        sequences.
+
+        The stream loops over the dataset repeatedly (epoch-after-epoch) so
+        the generator is suitable for long-running training loops.  The
+        training loop should control termination (e.g. via ``total_tokens``
+        or step count).
+        """
+        token_buffer: list[str] = []
         batch_size = 8
 
         while True:
-            stream = self.dataset[self._split_key]
+            stream = self.dataset["train"]
             for item in stream:
                 if isinstance(item, dict) and "problem" in item and "solution" in item and "answer" in item:
-                    token_buffer.append(item)
-                elif self.text_column == "__input_output__" and isinstance(item, dict):
-                    # OpenCodeReasoning: concatenate input + output
-                    inp = item.get("input", "")
-                    out = item.get("output", "")
-                    if inp and out:
-                        token_buffer.append(f"{inp}\n\n{out}")
-                    else:
-                        continue
-                elif self.text_column == "messages" and isinstance(item, dict):
-                    # SFT datasets with messages: pass whole dict so
-                    # _process_batch can format the full conversation
+                    # Pass full dict for LC-style structured rows so _process_batch can format with special tokens
                     token_buffer.append(item)
                 elif isinstance(item, dict):
                     token_buffer.append(item[self.text_column])
@@ -407,6 +386,7 @@ class TokenizedDataset:
                     yield from self._process_batch(token_buffer)
                     token_buffer = []
 
+            # Process any remaining text at end of epoch.
             if token_buffer:
                 yield from self._process_batch(token_buffer)
                 token_buffer = []
@@ -481,28 +461,8 @@ class TokenizedDataset:
                         item.get("solution", ""),
                     )
                 )
-            # Handle OpenCodeReasoning-style input+output format
-            elif self.text_column == "__input_output__" and isinstance(item, dict):
-                inp = item.get("input", "")
-                out = item.get("output", "")
-                if inp and out:
-                    texts_to_tokenize.append(f"{inp}\n\n{out}")
-                continue
             elif isinstance(item, dict) and "text" in item:
                 texts_to_tokenize.append(item["text"])
-            elif self.text_column == "messages" and isinstance(item, dict):
-                # Full conversation format: convert to model-readable text
-                messages = item.get("messages", [])
-                if messages:
-                    parts = []
-                    for msg in messages:
-                        role = msg.get("role", "")
-                        content = msg.get("content", "")
-                        if role and content:
-                            parts.append(f"<|atom:m2rlab:v0:turn:{role}|>\n{content}")
-                    texts_to_tokenize.append("\n".join(parts))
-                else:
-                    texts_to_tokenize.append(str(item))
             elif isinstance(item, dict):
                 # Extract from first user message in chat format
                 messages = item.get("messages", [])
@@ -577,19 +537,13 @@ class TokenizedDataset:
 
             if getattr(self, "_tokenizer_type", None) == "amx_bpe":
                 # amx_bpe: use text-based detection
-                # Cache the tokenizer to avoid repeated loads
-                if not hasattr(self, "_amx_loss_mask_tok"):
-                    try:
-                        from tokenizers import Tokenizer
-                        amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
-                        self._amx_loss_mask_tok = Tokenizer.from_file(str(amx_path))
-                    except Exception as e:
-                        warnings.warn(f"AMX tokenizer unavailable for loss mask: {e}")
-                        self._amx_loss_mask_tok = None
+                try:
+                    from tokenizers import Tokenizer
+                    amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
+                    amx_tok = Tokenizer.from_file(str(amx_path))
 
-                if self._amx_loss_mask_tok is not None:
                     from ..train.snapshot import ids_to_text_amx
-                    text = ids_to_text_amx(seq, self._amx_loss_mask_tok)
+                    text = ids_to_text_amx(seq, amx_tok)
                     assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
                     marker_pos = text.find(assistant_marker)
                     if marker_pos >= 0:
@@ -597,7 +551,7 @@ class TokenizedDataset:
                         lo, hi = 0, len(ids)
                         while lo < hi:
                             mid = (lo + hi) // 2
-                            chunk_text = ids_to_text_amx(seq[:mid], self._amx_loss_mask_tok)
+                            chunk_text = ids_to_text_amx(seq[:mid], amx_tok)
                             if assistant_marker in chunk_text:
                                 hi = mid
                             else:
@@ -605,6 +559,8 @@ class TokenizedDataset:
                         marker_token_count = lo
                         loss_mask[0, :marker_token_count] = 0
                         found = True
+                except Exception as e:
+                    warnings.warn(f"AMX tokenizer unavailable for loss mask: {e}")
             else:
                 # unicode: byte-pattern search
                 for i in range(len(ids) - 3):

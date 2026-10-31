@@ -56,7 +56,6 @@ class ModelConfig(BaseModel):
     vocab_size: int = 16384
     readout: str = "tied"  # tied embeddings, flat softmax readout (factorized head not yet impl)
     logit_bias: str = "none"  # none or unigram
-    banned_tokens: tuple[int, ...] = ()  # Token IDs to ban during generation/training
 
     # Adaptive softmax (factorized head): replaces sampled softmax with
     # hierarchical softmax over clustered vocab chunks.  When enabled,
@@ -106,7 +105,6 @@ class ModelConfig(BaseModel):
         # Convert tuple fields to tuple (ensure immutability)
         object.__setattr__(self, "layer_types", tuple(self.layer_types))
         object.__setattr__(self, "moe_layers", tuple(self.moe_layers))
-        object.__setattr__(self, "banned_tokens", tuple(self.banned_tokens))
 
         # Apply d_ff override if specified (for memory ablation testing)
         if self.d_ff_override is not None:
@@ -170,26 +168,7 @@ class ModelConfig(BaseModel):
         overrides: dict[str, Any] = {}
 
         # --- model-specific defaults ---
-        if name == "simcot":
-            # 499k tok/s config: all-SWA, d_state=16, d_ff=512
-            overrides["d_state"] = 16
-            overrides["d_ff"] = 512
-            overrides["layer_types"] = ("swa", "swa", "swa", "swa", "swa", "swa")
-        elif name == "simcot-allswa":
-            # All-SWA variant (slower, prone to collapse)
-            overrides["d_state"] = 32
-            overrides["d_ff"] = 640
-            overrides["layer_types"] = ("swa", "swa", "swa", "swa", "swa", "swa")
-        elif name == "simv1":
-            # SimCoT v1 with GRU memory
-            overrides["d_state"] = 32
-            overrides["d_ff"] = 640
-        elif name == "fastsimcot":
-            # FastSimCoT: 1-path, all-SWA
-            overrides["d_state"] = 32
-            overrides["d_ff"] = 640
-            overrides["layer_types"] = ("swa", "swa", "swa", "swa", "swa", "swa")
-        elif name == "best_block":
+        if name == "best_block":
             overrides["n_experts"] = 8
             overrides["k_experts"] = 4
             overrides["moe_layers"] = tuple(range(self.n_layers))
@@ -221,7 +200,6 @@ class ModelConfig(BaseModel):
             "rope_base",
             "readout",
             "logit_bias",
-            "banned_tokens",
             "act",
             "n_experts",
             "k_experts",
@@ -250,12 +228,10 @@ class ModelConfig(BaseModel):
         }
         merged = {k: getattr(self, k, None) for k in known}
 
-        # Always regenerate layer_types to match n_layers — unless a
-        # model-specific override already specified layer_types (e.g. simcot
-        # uses all-SWA layers).
+        # Always regenerate layer_types to match n_layers — even when
+        # there are no model-specific overrides (e.g. chain_pool).
         nl = merged.get("n_layers") or self.n_layers
-        if "layer_types" not in overrides:
-            merged["layer_types"] = tuple(("lin", "swa")[(i % 2)] for i in range(nl))
+        merged["layer_types"] = tuple(("lin", "swa")[(i % 2)] for i in range(nl))
 
         # Reset derived fields so model_post_init recomputes them
         merged["d_ff_e"] = 0
@@ -394,7 +370,6 @@ class ModelConfig(BaseModel):
             "rope_base",
             "readout",
             "logit_bias",
-            "banned_tokens",
             "act",
             "n_experts",
             "k_experts",
@@ -480,7 +455,6 @@ class OptimConfig(BaseModel):
     beta1: float = 0.9
     beta2: float = 0.95
     grad_clip: float = 1.0
-    label_smoothing: Optional[float] = None  # None = disabled; e.g. 0.1 = 10% smoothing
 
 
 @dataclass(init=False)
@@ -504,7 +478,6 @@ class TrainConfig(BaseModel):
     full_positions: int = 4096
     n_negatives: int = 128
     negatives: str = "uniform"
-    early_stop_patience: int = 3  # Number of evals without improvement before abort
 
 
 @dataclass(init=False)

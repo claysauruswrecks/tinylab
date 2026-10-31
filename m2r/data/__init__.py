@@ -23,23 +23,16 @@ from .special_tokens import (
 )
 from .tokenizer import UnicodeTokenizer
 
-# Nemotron dataset loaders
-from .nemotron_datasets import (
-    NemotronPretrainDataset,
-    NemotronSFTDataset,
-)
-
 __all__ = [
     "ByteTokenizer",
     "ClosedVocabBuilder",
     "ClosedVocabConfig",
     "ClosedVocabTokenizer",
-    "NemotronPretrainDataset",
-    "NemotronSFTDataset",
     "PUA_TO_NAME",
     "SPECIAL_TOKEN_NAMES",
     "SPECIAL_TOKEN_PUA",
     "UnicodeTokenizer",
+    "_sanitize",
     "build_closed_vocab",
     "create_dataset",
     "create_dataloader",

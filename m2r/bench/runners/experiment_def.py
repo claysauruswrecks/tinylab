@@ -57,8 +57,6 @@ class ExperimentDef:
     seq_len_cap: int | None = None
     data_source: str | None = None
     data_file: str | None = None
-    dataset_name: str | None = None
-    dataset_config: str | None = None
     tokenizer_type: str | None = None
 
     # Model structure
@@ -70,11 +68,6 @@ class ExperimentDef:
     # MoE
     moe_routing: bool = False
     moe_routes: int | None = None
-
-    # FastSimCoT-specific
-    banned_tokens: str | None = None
-    bce_loss: bool = False
-    init_scheme: str | None = None
 
     # Coconut (v0-coconut)
     coconut: bool = False
@@ -151,8 +144,6 @@ class ExperimentDef:
             seq_len_cap=d.get("seq_len_cap"),
             data_source=d.get("data_source"),
             data_file=d.get("data_file"),
-            dataset_name=d.get("dataset_name"),
-            dataset_config=d.get("dataset_config"),
             tokenizer_type=d.get("tokenizer_type"),
             prelude_layers=d.get("prelude_layers"),
             core_blocks=d.get("core_blocks"),
@@ -160,9 +151,6 @@ class ExperimentDef:
             coda_layers=d.get("coda_layers"),
             moe_routing=bool(d.get("moe_routing", False)),
             moe_routes=d.get("moe_routes"),
-            banned_tokens=d.get("banned_tokens"),
-            bce_loss=bool(d.get("bce_loss", False)),
-            init_scheme=d.get("init_scheme"),
             coconut=bool(d.get("coconut", False)),
             latent_tokens=d.get("latent_tokens"),
             fprm=bool(d.get("fprm", False)),

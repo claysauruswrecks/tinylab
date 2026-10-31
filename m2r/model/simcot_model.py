@@ -196,22 +196,11 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         mask: torch.Tensor,
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
-        label_smoothing: float = 0.0,
     ) -> torch.Tensor:
         """Exact softmax loss over vocabulary."""
-        ls = label_smoothing if label_smoothing is not None else 0.0
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h)
-        if ls > 0.0:
-            num_classes = logits.size(-1)
-            smooth_target = torch.full_like(logits, ls / num_classes)
-            smooth_target.scatter_(1, t.unsqueeze(1), 1.0 - ls)
-            loss = -F.log_softmax(logits, dim=-1).mul(smooth_target).sum(dim=-1)
-            if loss_mask is None:
-                return loss.mean()
-            w = loss_mask[:, -1].to(h.dtype)
-            return (loss * w).sum() / w.sum().clamp(min=1.0)
         if loss_mask is None:
             return F.cross_entropy(logits, t)
         w = loss_mask[:, -1].to(h.dtype)  # [B]

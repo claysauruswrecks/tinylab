@@ -50,7 +50,6 @@ class TrainingSession:
     # Precision / checkpointing
     amp_dtype: torch.dtype | None  # None when use_amp is False
     use_cp: bool
-    label_smoothing: float | None  # None = disabled
 
     # Run identifiers
     ckpt_slug: str

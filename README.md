@@ -1,119 +1,92 @@
-# FastSimCoT — Tiny Causal Language Model for Collapse Research
+# M2R — Tiny Causal Language Model for Single-Core AMX Training
 
-FastSimCoT is a minimal causal language model (~18M parameters) designed to study the **collapse-to-repetition** failure mode in small transformers trained on math problem data. This research repository documents the full scientific process of identifying, diagnosing, and resolving this failure mode.
+M2R is a minimal causal language model architecture designed to train efficiently
+on a single CPU core with Intel AMX acceleration. It uses a hybrid attention
+mechanism combining sliding-window attention and gated linear attention.
 
-## Architecture
+## Architecture (v0)
 
-| Parameter        | Value                        |
-|------------------|------------------------------|
-| d_model          | 512                          |
-| n_layers         | 6                            |
-| layer_types      | swa, swa, swa, swa, swa, swa |
-| vocab_size       | 16,384 (Unicode byte encoder) |
-| Stored params    | ~17.9M                       |
-| Model size (bf16)| ~72 MB                       |
-| Attention        | Banded sliding window (256)  |
-| MLP              | GLU (SiLU-gated linear)      |
-| Readout          | Tied embeddings              |
-| Memory           | GRU cell (d_mem=512)         |
-| Loss             | Cross-entropy (sequence-level) |
-
-## What is Collapse-to-Repetition?
-
-FastSimCoT models trained with a Unicode byte tokenizer (vocab=16,384) consistently collapse to repeating a single rare Unicode character during autoregressive generation. This is a failure mode where the model produces no meaningful output — just one character repeated thousands of times.
-
-### The Fix
-
-1. **Unicode byte encoding**: The tokenizer produces raw UTF-8 byte tokens (0-255) plus rare Unicode codepoints (256-16383). The collapse tokens are always in the rare range where the model has no training signal.
-
-2. **PUA-safe token bans**: Ban tokens 256-16383 during generation. This forces the model to choose from valid UTF-8 bytes (0-127) plus PUA special token bytes (128-142, 176, 243) which have training signal.
-
-3. **Sequence-level GRU training**: Train the GRU memory on the full sequence (not just the last token) so the GRU learns to handle multi-step input, matching autoregressive generation.
+| Parameter        | Value              |
+|------------------|--------------------|
+| d_model          | 256                |
+| n_layers         | 6                  |
+| layer_types      | swa, lin, swa, lin, swa, lin |
+| vocab_size       | 131,072            |
+| Active params    | ~3.3M              |
+| Model size (bf16)| ~15 MB             |
+| Attention        | Sliding window (256) + linear gated |
+| MLP              | GLU (SiLU-gated linear) |
+| Readout          | Tied embeddings    |
+| Loss             | Sampled softmax with importance correction |
 
 ## Quick Start
 
-### Installation
+```python
+from m2r.config import ModelConfig
+from m2r.model.core import Model
 
-```bash
-uv sync --extra dev
+cfg = ModelConfig()          # v0 defaults
+model = Model(cfg)           # build
+
+print(f"Parameters: {model.stored_params():,}")
 ```
 
-### Training
+## Training
 
 ```bash
-# Train with GRU sequence loss, banned tokens, and weighted 5-axis scoring
-python scripts/train_fastsimcot_v33.py
+# Train v0 model
+python -m m2r.train --model v0 --wandb-project m2r-v0
 
-# Or train directly via CLI
-uv run python -m m2r.train \
-  --model fastsimcot \
-  --tokenizer-type unicode \
-  --banned-tokens 256-16383 \
-  --d-model 512 \
-  --n-layers 6 \
-  --window 256 \
-  --lr 0.0001 \
-  --warmup 1000 \
-  --total-tokens 50000000 \
-  --tokens-per-step 1024 \
-  --data-source local \
-  --data-file /path/to/math.parquet \
-  --init-scheme xavier \
-  --gru-sequence-loss
+# Train v1 model
+python -m v1 train --model v1 --wandb-project m2r-v1
+
+# Override defaults
+python -m m2r.train --lr 1e-3 --warmup 500 --total-tokens 1000000000
 ```
 
-### Inference
+## Inference
 
 ```python
-import torch
-from m2r.config import ModelConfig
-from m2r.model.fast_simcot_model import FastSimCoTModel
+from m2r.infer import load_tokenizer, build_prompt, decode_generation, generate
 
-# Load model
-cfg = ModelConfig(d_model=512, n_layers=6, d_ff=1024, window=256, vocab_size=16384)
-model = FastSimCoTModel(cfg, n_layers=6, d_mem=512, gru_sequence_loss=True)
-
-state = torch.load("checkpoints/final_fastsimcot__d512__6l512__lr5e-05__uni__64__20261026_1708.pt", weights_only=True)
-model.load_state_dict(state["model_state"], strict=False)
-
-# Generate with banned tokens
-model.banned_tokens = tuple(range(256, 16384))
-model.eval()
-
-# Use m2r.infer.generate for autoregressive generation
+tokenizer = load_tokenizer("unicode")
+prompt = build_prompt("The quick brown fox", "unicode", tokenizer)
+output = generate(model, prompt, tokenizer, max_new_tokens=50)
+print(decode_generation(output, "unicode", tokenizer))
 ```
 
-### Inference via OpenAI-Compatible API
+## Benchmarking
 
 ```bash
-# Start the API server
-uv run python -m m2r.api_server \
-  --checkpoint checkpoints/final_fastsimcot__d512__6l512__lr5e-05__uni__64__20261026_1708.pt \
-  --model-type fastsimcot \
-  --banned-tokens 256-16383 \
-  --port 8000
+# Run all benchmarks
+python -m m2r.bench.runners.grid --dry-run
 
-# Query the model
-curl http://localhost:8000/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "m2r",
-    "messages": [{"role": "user", "content": "Solve: 2 + 2 = ?"}],
-    "max_tokens": 100,
-    "temperature": 0.7
-  }'
+# Run certification bench
+python -m m2r.bench.runners.grid --cert-total-tokens 1000
 ```
 
-## Experiment History
+## Make Targets
 
-| Version | Change | Result |
-|---------|--------|--------|
-| V5-V23 | BPE tokenizer (NVIDIA Nemotron) | Complete collapse to rare Unicode |
-| V27 | Unicode tokenizer + banned tokens | Partial fix, still collapses |
-| V32 | Unicode + PUA-safe bans + d_model=512 | First non-zero ICL accuracy (0.020) |
-| V33 | GRU sequence loss (in progress) | Training with full-sequence loss |
+The `Makefile` provides convenience commands for training and benchmarking:
 
-See `m2r/docs/whitepaper_fastsimcot.md` and `wiki/concepts/fastsimcot-collapse-experiment-suite.md` for the full experiment history.
+```bash
+# Training
+make train              # Train all model types (250M tokens)
+make train-all          # Alias for train
+make train-full         # Train v0-rlt on 3 datasets
+make dry-run            # Preview commands without running
+
+# Benchmarking
+make bench              # Run full benchmark suite
+make bench-smoke        # Quick smoke test (speed + layers + v1)
+make bench-all          # All 16 model families
+
+# RLT Grid Search
+make rlt-grid-smoke     # RLT grid: 1M tokens, smoke test
+make rlt-grid           # Full RLT grid search
+```
+
+All targets use `uv run` from the `m2r/` directory.
 
 ## Project Structure
 
@@ -121,43 +94,63 @@ See `m2r/docs/whitepaper_fastsimcot.md` and `wiki/concepts/fastsimcot-collapse-e
 m2r/
   config.py          # ModelConfig, DataConfig, TrainConfig
   model/
-    fast_simcot_model.py  # FastSimCoT model (SWA + GRU)
-    core.py              # Block, body, forward
-    swa.py               # SlidingWindowAttention
-    banded_swa.py        # BandedSlidingWindowAttention
-    mixin.py             # TiedReadoutMixin (applies banned tokens)
-  train/
-    main.py              # Training entry point
-    cli.py               # CLI argument parser
-    loop.py              # Training loop
-    config.py            # Config assembly
-    models.py            # Model registry and factory
-    model_kwargs.py      # Model kwargs builder
-  data/
-    dataset.py           # TokenizedDataset
-    tokenizer.py         # UnicodeTokenizer
-    byte_tokenizer.py    # Byte tokenizer
-    special_tokens.py    # PUA special tokens
-  bench/                 # Benchmark suites
-  infer.py               # Inference utilities
-  api_server.py          # OpenAI-compatible API server
-scripts/
-  train_fastsimcot_v33.py  # GRU sequence loss training
-m2r/docs/
-  whitepaper_fastsimcot.md # Research whitepaper
+    core.py          # Block, LinearAttentionBlock, Model, V2Model, HybridModel
+    swa.py           # SlidingWindowAttention
+    lin_attn.py      # LinearAttention
+    moe.py           # MoEMLP
+    v1/              # V1 model architecture
+  train/             # Training package (cli, loop, snapshot, eval, etc.)
+  data/              # Dataset and tokenizer utilities
+  bench/             # Benchmark suites and runners
+  elicitation/       # Reasoning elicitation tools
+  training/          # Training methods (STaR, TPT, Quiet-STaR, GRPO)
 ```
 
 ## Requirements
 
-- Python 3.12+
-- PyTorch 2.14+ (CPU)
+- Python 3.11+
+- PyTorch 2.5+
 - tokenizers, transformers
 - wandb (optional, for experiment tracking)
+- pyyaml, safetensors
+
+## Installation
+
+### Using uv (recommended)
+
+```bash
+cd m2r
+uv sync --extra dev
+```
+
+### Using pip
+
+```bash
+cd m2r
+pip install -e .
+```
+
+### CLI entry points
+
+After installation, use the `m2r-infer` command for inference:
+
+```bash
+m2r-infer --checkpoint checkpoints/v0-rlt-best.pt --interactive
+m2r-infer --prompt "What is 2+2?" --temperature 0.7
+```
+
+Or run modules directly:
+
+```bash
+python -m m2r.train --model v0 --wandb-project m2r-v0
+python -m m2r.bench.runners.grid --dry-run
+```
 
 ## License
 
 MIT License — see [LICENSE](LICENSE) for details.
 
-## Research
+## Acknowledgments
 
-This work is part of the **littlemachines** research program. See the whitepaper for full methodology and results.
+Built on research from the AMX reasoning project. Architecture inspired by
+single-core efficient transformer research.

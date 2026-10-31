@@ -13,7 +13,6 @@ import os
 import random
 import time
 from datetime import datetime
-from typing import Any
 
 import torch
 import wandb
@@ -28,15 +27,7 @@ from .loop import training_loop
 from .session import TrainingSession
 
 
-def train(args: argparse.Namespace, dataset: Any = None) -> None:
-    """Train the model.
-
-    Args:
-        args: Parsed CLI arguments.
-        dataset: Optional custom dataset. When provided, replaces the
-            auto-created TokenizedDataset. Useful for wrapped datasets
-            like NemotronPretrainDataset that iterate multiple configs.
-    """
+def train(args: argparse.Namespace) -> None:
     _wandb_login(offline=args.wandb_offline)
 
     # ------------------------------------------------------------------
@@ -62,41 +53,14 @@ def train(args: argparse.Namespace, dataset: Any = None) -> None:
         args.tokenizer_type = required
         print(f"Tokenizer: auto-selected {required!r} for model {args.model!r}")
     elif args.tokenizer_type != required:
-        # Allow unicode tokenizer for fastsimcot (for banned tokens experiments)
-        if args.model == "fastsimcot" and args.tokenizer_type == "unicode":
-            print(f"Tokenizer: using {args.tokenizer_type!r} for model {args.model!r} (override)")
-        elif args.model == "fastsimcot" and args.tokenizer_type == "amx_bpe":
-            pass  # matches required
-        elif args.model == "v1" and args.tokenizer_type == "amx_bpe":
-            print(f"Tokenizer: using {args.tokenizer_type!r} for model {args.model!r} (override)")
-        elif args.model == "hybrid" and args.tokenizer_type == "amx_bpe":
-            print(f"Tokenizer: using {args.tokenizer_type!r} for model {args.model!r} (override)")
-        else:
-            raise ValueError(
-                f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}. See m2r/catalog.py."
-            )
+        raise ValueError(
+            f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}. See m2r/catalog.py."
+        )
 
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
 
     device = torch.device("cpu")
-
-    # ------------------------------------------------------------------
-    # Debug dump: print first record and exit (before model/build)
-    # ------------------------------------------------------------------
-    if getattr(args, "debug_dump", False):
-        if dataset is None:
-            dataset = TokenizedDataset(
-                seq_length=config.data.sequence_length,
-                vocab_size=config.model.vocab_size,
-                tokenizer_type=args.tokenizer_type,
-                dataset_name=config.data.dataset_name,
-                dataset_config=config.data.dataset_config,
-                data_source=config.data.data_source,
-                data_file=config.data.data_file,
-            )
-        _debug_dump_first_record(dataset, args.tokenizer_type)
-        return
 
     # ------------------------------------------------------------------
     # Model
@@ -106,65 +70,18 @@ def train(args: argparse.Namespace, dataset: Any = None) -> None:
     stored, trainable = count_params(model)
 
     # ------------------------------------------------------------------
-    # Resume from checkpoint (model weights only — optimizer comes later)
-    # ------------------------------------------------------------------
-    start_step = 0
-    ckpt_path = getattr(args, "resume_from", None)
-    if ckpt_path:
-        print(f"\nLoading checkpoint from: {ckpt_path}")
-        ckpt = torch.load(ckpt_path, map_location="cpu")
-        model.load_state_dict(ckpt["model_state"], strict=False)
-        print(f"  Model weights loaded.")
-        if "step" in ckpt:
-            start_step = ckpt["step"]
-            print(f"  Checkpoint step: {start_step}.")
-        else:
-            print(f"  No step info in checkpoint — starting from step 0.")
-
-    # ------------------------------------------------------------------
-    # Dataset — auto-select NemotronPretrainDataset for Nemotron HF datasets
-    # ------------------------------------------------------------------
-    from ..data.nemotron_datasets import (
-        NemotronPretrainDataset,
-        NemotronSFTDataset,
-    )
-
-    _NEMOTRON_PRETRAIN_NAME = "nvidia/Nemotron-Pretraining-Specialized-v1.1"
-    _NEMOTRON_SFT_MATH_NAME = "nvidia/Nemotron-SFT-Math-v4"
-    _NEMOTRON_OC_NAME = "nvidia/OpenCodeReasoning"
-
-    if dataset is None:
-        if args.data_source == "huggingface" and args.dataset_name == _NEMOTRON_PRETRAIN_NAME:
-            print(f"Dataset: NemotronPretrainDataset (tokenizer={args.tokenizer_type})")
-            dataset = NemotronPretrainDataset(
-                tokenizer_type=args.tokenizer_type,
-                seq_length=config.data.sequence_length,
-                seed=config.train.seed,
-                vocab_size=config.model.vocab_size,
-            )
-        elif args.data_source == "huggingface" and args.dataset_name in (_NEMOTRON_SFT_MATH_NAME, _NEMOTRON_OC_NAME):
-            print(f"Dataset: NemotronSFTDataset (tokenizer={args.tokenizer_type})")
-            dataset = NemotronSFTDataset(
-                tokenizer_type=args.tokenizer_type,
-                seq_length=config.data.sequence_length,
-                seed=config.train.seed,
-                vocab_size=config.model.vocab_size,
-            )
-        else:
-            dataset = TokenizedDataset(
-                seq_length=config.data.sequence_length,
-                vocab_size=config.model.vocab_size,
-                tokenizer_type=args.tokenizer_type,
-                dataset_name=config.data.dataset_name,
-                dataset_config=config.data.dataset_config,
-                data_source=config.data.data_source,
-                data_file=config.data.data_file,
-            )
-
-    # ------------------------------------------------------------------
     # Experiment header
     # ------------------------------------------------------------------
-    print("\n" + "=" * 80)
+    # Create dataset first so we can estimate its size for num_epochs.
+    dataset = TokenizedDataset(
+        seq_length=config.data.sequence_length,
+        vocab_size=config.model.vocab_size,
+        tokenizer_type=args.tokenizer_type,
+        dataset_name=config.data.dataset_name,
+        dataset_config=config.data.dataset_config,
+        data_source=config.data.data_source,
+        data_file=config.data.data_file,
+    )
 
     # If num_epochs is set, compute total_tokens from dataset size.
     # Otherwise use config.train.total_tokens as-is.
@@ -219,12 +136,6 @@ def train(args: argparse.Namespace, dataset: Any = None) -> None:
         betas=(config.optim.beta1, config.optim.beta2),
     )
 
-    # ------------------------------------------------------------------
-    # Resume optimizer + scheduler state
-    # ------------------------------------------------------------------
-    if ckpt_path and "optimizer_state" in ckpt:
-        optimizer.load_state_dict(ckpt["optimizer_state"])
-        print(f"  Optimizer state loaded from checkpoint.")
     # ------------------------------------------------------------------
     # LR scheduler
     # ------------------------------------------------------------------
@@ -390,49 +301,33 @@ def train(args: argparse.Namespace, dataset: Any = None) -> None:
     # ------------------------------------------------------------------
     # Training loop
     # ------------------------------------------------------------------
-    try:
-        training_loop(
-            TrainingSession(
-                model=model,
-                optimizer=optimizer,
-                scheduler=scheduler,
-                dataset=dataset,
-                config=config,
-                args=args,
-                device=device,
-                run=run,
-                stored=stored,
-                trainable=trainable,
-                total_steps=total_steps,
-                effective_log_every=effective_log_every,
-                reasoning_mode=reasoning_mode,
-                reasoning_log_every=reasoning_log_every,
-                reinforce_baseline_value=reinforce_baseline_value if reasoning_mode else None,
-                reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
-                amp_dtype=amp_dtype if use_amp else None,
-                use_cp=use_cp,
-                label_smoothing=getattr(args, "label_smoothing", None),
-                ckpt_slug=ckpt_slug,
-                run_name=run_name,
-                model_kwargs=model_kwargs,
-                model_vocab_entropy=model_vocab_entropy,
-                train_start=train_start,
-            )
+    training_loop(
+        TrainingSession(
+            model=model,
+            optimizer=optimizer,
+            scheduler=scheduler,
+            dataset=dataset,
+            config=config,
+            args=args,
+            device=device,
+            run=run,
+            stored=stored,
+            trainable=trainable,
+            total_steps=total_steps,
+            effective_log_every=effective_log_every,
+            reasoning_mode=reasoning_mode,
+            reasoning_log_every=reasoning_log_every,
+            reinforce_baseline_value=reinforce_baseline_value if reasoning_mode else None,
+            reinforce_ema_alpha=reinforce_ema_alpha if reasoning_mode else None,
+            amp_dtype=amp_dtype if use_amp else None,
+            use_cp=use_cp,
+            ckpt_slug=ckpt_slug,
+            run_name=run_name,
+            model_kwargs=model_kwargs,
+            model_vocab_entropy=model_vocab_entropy,
+            train_start=train_start,
         )
-    except RuntimeError as exc:
-        if "EARLY_STOP_LOW_SCORE" in str(exc):
-            print("\n" + "=" * 80)
-            print("  TRAINING ABORTED: 5-axis composite score hasn't improved")
-            print("  This indicates the model has stopped learning.")
-            print("  Check val_loss and ICL accuracy trends for details.")
-            print("=" * 80)
-        elif "EARLY_STOP_LOW_THROUGHPUT" in str(exc):
-            print("\n" + "=" * 80)
-            print("  TRAINING ABORTED: training throughput below threshold")
-            print("  This indicates model collapse or a serious issue.")
-            print("=" * 80)
-        else:
-            raise
+    )
 
 
 def _wandb_login(offline: bool = False) -> None:
@@ -450,123 +345,3 @@ def _wandb_login(offline: bool = False) -> None:
             traceback.print_exc()
     else:
         print("WARNING: WANDB_API_KEY not found — logging disabled")
-
-
-# ------------------------------------------------------------------
-# Debug dump helpers
-# ------------------------------------------------------------------
-
-def _debug_dump_first_record(dataset, tokenizer_type: str) -> None:
-    """Print the first raw text record and its tokenized form, then exit.
-
-    This runs before any model creation or training setup.  It shows
-    exactly what text the model sees and how the tokenizer converts it
-    to token IDs.
-
-    Works with both TokenizedDataset and wrapped datasets
-    (e.g. NemotronPretrainDataset).
-    """
-    print("=" * 80)
-    print("  DEBUG DUMP — first training record")
-    print("=" * 80)
-
-    # For wrapped datasets, get the first underlying dataset
-    if hasattr(dataset, "_datasets") and len(dataset._datasets) > 0:
-        base_ds = dataset._datasets[0]
-    else:
-        base_ds = dataset
-
-    # Get raw text from the underlying dataset's stream
-    stream = base_ds.dataset[base_ds._split_key]
-    first_item = next(iter(stream))
-
-    # Extract raw text (handle structured LC rows)
-    if isinstance(first_item, dict) and "problem" in first_item and "solution" in first_item:
-        raw_text = base_ds._format_lc_row(
-            first_item["problem"],
-            first_item.get("answer", ""),
-            first_item.get("solution", ""),
-        )
-    elif isinstance(first_item, dict) and "text" in first_item:
-        raw_text = first_item["text"]
-    elif isinstance(first_item, dict):
-        messages = first_item.get("messages", [])
-        if messages:
-            user_msg = next((m for m in messages if m.get("role") == "user"), None)
-            if user_msg and "content" in user_msg:
-                raw_text = user_msg["content"]
-            else:
-                raw_text = str(first_item)
-        else:
-            raw_text = str(first_item)
-    else:
-        raw_text = str(first_item)
-
-    print(f"\n  [RAW TEXT]\n  {raw_text[:500]}")
-
-    # Tokenize using the underlying dataset's tokenizer
-    encoded = base_ds.tokenizer([raw_text], truncation=False, padding=False, return_tensors=None)
-    token_ids = encoded["input_ids"][0]
-
-    print(f"\n  Tokenizer type: {tokenizer_type}")
-    print(f"  Tokenizer vocab size: {base_ds.tokenizer.vocab_size:,}")
-    print(f"  Sequence length: {len(token_ids)} tokens")
-
-    # Render tokenized text
-    print(f"\n  [TOKENIZED TEXT]")
-    if tokenizer_type == "unicode":
-        from .snapshot import ids_to_text_unicode
-        print(f"  {ids_to_text_unicode(torch.tensor(token_ids, dtype=torch.long))}")
-    elif tokenizer_type == "amx_bpe":
-        from .snapshot import ids_to_text_amx
-        from pathlib import Path
-        try:
-            from tokenizers import Tokenizer
-            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
-            amx_tok = Tokenizer.from_file(str(amx_path))
-            print(f"  {ids_to_text_amx(torch.tensor(token_ids, dtype=torch.long), amx_tok)}")
-        except Exception:
-            print(f"  [AMX tokenizer unavailable — showing token IDs]")
-            print(f"  First 50 IDs: {token_ids[:50]}")
-            print(f"  Last 50 IDs:  {token_ids[-50:]}")
-    else:
-        from transformers import AutoTokenizer
-        hf_tok = AutoTokenizer.from_pretrained("nvidia/NVIDIA-Nemotron-Nano-9B-v2")
-        print(f"  {hf_tok.decode(token_ids)}")
-
-    # Token ID summary
-    print(f"\n  [TOKEN ID SUMMARY]")
-    unique_ids = torch.unique(torch.tensor(token_ids, dtype=torch.long))
-    print(f"  Unique token IDs: {len(unique_ids)} (of {len(token_ids)} total)")
-    print(f"  First 50 IDs: {token_ids[:50]}")
-    if len(token_ids) > 50:
-        print(f"  Last 50 IDs:  {token_ids[-50:]}")
-
-    # Show raw source data if available
-    if base_ds.data_source == "local":
-        try:
-            if base_ds.data_file.endswith(".parquet"):
-                import pandas as pd
-                df = pd.read_parquet(base_ds.data_file).head(1)
-                print(f"\n  [RAW SOURCE RECORD — first row of parquet file]")
-                for k, v in df.iloc[0].items():
-                    print(f"    {k}: {str(v)[:200]}")
-            elif base_ds.data_file.endswith(".jsonl"):
-                import json
-                with open(base_ds.data_file, "r") as f:
-                    raw = json.loads(f.readline())
-                print(f"\n  [RAW SOURCE RECORD — first line of data file]")
-                if isinstance(raw, dict):
-                    for k, v in raw.items():
-                        print(f"    {k}: {str(v)[:200]}")
-                else:
-                    print(f"    {str(raw)[:500]}")
-            else:
-                print(f"\n  [RAW SOURCE — unknown format: {base_ds.data_file}]")
-        except Exception as e:
-            print(f"\n  [RAW SOURCE — could not read: {e}]")
-
-    print(f"\n  [END OF DUMP — exiting without training]")
-    print("=" * 80)
-    import sys
-    sys.exit(0)

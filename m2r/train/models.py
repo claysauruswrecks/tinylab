@@ -14,10 +14,7 @@ from typing import Any
 import torch
 
 from ..config import Config, ModelConfig
-from ..model.core import Model, V2Model
-from ..model.hybrid_model import HybridModel as HybridModelNew
-from ..model.hybrid_v2_model import HybridV2Model
-from ..model.hybrid_v3_model import HybridV3Model
+from ..model.core import Model, V2Model, HybridModel
 from ..model.codi_model import CodiModel
 from ..model.composition_model import CompositionModel
 from ..model.coconut_model import CoconutModel
@@ -25,12 +22,7 @@ from ..model.fprm_model import FPRMModel
 from ..model.lotus_model import LotusModel
 from ..model.rlt_model import RLTModel
 from ..model.sandwich_model import SandwichModel
-from ..model.codi_allswa_model import CodiAllSWAModel
-from ..model.codi_model import CodiModel
-from ..model.fast_simcot_model import FastSimCoTModel
-from ..model.simcot_allswa_model import SimCoTAllSWAModel
 from ..model.simcot_model import SimCoTModel
-from ..model.simv1_model import SimV1Model
 from ..model.v1.core import V1Model, V1Config
 from .model_kwargs import make_model_kwargs
 
@@ -115,12 +107,18 @@ def _build_v1(config: Config, **kwargs) -> torch.nn.Module:
         rms_eps=config.model.rms_eps,
         rope_base=config.model.rope_base,
     )
-    # V1 uses unicode tokenizer by default (vocab_size=16384).
-    # For AMX BPE, the tokenizer also has 16384 vocab but different token
-    # semantics (whole words vs bytes). Keep config vocab_size as-is.
-    # For HuggingFace BPE (131072 vocab), clamp to model's vocab_size.
-    if v1_cfg.vocab_size > 16384:
-        v1_cfg.vocab_size = config.model.vocab_size
+    # V1 uses unicode tokenizer (vocab_size=16384), not BPE.
+    # Auto-selection in train.py enforces this.
+    if v1_cfg.vocab_size == 131072:
+        # Check if config.model.vocab_size was explicitly changed from V0 default
+        # by comparing against what V0Config() would produce
+        default_v0 = ModelConfig()
+        if config.model.vocab_size != default_v0.vocab_size:
+            # Explicitly set — keep it
+            pass
+        else:
+            # Using default — V1 keeps its own 16k
+            v1_cfg.vocab_size = 16384
     return V1Model(v1_cfg)  # type: ignore[no-any-return]
 
 
@@ -132,24 +130,8 @@ def _build_v2(config: Config, **kwargs) -> torch.nn.Module:
 
 @register_model("hybrid")
 def _build_hybrid(config: Config, **kwargs) -> torch.nn.Module:
-    # Hybrid: GRU memory + Linear Attention + Sliding Window
-    n_gru = int(kwargs.get("n_gru", 2))
-    n_lin = int(kwargs.get("n_lin", 2))
-    n_swa = int(kwargs.get("n_swa", 2))
-    d_mem = int(kwargs.get("d_mem", 64))
-    model = HybridModelNew(
-        config.model,
-        n_gru=n_gru,
-        n_lin=n_lin,
-        n_swa=n_swa,
-        d_mem=d_mem,
-    )
-    warnings.warn(
-        "HybridModel: n_gru={}, n_lin={}, n_swa={}, d_mem={}, params={:,}".format(
-            n_gru, n_lin, n_swa, d_mem, model.stored_params()
-        )
-    )
-    return model  # type: ignore[no-any-return]
+    # Hybrid: 3 SWA + 3 LinearAttentionBlock, follows V0 interface
+    return HybridModel(config.model)  # type: ignore[no-any-return]
 
 
 @register_model("v0-looped-sandwich")
@@ -185,28 +167,6 @@ def _build_v0_looped_sandwich(config: Config, **kwargs) -> torch.nn.Module:
         warnings.warn(f"  Depth sampler: {depth_sampler}")
     if early_exit:
         warnings.warn(f"  Early exit: threshold={exit_threshold}, patience={exit_patience}")
-    return model  # type: ignore[no-any-return]
-
-
-@register_model("hybridv2")
-def _build_hybridv2(config: Config, **kwargs) -> torch.nn.Module:
-    # HybridV2: 1 GRU + (n_layers-1) LinearAttn — GRU for intelligence,
-    # LinearAttn for O(T) speed.
-    n_layers = int(kwargs.get("n_layers", 6))
-    d_mem = int(kwargs.get("d_mem", 64))
-    model = HybridV2Model(config.model, n_layers=n_layers, d_mem=d_mem)
-    warnings.warn("HybridV2Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
-    return model  # type: ignore[no-any-return]
-
-
-@register_model("hybridv3")
-def _build_hybridv3(config: Config, **kwargs) -> torch.nn.Module:
-    # HybridV3: n_layers LinearAttn + 1 GRU readout — V2 speed + SimCoT intelligence.
-    # No GRU at init (avoids sequential bottleneck), GRU only at readout.
-    n_layers = int(kwargs.get("n_layers", 6))
-    d_mem = int(kwargs.get("d_mem", 64))
-    model = HybridV3Model(config.model, n_layers=n_layers, d_mem=d_mem)
-    warnings.warn("HybridV3Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
@@ -288,95 +248,9 @@ def _build_codi(config: Config, **kwargs) -> torch.nn.Module:
 
 @register_model("simcot")
 def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
-    # Apply model-specific config (all-SWA, d_state=16, d_ff=512)
-    model_cfg = config.model.model("simcot")
-    d_mem = int(kwargs.get("d_mem", model_cfg.d_model))
-    model = SimCoTModel(model_cfg, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
+    d_mem = int(kwargs.get("d_mem", config.model.d_model))
+    model = SimCoTModel(config.model, n_layers=int(kwargs.get("n_layers", 6)), d_mem=d_mem)
     warnings.warn("SimCoTModel: d_mem={}, params={:,}".format(d_mem, model.stored_params()))
-    return model  # type: ignore[no-any-return]
-
-
-@register_model("simv1")
-def _build_simv1(config: Config, **kwargs) -> torch.nn.Module:
-    # SimV1: single-path SWA + GRU memory — SimCoT speed with fewer params.
-    # No encoder/decoder split (single path), SWA blocks (no pos_emb overhead).
-    model_cfg = config.model.model("simv1")
-    n_layers = int(kwargs.get("n_layers", 6))
-    d_mem = int(kwargs.get("d_mem", 16))
-    model = SimV1Model(model_cfg, n_layers=n_layers, d_mem=d_mem)
-    warnings.warn("SimV1Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
-    return model  # type: ignore[no-any-return]
-
-
-@register_model("simcot-allswa")
-def _build_simcot_allswa(config: Config, **kwargs) -> torch.nn.Module:
-    """Single-path all-SWA SimCoT with structured memory.
-
-    Merges simcot's encoder/decoder split into a single path of SWA blocks.
-    Keeps the GRU memory and attention-projection readout.
-    """
-    model_cfg = config.model.model("simcot-allswa")
-    n_layers = int(kwargs.get("n_layers", 6))
-    d_mem = int(kwargs.get("d_mem", 16))
-    gru_sequence_loss = bool(kwargs.get("gru_sequence_loss", False))
-    scheduled_sampling = bool(kwargs.get("scheduled_sampling", False))
-    imitation_loss = bool(kwargs.get("imitation_loss", False))
-    imitation_lambda = float(kwargs.get("imitation_lambda", 0.5))
-    professor_forcing = bool(kwargs.get("professor_forcing", False))
-    noise_scale = float(kwargs.get("noise_scale", 0.3))
-    model = SimCoTAllSWAModel(
-        model_cfg, n_layers=n_layers, d_mem=d_mem,
-        gru_sequence_loss=gru_sequence_loss,
-        scheduled_sampling=scheduled_sampling,
-        imitation_loss=imitation_loss,
-        imitation_lambda=imitation_lambda,
-        professor_forcing=professor_forcing,
-        noise_scale=noise_scale,
-    )
-    warnings.warn("SimCoTAllSWAModel: n_layers={}, d_mem={}, gru_seq={}, sched={}, imitation={}, lambda={:.1f}, prof={}, noise={:.2f}, params={:,}".format(
-        n_layers, d_mem, gru_sequence_loss, scheduled_sampling, imitation_loss, imitation_lambda, professor_forcing, noise_scale, model.stored_params()))
-    return model  # type: ignore[no-any-return]
-
-
-@register_model("codi-allswa")
-def _build_codi_allswa(config: Config, **kwargs) -> torch.nn.Module:
-    """Single-path all-SWA Codi with discovery head.
-
-    Merges codi's encoder/decoder split into a single path of SWA blocks.
-    Keeps the discovery head mechanism (auxiliary vocab prediction loss).
-    """
-    discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
-    n_layers = int(kwargs.get("n_layers", 6))
-    latent_tokens = int(kwargs.get("latent_tokens", 4))
-    model = CodiAllSWAModel(config.model, n_layers=n_layers, latent_tokens=latent_tokens, discovery_lambda=discovery_lambda)
-    warnings.warn("CodiAllSWAModel: n_layers={}, latent_tokens={}, discovery_lambda={}, params={:,}".format(n_layers, latent_tokens, discovery_lambda, model.stored_params()))
-    return model  # type: ignore[no-any-return]
-
-
-@register_model("fastsimcot")
-def _build_fastsimcot(config: Config, **kwargs) -> torch.nn.Module:
-    # FastSimCoT: optimized SimCoT with single-path architecture,
-    # shared GRU projections, and efficient readout.
-    model_cfg = config.model.model("fastsimcot")
-    n_layers = int(kwargs.get("n_layers", 6))
-    d_mem = int(kwargs.get("d_mem", model_cfg.d_model))
-    sequence_loss = bool(kwargs.get("sequence_loss", False))
-    gru_sequence_loss = bool(kwargs.get("gru_sequence_loss", False))
-    autoregressive_loss = bool(kwargs.get("autoregressive_loss", False))
-    bce_loss = bool(kwargs.get("bce_loss", False))
-    scheduled_sampling = bool(kwargs.get("scheduled_sampling", False))
-    init_scheme = kwargs.get("init_scheme", "kaiming") or "kaiming"
-    banned_tokens = kwargs.get("banned_tokens", None)
-    model = FastSimCoTModel(
-        model_cfg, n_layers=n_layers, d_mem=d_mem,
-        sequence_loss=sequence_loss, gru_sequence_loss=gru_sequence_loss,
-        autoregressive_loss=autoregressive_loss, bce_loss=bce_loss,
-        scheduled_sampling=scheduled_sampling,
-        init_scheme=init_scheme,
-        banned_tokens=banned_tokens,
-    )
-    warnings.warn("FastSimCoTModel: n_layers={}, d_mem={}, seq_loss={}, gru_seq_loss={}, ar_loss={}, bce_loss={}, sched_sampling={}, init_scheme={}, banned={}, params={:,}".format(
-        n_layers, d_mem, sequence_loss, gru_sequence_loss, autoregressive_loss, bce_loss, scheduled_sampling, init_scheme or "kaiming", len(banned_tokens) if banned_tokens else 0, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 

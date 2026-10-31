@@ -94,13 +94,8 @@ def ids_to_text_unicode(ids, show_special=True):
                     text = bytes(byte_run).decode("utf-8")
                     parts.append(text)
                 except (UnicodeDecodeError, ValueError):
-                    # Decode failed — emit human-readable bytes as chars
-                    # and non-printable/non-ASCII bytes as [N] notation.
                     for b in byte_run:
-                        if 32 <= b <= 126:
-                            parts.append(chr(b))
-                        else:
-                            parts.append(f"[{b}]")
+                        parts.append(f"[{b}]")
     return "".join(parts)
 
 

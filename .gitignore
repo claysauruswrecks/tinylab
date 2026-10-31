@@ -1,37 +1,14 @@
-# Environment
 .env
 *.env
-
-# WandB
 wandb/
 wandb-data/
 .wandb/
-
-# Checkpoints (large binary files)
 checkpoints/
 *.pt
-
-# Logs
 *.log
-
-# Python
 .venv/
 __pycache__/
 .pytest_cache/
-
-# Bench output
+.DS_Store
 m2r/bench/output/
 m2r/bench/runners/certification_bench_results.csv
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# macOS
-.DS_Store
-
-# Tokenizer cache
-m2r/data/tokenizer/blobs/

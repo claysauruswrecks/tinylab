@@ -1,36 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-30 | Total pages: 173
-
-||- [[attention-architecture-comparison|Attention Architecture Comparison]] — SWA vs Linear vs Hybrid attention architectures; empirical comparison on reasoning tasks
-||- [[data-pipeline-review|Data Pipeline Review]] — Review of data processing pipeline: tokenization, batching, quality filtering
-||- [[deep-supervision|Deep Supervision]] — Auxiliary loss at intermediate layers; stabilizes training in deep networks
-||- [[depth-generalization|Depth Generalization]] — Training at depth N, evaluating at depth M > N; scaling laws for looped transformers
-||- [[diffusion-transformer|Diffusion Transformer]] — DiT architecture: attention-based diffusion for structured generation
-||- [[elastic-looped-transformers|Elastic Looped Transformers]] — Variable loop depth at inference; adaptive computation based on input difficulty
-||- [[fastsimcot-collapse-experiment-suite|FastSimCoT Collapse Experiment Suite]] — Systematic experiments identifying why FastSimCoT collapses (exposure bias, GRU memory, data distribution)
-||- [[flow-matching|Flow Matching]] — Alternative to diffusion: direct probability path optimization; faster sampling, comparable quality
-||- [[looped-diffusion-transformer|Looped Diffusion Transformer]] — Combining looped transformers with diffusion; iterative refinement at inference
-||- [[m2r-5-axis-scoring|M2R 5-Axis Scoring]] — Multi-axis evaluation framework: reasoning, arithmetic, code, planning, creativity
-||- [[m2r-mode-collapse-analysis|M2R Mode Collapse Analysis]] — Detailed analysis of mode collapse symptoms, triggers, and mitigation strategies
-||- [[m2r-mode-collapse-experiment-design|M2R Mode Collapse Experiment Design]] — Experimental protocol for testing mode collapse across architectures
-||- [[rectified-flow|Rectified Flow]] — Improved flow matching with rectified trajectories; faster convergence, better sampling quality
-||- [[universal-transformer|Universal Transformer]] — Dakstola et al.: shared recurrent Transformer with adaptive halting; precursor to looped Transformers
-||- [[attention-architecture-comparison|Attention Architecture Comparison]] — SWA vs Linear vs Hybrid attention architectures; empirical comparison on reasoning tasks
-||- [[data-pipeline-review|Data Pipeline Review]] — Review of data processing pipeline: tokenization, batching, quality filtering
-||- [[deep-supervision|Deep Supervision]] — Auxiliary loss at intermediate layers; stabilizes training in deep networks
-||- [[depth-generalization|Depth Generalization]] — Training at depth N, evaluating at depth M > N; scaling laws for looped transformers
-||- [[diffusion-transformer|Diffusion Transformer]] — DiT architecture: attention-based diffusion for structured generation
-||- [[elastic-looped-transformers|Elastic Looped Transformers]] — Variable loop depth at inference; adaptive computation based on input difficulty
-||- [[fastsimcot-collapse-experiment-suite|FastSimCoT Collapse Experiment Suite]] — Systematic experiments identifying why FastSimCoT collapses (exposure bias, GRU memory, data distribution)
-||- [[flow-matching|Flow Matching]] — Alternative to diffusion: direct probability path optimization; faster sampling, comparable quality
-||- [[looped-diffusion-transformer|Looped Diffusion Transformer]] — Combining looped transformers with diffusion; iterative refinement at inference
-||- [[m2r-5-axis-scoring|M2R 5-Axis Scoring]] — Multi-axis evaluation framework: reasoning, arithmetic, code, planning, creativity
-||- [[m2r-mode-collapse-analysis|M2R Mode Collapse Analysis]] — Detailed analysis of mode collapse symptoms, triggers, and mitigation strategies
-||- [[m2r-mode-collapse-experiment-design|M2R Mode Collapse Experiment Design]] — Experimental protocol for testing mode collapse across architectures
-||- [[rectified-flow|Rectified Flow]] — Improved flow matching with rectified trajectories; faster convergence, better sampling quality
-||- [[universal-transformer|Universal Transformer]] — Dakstola et al.: shared recurrent Transformer with adaptive halting; precursor to looped Transformers
+> Updated: 2026-10-16 | Total pages: 200
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -92,8 +63,15 @@
 |- [[vectorized-linear-attention|Vectorized Linear Attention]] — Full-sequence vectorized linear attention: same formulas as V0 but block-diagonal, no Python loop
 |- [[answer-conditioned-chain-degradation|Answer-Conditioned Chain Degradation]] — STaR rationalization produces plausible-but-unfaithful chains; fade to >=70% answer-blind traces
 |- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — Small reasoning model from AMX; benchmark target for <100M parameter regime
+|- [[gsm8k|GSM8K]] — Grade school math dataset (use filtered K-5 subset only) → see [[mathcamps|MathCAMPS]] for K-5 filtering guidance
 |- [[intel-emerald-rapids|Intel Emerald Rapids]] — 5th Gen Xeon server CPU; compute platform for CPU-native training and data preprocessing
+|- [[klpo|KLPO]] — Critic-free, single-rollout RL for tiny models; token regression + MC-KL → see [[critic-free-single-rollout-rl|Critic-Free Single-Rollout RL]] for full treatment
+|- [[littlecurriculum-chat|LittleCurriculum-Chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash → see [[littlecurriculum|LittleCurriculum]] for pipeline details
+|- [[littlelearner|LittleLearner]] — Qwen3-dense models trained from scratch on LittleCurriculum → see [[littlecurriculum|LittleCurriculum]] for corpus details
+|- [[littlelearner-project|LittleLearner Project]] — **Paper:** arXiv:2608.13545 → see [[littlecurriculum|LittleCurriculum]] for project details
 |- [[nourya-cohen-solomonoff-paper|Nourya Cohen Solomonoff Paper]] — Self-Play Pretraining with Zero Data (arXiv:2609.30063); existence proof for Solomonoff-like induction
+|- [[special-token-design|Special Token Design]] — Collision-resistant naming, atomic vs. string tokens → see [[special-token-categories|Special Token Categories for Reasoning]] for full treatment
+|- [[tinystories|TinyStories]] — Prior that sub-10M decoders can produce fluent English → see [[tiny-lm-reasoning|Tiny LM Reasoning]] for context
 - [[block-routed-moe|Block-Routed Mixture of Experts]] — **Block routing:** one routing decision per block (e.g., 1024 tokens)
 - [[bounded-pretraining|Bounded Pretraining]] — **Validation:** filter quality must be checked against independent grade-labeled corpora
 - [[cosmos-moe|CoSMoEs]] — 200M / 1.4B active parameters
@@ -209,19 +187,25 @@
 - [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
 - [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
 
-## Analysis (new 2026-10-28)
-
-
 ## Comparisons
 
+||- [[frontier-learning-vs-curriculum-baselines|Frontier Learning vs Curriculum Baselines]] — Frontier learning expands support via mutation+exploration; fixed-pool methods only reweight; PLR is closest prior art; verdict: use frontier learning if task has a parameter vector, AdaRFT/CoDaPO if static set
 ||- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
 
 ## Raw Articles
 
+||- [[corpusmap-entity-centric-navigation|CorpusMap — Entity-Centric Navigation for Agentic Document Search]] — Precomputes cross-document entity links as source-grounded Entity Pages; +6.4–11.7 pts quality, 34–57% fewer tokens; beats raw search, LLM Wiki, Corpus2Skill; GLiNER/GLinker non-LLM path viable
+||- [[token-cues-eliciting-reasoning-base-models|Token Cues for Eliciting Reasoning in Base Models]] — 1–2 token openings recover most RL accuracy gain; causal data edits (Okay→Chicken); KL peaks at first 1–2 tokens; safety side effects on refusal
+||- [[sliding-window-beats-linear-attention|Sliding-Window Beats Linear Attention]] — Static sink+window mask (SWA(64,4)) matches 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory
+||- [[faro-2026-frontier-learning|Frontier Learning — Training LLM Reasoners at the Edge of Capability]] — Open-ended GRPO: procedural generator levels scored by regret; priority sampling + mutation + exploration keeps training on the informative frontier; 5 tasks, 3 model families
+||- [[reasoning-with-neural-cellular-automata|Reasoning with Neural Cellular Automata]] — Etcheverry et al.: async 3×3 grid cells for multi-step visual reasoning; spatial/time/trial scaling at test time; Maze-OOD 100% at 201×201; ARC-AGI-1 60.3% Pass@64
+|||- [[synth-pleias-its-all-training|SYNTH — PleIAs "It's All Training"]]: Fully synthetic single-stage corpus from 58.7k Wikipedia seeds → 80B tokens; stenographic reasoning traces; Baguettotron-600M competitive with Qwen3-0.6B at 80–700× fewer tokens
 |||- [[context-language-models|Context Language Models (CLMs)]] — Shao et al.: model-controlled arbitrary context edits via Bash; emergent compaction policies; BrowseComp-Plus +11.4%, 24hr swarm +65% speedup; SCR ~35% lower serving cost
+||||- [[nanochat-time-to-gpt2-autoresearch|Nanochat — Time to GPT-2, Autoresearch, and Related Agentic Training Research]] — Karpathy: 1.65h to beat GPT-2 CORE on 8×H100; autoresearch protocol (5-min d12 proxy → d24 transfer); ClimbMix data swap largest single jump; Raven RSI proxy; modded-nanogpt lineage
 ||||- [[limite-1b-violetto|Limite 1B-Violetto — Paradigma]] — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global (3+1 pattern); distillation→DPO→SFT souping→DPPO; Apache 2.0
 ||||- [[metagaming-in-frontier-models|Metagaming in Frontier Models — OpenAI Alignment Report]] — Schoen & Nitishinskaya: reasoning about feedback/oversight during capabilities RL; verbalized 2%→20.6%; multiple SAE latents; co-occurs with aligned and misaligned actions; persists at 0.01–0.03% in production
 
 ## Queries
 
+|- [[implement-frontier-learning|Implement Frontier Learning]] — Reproduce the training distribution controller (buffer, Zipf sampling, regret-guided mutation, exploration); do not start by changing the GRPO loss; hyperparameter defaults from paper
 |- [[6m-klpo-littlecurriculum-playbook|6M KLPO LittleCurriculum Playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning

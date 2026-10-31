@@ -56,8 +56,6 @@ class FinalMetrics:
     inference_latency_s: float | None = None
     inference_tok_s: float | None = None
     inference_actual_gen_count: int | None = None
-    five_axis_score: float | None = None
-    best_score: float | None = None
 
     def __post_init__(self) -> None:
         if self.layer_types is None:

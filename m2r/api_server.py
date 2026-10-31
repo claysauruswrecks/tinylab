@@ -5,7 +5,6 @@ Minimal HTTP server exposing /v1/chat/completions in OpenAI API format.
 
 Usage:
     python -m m2r.api_server --checkpoint checkpoints/final_v0__1l128__bpe__4096__20261017_0803.pt
-    python -m m2r.api_server --checkpoint checkpoints/final_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt --model-type fastsimcot --banned-tokens 256-16383
 
 Then call from any OpenAI-compatible client:
     curl http://localhost:8000/v1/chat/completions \
@@ -39,44 +38,6 @@ from .infer import generate
 
 
 # ---------------------------------------------------------------------------
-# Banned-tokens parser
-# ---------------------------------------------------------------------------
-
-
-def parse_banned_tokens(raw: str) -> tuple[int, ...]:
-    """Parse a comma-separated list of ints or ranges (e.g. '256-16383').
-
-    Also supports 'pua-safe' which bans all tokens outside valid UTF-8 byte
-    range (0-127) plus tokens 256-16383, while preserving PUA special token
-    bytes (128-142, 176, 243).
-
-    Returns a sorted tuple of unique banned token IDs.
-    """
-    if raw.strip() == "pua-safe":
-        # Allow: 0-142 (PUA tokens 128-142), 143-255, 243
-        # Ban: 143-242 (except 243), 244-16383
-        tokens = set()
-        for i in range(143, 243):
-            tokens.add(i)
-        for i in range(244, 16384):
-            tokens.add(i)
-        return tuple(sorted(tokens))
-
-    tokens = set()
-    for part in raw.split(","):
-        part = part.strip()
-        if not part:
-            continue
-        if "-" in part:
-            lo, hi = part.split("-", 1)
-            for i in range(int(lo.strip()), int(hi.strip()) + 1):
-                tokens.add(i)
-        else:
-            tokens.add(int(part))
-    return tuple(sorted(tokens))
-
-
-# ---------------------------------------------------------------------------
 # Chat model config
 # ---------------------------------------------------------------------------
 
@@ -97,9 +58,6 @@ class ChatModelConfig:
         "d_model",
         "n_layers",
         "model_type",
-        "banned_tokens",
-        "d_state",
-        "dff",
     )
 
     def __init__(
@@ -113,9 +71,6 @@ class ChatModelConfig:
         d_model: int | None = None,
         n_layers: int | None = None,
         model_type: str = "v0",
-        banned_tokens: tuple[int, ...] = (),
-        d_state: int | None = None,
-        dff: int | None = None,
     ) -> None:
         self.checkpoint = checkpoint
         self.tokenizer_type = tokenizer_type
@@ -126,9 +81,6 @@ class ChatModelConfig:
         self.d_model = d_model
         self.n_layers = n_layers
         self.model_type = model_type
-        self.banned_tokens = banned_tokens
-        self.d_state = d_state
-        self.dff = dff
 
 
 # ---------------------------------------------------------------------------
@@ -145,8 +97,6 @@ class M2RChatModel:
         self.top_p = chat_config.top_p
         self.device = chat_config.device
         self.tokenizer_type = chat_config.tokenizer_type
-        self.banned_tokens = chat_config.banned_tokens
-        self.model_type = chat_config.model_type
 
         # Load config
         cfg = Config()
@@ -168,16 +118,8 @@ class M2RChatModel:
         if n_layers is not None:
             object.__setattr__(cfg.model, "n_layers", n_layers)
 
-        # Apply d_state and dff overrides
-        if chat_config.d_state is not None:
-            object.__setattr__(cfg.model, "d_state", chat_config.d_state)
-        if chat_config.dff is not None:
-            object.__setattr__(cfg.model, "d_ff", chat_config.dff)
-            object.__setattr__(cfg.model, "d_ff_override", chat_config.dff)
-
         # Try to infer d_model / n_layers from checkpoint filename
         # e.g. final_v0__1l128__bpe__4096__20261017_0803.pt
-        #      final_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt
         ckpt_name = Path(chat_config.checkpoint).name
         if d_model is None or n_layers is None:
             m = re.search(r"(\d+)l(\d+)", ckpt_name)
@@ -192,18 +134,10 @@ class M2RChatModel:
         # Build model
         self.model = build_model(cfg, chat_config.model_type)
         ckpt = torch.load(chat_config.checkpoint, map_location=chat_config.device, weights_only=True)
-
         # Extract model weights if checkpoint contains training state
         if isinstance(ckpt, dict) and "model_state" in ckpt:
             ckpt = ckpt["model_state"]
-
-        # Strip _mem_buf and _aux buffers (FastSimCoT runtime buffers)
-        if isinstance(ckpt, dict):
-            keys_to_drop = [k for k in ckpt if k == "_mem_buf" or k.endswith("_aux")]
-            for k in keys_to_drop:
-                ckpt.pop(k, None)
-
-        self.model.load_state_dict(ckpt, strict=False)
+        self.model.load_state_dict(ckpt)
         self.model.eval()
         print(f"Loaded checkpoint: {chat_config.checkpoint}", file=sys.stderr)
 
@@ -268,7 +202,6 @@ class M2RChatModel:
                 max_new_tokens=max_new,
                 temperature=temperature,
                 top_p=top_p,
-                banned_tokens=self.banned_tokens if self.banned_tokens else None,
             )
 
         return self._decode(generated[0].tolist())
@@ -334,43 +267,26 @@ class OpenAIHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/v1/models":
-            # Build model info from the loaded model
-            model_id = f"m2r-{self.model.model_type}"
-            model_info = {
-                "id": model_id,
-                "object": "model",
-                "created": int(time.time()),
-                "owned_by": "m2rlab",
-            }
-            # Add extra metadata for fastsimcot
-            if self.model.model_type == "fastsimcot":
-                model_info["description"] = "FastSimCoT — single-path SWA + GRU memory"
-                model_info["tokenizer_type"] = self.model.tokenizer_type
-                if self.model.banned_tokens:
-                    model_info["banned_tokens_count"] = len(self.model.banned_tokens)
             response = {
                 "object": "list",
-                "data": [model_info],
+                "data": [
+                    {
+                        "id": "m2r-v0",
+                        "object": "model",
+                        "created": int(time.time()),
+                        "owned_by": "m2rlab",
+                    }
+                ],
             }
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps(response, indent=2).encode())
         elif self.path == "/health":
-            health = {"status": "ok"}
-            if self.model is not None:
-                health["model"] = {
-                    "type": self.model.model_type,
-                    "tokenizer_type": self.model.tokenizer_type,
-                    "device": self.model.device,
-                    "max_new_tokens": self.model.max_new_tokens,
-                }
-                if self.model.banned_tokens:
-                    health["model"]["banned_tokens_count"] = len(self.model.banned_tokens)
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps(health).encode())
+            self.wfile.write(json.dumps({"status": "ok"}).encode())
         else:
             self.send_error(404, "Not found")
 
@@ -386,18 +302,7 @@ class OpenAIHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description="M2R OpenAI-compatible API server")
     parser.add_argument("--checkpoint", required=True, help="Path to model checkpoint")
-    parser.add_argument(
-        "--model-type",
-        default="v0",
-        choices=["v0", "fastsimcot"],
-        help="Model architecture type",
-    )
-    parser.add_argument(
-        "--tokenizer-type",
-        default=None,
-        choices=["amx_bpe", "unicode"],
-        help="Tokenizer type (auto-detected from model-type if omitted)",
-    )
+    parser.add_argument("--tokenizer-type", default="amx_bpe", choices=["amx_bpe", "unicode"])
     parser.add_argument("--host", default="0.0.0.0", help="Bind address")
     parser.add_argument("--port", type=int, default=8000, help="Port number")
     parser.add_argument("--max-new-tokens", type=int, default=256, help="Max tokens to generate")
@@ -410,59 +315,24 @@ def main():
         help="Override d_model (auto-detected from checkpoint name if omitted)",
     )
     parser.add_argument("--n-layers", type=int, default=None, help="Override n_layers")
-    parser.add_argument(
-        "--banned-tokens",
-        default="",
-        help="Comma-separated list of banned token IDs or ranges (e.g. '256-16383,17,42')",
-    )
-    parser.add_argument(
-        "--d-state",
-        type=int,
-        default=None,
-        help="Override d_state for state-space models (default: auto from checkpoint name)",
-    )
-    parser.add_argument(
-        "--dff",
-        type=int,
-        default=None,
-        help="Override d_ff (default: auto from checkpoint name)",
-    )
+    parser.add_argument("--model-type", default="v0", help="Model architecture type")
     args = parser.parse_args()
-
-    # Auto-detect tokenizer_type from model_type if not specified
-    tokenizer_type = args.tokenizer_type
-    if tokenizer_type is None:
-        if args.model_type == "fastsimcot":
-            tokenizer_type = "unicode"
-        else:
-            tokenizer_type = "amx_bpe"
-
-    # Parse banned tokens
-    banned_tokens = ()
-    if args.banned_tokens:
-        banned_tokens = parse_banned_tokens(args.banned_tokens)
-        print(f"  Banned tokens: {len(banned_tokens)} IDs (first 10: {banned_tokens[:10]})", file=sys.stderr)
 
     chat_config = ChatModelConfig(
         checkpoint=args.checkpoint,
-        tokenizer_type=tokenizer_type,
+        tokenizer_type=args.tokenizer_type,
         max_new_tokens=args.max_new_tokens,
         temperature=args.temperature,
         device=args.device,
         d_model=args.d_model,
         n_layers=args.n_layers,
         model_type=args.model_type,
-        banned_tokens=banned_tokens,
-        d_state=args.d_state,
-        dff=args.dff,
     )
     model = M2RChatModel(chat_config)
     OpenAIHandler.model = model
 
     server = HTTPServer((args.host, args.port), OpenAIHandler)
     print(f"M2R API server running on http://{args.host}:{args.port}", file=sys.stderr)
-    print(f"  Model type: {args.model_type}", file=sys.stderr)
-    print(f"  Tokenizer: {tokenizer_type}", file=sys.stderr)
     print(f"  Chat: http://{args.host}:{args.port}/v1/chat/completions", file=sys.stderr)
     print(f"  Models: http://{args.host}:{args.port}/v1/models", file=sys.stderr)
     print(f"  Health: http://{args.host}:{args.port}/health", file=sys.stderr)

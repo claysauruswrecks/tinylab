@@ -64,24 +64,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "n_chains",
         # codi
         "discovery_lambda",
-        # hybrid
-        "n_gru",
-        "n_lin",
-        "n_swa",
         # simcot
         "d_mem",
-        # fastsimcot
-        "sequence_loss",
-        "gru_sequence_loss",
-        "autoregressive_loss",
-        "bce_loss",
-        "scheduled_sampling",
-        "imitation_loss",
-        "imitation_lambda",
-        "professor_forcing",
-        "noise_scale",
-        "init_scheme",
-        "banned_tokens",
         # readout
         "readout",
         # composition
@@ -147,18 +131,6 @@ class ModelKwargs:
     discovery_lambda: float | None = None
     # simcot
     d_mem: int | None = None
-    # fastsimcot
-    sequence_loss: bool | None = None
-    gru_sequence_loss: bool | None = None
-    autoregressive_loss: bool | None = None
-    bce_loss: bool | None = None
-    scheduled_sampling: bool | None = None
-    imitation_loss: bool | None = None
-    imitation_lambda: float | None = None
-    professor_forcing: bool | None = None
-    noise_scale: float | None = None
-    init_scheme: str | None = None
-    banned_tokens: tuple[int, ...] | None = None
     # readout
     readout: str | None = None
     # composition

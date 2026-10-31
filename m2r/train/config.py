@@ -89,22 +89,6 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.adaptive_softmax:
         object.__setattr__(config.model, "adaptive_softmax", True)
         warnings.warn(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
-    if args.banned_tokens is not None:
-        # Parse banned tokens: 'start-end', 'a,b,c', or 'pua-safe'
-        if args.banned_tokens == 'pua-safe':
-            # PUA-safe: ban all tokens 256-16383.
-            # All PUA special token bytes [128-142, 176, 243] are < 256,
-            # so they are naturally preserved and NOT banned.
-            banned = tuple(range(256, 16384))
-        elif '-' in args.banned_tokens and not ',' in args.banned_tokens:
-            start, end = args.banned_tokens.split('-')
-            banned = tuple(range(int(start), int(end) + 1))
-        else:
-            banned = tuple(int(x) for x in args.banned_tokens.split(','))
-        object.__setattr__(config.model, "banned_tokens", banned)
-        warnings.warn(f"Banned tokens: {len(banned)} tokens ({banned[0]}..{banned[-1] if len(banned) > 0 else 'N/A'})")
-    if args.init_scheme is not None:
-        warnings.warn(f"Init scheme override: {args.init_scheme}")
 
 
 def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
@@ -155,20 +139,8 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         decoder_layers=args.decoder_layers,
         sliding_window=args.sliding_window,
         readout=args.readout,
-        sequence_loss=bool(getattr(args, "sequence_loss", False)),
-        gru_sequence_loss=bool(getattr(args, "gru_sequence_loss", False)),
-        autoregressive_loss=bool(getattr(args, "autoregressive_loss", False)),
-        bce_loss=bool(getattr(args, "bce_loss", False)),
-        scheduled_sampling=bool(getattr(args, "scheduled_sampling", False)),
-        init_scheme=args.init_scheme if args.init_scheme else None,
         adaptive_softmax=bool(config.model.adaptive_softmax),
         chunks=config.model.chunks if config.model.adaptive_softmax else None,
-        banned_tokens=getattr(config.model, "banned_tokens", None),
-        d_mem=args.d_mem if hasattr(args, "d_mem") and args.d_mem is not None else None,
-        imitation_loss=bool(getattr(args, "imitation_loss", False)),
-        imitation_lambda=getattr(args, "imitation_lambda", 0.5),
-        professor_forcing=bool(getattr(args, "professor_forcing", False)),
-        noise_scale=getattr(args, "noise_scale", 0.3),
     )
 
     model_kwargs = kwargs.to_dict()
