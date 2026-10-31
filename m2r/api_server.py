@@ -5,6 +5,7 @@ Minimal HTTP server exposing /v1/chat/completions in OpenAI API format.
 
 Usage:
     python -m m2r.api_server --checkpoint checkpoints/final_v0__1l128__bpe__4096__20261017_0803.pt
+    python -m m2r.api_server --checkpoint checkpoints/final_simcot__1l128__bpe__4096__20261017_0803.pt --model-type simcot
 
 Then call from any OpenAI-compatible client:
     curl http://localhost:8000/v1/chat/completions \
@@ -58,6 +59,7 @@ class ChatModelConfig:
         "d_model",
         "n_layers",
         "model_type",
+        "supported_model_types",
     )
 
     def __init__(
@@ -81,6 +83,12 @@ class ChatModelConfig:
         self.d_model = d_model
         self.n_layers = n_layers
         self.model_type = model_type
+        # Supported model types: v0, v1, v2, hybrid, simcot, lotus, codi, etc.
+        self.supported_model_types = (
+            "v0", "v1", "v2", "hybrid", "simcot",
+            "lotus", "codi", "composition", "v0-coconut",
+            "v0-fprm", "v0-rlt", "v0-looped-sandwich",
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -97,6 +105,14 @@ class M2RChatModel:
         self.top_p = chat_config.top_p
         self.device = chat_config.device
         self.tokenizer_type = chat_config.tokenizer_type
+        self.model_type = chat_config.model_type
+
+        # Validate model type
+        if self.model_type not in chat_config.supported_model_types:
+            raise ValueError(
+                f"Unsupported model type: {self.model_type}. "
+                f"Supported types: {', '.join(chat_config.supported_model_types)}"
+            )
 
         # Load config
         cfg = Config()
@@ -172,17 +188,27 @@ class M2RChatModel:
 
     def chat(self, messages: list[dict[str, str]], **kwargs) -> str:
         """Generate a response to a list of chat messages."""
-        # Build prompt from messages
+        # Build prompt from messages with model-type-specific templates
         prompt = ""
         for msg in messages:
             role = msg["role"]
             content = msg["content"]
-            if role == "user":
-                prompt += f"<|atom:m2rlab:v0:turn:user|>\n{content}"
-            elif role == "assistant":
-                prompt += f"<|atom:m2rlab:v0:turn:assistant|>\n{content}"
-            elif role == "system":
-                prompt += f"<|atom:m2rlab:v0:turn:user|>\n{content}"
+            if self.model_type == "simcot":
+                # SimCoT uses simcot-specific turn markers
+                if role == "user":
+                    prompt += f"<|atom:m2rlab:simcot:turn:user|>\n{content}"
+                elif role == "assistant":
+                    prompt += f"<|atom:m2rlab:simcot:turn:assistant|>\n{content}"
+                elif role == "system":
+                    prompt += f"<|atom:m2rlab:simcot:turn:user|>\n{content}"
+            else:
+                # Default (v0, v1, etc.): use v0 turn markers
+                if role == "user":
+                    prompt += f"<|atom:m2rlab:v0:turn:user|>\n{content}"
+                elif role == "assistant":
+                    prompt += f"<|atom:m2rlab:v0:turn:assistant|>\n{content}"
+                elif role == "system":
+                    prompt += f"<|atom:m2rlab:v0:turn:user|>\n{content}"
 
         # Tokenize
         tokens = torch.tensor(self._encode(prompt), dtype=torch.long, device=self.device)
@@ -275,7 +301,13 @@ class OpenAIHandler(BaseHTTPRequestHandler):
                         "object": "model",
                         "created": int(time.time()),
                         "owned_by": "m2rlab",
-                    }
+                    },
+                    {
+                        "id": "m2r-simcot",
+                        "object": "model",
+                        "created": int(time.time()),
+                        "owned_by": "m2rlab",
+                    },
                 ],
             }
             self.send_response(200)
@@ -315,7 +347,11 @@ def main():
         help="Override d_model (auto-detected from checkpoint name if omitted)",
     )
     parser.add_argument("--n-layers", type=int, default=None, help="Override n_layers")
-    parser.add_argument("--model-type", default="v0", help="Model architecture type")
+    parser.add_argument("--model-type", default="v0", choices=[
+        "v0", "v1", "v2", "hybrid", "simcot",
+        "lotus", "codi", "composition",
+        "v0-coconut", "v0-fprm", "v0-rlt", "v0-looped-sandwich",
+    ], help="Model architecture type")
     args = parser.parse_args()
 
     chat_config = ChatModelConfig(
