@@ -59,38 +59,45 @@ Do not edit product code in Phase 0.
 
 ---
 
-## Phase 1: Implementation
+### Task 1.1: Add BCE-compatible loss path to SimCoTModel
 
-### Task 1.1: Update loss function to Binary Cross-Entropy
-
-**Objective:** Replace Cross-Entropy loss with Binary Cross-Entropy (BCE) as requested by user.
+**Objective:** Add a separate BCE loss method to SimCoTModel that uses a linear head projecting to `[B, vocab_size]` with sigmoid activation, WITHOUT replacing the existing cross-entropy path.
 
 **Files:**
+- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/simcot_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/core.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/cli.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py`
 - Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/loop.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/main.py`
 
-**Code:** In `loop.py`, find the loss computation (currently `nn.CrossEntropyLoss`). Replace with `nn.BCEWithLogitsLoss()` or equivalent. The model output needs to be adjusted to produce logits for BCE (sigmoid → target distribution).
+**Code:**
+1. In `simcot_model.py`: Add a `bce_head` Linear layer (d_model → vocab_size) and a `bce_loss()` method that computes BCE over the vocabulary dimension with sigmoid activation. Keep existing `full_loss()` for cross-entropy.
+2. In `core.py`: Add a `bce_head` to CoconutModel base class if SimCoT inherits from it.
+3. In `cli.py`: Add `--loss` flag with choices `["cross_entropy", "bce"]` (default: cross_entropy).
+4. In `config.py`: Add `loss_type` field to ModelKwargs.
+5. In `loop.py`: Conditionally use `model.bce_loss()` or `model.full_loss()` based on `--loss` flag.
 
-**Verification:** Run `python -c "import torch; import torch.nn as nn; print(nn.BCEWithLogitsLoss())"` — should print without error.
+**Verification:** Run `uv run python -m m2r.train.cli --help` — should show `--loss` flag with choices `["cross_entropy", "bce"]`.
 
-**Constraints:** Do not break the existing gradient flow. BCE requires target as probability distribution, not class indices. Adjust the label encoding accordingly.
+**Constraints:** Do NOT replace the existing cross-entropy loss. Add BCE as an alternative. The tied-embedding readout must remain unchanged.
 
 ---
 
-### Task 1.2: Integrate Nemotron pretrain datasets
+### Task 1.2: Fix `_find_text_column()` and integrate Nemotron pretrain datasets
 
-**Objective:** Add support for `nvidia/Nemotron-Pretraining-Specialized-v1.1` datasets alongside existing LittleCurriculum.
+**Objective:** Fix `TokenizedDataset._find_text_column()` to handle `messages` and `input` columns, then add support for `nvidia/Nemotron-Pretraining-Specialized-v1.1` datasets.
 
 **Files:**
 - Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/dataset.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/nemotron_datasets.py`
 - Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/main.py`
 - Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py`
 
-**Code:** The Nemotron-Pretraining-Specialized-v1.1 dataset has 5 subsets (Formal-Logic, Economics, Multiple-Choice, Code-Concepts, Unconditional-Algorithmic) with columns: `text`, `license`, `metadata`. Add a new dataset class `NemotronPretrainDataset` that:
-1. Loads from HuggingFace using `load_dataset("nvidia/Nemotron-Pretraining-Specialized-v1.1", split="train", streaming=True)`
-2. Extracts the `text` column for training
-3. Applies the same unicode byte encoder and PUA-safe tokenization as LittleCurriculum
-4. Supports val split (1% of data)
+**Code:**
+1. In `dataset.py`: Add `messages` and `input` to `_find_text_column()` priority list (after `text`, before `problem`).
+2. In `nemotron_datasets.py`: Update pretrain class to use `text` column from Nemotron-Pretraining-Specialized-v1.1.
+3. In `main.py`: Auto-detect Nemotron datasets and use appropriate wrappers.
+4. In `config.py`: Add `data_source="huggingface"` and `dataset_name` fields for Nemotron datasets.
 
 **Verification:** Run `python -c "from datasets import load_dataset; ds = load_dataset('nvidia/Nemotron-Pretraining-Specialized-v1.1', split='train', streaming=True); print(next(iter(ds))['text'][:200])"` — should print sample text.
 
