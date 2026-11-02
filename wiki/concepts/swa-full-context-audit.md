@@ -163,7 +163,7 @@ Verified via web research 2026-11-01:
 
 ## Consolidated Plan
 
-The consolidated plan is at `.hermes/plans/nemotron-top-models.md` and covers:
+The consolidated plan is at `.hermes/plans/nemotron-pipeline-top-models.md` and covers:
 - Phase 1: Fix `compiled_loss` bug + add YaRN + NoPE layers + retrain top models
 - Phase 2: Pretrain on 8.4B Nemotron dataset (composition, codi, simcot)
 - Phase 3: SFT on Nemotron-SFT-Math + OpenCodeReasoning

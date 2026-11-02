@@ -25,7 +25,7 @@ state: draft
 
 **Research basis:** SWAN (EMNLP 2025), YaRN (ICLR 2024), SWAA (Dec 2025), NHA (ACL 2026). All verified via web research 2026-11-01.
 
-**Plan slug:** `nemotron-top-models`
+**Plan slug:** `nemotron-pipeline-top-models`
 
 **Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
 
@@ -434,7 +434,7 @@ uv run python -m m2r.train.cli \
 **Objective:** Document the window=512 + YaRN + NoPE retraining results.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/summaries/nemotron-top-models.md`
+- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/summaries/nemotron-pipeline-top-models-results.md`
 - Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/index.md`
 - Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/log.md`
 

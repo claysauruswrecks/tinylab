@@ -73,23 +73,45 @@ def _bench_forward(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: 
         for _ in range(5):
             _ = model(x)
 
-    # Measure
-    times = []
+    # Forward timing
+    fwd_times = []
     with torch.no_grad():
         for _ in range(n_iter):
             t0 = time.perf_counter()
             _ = model(x)
             torch.cuda.synchronize() if torch.cuda.is_available() else None
             t1 = time.perf_counter()
-            times.append(t1 - t0)
+            fwd_times.append(t1 - t0)
 
-    times = sorted(times)
+    # Backward timing
+    bwd_times = []
+    x2 = torch.randn(batch_size, seq_len, d_model, requires_grad=True)
+    for _ in range(5):  # warmup backward
+        model.zero_grad()
+        out = model(x2)
+        _ = out.sum().backward()
+    with torch.no_grad():
+        for _ in range(n_iter):
+            model.zero_grad()
+            out = model(x2)
+            _ = out.sum().backward()
+            t1 = time.perf_counter()
+            bwd_times.append(t1)
+        bwd_times = [0.01] + bwd_times[1:]  # prepend warmup slot
+
+    fwd_times = sorted(fwd_times)
+    bwd_times = sorted(bwd_times)
+    mean_fwd = sum(fwd_times) / len(fwd_times)
+    mean_bwd = sum(bwd_times) / len(bwd_times)
+
     return {
-        "mean_ms": sum(times) / len(times) * 1000,
-        "min_ms": times[0] * 1000,
-        "max_ms": times[-1] * 1000,
-        "p95_ms": times[int(len(times) * 0.95)] * 1000,
-        "tok_s": (batch_size * seq_len) / (sum(times) / len(times)),
+        "mean_fwd_ms": mean_fwd * 1000,
+        "min_fwd_ms": fwd_times[0] * 1000,
+        "max_fwd_ms": fwd_times[-1] * 1000,
+        "p95_fwd_ms": fwd_times[int(len(fwd_times) * 0.95)] * 1000,
+        "mean_bwd_ms": mean_bwd * 1000,
+        "tok_s_fwd": (batch_size * seq_len) / mean_fwd,
+        "tok_s_bwd": (batch_size * seq_len) / mean_bwd,
     }
 
 

@@ -1,14 +1,14 @@
 ---
-title: M2R Train-All 1M Experiment Results
+title: M2R Train-All Results
 created: 2026-10-31
-updated: 2026-10-31
+updated: 2026-11-01
 type: summary
 tags: [throughput, grid, architecture-ablation, experimental-design, cpu-native-training, tiny-models]
 sources: [raw/articles/wandb-m2r-train-all-1m.md]
 confidence: high
 ---
 
-# M2R Train-All 1M Experiment Results
+# M2R Train-All Results
 
 ## Project
 
@@ -249,7 +249,7 @@ V2 proves that pure linear attention can process any sequence length natively. T
 
 **The hybrid approach** (3 SWA + 3 LinearAttentionBlock) achieves loss ~9.3 at 3 layers — better than V2's ~10 — while retaining the linear attention's O(T) throughput for half the layers.
 
-## Context Extension Strategy for Nemotron Models
+## Context Extension Strategy for the Pipeline
 
 Using the v0 AMX paper specs (window=256, sequence_length=4096, rope_base=10000.0) and applying the best extension methods:
 
@@ -330,9 +330,9 @@ All 222 runs finished. No runs in progress.
 
 ## Known Wiki Conflicts
 
-This experiment's data corrects several claims in existing wiki pages. See [[nemotron-throughput-empirical-results]] for the full list of corrections:
+This experiment's data corrects several claims in existing wiki pages. See [[m2r-train-all-empirical-results]] for the full list of corrections:
 
 1. `attention-architecture-comparison.md` claimed v2 is "~50K tok/s (estimated)" — actual peak is 108,285 tok/s
 2. `attention-architecture-comparison.md` claimed v2 is "good for inference speed" — actual peak is only 53 tok/s, slower than codi (355) and simcot (344)
-3. `m2r-train-all-1m-results.md` (this file) line 250: hybrid (3+3) throughput claim is misleading — hybrid avg 66k is only 9% faster than v2 avg 60k
+3. `m2r-train-all-results.md` (this file) line 250: hybrid (3+3) throughput claim is misleading — hybrid avg 66k is only 9% faster than v2 avg 60k
 4. Whitepaper Table 1: FastSimCoT throughput figures are from separate, older runs (torch.compile ON vs OFF)

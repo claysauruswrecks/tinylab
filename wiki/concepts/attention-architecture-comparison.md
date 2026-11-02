@@ -73,7 +73,7 @@ The v0 AMX architecture uses `lin, swa, swa, lin, swa, lin` — not pure alterna
 
 Codi trains at ~150 tok/s — essentially the same as v0. Despite being "SWA only," it gains no throughput advantage because the encoder-decoder structure has no speed benefit over v0's single-stack design. Do not assume SWA-only = faster throughput — model structure (encoder-decoder bottleneck) dominates throughput, not attention type.
 
-> **Note:** The numbers above are from early, pre-`torch.compile` runs. After adding `torch.compile` to all models, the fastest architectures are: codi 1l w64 at 638,735 tok/s, simcot 1l w64 at 534,278 tok/s, and lotus 1l w64 at 443,813 tok/s. See [[nemotron-throughput-empirical-results]] for the full sweep of 222 runs.
+> **Note:** The numbers above are from early, pre-`torch.compile` runs. After adding `torch.compile` to all models, the fastest architectures are: codi 1l w64 at 638,735 tok/s, simcot 1l w64 at 534,278 tok/s, and lotus 1l w64 at 443,813 tok/s. See [[m2r-train-all-empirical-results]] for the full sweep of 222 runs.
 
 Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.8. The difference:
 
@@ -111,7 +111,7 @@ Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.
 
 2. **All-SWA (v0-allswa) is over-parameterized.** 6 SWA layers at d_model=256 gives 14.9M params but only marginally better loss (2.77 vs 3.39). The extra params don't pay off.
 
-3. **All-LIN (v2) is fast but weak.** Linear attention alone peaks at ~108k tok/s (d128 1l seq512) but degrades to 25k at 12 layers. Inference peaks at only 53 tok/s — slower than codi (355 tok/s) and simcot (344 tok/s). The O(T) attention math is offset by the sequential prefix-scan kernel and MLP-dominated FLOPs. Converges slower and reaches higher loss (~10.0). See [[nemotron-throughput-empirical-results]] for full data.
+3. **All-LIN (v2) is fast but weak.** Linear attention alone peaks at ~108k tok/s (d128 1l seq512) but degrades to 25k at 12 layers. Inference peaks at only 53 tok/s — slower than codi (355 tok/s) and simcot (344 tok/s). The O(T) attention math is offset by the sequential prefix-scan kernel and MLP-dominated FLOPs. Converges slower and reaches higher loss (~10.0). See [[m2r-train-all-empirical-results]] for full data.
 
 4. **Codi is a dead end.** The encoder-decoder bottleneck with latent token chains doesn't transfer learning capacity to the target task. The collapse is structural, not hyperparameter-related.
 

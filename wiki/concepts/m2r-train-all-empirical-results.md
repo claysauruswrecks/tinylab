@@ -1,18 +1,18 @@
 ---
-title: Nemotron Throughput — Empirical Results (2026-10-31)
+title: M2R Train-All Empirical Throughput Results (2026-10-31)
 created: 2026-11-01
 updated: 2026-11-01
 type: summary
-tags: [throughput, empirical, nemotron, swa, codi, simcot, v2, linear-attention, cpu-native, torch-compile]
-sources: [wiki/summaries/m2r-train-all-1m-results.md]
+tags: [throughput, empirical, m2r, swa, codi, simcot, v2, linear-attention, cpu-native, torch-compile]
+sources: [summaries/m2r-train-all-results.md]
 related: [sliding-window-attention, codi-architecture, simcot-architecture, v2-model, v0-model, torch-compile, composition-architecture, lotus-architecture]
 ---
 
-# Nemotron Throughput — Empirical Results (2026-10-31)
+# M2R Train-All Empirical Throughput Results (2026-10-31)
 
 > **Status:** Verified against experiment data
 > **Experiment date:** 2026-10-31 (git revision c83c2ce)
-> **Results file:** `wiki/summaries/m2r-train-all-1m-results.md`
+> **Results file:** `summaries/m2r-train-all-1m-results.md`
 > **Key finding:** SWA models with tiny windows (64) and torch.compile achieve 400k-640k tok/s, not linear attention. v2 (pure linear attention) peaks at only ~108k tok/s.
 
 See also:
@@ -153,7 +153,7 @@ Codi degrades with depth but less steeply than v2 at 1 layer, because the SWA ke
 
 ## What This Means for the Plan
 
-The nemotron-top-models plan (`.hermes/plans/nemotron-top-models.md`) correctly identifies codi, simcot, and composition as the fast architectures. However, the plan's throughput projections for w512 retraining need revision:
+The nemotron-pipeline-top-models plan (`.hermes/plans/nemotron-pipeline-top-models.md`) correctly identifies codi, simcot, and composition as the fast architectures. However, the plan's throughput projections for w512 retraining need revision:
 
 - **codi 1l at w512:** Projected ~320k tok/s in the plan. Empirical extrapolation from w256 (423k → w512) suggests ~280-320k is reasonable.
 - **v2 is NOT competitive for throughput.** The plan correctly defers v2. Its best throughput (108k) is only 17% of codi 1l.
@@ -169,7 +169,7 @@ This page corrects the following claims in existing wiki pages:
 
 3. **`v2-model.md`:** Claims "O(T) throughput for all layers." While the attention math is O(T), the actual throughput is limited by the sequential prefix-scan kernel and MLP, not the attention complexity. The O(T) claim is mathematically correct but misleading for throughput expectations.
 
-4. **`m2r-train-all-1m-results.md` line 250:** Claims "The hybrid approach (3 SWA + 3 LinearAttentionBlock) achieves loss ~9.3 at 3 layers — better than V2's ~10 — while retaining the linear attention's O(T) throughput for half the layers." The data shows hybrid avg = 66k tok/s, which is only 9% faster than v2 avg (60k). The "O(T) throughput for half the layers" claim is misleading — the SWA layers are the bottleneck, not the linear layers.
+4. **`m2r-train-all-results.md` line 250:** Claims "The hybrid approach (3 SWA + 3 LinearAttentionBlock) achieves loss ~9.3 at 3 layers — better than V2's ~10 — while retaining the linear attention's O(T) throughput for half the layers." The data shows hybrid avg = 66k tok/s, which is only 9% faster than v2 avg (60k). The "O(T) throughput for half the layers" claim is misleading — the SWA layers are the bottleneck, not the linear layers.
 
 5. **Whitepaper Table 1:** Reports FastSimCoT-v4 at "~185k tok/s". The empirical data from this experiment does not include FastSimCoT — the whitepaper numbers come from separate, older runs. The 185k figure is consistent with the experiment (codi 1l at 638k, simcot 1l at 534k), but the whitepaper does not account for torch.compile being ON in those runs vs OFF in the train-all-1m sweep.
 

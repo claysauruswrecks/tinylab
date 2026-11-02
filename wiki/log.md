@@ -1172,4 +1172,4 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 4. Consider NHA (Native Hybrid Attention, ACL 2026) as unified replacement
 
 ### Page created:
-- nemotron-swa-full-context-audit.md — full architectural audit with code-level evidence
+- swa-full-context-audit.md — full architectural audit with code-level evidence
