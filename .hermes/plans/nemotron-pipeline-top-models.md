@@ -38,6 +38,7 @@ state: draft
 | Phase | Status | Commit |
 |-------|--------|--------|
 | 0 Plan review | pending | |
+| 1.0 Add benchmark suite coverage for new building blocks | pending | |
 | 1.1 Fix CompositionModel compiled_loss | pending | |
 | 1.2 Add YaRN context extension support | pending | |
 | 1.3 Add NoPE layer support (SWAN pattern) | pending | |
@@ -78,6 +79,88 @@ Update this table after every parent verify+commit. Do not skip rows.
 - [ ] Verdict: `REVISE PLAN` or `PROCEED TO PHASE 1`
 
 Do not edit product code in Phase 0.
+
+---
+
+### Task 1.0: Add benchmark suite coverage for new building blocks
+
+**Objective:** Expand the benchmark suite (`m2r/bench/suites/bench_layers.py` + grid suites) to measure forward pass latency for every building block that the nemotron plan introduces or modifies. This ensures empirical validation of forward/backward/latency properties before training on the 8.4B dataset.
+
+**Research basis:** The `m2r/component_suite_mapping.md` audit found 40 component classes in `m2r/model/`. Only 31 are directly benchmarked; 6 are indirect; 3 have no classes; and utility modules are untested. The `bench_layers.py` script only covers 4 components: SlidingWindowAttention, LinearAttention, GLU-MLP, and RMSNorm. The nemotron plan introduces YaRN (RoPE frequency rescaling) and NoPE (full-attention no-position-encoding layers), neither of which has any benchmark coverage.
+
+**Gap analysis — components missing benchmarks:**
+
+| Component | File | Why No Benchmark |
+|-----------|------|------------------|
+| `BandedSlidingWindowAttention` | `model/v1/banded_swa.py` | Only tested via `V1Model` end-to-end |
+| `VectorizedLinearAttention` | `model/v1/vectorized_lin.py` | Only tested via `V1Model` end-to-end |
+| `BottleneckFFN` | `model/v1/bottleneck_ffn.py` | Only tested via `V1Model` end-to-end |
+| `QKNorm` | `model/v1/qk_norm.py` | Only tested via `V1Model` end-to-end |
+| `CastedLinear` | `model/v1/bottleneck_ffn.py` | Only tested via `V1Model` end-to-end |
+| `SpectralNormedLinear` | `model/v1/spectral_norm.py` | Only tested via `V1Model` end-to-end |
+| `PoolAttention` | `model/lotus_model.py` | Only tested via `LotusModel` end-to-end |
+| `MoRRouter` | `model/mor_router.py` | Correctness-only (Suite 9) |
+| `MoEMLP` | `model/moe.py` | Correctness-only (Suite 9) |
+| `LoopBlock` | `model/loop_block.py` | Correctness-only (Suite 10) |
+| **`NoPEAttention`** (new) | `model/swa.py` (new) | **Does not exist yet — will be created in Task 1.3** |
+| **`YaRN`** (new) | `model/rope.py` (modified) | **Modifies rope.py — needs isolated frequency-rescaling benchmark** |
+
+**Code changes:**
+
+1. **`m2r/bench/suites/bench_layers.py`** — Add benchmark functions for:
+   - `benchmark_banded_swa(config, seq_len)` — isolate `BandedSlidingWindowAttention` from `model/v1/banded_swa.py`
+   - `benchmark_vectorized_lin(config, seq_len)` — isolate `VectorizedLinearAttention` from `model/v1/vectorized_lin.py`
+   - `benchmark_bottleneck_ffn(config, seq_len)` — isolate `BottleneckFFN` from `model/v1/bottleneck_ffn.py`
+   - `benchmark_qk_norm(config, seq_len)` — isolate `QKNorm` from `model/v1/qk_norm.py`
+   - `benchmark_casted_linear(config, seq_len)` — isolate `CastedLinear` from `model/v1/bottleneck_ffn.py`
+   - `benchmark_pool_attention(config, seq_len)` — isolate `PoolAttention` from `model/lotus_model.py`
+   - `benchmark_mor_router(config, seq_len)` — isolate `MoRRouter` from `model/mor_router.py`
+   - `benchmark_loop_block(config, seq_len)` — isolate `LoopBlock` from `model/loop_block.py`
+   - `benchmark_nope(config, seq_len)` — **new**: `NoPEAttention` (full causal mask, no rope call)
+   - `benchmark_yarn_rope(config, seq_len, yarn_factor, yarn_temp)` — **new**: isolate YaRN frequency rescaling in `rope()` with temperature-scaled attention logits
+
+2. **`m2r/bench/suites/bench_layers.py`** — Update `run_benchmarks()`:
+   - Add new components to the seq_len loop (same as SWA/LinAttn/MLP/Norm)
+   - Write all new results to the same CSV output
+   - Add `yarn_factor` and `yarn_temp` CLI args
+
+3. **`m2r/bench/suites/__init__.py`** — No change needed (auto-discovers from catalog)
+
+4. **`m2r/catalog.py`** — Add new suite specs for YaRN and NoPE benchmarks:
+   - `SuiteSpec("yarn_bench", "CLI YaRN:", "bench_yarn", "cli", "YaRN RoPE frequency rescaling + temperature scaling")`
+   - `SuiteSpec("nope_bench", "CLI NoPE:", "bench_nope", "cli", "NoPEAttention full-context layer benchmark")`
+
+5. **`m2r/model/rope.py`** — Add YaRN support (see Task 1.2) — benchmark function measures the rescaling overhead
+
+6. **`m2r/model/swa.py`** — Add `NoPEAttention` class (see Task 1.3) — benchmark function measures full-attention-without-RoPE latency
+
+**Verification:**
+```bash
+cd /Users/couchetard/openagent-workspace/private/littlemachines
+python m2r/bench/suites/bench_layers.py --seq-len 64 128 256 512 1024 --output-dir m2r/bench
+# Verify CSV contains rows for: banded_swa, vectorized_linear, bottleneck_ffn, qk_norm, casted_linear, pool_attention, mor_router, loop_block, nope_attention, yarn_rope
+python -c "
+import csv
+with open('m2r/bench/benchmarks.csv') as f:
+    rows = list(csv.DictReader(f))
+components = set(r['benchmark'] for r in rows)
+required = {'sliding_window_attention', 'linear_attention', 'glu_mlp', 'rmsnorm',
+            'banded_swa', 'vectorized_linear', 'bottleneck_ffn', 'qk_norm',
+            'casted_linear', 'pool_attention', 'mor_router', 'loop_block'}
+missing = required - components
+assert not missing, f'Missing components: {missing}'
+print(f'All {len(required)} components benchmarked. CSV has {len(rows)} rows.')
+"
+```
+
+**Constraints:**
+- New benchmark functions must follow the same pattern as existing ones (warmup → bench → return `BenchmarkResult`)
+- All new components must support `seq_len` = 64, 128, 256, 512, 1024
+- Benchmarks run on CPU (torch) — no GPU dependency
+- CSV schema must remain backward-compatible (new columns go at end, existing rows get nulls)
+- YaRN benchmark must compare baseline RoPE vs YaRN RoPE at the same seq_len to measure overhead
+
+**Why this goes before retraining (Phase 1.4+):** We must have empirical latency numbers for YaRN and NoPE before retraining, so we can project throughput for the 8.4B pretrain phase. Without benchmark data, throughput projections are guesses.
 
 ---
 
@@ -603,7 +686,7 @@ Write `_handoff.md`. Mark **Status: COMPLETE**. Parent verifies then commits.
 
 ## Key Decisions & Trade-offs
 
-1. **YaRN over NTK-Aware:** YaRN (ICLR 2024) is the state-of-the-art RoPE extension. It combines NTK-by-parts interpolation with temperature scaling, giving better extrapolation (4K→62K) and better perplexity stability than basic NTK-Aware. Coling 2025 confirms YaRN preserves attention patterns at pretrained length.
+1. **YaRN over NTK-Aware:** YaRN (ICLR 2024) is the state-of-the-art RoPE extension. It combines NTK-by-parts interpolation with temperature scaling, giving better extrapolation (4K→62K) and better perplexity stability than basic NTK-Aware. Coling 2025 confirms YaRN preserves attention patterns at pretrained length. YaRN frequency rescaling will be benchmarked in isolation (`bench_yarn`) before retraining so we have empirical overhead numbers.
 
 2. **Window=512 over 256:** At w=256, the model sees only 12.5% of each position's context on 2048-seq. At w=512, it sees 25%. The cost is O(T·W) which is manageable at d_model=256.
 

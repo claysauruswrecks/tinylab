@@ -1173,3 +1173,12 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 
 ### Page created:
 - swa-full-context-audit.md — full architectural audit with code-level evidence
+
+## [2026-11-02] update | nemotron-pipeline-top-models plan — add benchmark suite coverage
+
+- Added Task 1.0 to plan: expand benchmark suite to cover all 40+ model building blocks
+- Identified 12 components missing direct benchmarks (9 existing + 2 new + 1 utility)
+- Plan now requires empirical latency numbers for YaRN and NoPE before retraining
+- Updated wiki index: added [[nemotron-top-models-plan]] entry (total pages: 219)
+- Benchmark gap analysis: bench_layers.py covers 4/40 components; grid suites cover 31/40 direct
+- New benchmark functions required: banded_swa, vectorized_lin, bottleneck_ffn, qk_norm, casted_linear, pool_attention, mor_router, loop_block, nope_attention, yarn_rope

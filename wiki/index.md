@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-01 | Total pages: 218
+> Updated: 2026-11-02 | Total pages: 219
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -120,6 +120,7 @@
 - [[m2r-grid-search-analysis|M2R Grid Search Analysis]] — 242 experiments across 28 architecture families; dataset metrics (79,543 sequences, 4,096 tokens); top 10 by loss (v0-rlt dominates at 9.53, v0-coconut fastest at 84k tok/s); 5-epoch training plan
 - [[mathcamps|MathCAMPS Eval Suite]] — Grade-stratified synthetic math + strong candidate for elicitation methods (answer-only traces)
 - [[nemotron-datasets|NVIDIA Nemotron Datasets]] — **Nemotron-CC** (~6.3T, incl. 1.9T synthetic) — English language pretraining
+- [[nemotron-top-models-plan|Nemotron Top Models Plan]] — Full context + pretrain/SFT/post pipeline; adds YaRN, NoPE, window=512 retraining, and expanded benchmark suite coverage for all 40+ model building blocks
 - [[mc-kl|Monte Carlo KL]] — KL estimator for KLPO, token vs sequence routes
 - [[quiet-star|Quiet-STaR]] — Learnable thought tokens; REINFORCE on thoughts that help next-token prediction
 |- [[recursive-reasoning|Recursive Reasoning Models]] — FPRM, TRM, HRM on puzzle tasks; adaptive halting
