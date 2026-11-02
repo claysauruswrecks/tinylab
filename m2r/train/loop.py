@@ -344,7 +344,7 @@ def training_loop(session: TrainingSession) -> None:
                     break
 
             step += 1
-            tokens_seen += config.train.tokens_per_step
+            tokens_seen += config.data.sequence_length
 
             if tokens_seen >= config.train.total_tokens:
                 print(f"Reached target tokens ({tokens_seen:,}). Stopping.")

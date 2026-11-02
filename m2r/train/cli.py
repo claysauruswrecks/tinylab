@@ -26,6 +26,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--grad-clip", type=float, default=None)
     p.add_argument("--total-tokens", type=int, default=None)
     p.add_argument(
+        "--min-tok-s",
+        type=float,
+        default=None,
+        help="Stop training if throughput drops below this tok/s threshold (default: 50000.0)",
+    )
+    p.add_argument(
         "--num-epochs",
         type=int,
         default=None,

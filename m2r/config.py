@@ -464,7 +464,8 @@ class TrainConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, from_attributes=True)
     tokens_per_step: int = 16384
-    total_tokens: int = 1_400_000_000
+    total_tokens: int = 50_000_000
+    min_tok_s: float = 50000.0  # stop training if throughput drops below this tok/s
     # Number of full passes through the dataset. When set, overrides
     # total_tokens (used by train-top to see data N times).
     num_epochs: int | None = None

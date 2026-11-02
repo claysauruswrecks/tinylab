@@ -31,6 +31,7 @@ from .models import build_model, count_params
 from .scheduler import CosineWarmupScheduler
 from .loop import training_loop
 from .session import TrainingSession
+from ..bench.runners.launch import build_run_slug
 
 
 def train(args: argparse.Namespace) -> None:
@@ -122,7 +123,9 @@ def train(args: argparse.Namespace) -> None:
         total_tokens = num_epochs * est_dataset_tokens
         object.__setattr__(config.train, "total_tokens", total_tokens)
         print(f"  num_epochs={num_epochs} → total_tokens={total_tokens:,}")
-    total_steps = config.train.total_tokens // config.train.tokens_per_step
+    # Compute actual tokens per step (batch_size is always 1).
+    actual_tokens_per_step = config.data.sequence_length
+    total_steps = config.train.total_tokens // actual_tokens_per_step
     effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
 
     print("\n" + "=" * 80)
@@ -135,7 +138,7 @@ def train(args: argparse.Namespace) -> None:
     print(f"  Dataset:    {config.data.dataset_name} (config={config.data.dataset_config})")
     print(f"  Tokenizer:  {args.tokenizer_type} (vocab={dataset.tokenizer.vocab_size:,})")
     print(f"  Seq len:    {config.data.sequence_length:,}")
-    print(f"  Tokens/step: {config.train.tokens_per_step:,}")
+    print(f"  Tokens/step: {actual_tokens_per_step:,} (batch_size=1 x seq_len)")
     print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
     print(
         f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps"
@@ -179,18 +182,43 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
     exp_idx = getattr(args, "experiment_idx", None)
-    size_tag = f"{config.model.n_layers}l{config.model.d_model}"
-    tok_tag = args.tokenizer_type
-    seq_tag = str(config.data.sequence_length)
-    lr_tag = f"lr{args.lr:g}".replace(".", "p")
-    d_model_tag = f"d{config.model.d_model}"
-    base_run_name = f"train__{args.model}__{d_model_tag}__{size_tag}__{lr_tag}__{tok_tag}__{seq_tag}__{utc_ts}"
+
+    # Build canonical slug from launch.py's build_run_slug() for consistency.
+    slug_dict = {
+        "model": args.model,
+        "d_model": config.model.d_model,
+        "n_layers": config.model.n_layers,
+        "seq_len": config.data.sequence_length,
+        "lr": args.lr,
+        "total_tokens": config.train.total_tokens,
+        "window": config.model.window if hasattr(config.model, "window") else None,
+        "dff": config.model.dff if hasattr(config.model, "dff") else None,
+        "latent_tokens": config.model.latent_tokens if hasattr(config.model, "latent_tokens") else None,
+        "fp_thresh": args.fp_thresh if hasattr(args, "fp_thresh") and args.fp_thresh is not None else None,
+        "max_iter": args.max_iter if hasattr(args, "max_iter") and args.max_iter is not None else None,
+        "layer_types": config.model.layer_types if hasattr(config.model, "layer_types") and config.model.layer_types else None,
+        "act": config.model.act if hasattr(config.model, "act") and config.model.act else None,
+        "n_experts": config.model.n_experts if hasattr(config.model, "n_experts") else None,
+        "k_experts": config.model.k_experts if hasattr(config.model, "k_experts") else None,
+        "d_state": config.model.d_state if hasattr(config.model, "d_state") else None,
+        "training_mode": config.model.training_mode if hasattr(config.model, "training_mode") else None,
+        "dtype": config.model.dtype if hasattr(config.model, "dtype") else None,
+        "init_std": config.model.init_std if hasattr(config.model, "init_std") else None,
+        "warmup": config.train.warmup if hasattr(config.train, "warmup") else None,
+        "stepsize": config.model.stepsize if hasattr(config.model, "stepsize") else None,
+        "stepsize_decay": config.model.stepsize_decay if hasattr(config.model, "stepsize_decay") else None,
+        "decay_patience": config.model.decay_patience if hasattr(config.model, "decay_patience") else None,
+        "seq_len_cap": config.data.seq_len_cap if hasattr(config.data, "seq_len_cap") else None,
+    }
+    slug = build_run_slug(slug_dict) + f"_{utc_ts}"
+
+    base_run_name = f"train__{args.model}__d{config.model.d_model}__{config.model.n_layers}l{config.model.d_model}__lr{args.lr:g}__{args.tokenizer_type}__{config.data.sequence_length}__{utc_ts}"
     run_name = base_run_name if exp_idx is None else f"{base_run_name}-{exp_idx:04d}"
 
-    tok_tag_abbrev = {"amx_bpe": "bpe", "unicode": "uni"}.get(tok_tag, tok_tag)
+    tok_tag_abbrev = {"amx_bpe": "bpe", "unicode": "uni"}.get(args.tokenizer_type, args.tokenizer_type)
     lr_tag = f"lr{args.lr:g}".replace(".", "p")
     d_model_tag = f"d{config.model.d_model}"
-    ckpt_slug = f"{args.model}__{d_model_tag}__{size_tag}__{lr_tag}__{tok_tag_abbrev}__{seq_tag}__{utc_ts}"
+    ckpt_slug = f"{args.model}__{d_model_tag}__{config.model.n_layers}l{config.model.d_model}__{lr_tag}__{tok_tag_abbrev}__{config.data.sequence_length}__{utc_ts}"
     if exp_idx is not None:
         ckpt_slug += f"-{exp_idx:04d}"
 

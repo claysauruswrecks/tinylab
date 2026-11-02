@@ -32,6 +32,8 @@ import sys
 import time
 from pathlib import Path
 
+from ..bench.runners.launch import build_run_slug
+
 # ---------------------------------------------------------------------------
 # Auto-detect physical core count for BLAS parallelism
 # ---------------------------------------------------------------------------
@@ -171,6 +173,7 @@ def build_command(
     data_file: str | None = None,
     compile: bool = False,
     experiment_idx: int = 0,
+    min_tok_s: float | None = None,
 ) -> list[str]:
     """Build the CLI command for one grid point."""
     cmd = [
@@ -205,6 +208,9 @@ def build_command(
 
     if compile:
         cmd.extend(["--compile"])
+
+    if min_tok_s is not None:
+        cmd.extend(["--min-tok-s", str(min_tok_s)])
 
     # Add model-specific overrides
     overrides = MODEL_OVERRIDES.get(model, {})
@@ -246,6 +252,7 @@ def run_config(
     data_file: str | None,
     compile: bool,
     experiment_idx: int,
+    min_tok_s: float | None = None,
 ) -> dict:
     """Run one config and return results."""
     cmd = build_command(
@@ -261,9 +268,34 @@ def run_config(
         data_file,
         compile,
         experiment_idx,
+        min_tok_s,
     )
 
-    run_name = f"{model}__d{d_model}l{n_layers}__s{seq_len}__{total_tokens // 1_000_000}M"
+    run_name = build_run_slug({
+        "model": model,
+        "d_model": d_model,
+        "n_layers": n_layers,
+        "seq_len": seq_len,
+        "lr": lr,
+        "total_tokens": total_tokens,
+        "window": None,
+        "dff": None,
+        "latent_tokens": None,
+        "fp_thresh": None,
+        "max_iter": None,
+        "layer_types": None,
+        "act": None,
+        "n_experts": None,
+        "k_experts": None,
+        "d_state": None,
+        "training_mode": None,
+        "dtype": dtype,
+        "init_std": None,
+        "warmup": warmup,
+        "stepsize": None,
+        "stepsize_decay": None,
+        "decay_patience": None,
+    }) + f"__{total_tokens // 1_000_000}M"
     log_file = f"m2r/logs/train_grid_{run_name}_{experiment_idx}.log"
 
     print(f"\n{'=' * 70}")
@@ -354,7 +386,7 @@ def main():
     parser.add_argument(
         "--total-tokens",
         type=int,
-        default=100_000_000,
+        default=50_000_000,
         help="Total training tokens per run",
     )
     parser.add_argument("--workers", type=int, default=1, help="Number of parallel workers (default: 1)")
@@ -395,6 +427,12 @@ def main():
     )
     parser.add_argument("--data-file", default=None, help="Local parquet file path")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
+    parser.add_argument(
+        "--min-tok-s",
+        type=float,
+        default=None,
+        help="Stop training if throughput drops below this tok/s threshold",
+    )
     parser.add_argument("--skip", nargs="+", default=[], help="Models to skip")
     parser.add_argument(
         "--coconut-grid",
@@ -436,6 +474,7 @@ def main():
                     "wandb_project": wandb_project,
                     "data_file": args.data_file,
                     "compile": args.compile,
+                    "min_tok_s": args.min_tok_s,
                 }
             )
     elif args.coconut_grid:
@@ -459,6 +498,7 @@ def main():
                     "wandb_project": wandb_project,
                     "data_file": args.data_file,
                     "compile": args.compile,
+                    "min_tok_s": args.min_tok_s,
                 }
             )
     elif args.models:
@@ -484,6 +524,7 @@ def main():
                             "wandb_project": wandb_project,
                             "data_file": args.data_file,
                             "compile": args.compile,
+                            "min_tok_s": args.min_tok_s,
                         }
                     )
             else:
@@ -503,6 +544,7 @@ def main():
                                     "wandb_project": wandb_project,
                                     "data_file": args.data_file,
                                     "compile": args.compile,
+                                    "min_tok_s": args.min_tok_s,
                                 }
                             )
     else:
@@ -528,6 +570,7 @@ def main():
                             "wandb_project": wandb_project,
                             "data_file": args.data_file,
                             "compile": args.compile,
+                            "min_tok_s": args.min_tok_s,
                         }
                     )
             else:
@@ -547,6 +590,7 @@ def main():
                                     "wandb_project": wandb_project,
                                     "data_file": args.data_file,
                                     "compile": args.compile,
+                                    "min_tok_s": args.min_tok_s,
                                 }
                             )
 

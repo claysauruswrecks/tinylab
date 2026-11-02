@@ -33,6 +33,8 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
         object.__setattr__(config.optim, "weight_decay", args.weight_decay)
     if args.grad_clip is not None:
         object.__setattr__(config.optim, "grad_clip", args.grad_clip)
+    if args.min_tok_s is not None:
+        object.__setattr__(config.train, "min_tok_s", args.min_tok_s)
     if args.total_tokens is not None:
         object.__setattr__(config.train, "total_tokens", args.total_tokens)
     if args.tokens_per_step is not None:
