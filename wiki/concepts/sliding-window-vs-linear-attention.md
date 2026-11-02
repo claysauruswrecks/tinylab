@@ -1,11 +1,11 @@
 ---
 title: Sliding-Window Attention vs Linear Attention
 created: 2026-10-06
-updated: 2026-10-06
+updated: 2026-11-01
 type: concept
-tags: [swa, linear-attention, attention-sinks, streaming-llm, kv-cache, long-context, zero-training, jolicoeur-martineau]
-sources: [raw/articles/sliding-window-beats-linear-attention.md]
-related: [linear-attention, banded-swa, fast-weight-programmers-and-linear-transformers, streaming-llm, longformer, lolcats, qrwkv6, context-language-models, test-time-compute, kv-cache-reuse]
+tags: [swa, linear-attention, attention-sinks, streaming-llm, kv-cache, long-context, zero-training, jolicoeur-martineau, emnlp-2026, swaa, l2a, switch-attention, lo-go]
+sources: [raw/articles/sliding-window-beats-linear-attention.md, raw/articles/swaa-swa-adaptation.md, raw/articles/l2a-conditional-memory-access.md, raw/articles/switch-attention.md, raw/articles/lo-go-token-level-local-global.md, raw/articles/hybrid-architectures-analysis-2026.md]
+related: [linear-attention, banded-swa, fast-weight-programmers-and-linear-transformers, streaming-llm, longformer, lolcats, qrwkv6, context-language-models, test-time-compute, kv-cache-reuse, swan-architecture, large-window-laziness, native-hybrid-attention, rattention, pi-attention, scout-segment-compression]
 ---
 # Sliding-Window Attention vs Linear Attention
 
@@ -51,3 +51,29 @@ Recommended starting points:
 - Short-context gains are marginal vs strongest retrofits (QRWKV6); long-context separation is the real story
 - Results are post-hoc on already-trained softmax models; training from scratch with SWA mask is open
 - No public code linked in the announcement
+
+## 2026 Frontier: Dynamic Routing & Hybrid Architectures
+
+### Large Window Laziness (EMNLP 2026)
+Larger SWA windows delay retrieval head formation in full-attention layers. Efficient attention is an optimization prior, not the retrieval mechanism itself. Applying NoPE only to full-attention layers of a small-window SWA hybrid substantially improves long-context performance.
+
+### Token-Level Dynamic Routing (2026)
+Three independent approaches (L2A, LoGo, Switch Attention) show that per-token routing between SWA and global attention outperforms static layer-by-layer assignment:
+- **L2A** (AWS): SWA + learned router + conditional global attention. ~80% of tokens skip global attention. Extends Qwen models from 32K to 128K.
+- **LoGo**: Coupled local/global branches with threshold-based budget controller. Preserves Transformer scaling behavior.
+- **SwiAttn**: Dynamic routing with adaptive regularization. 6.3% improvement over static hybrid on 32K context.
+
+### SWAA — Training-Free Adaptation (EMNLP 2026)
+FA Decode (SWA prefill + FA decode) + sink preservation + layer interleaving achieves 30–100% inference speedups with acceptable quality loss. Individual strategies are insufficient; synergistic combinations are required.
+
+### Native Hybrid Attention (ACL 2026)
+Single-layer design combining linear RNN KV slots + SWA tokens with one softmax. One hyperparameter (window size) controls smooth transition between pure linear and full attention. All layers structurally uniform.
+
+### RATTENTION (2025)
+SWA w=512 + residual linear attention for out-of-window tokens. Matches full-attention performance at 3B/12B scales. Superior Pareto vs Gemma-2/Mistral (which use w=4096).
+
+### pi-Attention (2025)
+Ring-local + periodic skips at stride π. Receptive field O(kL + π log L) vs O(kL) for RingAttention. 8.3% lower perplexity, 50% fewer GPUs.
+
+### SCOUT (2025)
+Segment compression into checkpoint tokens. Sub-quadratic complexity. Matches full-attention at 400M/1.3B scales with 10× compute savings.

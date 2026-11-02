@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-10-16 | Total pages: 200
+> Updated: 2026-11-01 | Total pages: 218
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -128,6 +128,10 @@
 |- [[sampled-softmax|Sampled Softmax]] — 16k BPE + sampled softmax + ban list is a pile of hacks
 |- [[score-centering|Score Centering]] — Additive correction for RL drift under training-inference mismatch
 |- [[sliding-window-attention|Sliding Window Attention]] — Window size: 256 tokens
+|- [[sliding-window-cache|Sliding Window Cache]] — O(window) KV cache for sliding window attention
+|- [[context-window-extension|Context Window Extension Methods]] — Survey of 15+ methods: PI, NTK-Aware, Dynamic NTK, YaRN, LongRoPE, LongRoPE2, CLiNE, Infini-Transformer, LongLoRA, Cascading KV Cache, ALiBi, CLex; comparison table and rankings
+|- [[context-extension-analysis|Context Extension — Research Analysis for M2R]] — Deep analysis of why cyclic `rope_window` is not extension, M2R's structural advantage (linear attention is already length-agnostic), and a novel hybrid proposal: different RoPE scaling per layer type
+|- [[banded-swa-context-extension|Banded SWA and Context Extension]] — Banded SWA is a kernel optimization, not an architectural change; same RoPE bottleneck; per-model extension strategies for codi/simcot/composition/v0; recommended upgrade path: NTK-Aware → banded SWA → YaRN
 |- [[sparse-rl-updates|Sparse RL Updates]] — RL updates applied to only a subset of parameters; reduces compute, improves stability, BF16 rounding interactions
 ||- [[synth-training|SYNTH Training — Fully Synthetic Single-Stage LLM Training]] — PleIAs: 58.7k encyclopedic seeds → 80B synthetic tokens; stenographic reasoning traces; 10–140× fewer tokens vs web baselines; abstention calibration at ~300M
 - [[special-token-categories|Special Token Categories for Reasoning]] — High-value token types: reasoning boundary, verification, tool calls, planning, uncertainty
@@ -186,6 +190,16 @@
 - [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
 - [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
 - [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
+|- [[swan-architecture|SWAN Architecture]] — EMNLP 2026: interleaves NoPE + SWA-RoPE layers; robust extrapolation to 16–32× training length without long-context training
+|- [[swaa-swa-adaptation|SWAA — SWA Adaptation]] — EMNLP 2026: FA Decode + sink preservation + layer interleaving; 30–100% inference speedups; synergistic combinations required
+|- [[switch-attention|Switch Attention (SwiAttn)]] — ACL 2026: dynamic per-token routing between FA and SWA; 6.3% improvement over static hybrid on 32K context
+|- [[native-hybrid-attention|Native Hybrid Attention (NHA)]] — ACL 2026: single-layer design combining linear RNN KV slots + SWA with one softmax; one hyperparameter controls the blend
+|- [[l2a-conditional-memory-access|L2A — Conditional Memory Access]] — AWS/ICML 2026: per-token conditional global attention; ~80% skip rate; extends Qwen from 32K to 128K
+|- [[lo-go-token-level-local-global|LoGo — Token-Level Dynamic Local-Global Attention]] — Coupled local/global branches with learned gating; preserves Transformer scaling across model sizes
+|- [[large-window-laziness|Large Window Laziness]] — EMNLP 2026: larger SWA windows delay retrieval head formation in full-attention layers; efficient attention is an optimization prior
+|- [[pi-attention|pi-Attention — Periodic Sparse Transformers]] — Ring-local + periodic skips at stride π; O(kL + π log L) receptive field; 8.3% lower perplexity than RingAttention
+|- [[rattention|RATTENTION — Minimal SWA with Residual Linear Attention]] — SWA w=512 + residual linear for out-of-window tokens; matches full attention at 3B/12B scales
+|- [[scout-segment-compression|SCOUT — Segment Compression for Transformers]] — Compresses tokens into checkpoint summaries; sub-quadratic; matches full-attention at 400M/1.3B with 10× compute savings
 
 ## Comparisons
 
@@ -197,6 +211,7 @@
 ||- [[corpusmap-entity-centric-navigation|CorpusMap — Entity-Centric Navigation for Agentic Document Search]] — Precomputes cross-document entity links as source-grounded Entity Pages; +6.4–11.7 pts quality, 34–57% fewer tokens; beats raw search, LLM Wiki, Corpus2Skill; GLiNER/GLinker non-LLM path viable
 ||- [[token-cues-eliciting-reasoning-base-models|Token Cues for Eliciting Reasoning in Base Models]] — 1–2 token openings recover most RL accuracy gain; causal data edits (Okay→Chicken); KL peaks at first 1–2 tokens; safety side effects on refusal
 ||- [[sliding-window-beats-linear-attention|Sliding-Window Beats Linear Attention]] — Static sink+window mask (SWA(64,4)) matches 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory
+|||- [[m2r-train-all-1m-results|M2R Train-All 1M Experiment Results]] — 222 runs analyzed via W&B API; 52 runs with training ≥ 50k and inference ≥ 50 tok/s; codi (1l, w64) fastest at 639k train / 355 infer; 28 architecture families; V2 pure linear attention model analyzed; context extension strategy for nemotron pipeline (NTK-Aware → banded SWA → YaRN)
 ||- [[faro-2026-frontier-learning|Frontier Learning — Training LLM Reasoners at the Edge of Capability]] — Open-ended GRPO: procedural generator levels scored by regret; priority sampling + mutation + exploration keeps training on the informative frontier; 5 tasks, 3 model families
 ||- [[reasoning-with-neural-cellular-automata|Reasoning with Neural Cellular Automata]] — Etcheverry et al.: async 3×3 grid cells for multi-step visual reasoning; spatial/time/trial scaling at test time; Maze-OOD 100% at 201×201; ARC-AGI-1 60.3% Pass@64
 |||- [[synth-pleias-its-all-training|SYNTH — PleIAs "It's All Training"]]: Fully synthetic single-stage corpus from 58.7k Wikipedia seeds → 80B tokens; stenographic reasoning traces; Baguettotron-600M competitive with Qwen3-0.6B at 80–700× fewer tokens

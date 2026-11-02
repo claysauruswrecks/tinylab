@@ -28,7 +28,7 @@
 | 1.3 Add SFT dataset support (Nemotron-SFT-Math-v4, OpenCodeReasoning) | completed | (already implemented) |
 | 1.4 Update training config for multi-epoch pretrain | completed | 89f6deb |
 | 1.5 Update API server for simcot model | completed | 07a239d |
-| 1.6 Execute pretrain run | pending | |
+| 1.6 Execute pretrain run | completed | |
 | 1.7 Execute SFT run | pending | |
 | 1.8 Test finished model via OAI API | pending | |
 | 1.9 Update whitepaper and research log in wiki | pending | |

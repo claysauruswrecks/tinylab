@@ -1,10 +1,10 @@
 ---
 title: HybridModel
 created: 2026-09-24
-updated: 2026-09-24
+updated: 2026-11-01
 type: concept
-tags: [architecture, hybrid, swa, linear-attention, cpu-native, v1]
-sources: [m2r/m2r/model/core.py]
+tags: [architecture, hybrid, swa, linear-attention, cpu-native, v1, emnlp-2026, dynamic-routing]
+sources: [m2r/m2r/model/core.py, raw/articles/hybrid-architectures-analysis-2026.md]
 state: [CURRENT]
 ---
 
@@ -50,6 +50,19 @@ class HybridModel(nn.Module):
 - When you want the best of both attention types
 - Training runs where SWA convergence matters but long sequences dominate
 - Ablation studies comparing pure SWA vs pure Linear vs hybrid
+
+## 2026 Research: Is Static Assignment Optimal?
+
+The EMNLP 2026 analysis ("Rethinking the Role of Efficient Attention in Hybrid Architectures") reveals that under sufficient training, all hybrid architectures converge to similar long-context performance regardless of efficient-attention design. The bottleneck is how efficiently attention shapes the emergence of long-range retrieval in the global component.
+
+This finding is reinforced by three 2026 papers proposing **token-level dynamic routing** between attention types:
+- **L2A**: Per-token conditional global attention (~80% skip rate)
+- **LoGo**: Coupled local/global branches with learned gating
+- **Switch Attention**: Router between FA and SWA per token per layer
+
+**NHA** (ACL 2026) proposes an even more radical simplification: a single unified layer combining linear RNN state + SWA tokens with one softmax, controlled by a single window-size hyperparameter.
+
+**Implication for M2R:** The fixed SWA/Linear layer boundary (layers 2→3) may be suboptimal. Token-level routing or NHA-style unified layers could improve the performance-efficiency tradeoff.
 
 ## Related
 

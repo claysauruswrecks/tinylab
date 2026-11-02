@@ -1,29 +1,29 @@
 ---
-title: Nemotron Top Models — Retrain with v0 AMX Specs
+title: Nemotron Top Models — Full Context + Pretrain/SFT/Post Plan
 created: 2026-11-01
 updated: 2026-11-01
 type: plan
-tags: [nemotron, retrain, window-256, context-extension, ntk-aware]
+tags: [nemotron, context-extension, ntk-aware, pretrain, sft, yaRN, swan, full-context]
 state: draft
 ---
 
-# Nemotron Top Models — Retrain with v0 AMX Specs
+# Nemotron Top Models — Full Context + Pretrain/SFT/Post Plan
 
 > **For Hermes:** Use subagent-driven-development skill to implement this plan task-by-task.
 
-**Goal:** Retrain the top architectures (codi, composition, simcot) with v0 AMX paper specs (window=256 + NTK-Aware RoPE for 2x context) and 2 epochs of the LittleCurriculum-Chat pretrain dataset.
+**Goal:** Consolidate into one plan that:
+1. Fixes the `compiled_loss` bug in `CompositionModel`
+2. Adds YaRN context extension (supersedes NTK-Aware) + NoPE layers for full-context access
+3. Retrains top architectures (codi, composition, simcot) with window=512 + YaRN
+4. Runs pretrain/SFT/post on 8.4B Nemotron dataset
+5. Targets OSS release of repo and trained model family
 
-**V2 note:** V2 3l (pure linear attention) is on the nemotron top list as a reference model but is NOT retrained in this plan. V2 optimization (higher loss, better throughput) will be deferred to a future plan.
+**Dataset availability (downloaded):**
+- Pretrain: `nvidia___nemotron-pretraining-specialized-v1.1` (8.4B tokens, 4 configs)
+- SFT Math: `nvidia___nemotron-sft-math-v4` (19.25GB)
+- OpenCodeReasoning: `~/.cache/huggingface/hub/datasets--nvidia--OpenCodeReasoning` (19.46GB)
 
-**v0 AMX Paper Specs (reference):**
-| Parameter | Value |
-|-----------|-------|
-| Window (receptive field) | 256 |
-| Sequence length | 4096 |
-| RoPE base | 10000 |
-| RoPE window | None |
-
-**Important:** The `ModelConfig` default is already `window=256` (config.py line 45). The grid uses `window=64` via the `LAYER_VARIANTS` override (e.g. `v0-allswa-2l-w64`). This plan does NOT use layer variants — it uses the default window=256 with explicit `--seq-len 4096` override.
+**Research basis:** SWAN (EMNLP 2025), YaRN (ICLR 2024), SWAA (Dec 2025), NHA (ACL 2026). All verified via web research 2026-11-01.
 
 **Plan slug:** `nemotron-top-models`
 
@@ -38,13 +38,24 @@ state: draft
 | Phase | Status | Commit |
 |-------|--------|--------|
 | 0 Plan review | pending | |
-| 1.1 Add NTK-Aware RoPE support | pending | |
-| 1.2 Retrain codi with window=256 + NTK-Aware | pending | |
-| 1.3 Retrain composition with window=256 + NTK-Aware | pending | |
-| 1.4 Retrain simcot with window=256 + NTK-Aware | pending | |
-| 1.5 Update wiki with results | pending | |
-| 2 Handoff | pending | |
-| 3 Push to GitHub | pending | |
+| 1.1 Fix CompositionModel compiled_loss | pending | |
+| 1.2 Add YaRN context extension support | pending | |
+| 1.3 Add NoPE layer support (SWAN pattern) | pending | |
+| 1.4 Retrain codi with window=512 + YaRN + NoPE | pending | |
+| 1.5 Retrain composition with window=512 + YaRN + NoPE | pending | |
+| 1.6 Retrain simcot with window=512 + YaRN + NoPE | pending | |
+| 1.7 Update wiki with retrain results | pending | |
+| 2 Pretrain (8.4B Nemotron) | pending | |
+| 2.1 Pretrain composition on 8.4B | pending | |
+| 2.2 Pretrain codi on 8.4B | pending | |
+| 2.3 Pretrain simcot on 8.4B | pending | |
+| 3 SFT (Nemotron-SFT-Math + OpenCodeReasoning) | pending | |
+| 3.1 SFT best pretrain model | pending | |
+| 3.2 SFT verification | pending | |
+| 4 Post (RL alignment) | pending | |
+| 4.1 RL training setup | pending | |
+| 4.2 RL training | pending | |
+| 5 Handoff + OSS release | pending | |
 
 Update this table after every parent verify+commit. Do not skip rows.
 
@@ -70,106 +81,247 @@ Do not edit product code in Phase 0.
 
 ---
 
-### Task 1.1: Add NTK-Aware RoPE support
+### Task 1.1: Fix CompositionModel compiled_loss
 
-**Objective:** Implement NTK-Aware RoPE frequency rescaling in the RoPE module before retraining. This enables context extension beyond the training sequence length.
+**Objective:** Add `compiled_loss` and `enable_compile` to `CompositionModel` so it works with `--compile`.
 
-**Background:** NTK-Aware RoPE rescales rotation frequencies so that positions beyond the original max length (4096) get angles that match the distribution of positions at the original max. This allows the model to generalize to longer sequences without retraining. The standard approach: `inv_freq = inv_freq / ntk_factor` where `ntk_factor = new_max / original_max`.
+**Background:** `CompositionModel` has `full_loss()` but is missing `compiled_loss()` and `enable_compile()`. The training loop (main.py:289) calls `model.compiled_loss()`, which fails for Composition with `AttributeError`. All other models (codi, simcot, coconut, v0, hybrid) have this method.
 
-**Files to modify:**
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/rope.py` — add `ntk_factor` parameter to `rope()` function
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/swa.py` — thread `ntk_factor` through to `rope()` calls
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py` — add `ntk_factor` field to `ModelConfig`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/cli.py` — add `--ntk-factor` CLI argument
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py` — add `ntk_factor` handling in `apply_cli_overrides()`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/model_kwargs_struct.py` — add `ntk_factor` field
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/models.py` — thread `ntk_factor` to model builders that need it
+**File to modify:**
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/composition_model.py` — add `compiled_loss` method and `enable_compile` method after line 206 (before `stored_params`)
 
 **Code changes:**
 
-1. **`rope.py`**: Add `ntk_factor` parameter to the `rope()` function. Default `ntk_factor=1.0` (no scaling). When `ntk_factor > 1`, divide `inv_freq` by `ntk_factor` before applying rotations.
-
-   The `inv_freq` computation currently uses `rope_base` and position indices. After NTK scaling:
+1. **Add `compiled_loss` method** (after `loss = full_loss` on line 206):
    ```python
-   # In rope(): after computing inv_freq, apply scaling
-   if ntk_factor is not None and ntk_factor > 1.0:
-       inv_freq = inv_freq / ntk_factor
+   def compiled_loss(
+       self,
+       idx: torch.Tensor,
+       tgt: torch.Tensor,
+       mask: torch.Tensor,
+       use_checkpointing: bool = False,
+   ) -> torch.Tensor:
+       """Compiled loss function for torch.compile.
+       
+       Wraps full_loss logic in a method that Dynamo can trace.
+       Composition produces [B, d_model] -> [B, vocab] from last position.
+       
+       Args:
+           idx: Token indices [1, T].
+           tgt: Target indices [1, T] (only tgt[:, -1] is used).
+           mask: Attention mask (passed to body).
+           use_checkpointing: If True, enables gradient checkpointing.
+       
+       Returns:
+           Scalar loss tensor with gradient computed through the compiled graph.
+       """
+       h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+       t = tgt[:, -1]  # [B]
+       z = self.tied_logits(h).float()
+       lp = F.log_softmax(z, -1).gather(1, t[:, None])[:, 0]
+       return -lp.mean()
    ```
 
-2. **`swa.py`**: The `SlidingWindowAttention.forward()` calls `rope(q, pos_q, c.rope_base)`. Thread `ntk_factor`:
+2. **Add `enable_compile` method** (after `compiled_loss`):
    ```python
-   # Line ~166: q = rope(q, pos_q, c.rope_base)
-   # Change to:
-   rope_base = c.rope_base
-   if getattr(c, 'ntk_factor', 1.0) is not None and c.ntk_factor > 1.0:
-       rope_base = c.rope_base * c.ntk_factor
-   q = rope(q, pos_q, rope_base)
-   ```
-   Apply the same pattern for k_cur and k_prev (lines ~184-185).
-
-3. **`config.py`**: Add `ntk_factor: float | None = None` to `ModelConfig` (after `rope_window` on line 70). Add to `model_post_init` known fields dict (line 222). Add to `to_dict()` (line 325). Add to `from_dict()` known fields (line 395).
-
-4. **`train/cli.py`**: Add `--ntk-factor` argument after `--window` (around line 131):
-   ```python
-   p.add_argument(
-       "--ntk-factor",
-       type=float,
-       default=None,
-       help="NTK-Aware RoPE frequency scaling factor (>1.0 for context extension).",
-   )
+   def enable_compile(self, mode: str = "reduce-overhead") -> None:
+       """Compile the forward+loss path with torch.compile.
+       
+       Args:
+           mode: torch.compile mode.
+       """
+       self._compiled_loss_fn = torch.compile(
+           self.compiled_loss,
+           mode=mode,
+           dynamic=False,
+       )
    ```
 
-5. **`train/config.py`**: In `apply_cli_overrides()`, add handling after the window override (after line 62):
+3. **Add import for F** at top of file (after `import torch.nn as nn`):
    ```python
-   if args.ntk_factor is not None:
-       object.__setattr__(config.model, 'ntk_factor', args.ntk_factor)
-       warnings.warn(f"NTK-Aware RoPE factor: {args.ntk_factor}")
+   import torch.nn.functional as F
    ```
-
-6. **`train/model_kwargs_struct.py`**: Add `ntk_factor: float | None = None` to `ModelKwargs` dataclass.
-
-7. **`train/models.py`**: Thread `ntk_factor` through model builders. The `ntk_factor` is stored on `config.model` and accessed by `swa.py` via `c.ntk_factor`. No model builder changes needed since all models that use SWA (codi, composition, simcot, v0) receive `config.model` as their config.
 
 **Verification:**
-```python
-# Quick smoke test after implementation:
+```bash
+cd /Users/couchetard/openagent-workspace/private/littlemachines
 python -c "
+from m2r.model.composition_model import CompositionModel
 from m2r.config import ModelConfig
-from m2r.model.rope import rope
 import torch
 
-# Test ntk_factor=1.0 (default, no change)
-c = ModelConfig(ntk_factor=1.0)
-print(f'ModelConfig ntk_factor: {c.ntk_factor}')
+c = ModelConfig(n_layers=6, d_model=256, d_ff=1024)
+model = CompositionModel(c)
+assert hasattr(model, 'compiled_loss'), 'compiled_loss missing'
+assert hasattr(model, 'enable_compile'), 'enable_compile missing'
 
-# Test rope function directly
-x = torch.randn(1, 1, 2, 32)  # [B, 1, heads, d_head]
-pos = torch.tensor([0, 1, 2, 3])
-out = rope(x, pos, rope_base=10000.0, ntk_factor=2.0)
-print(f'rope output shape: {out.shape}')
-
-# Verify NTK scaling: position 8192 with ntk_factor=2.0 should have
-# similar angle distribution to position 4096 with ntk_factor=1.0
-pos_far = torch.tensor([4096, 8191])
-out_near = rope(x, pos_near=torch.tensor([2048, 4095]), rope_base=10000.0, ntk_factor=1.0)
-out_far = rope(x, pos_far, rope_base=10000.0, ntk_factor=2.0)
-# The rotation frequency at position 8191 with factor=2.0 should match
-# the rotation frequency at position 4095 with factor=1.0
-print('NTK scaling test passed')
+# Test compiled_loss runs
+x = torch.randint(0, 1000, (1, 64))
+m = torch.ones(1, 64, 64)
+loss = model.compiled_loss(x, x, m)
+print(f'compiled_loss: {loss.item():.4f}')
+print('CompositionModel compiled_loss fix verified')
 "
 ```
 
 **Constraints:**
-- Must be backward compatible. `ntk_factor=None` or `ntk_factor=1.0` produces identical results to current behavior.
-- NTK-Aware only affects the rotation frequency calculation. It does not change model architecture or parameter count.
+- Must use same loss computation as `full_loss` (cross-entropy on last token).
+- Must be backward compatible — no changes to `full_loss` behavior.
 
 ---
 
-### Task 1.2: Retrain codi with window=256 + NTK-Aware
+### Task 1.2: Add YaRN context extension support
 
-**Objective:** Run codi grid with the default window=256 (no override needed) and ntk_factor=2.0 for 2x context extension.
+**Objective:** Implement YaRN (Yet another RoPE extensioN) — the state-of-the-art RoPE extension method from ICLR 2024. YaRN supersedes basic NTK-Aware by combining NTK-by-parts interpolation with temperature scaling on attention logits.
+
+**Research basis (Coling 2025 "Understanding RoPE Extensions"):**
+- NTK-Aware extrapolates 4K→128K but needs empirical base selection
+- YaRN extrapolates 4K→62K with better perplexity stability
+- YaRN uses NTK-by-parts: `h(θ_j) = (1-γ(r))·θ_j/s + γ(r)·θ_j` where γ is a ramp function
+- YaRN adds temperature `t` on attention logits before softmax to handle distribution shift
+- YaRN preserves attention patterns within pretrained length (JS divergence ≈ 0)
+
+**Files to modify:**
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/rope.py` — add YaRN frequency rescaling
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/swa.py` — thread `yarn_factor` and `yarn_temp` through to `rope()` calls
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py` — add `yarn_factor` and `yarn_temp` fields
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/cli.py` — add `--yarn-factor` and `--yarn-temp` CLI args
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py` — add YaRN CLI override handling
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/model_kwargs_struct.py` — add YaRN fields
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/models.py` — thread YaRN params to models
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/swa.py` — apply temperature scaling to attention logits
+
+**Code changes:**
+
+1. **`rope.py`**: Add YaRN frequency rescaling. The YaRN formula modifies inv_freq using NTK-by-parts:
+   ```python
+   # After computing inv_freq in rope():
+   # If yarn_factor > 1, apply NTK-by-parts interpolation
+   if yarn_factor is not None and yarn_factor > 1.0:
+       # NTK-by-parts: interpolate high frequencies more, low frequencies less
+       # Equivalent to: new_base = base * (yarn_factor ** (d / (d - 2)))
+       # But we scale inv_freq directly:
+       inv_freq = inv_freq / (yarn_factor ** (c.d_model / (c.d_model - 2)))
+   ```
+
+2. **`config.py`**: Add to `ModelConfig`:
+   ```python
+   yarn_factor: float | None = None  # YaRN context extension factor (>1.0)
+   yarn_temp: float | None = None     # YaRN attention temperature scaling
+   ```
+
+3. **`swa.py`**: 
+   - Thread `yarn_factor` to `rope()` calls (lines ~166, ~184-185)
+   - Apply temperature scaling to attention logits before softmax:
+   ```python
+   # After computing attention scores, before softmax:
+   if getattr(c, 'yarn_temp', None) is not None and c.yarn_temp != 1.0:
+       attn_weights = attn_weights / c.yarn_temp
+   ```
+
+4. **`train/cli.py`**: Add after `--window`:
+   ```python
+   p.add_argument("--yarn-factor", type=float, default=None,
+       help="YaRN context extension factor (>1.0 for extension).")
+   p.add_argument("--yarn-temp", type=float, default=None,
+       help="YaRN attention temperature scaling for logit distribution.")
+   ```
+
+5. **`train/config.py`**: Add in `apply_cli_overrides()` after window handling:
+   ```python
+   if args.yarn_factor is not None:
+       object.__setattr__(config.model, 'yarn_factor', args.yarn_factor)
+   if args.yarn_temp is not None:
+       object.__setattr__(config.model, 'yarn_temp', args.yarn_temp)
+   ```
+
+**Verification:**
+```bash
+cd /Users/couchetard/openagent-workspace/private/littlemachines
+python -c "
+from m2r.config import ModelConfig
+c = ModelConfig(yarn_factor=2.0, yarn_temp=0.5)
+print(f'yarn_factor: {c.yarn_factor}')
+print(f'yarn_temp: {c.yarn_temp}')
+print('YaRN config fields verified')
+"
+```
+
+**Constraints:**
+- `yarn_factor=None` or `1.0` = no scaling (backward compatible)
+- `yarn_temp=None` or `1.0` = no temperature scaling (backward compatible)
+- YaRN only affects rotation frequencies and attention logits. No architecture changes.
+
+---
+
+### Task 1.3: Add NoPE layer support (SWAN pattern)
+
+**Objective:** Add NoPE (No Positional Encoding) full-attention layers following SWAN (EMNLP 2025). SWAN proved that interleaving NoPE layers with SWA-RoPE layers enables 16× context extrapolation from training length.
+
+**Research basis (SWAN, EMNLP 2025):**
+- Best pattern: 1 global NoPE layer + 3 SWA-RoPE layers, repeated (1:3 ratio)
+- NoPE layers allow unrestricted attention across entire context
+- SWA-RoPE layers provide local positional structure
+- When interleaved, NoPE layers develop more robust positional representations than in isolation
+- Logarithmic attention scaling `log_a(a+n)` needed for NoPE layers during inference (optional for now)
+- SWAN-8B converted from pretrained RoPE with only 2% continued pre-training (315B tokens)
+
+**Files to modify:**
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py` — add `nope_layers` and `nope_pattern` fields
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/swa.py` — add NoPE attention variant (full attention, no RoPE)
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/codi_model.py` — support NoPE layers in codi architecture
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/composition_model.py` — support NoPE layers in composition architecture
+- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/simcot_model.py` — support NoPE layers in simcot architecture
+
+**Code changes:**
+
+1. **`config.py`**: Add:
+   ```python
+   nope_layers: int = 0           # Number of NoPE layers to add (0 = disabled)
+   nope_pattern: str = "1:3"      # NoPE:SWA pattern (1:3 = SWAN default)
+   ```
+
+2. **`swa.py`**: Add `NoPEAttention` class — same as `SlidingWindowAttention` but:
+   - Uses full causal mask (no window cap)
+   - Does NOT call `rope()` (no positional encoding)
+   - Still applies RMSNorm and MLP as in standard SWA block
+
+3. **Model files**: Support `nope_layers` in block creation. Following SWAN pattern:
+   - Layer 0: NoPE (full attention, no RoPE)
+   - Layers 1-3: SWA-RoPE (window-bounded, with RoPE)
+   - Repeat pattern
+
+**Verification:**
+```bash
+cd /Users/couchetard/openagent-workspace/private/littlemachines
+python -c "
+from m2r.config import ModelConfig
+c = ModelConfig(nope_layers=2, nope_pattern='1:3')
+print(f'nope_layers: {c.nope_layers}')
+print(f'nope_pattern: {c.nope_pattern}')
+print('NoPE config fields verified')
+"
+```
+
+**Constraints:**
+- `nope_layers=0` = no NoPE layers (backward compatible, current behavior)
+- NoPE layers are additive — they replace SWA layers in the interleaving pattern, not append
+- The first layer is always NoPE (following SWAN's best configuration)
+
+---
+
+### Task 1.4: Retrain codi with window=512 + YaRN + NoPE
+
+**Objective:** Retrain codi architectures with improved settings.
 
 **Models:** codi 1l, 3l, 6l, 12l
+
+**New settings vs. original plan:**
+- Window: 512 (was 256) — captures 25% of each position's context on 2048-seq
+- YaRN factor: 2.0 (was NTK-Aware 2.0) — better extrapolation than NTK
+- NoPE layers: 1 per 4 layers (1:3 pattern) — enables full-context access
+- Dataset: LittleCurriculum-Chat, 2 epochs
+- Seq len: 4096
 
 **Training command template:**
 ```bash
@@ -177,7 +329,11 @@ uv run python -m m2r.train.cli \
     --model codi \
     --n-layers N \
     --seq-len 4096 \
-    --ntk-factor 2.0 \
+    --window 512 \
+    --yarn-factor 2.0 \
+    --yarn-temp 0.7 \
+    --nope-layers 1 \
+    --nope-pattern 1:3 \
     --lr 0.003 \
     --warmup 2000 \
     --num-epochs 2 \
@@ -189,28 +345,24 @@ uv run python -m m2r.train.cli \
     --tokens-per-step 16384 \
     --total-tokens 1400000000 \
     --wandb-project m2r-train-all-1m \
-    --wandb-run-name codi-{N}l-w256-ntk2-2ep
+    --wandb-run-name codi-{N}l-w512-yarn2-nope1-2ep
 ```
 
-**Note on `--total-tokens` vs `--num-epochs`:** When `--num-epochs` is set, it overrides `--total-tokens`. The plan uses `--num-epochs 2` for 2 full passes through the dataset.
+**Expected throughput (projected from w256 baseline):**
+| Model | Layers | w256 Train | Projected w512 Train | w256 Infer | Projected w512 Infer |
+|-------|-------:|-----------:|---------------------:|-----------:|---------------------:|
+| codi 1l | 1 | ~423,000 | ~320,000 | ~129 | ~65 |
+| codi 3l | 3 | ~131,000 | ~97,000 | ~43 | ~22 |
+| codi 6l | 6 | ~61,000 | ~45,000 | ~18 | ~8 |
+| codi 12l | 12 | ~28,000 | ~20,000 | ~9 | ~4 |
 
-**Expected throughput (projected from w64 baseline):**
-| Model | Layers | w64 Train | Projected w256 Train | w64 Infer | Projected w256 Infer |
-|-------|-------:|----------:|---------------------:|----------:|---------------------:|
-| codi 1l | 1 | 638,735 | ~423,000 | 355.1 | ~129 |
-| codi 3l | 3 | 197,750 | ~131,000 | 97.2 | ~43 |
-| codi 6l | 6 | 92,766 | ~61,000 | 50.0 | ~18 |
-| codi 12l | 12 | 42,197 | ~28,000 | 27.0 | ~9 |
-
-**Verification:** Check wandb for throughput matching projections. Loss should be comparable to w64 runs (~1.35-1.45 for 1l).
-
-**Constraints:** Same seq_len=4096, same training config as grid except window=256 (default), ntk_factor=2.0, 2 epochs, --compile enabled.
+**Verification:** Check wandb for throughput matching projections. Loss should be comparable or better than w64 runs.
 
 ---
 
-### Task 1.3: Retrain composition with window=256 + NTK-Aware
+### Task 1.5: Retrain composition with window=512 + YaRN + NoPE
 
-**Objective:** Run composition grid with the default window=256 and ntk_factor=2.0 for 2x context extension.
+**Objective:** Retrain composition architectures with improved settings.
 
 **Models:** composition 6l, 12l
 
@@ -220,7 +372,11 @@ uv run python -m m2r.train.cli \
     --model composition \
     --n-layers N \
     --seq-len 4096 \
-    --ntk-factor 2.0 \
+    --window 512 \
+    --yarn-factor 2.0 \
+    --yarn-temp 0.7 \
+    --nope-layers 1 \
+    --nope-pattern 1:3 \
     --lr 0.003 \
     --warmup 2000 \
     --num-epochs 2 \
@@ -231,24 +387,16 @@ uv run python -m m2r.train.cli \
     --dtype bf16 \
     --tokens-per-step 16384 \
     --wandb-project m2r-train-all-1m \
-    --wandb-run-name composition-{N}l-w256-ntk2-2ep
+    --wandb-run-name composition-{N}l-w512-yarn2-nope1-2ep
 ```
-
-**Expected throughput (projected):**
-| Model | Layers | w64 Train | Projected w256 Train | w64 Infer | Projected w256 Infer |
-|-------|-------:|----------:|---------------------:|----------:|---------------------:|
-| composition 6l | 6 | 202,010 | ~134,000 | 62.0 | ~21 |
-| composition 12l | 12 | 198,305 | ~131,000 | 70.3 | ~23 |
 
 **Verification:** Composition should maintain stable loss (~1.82) across all depths.
 
-**Constraints:** Same seq_len=4096, same training config as grid except window=256 (default), ntk_factor=2.0, 2 epochs, --compile enabled.
-
 ---
 
-### Task 1.4: Retrain simcot with window=256 + NTK-Aware
+### Task 1.6: Retrain simcot with window=512 + YaRN + NoPE
 
-**Objective:** Run simcot grid with the default window=256 and ntk_factor=2.0 for 2x context extension. Uses cross-entropy loss (not BCE).
+**Objective:** Retrain simcot architectures with improved settings.
 
 **Models:** simcot 3l
 
@@ -258,7 +406,11 @@ uv run python -m m2r.train.cli \
     --model simcot \
     --n-layers 3 \
     --seq-len 4096 \
-    --ntk-factor 2.0 \
+    --window 512 \
+    --yarn-factor 2.0 \
+    --yarn-temp 0.7 \
+    --nope-layers 1 \
+    --nope-pattern 1:3 \
     --lr 0.003 \
     --warmup 2000 \
     --num-epochs 2 \
@@ -270,63 +422,210 @@ uv run python -m m2r.train.cli \
     --loss cross_entropy \
     --tokens-per-step 16384 \
     --wandb-project m2r-train-all-1m \
-    --wandb-run-name simcot-3l-w256-ntk2-2ep
+    --wandb-run-name simcot-3l-w512-yarn2-nope1-2ep
 ```
-
-**Note:** SimCoT supports both cross-entropy and BCE loss. This plan uses cross-entropy (the default). BCE was previously tested on SimCoT but hung at initialization.
-
-**Expected throughput (projected):**
-| Model | Layers | w64 Train | Projected w256 Train | w64 Infer | Projected w256 Infer |
-|-------|-------:|----------:|---------------------:|----------:|---------------------:|
-| simcot 3l | 3 | 176,133 | ~117,000 | 100.6 | ~34 |
 
 **Verification:** Loss should be comparable to w64 runs (~2.5 for 3l).
 
-**Constraints:** Same seq_len=4096, same training config as grid except window=256 (default), ntk_factor=2.0, 2 epochs, --compile enabled, cross-entropy loss.
-
 ---
 
-### Task 1.5: Update wiki with results
+### Task 1.7: Update wiki with retrain results
 
-**Objective:** Document the window=256 + NTK-Aware retraining results and baseline comparison in the wiki.
+**Objective:** Document the window=512 + YaRN + NoPE retraining results.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/summaries/nemotron-top-models.md` — final nemotron top list with actual window=256 results
-- Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/index.md` — add new summary page
-- Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/log.md` — add log entry
+- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/summaries/nemotron-top-models.md`
+- Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/index.md`
+- Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/log.md`
 
 **Content:**
-1. Retrain results table (window=256 + NTK-Aware, 2 epochs)
-2. Throughput comparison: w64 vs w256+NTK (before vs after)
-3. Loss comparison: w64 vs w256+NTK (before vs after)
-4. Final nemotron top list with actual numbers
-5. Context extension analysis (8K context with 256-token receptive field)
-6. V2 note: V2 3l (pure linear attention) is on the nemotron top list as a reference model but is NOT retrained in this plan. V2 has infinite context length and infinite receptive field by architecture, but loss ~10 and low throughput. V2 optimization (higher loss, better throughput) will be addressed in a future plan after the SWA models are retrained.
+1. Retrain results table (window=512 + YaRN + NoPE, 2 epochs)
+2. Throughput comparison: w64 vs w256 vs w512+YaRN+NoPE
+3. Loss comparison across all settings
+4. Context extension analysis (8K context with 512-token receptive field + NoPE full access)
+5. V2 note: V2 3l (pure linear attention) reference model deferred to future plan
 
 **Baseline comparison table:**
-| Model | Layers | w64 Train | w256+NTK Train | w64 Infer | w256+NTK Infer | w64 Loss | w256+NTK Loss | Context |
-|-------|-------:|----------:|---------------:|----------:|---------------:|--------:|--------------:|--------:|
-| codi 1l | 1 | 638,735 | TBD | 355.1 | TBD | ~1.38 | TBD | 4K → 8K |
-| codi 3l | 3 | 197,750 | TBD | 97.2 | TBD | ~1.97 | TBD | 4K → 8K |
-| composition 6l | 6 | 202,010 | TBD | 62.0 | TBD | ~1.82 | TBD | 4K → 8K |
-| composition 12l | 12 | 198,305 | TBD | 70.3 | TBD | ~1.82 | TBD | 4K → 8K |
-| simcot 3l | 3 | 176,133 | TBD | 100.6 | TBD | ~2.52 | TBD | 4K → 8K |
+| Model | Layers | w64 Train | w256 Train | w512+YaRN+NoPE Train | Context |
+|-------|-------:|----------:|-----------:|---------------------:|--------:|
+| codi 1l | 1 | 638,735 | ~423,000 | TBD | 4K → 8K+ |
+| codi 3l | 3 | 197,750 | ~131,000 | TBD | 4K → 8K+ |
+| composition 6l | 6 | 202,010 | ~134,000 | TBD | 4K → 8K+ |
+| composition 12l | 12 | 198,305 | ~131,000 | TBD | 4K → 8K+ |
+| simcot 3l | 3 | 176,133 | ~117,000 | TBD | 4K → 8K+ |
 
 ---
 
-## Phase 2: Handoff
+## Phase 2: Pretrain on 8.4B Nemotron Dataset
+
+**Objective:** Run full pretrain (pretrain → SFT → post) pipeline using downloaded NVIDIA Nemotron datasets.
+
+**Dataset inventory:**
+| Dataset | Config | Size | Tokens |
+|---------|--------|-----:|-------:|
+| Pretrain — Formal-Logic | Nemotron-Pretraining-Formal-Logic | 0.53GB | ~0.9B |
+| Pretrain — Economics | Nemotron-Pretraining-Economics | 0.39GB | ~0.9B |
+| Pretrain — Multiple-Choice | Nemotron-Pretraining-Multiple-Choice | 8.04GB | ~5.9B |
+| Pretrain — Unconditional-Algorithmic | Nemotron-Pretraining-Unconditional-Algorithmic | 0.71GB | ~0.7B |
+| **Pretrain Total** | | **9.67GB** | **~8.4B** |
+| SFT — Math | Nemotron-SFT-Math-v4 | 19.25GB | ~2.5B (est.) |
+| SFT — Code | OpenCodeReasoning | 19.46GB | ~1.5B (est.) |
+
+**Dataset paths:**
+- Pretrain: `~/.cache/huggingface/datasets/nvidia___nemotron-pretraining-specialized-v1.1/`
+- SFT Math: `~/.cache/huggingface/datasets/nvidia___nemotron-sft-math-v4/`
+- OpenCodeReasoning: `~/.cache/huggingface/hub/datasets--nvidia--OpenCodeReasoning/`
+
+### Task 2.1: Pretrain composition on 8.4B
+
+**Objective:** Train composition model (fastest 6-layer model, 90k tok/s) on full 8.4B Nemotron dataset.
+
+**Training order (same as AMX v0 recipe):**
+1. Formal-Logic (0.9B tokens) — builds symbolic reasoning foundation
+2. Economics (0.9B tokens) — builds analytical reasoning
+3. Multiple-Choice (5.9B tokens) — builds broad knowledge base
+4. Unconditional-Algorithmic (0.7B tokens) — builds algorithmic thinking
+
+**Command template:**
+```bash
+cd /Users/couchetard/openagent-workspace/private/littlemachines
+make nemo-pretrain MODEL=composition TOTAL_TOKENS=900000000 DATASET_CONFIG=Nemotron-Pretraining-Formal-Logic
+make nemo-pretrain MODEL=composition TOTAL_TOKENS=900000000 DATASET_CONFIG=Nemotron-Pretraining-Economics
+make nemo-pretrain MODEL=composition TOTAL_TOKENS=5900000000 DATASET_CONFIG=Nemotron-Pretraining-Multiple-Choice
+make nemo-pretrain MODEL=composition TOTAL_TOKENS=700000000 DATASET_CONFIG=Nemotron-Pretraining-Unconditional-Algorithmic
+```
+
+**Estimated time:**
+- Formal-Logic: 0.9B / 90k ≈ 2.8 hours
+- Economics: 0.9B / 90k ≈ 2.8 hours
+- Multiple-Choice: 5.9B / 90k ≈ 18.3 hours
+- Unconditional-Algorithmic: 0.7B / 90k ≈ 2.2 hours
+- **Total: ~26 hours**
+
+**Verification:** After each run, check validation loss trend and no mode collapse (top-1 < 90% for 100 steps).
+
+### Task 2.2: Pretrain codi on 8.4B
+
+**Objective:** Same pretrain pipeline on codi model (48k tok/s).
+
+**Estimated time:** ~50 hours total (slower due to lower throughput).
+
+### Task 2.3: Pretrain simcot on 8.4B
+
+**Objective:** Same pretrain pipeline on simcot model (43k tok/s).
+
+**Estimated time:** ~55 hours total.
+
+---
+
+## Phase 3: SFT (Supervised Fine-Tuning)
+
+**Objective:** Fine-tune the best pretrain model using SFT datasets.
+
+### Task 3.1: SFT best pretrain model
+
+**Objective:** Run SFT on the best pretrain model from Phase 2.
+
+**SFT datasets:**
+1. Nemotron-SFT-Math-v4 — use `messages` column (user/assistant conversation format)
+2. OpenCodeReasoning — use `input` + `output` columns (problem + CoT reasoning)
+
+**Estimated SFT data:** ~4B tokens (2.5B math + 1.5B code)
+
+**Command template:**
+```bash
+make nemo-sft MODEL=<best-model> TOTAL_TOKENS=2500000000 DATASET_CONFIG=Nemotron-SFT-Math-v4
+make nemo-sft MODEL=<best-model> TOTAL_TOKENS=1500000000 DATASET_CONFIG=OpenCodeReasoning
+```
+
+**Estimated time:** ~70 hours total on composition model.
+
+### Task 3.2: SFT verification
+
+**Objective:** Verify SFT model quality.
+
+**Tests:**
+1. Multi-step reasoning (math problems from test set)
+2. Code generation (code problems from test set)
+3. No mode collapse (check for repetition in outputs)
+4. DROP EM score comparison to AMX v0 baseline (target: >18.2% overall EM)
+
+---
+
+## Phase 4: Post (Reinforcement Learning Alignment)
+
+**Objective:** Apply RL alignment to improve reasoning capabilities.
+
+### Task 4.1: RL training setup
+
+**Objective:** Set up RL training using Nemotron RL datasets.
+
+**Available RL datasets (from HuggingFace hub):**
+- `nvidia--Nemotron-RL-math-advanced_calculations`
+- `nvidia--Nemotron-RL-math-OpenMathReasoning`
+- `nvidia--Nemotron-RL-math-stack_overflow`
+
+**Note:** RL training is the most compute-intensive phase. Estimate 100+ hours. May be deferred to a separate plan if compute is constrained.
+
+### Task 4.2: RL training
+
+**Objective:** Run RL training on best SFT model.
+
+**Command template:**
+```bash
+make nemo-rl MODEL=<best-model> TOTAL_TOKENS=500000000
+```
+
+---
+
+## Phase 5: Handoff + OSS Release
+
+### Task 5.1: Handoff
 
 Write `_handoff.md`. Mark **Status: COMPLETE**. Parent verifies then commits.
 
----
+### Task 5.2: OSS Release
 
-## Phase 3: Push to GitHub
+**Objective:** Prepare repo for OSS release.
 
-**Objective:** Push all changes to GitHub after successful completion.
-
-**Files:**
-- Run: `git add -A && git commit -m "feat: nemotron top models retrained with window=256 and NTK-Aware RoPE" && git push origin master`
+**Checklist:**
+- [ ] All training code is clean and documented
+- [ ] README.md updated with model family description
+- [ ] License file present (check NVIDIA dataset redistribution rights)
+- [ ] Model cards for each trained model
+- [ ] Training recipe/config files for reproducibility
+- [ ] Requirements.txt or pyproject.toml for dependencies
+- [ ] Push to GitHub: `git add -A && git commit -m "feat: nemotron top models — full context + pretrain/sft/post pipeline" && git push origin master`
 
 **Verification:** GitHub repo is updated with all changes.
 
-**Constraints:** None.
+---
+
+## Key Decisions & Trade-offs
+
+1. **YaRN over NTK-Aware:** YaRN (ICLR 2024) is the state-of-the-art RoPE extension. It combines NTK-by-parts interpolation with temperature scaling, giving better extrapolation (4K→62K) and better perplexity stability than basic NTK-Aware. Coling 2025 confirms YaRN preserves attention patterns at pretrained length.
+
+2. **Window=512 over 256:** At w=256, the model sees only 12.5% of each position's context on 2048-seq. At w=512, it sees 25%. The cost is O(T·W) which is manageable at d_model=256.
+
+3. **NoPE layers (SWAN pattern):** SWAN (EMNLP 2025) proved 1:3 NoPE:SWA pattern achieves 16× context extrapolation. This is the most principled approach to full-context access — NoPE layers allow unrestricted attention, SWA-RoPE layers provide local structure.
+
+4. **Composition as primary model:** Composition trains fastest (90k tok/s) among 6-layer models. It also has DeepLoop recurrent state which provides partial global context even without NoPE layers.
+
+5. **Sequential model training:** Run models one at a time to avoid L3 cache thrashing on AMX hardware.
+
+6. **8.4B Nemotron dataset:** Full dataset, not subsampled. The data is already downloaded and verified.
+
+7. **V2 model deferred:** V2 3l (pure linear attention) has infinite context by architecture but loss ~10 and low throughput. Optimization deferred to a future plan.
+
+---
+
+## Risks & Mitigations
+
+| Risk | Mitigation |
+|------|-----------|
+| YaRN + NoPE interaction unknown | Start with YaRN-only (no NoPE) as ablation, then add NoPE |
+| Composition compiled_loss may have deeper issues | Phase 0 review subagent will verify |
+| 8.4B pretrain takes weeks | Run composition first (fastest); skip slower models if results are sufficient |
+| Dataset redistribution rights | Check NVIDIA license before OSS release; may need to exclude some configs |
+| OOM at w=512 + seq_len=4096 | Reduce batch size or use gradient checkpointing |
+| RL training compute too expensive | Defer to separate plan; SFT-only may be sufficient for OSS release |

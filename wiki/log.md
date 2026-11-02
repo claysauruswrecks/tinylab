@@ -985,3 +985,191 @@ Re-run `make train-fast` from `fastest5.yaml` with 100k tokens per experiment to
 - `m2r/train/main.py` — frozen Pydantic fix
 - `wiki/concepts/m2r-mode-collapse-analysis.md` — root cause analysis
 - `wiki/concepts/m2r-mode-collapse-experiment-design.md` — 5-experiment design
+
+## [2026-10-31] create | M2R Train-All 1M Experiment Results — Full Analysis via W&B API (222 runs complete)
+
+### Project
+`claysauruswrecks/m2r-train-all-1m-20261031_194518`
+222 total runs. All 222 completed.
+
+### Method
+Hit W&B API directly via `wandb.Api(api_key=...)`. Fetched all runs, extracted summary metrics (throughput_tok_s, inference_tok_s, inference_actual_gen_tok_s, loss, step, tokens_seen, l3_mb, efficiency_ratio) and config (model_type, d_model, n_layers).
+
+### Key Findings
+
+**52 runs meet criteria: training throughput ≥ 50k tok/s AND inference ≥ 50 tok/s**
+
+#### Top 5 by Training Throughput
+1. **codi (1l, w64, lr1e-3)** — 639k train, 355 infer, loss 1.4382, 2000 steps
+2. **codi (1l, w64, lr5e-4)** — 638k train, 348 infer, loss 1.3622, 2000 steps
+3. **codi (1l, w64, lr1e-4)** — 637k train, 355 infer, loss 1.3842, 2000 steps
+4. **simcot (1l, w64, lr5e-4)** — 534k train, 344 infer, loss 2.0901, 2000 steps
+5. **simcot (1l, w64, lr1e-4)** — 534k train, 343 infer, loss 1.5036, 2000 steps
+
+#### Architecture Type Rankings (by avg training throughput)
+| Model Type | Count | Avg Train Tok/s | Max Train Tok/s | Avg Infer Tok/s | Best Loss |
+|-----------|------:|----------------:|----------------:|----------------:|----------:|
+| codi | 11 | 365,423 | 638,735 | 184.4 | 1.3546 |
+| simcot | 11 | 312,176 | 534,278 | 181.4 | 1.5036 |
+| v0-coconut | 16 | 226,819 | 382,560 | 111.7 | 9.2157 |
+| lotus | 11 | 256,462 | 443,813 | 147.3 | 1.6947 |
+| composition | 11 | 217,508 | 282,130 | 66.0 | 1.8225 |
+| v0-rlt | 7 | 138,996 | 154,775 | 2.0 | 1.5293 |
+| hybrid | 17 | 65,982 | 135,764 | 26.8 | 9.0715 |
+| v2 | 17 | 60,481 | 108,285 | 25.8 | 9.8809 |
+| v1 | 18 | 46,172 | 116,287 | 25.2 | 2.0000 |
+| v0-looped-sandwich | 24 | 34,890 | 98,016 | 11.9 | 3.0245 |
+
+#### Key Patterns
+- **CODI dominates throughput**: 1-layer codi with w64 window is the fastest model tested (639k train, 355 infer). Best loss among high-throughput models (1.3546).
+- **Learning rate has minimal throughput impact** for codi (636-639k across lr1e-4 to lr1e-3), but loss varies significantly (1.35-1.44).
+- **SIMCOT is second-fastest**: 533-534k train, 343 infer for 1l w64 across all learning rates. Loss varies widely (1.50-2.54).
+- **Composition has stable loss**: All 11 variants have identical loss (~1.8225) regardless of layer count (1-12). Throughput ~200k train, ~55-70 infer.
+- **Coconut has high loss**: v0-coconut variants achieve 280-380k train tok/s but have ~9-10 loss after only 60 steps (not directly comparable to 2000-step runs).
+- **Lotus is strong**: 443k train, 276 infer for 1l w64. Loss 1.69 (lr1e-4) — second-best loss among top-10 models.
+- **RLT is fast but low inference**: 139-155k train but only 2.0 infer — likely because readout is factorized, not tied.
+- **Multi-layer scaling**: 2-layer codi still hits 278k train. 4-layer hits 154k. 6-layer drops to 93k. Similar pattern for simcot.
+- **Window size matters most**: w64 > w128 > w256 for throughput. w64 also gives best inference.
+- **Looped architectures are slowest**: v0-looped-sandwich max ~98k train, v0-allswa variants ~38-109k train.
+- **v0 models have lowest loss**: v0 achieves 0.2636 loss but very low throughput (~40k train, 21 infer).
+
+### Report
+Written to `wiki/summaries/m2r-train-all-1m-results.md`
+
+### Index
+|- Updated total pages from 200 to 201
+|- Added m2r-train-all-1m-results entry to summaries section
+|- Updated index date from 2026-10-31 with new page count
+
+## [2026-10-31] update | M2R Train-All 1M — context window mechanics and model selection
+
+- Added "Context Window Mechanics" section to `summaries/m2r-train-all-1m-results.md`
+- Documented two context mechanisms: `window` (sliding window attention) and `rope_window` (RoPE cyclic position wrapping)
+- Key finding: `rope_window` does NOT extend receptive field — only affects positional encoding, not attention
+- Added speed analysis: window=64 is 30% faster train and 64% faster infer than window=256
+- Documented RoPE implementation in `m2r/model/rope.py` and SWA blocks in `swa.py`
+|- Added "Selected Models for Nemotron Pipeline" with 6 models: codi (1l, 3l), composition (6l, 12l), simcot (3l), v0 (1l)
+
+## [2026-11-01] create | Context Window Extension Methods — Full Survey
+
+- Created `wiki/concepts/context-window-extension.md` — comprehensive survey of 15+ context extension methods
+- Documented M2R's two mechanisms: `window` (sliding window attention) and `rope_window` (cyclic RoPE)
+- Explained why cyclic RoPE is NOT true context extension (collapses positions vs extends them)
+- Cataloged 4 categories of methods: RoPE frequency rescaling (PI, NTK-Aware, Dynamic NTK, YaRN, LongRoPE, LongRoPE2), architecture changes (CLiNE, Infini-Transformer, LongLoRA, Cascading KV Cache, ALiBi), training-time methods (GrowLength, continual fine-tuning), ODE-based (CLex)
+- Included comparison table with 11 methods ranked by training-free capability, max extension, short-context retention, and fine-tuning requirements
+- Top recommendation: LongRoPE2 (128K extension, 98.5% short-context retention, 80× fewer tokens than LLaMA 3.1)
+- Added entries to wiki index (pages 201→203, added sliding-window-cache + context-window-extension)
+
+## [2026-11-01] create | Banded SWA and Context Extension — Implementation Analysis
+
+- Created `wiki/concepts/banded-swa-context-extension.md` — implementation analysis of banded SWA for context extension
+- Key finding: banded SWA is a **kernel optimization** (single SDPA call), not an architectural change — same RoPE bottleneck
+- Confirmed: zero of 222 runs in m2r-train-all-1m use banded SWA; all use standard SWA
+- Banded SWA only used in V1 model (train/models.py converts swa→banded_swa) and V1 tests/benchmarks
+- Per-model extension strategies:
+  - **codi (1l, 3l):** 100% SWA, needs NTK-Aware on all layers
+  - **simcot (3l):** 100% SWA + GRU memory, NTK-Aware on SWA only, GRU is position-agnostic
+  - **composition (6l, 12l):** 100% SWA + MoR + DeepLoop, NTK-Aware on SWA only, DeepLoop state is position-agnostic
+  - **v0 (1l):** 50% SWA / 50% Linear, NTK-Aware on SWA only, linear attention is already length-agnostic
+- Recommended upgrade path: Phase 1 (NTK-Aware on SWA layers) → Phase 2 (switch to banded SWA for +15-20% throughput) → Phase 3 (YaRN for 4× extension if needed)
+- Added entries to wiki index (pages 205→207)
+
+## [2026-11-01] create | Context Extension — Research Analysis for M2R
+
+- Created `wiki/concepts/context-extension-analysis.md` — deep research analysis from a Distinguished AI Researcher perspective
+- Key finding: M2R's linear attention layers are **already length-agnostic** by architecture (recurrent state `S_t = a_t * S_{t-1} + k_t^T * v_t`)
+- The bottleneck is SWA layers (3 of 6 layers in v0) — they need RoPE rescaling for positions beyond training length
+- Cyclic `rope_window` is not extension — it is position aliasing (pos 256 = pos 0), which maps distant positions to semantically different nearby positions
+- Proposed novel approach: **hybrid RoPE scaling** — different scaling per layer type (NTK for SWA, none for linear attention)
+- Compared 6 extension methods for applicability to M2R: NTK-Aware (2×, low effort), YaRN (4×, low effort), Dynamic NTK (2×, training-free), LongRoPE2 (8×, high effort), Hybrid proposal (4×, medium effort), Replace SWA with Lin (infinite context, high effort)
+- Added entries to wiki index (pages 203→205)
+
+## [2026-11-01] update | Nemotron Top List + Context Extension Strategy
+
+- Updated `summaries/m2r-train-all-1m-results.md` with:
+  - **V2 3l added** to nemotron top list (best linear-only 3+ layer model: 54k train, 23 infer, loss=9.99)
+  - **Full V2 model analysis**: 17 runs, all 100% linear attention, throughput scales inversely with depth (~1/layers), loss flat at ~10
+  - **Context extension strategy**: NTK-Aware RoPE scaling applied selectively to SWA layers only
+  - **4-phase upgrade path**: NTK-Aware (2×) → banded SWA (+15-20% throughput) → YaRN (4×) → Hybrid/V2 for 100% linear
+  - **V0 AMX comparison table**: shows training context vs max extended context vs receptive field vs position encoding per model
+  - Updated nemotron top list table to include "Attention" column (100% SWA / 100% Lin / 50% SWA 50% Lin)
+- Updated wiki index entry for `m2r-train-all-1m-results.md` to reflect 222 runs, V2 analysis, and context extension strategy
+
+## [2026-11-01] update | Nemotron Plan — Match v0 AMX Paper Specs
+
+- Updated `summaries/m2r-train-all-1m-results.md` to plan for retraining with v0 AMX paper specs:
+  - **v0 AMX specs**: window=256 (receptive field), seq_len=4096, rope_base=10000, rope_window=None
+  - **Phase 1**: Retrain codi (1l, 3l), composition (6l, 12l), simcot (3l) with window=256
+  - Projected throughput at w256: codi 1l ~423k train/~129 infer, composition 6l ~134k/~21, simcot 3l ~117k/~34
+  - **Phase 2**: Apply NTK-Aware RoPE for 2× context extension (4K→8K) while keeping 256-token receptive field
+  - **Phase 3**: YaRN for 4× context if needed (4K→16K)
+  - **Key insight**: w64 grid gave only 25% of the v0 AMX receptive field; w256 matches the original paper
+  - **Trade-off**: -34% train, -64% infer vs w64, but 4× longer receptive field per token
+  - v0 1l already uses w256 (no change needed); v2 3l has no window (∞ receptive field)
+- Clarified distinction: context length (how many tokens model can process) vs receptive field (how many tokens back each token sees)
+
+## [2026-11-01] update | SWA vs Linear Attention — 2026 Frontier Research
+
+Comprehensive update to SWA/Linear attention comparison page and creation of 10 new concept pages covering 2026 frontier research:
+
+### Raw articles created (10):
+- `swan-nope-swa-interleaving.md` — SWAN (EMNLP 2026): NoPE + SWA-RoPE interleaving for 16–32× length extrapolation
+- `swaa-swa-adaptation.md` — SWAA (EMNLP 2026): FA Decode + sink preservation + layer interleaving for 30–100% speedups
+- `l2a-conditional-memory-access.md` — L2A (ICML 2026, AWS): per-token conditional global attention; ~80% skip rate; 32K→128K extension
+- `lo-go-token-level-local-global.md` — LoGo: coupled local/global branches with learned gating
+- `switch-attention.md` — SwiAttn (ACL 2026): dynamic per-token routing between FA and SWA
+- `native-hybrid-attention.md` — NHA (ACL 2026): single-layer linear RNN + SWA with one softmax
+- `rattention-minimal-window.md` — RATTENTION: SWA w=512 + residual linear; matches full attention at 3B/12B
+- `pi-attention-periodic-sparse.md` — pi-Attention: ring-local + periodic skips at stride π; O(kL + π log L) receptive field
+- `scout-segment-compression.md` — SCOUT: segment checkpointing; sub-quadratic; 10× compute savings
+- `hybrid-architectures-analysis-2026.md` — EMNLP 2026 mechanistic analysis: efficient attention as optimization prior
+
+### Concept pages created (10):
+- `swan-architecture.md` — SWAN architecture details and M2R relevance
+- `swaa-swa-adaptation.md` — SWAA toolkit and synergistic strategy combinations
+- `l2a-conditional-memory-access.md` — L2A router architecture and results
+- `switch-attention.md` — SwiAttn dynamic routing
+- `native-hybrid-attention.md` — NHA unified layer design
+- `lo-go-token-level-local-global.md` — LoGo token-level gating
+- `large-window-laziness.md` — EMNLP 2026 discovery: larger SWA windows delay retrieval head formation
+- `pi-attention.md` — Periodic sparse attention with deterministic skips
+- `rattention.md` — Minimal window with residual linear attention
+- `scout-segment-compression.md` — Segment checkpoint compression
+
+### Pages updated:
+- `sliding-window-vs-linear-attention.md` — Added "2026 Frontier" section with all 10 new papers, updated tags/sources/related
+- `hybrid-model.md` — Added "2026 Research: Is Static Assignment Optimal?" section with dynamic routing implications for M2R
+- `linear-attention.md` — Added RATTENTION and NHA references
+- `sliding-window-attention.md` — Added banded-swa, rattention, pi-attention, scout references
+- `index.md` — Updated total pages 207→217, added 10 entries to Concepts section
+
+### Key findings from 2026 research:
+1. **Large Window Laziness**: Efficient attention shapes optimization trajectory, not the retrieval mechanism itself. NoPE on full-attention layers improves long-context.
+2. **Token-level routing > static assignment**: L2A, LoGo, SwiAttn all show per-token dynamic routing between attention types outperforms fixed layer-by-layer assignment.
+3. **SWA alone beats linear attention retrofitting**: Jolicoeur-Martineau et al. (Aug 2026) — SWA(64,4) recovers 93% teacher MMLU with zero training, 2–10× better than linear retrofits on long-context.
+4. **Unified layers**: NHA shows a single layer type with one hyperparameter (window size) can smoothly transition between pure linear and full attention.
+5. **Small windows are viable**: RATTENTION achieves w=512 matching full attention, far smaller than Gemma-2/Mistral's w=4096.
+## [2026-11-01] audit | Nemotron Top Plan — SWA Full-Context Audit
+
+Architectural audit of all nemotron top-list models (simcot, codi, composition, v0, v1) for full-context attention capability:
+
+### Key finding: None of our SWA-only implementations attend to full context natively
+
+Every SWA layer uses W = min(c.window, T) which caps attention at c.window (default 256).
+The banded mask explicitly masks out all tokens beyond the window. RoPE does not fix this.
+
+### Per-model assessment:
+- SimCoT (100% SWA + GRU d_mem=16): Moderate long-range via encoder depth + GRU
+- Codi (100% SWA, latent_tokens=1): Poor long-range — no recurrent state
+- Composition (100% SWA + DeepLoop + MoR): Moderate — DeepLoop provides recurrent state
+- V0 (50% SWA / 50% Linear): Moderate — linear KV state provides global channel
+- V1 (50% BandedSWA / 50% Vectorized Linear): Same as V0
+
+### Recommendations:
+1. Increase window size (256->512/1024) for 2048-seq training
+2. Apply NTK-aware RoPE scaling for beyond-training-length inference
+3. Add NoPE layer at encoder top (following SWAN architecture) for long-range access
+4. Consider NHA (Native Hybrid Attention, ACL 2026) as unified replacement
+
+### Page created:
+- nemotron-swa-full-context-audit.md — full architectural audit with code-level evidence

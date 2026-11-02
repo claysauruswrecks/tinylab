@@ -28,4 +28,8 @@ Same pressure as linear attention: full softmax attention at 4k with d=256 is a 
 ## See Also
 - [[linear-attention]] — the `lin` layer technique
 - [[doc-isolation]] — critical for packed sequences
+- [[banded-swa]] — V1 banded mask implementation
+- [[rattention]] — SWA + residual linear for out-of-window tokens
+- [[pi-attention]] — periodic skips for extended receptive field
+- [[scout-segment-compression]] — segment checkpointing for sub-quadratic attention
 -  — where this is used
