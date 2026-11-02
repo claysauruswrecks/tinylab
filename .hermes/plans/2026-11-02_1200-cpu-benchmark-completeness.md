@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python, PyTorch (CPU only), pytest, csv, dataclasses.
 
-**Status:** PENDING
+**Status:** COMPLETE
 
 **Plan slug:** `2026-11-02_1200-cpu-benchmark-completeness`
 
@@ -23,13 +23,13 @@
 | Phase | Status | Commit |
 |-------|--------|--------|
 | 0 Plan review | complete | — |
-| 1.1 Fix bench_all_families.py backward timing | pending | |
-| 1.2 Add tests for bench_all_families.py | pending | |
-| 1.3 Create benchmark_runner.py (unified runner) | pending | |
-| 1.4 Final verification | pending | |
-| Refactor review | pending | |
-| Refactor impl | pending | |
-| Handoff | pending | |
+| 1.1 Add backward timing to bench_all_families.py | complete | f9fa8bc |
+| 1.2 Add tests for bench_all_families.py | complete | 09ebc51 |
+| 1.3 Create benchmark_runner.py (unified runner) | complete | 74e1cdb |
+| 1.4 Final verification | complete | 74e1cdb |
+| Refactor review | complete | — |
+| Refactor impl | complete | — |
+| Handoff | complete | — |
 
 ---
 
