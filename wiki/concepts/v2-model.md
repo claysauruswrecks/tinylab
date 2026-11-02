@@ -28,6 +28,7 @@ V2Model replaces every layer in V0 with LinearAttentionBlock — pure linear att
 - **No SWA:** pure linear attention, no sliding window
 - **Gradient checkpointing:** supported via torch.utils.checkpoint
 - **Sampled softmax:** same pool-based loss as V0
+- **Empirical throughput:** peaks at 108,285 tok/s (d128 1l seq512), degrades to 25k at 12 layers. See [[nemotron-throughput-empirical-results]] for full data.
 
 ## Implementation
 

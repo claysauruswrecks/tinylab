@@ -12,6 +12,9 @@
 | **Codi 3L** | 3+3 | 6× swa (enc+dec) | 11.6M | 4.59 | 150 | 22.5 | **58** | Yes |
 | **Codi 6L** | 6+6 | 12× swa (enc+dec) | 14.9M | 4.76 | 150 | 18.7 | **53** | Yes |
 | **Codi base** | 1+1 | 2× swa (enc+dec) | 1.2M | 0.5 | 150 | 45.0 | **82** | Yes |
+| **codi 1l w64** | 1 | 1× swa | ~1.2M | ~1.4 | **638,735** | 355 | **N/A** | No |
+| **simcot 1l w64** | 1 | 1× swa | ~1.1M | ~1.5 | **534,278** | 344 | **N/A** | No |
+| **v2 d128 1l** | 1 | all-lin | ~0.3M | ~10.0 | **108,285** | 38 | **N/A** | No |
 
 ## Throughput composite score
 
@@ -60,7 +63,7 @@ Linear attention layers provide:
 
 The v0 AMX architecture uses `lin, swa, swa, lin, swa, lin` — not pure alternating. The pattern groups SWA layers together (swa, swa) which may allow the network to build rich representations before linear layers distill them.
 
-### Codi is NOT faster than v0 despite being "SWA only"
+3. **Codi is NOT faster than v0 despite being "SWA only"**
 
 | Model | Train tok/s | Infer tok/s |
 |-------|-------------|-------------|
@@ -69,6 +72,8 @@ The v0 AMX architecture uses `lin, swa, swa, lin, swa, lin` — not pure alterna
 | Codi 6L | 150 | 18.7 |
 
 Codi trains at ~150 tok/s — essentially the same as v0. Despite being "SWA only," it gains no throughput advantage because the encoder-decoder structure has no speed benefit over v0's single-stack design. Do not assume SWA-only = faster throughput — model structure (encoder-decoder bottleneck) dominates throughput, not attention type.
+
+> **Note:** The numbers above are from early, pre-`torch.compile` runs. After adding `torch.compile` to all models, the fastest architectures are: codi 1l w64 at 638,735 tok/s, simcot 1l w64 at 534,278 tok/s, and lotus 1l w64 at 443,813 tok/s. See [[nemotron-throughput-empirical-results]] for the full sweep of 222 runs.
 
 Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.8. The difference:
 
@@ -86,9 +91,11 @@ Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.
 
 | Model | Hardware | Throughput |
 |-------|----------|-----------|
-| v0 (AMX) | Apple M-series | ~148 tok/s (measured) |
-| v2 (all-lin) | Apple M-series | ~50K tok/s (estimated) |
-| Codi | Apple M-series | ~150 tok/s (measured) |
+| **v0 (AMX)** | Apple M-series | ~148 tok/s (measured) |
+| **v2 (all-lin)** | Apple M-series | 108,285 tok/s (measured, d128 1l seq512) |
+| **Codi** | Apple M-series | ~150 tok/s (measured) |
+| **codi 1l w64** | Apple M-series | 638,735 tok/s (measured, torch.compile) |
+| **simcot 1l w64** | Apple M-series | 534,278 tok/s (measured, torch.compile) |
 
 ### Inference efficiency
 
@@ -104,7 +111,7 @@ Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.
 
 2. **All-SWA (v0-allswa) is over-parameterized.** 6 SWA layers at d_model=256 gives 14.9M params but only marginally better loss (2.77 vs 3.39). The extra params don't pay off.
 
-3. **All-LIN (v2) is fast but weak.** Linear attention alone converges slower and reaches higher loss. Good for inference speed, bad for learning.
+3. **All-LIN (v2) is fast but weak.** Linear attention alone peaks at ~108k tok/s (d128 1l seq512) but degrades to 25k at 12 layers. Inference peaks at only 53 tok/s — slower than codi (355 tok/s) and simcot (344 tok/s). The O(T) attention math is offset by the sequential prefix-scan kernel and MLP-dominated FLOPs. Converges slower and reaches higher loss (~10.0). See [[nemotron-throughput-empirical-results]] for full data.
 
 4. **Codi is a dead end.** The encoder-decoder bottleneck with latent token chains doesn't transfer learning capacity to the target task. The collapse is structural, not hyperparameter-related.
 
