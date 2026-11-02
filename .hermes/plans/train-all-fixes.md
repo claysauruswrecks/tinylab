@@ -11,34 +11,35 @@ After fixing, raise the default `total_tokens` back to 50M.
 ## Background
 The `make train-all` command runs many experiments via `scripts/train_all.py`, which loads experiment YAML files and launches training via `train/main.py`. Three bugs prevent proper experiment control:
 
-- **Bug 1**: `tokens_seen` increments by `config.train.tokens_per_step` (fixed at 16384) but actual tokens per batch = `batch_size × seq_len`. When these differ, `tokens_seen` drifts from real tokens processed, causing experiments to run longer or shorter than intended.
-- **Bug 2**: The training loop has NO throughput-based early stopping. The `early_exit` flag only applies to LoopBlock's internal hidden-state convergence. The whitepaper references "early stopping triggered by throughput check" but the code does not exist.
+- **Bug 1**: `tokens_seen` increments by `config.train.tokens_per_step` (fixed at 16384) but actual tokens per batch = `1 × config.data.sequence_length` (batch_size is always 1 — see `m2r/data/dataset.py` line 614: "Because the dataset is infinite-streaming, batch_size is always 1"). When `seq_len` is changed (e.g., `--seq-len 4096`), `tokens_seen` still increments by 16384, causing a 4× drift.
+- **Bug 2**: The training loop has NO throughput-based early stopping. The `early_exit` flag only applies to LoopBlock's internal hidden-state convergence (`m2r/model/loop_block.py` line 70). The whitepaper references "early stopping triggered by throughput check" but the code does not exist.
 - **Bug 3**: Three different slug formats coexist:
-  - `train/main.py`: `"train__{model}__d{d}__{n}l__lr{lr}__{tok}__{seq}__{ts}"` (double-underscore, timestamp-suffixed)
-  - `bench/runners/launch.py`'s `build_run_slug`: `"{model}-d_model{v}-n_layers{v}-..."` (dash-separated, verbose)
-  - `scripts/train_all.py`: `"{model}__d{d}l{n}__s{seq}__{tokens}M"` (double-underscore, compact, no timestamp)
+  - `train/main.py` line 187: `"train__{model}__d{d}__{n}l__lr{lr}__{tok_tag}__{seq}__{utc_ts}"` (double-underscore, timestamp-suffixed)
+  - `bench/runners/launch.py` line 59: `build_run_slug()` — dash-separated, includes ALL sweep parameters
+  - `scripts/train_all.py` line 266: `"{model}__d{d_model}l{n_layers}__s{seq_len}__{tokens}M"` (double-underscore, compact, no timestamp)
   Wandb dashboards show all three formats mixed together.
 
 ## Phase 0: Source Review (before any code)
 Read and confirm the root causes identified above:
-1. `train/main.py` line 125: `total_steps = config.train.total_tokens // config.train.tokens_per_step` — uses fixed `tokens_per_step` (16384) to compute steps, not `batch_size × seq_len`.
-2. `train/loop.py` line 330: `tokens_seen += config.train.tokens_per_step` — increments by 16384 per step regardless of actual batch size.
+1. `train/main.py` line 125: `total_steps = config.train.total_tokens // config.train.tokens_per_step` — uses fixed `tokens_per_step` (16384) to compute steps.
+2. `train/loop.py` line 330: `tokens_seen += config.train.tokens_per_step` — increments by 16384 per step regardless of actual sequence length.
 3. `train/loop.py` line 332: `if tokens_seen >= config.train.total_tokens: break` — compares drifted counter against target.
 4. `train/loop.py` has no throughput check in the training loop.
 5. `scripts/train_all.py` builds slugs inline, `train/main.py` builds slugs inline, `launch.py` has `build_run_slug()` — all three different.
+6. `m2r/config.py` line 462: `TrainConfig` Pydantic model with `tokens_per_step: int = 16384` and `total_tokens: int = 1_400_000_000` (NOT 5M).
+7. `scripts/train_all.py` line 357: default `total_tokens = 100_000_000` (NOT 50M).
+8. `num_epochs` override (train/main.py lines 112-124) is BY DESIGN for train-top — not a bug.
 
 ## Phase 1: Fix total_tokens counting
 
-### 1.1 Compute actual tokens_per_step from batch_size × seq_len
+### 1.1 Compute actual tokens per step
 **File**: `train/main.py`
 
 After the dataloader is created (after line 130, before line 138), compute the actual tokens per step:
 
 ```python
-actual_tokens_per_step = config.train.batch_size * config.train.seq_len
+actual_tokens_per_step = config.data.sequence_length  # batch_size is always 1
 ```
-
-If the experiment definition provides `tokens_per_step` explicitly, use it. Otherwise, compute it from `batch_size × seq_len`.
 
 ### 1.2 Update total_steps calculation
 **File**: `train/main.py`
@@ -61,49 +62,55 @@ tokens_seen += config.train.tokens_per_step
 ```
 With:
 ```python
-tokens_seen += actual_tokens_per_step
+tokens_seen += config.data.sequence_length
 ```
-
-Pass `actual_tokens_per_step` from `train/main.py` into the training loop via the config or a parameter.
 
 ### 1.4 Verify token accounting
 After the fix, verify:
-- If `total_tokens=100M` and `batch_size=8, seq_len=2048`, then `tokens_per_step=16384`, `total_steps=6103`, and `tokens_seen` should reach exactly ~100M.
-- If `total_tokens=50M` and `batch_size=4, seq_len=2048`, then `tokens_per_step=8192`, `total_steps=6103`, and `tokens_seen` should reach exactly ~50M.
+- If `total_tokens=100M` and `seq_len=2048`, then `actual_tokens_per_step=2048`, `total_steps=48828`, and `tokens_seen` should reach exactly ~100M.
+- If `total_tokens=50M` and `seq_len=4096`, then `actual_tokens_per_step=4096`, `total_steps=12207`, and `tokens_seen` should reach exactly ~50M.
 
 ## Phase 2: Implement throughput-based early stopping
 
-### 2.1 Add throughput check to training loop
-**File**: `train/loop.py`
+### 2.1 Add min_tok_s to TrainConfig
+**File**: `m2r/config.py`
 
-In the training loop (around line 330, after each forward+backward pass), add a throughput check:
-
+Add a new field to `TrainConfig` (around line 480):
 ```python
-# Throughput-based early stopping
-elapsed = time.time() - loop_start_time
-current_tok_s = step * actual_tokens_per_step / elapsed if elapsed > 0 else 0.0
-if current_tok_s < config.train.min_tok_s:
-    print(f"Early stop: throughput {current_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
-    break
+min_tok_s: float = 100.0  # stop if throughput drops below this (conservative for CPU training)
 ```
 
-### 2.2 Add min_tok_s config option
+### 2.2 Add CLI override
 **File**: `train/config.py`
 
-Add a new field to the training config:
+Add to `apply_cli_overrides()` (around line 41):
 ```python
-min_tok_s: float = 1000.0  # default: stop if below 1k tok/s
+if args.min_tok_s is not None:
+    object.__setattr__(config.train, "min_tok_s", args.min_tok_s)
 ```
 
-This allows experiments to override per-model. Reasonable defaults:
-- SWA models: 5000 tok/s (they should be fast)
-- Linear attention: 2000 tok/s (inherently slower)
-- MoE models: 1000 tok/s (expert routing overhead)
+Also add `--min-tok-s` to the argparse definition in `train/main.py`.
 
-### 2.3 Add early stopping to train_top and train_all
+### 2.3 Add throughput check to training loop
+**File**: `train/loop.py`
+
+After line 329 (`step += 1`), before line 330 (`tokens_seen += ...`), add:
+```python
+# Throughput-based early stopping
+elapsed = time.time() - train_start
+if elapsed > 0:
+    current_tok_s = tokens_seen / elapsed
+    if current_tok_s < config.train.min_tok_s:
+        print(f"Early stop: throughput {current_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
+        break
+```
+
+Note: The variable is `train_start` (set at line 328 of `train/main.py` and passed via `TrainingSession`), NOT `loop_start_time`.
+
+### 2.4 Pass min_tok_s from train_all experiments
 **File**: `scripts/train_all.py`
 
-Pass `min_tok_s` from experiment definitions to the training config. Allow experiments to set it:
+Allow experiments to set `min_tok_s`:
 ```yaml
 model: codi
 d_model: 512
@@ -112,78 +119,87 @@ total_tokens: 50000000
 min_tok_s: 5000
 ```
 
-### 2.4 Verify early stopping works
+### 2.5 Verify early stopping works
 Test with a known-slow model (e.g., v2 with 12 layers). It should stop early when throughput drops below the threshold.
 
 ## Phase 3: Unify naming slug algorithm
 
-### 3.1 Create slug builder module
-**File**: `m2r/bench/runners/slug_builder.py` (new)
+### 3.1 Keep launch.py's build_run_slug() as the canonical function
+**File**: `bench/runners/launch.py`
 
-Create a single slug builder used by all launch paths:
+Do NOT create a new `slug_builder.py`. The existing `build_run_slug()` at line 59 is comprehensive — it includes ALL sweep parameters (d_model, n_layers, window, lr, seq_len, latent_tokens, fp_thresh, max_iter, prelude_layers, core_blocks, loop_r, coda_layers, moe_routes, d_state, act, layer_types, training_mode, stepsize, stepsize_decay, decay_patience, init_std, warmup, dtype, seq_len_cap, tokens_per_step). Changing its format would break the metrics file lookup at line 411 (`metrics-{run_slug}.json`).
 
-```python
-def build_run_slug(model, d_model, n_layers, lr, total_tokens, seq_len,
-                   window=None, exp_idx=None, model_type=None) -> str:
-    """Build a consistent wandb run slug.
-    
-    Format: {model}_d{d}l{n}_s{seq}_w{window}_{tok}M_lr{lr}
-    Example: codi_d512l6_s2048_w64_50M_lr3e-4
-    """
-    parts = [
-        f"{model}_d{d_model}l{n_layers}",
-        f"s{seq_len}",
-    ]
-    if window:
-        parts.append(f"w{window}")
-    parts.append(f"{total_tokens // 1_000_000}M")
-    parts.append(f"lr{lr:.0e}".replace("e+", "e").replace("e-", "em"))
-    slug = "_".join(parts)
-    if exp_idx is not None:
-        slug += f"-{exp_idx:04d}"
-    return slug
-```
-
-### 3.2 Update train/main.py
+### 3.2 Update train/main.py to use launch.py's slug
 **File**: `train/main.py`
 
-Replace the inline slug building (lines 187-195) with a call to `build_run_slug`.
+Replace the inline slug building (lines 187-195) with a call to `launch.py`'s `build_run_slug()`:
+
+```python
+from ..bench.runners.launch import build_run_slug
+
+# Build a dict from args for slug generation
+slug_dict = {
+    "model": args.model,
+    "d_model": config.model.d_model,
+    "n_layers": config.model.n_layers,
+    "seq_len": config.data.sequence_length,
+    "lr": args.lr,
+    "total_tokens": config.train.total_tokens,
+    "window": config.model.window if hasattr(config.model, "window") else None,
+}
+# Include optional fields that affect model behavior
+if hasattr(config.model, "latent_tokens") and config.model.latent_tokens:
+    slug_dict["latent_tokens"] = config.model.latent_tokens
+if args.fprm:
+    slug_dict["fprm"] = True
+    if hasattr(args, "fp_thresh") and args.fp_thresh is not None:
+        slug_dict["fp_thresh"] = args.fp_thresh
+    if hasattr(args, "max_iter") and args.max_iter is not None:
+        slug_dict["max_iter"] = args.max_iter
+if hasattr(config.model, "layer_types") and config.model.layer_types:
+    slug_dict["layer_types"] = list(config.model.layer_types)
+if hasattr(config.model, "act") and config.model.act:
+    slug_dict["act"] = config.model.act
+
+slug = build_run_slug(slug_dict) + f"_{utc_ts}"  # preserve timestamp suffix
+```
 
 ### 3.3 Update scripts/train_all.py
 **File**: `scripts/train_all.py`
 
-Replace the inline slug building with a call to `build_run_slug`.
+Replace the inline slug building (around line 266) with a call to `launch.py`'s `build_run_slug()`:
 
-### 3.4 Update bench/runners/launch.py
-**File**: `bench/runners/launch.py`
-
-Replace `build_run_slug()` with the unified version from `slug_builder.py`.
-
-### 3.5 Slug format specification
-All slugs follow this consistent format:
-```
-{model}__d{d_model}l{n_layers}__s{seq_len}__w{window}__{total_tokens}M__lr{lr}
-```
-
-Examples:
-- `v0_d256l4_s1024_w64_50M_lr3e-4`
-- `codi_d512l6_s2048_w128_20M_lr1e-3`
-- `v2_d512l12_s512_50M_lr3e-4` (no window for linear attention)
-
-## Phase 4: Raise default total_tokens to 50M
-
-### 4.1 Update config defaults
-**File**: `train/config.py`
-
-After Phase 1 and Phase 2 fixes are verified, update the default `total_tokens`:
 ```python
-total_tokens: int = 50_000_000  # was 5_000_000 or lower
+from m2r.bench.runners.launch import build_run_slug
+
+slug_dict = {
+    "model": model,
+    "d_model": d_model,
+    "n_layers": n_layers,
+    "seq_len": seq_len,
+    "lr": lr,
+    "total_tokens": total_tokens,
+}
+# Include other fields as needed
+run_slug = build_run_slug(slug_dict)
 ```
 
-### 4.2 Update train_all.py defaults
-**File**: `scripts/train_all.py`
+### 3.4 Slug format specification
+The canonical format comes from `launch.py`'s `build_run_slug()`:
+```
+{model}-{d_model}{val}-{n_layers}{val}-{seq_len}{val}-{lr}{val}-{total_tokens}M-...
+```
+Where each field is appended as `{key}{value}` joined by dashes. The timestamp suffix (`_{utc_ts}`) is added by callers that need uniqueness.
 
-Update any hardcoded token budgets in experiment definitions.
+## Phase 4: Raise default total_tokens
+
+### 4.1 Verify current defaults
+**File**: `m2r/config.py` — `TrainConfig.total_tokens: int = 1_400_000_000` (1.4B)
+**File**: `scripts/train_all.py` — `default=100_000_000` (100M)
+**File**: `bench/runners/launch.py` — uses `GRID_TOKENS` from `catalog.py` (verify value)
+
+### 4.2 Update defaults after Phase 1 and Phase 2 fixes are verified
+Update `TrainConfig.total_tokens` to `50_000_000` and `scripts/train_all.py` default to `50_000_000`.
 
 ## Output
 After all fixes:
