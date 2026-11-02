@@ -1,12 +1,12 @@
 """Score computation helpers for benchmark utilities.
 
-Implements the 5-axis Pareto scoring system:
-    composite = (train_tok_s x infer_tok_s x (1/loss) x (1/l3_mb) x (1/params)) ^ 0.2
+Implements the 6-axis Pareto scoring system:
+    composite = (train_tok_s x infer_tok_s x (1/train_loss) x (1/l3_mb) x (1/params) x (1/tps_lps)) ^ (1/6)
 
 All axes are log-normalized to 0-1 range so that no single axis
 dominates due to scale differences. This ensures fair weighting
 across throughput (thousands), loss (~2-12), L3 (~7-140 MB),
-and params (~2M-37M).
+params (~2M-37M), and TPS/LPS ratio.
 
 Higher score = better Pareto performance.
 """
@@ -20,20 +20,17 @@ from ..metric_row_struct import GridMetricRow
 
 
 # Collapse thresholds by data type.
-# - best_val_loss: models with val_loss > 0.1 are not learning (1B token runs)
+# Using training loss only (not validation loss) for collapse detection.
 # - training loss: models with loss > 15 are likely collapsed (500K runs, no val)
-_COLLAPSE_VAL_LOSS = 0.1
 _COLLAPSE_TRAIN_LOSS = 15.0
 
 
 # Ranges for "higher-is-better" metrics (1/x where x is the raw metric).
 # Derived from the full grid of 222 experiments.
+# Note: using training loss (not validation loss) for collapse detection.
 _AXIS_RANGES = {
     "train_tok_s": (271.0, 186000.0),
     "infer_tok_s": (0.3, 272.0),
-    # 1/best_val_loss: val_loss ranges 0.0001 to 0.8555
-    # So 1/val_loss ranges from 1.17 to 10000
-    "inv_val_loss": (1.0 / 0.8555, 1.0 / 0.0001),  # (1.17, 10000)
     # 1/training_loss: training loss ranges 2.0 to 12.2
     # So 1/train_loss ranges from 0.082 to 0.5
     "inv_train_loss": (1.0 / 12.2, 1.0 / 2.0),
@@ -41,6 +38,8 @@ _AXIS_RANGES = {
     "inv_l3_mb": (1.0 / 140.0, 1.0 / 7.0),
     # 1/params: params range 2.1M to 36.7M
     "inv_params": (1.0 / 36700000.0, 1.0 / 2100000.0),
+    # 1/tps_lps: tps_lps ranges ~0.1 to ~5000 (higher = more loss reduction per token of compute)
+    "inv_tps_lps": (1.0 / 5000.0, 1.0 / 0.1),
 }
 
 
@@ -71,19 +70,20 @@ def _log_normalize(value: float, axis_name: str) -> float:
     return (log_val - log_low) / (log_high - log_low)
 
 
-def _five_axis_score(e: Union[GridMetricRow, dict]) -> float:
-    """Compute the 5-axis Pareto composite score.
+def _six_axis_score(e: Union[GridMetricRow, dict]) -> float:
+    """Compute the 6-axis Pareto composite score.
 
-    Score = geometric mean of 5 log-normalized axes:
+    Score = geometric mean of 6 log-normalized axes:
         1. Training throughput (tok/s) -- higher is better
         2. Inference throughput (tok/s) -- higher is better
-        3. 1 / loss -- higher intelligence (lower loss) is better
+        3. 1 / train_loss -- higher intelligence (lower loss) is better
         4. 1 / l3_mb -- higher memory efficiency is better
         5. 1 / params -- higher compute efficiency is better
+        6. 1 / tps_lps -- higher TPS/LPS ratio is better
+
+    Uses training loss (not validation loss) for collapse detection.
 
     Collapse detection:
-        - If best_val_loss is available: models with val_loss > 0.1
-          get a 90% penalty (not learning)
         - If only training loss: models with loss > 15 get 90% penalty
 
     Args:
@@ -95,24 +95,20 @@ def _five_axis_score(e: Union[GridMetricRow, dict]) -> float:
     if isinstance(e, GridMetricRow):
         train_tp = e.throughput_tok_s if e.throughput_tok_s is not None else 0
         infer_tp = e.inference_tok_s if e.inference_tok_s is not None else 0
-        val_loss = e.best_val_loss if e.best_val_loss is not None else None
         train_loss = e.loss if e.loss is not None else None
         l3 = e.l3_mb if e.l3_mb is not None else None
         params = e.params if e.params is not None else None
+        tps_lps = e.efficiency_ratio if e.efficiency_ratio is not None else None
     else:
         train_tp = e.get("throughput_tok_s") or 0
         infer_tp = e.get("inference_tok_s") or 0
-        val_loss = e.get("best_val_loss")
         train_loss = e.get("loss")
         l3 = e.get("l3_mb")
         params = e.get("params")
+        tps_lps = e.get("efficiency_ratio")
 
-    # Collapse check: use best_val_loss if available, else training loss
-    if val_loss is not None:
-        is_collapsed = val_loss > _COLLAPSE_VAL_LOSS
-        loss_metric = val_loss
-        loss_axis = "inv_val_loss"
-    elif train_loss is not None:
+    # Collapse check: use training loss (not validation loss)
+    if train_loss is not None:
         is_collapsed = train_loss > _COLLAPSE_TRAIN_LOSS
         loss_metric = train_loss
         loss_axis = "inv_train_loss"
@@ -127,6 +123,7 @@ def _five_axis_score(e: Union[GridMetricRow, dict]) -> float:
     inv_loss = 1.0 / loss_metric if loss_metric and loss_metric > 0 else 0
     inv_l3 = 1.0 / l3 if l3 and l3 > 0 else 0
     inv_params = 1.0 / params if params and params > 0 else 0
+    inv_tps_lps = 1.0 / tps_lps if tps_lps and tps_lps > 0 else 0
 
     # Log-normalize each axis
     s_train = _log_normalize(train_tp, "train_tok_s")
@@ -134,10 +131,11 @@ def _five_axis_score(e: Union[GridMetricRow, dict]) -> float:
     s_loss = _log_normalize(inv_loss, loss_axis) if loss_axis else 0
     s_l3 = _log_normalize(inv_l3, "inv_l3_mb")
     s_params = _log_normalize(inv_params, "inv_params")
+    s_tps_lps = _log_normalize(inv_tps_lps, "inv_tps_lps")
 
-    # Geometric mean of the 5 axes
+    # Geometric mean of the 6 axes
     # Use log-sum to avoid underflow
-    scores = [s_train, s_infer, s_loss, s_l3, s_params]
+    scores = [s_train, s_infer, s_loss, s_l3, s_params, s_tps_lps]
     log_scores = [math.log10(max(s, 1e-10)) for s in scores]
     avg_log = sum(log_scores) / len(log_scores)
     score = 10 ** avg_log
@@ -148,7 +146,7 @@ def _five_axis_score(e: Union[GridMetricRow, dict]) -> float:
 def composite_score(e: Union[GridMetricRow, dict]) -> float:
     """Legacy 2-axis composite score (harmonic mean of throughput x inference).
 
-    Kept for backwards compatibility. New code should use _five_axis_score.
+    Kept for backwards compatibility. New code should use _six_axis_score.
 
     Returns:
         Harmonic mean of training and inference throughput.
@@ -165,9 +163,11 @@ def composite_score(e: Union[GridMetricRow, dict]) -> float:
 
 
 def five_axis_score(e: Union[GridMetricRow, dict]) -> float:
-    """Public wrapper for the 5-axis Pareto score.
+    """Legacy wrapper — delegates to _six_axis_score for backwards compat.
+
+    Kept for backwards compatibility. New code should use _six_axis_score.
 
     Returns:
         Score in [0.0, 1.0]. Higher is better.
     """
-    return _five_axis_score(e)
+    return _six_axis_score(e)

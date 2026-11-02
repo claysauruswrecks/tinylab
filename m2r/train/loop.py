@@ -326,6 +326,23 @@ def training_loop(session: TrainingSession) -> None:
                     tk_cache,
                 )
 
+            # ------------------------------------------------------------------
+            # Early stopping: throughput-based with ramp-aware threshold
+            # ------------------------------------------------------------------
+            # Throughput has an initial steep ramp (first 120s), then a gentler
+            # slope over the next ~20M tokens before settling. We skip early
+            # stopping during the ramp, then check after 20M tokens.
+            elapsed = time.time() - train_start
+            if elapsed > 120 and tokens_seen > 20_000_000:
+                train_tok_s = tokens_seen / elapsed
+                if train_tok_s < config.train.min_tok_s:
+                    print(f"Early stop: training throughput {train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
+                    break
+                # Also check inference throughput from last snapshot
+                if snap_tok_s is not None and snap_tok_s < 50.0:
+                    print(f"Early stop: inference throughput {snap_tok_s:.1f} tok/s < min 50.0 tok/s")
+                    break
+
             step += 1
             tokens_seen += config.train.tokens_per_step
 
@@ -1030,7 +1047,25 @@ def _run_validation(
 
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1
-    _five_axis = (_train_tok_s * _infer_tok_s) ** 0.5
+    _train_loss = loss.item() if loss is not None else 0
+    _l3 = l3_mb
+    _params = stored
+    _tps_lps = efficiency_ratio
+
+    # 6-axis Pareto score (using training loss, not validation loss)
+    try:
+        from ..bench.utils.score import _six_axis_score
+        _six_axis = _six_axis_score({
+            "throughput_tok_s": _train_tok_s,
+            "inference_tok_s": _infer_tok_s,
+            "loss": _train_loss,
+            "l3_mb": _l3,
+            "params": _params,
+            "efficiency_ratio": _tps_lps,
+        })
+    except Exception:
+        # Fallback: use legacy 2-axis harmonic mean if score module fails
+        _six_axis = (_train_tok_s * _infer_tok_s) / (_train_tok_s + _infer_tok_s) if (_train_tok_s > 0 and _infer_tok_s > 0) else 0
 
     wandb.log(
         {
@@ -1042,7 +1077,7 @@ def _run_validation(
             "inference_tok_s": snap_tok_s,
             "inference_actual_gen_count": snap_actual_gen,
             "inference_actual_gen_tok_s": _sagen_tok_s,
-            "five_axis_score": _five_axis,
+            "six_axis_score": _six_axis,
             "alpha": alpha,
         },
         step=step,
@@ -1051,7 +1086,7 @@ def _run_validation(
         print(
             f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)"
         )
-        print(f"  5-axis score: {_five_axis:.0f} (train={_train_tok_s:.0f} tok/s x infer={_infer_tok_s:.1f} tok/s)^0.5")
+        print(f"  6-axis score: {_six_axis:.2f} (train={_train_tok_s:.0f} x infer={_infer_tok_s:.1f} x 1/loss={1.0/max(_train_loss,1e-10):.2f} x 1/L3={1.0/max(_l3,1e-10):.2f} x 1/params={1.0/max(_params,1):.6f} x 1/tps_lps={1.0/max(_tps_lps,1e-10):.2f})")
 
     if val_loss < best_val_loss:
         best_val_loss = val_loss
