@@ -207,6 +207,10 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
         "data_pipeline",
         "four_axis_component",
         "training_grid",
+        "model_variants_bench",
+        "moe_routing_quality",
+        "loop_block_scaling",
+        "speed_scaling",
     ):
         if isinstance(results, dict) and results.get("status") == "pass":
             summary = {"status": "pass"}
@@ -362,6 +366,10 @@ def run_all(
                 "data_pipeline",
                 "four_axis_component",
                 "training_grid",
+                "model_variants_bench",
+                "moe_routing_quality",
+                "loop_block_scaling",
+                "speed_scaling",
             ):
                 print(f"\nSuite complete, {suite_time:.1f}s")
             elif suite_key == "composed_models":
@@ -564,6 +572,10 @@ def _write_md_report(
                 "data_pipeline",
                 "four_axis_component",
                 "training_grid",
+                "model_variants_bench",
+                "moe_routing_quality",
+                "loop_block_scaling",
+                "speed_scaling",
             ):
                 status = "ok" if sr.get("status") == "pass" else sr.get("status", "error")
             elif suite_key == "composed_models":
