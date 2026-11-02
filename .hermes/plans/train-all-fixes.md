@@ -77,10 +77,23 @@ After the fix, verify:
 
 Add a new field to `TrainConfig` (around line 480):
 ```python
-min_tok_s: float = 100.0  # stop if throughput drops below this (conservative for CPU training)
+min_tok_s: float = 50000.0  # stop if training throughput drops below this tok/s
 ```
 
-### 2.2 Add CLI override
+### 2.4 Add min_tok_s to TrainConfig AND EvalConfig
+**File**: `m2r/config.py`
+
+Add training threshold to `TrainConfig` (around line 480):
+```python
+min_tok_s: float = 50000.0  # stop training if throughput drops below this tok/s
+```
+
+Add inference threshold to `EvalConfig` (add new config section or extend existing):
+```python
+min_eval_tok_s: float = 50.0  # stop inference eval if throughput drops below this tok/s
+```
+
+### 2.5 Add CLI overrides
 **File**: `train/config.py`
 
 Add to `apply_cli_overrides()` (around line 41):
@@ -91,7 +104,9 @@ if args.min_tok_s is not None:
 
 Also add `--min-tok-s` to the argparse definition in `train/main.py`.
 
-### 2.3 Add throughput check to training loop
+For inference, add `--min-eval-tok-s` to the eval argument parser.
+
+### 2.6 Add throughput check to training loop
 **File**: `train/loop.py`
 
 After line 329 (`step += 1`), before line 330 (`tokens_seen += ...`), add:
@@ -107,7 +122,22 @@ if elapsed > 0:
 
 Note: The variable is `train_start` (set at line 328 of `train/main.py` and passed via `TrainingSession`), NOT `loop_start_time`.
 
-### 2.4 Pass min_tok_s from train_all experiments
+### 2.7 Add throughput check to inference evaluation
+**File**: Find the inference/eval loop (search for `with torch.no_grad` or `evaluate` function)
+
+Add a similar throughput check after each forward pass:
+```python
+# Inference throughput-based early stopping
+elapsed = time.time() - eval_start
+current_tok_s = tokens_evaluated / elapsed if elapsed > 0 else 0.0
+if current_tok_s < config.eval.min_eval_tok_s:
+    print(f"Early stop eval: throughput {current_tok_s:.1f} tok/s < min {config.eval.min_eval_tok_s:.1f} tok/s")
+    break
+```
+
+Note: Add `eval_start` variable at the beginning of the eval loop. The variable name depends on the exact eval function structure — read the eval code first to confirm.
+
+### 2.8 Pass min_tok_s from train_all experiments
 **File**: `scripts/train_all.py`
 
 Allow experiments to set `min_tok_s`:
@@ -119,7 +149,7 @@ total_tokens: 50000000
 min_tok_s: 5000
 ```
 
-### 2.5 Verify early stopping works
+### 2.9 Verify early stopping works
 Test with a known-slow model (e.g., v2 with 12 layers). It should stop early when throughput drops below the threshold.
 
 ## Phase 3: Unify naming slug algorithm
@@ -137,7 +167,9 @@ Replace the inline slug building (lines 187-195) with a call to `launch.py`'s `b
 ```python
 from ..bench.runners.launch import build_run_slug
 
-# Build a dict from args for slug generation
+# Build a dict from args for slug generation.
+# Include EVERY field that affects model behavior or hyperparams.
+# This ensures each slug uniquely identifies one experiment configuration.
 slug_dict = {
     "model": args.model,
     "d_model": config.model.d_model,
@@ -146,20 +178,24 @@ slug_dict = {
     "lr": args.lr,
     "total_tokens": config.train.total_tokens,
     "window": config.model.window if hasattr(config.model, "window") else None,
+    "dff": config.model.dff if hasattr(config.model, "dff") else None,
+    "latent_tokens": config.model.latent_tokens if hasattr(config.model, "latent_tokens") else None,
+    "fp_thresh": args.fp_thresh if hasattr(args, "fp_thresh") and args.fp_thresh is not None else None,
+    "max_iter": args.max_iter if hasattr(args, "max_iter") and args.max_iter is not None else None,
+    "layer_types": config.model.layer_types if hasattr(config.model, "layer_types") and config.model.layer_types else None,
+    "act": config.model.act if hasattr(config.model, "act") and config.model.act else None,
+    "n_experts": config.model.n_experts if hasattr(config.model, "n_experts") else None,
+    "k_experts": config.model.k_experts if hasattr(config.model, "k_experts") else None,
+    "d_state": config.model.d_state if hasattr(config.model, "d_state") else None,
+    "training_mode": config.model.training_mode if hasattr(config.model, "training_mode") else None,
+    "dtype": config.model.dtype if hasattr(config.model, "dtype") else None,
+    "init_std": config.model.init_std if hasattr(config.model, "init_std") else None,
+    "warmup": config.train.warmup if hasattr(config.train, "warmup") else None,
+    "stepsize": config.model.stepsize if hasattr(config.model, "stepsize") else None,
+    "stepsize_decay": config.model.stepsize_decay if hasattr(config.model, "stepsize_decay") else None,
+    "decay_patience": config.model.decay_patience if hasattr(config.model, "decay_patience") else None,
+    "seq_len_cap": config.data.seq_len_cap if hasattr(config.data, "seq_len_cap") else None,
 }
-# Include optional fields that affect model behavior
-if hasattr(config.model, "latent_tokens") and config.model.latent_tokens:
-    slug_dict["latent_tokens"] = config.model.latent_tokens
-if args.fprm:
-    slug_dict["fprm"] = True
-    if hasattr(args, "fp_thresh") and args.fp_thresh is not None:
-        slug_dict["fp_thresh"] = args.fp_thresh
-    if hasattr(args, "max_iter") and args.max_iter is not None:
-        slug_dict["max_iter"] = args.max_iter
-if hasattr(config.model, "layer_types") and config.model.layer_types:
-    slug_dict["layer_types"] = list(config.model.layer_types)
-if hasattr(config.model, "act") and config.model.act:
-    slug_dict["act"] = config.model.act
 
 slug = build_run_slug(slug_dict) + f"_{utc_ts}"  # preserve timestamp suffix
 ```
@@ -172,6 +208,8 @@ Replace the inline slug building (around line 266) with a call to `launch.py`'s 
 ```python
 from m2r.bench.runners.launch import build_run_slug
 
+# Build dict with ALL distinguishing fields from the experiment YAML.
+# Every field that differs between experiments must appear in the slug.
 slug_dict = {
     "model": model,
     "d_model": d_model,
@@ -179,8 +217,24 @@ slug_dict = {
     "seq_len": seq_len,
     "lr": lr,
     "total_tokens": total_tokens,
+    "window": window if "window" in exp else None,
+    "dff": exp.get("dff") if "dff" in exp else None,
+    "latent_tokens": exp.get("latent_tokens") if "latent_tokens" in exp else None,
+    "fp_thresh": exp.get("fp_thresh") if "fp_thresh" in exp else None,
+    "max_iter": exp.get("max_iter") if "max_iter" in exp else None,
+    "layer_types": exp.get("layer_types") if "layer_types" in exp else None,
+    "act": exp.get("act") if "act" in exp else None,
+    "n_experts": exp.get("n_experts") if "n_experts" in exp else None,
+    "k_experts": exp.get("k_experts") if "k_experts" in exp else None,
+    "d_state": exp.get("d_state") if "d_state" in exp else None,
+    "training_mode": exp.get("training_mode") if "training_mode" in exp else None,
+    "dtype": exp.get("dtype") if "dtype" in exp else None,
+    "init_std": exp.get("init_std") if "init_std" in exp else None,
+    "warmup": exp.get("warmup") if "warmup" in exp else None,
+    "stepsize": exp.get("stepsize") if "stepsize" in exp else None,
+    "stepsize_decay": exp.get("stepsize_decay") if "stepsize_decay" in exp else None,
+    "decay_patience": exp.get("decay_patience") if "decay_patience" in exp else None,
 }
-# Include other fields as needed
 run_slug = build_run_slug(slug_dict)
 ```
 
@@ -204,8 +258,10 @@ Update `TrainConfig.total_tokens` to `50_000_000` and `scripts/train_all.py` def
 ## Output
 After all fixes:
 - `make train-all` runs experiments for exactly `total_tokens` (±1 batch)
-- Slow experiments stop early when throughput drops below `min_tok_s`
-- All wandb runs have consistent, human-readable slugs
+- Training stops early when throughput drops below 50k tok/s
+- Inference eval stops early when throughput drops below 50 tok/s
+- All wandb runs use `launch.py`'s `build_run_slug()` with ALL distinguishing fields
+- Every slug uniquely identifies one experiment configuration
 - Default `total_tokens` = 50M
 
 ## Timeline
@@ -218,7 +274,9 @@ Total: ~9 hours of work
 
 ## Success Criteria
 1. Experiments run for exactly `total_tokens` (±1 batch) — no drift.
-2. Throughput-based early stopping triggers when `tok/s < min_tok_s`.
-3. All wandb run slugs follow the unified format.
-4. Default `total_tokens` = 50M works correctly with early stopping.
-5. No regression in existing experiments — existing YAML configs still work.
+2. Training early stopping triggers when tok/s < 50k tok/s.
+3. Inference eval early stopping triggers when tok/s < 50 tok/s.
+4. All wandb run slugs use `launch.py`'s `build_run_slug()` with every distinguishing field.
+5. No two different experiment configs produce the same slug.
+6. Default `total_tokens` = 50M works correctly with early stopping.
+7. No regression in existing experiments — existing YAML configs still work.
