@@ -77,23 +77,12 @@ After the fix, verify:
 
 Add a new field to `TrainConfig` (around line 480):
 ```python
-min_tok_s: float = 50000.0  # stop if training throughput drops below this tok/s
-```
-
-### 2.4 Add min_tok_s to TrainConfig AND EvalConfig
-**File**: `m2r/config.py`
-
-Add training threshold to `TrainConfig` (around line 480):
-```python
 min_tok_s: float = 50000.0  # stop training if throughput drops below this tok/s
 ```
 
-Add inference threshold to `EvalConfig` (add new config section or extend existing):
-```python
-min_eval_tok_s: float = 50.0  # stop inference eval if throughput drops below this tok/s
-```
+Note: Inference tok/s is measured during the training loop's snapshot generation (snapshot.py line 884: `_gen_tok_s = _gen_tokens / _gen_elapsed`). The inference tok/s is logged as `inference_tok_s` in wandb and metrics. We stop training if EITHER training tok/s or inference tok/s falls below their thresholds.
 
-### 2.5 Add CLI overrides
+### 2.2 Add CLI override
 **File**: `train/config.py`
 
 Add to `apply_cli_overrides()` (around line 41):
@@ -104,40 +93,28 @@ if args.min_tok_s is not None:
 
 Also add `--min-tok-s` to the argparse definition in `train/main.py`.
 
-For inference, add `--min-eval-tok-s` to the eval argument parser.
-
-### 2.6 Add throughput check to training loop
+### 2.3 Add throughput check to training loop
 **File**: `train/loop.py`
 
 After line 329 (`step += 1`), before line 330 (`tokens_seen += ...`), add:
 ```python
-# Throughput-based early stopping
+# Throughput-based early stopping (combined training + inference)
 elapsed = time.time() - train_start
 if elapsed > 0:
-    current_tok_s = tokens_seen / elapsed
-    if current_tok_s < config.train.min_tok_s:
-        print(f"Early stop: throughput {current_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
+    train_tok_s = tokens_seen / elapsed
+    # Check training throughput
+    if train_tok_s < config.train.min_tok_s:
+        print(f"Early stop: training throughput {train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
+        break
+    # Check inference throughput (snap_tok_s is available from the last snapshot)
+    if snap_tok_s is not None and snap_tok_s < 50.0:
+        print(f"Early stop: inference throughput {snap_tok_s:.1f} tok/s < min 50.0 tok/s")
         break
 ```
 
-Note: The variable is `train_start` (set at line 328 of `train/main.py` and passed via `TrainingSession`), NOT `loop_start_time`.
+Note: The variable is `train_start` (set at line 328 of `train/main.py` and passed via `TrainingSession`), NOT `loop_start_time`. The `snap_tok_s` variable holds the inference tok/s from the last snapshot. The inference tok/s threshold is hardcoded at 50.0 tok/s (not configurable via TrainConfig since inference is measured during snapshots, not as a separate eval loop).
 
-### 2.7 Add throughput check to inference evaluation
-**File**: Find the inference/eval loop (search for `with torch.no_grad` or `evaluate` function)
-
-Add a similar throughput check after each forward pass:
-```python
-# Inference throughput-based early stopping
-elapsed = time.time() - eval_start
-current_tok_s = tokens_evaluated / elapsed if elapsed > 0 else 0.0
-if current_tok_s < config.eval.min_eval_tok_s:
-    print(f"Early stop eval: throughput {current_tok_s:.1f} tok/s < min {config.eval.min_eval_tok_s:.1f} tok/s")
-    break
-```
-
-Note: Add `eval_start` variable at the beginning of the eval loop. The variable name depends on the exact eval function structure — read the eval code first to confirm.
-
-### 2.8 Pass min_tok_s from train_all experiments
+### 2.4 Pass min_tok_s from train_all experiments
 **File**: `scripts/train_all.py`
 
 Allow experiments to set `min_tok_s`:
@@ -149,7 +126,7 @@ total_tokens: 50000000
 min_tok_s: 5000
 ```
 
-### 2.9 Verify early stopping works
+### 2.5 Verify early stopping works
 Test with a known-slow model (e.g., v2 with 12 layers). It should stop early when throughput drops below the threshold.
 
 ## Phase 3: Unify naming slug algorithm
