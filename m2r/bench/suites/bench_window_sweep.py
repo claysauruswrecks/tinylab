@@ -68,18 +68,16 @@ def _bench_window(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: i
             t1 = time.perf_counter()
             fwd_times.append(t1 - t0)
 
-    # Backward timing
+    # Backward timing — body() needs integer indices for embedding lookup.
     bwd_times = []
-    idx2 = torch.randint(0, vocab_size, (batch_size, seq_len), device=device)
-    idx2.requires_grad = True
     mask2 = mask.clone()
     for _ in range(5):  # warmup backward
         model.zero_grad()
-        _ = model.body(idx2, mask2).sum().backward() if hasattr(model, 'body') else model(idx2, mask2).sum().backward()
+        _ = model.body(idx, mask2).sum().backward() if hasattr(model, 'body') else model(idx, mask2).sum().backward()
     # Backward measurement — do NOT use torch.no_grad() here; we need grad tracking
     for _ in range(n_iter):
         model.zero_grad()
-        _ = model.body(idx2, mask2).sum().backward() if hasattr(model, 'body') else model(idx2, mask2).sum().backward()
+        _ = model.body(idx, mask2).sum().backward() if hasattr(model, 'body') else model(idx, mask2).sum().backward()
         t1 = time.perf_counter()
         bwd_times.append(t1)
     bwd_times = [0.01] + bwd_times[1:]  # prepend warmup slot
@@ -146,13 +144,14 @@ def run(config: dict) -> dict:
                     "error": str(e),
                 })
 
-    # Write CSV
+    # Write CSV — collect all unique keys from valid rows
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = OUTPUT_DIR / "bench_window_sweep_results.csv"
     valid = [r for r in results if "error" not in r]
     if valid:
+        fieldnames = sorted(valid[0].keys())
         with open(csv_path, "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=valid[0].keys())
+            writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction='ignore')
             writer.writeheader()
             writer.writerows(results)
 

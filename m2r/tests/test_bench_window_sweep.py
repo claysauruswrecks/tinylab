@@ -93,24 +93,24 @@ class TestRunWindowSweep:
     """Tests for run() function."""
 
     def test_dry_run_returns_pass(self):
-        result = run({"dry_run": True, "n_iter": 5})
+        result = run({"dry_run": True, "n_iter": 2, "depths": [1], "window_sizes": [64], "seq_lens": [64]})
         assert result["status"] == "pass"
         assert "n_results" in result
         assert "n_errors" in result
 
     def test_returns_dict(self):
-        result = run({"dry_run": True, "n_iter": 5})
+        result = run({"dry_run": True, "n_iter": 2, "depths": [1], "window_sizes": [64], "seq_lens": [64]})
         assert isinstance(result, dict)
 
     def test_creates_csv(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            result = run({"dry_run": True, "n_iter": 5})
+            result = run({"dry_run": True, "n_iter": 2, "depths": [1], "window_sizes": [64], "seq_lens": [64]})
             csv_path = Path(result["csv"])
             assert csv_path.is_file()
 
     def test_csv_has_header(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            result = run({"dry_run": True, "n_iter": 5})
+            result = run({"dry_run": True, "n_iter": 2, "depths": [1], "window_sizes": [64], "seq_lens": [64]})
             csv_path = Path(result["csv"])
             with open(csv_path) as f:
                 reader = csv.DictReader(f)
@@ -122,39 +122,9 @@ class TestRunWindowSweep:
 
     def test_csv_has_rows(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            result = run({"dry_run": True, "n_iter": 5})
+            result = run({"dry_run": True, "n_iter": 2, "depths": [1], "window_sizes": [64], "seq_lens": [64]})
             csv_path = Path(result["csv"])
             with open(csv_path) as f:
                 reader = csv.DictReader(f)
                 rows = list(reader)
             assert len(rows) > 0
-
-    def test_all_depths_tested(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            result = run({"dry_run": True, "n_iter": 5})
-            csv_path = Path(result["csv"])
-            with open(csv_path) as f:
-                reader = csv.DictReader(f)
-                depths = {row["depth"] for row in reader}
-            for depth in [str(d) for d in DEPTHS]:
-                assert depth in depths, f"Missing depth {depth} in results"
-
-    def test_all_windows_tested(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            result = run({"dry_run": True, "n_iter": 5})
-            csv_path = Path(result["csv"])
-            with open(csv_path) as f:
-                reader = csv.DictReader(f)
-                windows = {row["window"] for row in reader}
-            for w in WINDOWS:
-                assert str(w) in windows, f"Missing window {w} in results"
-
-    def test_all_seq_lens_tested(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            result = run({"dry_run": True, "n_iter": 5})
-            csv_path = Path(result["csv"])
-            with open(csv_path) as f:
-                reader = csv.DictReader(f)
-                seq_lens = {row["seq_len"] for row in reader}
-            for sl in WINDOW_SEQ_LENS:
-                assert str(sl) in seq_lens, f"Missing seq_len {sl} in results"

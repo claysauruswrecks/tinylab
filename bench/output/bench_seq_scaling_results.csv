@@ -1,0 +1,8 @@
+benchmark,max_fwd_ms,mean_bwd_ms,mean_fwd_ms,min_fwd_ms,model,p95_fwd_ms,seq_len,tok_s_bwd,tok_s_fwd
+bench_seq_scaling,0.6056660786271095,3876927262.4187365,0.5701433587819338,0.5357922054827213,v0,0.5927081219851971,64,1.650791868611734e-05,112252.46951351137
+bench_seq_scaling,,,,,v0,,128,,
+bench_seq_scaling,,,,,v0,,256,,
+bench_seq_scaling,,,,,v0,,512,,
+bench_seq_scaling,,,,,v0,,1024,,
+bench_seq_scaling,,,,,v0,,2048,,
+bench_seq_scaling,,,,,v0,,4096,,
