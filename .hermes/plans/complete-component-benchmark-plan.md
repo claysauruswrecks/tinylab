@@ -6,6 +6,25 @@ Benchmark every model component for throughput and correctness so we know exactl
 ## Background
 The current bench suite (bench-speed, bench-layers, bench-v1, bench-all-families) covers only a subset of components. Many specialized components are unmeasured. The goal is to build a complete inventory and benchmark every piece.
 
+## Axes (4-axis component benchmarks + 5-axis Pareto scoring)
+
+### 4-Axis Component Benchmarks (from `four_axis_component.py`)
+Each component is measured across 4 axes:
+1. **tok/s** — throughput (tokens per second during forward pass)
+2. **loss/step** — correctness (loss value during forward pass)
+3. **L3 cache (MB)** — memory footprint estimate
+4. **TPS/LPS** — throughput / loss ratio (tokens per second / loss value; higher means more loss reduction per token of compute)
+
+### 5-Axis Pareto Scoring (from `score.py`)
+The Pareto scoring system evaluates experiments across 5 axes:
+1. **Training throughput (tok/s)** — higher is better
+2. **Inference throughput (tok/s)** — higher is better
+3. **1 / loss** — lower loss is better
+4. **1 / L3 MB** — lower memory is better
+5. **1 / params** — fewer params is better
+
+All metrics are tracked in wandb during training. The composite 5-axis Pareto score is also logged in wandb at validation steps (see `loop.py` line 1035). The benchmark harness should also compute and log these scores.
+
 ## Phase 0: Source Review (before any code)
 Read every model file in `m2r/model/` and `m2r/model/v1/` to confirm the complete component list. Verify each component's forward signature, parameters, and dependencies.
 
@@ -35,7 +54,7 @@ Read every model file in `m2r/model/` and `m2r/model/v1/` to confirm the complet
 
 #### Normalization
 17. **QKNorm** — per-head QK RMSNorm (v1/qk_norm.py)
-18. **SpectralNorm** — spectral normalization wrapper (v1/spectral_norm.py)
+18. **spectral_normed_linear()** — spectral normalization function (v1/spectral_norm.py)
 
 #### Recurrent / Looping
 19. **LoopBlock** — R repetitions of inner block with re-injection (loop_block.py)
@@ -44,7 +63,7 @@ Read every model file in `m2r/model/` and `m2r/model/v1/` to confirm the complet
 22. **GRUCell** — gated recurrent unit cell (fast_simcot_model.py, hybrid_model.py)
 23. **SlidingWindowCache** — ring buffer for recurrent state (sliding_window_cache.py)
 24. **FixedPointState** — fixed-point iteration state (fprm_model.py)
-25. **HybridReadout** — hybrid readout (hybrid_v3_model.py)
+25. **GRUReadout** — GRU-based readout (hybrid_v3_model.py)
 
 #### Routing / Composition
 26. **SpecRouterBlock** — specification router (spec_router_model.py)
@@ -55,8 +74,8 @@ Read every model file in `m2r/model/` and `m2r/model/v1/` to confirm the complet
 
 #### Loss / Readout
 31. **AdaptiveSoftmaxHead** — factorized softmax with clusters (adaptive_softmax.py)
-32. **Sampled Softmax** — sampled softmax with importance correction (core.py)
-33. **Full Softmax** — full vocab softmax (core.py)
+32. **sampled_loss()** — sampled softmax with importance correction (core.py Model method)
+33. **full_loss()** — full vocab softmax (core.py Model method)
 
 #### Model-Level Wrappers
 34. **V2Model** — pure linear attention model (core.py)
@@ -74,66 +93,68 @@ Read every model file in `m2r/model/` and `m2r/model/v1/` to confirm the complet
 46. **ChainPoolModel** — chain pool model (chain_pool_model.py)
 47. **SpecRouterModel** — spec router model (spec_router_model.py)
 48. **UltraModel** — ultra model (ultra_model.py)
-49. **CompositionModel** — composition model (composition_model.py)
+49. **CompositionModel** — composed attention (composition_model.py)
 50. **V1Model** — v1 architecture (v1/core.py)
 
 ## Phase 1: Build the Benchmark Harness
 
-### 1.1 Create `bench/suites/bench_components.py`
-A single benchmark script that measures every component from the inventory above. Each component gets:
-- **Forward latency** — mean/min/max/p95 ms over 100 iterations
-- **Backward latency** — mean/min/max/p95 ms over 20 iterations (if applicable)
-- **Parameter count** — total params, BF16 size, FP32 size
-- **Memory footprint** — peak memory during forward (torch.cuda.max_memory_allocated if GPU, or estimate on CPU)
-- **tok/s** — (batch_size × seq_len) / forward_ms × 1000
+### 1.1 Reuse existing scripts (do NOT create new ones from scratch)
 
-### 1.2 Create `bench/suites/bench_compile.py`
-Measures torch.compile impact on every component and model family:
-- For each component: measure with `torch.compile` vs without
-- For each model family: measure with compile vs without
-- Report speedup ratio per component
-- Test both `mode=default` and `mode=reduce-overhead`
+**Existing scripts to reuse** (read these before writing anything new):
 
-### 1.3 Create `bench/suites/bench_seq_scaling.py`
-Measures how throughput scales with sequence length for each attention mechanism:
-- Seq lengths: [64, 128, 256, 512, 1024, 2048, 4096]
-- For each attention type (SWA w64, SWA w128, SWA w256, SWA w512, SWA w1024, LinearAttention)
-- Plot/CSV of latency vs seq_len
-- Identify the inflection point where attention becomes seq-length bottlenecked
+| Script | Path | Purpose |
+|--------|------|---------|
+| `component_benchmarks.py` | `m2r/bench/suites/component_benchmarks.py` | 11-component benchmark (Suite 1) |
+| `four_axis_component.py` | `m2r/bench/suites/four_axis_component.py` | 11 components across 4 axes: tok/s, loss/step, L3 cache, TPS/LPS |
+| `bench_layers.py` | `m2r/bench/suites/bench_layers.py` | Layer-by-layer throughput sweep |
+| `bench_v1.py` | `m2r/bench/suites/bench_v1.py` | V1 model benchmarks |
+| `bench_all_families.py` | `m2r/bench/suites/bench_all_families.py` | All 16 model families |
+| `suite_results.py` | `m2r/bench/suites/suite_results.py` | Result dataclasses (FourAxisComponentResult, etc.) |
+| `score.py` | `m2r/bench/utils/score.py` | 5-axis Pareto scoring + legacy 2-axis |
+| `grid.py` | `m2r/bench/runners/grid.py` | Grid runner for sweep experiments |
 
-### 1.4 Create `bench/suites/bench_window_sweep.py`
-Measures throughput across window sizes for SWA:
-- Windows: [32, 64, 128, 256, 512, 1024, 2048]
-- For each window: measure forward latency, backward latency, tok/s
-- For each model depth: 1l, 2l, 4l, 6l, 12l
-- Identify the optimal window for each depth
+**New scripts to create** (only 3):
+
+| Script | Path | Purpose |
+|--------|------|---------|
+| `bench_compile.py` | `m2r/bench/suites/bench_compile.py` | torch.compile impact: compile vs no-compile speedup per component and model family |
+| `bench_seq_scaling.py` | `m2r/bench/suites/bench_seq_scaling.py` | Latency vs seq_len for each attention mechanism (64→4096) |
+| `bench_window_sweep.py` | `m2r/bench/suites/bench_window_sweep.py` | Throughput vs window size (32→2048) per model depth |
+
+These 3 new scripts should follow the same pattern as existing scripts: instantiate a component, run forward/backward timing, write CSV to `bench/output/`.
+
+### 1.2 Component benchmark suite
+
+The `four_axis_component.py` suite already benchmarks 11 components across 4 axes. Use it as the template for adding missing components. The 4 axes are:
+1. **tok/s** — forward pass throughput
+2. **loss/step** — correctness (loss value)
+3. **L3 cache (MB)** — memory footprint
+4. **TPS/LPS** — throughput / loss ratio (higher = more loss reduction per token of compute)
 
 ## Phase 2: Run Component Benchmarks
 
 ### 2.1 Primitive benchmarks
-Run bench_components.py for each primitive:
+Run `four_axis_component.py` for primitives that are not yet in the suite:
 - RMSNorm, ScalarRMSNorm, RoPE, TiedReadoutMixin
-- These are the building blocks — measure at seq=[64, 128, 256, 512]
+- Use the same pattern as existing 11 components in `four_axis_component.py`
+- Seq lengths: [64, 128, 256, 512]
 
 ### 2.2 Attention benchmarks
-Run bench_components.py for each attention mechanism:
-- SlidingWindowAttention (v0) — seq=[64, 128, 256, 512], window=[64, 128, 256]
-- BandedSlidingWindowAttention (v1) — seq=[64, 128, 256, 512], window=[64, 128, 256]
+Use `four_axis_component.py` for already-in-suite components. Add missing attention types:
 - SpectralSWA — seq=[64, 128, 256, 512]
-- LinearAttention (v0) — seq=[64, 128, 256, 512]
 - VectorizedLinearAttention (v1) — seq=[64, 128, 256, 512]
 - PoolAttention — seq=[64, 128, 256, 512]
 
 ### 2.3 FFN benchmarks
-Run bench_components.py for each FFN:
 - GLU-MLP — seq=[64, 128, 256, 512]
 - BottleneckFFN — seq=[64, 128, 256, 512]
 - CastedLinear — seq=[64, 128, 256, 512]
 - MoEMLP — seq=[64, 128, 256, 512], n_experts=[8, 64, 256, 1024], k_experts=[1, 2]
+  - Use `ModelConfig` for n_experts sweep (not raw `n_experts` in YAML)
 
 ### 2.4 Normalization benchmarks
 - QKNorm — seq=[64, 128, 256, 512]
-- SpectralNorm — seq=[64, 128, 256, 512]
+- spectral_normed_linear — seq=[64, 128, 256, 512]
 
 ### 2.5 Recurrent/looping benchmarks
 - LoopBlock — seq=[64, 128, 256], R=[2, 4, 8, 16]
@@ -152,8 +173,8 @@ Run bench_components.py for each FFN:
 
 ### 2.7 Loss/readout benchmarks
 - AdaptiveSoftmaxHead — seq=[64, 128, 256, 512], n_clusters=[4, 8, 16]
-- Sampled Softmax — seq=[64, 128, 256, 512]
-- Full Softmax — seq=[64, 128, 256, 512]
+- sampled_loss — seq=[64, 128, 256, 512]
+- full_loss — seq=[64, 128, 256, 512]
 
 ## Phase 3: Run Model-Level Benchmarks
 
@@ -206,11 +227,11 @@ Each CSV has a `component`, `seq_len`, `mean_ms`, `min_ms`, `max_ms`, `p95_ms`, 
 
 ## Timeline
 - Phase 0: 1 hour (source review, confirm inventory)
-- Phase 1: 4 hours (build harness scripts)
-- Phase 2: 8 hours (run component benchmarks)
-- Phase 3: 4 hours (run model-level benchmarks)
-- Phase 4: 2 hours (analysis, hypotheses)
-Total: ~19 hours of work
+- Phase 1: 6 hours (reuse existing scripts, create 3 new: bench_compile, bench_seq_scaling, bench_window_sweep)
+- Phase 2: 12 hours (run component benchmarks, add missing components to four_axis_component.py)
+- Phase 3: 6 hours (run model-level benchmarks with extended sweep)
+- Phase 4: 4 hours (analysis, hypotheses, 5-axis Pareto scoring)
+Total: ~29–39 hours of work
 
 ## Success Criteria
 - Every component in the inventory has at least one benchmark measurement
