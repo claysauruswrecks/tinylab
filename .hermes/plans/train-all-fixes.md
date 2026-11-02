@@ -127,18 +127,18 @@ def build_run_slug(model, d_model, n_layers, lr, total_tokens, seq_len,
                    window=None, exp_idx=None, model_type=None) -> str:
     """Build a consistent wandb run slug.
     
-    Format: {model}__d{d}l{n}__s{seq}__w{window}__{tok}M__lr{lr}
-    Example: codi__d512l6__s2048__w64__50M__lr3e-4
+    Format: {model}_d{d}l{n}_s{seq}_w{window}_{tok}M_lr{lr}
+    Example: codi_d512l6_s2048_w64_50M_lr3e-4
     """
     parts = [
-        f"{model}__d{d_model}l{n_layers}",
+        f"{model}_d{d_model}l{n_layers}",
         f"s{seq_len}",
     ]
     if window:
         parts.append(f"w{window}")
     parts.append(f"{total_tokens // 1_000_000}M")
     parts.append(f"lr{lr:.0e}".replace("e+", "e").replace("e-", "em"))
-    slug = "__".join(parts)
+    slug = "_".join(parts)
     if exp_idx is not None:
         slug += f"-{exp_idx:04d}"
     return slug
@@ -166,9 +166,9 @@ All slugs follow this consistent format:
 ```
 
 Examples:
-- `v0__d256l4__s1024__w64__50M__lr3e-4`
-- `codi__d512l6__s2048__w128__20M__lr1e-3`
-- `v2__d512l12__s512__w-__50M__lr3e-4` (no window for linear attention)
+- `v0_d256l4_s1024_w64_50M_lr3e-4`
+- `codi_d512l6_s2048_w128_20M_lr1e-3`
+- `v2_d512l12_s512_50M_lr3e-4` (no window for linear attention)
 
 ## Phase 4: Raise default total_tokens to 50M
 
