@@ -39,6 +39,16 @@ The plan code had several bugs that were corrected:
 9. **`RMSNorm(config.d_model)`** → `RMSNorm(config.d_model, eps=1e-6)` (eps is required)
 10. **`SimcotModel`** → `SimCoTModel` (actual class name)
 
+## Post-review fixes (after subagent completion)
+
+The subagent completed Phase 1 but the review found additional issues:
+
+1. **`act="gelu"`** → `act="relu2"` in bench_compile.py and bench_seq_scaling.py (gelu is not a valid act option)
+2. **Missing kwargs for model constructors**: CompositionModel needs `n_rounds`, SimCoT needs `n_layers`, Coconut needs `n_layers+latent_tokens`, RLT needs `encoder_layers+decoder_layers+sliding_window`
+3. **Unused `from ...catalog import SUITES`** removed from all 3 scripts (no script uses SUITES)
+4. **bench_compile.py**: no backward timing — only measures forward pass latency
+5. **bench_window_sweep.py**: backward timing logic is broken (appends to fwd_times instead of bwd_times)
+
 ## Verification
 
 - All 4 files pass `ast.parse()` ✅
