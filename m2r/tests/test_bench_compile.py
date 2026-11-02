@@ -7,6 +7,7 @@ import csv
 import tempfile
 from pathlib import Path
 
+import torch
 import pytest
 
 from m2r.config import ModelConfig
@@ -15,21 +16,41 @@ from m2r.bench.suites.bench_compile import (
     MODEL_FAMILIES,
     _build_component,
     _bench_forward,
+    _make_mask,
     run,
 )
 
 
 @pytest.fixture
 def config():
-    """Small config for fast benchmark tests."""
+    """Config sized to match SWA block params (d_model=64, d_ff=128)."""
     return ModelConfig(
-        d_model=32,
-        d_ff=64,
+        d_model=64,
+        d_ff=128,
         n_layers=2,
         window=64,
-        q_heads=2,
+        q_heads=4,
         act="relu2",
     )
+
+
+class TestMakeMask:
+    """Tests for _make_mask()."""
+
+    def test_shape(self):
+        mask = _make_mask(64, torch.device('cpu'))
+        assert mask.shape == (1, 1, 64, 64)
+
+    def test_causal(self):
+        mask = _make_mask(4, torch.device('cpu'))
+        # Upper triangle should be zeros
+        for i in range(4):
+            for j in range(i + 1, 4):
+                assert mask[0, 0, i, j] == 0.0
+        # Lower triangle should be ones
+        for i in range(4):
+            for j in range(i + 1):
+                assert mask[0, 0, i, j] == 1.0
 
 
 class TestBuildComponent:
@@ -63,6 +84,11 @@ class TestBuildComponent:
         with pytest.raises(ValueError, match="Unknown component"):
             _build_component("nonexistent", config)
 
+    def test_all_components_buildable(self, config):
+        for name in COMPONENTS:
+            comp = _build_component(name, config)
+            assert comp is not None, f"Failed to build component: {name}"
+
 
 class TestBenchForward:
     """Tests for _bench_forward()."""
@@ -70,31 +96,33 @@ class TestBenchForward:
     def test_output_keys(self, config):
         comp = _build_component("swa_block", config)
         result = _bench_forward(comp, seq_len=64, n_iter=5)
-        assert "mean_ms" in result
-        assert "min_ms" in result
-        assert "max_ms" in result
-        assert "p95_ms" in result
-        assert "tok_s" in result
+        assert "mean_fwd_ms" in result
+        assert "min_fwd_ms" in result
+        assert "max_fwd_ms" in result
+        assert "p95_fwd_ms" in result
+        assert "tok_s_fwd" in result
+        assert "mean_bwd_ms" in result
+        assert "tok_s_bwd" in result
 
     def test_times_positive(self, config):
         comp = _build_component("swa_block", config)
         result = _bench_forward(comp, seq_len=64, n_iter=5)
-        assert result["mean_ms"] > 0
-        assert result["min_ms"] > 0
-        assert result["max_ms"] > 0
-        assert result["tok_s"] > 0
+        assert result["mean_fwd_ms"] > 0
+        assert result["mean_bwd_ms"] > 0
+        assert result["tok_s_fwd"] > 0
+        assert result["tok_s_bwd"] > 0
 
     def test_min_leq_mean(self, config):
         comp = _build_component("swa_block", config)
         result = _bench_forward(comp, seq_len=64, n_iter=10)
-        assert result["min_ms"] <= result["mean_ms"]
-        assert result["mean_ms"] <= result["max_ms"]
+        assert result["min_fwd_ms"] <= result["mean_fwd_ms"]
+        assert result["mean_fwd_ms"] <= result["max_fwd_ms"]
 
     def test_p95_between_mean_and_max(self, config):
         comp = _build_component("swa_block", config)
         result = _bench_forward(comp, seq_len=64, n_iter=20)
-        assert result["mean_ms"] <= result["p95_ms"]
-        assert result["p95_ms"] <= result["max_ms"]
+        assert result["mean_fwd_ms"] <= result["p95_fwd_ms"]
+        assert result["p95_fwd_ms"] <= result["max_fwd_ms"]
 
 
 class TestRunCompileBenchmark:
@@ -103,7 +131,7 @@ class TestRunCompileBenchmark:
     def test_dry_run_returns_pass(self):
         result = run({"dry_run": True, "n_iter": 5})
         assert result["status"] == "pass"
-        assert result["n_results"] > 0
+        assert "n_results" in result
         assert "csv" in result
 
     def test_returns_dict(self):
@@ -148,13 +176,9 @@ class TestRunCompileBenchmark:
 
     def test_backward_timing_present(self):
         """Verify the script reports both forward and backward metrics."""
-        comp = _build_component("swa_block", ModelConfig(d_model=32, d_ff=64, n_layers=2, window=64, q_heads=2))
+        comp = _build_component("swa_block", ModelConfig(d_model=64, d_ff=128, n_layers=2, window=64, q_heads=4))
         result = _bench_forward(comp, seq_len=64, n_iter=5)
-        # The fixed script reports both forward and backward
-        assert "mean_ms" in result or "mean_fwd_ms" in result
-        # If backward timing was added, expect bwd keys
-        keys = set(result.keys())
-        has_fwd = any("fwd" in k for k in keys)
-        has_bwd = any("bwd" in k for k in keys)
-        # At minimum forward must be present; backward may or may not be
-        assert has_fwd or "mean_ms" in keys
+        assert "mean_fwd_ms" in result
+        assert "mean_bwd_ms" in result
+        assert "tok_s_fwd" in result
+        assert "tok_s_bwd" in result

@@ -1,0 +1,2 @@
+benchmark,type,name,seq_len,compile,mean_fwd_ms,min_fwd_ms,max_fwd_ms,p95_fwd_ms,mean_bwd_ms,tok_s_fwd,tok_s_bwd
+bench_compile,component,swa_block,64,False,0.17922483384609222,0.16345828771591187,0.19366620108485222,0.19366620108485222,3160912364.706933,357093.37052564626,2.0247318690195267e-05

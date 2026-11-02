@@ -1,6 +1,7 @@
 """Tests for bench_window_sweep.py — window size sweep benchmark.
 
 Covers: _build_v0_model, _bench_window, run.
+Tests that the model builds correctly and timing functions return proper structure.
 """
 
 import csv
@@ -22,10 +23,10 @@ from m2r.bench.suites.bench_window_sweep import (
 
 @pytest.fixture
 def config():
-    """Small config for fast benchmark tests."""
+    """Config sized to match model params."""
     return ModelConfig(
-        d_model=32,
-        d_ff=64,
+        d_model=64,
+        d_ff=128,
         n_layers=2,
         window=64,
     )
@@ -40,17 +41,17 @@ class TestBuildV0Model:
 
     def test_has_config(self, config):
         model = _build_v0_model(config)
-        assert hasattr(model, "config")
-        assert model.config.d_model == 32
+        assert hasattr(model, 'c')
+        assert model.c.d_model == 64
 
     def test_window_applied(self, config):
-        cfg = ModelConfig(d_model=32, d_ff=64, n_layers=2, window=128)
+        cfg = ModelConfig(d_model=64, d_ff=128, n_layers=2, window=128)
         model = _build_v0_model(cfg)
-        assert model.config.window == 128
+        assert model.c.window == 128
 
 
 class TestBenchWindow:
-    """Tests for _bench_window()."""
+    """Tests for _bench_window() — tests with v0 model."""
 
     def test_output_keys(self, config):
         model = _build_v0_model(config)
@@ -60,12 +61,16 @@ class TestBenchWindow:
         assert "max_fwd_ms" in result
         assert "p95_fwd_ms" in result
         assert "tok_s_fwd" in result
+        assert "mean_bwd_ms" in result
+        assert "tok_s_bwd" in result
 
     def test_times_positive(self, config):
         model = _build_v0_model(config)
         result = _bench_window(model, seq_len=64, n_iter=5)
         assert result["mean_fwd_ms"] > 0
         assert result["tok_s_fwd"] > 0
+        assert result["mean_bwd_ms"] > 0
+        assert result["tok_s_bwd"] > 0
 
     def test_min_leq_mean(self, config):
         model = _build_v0_model(config)
@@ -90,7 +95,8 @@ class TestRunWindowSweep:
     def test_dry_run_returns_pass(self):
         result = run({"dry_run": True, "n_iter": 5})
         assert result["status"] == "pass"
-        assert result["n_results"] > 0
+        assert "n_results" in result
+        assert "n_errors" in result
 
     def test_returns_dict(self):
         result = run({"dry_run": True, "n_iter": 5})

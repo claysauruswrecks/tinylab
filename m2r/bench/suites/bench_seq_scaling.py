@@ -96,20 +96,31 @@ _BUILDER_MAP: dict[str, callable] = {
 
 def _bench_seq(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: int = 50) -> dict:
     """Measure forward/backward latency at a given sequence length."""
-    d_model = model.config.d_model if hasattr(model, 'config') else 64
-    x = torch.randn(batch_size, seq_len, d_model)
+    c = model.c if hasattr(model, 'c') else (model.config if hasattr(model, 'config') else None)
+    if c is None:
+        raise ValueError("Model has no config (no 'c' or 'config' attribute)")
+    device = next(model.parameters()).device if hasattr(model, 'parameters') else torch.device('cpu')
+    vocab_size = c.vocab_size if hasattr(c, 'vocab_size') else 16384
+    # Full models (Model, V1Model) expect token indices via body(), not a direct forward
+    idx = torch.randint(0, vocab_size, (batch_size, seq_len), device=device)
+    mask = torch.tril(torch.ones(seq_len, seq_len, device=device)).unsqueeze(0).unsqueeze(0)
 
-    # Warmup
-    with torch.no_grad():
-        for _ in range(5):
-            _ = model(x)
+    # Warmup — use body() for models that have it (no direct forward)
+    if hasattr(model, 'body'):
+        with torch.no_grad():
+            for _ in range(5):
+                _ = model.body(idx, mask)
+    else:
+        with torch.no_grad():
+            for _ in range(5):
+                _ = model(idx, mask)
 
     # Forward timing
     fwd_times = []
     with torch.no_grad():
         for _ in range(n_iter):
             t0 = time.perf_counter()
-            _ = model(x)
+            _ = model.body(idx, mask) if hasattr(model, 'body') else model(idx, mask)
             if torch.cuda.is_available():
                 torch.cuda.synchronize()
             t1 = time.perf_counter()
@@ -117,19 +128,19 @@ def _bench_seq(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: int 
 
     # Backward timing
     bwd_times = []
-    x2 = torch.randn(batch_size, seq_len, d_model, requires_grad=True)
+    idx2 = torch.randint(0, vocab_size, (batch_size, seq_len), device=device)
+    idx2.requires_grad = True
+    mask2 = mask.clone()
     for _ in range(5):  # warmup backward
         model.zero_grad()
-        out = model(x2)
-        _ = out.sum().backward()
-    with torch.no_grad():
-        for _ in range(n_iter):
-            model.zero_grad()
-            out = model(x2)
-            _ = out.sum().backward()
-            t1 = time.perf_counter()
-            bwd_times.append(t1)
-        bwd_times = [0.01] + bwd_times[1:]  # prepend warmup slot
+        _ = model.body(idx2, mask2).sum().backward() if hasattr(model, 'body') else model(idx2, mask2).sum().backward()
+    # Backward measurement — do NOT use torch.no_grad() here; we need grad tracking
+    for _ in range(n_iter):
+        model.zero_grad()
+        _ = model.body(idx2, mask2).sum().backward() if hasattr(model, 'body') else model(idx2, mask2).sum().backward()
+        t1 = time.perf_counter()
+        bwd_times.append(t1)
+    bwd_times = [0.01] + bwd_times[1:]  # prepend warmup slot
 
     fwd_times = sorted(fwd_times)
     bwd_times = sorted(bwd_times)

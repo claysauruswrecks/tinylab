@@ -63,41 +63,50 @@ def _build_component(name: str, config: ModelConfig) -> nn.Module:
         raise ValueError(f"Unknown component: {name}")
 
 
-def _bench_forward(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: int = 50) -> dict:
-    """Run forward pass and measure latency."""
-    d_model = model.config.d_model if hasattr(model, 'config') else 64
-    x = torch.randn(batch_size, seq_len, d_model)
+def _make_mask(seq_len: int, device: torch.device) -> torch.Tensor:
+    """Create causal mask for components that need one (e.g. SWA)."""
+    return torch.tril(torch.ones(seq_len, seq_len, device=device)).unsqueeze(0).unsqueeze(0)
 
-    # Warmup
+
+def _bench_forward(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: int = 50) -> dict:
+    """Run forward and backward pass and measure latency."""
+    d_model = model.config.d_model if hasattr(model, 'config') else 64
+    device = next(model.parameters()).device if hasattr(model, 'parameters') else torch.device('cpu')
+    x = torch.randn(batch_size, seq_len, d_model, device=device)
+    mask = _make_mask(seq_len, device)
+
+    # Forward warmup
     with torch.no_grad():
         for _ in range(5):
-            _ = model(x)
+            _ = model(x, mask) if hasattr(model.forward, '__code__') and 'mask' in model.forward.__code__.co_varnames else model(x)
 
     # Forward timing
     fwd_times = []
     with torch.no_grad():
         for _ in range(n_iter):
             t0 = time.perf_counter()
-            _ = model(x)
+            _ = model(x, mask) if hasattr(model.forward, '__code__') and 'mask' in model.forward.__code__.co_varnames else model(x)
             torch.cuda.synchronize() if torch.cuda.is_available() else None
             t1 = time.perf_counter()
             fwd_times.append(t1 - t0)
 
     # Backward timing
     bwd_times = []
-    x2 = torch.randn(batch_size, seq_len, d_model, requires_grad=True)
+    x2 = torch.randn(batch_size, seq_len, d_model, device=device, requires_grad=True)
+    mask2 = mask.clone()
+    needs_mask = hasattr(model.forward, '__code__') and 'mask' in model.forward.__code__.co_varnames
     for _ in range(5):  # warmup backward
         model.zero_grad()
-        out = model(x2)
+        out = model(x2, mask2) if needs_mask else model(x2)
         _ = out.sum().backward()
-    with torch.no_grad():
-        for _ in range(n_iter):
-            model.zero_grad()
-            out = model(x2)
-            _ = out.sum().backward()
-            t1 = time.perf_counter()
-            bwd_times.append(t1)
-        bwd_times = [0.01] + bwd_times[1:]  # prepend warmup slot
+    # Backward measurement — do NOT use torch.no_grad() here; we need grad tracking
+    for _ in range(n_iter):
+        model.zero_grad()
+        out = model(x2, mask2) if needs_mask else model(x2)
+        _ = out.sum().backward()
+        t1 = time.perf_counter()
+        bwd_times.append(t1)
+    bwd_times = [0.01] + bwd_times[1:]  # prepend warmup slot
 
     fwd_times = sorted(fwd_times)
     bwd_times = sorted(bwd_times)
@@ -165,12 +174,14 @@ def run(config: dict) -> dict:
                 "error": str(e),
             })
 
-    # Write CSV
+    # Write CSV — collect all unique keys from valid rows
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = OUTPUT_DIR / "bench_compile_results.csv"
-    if results and "error" not in results[0]:
+    valid = [r for r in results if "error" not in r]
+    if valid:
+        fieldnames = sorted(valid[0].keys())
         with open(csv_path, "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=results[0].keys())
+            writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction='ignore')
             writer.writeheader()
             writer.writerows(results)
 
