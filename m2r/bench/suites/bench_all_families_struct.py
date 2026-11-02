@@ -32,6 +32,8 @@ class BenchSeqResult:
     inference_tok_s: float
     tps_lps_ratio: float
     seq_len: int
+    backward_ms: float = 0.0
+    backward_tok_s: float = 0.0
 
     def to_dict(self) -> dict[str, object]:
         """Return a dict for embedding in CSV or W&B."""
@@ -42,6 +44,8 @@ class BenchSeqResult:
             "l3_cache_mb": self.l3_cache_mb,
             "inference_ms": self.inference_ms,
             "inference_tok_s": self.inference_tok_s,
+            "backward_ms": self.backward_ms,
+            "backward_tok_s": self.backward_tok_s,
             "tps_lps_ratio": self.tps_lps_ratio,
             "seq_len": self.seq_len,
         }

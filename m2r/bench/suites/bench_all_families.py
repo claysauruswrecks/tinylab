@@ -116,6 +116,24 @@ def _measure_inference(
     return (time.perf_counter() - t0) / steps * 1000
 
 
+def _measure_backward(
+    model: torch.nn.Module,
+    idx: torch.Tensor,
+    mask: torch.Tensor | None,
+    body_fn: Any,
+    steps: int = 5,
+) -> float:
+    """Measure backward pass latency. Returns avg_ms."""
+    model.train()
+    t0 = time.perf_counter()
+    for _ in range(steps):
+        model.zero_grad()
+        out = body_fn(model, idx, mask)
+        loss = out.sum()
+        loss.backward()
+    return (time.perf_counter() - t0) / steps * 1000
+
+
 def _body_with_mask(model, idx, mask):
     """Helper: call model.body() with or without mask."""
     if mask is not None:
@@ -191,6 +209,10 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
             # Axis 4: Inference speed (body + tied_logits)
             inf_ms = _measure_inference(model, seq_idx, mask, steps=n_steps)
 
+            # Axis 2b: Backward throughput
+            bwd_ms = _measure_backward(model, seq_idx, mask, _body_with_mask, steps=max(1, n_steps // 4))
+            bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
+
             tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
             inference_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
             lps = round(fwd_loss, 6)
@@ -202,6 +224,8 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
                 l3_cache_mb=round(_estimate_l3_mb(model), 2),
                 inference_ms=round(inf_ms, 3),
                 inference_tok_s=inference_tok_s,
+                backward_ms=round(bwd_ms, 3),
+                backward_tok_s=bwd_tok_s,
                 tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
                 seq_len=seq_len,
             )
