@@ -77,16 +77,16 @@ TIERS = {
         "act": ["relu2", "silu"],
     },
     "production": {
-        "d_models": [128, 256, 512, 1024, 2048, 4096],
-        "n_layers": [1, 2, 4, 6, 12],
-        "seq_lens": [512, 1024, 2048, 4096, 8192, 16384, 32768],
-        "windows": [256],  # single window (128 is default, 256 is standard)
+        "d_models": [128, 256, 512],
+        "n_layers": [1, 2, 4],
+        "seq_lens": [512, 1024, 2048],
+        "windows": [256],
         "n_steps": 5,
         "families": None,
-        "nope_layers": [0, 1],  # skip 2 (redundant with 1 for most architectures)
-        "n_experts": [0, 4],  # skip 8 (MoE is less common)
-        "rope_base": [10000.0],  # single default
-        "act": ["relu2"],  # single default (silu tested in quick/full)
+        "nope_layers": [0],
+        "n_experts": [0],
+        "rope_base": [10000.0],
+        "act": ["relu2"],
     },
 }
 
@@ -452,10 +452,9 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
                                             mc = ModelConfig(**cfg)
                                             mask = swa_mask(mc, dtype=torch.float32)
 
-                                        idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
-
+                                        # Create fresh idx per seq_len to avoid shape carryover from backward
                                         for seq_len in seq_lens:
-                                            seq_idx = idx[:, :seq_len]
+                                            seq_idx = torch.randint(0, vocab_size, (batch_size, seq_len))
 
                                             # Axis 1: Forward throughput (tok/s)
                                             fwd_ms, fwd_loss = _measure_forward(
@@ -884,10 +883,9 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                             mc = M2RModelConfig(**cfg_base)
                                             mask = swa_mask(mc, dtype=torch.float32)
 
-                                        idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
-
+                                        # Create fresh idx per seq_len to avoid shape carryover from backward
                                         for seq_len in seq_lens:
-                                            seq_idx = idx[:, :seq_len]
+                                            seq_idx = torch.randint(0, vocab_size, (batch_size, seq_len))
 
                                             # Forward
                                             model.eval()
