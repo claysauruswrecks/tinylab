@@ -534,6 +534,8 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
 def _run_single_family(args_list: list) -> dict[str, Any]:
     """Run benchmark for a single family. Used by parallel executor.
 
+    Uses absolute imports so spawn-based multiprocessing works.
+
     Args:
         args_list: [family_name, config_dict_as_str, compile_bool, output_dir_str]
     """
@@ -544,11 +546,416 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
     output_dir = Path(output_dir_str)
 
     try:
-        results = run(config, compile_model=compile_model)
-        family_result = results.get(family_name)
-        if family_result is None:
-            return {"family": family_name, "status": "error", "error": "no result returned"}
-        # Convert to serializable dict
+        # Import using absolute paths for spawn compatibility
+        from m2r.model.fprm_model import FPRMModel
+        from m2r.model.sandwich_model import SandwichModel
+        from m2r.model.rlt_model import RLTModel
+        from m2r.model.coconut_model import CoconutModel
+        from m2r.model.lotus_model import LotusModel
+        from m2r.model.codi_model import CodiModel
+        from m2r.model.simcot_model import SimCoTModel
+        from m2r.model.composition_model import CompositionModel
+        from m2r.model.best_block_model import BestBlockModel
+        from m2r.model.chain_pool_model import ChainPoolModel
+        from m2r.model.spec_router_model import SpecRouterModel
+        from m2r.model.ultra_model import UltraModel
+        from m2r.model.v1.config import V1Config
+        from m2r.model.v1.core import V1Model
+        from m2r.model.core import Model, V2Model, HybridModel
+        from m2r.model.swa import swa_mask
+        from m2r.config import ModelConfig as M2RModelConfig
+        from m2r.bench.suites.bench_all_families_struct import BenchSeqResult
+        from m2r.bench.suites.suite_results import BenchAllFamilyResult
+
+        # Rebuild build_model locally with absolute imports
+        def _build(args_fam, d_model, n_layers, cfg_overrides=None):
+            cfg_overrides = cfg_overrides or {}
+
+            if args_fam in ("fprm", "v0-fprm"):
+                final_act = cfg_overrides.pop("act", "relu2")
+                window = cfg_overrides.pop("window", 256)
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    window=window, **cfg_overrides,
+                )
+                return FPRMModel(cfg), None
+
+            if args_fam in (
+                "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
+                "v0-allswa-2l-d128", "v0-allswa-2l-d192",
+                "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
+                "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
+                "v0-allswa-3l", "v0-allswa-3l-w128",
+                "v0-allswa-4l", "v0-allswa-6l-d192",
+                "v0-d192", "v0-looped-sandwich",
+            ):
+                if args_fam == "v0-allswa":
+                    layer_types = ("swa",) * n_layers
+                elif args_fam == "v0-allswa-1l":
+                    layer_types = ("lin",) + ("swa",) * (n_layers - 1)
+                elif args_fam == "v0-allswa-2l":
+                    layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+                elif args_fam == "v0-allswa-2l-d128":
+                    layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+                    cfg_overrides = {**cfg_overrides, "d_ff": 128}
+                elif args_fam == "v0-allswa-2l-d192":
+                    layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+                    cfg_overrides = {**cfg_overrides, "d_ff": 192}
+                elif args_fam == "v0-allswa-2l-f1024":
+                    layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+                    cfg_overrides["ff_hidden"] = 1024
+                elif args_fam == "v0-allswa-2l-w128":
+                    layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+                    cfg_overrides["window"] = 128
+                elif args_fam == "v0-allswa-2l-w128-f1024":
+                    layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+                    cfg_overrides = {**cfg_overrides, "window": 128, "ff_hidden": 1024}
+                elif args_fam == "v0-allswa-2l-w64":
+                    layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+                    cfg_overrides["window"] = 64
+                elif args_fam == "v0-allswa-3l":
+                    layer_types = ("lin", "lin", "lin") + ("swa",) * (n_layers - 3)
+                elif args_fam == "v0-allswa-3l-w128":
+                    layer_types = ("lin", "lin", "lin") + ("swa",) * (n_layers - 3)
+                    cfg_overrides["window"] = 128
+                elif args_fam == "v0-allswa-4l":
+                    layer_types = ("lin",) * 4 + ("swa",) * (n_layers - 4)
+                elif args_fam == "v0-allswa-6l-d192":
+                    layer_types = ("swa",) * n_layers
+                    cfg_overrides["d_ff"] = 192
+                elif args_fam == "v0-d192":
+                    layer_types = ("lin", "swa", "swa", "lin", "swa", "lin")[:n_layers]
+                elif args_fam == "v0-looped-sandwich":
+                    layer_types = ("swa",) * n_layers
+                else:
+                    layer_types = ("lin", "swa", "swa", "lin", "swa", "lin")[:n_layers]
+
+                base_d_ff = max(d_model * 4, 256)
+                final_d_ff = cfg_overrides.pop("d_ff", base_d_ff)
+                final_act = cfg_overrides.pop("act", "relu2")
+
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=final_d_ff, layer_types=layer_types,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return Model(cfg), mask
+
+            if args_fam == "v1":
+                final_act = cfg_overrides.pop("act", "relu2")
+                layer_types = ("vectorized_lin", "banded_swa") * (n_layers // 2 + 1)
+                cfg = V1Config(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=layer_types[:n_layers],
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                return V1Model(cfg), None
+
+            if args_fam == "v2":
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                return V2Model(cfg), None
+
+            if args_fam == "hybrid":
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa", "lin") * (n_layers // 2 + 1),
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                return HybridModel(cfg), None
+
+            if args_fam in ("sandwich", "v0-looped-sandwich"):
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return SandwichModel(cfg), mask
+
+            if args_fam == "composition":
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return CompositionModel(cfg), mask
+
+            if args_fam in ("rlt", "v0-rlt"):
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return RLTModel(cfg), mask
+
+            if args_fam in ("coconut", "v0-coconut"):
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return CoconutModel(cfg, n_layers=n_layers, latent_tokens=1), mask
+
+            if args_fam == "lotus":
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return LotusModel(cfg), mask
+
+            if args_fam == "codi":
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return CodiModel(cfg), mask
+
+            if args_fam == "simcot":
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                mask = swa_mask(cfg, dtype=torch.float32)
+                return SimCoTModel(cfg), mask
+
+            if args_fam in ("best_block", "best-block"):
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                return BestBlockModel(cfg), None
+
+            if args_fam in ("chain_pool", "chain-pool"):
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                return ChainPoolModel(cfg), None
+
+            if args_fam in ("spec_router", "spec-router"):
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                return SpecRouterModel(cfg), None
+
+            if args_fam == "ultra":
+                final_act = cfg_overrides.pop("act", "relu2")
+                cfg = M2RModelConfig(
+                    d_model=d_model, n_layers=n_layers,
+                    d_ff=max(d_model * 4, 256),
+                    layer_types=("swa",) * n_layers,
+                    q_heads=max(1, d_model // 64), kv_heads=1,
+                    vocab_size=512, readout="tied", act=final_act,
+                    **cfg_overrides,
+                )
+                return UltraModel(cfg), None
+
+            raise ValueError("Unknown family: " + args_fam)
+
+        # Rebuild run() inline for the worker
+        def _run_family(fam, cfg_dict, do_compile):
+            d_models = cfg_dict.get("d_models", [64])
+            n_layers_list = cfg_dict.get("n_layers", [2])
+            seq_lens = cfg_dict.get("seq_lens", [512])
+            windows = cfg_dict.get("windows", [256])
+            nope_layers_list = cfg_dict.get("nope_layers", [0])
+            n_experts_list = cfg_dict.get("n_experts", [0])
+            rope_base_list = cfg_dict.get("rope_base", [10000.0])
+            act_list = cfg_dict.get("act", ["relu2"])
+            n_steps = cfg_dict.get("n_steps", 5)
+            batch_size = 1
+            vocab_size = 512
+
+            seq_results = {}
+            for d_model in d_models:
+                for n_layers in n_layers_list:
+                    for window in windows:
+                        for nope_layers in nope_layers_list:
+                            for n_exp in n_experts_list:
+                                for rb in rope_base_list:
+                                    for act in act_list:
+                                        overrides = {"fp_thresh": 0.01, "max_iter": 10} if fam in ("fprm", "v0-fprm") else {}
+                                        model, mask = _build(fam, d_model, n_layers, {
+                                            **{k: v for k, v in overrides.items() if k not in ("act",)},
+                                            "window": window,
+                                            "nope_layers": nope_layers,
+                                            "n_experts": n_exp,
+                                            "rope_base": rb,
+                                            "act": act,
+                                        } if fam not in (
+                                            "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
+                                            "v0-allswa-2l-w64", "v0-allswa-3l-w128"
+                                        ) else {k: v for k, v in overrides.items() if k not in ("act",)})
+
+                                        if do_compile:
+                                            torch.compiler.reset()
+                                            model = torch.compile(model, mode="reduce-overhead")
+
+                                        if mask is None and fam in (
+                                            "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
+                                            "v0-allswa-2l-d128", "v0-allswa-2l-d192",
+                                            "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
+                                            "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
+                                            "v0-allswa-3l", "v0-allswa-3l-w128",
+                                            "v0-allswa-4l", "v0-allswa-6l-d192",
+                                            "v0-d192", "v0-looped-sandwich", "sandwich",
+                                        ):
+                                            cfg_base = {
+                                                "d_model": d_model, "n_layers": n_layers,
+                                                "d_ff": max(d_model * 4, 256),
+                                                "q_heads": max(1, d_model // 64),
+                                                "kv_heads": 1, "vocab_size": 512,
+                                                "readout": "tied", "act": act, "window": window,
+                                            }
+                                            mc = M2RModelConfig(**cfg_base)
+                                            mask = swa_mask(mc, dtype=torch.float32)
+
+                                        idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
+
+                                        for seq_len in seq_lens:
+                                            seq_idx = idx[:, :seq_len]
+
+                                            # Forward
+                                            model.eval()
+                                            t0 = time.perf_counter()
+                                            out = None
+                                            for _ in range(n_steps):
+                                                if mask is not None:
+                                                    out = model.body(seq_idx, mask)
+                                                else:
+                                                    out = model.body(seq_idx, None)
+                                            fwd_ms = (time.perf_counter() - t0) / n_steps * 1000
+                                            fwd_loss = 0.0
+                                            if isinstance(out, torch.Tensor) and out.numel() > 0:
+                                                out_mean = out.float().mean()
+                                                if out_mean.is_floating_point():
+                                                    fwd_loss = torch.nn.functional.mse_loss(
+                                                        out_mean, torch.zeros((), device=out.device),
+                                                    ).item()
+                                                else:
+                                                    fwd_loss = 0.0
+                                            else:
+                                                fwd_loss = 0.0
+
+                                            # Inference
+                                            t0 = time.perf_counter()
+                                            for _ in range(n_steps):
+                                                with torch.no_grad():
+                                                    h = model.body(seq_idx, mask) if mask is not None else model.body(seq_idx, None)
+                                                    _ = model.tied_logits(h)
+                                            inf_ms = (time.perf_counter() - t0) / n_steps * 1000
+
+                                            # Backward
+                                            model.train()
+                                            t0 = time.perf_counter()
+                                            for _ in range(max(1, n_steps // 4)):
+                                                model.zero_grad()
+                                                if mask is not None:
+                                                    out = model.body(seq_idx, mask)
+                                                else:
+                                                    out = model.body(seq_idx, None)
+                                                out.sum().backward()
+                                            bwd_ms = (time.perf_counter() - t0) / max(1, n_steps // 4) * 1000
+
+                                            tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
+                                            inf_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
+                                            bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
+                                            l3 = round(sum(p.numel() * p.element_size() for p in model.parameters()) * 3 / 1e6, 2)
+
+                                            key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_exp}_rb{rb}_a{act}"
+                                            if key in seq_results:
+                                                continue
+
+                                            seq_results[key] = BenchSeqResult(
+                                                forward_ms=round(fwd_ms, 3), tok_s=tok_s, loss_step=round(fwd_loss, 6),
+                                                l3_cache_mb=l3, inference_ms=round(inf_ms, 3), inference_tok_s=inf_tok_s,
+                                                backward_ms=round(bwd_ms, 3), backward_tok_s=bwd_tok_s,
+                                                tps_lps_ratio=round(tok_s / round(fwd_loss, 6), 2) if round(fwd_loss, 6) > 0 else 0,
+                                                seq_len=seq_len, d_model=d_model, n_layers=n_layers,
+                                                window=window, nope_layers=nope_layers, n_experts=n_exp,
+                                                rope_base=rb, act=act,
+                                            )
+
+            return BenchAllFamilyResult(
+                family=fam, d_model=d_models[0], n_layers=n_layers_list[0],
+                status="ok", model_type="multiple", seq_results=seq_results,
+            )
+
+        family_result = _run_family(family_name, config, compile_model)
         d = family_result.to_dict() if hasattr(family_result, "to_dict") else family_result
         return {"family": family_name, "status": "ok", "data": d}
     except Exception as e:
@@ -999,10 +1406,9 @@ def build_model(
 
 
 if __name__ == "__main__":
-    # Use fork on macOS — spawn fails with relative imports in subprocesses
-    # and torch's multiprocessing has issues with spawn
+    # Use spawn on macOS — fork corrupts torch/cuBLAS state in child processes
     import multiprocessing as _mp
-    _mp.set_start_method("fork", force=True)
+    _mp.set_start_method("spawn", force=True)
     
     args = parse_args()
 
