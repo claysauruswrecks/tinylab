@@ -52,6 +52,9 @@ class FullModelBenchmarkResult:
     p95_ms: float
     backward_mean_ms: float | None = None
     backward_min_ms: float | None = None
+    # Throughput in tokens/second (derived from latency)
+    tok_s_fwd: float | None = None
+    tok_s_bwd: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dict for CSV writing."""

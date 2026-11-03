@@ -55,6 +55,12 @@ TOTAL_TOKENS ?= 500000
 # Override top-N for train-fast (default 10)
 N ?= 10
 
+# Override sequence lengths for bench-benchlayers (default: 64 128 256 512)
+# Usage: make bench-benchlayers   # default seq lenses
+#        make bench-benchlayers SEQ_LENS="64 256 1024"
+SEQ_LENS ?= 64 128 256 512
+SEQ_LENS_ARGS := $(if $(SEQ_LENS),--seq-len $(SEQ_LENS),)
+
 # ---------------------------------------------------------------------------
 # Output namespace: timestamped directories with latest symlink
 # ---------------------------------------------------------------------------
@@ -72,7 +78,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-benchlayers dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -103,6 +109,7 @@ help:
 	@echo "  make bench-speed        v0 vs v1 forward/backward speed comparison"
 	@echo "  make bench-layers       Component-level latency benchmarks (v0)"
 	@echo "  make bench-v1           v1 component benchmarks + equivalence tests"
+	@echo "  make bench-benchlayers  Suite 24: all 18 catalog components + full model tok/s"
 	@echo ""
 	@echo "RLT Grid:"
 	@echo "  make rlt-grid-smoke     RLT grid: 1M tokens, smoke test (4 exp)"
@@ -123,6 +130,7 @@ help:
 	@echo "  N=N                     Override top-N for train-fast (default: 10)"
 	@echo "  WORKERS=N               Number of parallel workers (default: 4)"
 	@echo "  SEQ_LENS=4096           Comma-separated seq lengths for bench-all"
+	@echo "  SEQ_LENS=N              Space-separated seq lengths for bench-benchlayers (default: 64 128 256 512)"
 	@echo ""
 	@echo "Output namespace:"
 	@echo "  bench/output/$(RUNID)/  — timestamped run directory"
@@ -285,6 +293,11 @@ bench-v1:
 	@echo ""
 	@echo "=== v1 benchmarks + equivalence tests ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_v1
+
+bench-benchlayers:
+	@echo ""
+	@echo "=== Suite 24: all 18 catalog components + full model tok/s ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS)
 
 # ---------------------------------------------------------------------------
 # Bench-all: unified benchmark for all 16 model families

@@ -758,6 +758,12 @@ def benchmark_full_model(
         t1 = time.perf_counter()
         times_bw.append((t1 - t0) * 1000)
 
+    # Throughput = seq_len / (step_time_seconds)
+    # Forward: one pass of seq_len tokens
+    tok_s_fwd = seq_len / (sum(times_fw) / len(times_fw)) * 1000 if times_fw else None
+    # Backward: one backward pass of seq_len tokens
+    tok_s_bwd = seq_len / (sum(times_bw) / len(times_bw)) * 1000 if times_bw else None
+
     return FullModelBenchmarkResult(
         component="full_model_forward",
         seq_len=seq_len,
@@ -767,6 +773,8 @@ def benchmark_full_model(
         p95_ms=sorted(times_fw)[int(len(times_fw) * 0.95)],
         backward_mean_ms=sum(times_bw) / len(times_bw) if times_bw else None,
         backward_min_ms=min(times_bw) if times_bw else None,
+        tok_s_fwd=tok_s_fwd,
+        tok_s_bwd=tok_s_bwd,
     )
 
 
@@ -950,9 +958,17 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
     print("\n[Full model]")
     full_result = benchmark_full_model(config, seq_lens[-1])
     results.append(full_result.to_dict())
-    print(f"  Forward: mean={full_result.mean_ms:.1f}ms, min={full_result.min_ms:.1f}ms")
+    print(f"  Forward: mean={full_result.mean_ms:.1f}ms, min={full_result.min_ms:.1f}ms", end="")
+    if full_result.tok_s_fwd is not None:
+        print(f", tok_s_fwd={full_result.tok_s_fwd:,.0f}")
+    else:
+        print()
     if full_result.backward_mean_ms:
-        print(f"  Backward: mean={full_result.backward_mean_ms:.1f}ms")
+        print(f"  Backward: mean={full_result.backward_mean_ms:.1f}ms", end="")
+        if full_result.tok_s_bwd is not None:
+            print(f", tok_s_bwd={full_result.tok_s_bwd:,.0f}")
+        else:
+            print()
 
     # Write CSV
     csv_path = output_path / "benchmarks.csv"
@@ -969,6 +985,8 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         "total_params",
         "backward_mean_ms",
         "backward_min_ms",
+        "tok_s_fwd",
+        "tok_s_bwd",
         # Extra columns from YaRN benchmark
         "yarn_factor",
         "std_mean_ms",
