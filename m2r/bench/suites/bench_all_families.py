@@ -56,9 +56,9 @@ TIERS = {
         "families": None,
     },
     "production": {
-        "d_models": [128, 256, 512],
-        "n_layers": [1, 2, 6, 12],
-        "seq_lens": [512, 1024, 2048, 4096],
+        "d_models": [128, 256, 512, 1024, 2048, 4096],
+        "n_layers": [1, 2, 4, 6, 12],
+        "seq_lens": [512, 1024, 2048, 4096, 8192, 16384, 32768],
         "n_steps": 5,
         "families": None,
     },

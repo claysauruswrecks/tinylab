@@ -115,7 +115,7 @@ help:
 	@echo "  make bench-grid-smoke   Grid sweep smoke test (1 family, 1 d, 1 layer, 1 seq)"
 	@echo "  make bench-grid-quick   Grid sweep quick (all families, d=64/128, l=1/2, seq=64..512)"
 	@echo "  make bench-grid-full    Grid sweep full (all families, d=64/128/256, l=1/2/4/6/12, seq=64..4096)"
-	@echo "  make bench-grid-production Grid sweep production (d=128/256/512, l=1/2/6/12, seq=512..4096)"
+	@echo "  make bench-grid-production Grid sweep production (d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768)"
 	@echo ""
 	@echo "RLT Grid:"
 	@echo "  make rlt-grid-smoke     RLT grid: 1M tokens, smoke test (4 exp)"
@@ -382,14 +382,14 @@ bench-grid-full:
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier full
 
 bench-grid-production:
-	@echo "=== Grid sweep production: d=128/256/512, l=1/2/6/12, seq=512..4096 ==="
+	@echo "=== Grid sweep production: d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production
 
 bench-grid:
-	@echo "=== Grid sweep: all families, d=64/128/256/512, l=1/2/4/6/12, seq=64..4096 ==="
+	@echo "=== Grid sweep: all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=64..32768 ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
 	@echo ""
-	@echo "=== Grid sweep (compiled): all families, d=64/128/256/512, l=1/2/6/12, seq=512..4096 ==="
+	@echo "=== Grid sweep (compiled): all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
 
 # ---------------------------------------------------------------------------
