@@ -717,7 +717,8 @@ def benchmark_nope_attention(config: ModelConfig, seq_len: int, device: str = "c
 
 
 def benchmark_full_model(
-    config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50
+    config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50,
+    compile_model: bool = False,
 ) -> FullModelBenchmarkResult:
     """Benchmark full model forward pass."""
     model = Model(config)
@@ -729,6 +730,9 @@ def benchmark_full_model(
     # Warmup
     _ = model.body(idx, mask)
     torch.compiler.reset()
+
+    if compile_model:
+        model = torch.compile(model, mode="reduce-overhead")
 
     # Benchmark forward
     times_fw = []
@@ -806,7 +810,7 @@ def benchmark_param_count(config: ModelConfig) -> ParamCountResult:
 # ──────────────────────────────────────────────────────────────────
 
 
-def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: str = "m2r/bench"):
+def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: str = "m2r/bench", compile: bool = False):
     """Run all benchmarks and write results."""
     if seq_lens is None:
         seq_lens = [64, 128, 256, 512]
@@ -816,12 +820,14 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
 
     results = []
 
+    compile_label = " (torch.compile)" if compile else ""
     print("=" * 60)
-    print("M2R Component Benchmarks")
+    print(f"M2R Component Benchmarks{compile_label}")
     print("=" * 60)
     print(f"Config: d={config.d_model}, layers={config.n_layers}, types={config.layer_types}")
     print(f"Seq lengths: {seq_lens}")
     print(f"Device: CPU (torch version: {torch.__version__})")
+    print(f"Compile: {'ON' if compile else 'OFF'}")
     print("=" * 60)
 
     # Param count benchmark
@@ -956,7 +962,7 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
 
     # Full model benchmark
     print("\n[Full model]")
-    full_result = benchmark_full_model(config, seq_lens[-1])
+    full_result = benchmark_full_model(config, seq_lens[-1], compile_model=compile)
     results.append(full_result.to_dict())
     print(f"  Forward: mean={full_result.mean_ms:.1f}ms, min={full_result.min_ms:.1f}ms", end="")
     if full_result.tok_s_fwd is not None:
@@ -1014,7 +1020,8 @@ if __name__ == "__main__":
         help="Sequence lengths to benchmark",
     )
     parser.add_argument("--output-dir", default="m2r/bench", help="Directory to save benchmark results")
+    parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
     args = parser.parse_args()
 
     config = ModelConfig()
-    run_benchmarks(config, seq_lens=args.seq_len, output_dir=args.output_dir)
+    results = run_benchmarks(config, seq_lens=args.seq_len, output_dir=args.output_dir, compile=args.compile)

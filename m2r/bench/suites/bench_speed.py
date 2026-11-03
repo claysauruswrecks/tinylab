@@ -44,9 +44,11 @@ def build_v1(cfg: V1Config):
     return model, None  # V1 computes mask internally
 
 
-def bench(model, mask, dataset, steps: int) -> BenchSpeedResult:
+def bench(model, mask, dataset, steps: int, compile_model: bool = False) -> BenchSpeedResult:
     """Run `steps` training iterations and return timing stats."""
     model.train()
+    if compile_model:
+        model = torch.compile(model, mode="reduce-overhead")
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
     dl = create_dataloader(dataset)
     model_vocab_size = model.c.vocab_size
@@ -114,6 +116,7 @@ def main():
     parser.add_argument("--seq-len", type=int, default=16384, help="Sequence length")
     parser.add_argument("--d-model", type=int, default=256, help="Model hidden dim")
     parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
+    parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
     args = parser.parse_args()
 
     seq_len = args.seq_len
@@ -180,8 +183,9 @@ def main():
     print(f"  V1 params: {v1_params:,}")
 
     # Benchmark V0
-    print(f"\n=== Benchmarking V0 ({args.steps} steps) ===")
-    r0 = bench(v0, mask_v0, ds_v0, args.steps)
+    compile_label = " (compiled)" if args.compile else ""
+    print(f"\n=== Benchmarking V0{compile_label} ({args.steps} steps) ===")
+    r0 = bench(v0, mask_v0, ds_v0, args.steps, compile_model=args.compile)
     print(
         f"  V0  avg_loss={r0.avg_loss:.4f}  "
         f"final={r0.final_loss:.4f}  "
@@ -190,8 +194,8 @@ def main():
     )
 
     # V1
-    print(f"\n=== Benchmarking V1 ({args.steps} steps) ===")
-    r1 = bench(v1, mask_v1, ds_v1, args.steps)
+    print(f"\n=== Benchmarking V1{compile_label} ({args.steps} steps) ===")
+    r1 = bench(v1, mask_v1, ds_v1, args.steps, compile_model=args.compile)
     print(
         f"  V1  avg_loss={r1.avg_loss:.4f}  "
         f"final={r1.final_loss:.4f}  "

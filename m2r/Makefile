@@ -78,7 +78,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-benchlayers dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -103,9 +103,10 @@ help:
 	@echo "Benchmarking:"
 	@echo "  make bench              Alias for bench-quick"
 	@echo "  make bench-quick        Run the full suite of quick benchmarks"
+	@echo "  make bench-all          Full benchmark: all 5 suites, run twice (no-compile + compile)"
 	@echo "  make bench-smoke        Speed/throughput smoke check"
 	@echo "  make bench-smoke-all    All 16 families, 1 seq len"
-	@echo "  make bench-all          All 16 families, configurable seq lengths"
+	@echo "  make bench-families     All 16 families, configurable seq lengths"
 	@echo "  make bench-speed        v0 vs v1 forward/backward speed comparison"
 	@echo "  make bench-layers       Component-level latency benchmarks (v0)"
 	@echo "  make bench-v1           v1 component benchmarks + equivalence tests"
@@ -279,6 +280,48 @@ bench bench-quick: bench-speed bench-layers bench-v1
 	@echo ""
 	@echo "=== Quick benchmark suite complete ==="
 
+# ---------------------------------------------------------------------------
+# Full benchmark: all suites, run twice (no-compile, then compile)
+# ---------------------------------------------------------------------------
+
+bench-all:
+	@echo ""
+	@echo "============================================================"
+	@echo "FULL BENCHMARK SUITE (no-compile)"
+	@echo "============================================================"
+	@$(MAKE) _bench-single COMPILE_ARG=""
+	@echo ""
+	@echo "============================================================"
+	@echo "FULL BENCHMARK SUITE (torch.compile)"
+	@echo "============================================================"
+	@$(MAKE) _bench-single COMPILE_ARG="--compile"
+	@echo ""
+	@echo "=== Full benchmark suite complete ==="
+	@echo "Results in bench/output/ and m2r/bench/"
+
+# Internal target: run all 5 suites with optional --compile flag
+.PHONY: _bench-single
+_bench-single:
+	@echo ""
+	@echo "Step 1/5: Speed benchmark (v0 vs v1)..."
+	@$(UV_RUN) -m m2r.bench.suites.bench_speed $(COMPILE_ARG)
+	@echo ""
+	@echo "Step 2/5: Component latency benchmarks (all 18 catalog components)..."
+	@$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS) $(COMPILE_ARG)
+	@echo ""
+	@echo "Step 3/5: v1 benchmarks + equivalence tests..."
+	@$(UV_RUN) -m m2r.bench.suites.bench_v1 $(COMPILE_ARG)
+	@echo ""
+	@echo "Step 4/5: torch.compile impact (bench_compile)..."
+	@if [ -z "$(COMPILE_ARG)" ]; then \
+		$(UV_RUN) -m m2r.bench.suites.bench_compile --seq-lens $(SEQ_LENS); \
+	else \
+		echo "(skipped — already running with compile)"; \
+	fi
+	@echo ""
+	@echo "Step 5/5: All 16 model families..."
+	@$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)
+
 bench-speed:
 	@echo ""
 	@echo "=== Speed benchmark: v0 vs v1 ==="
@@ -300,10 +343,10 @@ bench-benchlayers:
 	$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS)
 
 # ---------------------------------------------------------------------------
-# Bench-all: unified benchmark for all 16 model families
+# Bench-families: unified benchmark for all 16 model families
 # ---------------------------------------------------------------------------
 
-.PHONY: bench-all bench-smoke-all
+.PHONY: bench-families bench-smoke-all
 
 bench-smoke-all:
 	@echo "=== All-family benchmark (smoke): 1 seq len, 1 layer, 3 steps ==="
@@ -311,7 +354,7 @@ bench-smoke-all:
 	@echo ""
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke
 
-bench-all:
+bench-families:
 	@echo "=== All-family benchmark: all 16 families, $(SEQ_LENS) seq lengths ==="
 	@echo "Running via: $(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)"
 	@echo ""

@@ -103,10 +103,12 @@ def run_times(fn, iters):
     return times
 
 
-def benchmark_component(config, seq_len, fn, iters=100) -> V1BenchResult:
+def benchmark_component(config, seq_len, fn, iters=100, compile_model: bool = False):
     """Run warmup + benchmark for a single component."""
     fn()  # warmup
     torch.compiler.reset()
+    if compile_model:
+        torch.compile(fn)  # trace the closure
     times = run_times(fn, iters)
     return V1BenchResult(
         benchmark="unknown",
@@ -123,7 +125,7 @@ def benchmark_component(config, seq_len, fn, iters=100) -> V1BenchResult:
 # ── Task 1: Benchmarks ──────────────────────────────────────────────────
 
 
-def benchmark_banded_swa(config, seq_len):
+def benchmark_banded_swa(config, seq_len, compile_model: bool = False):
     from ...model.v1.banded_swa import BandedSlidingWindowAttention
 
     model = BandedSlidingWindowAttention(config)
@@ -134,7 +136,7 @@ def benchmark_banded_swa(config, seq_len):
         with torch.no_grad():
             model(x, mask)
 
-    res = benchmark_component(config, seq_len, fwd)
+    res = benchmark_component(config, seq_len, fwd, compile_model=compile_model)
     return V1BenchResult(
         benchmark="v1_banded_swa",
         component="banded_swa",
@@ -147,7 +149,7 @@ def benchmark_banded_swa(config, seq_len):
     )
 
 
-def benchmark_vectorized_lin(config, seq_len):
+def benchmark_vectorized_lin(config, seq_len, compile_model: bool = False):
     from ...model.v1.vectorized_lin import VectorizedLinearAttention
 
     model = VectorizedLinearAttention(config)
@@ -157,7 +159,7 @@ def benchmark_vectorized_lin(config, seq_len):
         with torch.no_grad():
             model(x)
 
-    res = benchmark_component(config, seq_len, fwd)
+    res = benchmark_component(config, seq_len, fwd, compile_model=compile_model)
     return V1BenchResult(
         benchmark="v1_vectorized_lin",
         component="vectorized_lin",
@@ -170,7 +172,7 @@ def benchmark_vectorized_lin(config, seq_len):
     )
 
 
-def benchmark_bottleneck_ffn(config, seq_len):
+def benchmark_bottleneck_ffn(config, seq_len, compile_model: bool = False):
     from ...model.v1.config import V1Config
     from ...model.v1.bottleneck_ffn import BottleneckFFN
 
@@ -182,7 +184,7 @@ def benchmark_bottleneck_ffn(config, seq_len):
         with torch.no_grad():
             model(x)
 
-    res = benchmark_component(config, seq_len, fwd)
+    res = benchmark_component(config, seq_len, fwd, compile_model=compile_model)
     return V1BenchResult(
         benchmark="v1_bottleneck_ffn",
         component="bottleneck_ffn",
@@ -195,7 +197,7 @@ def benchmark_bottleneck_ffn(config, seq_len):
     )
 
 
-def benchmark_casted_linear(config, seq_len):
+def benchmark_casted_linear(config, seq_len, compile_model: bool = False):
     from ...model.v1.bottleneck_ffn import CastedLinear
 
     in_f, out_f = config.d_model, config.d_model
@@ -215,8 +217,8 @@ def benchmark_casted_linear(config, seq_len):
         with torch.no_grad():
             lin(x)
 
-    res_cl = benchmark_component(config, seq_len, fwd_cl)
-    res_lin = benchmark_component(config, seq_len, fwd_lin)
+    res_cl = benchmark_component(config, seq_len, fwd_cl, compile_model=compile_model)
+    res_lin = benchmark_component(config, seq_len, fwd_lin, compile_model=compile_model)
 
     return CastedLinearResult(
         benchmark="v1_casted_linear",
@@ -440,16 +442,18 @@ def test_spectral_norm():
 # ── Main ────────────────────────────────────────────────────────────────
 
 
-def run_all_benchmarks(config, seq_lens, output_dir):
+def run_all_benchmarks(config, seq_lens, output_dir, compile_model: bool = False):
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
 
+    compile_label = " (torch.compile)" if compile_model else ""
     print("=" * 60)
-    print("M2R v1 Component Benchmarks & Equivalence Tests")
+    print(f"M2R v1 Component Benchmarks & Equivalence Tests{compile_label}")
     print("=" * 60)
     print(f"Config: d={config.d_model}, layers={config.n_layers}")
     print(f"Seq lengths: {seq_lens}")
     print(f"Device: CPU (torch {torch.__version__})")
+    print(f"Compile: {'ON' if compile_model else 'OFF'}")
     print("Iterations per measurement: 100")
     print("=" * 60)
 
@@ -458,7 +462,7 @@ def run_all_benchmarks(config, seq_lens, output_dir):
     # ── Task 1: Benchmarks ──────────────────────────────────────────
     print("\n[1/4] BandedSlidingWindowAttention")
     for sl in seq_lens:
-        r = benchmark_banded_swa(config, sl)
+        r = benchmark_banded_swa(config, sl, compile_model=compile_model)
         results.append(r)
         print(
             f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
@@ -467,7 +471,7 @@ def run_all_benchmarks(config, seq_lens, output_dir):
 
     print("\n[2/4] VectorizedLinearAttention")
     for sl in seq_lens:
-        r = benchmark_vectorized_lin(config, sl)
+        r = benchmark_vectorized_lin(config, sl, compile_model=compile_model)
         results.append(r)
         print(
             f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
@@ -476,7 +480,7 @@ def run_all_benchmarks(config, seq_lens, output_dir):
 
     print("\n[3/4] BottleneckFFN")
     for sl in seq_lens:
-        r = benchmark_bottleneck_ffn(config, sl)
+        r = benchmark_bottleneck_ffn(config, sl, compile_model=compile_model)
         results.append(r)
         print(
             f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
@@ -485,7 +489,7 @@ def run_all_benchmarks(config, seq_lens, output_dir):
 
     print("\n[4/4] CastedLinear vs nn.Linear")
     for sl in seq_lens:
-        r = benchmark_casted_linear(config, sl)
+        r = benchmark_casted_linear(config, sl, compile_model=compile_model)
         results.append(r)
         print(
             f"  L={sl}: casted={r['casted_mean_ms']:.2f}ms, linear={r['linear_mean_ms']:.2f}ms, params={r['params']:,}"
@@ -563,7 +567,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Benchmark M2R v1 components")
     parser.add_argument("--seq-len", nargs="+", type=int, default=[64, 128, 256, 512])
     parser.add_argument("--output-dir", default="m2r/bench")
+    parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
     args = parser.parse_args()
 
     config = ModelConfig()
-    run_all_benchmarks(config, seq_lens=args.seq_len, output_dir=args.output_dir)
+    run_all_benchmarks(config, seq_lens=args.seq_len, output_dir=args.output_dir, compile_model=args.compile)

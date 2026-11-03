@@ -46,6 +46,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--smoke", action="store_true", help="Use tiny dims (d=64, layers=1, seq=128)")
     parser.add_argument("--steps", type=int, default=5, help="Training steps per model")
     parser.add_argument("--output-dir", default="bench", help="Output directory")
+    parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
     return parser.parse_args()
 
 
@@ -141,7 +142,7 @@ def _body_with_mask(model, idx, mask):
     return model.body(idx, None)
 
 
-def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]:
+def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> dict[str, BenchAllFamilyResult]:
     """Run all-family benchmarks and return results struct dict keyed by family name."""
     if config is None:
         config = {}
@@ -152,6 +153,9 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
     n_steps = config.get("n_steps", 5)
     batch_size = 1
     vocab_size = 512
+
+    compile_label = " (compiled)" if compile_model else ""
+    print(f"[bench_all_families] Compile: {'ON' if compile_model else 'OFF'}")
 
     # Model families to benchmark
     families = [
@@ -193,6 +197,11 @@ def run(config: dict[str, Any] | None = None) -> dict[str, BenchAllFamilyResult]
                 error=str(e),
             )
             continue
+
+        # Apply torch.compile if requested
+        if compile_model:
+            torch.compiler.reset()
+            model = torch.compile(model, mode="reduce-overhead")
 
         # Gather per-seq-len results
         import torch
@@ -634,7 +643,7 @@ if __name__ == "__main__":
         "n_steps": n_steps,
     }
 
-    results = run(config)
+    results = run(config, compile_model=args.compile)
 
     # Write JSONL output
     output_file = output_dir / "all_families.jsonl"
