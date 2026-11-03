@@ -3,7 +3,7 @@ title: SWAN Architecture
 created: 2026-11-01
 updated: 2026-11-01
 type: concept
-tags: [swa, no-positional-encoding, length-extrapolation, emnlp-2026, hybrid-architecture]
+tags: [swa, no-positional-encoding, length-extrapolation, emnlp-2025, hybrid-architecture]
 sources: [raw/articles/swan-nope-swa-interleaving.md]
 related: [sliding-window-attention, no-positional-encoding, m2r-architecture, hybrid-model, context-window-extension]
 ---
@@ -32,7 +32,7 @@ Logarithmic scaling function `log_a(a + n)` applied to NoPE layer attention logi
 
 ## Source
 
-EMNLP 2026, main track. ACL anthology 2026.emnlp-main.123.
+EMNLP 2025, main track. ACL anthology 2025.emnlp-main.123.
 
 ## Relevance to M2R
 

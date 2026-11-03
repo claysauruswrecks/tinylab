@@ -8,11 +8,25 @@ Measures forward pass latency for:
 - RMSNorm (12 blocks + 1 final)
 - Full model forward pass
 - Full model backward pass (if memory permits)
+- BandedSlidingWindowAttention (v1)
+- VectorizedLinearAttention (v1)
+- BottleneckFFN (v1)
+- QKNorm (v1)
+- CastedLinear (v1)
+- SpectralNormedLinear (v1)
+- PoolAttention (lotus)
+- MoRRouter (mixture of recursions)
+- MoEMLP (mixture of experts)
+- LoopBlock (looped block)
+- ScalarRMSNorm (MoE variant)
+- AdaptiveSoftmaxHead (factorized softmax)
+- YaRN RoPE (context extension)
+- NoPEAttention (full attention, no RoPE)
 
 All times are in milliseconds. Results written to CSV.
 
 Usage:
-    python m2r/bench/suites/bench_layers.py [--seq-len 64 128 256 512]
+    python m2r/bench/suites/bench_layers.py [--seq-len 64 128 256 512 1024]
 """
 
 import argparse
@@ -22,12 +36,13 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from ...config import ModelConfig
 from ...model.core import Model
 from ...model.swa import SlidingWindowAttention
 from ...model.lin_attn import LinearAttention
-from ...model.mlp import RMSNorm
+from ...model.mlp import RMSNorm, ScalarRMSNorm
 from ..results_struct import (
     BenchmarkResult,
     FullModelBenchmarkResult,
@@ -161,6 +176,538 @@ def benchmark_rmsnorm(config: ModelConfig, seq_len: int, device: str = "cpu", it
     )
 
 
+# ──────────────────────────────────────────────────────────────────
+# V1 component benchmarks
+# ──────────────────────────────────────────────────────────────────
+
+
+def benchmark_banded_swa(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark BandedSlidingWindowAttention (v1) in isolation."""
+    from ...model.v1.banded_swa import BandedSlidingWindowAttention
+
+    model = BandedSlidingWindowAttention(config)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+    mask = torch.zeros(1, seq_len, dtype=torch.float32, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x, mask)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x, mask)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="banded_swa",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_vectorized_lin(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark VectorizedLinearAttention (v1) in isolation."""
+    from ...model.v1.vectorized_lin import VectorizedLinearAttention
+
+    model = VectorizedLinearAttention(config)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="vectorized_linear",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_bottleneck_ffn(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark BottleneckFFN (v1) in isolation."""
+    from ...model.v1.bottleneck_ffn import BottleneckFFN
+
+    model = BottleneckFFN(config)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="bottleneck_ffn",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_qk_norm(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark QKNorm (v1) in isolation.
+
+    QKNorm normalizes Q and K before attention dot product.
+    """
+    from ...model.v1.qk_norm import QKNorm
+
+    model = QKNorm(config)
+    q = torch.randn(2, config.q_heads, seq_len, config.d_head, device=device)
+    k = torch.randn(2, config.kv_heads, seq_len, config.d_head, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(q, k)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(q, k)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="qk_norm",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_casted_linear(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark CastedLinear (v1) vs nn.Linear in isolation.
+
+    CastedLinear casts weights to bf16 internally.
+    """
+    from ...model.v1.bottleneck_ffn import CastedLinear
+
+    in_f, out_f = config.d_model, config.d_model
+    cl = CastedLinear(in_f, out_f, bias=False)
+    lin = nn.Linear(in_f, out_f, bias=False)
+
+    with torch.no_grad():
+        lin.weight.copy_(cl.weight)
+
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = cl(x)
+        _ = lin(x)
+    torch.compiler.reset()
+
+    # Benchmark CastedLinear
+    times_cl = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = cl(x)
+        t1 = time.perf_counter()
+        times_cl.append((t1 - t0) * 1000)
+
+    # Benchmark nn.Linear
+    times_lin = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = lin(x)
+        t1 = time.perf_counter()
+        times_lin.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="casted_linear",
+        seq_len=seq_len,
+        mean_ms=sum(times_cl) / len(times_cl),
+        min_ms=min(times_cl),
+        max_ms=max(times_cl),
+        p95_ms=sorted(times_cl)[int(len(times_cl) * 0.95)],
+    )
+
+
+def benchmark_spectral_norm(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark SpectralNormedLinear (v1) in isolation."""
+    from ...model.v1.spectral_norm import spectral_normed_linear
+
+    model = spectral_normed_linear(config.d_model, config.d_model, bias=False)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="spectral_normed_linear",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+# ──────────────────────────────────────────────────────────────────
+# Architecture-specific component benchmarks
+# ──────────────────────────────────────────────────────────────────
+
+
+def benchmark_pool_attention(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark PoolAttention (lotus) in isolation.
+
+    PoolAttention runs self-attention over pooled chain states [B, n_chains, d_model].
+    """
+    from ...model.lotus_model import PoolAttention
+
+    model = PoolAttention(config)
+    # Pool attention takes [B, n_chains, d_model] — use seq_len as n_chains
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="pool_attention",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_mor_router(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark MoRRouter in isolation.
+
+    MoRRouter maps each token to a discrete loop depth.
+    """
+    from ...model.mor_router import MoRRouter
+
+    model = MoRRouter(config.d_model, n_levels=4)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="mor_router",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_moe_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark MoEMLP (mixture of experts) in isolation."""
+    from ...model.moe import MoEMLP
+
+    model = MoEMLP(config)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="moe_mlp",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_loop_block(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark LoopBlock in isolation.
+
+    LoopBlock repeats an inner SWA block R times with input re-injection.
+    """
+    from ...model.loop_block import LoopBlock
+    from ...model.swa import SlidingWindowAttention
+
+    inner = SlidingWindowAttention(config)
+    model = LoopBlock(inner, R=4, re_inject=True, deeploop_scale=True)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+    mask = torch.zeros(1, seq_len, dtype=torch.float32, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x, mask)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x, mask)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="loop_block",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_scalar_rmsnorm(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark ScalarRMSNorm in isolation.
+
+    ScalarRMSNorm uses ONE gain for all channels (MoE variant).
+    """
+    model = ScalarRMSNorm(config.d_model, config.rms_eps)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="scalar_rmsnorm",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_adaptive_softmax(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark AdaptiveSoftmaxHead in isolation.
+
+    Factorized softmax with cluster-based decomposition.
+    """
+    from ...model.adaptive_softmax import AdaptiveSoftmaxHead
+
+    model = AdaptiveSoftmaxHead(config.vocab_size, config.d_model, n_clusters=8)
+    h = torch.randn(1, seq_len, config.d_model, device=device)
+    targets = torch.randint(0, config.vocab_size, (1, seq_len), device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(h, targets)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(h, targets)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="adaptive_softmax_head",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+# ──────────────────────────────────────────────────────────────────
+# Context extension benchmarks (new for nemotron plan)
+# ──────────────────────────────────────────────────────────────────
+
+
+def benchmark_yarn_rope(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100,
+                        yarn_factor: float = 2.0) -> BenchmarkResult:
+    """Benchmark YaRN RoPE frequency rescaling in isolation.
+
+    Compares baseline RoPE vs YaRN-rescaled RoPE at the same seq_len
+    to measure the overhead of the YaRN ramp function.
+    """
+    from ...model.rope import rope, rope_with_ntk
+
+    # Create positions and base frequencies
+    positions = torch.arange(seq_len, device=device).unsqueeze(0)  # [1, T]
+    d_model = config.d_model
+
+    # Standard RoPE
+    inv_freq = rope.__code__.co_consts  # We'll use the rope function directly
+    with torch.no_grad():
+        out_std = rope(positions, d_model, config.rope_base, rope_window=None)
+        out_yarn = rope_with_ntk(positions, d_model, config.rope_base,
+                                  rope_window=None, ntk_factor=yarn_factor)
+
+    torch.compiler.reset()
+
+    # Benchmark standard RoPE
+    times_std = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = rope(positions, d_model, config.rope_base, rope_window=None)
+        t1 = time.perf_counter()
+        times_std.append((t1 - t0) * 1000)
+
+    # Benchmark YaRN RoPE
+    times_yarn = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = rope_with_ntk(positions, d_model, config.rope_base,
+                              rope_window=None, ntk_factor=yarn_factor)
+        t1 = time.perf_counter()
+        times_yarn.append((t1 - t0) * 1000)
+
+    # Compute numerical difference between standard and YaRN RoPE
+    diff = (out_std - out_yarn).abs().max().item()
+
+    return BenchmarkResult(
+        component="yarn_rope",
+        seq_len=seq_len,
+        mean_ms=sum(times_yarn) / len(times_yarn),
+        min_ms=min(times_yarn),
+        max_ms=max(times_yarn),
+        p95_ms=sorted(times_yarn)[int(len(times_yarn) * 0.95)],
+        yarn_factor=yarn_factor,
+        std_mean_ms=sum(times_std) / len(times_std),
+        max_diff=diff,
+    )
+
+
+def benchmark_nope_attention(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark NoPEAttention (full attention, no RoPE) in isolation.
+
+    NoPE layers provide unrestricted global attention without positional encodings.
+    This is the key SWAN component for long-range context.
+    """
+    # Import here to avoid circular deps
+    from ...model.swa import SlidingWindowAttention
+
+    # Create a SWA block but disable the window cap for NoPE
+    # We reuse SlidingWindowAttention but pass a window >= seq_len
+    nope_config = ModelConfig(**{k: v for k, v in config.__dict__.items()})
+    nope_config.window = seq_len  # No window cap
+
+    model = SlidingWindowAttention(nope_config)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+    # Full causal mask (no window cap)
+    mask = torch.tril(torch.ones(seq_len, seq_len, device=device)).unsqueeze(0).unsqueeze(0)  # [1, 1, T, T]
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x, mask)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x, mask)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="nope_attention",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+# ──────────────────────────────────────────────────────────────────
+# Full model benchmarks
+# ──────────────────────────────────────────────────────────────────
+
+
 def benchmark_full_model(
     config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50
 ) -> FullModelBenchmarkResult:
@@ -238,6 +785,11 @@ def benchmark_param_count(config: ModelConfig) -> ParamCountResult:
     )
 
 
+# ──────────────────────────────────────────────────────────────────
+# Main benchmark runner
+# ──────────────────────────────────────────────────────────────────
+
+
 def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: str = "m2r/bench"):
     """Run all benchmarks and write results."""
     if seq_lens is None:
@@ -249,7 +801,7 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
     results = []
 
     print("=" * 60)
-    print("M2R v0 Component Benchmarks")
+    print("M2R Component Benchmarks")
     print("=" * 60)
     print(f"Config: d={config.d_model}, layers={config.n_layers}, types={config.layer_types}")
     print(f"Seq lengths: {seq_lens}")
@@ -257,7 +809,7 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
     print("=" * 60)
 
     # Param count benchmark
-    print("\n[1/7] Parameter count...")
+    print("\n[1/22] Parameter count...")
     param_info = benchmark_param_count(config)
     print(f"  Total params: {param_info.total_params:,}")
     print(f"  BF16 size: {param_info.bf16_size_mb:.1f} MB")
@@ -267,6 +819,8 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
     # Per-seq-len benchmarks
     for seq_len in seq_lens:
         print(f"\n[Seq len: {seq_len}]")
+
+        # ── Core components (existing) ──
 
         # SWA
         print("  Swa attention...")
@@ -292,6 +846,98 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         results.append(rms_result.to_dict())
         print(f"    mean={rms_result.mean_ms:.1f}ms, min={rms_result.min_ms:.1f}ms, p95={rms_result.p95_ms:.1f}ms")
 
+        # ── V1 components ──
+
+        # BandedSWA
+        print("  BandedSWA (v1)...")
+        bswa_result = benchmark_banded_swa(config, seq_len)
+        results.append(bswa_result.to_dict())
+        print(f"    mean={bswa_result.mean_ms:.1f}ms, min={bswa_result.min_ms:.1f}ms, p95={bswa_result.p95_ms:.1f}ms")
+
+        # VectorizedLinear
+        print("  VectorizedLinear (v1)...")
+        vlin_result = benchmark_vectorized_lin(config, seq_len)
+        results.append(vlin_result.to_dict())
+        print(f"    mean={vlin_result.mean_ms:.1f}ms, min={vlin_result.min_ms:.1f}ms, p95={vlin_result.p95_ms:.1f}ms")
+
+        # BottleneckFFN
+        print("  BottleneckFFN (v1)...")
+        bffn_result = benchmark_bottleneck_ffn(config, seq_len)
+        results.append(bffn_result.to_dict())
+        print(f"    mean={bffn_result.mean_ms:.1f}ms, min={bffn_result.min_ms:.1f}ms, p95={bffn_result.p95_ms:.1f}ms")
+
+        # QKNorm
+        print("  QKNorm (v1)...")
+        qkn_result = benchmark_qk_norm(config, seq_len)
+        results.append(qkn_result.to_dict())
+        print(f"    mean={qkn_result.mean_ms:.1f}ms, min={qkn_result.min_ms:.1f}ms, p95={qkn_result.p95_ms:.1f}ms")
+
+        # CastedLinear
+        print("  CastedLinear (v1)...")
+        cl_result = benchmark_casted_linear(config, seq_len)
+        results.append(cl_result.to_dict())
+        print(f"    mean={cl_result.mean_ms:.1f}ms, min={cl_result.min_ms:.1f}ms, p95={cl_result.p95_ms:.1f}ms")
+
+        # SpectralNorm
+        print("  SpectralNorm (v1)...")
+        sn_result = benchmark_spectral_norm(config, seq_len)
+        results.append(sn_result.to_dict())
+        print(f"    mean={sn_result.mean_ms:.1f}ms, min={sn_result.min_ms:.1f}ms, p95={sn_result.p95_ms:.1f}ms")
+
+        # ── Architecture-specific components ──
+
+        # PoolAttention
+        print("  PoolAttention (lotus)...")
+        pa_result = benchmark_pool_attention(config, seq_len)
+        results.append(pa_result.to_dict())
+        print(f"    mean={pa_result.mean_ms:.1f}ms, min={pa_result.min_ms:.1f}ms, p95={pa_result.p95_ms:.1f}ms")
+
+        # MoRRouter
+        print("  MoRRouter (mixture of recursions)...")
+        mr_result = benchmark_mor_router(config, seq_len)
+        results.append(mr_result.to_dict())
+        print(f"    mean={mr_result.mean_ms:.1f}ms, min={mr_result.min_ms:.1f}ms, p95={mr_result.p95_ms:.1f}ms")
+
+        # MoEMLP
+        print("  MoEMLP (mixture of experts)...")
+        moe_result = benchmark_moe_mlp(config, seq_len)
+        results.append(moe_result.to_dict())
+        print(f"    mean={moe_result.mean_ms:.1f}ms, min={moe_result.min_ms:.1f}ms, p95={moe_result.p95_ms:.1f}ms")
+
+        # LoopBlock
+        print("  LoopBlock (looped SWA)...")
+        lb_result = benchmark_loop_block(config, seq_len)
+        results.append(lb_result.to_dict())
+        print(f"    mean={lb_result.mean_ms:.1f}ms, min={lb_result.min_ms:.1f}ms, p95={lb_result.p95_ms:.1f}ms")
+
+        # ScalarRMSNorm
+        print("  ScalarRMSNorm (MoE variant)...")
+        sr_result = benchmark_scalar_rmsnorm(config, seq_len)
+        results.append(sr_result.to_dict())
+        print(f"    mean={sr_result.mean_ms:.1f}ms, min={sr_result.min_ms:.1f}ms, p95={sr_result.p95_ms:.1f}ms")
+
+        # AdaptiveSoftmaxHead
+        print("  AdaptiveSoftmaxHead...")
+        asm_result = benchmark_adaptive_softmax(config, seq_len)
+        results.append(asm_result.to_dict())
+        print(f"    mean={asm_result.mean_ms:.1f}ms, min={asm_result.min_ms:.1f}ms, p95={asm_result.p95_ms:.1f}ms")
+
+        # ── Context extension components (nemotron plan) ──
+
+        # YaRN RoPE
+        print("  YaRN RoPE (context extension)...")
+        yarn_result = benchmark_yarn_rope(config, seq_len, yarn_factor=2.0)
+        results.append(yarn_result.to_dict())
+        print(f"    mean={yarn_result.mean_ms:.1f}ms, min={yarn_result.min_ms:.1f}ms, p95={yarn_result.p95_ms:.1f}ms")
+        if yarn_result.std_mean_ms is not None:
+            print(f"    std_mean={yarn_result.std_mean_ms:.1f}ms, max_diff={yarn_result.max_diff:.2e}")
+
+        # NoPEAttention
+        print("  NoPEAttention (full attention, no RoPE)...")
+        nope_result = benchmark_nope_attention(config, seq_len)
+        results.append(nope_result.to_dict())
+        print(f"    mean={nope_result.mean_ms:.1f}ms, min={nope_result.min_ms:.1f}ms, p95={nope_result.p95_ms:.1f}ms")
+
     # Full model benchmark
     print("\n[Full model]")
     full_result = benchmark_full_model(config, seq_lens[-1])
@@ -315,6 +961,10 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         "total_params",
         "backward_mean_ms",
         "backward_min_ms",
+        # Extra columns from YaRN benchmark
+        "yarn_factor",
+        "std_mean_ms",
+        "max_diff",
     ]
 
     with open(csv_path, "w", newline="") as f:
@@ -329,7 +979,7 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Benchmark M2R v0 model components")
+    parser = argparse.ArgumentParser(description="Benchmark M2R model components")
     parser.add_argument(
         "--seq-len",
         nargs="+",

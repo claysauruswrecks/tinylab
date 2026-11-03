@@ -27,6 +27,10 @@ class BenchmarkResult:
     min_ms: float
     max_ms: float
     p95_ms: float
+    # Extra fields for specialized benchmarks (optional)
+    yarn_factor: float | None = None
+    std_mean_ms: float | None = None
+    max_diff: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dict for CSV writing."""

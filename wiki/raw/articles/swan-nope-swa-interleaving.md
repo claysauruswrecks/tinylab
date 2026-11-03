@@ -1,8 +1,8 @@
 # SWAN: NoPE + SWA-RoPE Interleaving for Length Extrapolation
 
-Source: arXiv 2025, published EMNLP 2026 as "SWAN: An Efficient and Scalable Approach for Long-Context Language Modeling" (EMNLP 2026, main track)
+Source: arXiv 2504.08719 (Apr 2025), published EMNLP 2025 as "SWAN: An Efficient and Scalable Approach for Long-Context Language Modeling" (EMNLP 2025, main track)
 
-Authors: ACL anthology 2026.emnlp-main.123
+Authors: ACL anthology 2025.emnlp-main.123
 
 ## Key insight
 

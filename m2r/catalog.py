@@ -186,6 +186,10 @@ COMPONENTS: tuple[str, ...] = (
     "mor_router",
     "loop_block",
     "adaptive_softmax_head",
+    "yarn_rope",
+    "nope_attention",
+    "glu_mlp",
+    "moe_mlp",
 )
 
 SMOKE_TOKENS = 1_000_000
@@ -380,6 +384,13 @@ SUITES: tuple[SuiteSpec, ...] = (
         "Speed scaling across model sizes",
     ),
     SuiteSpec("bench_layers", "CLI layers:", "bench_layers", "cli", "v0 component latency"),
+    SuiteSpec(
+        "component_bench_all",
+        "Suite 24 (All Components):",
+        "component_bench_all",
+        "runner",
+        "All v0/v1/architecture/context-extension component latencies",
+    ),
     SuiteSpec(
         "bench_speed",
         "CLI speed:",

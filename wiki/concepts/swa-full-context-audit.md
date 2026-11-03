@@ -124,7 +124,7 @@ Verified via web research 2026-11-01:
 1. **SWA alone cannot attend to full context.** This is a mathematical fact of the banded mask.
 
 2. **SWA + global mechanism is the Pareto frontier.** The consensus is:
-   - **NoPE layers** (SWAN, EMNLP 2025): Full attention without RoPE handles long-range. Best pattern: 1 NoPE + 3 SWA-RoPE (1:3 ratio). Achieves 16× context extrapolation. NoPE layers develop more robust positional representations when interleaved with SWA-RoPE (not in isolation).
+   - **NoPE layers** (SWAN, EMNLP 2025, arXiv 2504.08719): Full attention without RoPE handles long-range. Best pattern: 1 NoPE + 3 SWA-RoPE (1:3 ratio). Achieves 16× context extrapolation. NoPE layers develop more robust positional representations when interleaved with SWA-RoPE (not in isolation).
    - **Linear attention** (V0, V1): KV state provides global channel.
    - **Recurrent state** (SimCoT GRU, Composition DeepLoop): Compressed global summary.
    - **Token-wise routing** (L2A, SwiAttn): Most tokens use SWA, complex ones use FA.
@@ -153,7 +153,7 @@ Verified via web research 2026-11-01:
 
 4. **Apply YaRN** (not basic NTK-Aware). YaRN (ICLR 2024) is the state-of-the-art RoPE extension. It combines NTK-by-parts interpolation with temperature scaling on attention logits. Coling 2025 confirms: YaRN preserves attention patterns at pretrained length (JS divergence ≈ 0), extrapolates 4K→62K with better perplexity stability than NTK-Aware, and needs no empirical base selection.
 
-5. **Add a NoPE layer.** Following SWAN (EMNLP 2025), adding one full-attention layer without RoPE at the top of the encoder would provide long-range access. SWAN's best pattern is 1 NoPE + 3 SWA-RoPE (1:3 ratio), achieving 16× context extrapolation. NoPE layers develop more robust positional representations when interleaved with SWA-RoPE (not in isolation).
+5. **Add a NoPE layer.** Following SWAN (EMNLP 2025, arXiv 2504.08719), adding one full-attention layer without RoPE at the top of the encoder would provide long-range access. SWAN's best pattern is 1 NoPE + 3 SWA-RoPE (1:3 ratio), achieving 16× context extrapolation baseline, 32× with log scaling, and 64× on RULER. NoPE layers develop more robust positional representations when interleaved with SWA-RoPE (not in isolation).
 
 ### Medium-term (architectural changes)
 

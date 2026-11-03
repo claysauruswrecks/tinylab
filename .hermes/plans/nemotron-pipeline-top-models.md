@@ -276,16 +276,42 @@ print('CompositionModel compiled_loss fix verified')
 
 **Code changes:**
 
-1. **`rope.py`**: Add YaRN frequency rescaling. The YaRN formula modifies inv_freq using NTK-by-parts:
+1. **`rope.py`**: Add YaRN frequency rescaling. YaRN (Peng et al. ICLR 2024) uses **NTK-by-parts interpolation** with a **ramp function** across RoPE dimensions:
    ```python
    # After computing inv_freq in rope():
-   # If yarn_factor > 1, apply NTK-by-parts interpolation
+   # If yarn_factor > 1, apply YaRN NTK-by-parts interpolation
    if yarn_factor is not None and yarn_factor > 1.0:
-       # NTK-by-parts: interpolate high frequencies more, low frequencies less
-       # Equivalent to: new_base = base * (yarn_factor ** (d / (d - 2)))
-       # But we scale inv_freq directly:
-       inv_freq = inv_freq / (yarn_factor ** (c.d_model / (c.d_model - 2)))
+       s = yarn_factor  # context extension scale factor
+       d = c.d_model
+       # Classify each dimension by rotation count r(d) = L / lambda*d
+       # Low dims (high frequency, small d): r(d) > beta => no interpolation
+       # High dims (low frequency, large d): r(d) < alpha => full PI
+       # Middle dims: linear ramp
+       #
+       # The ramp function gamma(r):
+       #   gamma(r) = 0        if r > beta  (preserve high-freq positional info)
+       #   gamma(r) = 1        if r < alpha  (full PI for low-freq)
+       #   gamma(r) = (beta - r)/(beta - alpha)  for middle band
+       #
+       # Then: theta'_d = (1 - gamma(r)) * theta_d / s + gamma(r) * theta_d
+       #
+       # Standard defaults: alpha = 0.1, beta = 1.0
+       alpha = 0.1
+       beta = 1.0
+       for i in range(len(inv_freq)):
+           r = L_train / (beta_freq * (i + 1))  # rotation count for dimension i
+           if r > beta:
+               gamma = 0.0  # high freq: no interpolation
+           elif r < alpha:
+               gamma = 1.0  # low freq: full PI
+           else:
+               gamma = (beta - r) / (beta - alpha)  # linear ramp
+           inv_freq[i] = inv_freq[i] * ((1 - gamma) / s + gamma)
    ```
+   Note: This is the actual YaRN formula, NOT the uniform NTK formula
+   `inv_freq / (factor ** (d / (d - 2)))`. The ramp function across dimensions
+   is the key distinction — it preserves high-frequency positional info while
+   extending low-frequency dimensions.
 
 2. **`config.py`**: Add to `ModelConfig`:
    ```python
@@ -295,7 +321,13 @@ print('CompositionModel compiled_loss fix verified')
 
 3. **`swa.py`**: 
    - Thread `yarn_factor` to `rope()` calls (lines ~166, ~184-185)
-   - Apply temperature scaling to attention logits before softmax:
+   - Apply temperature scaling to attention logits before softmax.
+     The temperature is derived from the extension scale factor s using
+     the YaRN formula: sqrt(1/t) = 0.1 * ln(s) + 1, so
+     t = 1 / (0.1 * ln(s) + 1)^2.
+     For s=2 (2x extension): t = 1 / (0.1 * ln(2) + 1)^2 = 0.815
+     For s=4 (4x extension): t = 1 / (0.1 * ln(4) + 1)^2 = 0.771
+     For s=16 (16x extension): t = 1 / (0.1 * ln(16) + 1)^2 = 0.613
    ```python
    # After computing attention scores, before softmax:
    if getattr(c, 'yarn_temp', None) is not None and c.yarn_temp != 1.0:
@@ -346,8 +378,16 @@ print('YaRN config fields verified')
 - NoPE layers allow unrestricted attention across entire context
 - SWA-RoPE layers provide local positional structure
 - When interleaved, NoPE layers develop more robust positional representations than in isolation
-- Logarithmic attention scaling `log_a(a+n)` needed for NoPE layers during inference (optional for now)
+- Logarithmic attention scaling `log_a(a + n)` needed for NoPE layers during inference (optional for now)
+  - Scale factor `a` is empirically determined (e.g., `a ≈ 362`)
+  - Without scaling: NIAH 0.171 at 8K. With scaling: NIAH 0.957 at 8K
 - SWAN-8B converted from pretrained RoPE with only 2% continued pre-training (315B tokens)
+
+**NoPE layer count formula:**
+Following the 1:3 pattern, NoPE layers are placed at positions 0, 4, 8, ...
+Count = ceil(n_layers / 4). For the models we train:
+- 6 layers: ceil(6/4) = 2 NoPE layers (positions 0, 4)
+- 12 layers: ceil(12/4) = 3 NoPE layers (positions 0, 4, 8)
 
 **Files to modify:**
 - `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py` — add `nope_layers` and `nope_pattern` fields
@@ -362,6 +402,7 @@ print('YaRN config fields verified')
    ```python
    nope_layers: int = 0           # Number of NoPE layers to add (0 = disabled)
    nope_pattern: str = "1:3"      # NoPE:SWA pattern (1:3 = SWAN default)
+   nope_log_a: float = 362.0      # Log scaling factor for NoPE inference (a in log_a(a+n))
    ```
 
 2. **`swa.py`**: Add `NoPEAttention` class — same as `SlidingWindowAttention` but:
@@ -379,9 +420,10 @@ print('YaRN config fields verified')
 cd /Users/couchetard/openagent-workspace/private/littlemachines
 python -c "
 from m2r.config import ModelConfig
-c = ModelConfig(nope_layers=2, nope_pattern='1:3')
+c = ModelConfig(nope_layers=2, nope_pattern='1:3', nope_log_a=362.0)
 print(f'nope_layers: {c.nope_layers}')
 print(f'nope_pattern: {c.nope_pattern}')
+print(f'nope_log_a: {c.nope_log_a}')
 print('NoPE config fields verified')
 "
 ```
@@ -390,6 +432,7 @@ print('NoPE config fields verified')
 - `nope_layers=0` = no NoPE layers (backward compatible, current behavior)
 - NoPE layers are additive — they replace SWA layers in the interleaving pattern, not append
 - The first layer is always NoPE (following SWAN's best configuration)
+- NoPE layer count must be computed as `ceil(n_layers / 4)`, not hardcoded
 
 ---
 
@@ -402,11 +445,12 @@ print('NoPE config fields verified')
 **New settings vs. original plan:**
 - Window: 512 (was 256) — captures 25% of each position's context on 2048-seq
 - YaRN factor: 2.0 (was NTK-Aware 2.0) — better extrapolation than NTK
-- NoPE layers: 1 per 4 layers (1:3 pattern) — enables full-context access
+- NoPE layers: ceil(n_layers / 4) — 6l=2 NoPE, 12l=3 NoPE (1:3 pattern)
+- YaRN temp: derived from formula `t = 1/(0.1*ln(s)+1)^2` — for s=2, t=0.815
 - Dataset: LittleCurriculum-Chat, 2 epochs
 - Seq len: 4096
 
-**Training command template:**
+**Training command template (codi 1l, 3l):**
 ```bash
 uv run python -m m2r.train.cli \
     --model codi \
@@ -414,9 +458,10 @@ uv run python -m m2r.train.cli \
     --seq-len 4096 \
     --window 512 \
     --yarn-factor 2.0 \
-    --yarn-temp 0.7 \
+    --yarn-temp 0.815 \
     --nope-layers 1 \
     --nope-pattern 1:3 \
+    --nope-log-a 362.0 \
     --lr 0.003 \
     --warmup 2000 \
     --num-epochs 2 \
@@ -428,7 +473,59 @@ uv run python -m m2r.train.cli \
     --tokens-per-step 16384 \
     --total-tokens 1400000000 \
     --wandb-project m2r-train-all-1m \
-    --wandb-run-name codi-{N}l-w512-yarn2-nope1-2ep
+    --wandb-run-name codi-{N}l-w512-yarn2-nope{NPE}-2ep
+```
+
+**Training command template (codi 6l, 12l):**
+```bash
+uv run python -m m2r.train.cli \
+    --model codi \
+    --n-layers N \
+    --seq-len 4096 \
+    --window 512 \
+    --yarn-factor 2.0 \
+    --yarn-temp 0.815 \
+    --nope-layers 2 \
+    --nope-pattern 1:3 \
+    --nope-log-a 362.0 \
+    --lr 0.003 \
+    --warmup 2000 \
+    --num-epochs 2 \
+    --data-source huggingface \
+    --dataset-name littlelearner/LittleCurriculum-Chat \
+    --dataset-config math \
+    --compile \
+    --dtype bf16 \
+    --tokens-per-step 16384 \
+    --total-tokens 1400000000 \
+    --wandb-project m2r-train-all-1m \
+    --wandb-run-name codi-{N}l-w512-yarn2-nope2-2ep
+```
+
+**Training command template (codi 12l):**
+```bash
+uv run python -m m2r.train.cli \
+    --model codi \
+    --n-layers 12 \
+    --seq-len 4096 \
+    --window 512 \
+    --yarn-factor 2.0 \
+    --yarn-temp 0.815 \
+    --nope-layers 3 \
+    --nope-pattern 1:3 \
+    --nope-log-a 362.0 \
+    --lr 0.003 \
+    --warmup 2000 \
+    --num-epochs 2 \
+    --data-source huggingface \
+    --dataset-name littlelearner/LittleCurriculum-Chat \
+    --dataset-config math \
+    --compile \
+    --dtype bf16 \
+    --tokens-per-step 16384 \
+    --total-tokens 1400000000 \
+    --wandb-project m2r-train-all-1m \
+    --wandb-run-name codi-12l-w512-yarn2-nope3-2ep
 ```
 
 **Expected throughput (projected from w256 baseline):**
@@ -449,17 +546,18 @@ uv run python -m m2r.train.cli \
 
 **Models:** composition 6l, 12l
 
-**Training command template:**
+**Training command template (composition 6l):**
 ```bash
 uv run python -m m2r.train.cli \
     --model composition \
-    --n-layers N \
+    --n-layers 6 \
     --seq-len 4096 \
     --window 512 \
     --yarn-factor 2.0 \
-    --yarn-temp 0.7 \
-    --nope-layers 1 \
+    --yarn-temp 0.815 \
+    --nope-layers 2 \
     --nope-pattern 1:3 \
+    --nope-log-a 362.0 \
     --lr 0.003 \
     --warmup 2000 \
     --num-epochs 2 \
@@ -470,7 +568,32 @@ uv run python -m m2r.train.cli \
     --dtype bf16 \
     --tokens-per-step 16384 \
     --wandb-project m2r-train-all-1m \
-    --wandb-run-name composition-{N}l-w512-yarn2-nope1-2ep
+    --wandb-run-name composition-6l-w512-yarn2-nope2-2ep
+```
+
+**Training command template (composition 12l):**
+```bash
+uv run python -m m2r.train.cli \
+    --model composition \
+    --n-layers 12 \
+    --seq-len 4096 \
+    --window 512 \
+    --yarn-factor 2.0 \
+    --yarn-temp 0.815 \
+    --nope-layers 3 \
+    --nope-pattern 1:3 \
+    --nope-log-a 362.0 \
+    --lr 0.003 \
+    --warmup 2000 \
+    --num-epochs 2 \
+    --data-source huggingface \
+    --dataset-name littlelearner/LittleCurriculum-Chat \
+    --dataset-config math \
+    --compile \
+    --dtype bf16 \
+    --tokens-per-step 16384 \
+    --wandb-project m2r-train-all-1m \
+    --wandb-run-name composition-12l-w512-yarn2-nope3-2ep
 ```
 
 **Verification:** Composition should maintain stable loss (~1.82) across all depths.
@@ -491,9 +614,10 @@ uv run python -m m2r.train.cli \
     --seq-len 4096 \
     --window 512 \
     --yarn-factor 2.0 \
-    --yarn-temp 0.7 \
+    --yarn-temp 0.815 \
     --nope-layers 1 \
     --nope-pattern 1:3 \
+    --nope-log-a 362.0 \
     --lr 0.003 \
     --warmup 2000 \
     --num-epochs 2 \
@@ -529,13 +653,13 @@ uv run python -m m2r.train.cli \
 5. V2 note: V2 3l (pure linear attention) reference model deferred to future plan
 
 **Baseline comparison table:**
-| Model | Layers | w64 Train | w256 Train | w512+YaRN+NoPE Train | Context |
-|-------|-------:|----------:|-----------:|---------------------:|--------:|
-| codi 1l | 1 | 638,735 | ~423,000 | TBD | 4K → 8K+ |
-| codi 3l | 3 | 197,750 | ~131,000 | TBD | 4K → 8K+ |
-| composition 6l | 6 | 202,010 | ~134,000 | TBD | 4K → 8K+ |
-| composition 12l | 12 | 198,305 | ~131,000 | TBD | 4K → 8K+ |
-| simcot 3l | 3 | 176,133 | ~117,000 | TBD | 4K → 8K+ |
+|| Model | Layers | w64 Train | w256 Train | w512+YaRN+NoPE Train | Context Extension |
+||-------|-------:|----------:|-----------:|---------------------:|-----------------:|
+|| codi 1l | 1 | 638,735 | ~423,000 | TBD | 4K → 8K+ (YaRN 2×) |
+|| codi 3l | 3 | 197,750 | ~131,000 | TBD | 4K → 8K+ (YaRN 2×) |
+|| composition 6l | 6 | 202,010 | ~134,000 | TBD | 4K → 8K+ (YaRN 2×) |
+|| composition 12l | 12 | 198,305 | ~131,000 | TBD | 4K → 8K+ (YaRN 2×) |
+|| simcot 3l | 3 | 176,133 | ~117,000 | TBD | 4K → 8K+ (YaRN 2×) |
 
 ---
 
@@ -686,11 +810,11 @@ Write `_handoff.md`. Mark **Status: COMPLETE**. Parent verifies then commits.
 
 ## Key Decisions & Trade-offs
 
-1. **YaRN over NTK-Aware:** YaRN (ICLR 2024) is the state-of-the-art RoPE extension. It combines NTK-by-parts interpolation with temperature scaling, giving better extrapolation (4K→62K) and better perplexity stability than basic NTK-Aware. Coling 2025 confirms YaRN preserves attention patterns at pretrained length. YaRN frequency rescaling will be benchmarked in isolation (`bench_yarn`) before retraining so we have empirical overhead numbers.
+1. **YaRN over NTK-Aware:** YaRN (Peng et al. ICLR 2024) is the state-of-the-art RoPE extension. It combines NTK-by-parts interpolation (ramp function across dimensions) with temperature scaling on attention logits, giving better extrapolation (4K→62K) and better perplexity stability than basic NTK-Aware. Coling 2025 confirms YaRN preserves attention patterns at pretrained length. YaRN frequency rescaling will be benchmarked in isolation (`bench_yarn`) before retraining so we have empirical overhead numbers.
 
 2. **Window=512 over 256:** At w=256, the model sees only 12.5% of each position's context on 2048-seq. At w=512, it sees 25%. The cost is O(T·W) which is manageable at d_model=256.
 
-3. **NoPE layers (SWAN pattern):** SWAN (EMNLP 2025) proved 1:3 NoPE:SWA pattern achieves 16× context extrapolation. This is the most principled approach to full-context access — NoPE layers allow unrestricted attention, SWA-RoPE layers provide local structure.
+3. **NoPE layers (SWAN pattern):** SWAN (EMNLP 2025) proved 1:3 NoPE:SWA pattern achieves 16× context extrapolation baseline, 32× with logarithmic scaling `log_a(a+n)`, and 64× on RULER benchmarks. This is the most principled approach to full-context access — NoPE layers allow unrestricted attention, SWA-RoPE layers provide local structure.
 
 4. **Composition as primary model:** Composition trains fastest (90k tok/s) among 6-layer models. It also has DeepLoop recurrent state which provides partial global context even without NoPE layers.
 
@@ -699,6 +823,8 @@ Write `_handoff.md`. Mark **Status: COMPLETE**. Parent verifies then commits.
 6. **8.4B Nemotron dataset:** Full dataset, not subsampled. The data is already downloaded and verified.
 
 7. **V2 model deferred:** V2 3l (pure linear attention) has infinite context by architecture but loss ~10 and low throughput. Optimization deferred to a future plan.
+
+8. **Temperature formula:** We derive `yarn_temp` from the YaRN formula `t = 1/(0.1*ln(s)+1)^2` rather than hardcoding. For s=2 (our chosen extension), t=0.815. This is more principled than the hardcoded 0.7 that was in the original plan.
 
 ---
 
