@@ -469,7 +469,10 @@ def benchmark_moe_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", it
     """Benchmark MoEMLP (mixture of experts) in isolation."""
     from ...model.moe import MoEMLP
 
-    model = MoEMLP(config)
+    # MoE requires d_ff_e > 0 and n_experts > 0; set sensible defaults for benchmarking
+    moe_config = config.model_copy(update={"d_ff_e": 128, "n_experts": 8, "k_experts": 2})
+
+    model = MoEMLP(moe_config)
     x = torch.randn(1, seq_len, config.d_model, device=device)
 
     # Warmup
@@ -499,12 +502,13 @@ def benchmark_moe_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", it
 def benchmark_loop_block(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
     """Benchmark LoopBlock in isolation.
 
-    LoopBlock repeats an inner SWA block R times with input re-injection.
+    LoopBlock repeats an inner Block R times with input re-injection.
     """
     from ...model.loop_block import LoopBlock
-    from ...model.swa import SlidingWindowAttention
+    from ...model.core import Block
 
-    inner = SlidingWindowAttention(config)
+    # Use a Block (not raw SWA) because LoopBlock reads inner.n1.weight for scaling
+    inner = Block(config, kind="swa")
     model = LoopBlock(inner, R=4, re_inject=True, deeploop_scale=True)
     x = torch.randn(1, seq_len, config.d_model, device=device)
     mask = torch.zeros(1, seq_len, dtype=torch.float32, device=device)
@@ -571,12 +575,15 @@ def benchmark_adaptive_softmax(config: ModelConfig, seq_len: int, device: str = 
     from ...model.adaptive_softmax import AdaptiveSoftmaxHead
 
     model = AdaptiveSoftmaxHead(config.vocab_size, config.d_model, n_clusters=8)
+    # AdaptiveSoftmaxHead requires set_embeddings() before forward to initialize centroids
+    emb = torch.randn(config.vocab_size, config.d_model, device=device)
+    model.set_embeddings(emb)
     h = torch.randn(1, seq_len, config.d_model, device=device)
     targets = torch.randint(0, config.vocab_size, (1, seq_len), device=device)
 
     # Warmup
     with torch.no_grad():
-        _ = model(h, targets)
+        _ = model(h.reshape(-1, config.d_model), targets.reshape(-1))
     torch.compiler.reset()
 
     # Benchmark
@@ -584,7 +591,7 @@ def benchmark_adaptive_softmax(config: ModelConfig, seq_len: int, device: str = 
     for _ in range(iters):
         t0 = time.perf_counter()
         with torch.no_grad():
-            _ = model(h, targets)
+            _ = model(h.reshape(-1, config.d_model), targets.reshape(-1))
         t1 = time.perf_counter()
         times.append((t1 - t0) * 1000)
 
@@ -612,17 +619,19 @@ def benchmark_yarn_rope(config: ModelConfig, seq_len: int, device: str = "cpu", 
     """
     from ...model.rope import rope, rope_with_ntk
 
-    # Create positions and base frequencies
-    positions = torch.arange(seq_len, device=device).unsqueeze(0)  # [1, T]
     d_model = config.d_model
 
-    # Standard RoPE
-    inv_freq = rope.__code__.co_consts  # We'll use the rope function directly
-    with torch.no_grad():
-        out_std = rope(positions, d_model, config.rope_base, rope_window=None)
-        out_yarn = rope_with_ntk(positions, d_model, config.rope_base,
-                                  rope_window=None, ntk_factor=yarn_factor)
+    # Create dummy input tensor for RoPE (shape [1, seq_len, d_model])
+    dummy_x = torch.ones(1, seq_len, d_model, device=device)
+    # RoPE expects pos of shape [B] (1D). We pass [seq_len] so each position
+    # gets its own angle — the rope function broadcasts to match x's dims.
+    positions = torch.arange(seq_len, device=device)  # [T]
 
+    # Warmup + numerical diff check
+    with torch.no_grad():
+        out_std = rope(dummy_x, positions, config.rope_base, rope_window=None)
+        out_yarn = rope_with_ntk(dummy_x, positions, config.rope_base,
+                                  rope_window=None, ntk_factor=yarn_factor)
     torch.compiler.reset()
 
     # Benchmark standard RoPE
@@ -630,7 +639,7 @@ def benchmark_yarn_rope(config: ModelConfig, seq_len: int, device: str = "cpu", 
     for _ in range(iters):
         t0 = time.perf_counter()
         with torch.no_grad():
-            _ = rope(positions, d_model, config.rope_base, rope_window=None)
+            _ = rope(dummy_x, positions, config.rope_base, rope_window=None)
         t1 = time.perf_counter()
         times_std.append((t1 - t0) * 1000)
 
@@ -639,7 +648,7 @@ def benchmark_yarn_rope(config: ModelConfig, seq_len: int, device: str = "cpu", 
     for _ in range(iters):
         t0 = time.perf_counter()
         with torch.no_grad():
-            _ = rope_with_ntk(positions, d_model, config.rope_base,
+            _ = rope_with_ntk(dummy_x, positions, config.rope_base,
                               rope_window=None, ntk_factor=yarn_factor)
         t1 = time.perf_counter()
         times_yarn.append((t1 - t0) * 1000)
@@ -671,8 +680,7 @@ def benchmark_nope_attention(config: ModelConfig, seq_len: int, device: str = "c
 
     # Create a SWA block but disable the window cap for NoPE
     # We reuse SlidingWindowAttention but pass a window >= seq_len
-    nope_config = ModelConfig(**{k: v for k, v in config.__dict__.items()})
-    nope_config.window = seq_len  # No window cap
+    nope_config = config.model_copy(update={"window": seq_len})
 
     model = SlidingWindowAttention(nope_config)
     x = torch.randn(1, seq_len, config.d_model, device=device)
