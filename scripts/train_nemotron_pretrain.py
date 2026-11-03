@@ -88,6 +88,12 @@ def build_args():
     parser.add_argument("--core-blocks", type=int, default=None)
     parser.add_argument("--loop-r", type=int, default=None)
     parser.add_argument("--coda-layers", type=int, default=None)
+    # YaRN context extension
+    parser.add_argument("--yarn-factor", type=float, default=None)
+    parser.add_argument("--yarn-temp", type=float, default=None)
+    # NoPE layers
+    parser.add_argument("--nope-layers", type=int, default=None)
+    parser.add_argument("--nope-log-a", type=float, default=None)
     parser.add_argument("--moe-routing", action="store_true")
     parser.add_argument("--moe-routes", type=str, default=None)
     parser.add_argument("--fp-thresh", type=float, default=None)

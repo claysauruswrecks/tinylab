@@ -64,6 +64,15 @@ class ModelConfig(BaseModel):
     adaptive_softmax: bool = False
     chunks: tuple[int, ...] = (128, 512, 4096)
 
+    # YaRN context extension (YaRN ICLR 2024)
+    yarn_factor: float | None = None  # Context extension factor (>1.0 for extension)
+    yarn_temp: float | None = None  # Attention temperature scaling
+
+    # NoPE layers (SWAN EMNLP 2025)
+    nope_layers: int = 0  # Number of NoPE layers (0 = disabled)
+    nope_pattern: str = "1:3"  # NoPE:SWA pattern
+    nope_log_a: float = 362.0  # Log scaling factor for NoPE inference
+
     # Normalization & position
     rms_eps: float = 1e-6
     rope_base: float = 10000.0
@@ -225,6 +234,11 @@ class ModelConfig(BaseModel):
             "gate_margin",
             "e_start",
             "grow_by",
+            "yarn_factor",
+            "yarn_temp",
+            "nope_layers",
+            "nope_pattern",
+            "nope_log_a",
         }
         merged = {k: getattr(self, k, None) for k in known}
 
@@ -331,6 +345,11 @@ class ModelConfig(BaseModel):
             "act": self.act,
             "n_experts": self.n_experts,
             "n_shared": self.n_shared,
+            "yarn_factor": self.yarn_factor,
+            "yarn_temp": self.yarn_temp,
+            "nope_layers": self.nope_layers,
+            "nope_pattern": self.nope_pattern,
+            "nope_log_a": self.nope_log_a,
             # Phase 4: randomized training depth
             "depth_sampler_mu": self.depth_sampler_mu,
             "depth_sampler_sigma": self.depth_sampler_sigma,
@@ -385,6 +404,13 @@ class ModelConfig(BaseModel):
             "router_noise",
             "n_shared",
             "freeze_moe_norm",
+            # YaRN context extension
+            "yarn_factor",
+            "yarn_temp",
+            # NoPE layers
+            "nope_layers",
+            "nope_pattern",
+            "nope_log_a",
             # Phase 4: randomized training depth
             "depth_sampler_mu",
             "depth_sampler_sigma",

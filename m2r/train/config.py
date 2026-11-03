@@ -93,6 +93,18 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.adaptive_softmax:
         object.__setattr__(config.model, "adaptive_softmax", True)
         warnings.warn(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
+    if args.yarn_factor is not None:
+        object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
+        warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
+    if args.yarn_temp is not None:
+        object.__setattr__(config.model, "yarn_temp", args.yarn_temp)
+        warnings.warn(f"YaRN attention temperature: {args.yarn_temp}")
+    if args.nope_layers is not None:
+        object.__setattr__(config.model, "nope_layers", args.nope_layers)
+        warnings.warn(f"NoPE layers: {args.nope_layers}")
+    if args.nope_log_a is not None:
+        object.__setattr__(config.model, "nope_log_a", args.nope_log_a)
+        warnings.warn(f"NoPE log_a: {args.nope_log_a}")
     if args.loss is not None:
         warnings.warn(f"Loss type: {args.loss}")
 

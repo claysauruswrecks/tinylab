@@ -23,6 +23,7 @@ from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
 from .lin_attn import LinearAttention, DOC_RESET
 from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
+from .nope_attention import NoPEAttention
 from .linear_attention import (
     linear_attention as _linear_attention,
     log_sigmoid as _log_sigmoid,
@@ -69,23 +70,37 @@ MOE_NOSKIP = os.environ.get("M2R_MOE_NOSKIP", "") == "1"
 class Block(nn.Module):
     """A single M2R block: normalization + mixer + MLP (dense or MoE).
 
-    The mixer is either SlidingWindowAttention or LinearAttention depending
-    on `kind`. If `moe` is True, the MLP is replaced by MoEMLP; otherwise
-    a simple SiLU-gated linear unit is used (gate, up, down).
+    The mixer is either SlidingWindowAttention, LinearAttention, or
+    NoPEAttention depending on `kind`. If `moe` is True, the MLP is
+    replaced by MoEMLP; otherwise a simple SiLU-gated linear unit is
+    used (gate, up, down).
 
     Args:
         c: ModelConfig.
-        kind: "swa" or "lin".
+        kind: "swa", "lin", or "nope".
         moe: Whether to use MoEMLP instead of dense GLU-MLP.
     """
 
-    def __init__(self, c: ModelConfig, kind: str, moe: bool = False) -> None:
+    def __init__(
+        self,
+        c: ModelConfig,
+        kind: str,
+        moe: bool = False,
+        nope_log_a: float = 362.0,
+    ) -> None:
         super().__init__()
         self.kind = kind
         self.n1 = RMSNorm(c.d_model, c.rms_eps)
         # ScalarRMSNorm for MoE branches to prevent expert collapse to rank one.
         self.n2 = ScalarRMSNorm(c.d_model, c.rms_eps) if moe and MOE_SCALAR_NORM else RMSNorm(c.d_model, c.rms_eps)
-        self.mixer = SlidingWindowAttention(c) if kind == "swa" else LinearAttention(c)
+        if kind == "swa":
+            self.mixer = SlidingWindowAttention(c)
+        elif kind == "lin":
+            self.mixer = LinearAttention(c)
+        elif kind == "nope":
+            self.mixer = NoPEAttention(c, log_a=nope_log_a)
+        else:
+            raise ValueError(f"unknown block kind {kind!r}")
         self.moe = MoEMLP(c) if moe else None
         if not moe:
             self.g = nn.Linear(c.d_model, c.d_ff, bias=False)
@@ -98,13 +113,16 @@ class Block(nn.Module):
         mask: torch.Tensor,
         doc: torch.Tensor | None = None,
         aux: list[torch.Tensor] | None = None,
+        nope_log_a: float = 362.0,
     ) -> torch.Tensor:
         # Pre-normalization.
         h = self.n1(x)
         # Mixer: SWA returns (B, T, d) directly; LinearAttention returns
-        # a tuple (output, state).
+        # a tuple (output, state). NoPE returns (B, T, d) like SWA.
         if self.kind == "swa":
             x = x + self.mixer(h, mask, doc)
+        elif self.kind == "nope":
+            x = x + self.mixer(h, None, doc)
         else:
             x = x + self.mixer(h, None, doc)[0]
         # Pre-MLP normalization.
@@ -454,7 +472,28 @@ class Model(ModelMixin, nn.Module):
         self.c = c
         # Xavier-ish init: std = d_model^{-0.5}
         self.emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
-        self.blocks = nn.ModuleList(Block(c, k, moe=i in c.moe_layers) for i, k in enumerate(c.layer_types))
+        # Build layer types: NoPE layers first (if enabled), then lin/swa.
+        # SWAN pattern: 1 NoPE + 3 SWA-RoPE (1:3 ratio).
+        # For n_layers=6: 2 NoPE + 4 lin/swa. For n_layers=12: 3 NoPE + 9 lin/swa.
+        nope_count = 0
+        if c.nope_layers > 0:
+            nope_count = c.nope_layers
+        # Build effective layer types: nope layers first, then base layer_types
+        effective_types: list[str] = []
+        if nope_count > 0:
+            effective_types.extend(["nope"] * nope_count)
+        # Append the base layer_types, truncating to match n_layers
+        base_count = c.n_layers - nope_count
+        effective_types.extend(list(c.layer_types)[:base_count])
+        # Validate
+        assert len(effective_types) == c.n_layers, (
+            f"layer count mismatch: {len(effective_types)} != {c.n_layers}"
+        )
+        self._effective_types = tuple(effective_types)
+        self.blocks = nn.ModuleList(
+            Block(c, k, moe=i in c.moe_layers, nope_log_a=c.nope_log_a)
+            for i, k in enumerate(self._effective_types)
+        )
         # Collected during forward and consumed by the loss. A list rather
         # than a module attribute because it must carry gradient, and Dynamo
         # inlines it into the traced graph.

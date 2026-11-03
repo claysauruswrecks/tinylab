@@ -15,7 +15,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ..config import ModelConfig
-from .rope import rope
+from .rope import rope, rope_with_ntk
 
 
 # Confine attention to the document a token belongs to.
@@ -163,7 +163,11 @@ class SlidingWindowAttention(nn.Module):
         pos_q = torch.arange(W, 2 * W, device=dev)
         if c.rope_window is not None:
             pos_q = pos_q % c.rope_window
-        q = rope(q, pos_q, c.rope_base)
+        # YaRN context extension: use NTK-by-parts RoPE rescaling
+        if c.yarn_factor is not None and c.yarn_factor > 1.0:
+            q = rope_with_ntk(q, pos_q, c.rope_base, c.yarn_factor)
+        else:
+            q = rope(q, pos_q, c.rope_base)
 
         def split(t: torch.Tensor) -> torch.Tensor:
             """Reshape key/value to [B, nc, W, kv_heads, d_head] -> [B, nc, kv_heads, W, d_head].
@@ -181,8 +185,13 @@ class SlidingWindowAttention(nn.Module):
         if c.rope_window is not None:
             pos_cur = pos_cur % c.rope_window
             pos_prev = pos_prev % c.rope_window
-        k_cur = rope(kc, pos_cur, c.rope_base)
-        k_prev = rope(kc, pos_prev, c.rope_base)
+        # YaRN context extension: use NTK-by-parts RoPE rescaling
+        if c.yarn_factor is not None and c.yarn_factor > 1.0:
+            k_cur = rope_with_ntk(kc, pos_cur, c.rope_base, c.yarn_factor)
+            k_prev = rope_with_ntk(kc, pos_prev, c.rope_base, c.yarn_factor)
+        else:
+            k_cur = rope(kc, pos_cur, c.rope_base)
+            k_prev = rope(kc, pos_prev, c.rope_base)
 
         # Chunk 0 has no predecessor and attends to itself under a plain causal
         # mask. Handing it a zeros_like predecessor left unmasked slots that

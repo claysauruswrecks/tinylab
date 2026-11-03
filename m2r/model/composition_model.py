@@ -23,6 +23,7 @@ from typing import Optional
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .core import Block
@@ -204,6 +205,44 @@ class CompositionModel(nn.Module):
 
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
+
+    def enable_compile(self, mode: str = "reduce-overhead") -> None:
+        """Compile the forward+loss path with torch.compile.
+
+        Args:
+            mode: torch.compile mode.
+        """
+        self._compiled_loss_fn = torch.compile(
+            self.compiled_loss,
+            mode=mode,
+            dynamic=False,
+        )
+
+    def compiled_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Compiled loss function for torch.compile.
+
+        Wraps full_loss logic in a method that Dynamo can trace.
+        Composition produces [B, d_model] -> [B, vocab] from last position.
+
+        Args:
+            idx: Token indices [1, T].
+            tgt: Target indices [1, T] (only tgt[:, -1] is used).
+            mask: Attention mask (passed to body).
+            use_checkpointing: If True, enables gradient checkpointing.
+
+        Returns:
+            Scalar loss tensor with gradient computed through the compiled graph.
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+        t = tgt[:, -1].reshape(-1)  # [B]
+        logits = self.tied_logits(h[:, -1, :]).float()
+        return F.cross_entropy(logits, t)
 
     def stored_params(self) -> int:
         """Parameter count: embedding + blocks + router + final norm.
