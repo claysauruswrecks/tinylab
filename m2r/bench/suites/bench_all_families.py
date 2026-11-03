@@ -999,6 +999,11 @@ def build_model(
 
 
 if __name__ == "__main__":
+    # Use fork on macOS — spawn fails with relative imports in subprocesses
+    # and torch's multiprocessing has issues with spawn
+    import multiprocessing as _mp
+    _mp.set_start_method("fork", force=True)
+    
     args = parse_args()
 
     if args.smoke:
@@ -1037,9 +1042,16 @@ if __name__ == "__main__":
         family_configs.append((family_name, json.dumps(config), args.compile, str(run_dir)))
 
     total_families = len(family_configs)
+
+    # Determine worker count before printing
+    if args.workers == 0:
+        n_workers = os.cpu_count() or 1
+    else:
+        n_workers = args.workers
+
     print(f"[bench_all_families] Run dir: {run_dir}")
     print(f"[bench_all_families] Symlink: {latest_link} -> {run_dir.name}")
-    print(f"[bench_all_families] Families: {total_families}, Workers: {args.workers or os.cpu_count()}")
+    print(f"[bench_all_families] Families: {total_families}, Workers: {n_workers}")
     _flush()
 
     # Run benchmarks — serial or parallel
@@ -1056,7 +1068,7 @@ if __name__ == "__main__":
         output_fh.write(json.dumps(data.to_dict(), default=lambda o: o.to_dict() if hasattr(o, "to_dict") else str(o)) + "\n")
         output_fh.flush()
 
-    if args.workers <= 1:
+    if n_workers <= 1:
         # Serial execution
         for i, (family_name, config_str, compile_model, _) in enumerate(family_configs):
             config = json.loads(config_str)
@@ -1092,7 +1104,6 @@ if __name__ == "__main__":
 
     else:
         # Parallel execution
-        n_workers = args.workers or os.cpu_count()
         print(f"\n[bench_all_families] Launching {n_workers} parallel workers...")
         _flush()
 
@@ -1119,7 +1130,11 @@ if __name__ == "__main__":
                         status="error",
                         error=str(exc),
                     )
+                    _write_family(family_name, all_results[family_name])
                     continue
+
+                print(f"[PARALLEL] {family_name}: got result, status={result.get('status')}")
+                _flush()
 
                 if result["status"] == "ok":
                     # Reconstruct from dict — seq_results values may be dicts (from JSON) or BenchSeqResult objects
