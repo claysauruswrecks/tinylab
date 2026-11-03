@@ -289,38 +289,54 @@ bench-all:
 	@echo "============================================================"
 	@echo "FULL BENCHMARK SUITE (no-compile)"
 	@echo "============================================================"
-	@$(MAKE) _bench-single COMPILE_ARG=""
+	@mkdir -p $(OUTPUT_DIR)
+	@$(MAKE) _bench-single COMPILE_ARG="" OUTPUT_DIR=$(OUTPUT_DIR)
 	@echo ""
 	@echo "============================================================"
 	@echo "FULL BENCHMARK SUITE (torch.compile)"
 	@echo "============================================================"
-	@$(MAKE) _bench-single COMPILE_ARG="--compile"
+	@$(MAKE) _bench-single COMPILE_ARG="--compile" OUTPUT_DIR=$(OUTPUT_DIR)
 	@echo ""
 	@echo "=== Full benchmark suite complete ==="
-	@echo "Results in bench/output/ and m2r/bench/"
+	@echo "Results: $(OUTPUT_DIR)/"
+	@echo "---"
+	@echo "Benchmark metadata:" > $(OUTPUT_DIR)/README.md
+	@echo "  Run ID: $(RUNID)" >> $(OUTPUT_DIR)/README.md
+	@echo "  Date: $$(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $(OUTPUT_DIR)/README.md
+	@echo "  PyTorch: $$(uv run python -c 'import torch; print(torch.__version__)')" >> $(OUTPUT_DIR)/README.md
+	@echo "  Platform: $$(uname -s -r -m)" >> $(OUTPUT_DIR)/README.md
+	@echo "  Suites: bench_speed, bench_layers, bench_v1, bench_compile, bench_all_families" >> $(OUTPUT_DIR)/README.md
+	@echo "  Seq lengths: $(SEQ_LENS)" >> $(OUTPUT_DIR)/README.md
+	@echo "  Runs: no-compile + torch.compile" >> $(OUTPUT_DIR)/README.md
+	@echo "---" >> $(OUTPUT_DIR)/README.md
+	@echo "Files:" >> $(OUTPUT_DIR)/README.md
+	@ls -lh $(OUTPUT_DIR) | grep -v "^total" | awk '{print "  - " $$NF " (" $$5 ")"}' >> $(OUTPUT_DIR)/README.md
+	@echo ""
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
 
 # Internal target: run all 5 suites with optional --compile flag
 .PHONY: _bench-single
 _bench-single:
 	@echo ""
 	@echo "Step 1/5: Speed benchmark (v0 vs v1)..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_speed $(COMPILE_ARG)
+	@$(UV_RUN) -m m2r.bench.suites.bench_speed --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 	@echo ""
 	@echo "Step 2/5: Component latency benchmarks (all 18 catalog components)..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS) $(COMPILE_ARG)
+	@$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS) --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 	@echo ""
 	@echo "Step 3/5: v1 benchmarks + equivalence tests..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_v1 $(COMPILE_ARG)
+	@$(UV_RUN) -m m2r.bench.suites.bench_v1 --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 	@echo ""
 	@echo "Step 4/5: torch.compile impact (bench_compile)..."
 	@if [ -z "$(COMPILE_ARG)" ]; then \
-		$(UV_RUN) -m m2r.bench.suites.bench_compile --seq-lens $(SEQ_LENS); \
+		$(UV_RUN) -m m2r.bench.suites.bench_compile --seq-lens $(SEQ_LENS) --output-dir $(OUTPUT_DIR); \
 	else \
 		echo "(skipped — already running with compile)"; \
 	fi
 	@echo ""
 	@echo "Step 5/5: All 16 model families..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)
+	@$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS) --output-dir $(OUTPUT_DIR)
 
 bench-speed:
 	@echo ""

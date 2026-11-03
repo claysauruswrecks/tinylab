@@ -129,6 +129,7 @@ def run(config: dict) -> dict:
     dry_run = config.get("dry_run", True)
     seq_lens = config.get("seq_lens", [64, 128, 256, 512])
     n_iter = config.get("n_iter", 50)
+    out_dir = config.get("output_dir", OUTPUT_DIR)
 
     # Base config for components
     base_config = ModelConfig(
@@ -175,8 +176,8 @@ def run(config: dict) -> dict:
             })
 
     # Write CSV — collect all unique keys from valid rows
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    csv_path = OUTPUT_DIR / "bench_compile_results.csv"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = out_dir / "bench_compile_results.csv"
     valid = [r for r in results if "error" not in r]
     if valid:
         fieldnames = sorted(valid[0].keys())
@@ -198,6 +199,7 @@ if __name__ == "__main__":
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--seq-lens", nargs="+", type=int, default=[64, 128, 256, 512])
     p.add_argument("--n-iter", type=int, default=50)
+    p.add_argument("--output-dir", default="bench", help="Output directory")
     args = p.parse_args()
-    result = run({"dry_run": args.dry_run, "seq_lens": args.seq_lens, "n_iter": args.n_iter})
+    result = run({"dry_run": args.dry_run, "seq_lens": args.seq_lens, "n_iter": args.n_iter, "output_dir": args.output_dir})
     print(result)

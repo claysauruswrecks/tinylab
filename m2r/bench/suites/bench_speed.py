@@ -7,7 +7,9 @@ Run:
 from __future__ import annotations
 
 import argparse
+import csv
 import time
+from pathlib import Path
 
 import torch
 import torch.nn as nn
@@ -117,6 +119,7 @@ def main():
     parser.add_argument("--d-model", type=int, default=256, help="Model hidden dim")
     parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
+    parser.add_argument("--output-dir", default="bench", help="Output directory")
     args = parser.parse_args()
 
     seq_len = args.seq_len
@@ -212,6 +215,18 @@ def main():
     ratio = r1.steps_per_second / r0.steps_per_second
     print(f"{'V1/V0 ratio':<10} {'':>10} {ratio:>10.2f}x")
     print(f"{'=' * 60}")
+
+    # Write CSV to output_dir
+    out = Path(args.output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    csv_path = out / "bench_speed_results.csv"
+    with open(csv_path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["variant", "params", "steps_per_second", "final_loss", "elapsed"])
+        writer.writerow(["V0", v0_params, f"{r0.steps_per_second:.3f}", f"{r0.final_loss:.4f}", f"{r0.elapsed:.1f}"])
+        writer.writerow(["V1", v1_params, f"{r1.steps_per_second:.3f}", f"{r1.final_loss:.4f}", f"{r1.elapsed:.1f}"])
+        writer.writerow(["V1/V0 ratio", "", f"{ratio:.2f}x", "", ""])
+    print(f"Results written to {csv_path}")
 
 
 if __name__ == "__main__":
