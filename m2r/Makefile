@@ -78,7 +78,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -116,6 +116,13 @@ help:
 	@echo "  make bench-grid-quick   Grid sweep quick (all families, d=64/128, l=1/2, seq=64..512)"
 	@echo "  make bench-grid-full    Grid sweep full (all families, d=64/128/256, l=1/2/4/6/12, seq=64..4096)"
 	@echo "  make bench-grid-production Grid sweep production (d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768)"
+	@echo "  make bench-grid-quick-parallel Parallel quick sweep (WORKERS=N)"
+	@echo "  make bench-grid-parallel   Parallel production sweep (WORKERS=N)"
+	@echo "  make bench-grid-smoke-parallel Parallel smoke test (WORKERS=N)"
+	@echo "  make bench-grid-full-parallel    Parallel full sweep (WORKERS=N)"
+	@echo ""
+	@echo "  NOTE: --workers N enables parallel execution across families."
+	@echo "  Each run writes to bench/<timestamp>/ and creates bench/latest symlink."
 	@echo ""
 	@echo "RLT Grid:"
 	@echo "  make rlt-grid-smoke     RLT grid: 1M tokens, smoke test (4 exp)"
@@ -385,12 +392,31 @@ bench-grid-production:
 	@echo "=== Grid sweep production: d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production
 
-bench-grid:
-	@echo "=== Grid sweep: all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=64..32768 ==="
+bench-grid:\
+	@echo "=== Grid sweep: all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=64..32768 ==="\
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
 	@echo ""
-	@echo "=== Grid sweep (compiled): all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="
+	@echo "=== Grid sweep (compiled): all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="\
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
+
+# Parallel grid sweep targets
+.PHONY: bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel
+
+bench-grid-smoke-parallel:
+	@echo "=== Grid sweep smoke (parallel): 1 family, WORKERS=$(WORKERS) ==="\
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke --families v0-allswa --workers $(WORKERS)
+
+bench-grid-quick-parallel:
+	@echo "=== Grid sweep quick (parallel): all families, WORKERS=$(WORKERS) ==="\
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier quick --workers $(WORKERS)
+
+bench-grid-full-parallel:
+	@echo "=== Grid sweep full (parallel): all families, WORKERS=$(WORKERS) ==="\
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier full --workers $(WORKERS)
+
+bench-grid-parallel:
+	@echo "=== Grid sweep production (parallel): all families, WORKERS=$(WORKERS) ==="\
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --workers $(WORKERS)
 
 # ---------------------------------------------------------------------------
 # Bench-families: unified benchmark for all 16 model families

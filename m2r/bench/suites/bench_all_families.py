@@ -4,21 +4,27 @@
 Reads model families from m2r.catalog and measures all 4 axes
 for each family at configurable sequence lengths and dimensions.
 
-Supports tiered sweeps to cover the full parameter space from
-train-all experiments (d=64..512, l=1..12, seq=64..4096).
+Supports tiered sweeps, streaming output, timestamped output dirs,
+and parallel execution across families.
 
 Usage:
     uv run -m m2r.bench.suites.bench_all_families --seq-len 512 1024 2048
     uv run -m m2r.bench.suites.bench_all_families --seq-len 512 --smoke
     uv run -m m2r.bench.suites.bench_all_families --tier full --compile
     uv run -m m2r.bench.suites.bench_all_families --d-model 128 256 --n-layers 2 6
+    uv run -m m2r.bench.suites.bench_all_families --workers 4 --tier quick
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import signal
+import sys
 import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -203,6 +209,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Specific families to benchmark (default: all)",
     )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Number of parallel workers (1=serial, 0=all cores)",
+    )
     return parser.parse_args()
 
 
@@ -312,6 +324,45 @@ def _build_config(d_model: int, n_layers: int) -> dict:
     }
 
 
+def _flush():
+    """Flush stdout and stderr to ensure real-time output."""
+    sys.stdout.flush()
+    sys.stderr.flush()
+
+
+def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str | None = None) -> dict:
+    """Build the sweep config dict for a single family (or all families)."""
+    seq_lens = args.seq_len if args.seq_len else tier["seq_lens"]
+    d_models = args.d_model if args.d_model else tier["d_models"]
+    n_layers_list = [int(x) for x in args.n_layers] if args.n_layers else tier["n_layers"]
+    windows = args.window if args.window else tier["windows"]
+    nope_layers_list = [int(x) for x in args.nope_layers] if args.nope_layers else tier["nope_layers"]
+    n_experts_list = [int(x) for x in args.n_experts] if args.n_experts else tier["n_experts"]
+    rope_base_list = [float(x) for x in args.rope_base] if args.rope_base else tier["rope_base"]
+    act_list = args.act if args.act else tier["act"]
+    n_steps = args.steps
+
+    families = args.families if args.families else tier["families"]
+    if families is None:
+        families = ALL_FAMILIES
+    if family_name is not None:
+        families = [family_name]
+
+    return {
+        "seq_lens": seq_lens,
+        "d_models": d_models,
+        "n_layers": n_layers_list,
+        "windows": windows,
+        "nope_layers": nope_layers_list,
+        "n_experts": n_experts_list,
+        "rope_base": rope_base_list,
+        "act": act_list,
+        "n_steps": n_steps,
+        "families": families,
+        "compile": args.compile,
+    }
+
+
 def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> dict[str, BenchAllFamilyResult]:
     """Run all-family benchmarks and return results struct dict keyed by family name.
 
@@ -334,12 +385,14 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     batch_size = 1
     vocab_size = 512
     families = config.get("families", ALL_FAMILIES)
+    compile_model = config.get("compile", compile_model)
 
     compile_label = " (compiled)" if compile_model else ""
     print(f"[bench_all_families] Compile: {'ON' if compile_model else 'OFF'}")
     print(f"[bench_all_families] d_models={d_models} n_layers={n_layers_list} seq_lens={seq_lens} windows={windows}")
     print(f"[bench_all_families] nope_layers={nope_layers_list} n_experts={n_experts_list} rope_base={rope_base_list} act={act_list}")
     print(f"[bench_all_families] families={len(families)}")
+    _flush()
 
     all_results: dict[str, BenchAllFamilyResult] = {}
 
@@ -478,6 +531,31 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     return all_results
 
 
+def _run_single_family(args_list: list) -> dict[str, Any]:
+    """Run benchmark for a single family. Used by parallel executor.
+
+    Args:
+        args_list: [family_name, config_dict_as_str, compile_bool, output_dir_str]
+    """
+    family_name = args_list[0]
+    config = json.loads(args_list[1])
+    compile_model = args_list[2]
+    output_dir_str = args_list[3]
+    output_dir = Path(output_dir_str)
+
+    try:
+        results = run(config, compile_model=compile_model)
+        family_result = results.get(family_name)
+        if family_result is None:
+            return {"family": family_name, "status": "error", "error": "no result returned"}
+        # Convert to serializable dict
+        d = family_result.to_dict() if hasattr(family_result, "to_dict") else family_result
+        return {"family": family_name, "status": "ok", "data": d}
+    except Exception as e:
+        import traceback
+        return {"family": family_name, "status": "error", "error": str(e), "traceback": traceback.format_exc()}
+
+
 def build_model(
     family_name: str,
     d_model: int,
@@ -591,7 +669,7 @@ def build_model(
         # Allow cfg_overrides["d_ff"] to override the default
         base_d_ff = max(d_model * 4, 256)
         final_d_ff = cfg_overrides.pop("d_ff", base_d_ff)
-        
+
         # Allow cfg_overrides["act"] to override the default
         final_act = cfg_overrides.pop("act", "relu2")
 
@@ -932,49 +1010,181 @@ if __name__ == "__main__":
 
     t = TIERS[tier]
 
-    # CLI args override tier settings
-    seq_lens = args.seq_len if args.seq_len else t["seq_lens"]
-    d_models = args.d_model if args.d_model else t["d_models"]
-    n_layers_list = [int(x) for x in args.n_layers] if args.n_layers else t["n_layers"]
-    windows = args.window if args.window else t["windows"]
-    nope_layers_list = [int(x) for x in args.nope_layers] if args.nope_layers else t["nope_layers"]
-    n_experts_list = [int(x) for x in args.n_experts] if args.n_experts else t["n_experts"]
-    rope_base_list = [float(x) for x in args.rope_base] if args.rope_base else t["rope_base"]
-    act_list = args.act if args.act else t["act"]
-    n_steps = args.steps
+    # Build timestamped output directory (avoids clobbering previous runs)
+    utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    run_dir = Path(args.output_dir) / utc_ts
+    run_dir.mkdir(parents=True, exist_ok=True)
 
+    # Create/update symlink to latest run
+    symlink_dir = Path(args.output_dir)
+    latest_link = symlink_dir / "latest"
+    try:
+        if latest_link.exists() or latest_link.is_symlink():
+            latest_link.unlink()
+        latest_link.symlink_to(run_dir.name)
+    except OSError:
+        # Windows or permission issue — skip symlink
+        pass
+
+    # Build per-family configs
+    family_configs = []
     families = args.families if args.families else t["families"]
     if families is None:
         families = ALL_FAMILIES
 
-    output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    for family_name in families:
+        config = _build_family_config(args, t, family_name)
+        family_configs.append((family_name, json.dumps(config), args.compile, str(run_dir)))
 
-    config = {
-        "seq_lens": seq_lens,
-        "d_models": d_models,
-        "n_layers": n_layers_list,
-        "windows": windows,
-        "nope_layers": nope_layers_list,
-        "n_experts": n_experts_list,
-        "rope_base": rope_base_list,
-        "act": act_list,
-        "n_steps": n_steps,
-        "families": families,
-    }
+    total_families = len(family_configs)
+    print(f"[bench_all_families] Run dir: {run_dir}")
+    print(f"[bench_all_families] Symlink: {latest_link} -> {run_dir.name}")
+    print(f"[bench_all_families] Families: {total_families}, Workers: {args.workers or os.cpu_count()}")
+    _flush()
 
-    results = run(config, compile_model=args.compile)
+    # Run benchmarks — serial or parallel
+    all_results: dict[str, BenchAllFamilyResult] = {}
+    start_time = time.time()
 
-    # Write JSONL output
+    # Open the output JSONL file early for incremental writes
     suffix = "_compiled" if args.compile else ""
-    output_file = output_dir / f"all_families{suffix}.jsonl"
-    with open(output_file, "w", encoding="utf-8") as f:
-        for family_name, family_data in results.items():
-            # Recursively convert dataclass to JSON-serializable dict
-            f.write(json.dumps(family_data.to_dict(), default=lambda o: o.to_dict() if hasattr(o, "to_dict") else str(o)) + "\n")
+    output_file = run_dir / f"all_families{suffix}.jsonl"
+    output_fh = open(output_file, "w", encoding="utf-8")
 
-    print(f"Benchmark complete. Results written to {output_file}")
-    print(f"Families: {len(results)}")
-    print(f"Sequence lengths: {seq_lens}")
-    print(f"d_models={d_models}, n_layers={n_layers_list}, windows={windows}")
-    print(f"nope_layers={nope_layers_list}, n_experts={n_experts_list}, rope_base={rope_base_list}, act={act_list}")
+    def _write_family(name: str, data: BenchAllFamilyResult) -> None:
+        """Write one family's result to the JSONL file immediately."""
+        output_fh.write(json.dumps(data.to_dict(), default=lambda o: o.to_dict() if hasattr(o, "to_dict") else str(o)) + "\n")
+        output_fh.flush()
+
+    if args.workers <= 1:
+        # Serial execution
+        for i, (family_name, config_str, compile_model, _) in enumerate(family_configs):
+            config = json.loads(config_str)
+            family_start = time.time()
+            print(f"\n{'='*60}")
+            print(f"[{i+1}/{total_families}] Running family: {family_name}")
+            print(f"{'='*60}")
+            _flush()
+
+            try:
+                results = run(config, compile_model=compile_model)
+                family_result = results.get(family_name)
+                if family_result is not None:
+                    all_results[family_name] = family_result
+                    _write_family(family_name, family_result)
+                    print(f"[{i+1}/{total_families}] {family_name}: OK ({len(family_result.seq_results)} configs)")
+                else:
+                    print(f"[{i+1}/{total_families}] {family_name}: ERROR (no result)")
+            except Exception as e:
+                print(f"[{i+1}/{total_families}] {family_name}: FAILED ({e})")
+                all_results[family_name] = BenchAllFamilyResult(
+                    family=family_name,
+                    d_model=config.get("d_models", [64])[0],
+                    n_layers=config.get("n_layers", [2])[0],
+                    status="error",
+                    error=str(e),
+                )
+                _write_family(family_name, all_results[family_name])
+
+            elapsed = time.time() - family_start
+            print(f"  Completed in {elapsed:.1f}s")
+            _flush()
+
+    else:
+        # Parallel execution
+        n_workers = args.workers or os.cpu_count()
+        print(f"\n[bench_all_families] Launching {n_workers} parallel workers...")
+        _flush()
+
+        with ProcessPoolExecutor(max_workers=n_workers) as executor:
+            future_to_family = {}
+            for family_name, config_str, compile_model, _ in family_configs:
+                future = executor.submit(
+                    _run_single_family,
+                    [family_name, config_str, compile_model, str(run_dir)],
+                )
+                future_to_family[future] = family_name
+
+            for future in as_completed(future_to_family):
+                family_name = future_to_family[future]
+                try:
+                    result = future.result()
+                except Exception as exc:
+                    print(f"\n[ERROR] {family_name}: {exc}")
+                    _flush()
+                    all_results[family_name] = BenchAllFamilyResult(
+                        family=family_name,
+                        d_model=t["d_models"][0],
+                        n_layers=t["n_layers"][0],
+                        status="error",
+                        error=str(exc),
+                    )
+                    continue
+
+                if result["status"] == "ok":
+                    # Reconstruct from dict — seq_results values may be dicts (from JSON) or BenchSeqResult objects
+                    d = result["data"]
+                    sr = d.get("seq_results", {})
+                    if isinstance(sr, dict):
+                        reconstructed = {}
+                        for k, v in sr.items():
+                            if isinstance(v, BenchSeqResult):
+                                reconstructed[k] = v
+                            elif isinstance(v, dict):
+                                reconstructed[k] = BenchSeqResult(**v)
+                            else:
+                                # Already converted by JSON serializer fallback
+                                reconstructed[k] = BenchSeqResult(**v)
+                        seq_results = reconstructed
+                    else:
+                        seq_results = {}
+                    family_result = BenchAllFamilyResult(
+                        family=d["family"],
+                        d_model=d.get("d_model", t["d_models"][0]),
+                        n_layers=d.get("n_layers", t["n_layers"][0]),
+                        status="ok",
+                        model_type="multiple",
+                        seq_results=seq_results,
+                    )
+                    all_results[family_name] = family_result
+                    _write_family(family_name, family_result)
+                    print(f"\n[PASS] {family_name}: {len(seq_results)} configs")
+                else:
+                    print(f"\n[FAIL] {family_name}: {result.get('error', 'unknown')}")
+                    family_result = BenchAllFamilyResult(
+                        family=family_name,
+                        d_model=t["d_models"][0],
+                        n_layers=t["n_layers"][0],
+                        status="error",
+                        error=result.get("error", "unknown"),
+                    )
+                    all_results[family_name] = family_result
+                    _write_family(family_name, family_result)
+                _flush()
+
+    elapsed_total = time.time() - start_time
+    print(f"\n{'='*60}")
+    print(f"SUMMARY")
+    print(f"{'='*60}")
+
+    ok_count = 0
+    fail_count = 0
+    for family_name in families:
+        result = all_results.get(family_name)
+        if result and result.status == "ok":
+            n_configs = len(result.seq_results) if hasattr(result, "seq_results") else 0
+            print(f"  {family_name:30s} OK   ({n_configs} configs)")
+            ok_count += 1
+        else:
+            err = result.error if result else "missing"
+            print(f"  {family_name:30s} FAIL ({err})")
+            fail_count += 1
+
+    print(f"\n{ok_count}/{total_families} families succeeded ({fail_count} failed)")
+    print(f"Total wall time: {elapsed_total:.1f}s")
+
+    # Close the JSONL file (already written incrementally)
+    output_fh.close()
+    print(f"\nBenchmark complete. Results written to {output_file}")
+    print(f"Latest symlink: {latest_link}")
+    _flush()
