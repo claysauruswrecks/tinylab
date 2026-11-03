@@ -58,7 +58,7 @@ N ?= 10
 # Override sequence lengths for bench-benchlayers (default: 64 128 256 512)
 # Usage: make bench-benchlayers   # default seq lenses
 #        make bench-benchlayers SEQ_LENS="64 256 1024"
-SEQ_LENS ?= 64 128 256 512
+SEQ_LENS ?= 64 128 256 512 1024 2048 4096
 SEQ_LENS_ARGS := $(if $(SEQ_LENS),--seq-len $(SEQ_LENS),)
 
 # ---------------------------------------------------------------------------
