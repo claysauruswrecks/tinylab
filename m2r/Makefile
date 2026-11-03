@@ -336,7 +336,7 @@ _bench-single:
 	fi
 	@echo ""
 	@echo "Step 5/5: All 16 model families..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS) --output-dir $(OUTPUT_DIR)
+	@$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS) --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 
 bench-speed:
 	@echo ""

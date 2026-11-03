@@ -644,7 +644,8 @@ if __name__ == "__main__":
     results = run(config, compile_model=args.compile)
 
     # Write JSONL output
-    output_file = output_dir / "all_families.jsonl"
+    suffix = "_compiled" if args.compile else ""
+    output_file = output_dir / f"all_families{suffix}.jsonl"
     with open(output_file, "w", encoding="utf-8") as f:
         for family_name, family_data in results.items():
             # Recursively convert dataclass to JSON-serializable dict
