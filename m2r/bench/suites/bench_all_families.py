@@ -41,6 +41,10 @@ TIERS = {
         "windows": [256],  # SWA chunk size
         "n_steps": 3,
         "families": None,  # all families
+        "nope_layers": [0],
+        "n_experts": [0],
+        "rope_base": [10000.0],
+        "act": ["relu2"],
     },
     "quick": {
         "d_models": [64, 128],
@@ -49,6 +53,10 @@ TIERS = {
         "windows": [64, 128, 256],  # catalog sweep values
         "n_steps": 5,
         "families": None,
+        "nope_layers": [0, 1],
+        "n_experts": [0, 4],
+        "rope_base": [10000.0, 1000.0],
+        "act": ["relu2", "silu"],
     },
     "full": {
         "d_models": [64, 128, 256],
@@ -57,6 +65,10 @@ TIERS = {
         "windows": [64, 128, 256],
         "n_steps": 5,
         "families": None,
+        "nope_layers": [0, 1, 2],
+        "n_experts": [0, 4, 8],
+        "rope_base": [10000.0, 1000.0, 100.0],
+        "act": ["relu2", "silu"],
     },
     "production": {
         "d_models": [128, 256, 512, 1024, 2048, 4096],
@@ -65,6 +77,10 @@ TIERS = {
         "windows": [128, 256, 512, 1024, 4096],  # production-scale window sizes
         "n_steps": 5,
         "families": None,
+        "nope_layers": [0, 1, 2],
+        "n_experts": [0, 4, 8],
+        "rope_base": [10000.0, 1000.0, 100.0],
+        "act": ["relu2", "silu"],
     },
 }
 
@@ -142,6 +158,34 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Sliding window size to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--nope-layers",
+        nargs="+",
+        type=int,
+        default=None,
+        help="Number of NoPE layers to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--n-experts",
+        nargs="+",
+        type=int,
+        default=None,
+        help="Number of MoE experts to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--rope-base",
+        nargs="+",
+        type=float,
+        default=None,
+        help="RoPE base frequency to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--act",
+        nargs="+",
+        type=str,
+        default=None,
+        help="Activation function to sweep (overrides --tier)",
     )
     parser.add_argument(
         "--tier",
@@ -282,6 +326,10 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     n_layers_list = config.get("n_layers", [2])
     seq_lens = config.get("seq_lens", [512])
     windows = config.get("windows", [256])
+    nope_layers_list = config.get("nope_layers", [0])
+    n_experts_list = config.get("n_experts", [0])
+    rope_base_list = config.get("rope_base", [10000.0])
+    act_list = config.get("act", ["relu2"])
     n_steps = config.get("n_steps", 5)
     batch_size = 1
     vocab_size = 512
@@ -290,6 +338,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     compile_label = " (compiled)" if compile_model else ""
     print(f"[bench_all_families] Compile: {'ON' if compile_model else 'OFF'}")
     print(f"[bench_all_families] d_models={d_models} n_layers={n_layers_list} seq_lens={seq_lens} windows={windows}")
+    print(f"[bench_all_families] nope_layers={nope_layers_list} n_experts={n_experts_list} rope_base={rope_base_list} act={act_list}")
     print(f"[bench_all_families] families={len(families)}")
 
     all_results: dict[str, BenchAllFamilyResult] = {}
@@ -303,79 +352,109 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
             for d_model in d_models:
                 for n_layers in n_layers_list:
                     for window in windows:
-                        # For families that have hardcoded window overrides (v0-allswa-2l-w128 etc.),
-                        # skip if the window doesn't match the variant's override
-                        model, mask = build_model(
-                            family_name,
-                            d_model=d_model,
-                            n_layers=n_layers,
-                            cfg_overrides={**overrides, "window": window} if family_name not in (
-                                "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
-                                "v0-allswa-2l-w64", "v0-allswa-3l-w128"
-                            ) else overrides,
-                        )
+                        for nope_layers in nope_layers_list:
+                            for n_experts in n_experts_list:
+                                for rope_base in rope_base_list:
+                                    for act in act_list:
+                                        # For families that have hardcoded window overrides (v0-allswa-2l-w128 etc.),
+                                        # skip if the window doesn't match the variant's override
+                                        model, mask = build_model(
+                                            family_name,
+                                            d_model=d_model,
+                                            n_layers=n_layers,
+                                            cfg_overrides={
+                                                **{k: v for k, v in overrides.items() if k not in ("act",)},
+                                                "window": window,
+                                                "nope_layers": nope_layers,
+                                                "n_experts": n_experts,
+                                                "rope_base": rope_base,
+                                                "act": act,
+                                            } if family_name not in (
+                                                "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
+                                                "v0-allswa-2l-w64", "v0-allswa-3l-w128"
+                                            ) else {k: v for k, v in overrides.items() if k not in ("act",)},
+                                        )
 
-                        # Apply torch.compile if requested
-                        if compile_model:
-                            torch.compiler.reset()
-                            model = torch.compile(model, mode="reduce-overhead")
+                                        # Apply torch.compile if requested
+                                        if compile_model:
+                                            torch.compiler.reset()
+                                            model = torch.compile(model, mode="reduce-overhead")
 
-                        # Build mask for this d_model if needed
-                        if mask is None and family_name in (
-                            "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
-                            "v0-allswa-2l-d128", "v0-allswa-2l-d192",
-                            "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
-                            "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
-                            "v0-allswa-3l", "v0-allswa-3l-w128",
-                            "v0-allswa-4l", "v0-allswa-6l-d192",
-                            "v0-d192", "v0-looped-sandwich", "sandwich",
-                        ):
-                            from ...model.swa import swa_mask
-                            from ...config import ModelConfig
-                            cfg = _build_config(d_model, n_layers)
-                            cfg["window"] = window
-                            mc = ModelConfig(**cfg)
-                            mask = swa_mask(mc, dtype=torch.float32)
+                                        # Build mask for this d_model if needed (some families
+                                        # return None; rebuild mask from the built config)
+                                        if mask is None and family_name in (
+                                            "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
+                                            "v0-allswa-2l-d128", "v0-allswa-2l-d192",
+                                            "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
+                                            "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
+                                            "v0-allswa-3l", "v0-allswa-3l-w128",
+                                            "v0-allswa-4l", "v0-allswa-6l-d192",
+                                            "v0-d192", "v0-looped-sandwich", "sandwich",
+                                        ):
+                                            from ...model.swa import swa_mask
+                                            from ...config import ModelConfig
+                                            cfg = _build_config(d_model, n_layers)
+                                            cfg["window"] = window
+                                            cfg["act"] = act
+                                            mc = ModelConfig(**cfg)
+                                            mask = swa_mask(mc, dtype=torch.float32)
 
-                        idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
+                                        idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
 
-                        for seq_len in seq_lens:
-                            seq_idx = idx[:, :seq_len]
+                                        for seq_len in seq_lens:
+                                            seq_idx = idx[:, :seq_len]
 
-                            # Axis 1: Forward throughput (tok/s)
-                            fwd_ms, fwd_loss = _measure_forward(model, seq_idx, mask, _body_with_mask, steps=n_steps)
+                                            # Axis 1: Forward throughput (tok/s)
+                                            fwd_ms, fwd_loss = _measure_forward(
+                                                model, seq_idx, mask, _body_with_mask, steps=n_steps,
+                                            )
 
-                            # Axis 4: Inference speed (body + tied_logits)
-                            inf_ms = _measure_inference(model, seq_idx, mask, steps=n_steps)
+                                            # Axis 4: Inference speed (body + tied_logits)
+                                            inf_ms = _measure_inference(
+                                                model, seq_idx, mask, steps=n_steps,
+                                            )
 
-                            # Axis 2b: Backward throughput
-                            bwd_ms = _measure_backward(model, seq_idx, mask, _body_with_mask, steps=max(1, n_steps // 4))
-                            bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
+                                            # Axis 2b: Backward throughput
+                                            bwd_ms = _measure_backward(
+                                                model, seq_idx, mask, _body_with_mask,
+                                                steps=max(1, n_steps // 4),
+                                            )
+                                            bwd_tok_s = round(
+                                                (batch_size * seq_len) / (bwd_ms / 1000), 1,
+                                            ) if bwd_ms > 0 else 0
 
-                            tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
-                            inference_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
-                            lps = round(fwd_loss, 6)
+                                            tok_s = round(
+                                                (batch_size * seq_len) / (fwd_ms / 1000), 1,
+                                            ) if fwd_ms > 0 else 0
+                                            inference_tok_s = round(
+                                                (batch_size * seq_len) / (inf_ms / 1000), 1,
+                                            ) if inf_ms > 0 else 0
+                                            lps = round(fwd_loss, 6)
 
-                            key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}"
-                            if key in seq_results:
-                                # Same d_model/n_layers/window combo — skip duplicates
-                                continue
+                                            key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_experts}_rb{rope_base}_a{act}"
+                                            if key in seq_results:
+                                                # Same config already recorded — skip
+                                                continue
 
-                            seq_results[key] = BenchSeqResult(
-                                forward_ms=round(fwd_ms, 3),
-                                tok_s=tok_s,
-                                loss_step=lps,
-                                l3_cache_mb=round(_estimate_l3_mb(model), 2),
-                                inference_ms=round(inf_ms, 3),
-                                inference_tok_s=inference_tok_s,
-                                backward_ms=round(bwd_ms, 3),
-                                backward_tok_s=bwd_tok_s,
-                                tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
-                                seq_len=seq_len,
-                                d_model=d_model,
-                                n_layers=n_layers,
-                                window=window,
-                            )
+                                            seq_results[key] = BenchSeqResult(
+                                                forward_ms=round(fwd_ms, 3),
+                                                tok_s=tok_s,
+                                                loss_step=lps,
+                                                l3_cache_mb=round(_estimate_l3_mb(model), 2),
+                                                inference_ms=round(inf_ms, 3),
+                                                inference_tok_s=inference_tok_s,
+                                                backward_ms=round(bwd_ms, 3),
+                                                backward_tok_s=bwd_tok_s,
+                                                tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
+                                                seq_len=seq_len,
+                                                d_model=d_model,
+                                                n_layers=n_layers,
+                                                window=window,
+                                                nope_layers=nope_layers,
+                                                n_experts=n_experts,
+                                                rope_base=rope_base,
+                                                act=act,
+                                            )
 
             all_results[family_name] = BenchAllFamilyResult(
                 family=family_name,
@@ -418,6 +497,8 @@ def build_model(
         from ...model.fprm_model import FPRMModel
         from ...config import ModelConfig
 
+        final_act = cfg_overrides.pop("act", "relu2")
+        window = cfg_overrides.pop("window", 256)
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -427,10 +508,11 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
+            window=window,
             **cfg_overrides,
         )
-        model = FPRMModel(cfg, **cfg_overrides)
+        model = FPRMModel(cfg)
         return model, None
 
     # --- v0 family (ModelConfig + swa_mask) ---
@@ -509,6 +591,9 @@ def build_model(
         # Allow cfg_overrides["d_ff"] to override the default
         base_d_ff = max(d_model * 4, 256)
         final_d_ff = cfg_overrides.pop("d_ff", base_d_ff)
+        
+        # Allow cfg_overrides["act"] to override the default
+        final_act = cfg_overrides.pop("act", "relu2")
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -519,7 +604,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -531,6 +616,7 @@ def build_model(
         from ...model.v1.config import V1Config
         from ...model.v1.core import V1Model
 
+        final_act = cfg_overrides.pop("act", "relu2")
         layer_types = ("vectorized_lin", "banded_swa") * (n_layers // 2 + 1)
         cfg = V1Config(
             d_model=d_model,
@@ -541,7 +627,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         model = V1Model(cfg)
@@ -552,6 +638,7 @@ def build_model(
         from ...config import ModelConfig
         from ...model.core import V2Model
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -561,7 +648,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         model = V2Model(cfg)
@@ -572,6 +659,7 @@ def build_model(
         from ...config import ModelConfig
         from ...model.core import HybridModel
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -581,7 +669,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         model = HybridModel(cfg)
@@ -593,6 +681,7 @@ def build_model(
         from ...model.sandwich_model import SandwichModel
         from ...model.swa import swa_mask
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -602,7 +691,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -615,6 +704,7 @@ def build_model(
         from ...model.composition_model import CompositionModel
         from ...model.swa import swa_mask
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -624,7 +714,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -637,6 +727,7 @@ def build_model(
         from ...model.rlt_model import RLTModel
         from ...model.swa import swa_mask
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -646,7 +737,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -659,6 +750,7 @@ def build_model(
         from ...model.coconut_model import CoconutModel
         from ...model.swa import swa_mask
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -668,7 +760,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -681,6 +773,7 @@ def build_model(
         from ...model.lotus_model import LotusModel
         from ...model.swa import swa_mask
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -690,7 +783,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -703,6 +796,7 @@ def build_model(
         from ...model.codi_model import CodiModel
         from ...model.swa import swa_mask
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -712,7 +806,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -725,6 +819,7 @@ def build_model(
         from ...model.simcot_model import SimCoTModel
         from ...model.swa import swa_mask
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -734,7 +829,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         mask = swa_mask(cfg, dtype=torch.float32)
@@ -746,6 +841,7 @@ def build_model(
         from ...config import ModelConfig
         from ...model.best_block_model import BestBlockModel
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -755,7 +851,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         model = BestBlockModel(cfg)
@@ -765,6 +861,7 @@ def build_model(
         from ...config import ModelConfig
         from ...model.chain_pool_model import ChainPoolModel
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -774,7 +871,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         model = ChainPoolModel(cfg)
@@ -784,6 +881,7 @@ def build_model(
         from ...config import ModelConfig
         from ...model.spec_router_model import SpecRouterModel
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -793,7 +891,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         model = SpecRouterModel(cfg)
@@ -803,6 +901,7 @@ def build_model(
         from ...config import ModelConfig
         from ...model.ultra_model import UltraModel
 
+        final_act = cfg_overrides.pop("act", "relu2")
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -812,7 +911,7 @@ def build_model(
             kv_heads=1,
             vocab_size=512,
             readout="tied",
-            act="relu2",
+            act=final_act,
             **cfg_overrides,
         )
         model = UltraModel(cfg)
@@ -838,6 +937,10 @@ if __name__ == "__main__":
     d_models = args.d_model if args.d_model else t["d_models"]
     n_layers_list = [int(x) for x in args.n_layers] if args.n_layers else t["n_layers"]
     windows = args.window if args.window else t["windows"]
+    nope_layers_list = [int(x) for x in args.nope_layers] if args.nope_layers else t["nope_layers"]
+    n_experts_list = [int(x) for x in args.n_experts] if args.n_experts else t["n_experts"]
+    rope_base_list = [float(x) for x in args.rope_base] if args.rope_base else t["rope_base"]
+    act_list = args.act if args.act else t["act"]
     n_steps = args.steps
 
     families = args.families if args.families else t["families"]
@@ -852,6 +955,10 @@ if __name__ == "__main__":
         "d_models": d_models,
         "n_layers": n_layers_list,
         "windows": windows,
+        "nope_layers": nope_layers_list,
+        "n_experts": n_experts_list,
+        "rope_base": rope_base_list,
+        "act": act_list,
         "n_steps": n_steps,
         "families": families,
     }
@@ -870,3 +977,4 @@ if __name__ == "__main__":
     print(f"Families: {len(results)}")
     print(f"Sequence lengths: {seq_lens}")
     print(f"d_models={d_models}, n_layers={n_layers_list}, windows={windows}")
+    print(f"nope_layers={nope_layers_list}, n_experts={n_experts_list}, rope_base={rope_base_list}, act={act_list}")

@@ -37,6 +37,10 @@ class BenchSeqResult:
     d_model: int = 64
     n_layers: int = 2
     window: int = 256
+    nope_layers: int = 0
+    n_experts: int = 0
+    rope_base: float = 10000.0
+    act: str = "relu2"
 
     def to_dict(self) -> dict[str, object]:
         """Return a dict for embedding in CSV or W&B."""
@@ -54,4 +58,8 @@ class BenchSeqResult:
             "d_model": self.d_model,
             "n_layers": self.n_layers,
             "window": self.window,
+            "nope_layers": self.nope_layers,
+            "n_experts": self.n_experts,
+            "rope_base": self.rope_base,
+            "act": self.act,
         }
