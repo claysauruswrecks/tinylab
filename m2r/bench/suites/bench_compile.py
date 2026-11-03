@@ -129,7 +129,7 @@ def run(config: dict) -> dict:
     dry_run = config.get("dry_run", True)
     seq_lens = config.get("seq_lens", [64, 128, 256, 512])
     n_iter = config.get("n_iter", 50)
-    out_dir = config.get("output_dir", OUTPUT_DIR)
+    out_dir = Path(config.get("output_dir", OUTPUT_DIR))
 
     # Base config for components
     base_config = ModelConfig(
