@@ -649,7 +649,8 @@ if __name__ == "__main__":
     output_file = output_dir / "all_families.jsonl"
     with open(output_file, "w", encoding="utf-8") as f:
         for family_name, family_data in results.items():
-            f.write(json.dumps(family_data) + "\n")
+            # Recursively convert dataclass to JSON-serializable dict
+            f.write(json.dumps(family_data.to_dict(), default=lambda o: o.to_dict() if hasattr(o, "to_dict") else str(o)) + "\n")
 
     print(f"Benchmark complete. Results written to {output_file}")
     print(f"Families: {len(results)}")

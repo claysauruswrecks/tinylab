@@ -465,8 +465,8 @@ def run_all_benchmarks(config, seq_lens, output_dir, compile_model: bool = False
         r = benchmark_banded_swa(config, sl, compile_model=compile_model)
         results.append(r)
         print(
-            f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
-            f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}"
+            f"  L={sl}: mean={r.mean_ms:.2f}ms, min={r.min_ms:.2f}ms, "
+            f"p95={r.p95_ms:.2f}ms, params={r.params:,}"
         )
 
     print("\n[2/4] VectorizedLinearAttention")
@@ -474,8 +474,8 @@ def run_all_benchmarks(config, seq_lens, output_dir, compile_model: bool = False
         r = benchmark_vectorized_lin(config, sl, compile_model=compile_model)
         results.append(r)
         print(
-            f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
-            f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}"
+            f"  L={sl}: mean={r.mean_ms:.2f}ms, min={r.min_ms:.2f}ms, "
+            f"p95={r.p95_ms:.2f}ms, params={r.params:,}"
         )
 
     print("\n[3/4] BottleneckFFN")
@@ -483,8 +483,8 @@ def run_all_benchmarks(config, seq_lens, output_dir, compile_model: bool = False
         r = benchmark_bottleneck_ffn(config, sl, compile_model=compile_model)
         results.append(r)
         print(
-            f"  L={sl}: mean={r['mean_ms']:.2f}ms, min={r['min_ms']:.2f}ms, "
-            f"p95={r['p95_ms']:.2f}ms, params={r['params']:,}"
+            f"  L={sl}: mean={r.mean_ms:.2f}ms, min={r.min_ms:.2f}ms, "
+            f"p95={r.p95_ms:.2f}ms, params={r.params:,}"
         )
 
     print("\n[4/4] CastedLinear vs nn.Linear")
@@ -492,7 +492,7 @@ def run_all_benchmarks(config, seq_lens, output_dir, compile_model: bool = False
         r = benchmark_casted_linear(config, sl, compile_model=compile_model)
         results.append(r)
         print(
-            f"  L={sl}: casted={r['casted_mean_ms']:.2f}ms, linear={r['linear_mean_ms']:.2f}ms, params={r['params']:,}"
+            f"  L={sl}: casted={r.casted_mean_ms:.2f}ms, linear={r.linear_mean_ms:.2f}ms, params={r.params:,}"
         )
 
     # ── Task 2: Equivalence tests ───────────────────────────────────
