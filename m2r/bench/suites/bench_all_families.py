@@ -204,8 +204,6 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
             model = torch.compile(model, mode="reduce-overhead")
 
         # Gather per-seq-len results
-        import torch
-
         idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
         seq_results: dict[str, BenchSeqResult] = {}
 
