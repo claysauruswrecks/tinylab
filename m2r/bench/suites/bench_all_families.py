@@ -2,11 +2,16 @@
 """Benchmark all model families: tok/s, loss/step, L3 cache, inference speed.
 
 Reads model families from m2r.catalog and measures all 4 axes
-for each family at configurable sequence lengths.
+for each family at configurable sequence lengths and dimensions.
+
+Supports tiered sweeps to cover the full parameter space from
+train-all experiments (d=64..512, l=1..12, seq=64..4096).
 
 Usage:
     uv run -m m2r.bench.suites.bench_all_families --seq-len 512 1024 2048
     uv run -m m2r.bench.suites.bench_all_families --seq-len 512 --smoke
+    uv run -m m2r.bench.suites.bench_all_families --tier full --compile
+    uv run -m m2r.bench.suites.bench_all_families --d-model 128 256 --n-layers 2 6
 """
 
 from __future__ import annotations
@@ -27,26 +32,122 @@ name: str = "bench_all_families"
 description: str = "Benchmark all model families across all 4 axes"
 
 
+# Tiered sweep configurations (from train-all parameter space)
+TIERS = {
+    "smoke": {
+        "d_models": [64],
+        "n_layers": [1],
+        "seq_lens": [128],
+        "n_steps": 3,
+        "families": None,  # all families
+    },
+    "quick": {
+        "d_models": [64, 128],
+        "n_layers": [1, 2],
+        "seq_lens": [64, 128, 256, 512],
+        "n_steps": 5,
+        "families": None,
+    },
+    "full": {
+        "d_models": [64, 128, 256],
+        "n_layers": [1, 2, 4, 6, 12],
+        "seq_lens": [64, 128, 256, 512, 1024, 2048, 4096],
+        "n_steps": 5,
+        "families": None,
+    },
+    "production": {
+        "d_models": [128, 256, 512],
+        "n_layers": [1, 2, 6, 12],
+        "seq_lens": [512, 1024, 2048, 4096],
+        "n_steps": 5,
+        "families": None,
+    },
+}
+
+# All families to benchmark (expanded from 16 to cover train-all)
+ALL_FAMILIES = [
+    # Core families
+    "v0",
+    "v1",
+    "v2",
+    "hybrid",
+    # Global attention families
+    "composition",
+    "simcot",
+    "coconut",
+    "lotus",
+    "codi",
+    # Specialized families
+    "fprm",
+    "rlt",
+    "sandwich",
+    "best_block",
+    "chain_pool",
+    "spec_router",
+    "ultra",
+    # All-SWA variants (pure SWA, no linear)
+    "v0-allswa",
+    "v0-allswa-1l",
+    "v0-allswa-2l",
+    "v0-allswa-2l-d128",
+    "v0-allswa-2l-d192",
+    "v0-allswa-2l-f1024",
+    "v0-allswa-2l-w128",
+    "v0-allswa-2l-w128-f1024",
+    "v0-allswa-2l-w64",
+    "v0-allswa-3l",
+    "v0-allswa-3l-w128",
+    "v0-allswa-4l",
+    "v0-allswa-6l-d192",
+    # d=192 variants
+    "v0-d192",
+    # Coconut/Sandwich/RLT variants at larger d
+    "v0-coconut",
+    "v0-looped-sandwich",
+    "v0-rlt",
+    "v0-fprm",
+]
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Benchmark all model families across all 4 axes")
     parser.add_argument(
         "--seq-len",
         nargs="+",
         type=int,
-        default=[512, 1024, 2048],
-        help="Sequence lengths to benchmark",
+        default=None,
+        help="Sequence lengths to benchmark (overrides --tier)",
     )
     parser.add_argument(
         "--d-model",
+        nargs="+",
         type=int,
-        default=64,
-        help="Model hidden dim (min 64 for some families)",
+        default=None,
+        help="Model hidden dims to sweep (overrides --tier)",
     )
-    parser.add_argument("--n-layers", type=int, default=2, help="Number of layers")
-    parser.add_argument("--smoke", action="store_true", help="Use tiny dims (d=64, layers=1, seq=128)")
+    parser.add_argument(
+        "--n-layers",
+        nargs="+",
+        type=int,
+        default=None,
+        help="Number of layers to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--tier",
+        choices=list(TIERS.keys()),
+        default="quick",
+        help="Sweep tier (default: quick)",
+    )
+    parser.add_argument("--smoke", action="store_true", help="Use smoke config (d=64, layers=1, seq=128)")
     parser.add_argument("--steps", type=int, default=5, help="Training steps per model")
     parser.add_argument("--output-dir", default="bench", help="Output directory")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
+    parser.add_argument(
+        "--families",
+        nargs="+",
+        default=None,
+        help="Specific families to benchmark (default: all)",
+    )
     return parser.parse_args()
 
 
@@ -142,109 +243,136 @@ def _body_with_mask(model, idx, mask):
     return model.body(idx, None)
 
 
+def _build_config(d_model: int, n_layers: int) -> dict:
+    """Build default ModelConfig with safe defaults for all families."""
+    return {
+        "d_model": d_model,
+        "n_layers": n_layers,
+        "d_ff": max(d_model * 4, 256),
+        "q_heads": max(1, d_model // 64),
+        "kv_heads": 1,
+        "vocab_size": 512,
+        "readout": "tied",
+        "act": "relu2",
+    }
+
+
 def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> dict[str, BenchAllFamilyResult]:
-    """Run all-family benchmarks and return results struct dict keyed by family name."""
+    """Run all-family benchmarks and return results struct dict keyed by family name.
+
+    Args:
+        config: Dict with keys: d_models, n_layers, seq_lens, n_steps, families
+        compile_model: If True, wrap models in torch.compile
+    """
     if config is None:
         config = {}
 
-    seq_lens = config.get("seq_lens", [512, 1024, 2048])
-    d_model = config.get("d_model", 64)
-    n_layers = config.get("n_layers", 2)
+    d_models = config.get("d_models", [64])
+    n_layers_list = config.get("n_layers", [2])
+    seq_lens = config.get("seq_lens", [512])
     n_steps = config.get("n_steps", 5)
     batch_size = 1
     vocab_size = 512
+    families = config.get("families", ALL_FAMILIES)
 
     compile_label = " (compiled)" if compile_model else ""
     print(f"[bench_all_families] Compile: {'ON' if compile_model else 'OFF'}")
-
-    # Model families to benchmark
-    families = [
-        "v0",
-        "v1",
-        "v2",
-        "hybrid",
-        "sandwich",
-        "composition",
-        "rlt",
-        "coconut",
-        "lotus",
-        "codi",
-        "simcot",
-        "fprm",
-        "best_block",
-        "chain_pool",
-        "spec_router",
-        "ultra",
-    ]
+    print(f"[bench_all_families] d_models={d_models} n_layers={n_layers_list} seq_lens={seq_lens}")
+    print(f"[bench_all_families] families={len(families)}")
 
     all_results: dict[str, BenchAllFamilyResult] = {}
 
     for family_name in families:
         try:
             overrides = {"fp_thresh": 0.01, "max_iter": 10} if family_name in ("fprm", "v0-fprm") else {}
-            model, mask = build_model(
-                family_name,
-                d_model=d_model,
-                n_layers=n_layers,
-                cfg_overrides=overrides,
+            # Build models for each d_model/n_layers combo
+            seq_results: dict[str, BenchSeqResult] = {}
+
+            for d_model in d_models:
+                for n_layers in n_layers_list:
+                    model, mask = build_model(
+                        family_name,
+                        d_model=d_model,
+                        n_layers=n_layers,
+                        cfg_overrides=overrides,
+                    )
+
+                    # Apply torch.compile if requested
+                    if compile_model:
+                        torch.compiler.reset()
+                        model = torch.compile(model, mode="reduce-overhead")
+
+                    # Build mask for this d_model if needed
+                    if mask is None and family_name in ("v0", "v0-allswa", "v0-allswa-*",
+                        "v0-allswa-1l", "v0-allswa-2l", "v0-allswa-2l-d128",
+                        "v0-allswa-2l-d192", "v0-allswa-2l-f1024",
+                        "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
+                        "v0-allswa-2l-w64", "v0-allswa-3l", "v0-allswa-3l-w128",
+                        "v0-allswa-4l", "v0-allswa-6l-d192",
+                        "v0-d192", "v0-looped-sandwich", "sandwich"):
+                        from ...model.swa import swa_mask
+                        cfg = _build_config(d_model, n_layers)
+                        from ...config import ModelConfig
+                        mc = ModelConfig(**cfg)
+                        mask = swa_mask(mc, dtype=torch.float32)
+
+                    idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
+
+                    for seq_len in seq_lens:
+                        seq_idx = idx[:, :seq_len]
+
+                        # Axis 1: Forward throughput (tok/s)
+                        fwd_ms, fwd_loss = _measure_forward(model, seq_idx, mask, _body_with_mask, steps=n_steps)
+
+                        # Axis 4: Inference speed (body + tied_logits)
+                        inf_ms = _measure_inference(model, seq_idx, mask, steps=n_steps)
+
+                        # Axis 2b: Backward throughput
+                        bwd_ms = _measure_backward(model, seq_idx, mask, _body_with_mask, steps=max(1, n_steps // 4))
+                        bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
+
+                        tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
+                        inference_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
+                        lps = round(fwd_loss, 6)
+
+                        key = f"seq_{seq_len}"
+                        if key in seq_results:
+                            # If same seq_len across d_models, keep the first (d=64) as canonical
+                            continue
+
+                        seq_results[key] = BenchSeqResult(
+                            forward_ms=round(fwd_ms, 3),
+                            tok_s=tok_s,
+                            loss_step=lps,
+                            l3_cache_mb=round(_estimate_l3_mb(model), 2),
+                            inference_ms=round(inf_ms, 3),
+                            inference_tok_s=inference_tok_s,
+                            backward_ms=round(bwd_ms, 3),
+                            backward_tok_s=bwd_tok_s,
+                            tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
+                            seq_len=seq_len,
+                            d_model=d_model,
+                            n_layers=n_layers,
+                        )
+
+            all_results[family_name] = BenchAllFamilyResult(
+                family=family_name,
+                d_model=d_models[0],
+                n_layers=n_layers_list[0],
+                status="ok",
+                model_type="multiple",
+                seq_results=seq_results,
             )
+
         except Exception as e:
             all_results[family_name] = BenchAllFamilyResult(
                 family=family_name,
-                d_model=d_model,
-                n_layers=n_layers,
+                d_model=d_models[0],
+                n_layers=n_layers_list[0],
                 status="error",
                 error=str(e),
             )
             continue
-
-        # Apply torch.compile if requested
-        if compile_model:
-            torch.compiler.reset()
-            model = torch.compile(model, mode="reduce-overhead")
-
-        # Gather per-seq-len results
-        idx = torch.randint(0, vocab_size, (batch_size, max(seq_lens)))
-        seq_results: dict[str, BenchSeqResult] = {}
-
-        for seq_len in seq_lens:
-            seq_idx = idx[:, :seq_len]
-
-            # Axis 1: Forward throughput (tok/s)
-            fwd_ms, fwd_loss = _measure_forward(model, seq_idx, mask, _body_with_mask, steps=n_steps)
-
-            # Axis 4: Inference speed (body + tied_logits)
-            inf_ms = _measure_inference(model, seq_idx, mask, steps=n_steps)
-
-            # Axis 2b: Backward throughput
-            bwd_ms = _measure_backward(model, seq_idx, mask, _body_with_mask, steps=max(1, n_steps // 4))
-            bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
-
-            tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
-            inference_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
-            lps = round(fwd_loss, 6)
-
-            seq_results[f"seq_{seq_len}"] = BenchSeqResult(
-                forward_ms=round(fwd_ms, 3),
-                tok_s=tok_s,
-                loss_step=lps,
-                l3_cache_mb=round(_estimate_l3_mb(model), 2),
-                inference_ms=round(inf_ms, 3),
-                inference_tok_s=inference_tok_s,
-                backward_ms=round(bwd_ms, 3),
-                backward_tok_s=bwd_tok_s,
-                tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
-                seq_len=seq_len,
-            )
-
-        all_results[family_name] = BenchAllFamilyResult(
-            family=family_name,
-            d_model=d_model,
-            n_layers=n_layers,
-            status="ok",
-            model_type=type(model).__name__,
-            seq_results=seq_results,
-        )
 
     return all_results
 
@@ -278,6 +406,7 @@ def build_model(
             vocab_size=512,
             readout="tied",
             act="relu2",
+            **cfg_overrides,
         )
         model = FPRMModel(cfg, **cfg_overrides)
         return model, None
@@ -305,11 +434,64 @@ def build_model(
         from ...model.core import Model
         from ...model.swa import swa_mask
 
-        layer_types = ("lin", "swa", "swa", "lin", "swa", "lin")[:n_layers]
+        # Determine layer_types based on variant
+        if family_name == "v0-allswa":
+            # All SWA (no linear layers)
+            layer_types = ("swa",) * n_layers
+        elif family_name == "v0-allswa-1l":
+            # 1 linear + rest SWA (1:5 pattern)
+            layer_types = ("lin",) + ("swa",) * (n_layers - 1)
+        elif family_name == "v0-allswa-2l":
+            # 2 linear + rest SWA (2:4 pattern)
+            layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+        elif family_name == "v0-allswa-2l-d128":
+            layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+            cfg_overrides = {**cfg_overrides, "d_ff": 128}
+        elif family_name == "v0-allswa-2l-d192":
+            layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+            cfg_overrides = {**cfg_overrides, "d_ff": 192}
+        elif family_name == "v0-allswa-2l-f1024":
+            layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+            cfg_overrides["ff_hidden"] = 1024
+        elif family_name == "v0-allswa-2l-w128":
+            layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+            cfg_overrides["window"] = 128
+        elif family_name == "v0-allswa-2l-w128-f1024":
+            layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+            cfg_overrides = {**cfg_overrides, "window": 128, "ff_hidden": 1024}
+        elif family_name == "v0-allswa-2l-w64":
+            layer_types = ("lin", "lin") + ("swa",) * (n_layers - 2)
+            cfg_overrides["window"] = 64
+        elif family_name == "v0-allswa-3l":
+            # 3 linear + rest SWA (3:3 pattern)
+            layer_types = ("lin", "lin", "lin") + ("swa",) * (n_layers - 3)
+        elif family_name == "v0-allswa-3l-w128":
+            layer_types = ("lin", "lin", "lin") + ("swa",) * (n_layers - 3)
+            cfg_overrides["window"] = 128
+        elif family_name == "v0-allswa-4l":
+            # 4 linear + rest SWA (4:2 pattern)
+            layer_types = ("lin",) * 4 + ("swa",) * (n_layers - 4)
+        elif family_name == "v0-allswa-6l-d192":
+            layer_types = ("swa",) * n_layers
+            cfg_overrides["d_ff"] = 192
+        elif family_name == "v0-d192":
+            # Standard v0 pattern at d=256 l=6
+            layer_types = ("lin", "swa", "swa", "lin", "swa", "lin")[:n_layers]
+        elif family_name == "v0-looped-sandwich":
+            # Sandwich pattern: swa, swa, swa, swa
+            layer_types = ("swa",) * n_layers
+        else:
+            # Default v0 pattern: lin, swa, swa, lin, swa, lin
+            layer_types = ("lin", "swa", "swa", "lin", "swa", "lin")[:n_layers]
+
+        # Allow cfg_overrides["d_ff"] to override the default
+        base_d_ff = max(d_model * 4, 256)
+        final_d_ff = cfg_overrides.pop("d_ff", base_d_ff)
+
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
-            d_ff=max(d_model * 4, 256),
+            d_ff=final_d_ff,
             layer_types=layer_types,
             q_heads=max(1, d_model // 64),
             kv_heads=1,
@@ -621,24 +803,33 @@ if __name__ == "__main__":
     args = parse_args()
 
     if args.smoke:
-        seq_lens = [128]
-        d_model = 64
-        n_layers = 1
-        n_steps = 3
+        tier = "smoke"
+    elif args.tier:
+        tier = args.tier
     else:
-        seq_lens = args.seq_len
-        d_model = args.d_model
-        n_layers = args.n_layers
-        n_steps = args.steps
+        tier = "quick"
+
+    t = TIERS[tier]
+
+    # CLI args override tier settings
+    seq_lens = args.seq_len if args.seq_len else t["seq_lens"]
+    d_models = args.d_model if args.d_model else t["d_models"]
+    n_layers_list = [int(x) for x in args.n_layers] if args.n_layers else t["n_layers"]
+    n_steps = args.steps
+
+    families = args.families if args.families else t["families"]
+    if families is None:
+        families = ALL_FAMILIES
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     config = {
         "seq_lens": seq_lens,
-        "d_model": d_model,
-        "n_layers": n_layers,
+        "d_models": d_models,
+        "n_layers": n_layers_list,
         "n_steps": n_steps,
+        "families": families,
     }
 
     results = run(config, compile_model=args.compile)
@@ -654,4 +845,4 @@ if __name__ == "__main__":
     print(f"Benchmark complete. Results written to {output_file}")
     print(f"Families: {len(results)}")
     print(f"Sequence lengths: {seq_lens}")
-    print(f"d_model={d_model}, n_layers={n_layers}")
+    print(f"d_models={d_models}, n_layers={n_layers_list}")

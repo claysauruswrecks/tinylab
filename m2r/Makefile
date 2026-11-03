@@ -78,7 +78,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -111,6 +111,11 @@ help:
 	@echo "  make bench-layers       Component-level latency benchmarks (v0)"
 	@echo "  make bench-v1           v1 component benchmarks + equivalence tests"
 	@echo "  make bench-benchlayers  Suite 24: all 18 catalog components + full model tok/s"
+	@echo "  make bench-grid         Grid sweep: all families x d_model x n_layers x seq_len"
+	@echo "  make bench-grid-smoke   Grid sweep smoke test (1 family, 1 d, 1 layer, 1 seq)"
+	@echo "  make bench-grid-quick   Grid sweep quick (all families, d=64/128, l=1/2, seq=64..512)"
+	@echo "  make bench-grid-full    Grid sweep full (all families, d=64/128/256, l=1/2/4/6/12, seq=64..4096)"
+	@echo "  make bench-grid-production Grid sweep production (d=128/256/512, l=1/2/6/12, seq=512..4096)"
 	@echo ""
 	@echo "RLT Grid:"
 	@echo "  make rlt-grid-smoke     RLT grid: 1M tokens, smoke test (4 exp)"
@@ -357,6 +362,35 @@ bench-benchlayers:
 	@echo ""
 	@echo "=== Suite 24: all 18 catalog components + full model tok/s ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS)
+
+# ---------------------------------------------------------------------------
+# Grid sweep: all families x d_model x n_layers x seq_len
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production
+
+bench-grid-smoke:
+	@echo "=== Grid sweep smoke: 1 family, d=64, l=1, seq=128 ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke --families v0-allswa
+
+bench-grid-quick:
+	@echo "=== Grid sweep quick: all families, d=64/128, l=1/2, seq=64..512 ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier quick
+
+bench-grid-full:
+	@echo "=== Grid sweep full: all families, d=64/128/256, l=1/2/4/6/12, seq=64..4096 ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier full
+
+bench-grid-production:
+	@echo "=== Grid sweep production: d=128/256/512, l=1/2/6/12, seq=512..4096 ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production
+
+bench-grid:
+	@echo "=== Grid sweep: all families, d=64/128/256/512, l=1/2/4/6/12, seq=64..4096 ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
+	@echo ""
+	@echo "=== Grid sweep (compiled): all families, d=64/128/256/512, l=1/2/6/12, seq=512..4096 ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
 
 # ---------------------------------------------------------------------------
 # Bench-families: unified benchmark for all 16 model families

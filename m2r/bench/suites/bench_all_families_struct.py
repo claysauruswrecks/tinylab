@@ -34,6 +34,8 @@ class BenchSeqResult:
     seq_len: int
     backward_ms: float = 0.0
     backward_tok_s: float = 0.0
+    d_model: int = 64
+    n_layers: int = 2
 
     def to_dict(self) -> dict[str, object]:
         """Return a dict for embedding in CSV or W&B."""
@@ -48,4 +50,6 @@ class BenchSeqResult:
             "backward_tok_s": self.backward_tok_s,
             "tps_lps_ratio": self.tps_lps_ratio,
             "seq_len": self.seq_len,
+            "d_model": self.d_model,
+            "n_layers": self.n_layers,
         }
