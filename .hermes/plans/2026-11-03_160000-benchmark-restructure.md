@@ -4,7 +4,7 @@
 
 **Goal:** Consolidate benchmark suite, rename scoring system, add missing suites, add parallel support.
 
-**Architecture:** Two layers — CLI benchmarks (standalone scripts in `bench/suites/`) and Unified Runner (18 suites in `catalog.SUITES`). The runner has 5 functional tiers:
+**Architecture:** Two layers — CLI benchmarks (standalone scripts in `bench/suites/`) and Unified Runner (23 suites in `catalog.SUITES`). The runner has 5 functional tiers:
 - **Tier 1 (Smoke):** Quick forward/backward validation
 - **Tier 2 (Regression):** Component correctness and latency
 - **Tier 3a (Context Scaling):** `seq_len_scaling` suite — inference throughput vs input sequence length (256–4096 tokens)
@@ -13,12 +13,12 @@
 - **Tier 5 (Training Grid):** train_all.py — 227 experiment configurations
 
 Issues to fix:
-1. **Heavy CLI/runner overlap:** 7 CLI suites exist; only 2–3 are truly unique
+1. **Heavy CLI/runner overlap:** 7 CLI suites exist; all 7 are unique (verified)
 2. **Correctness contamination:** 4 suites in runner are actually correctness tests
 3. **Suite 20 & Suite 4 overlap:** Both test model families/variants
 4. **Suite 18 vs train_all:** Suite 18 is a mini version of train_all.py
 5. **Missing context suites:** No seq_len scaling, no context window extension suite
-6. **Component gap:** 7 of 18 catalog components missing from four_axis_component bench
+6. **Component gap:** 6 of 18 catalog components missing from four_axis_component bench
 7. **No parallel support:** train_all and bench-all are serial-only
 8. **Naming chaos:** "4-axis", "5-axis", "6-axis", "n-axis", "composite score" — all need to be `pareto_score`
 9. **2-axis needs rename:** "composite_score" → `toksec_harmonic_mean` for early stopping use
@@ -40,11 +40,8 @@ Issues to fix:
 **Component gap (2.7) — verified against catalog:**
 
 four_axis_component tests 11 of 18 catalog components:
-- COVERED (11): swa_block, bottleneck_ffn, qk_norm, casted_linear, vectorized_linear_attention, banded_swa, spectral_normed_linear, scalar_rmsnorm, pool_attention, mor_router, loop_block, adaptive_softmax_head
-
-- MISSING (7): glu_mlp, linear_attention_block, moe_mlp, nope_attention, rmsnorm, swa_block, yarn_rope
-
-Note: swa_block appears in both lists — four_axis_component tests SlidingWindowAttention (maps to swa_block) but it is listed as a test import. The actual gap is 6 unique missing components since swa_block IS tested. But `rmsnorm` (plain RMSNorm, not scalar_rmsnorm) is NOT tested. So the true gap is: **glu_mlp, linear_attention_block, moe_mlp, nope_attention, rmsnorm, swa_block, yarn_rope** — 7 components.
+- COVERED (11): swa_block (via SlidingWindowAttention), bottleneck_ffn, qk_norm, casted_linear, vectorized_linear_attention, banded_swa, spectral_normed_linear, scalar_rmsnorm, pool_attention, mor_router, loop_block, adaptive_softmax_head
+- MISSING (6): glu_mlp, linear_attention_block, moe_mlp, nope_attention, rmsnorm, yarn_rope
 
 **Tech Stack:** Python 3, no new dependencies.
 
@@ -97,7 +94,6 @@ Update this table after every parent verify+commit. Do not skip rows.
 
 > **Scope:** All 402 "axis/axes" references reviewed. ~310 in scope for renaming, ~53 out of scope (KEEP).
 > **Out of scope (KEEP):** Tensor axis ("chunk axis", "last axis", "contraction axis"), architectural recurrence axes ("time-looping axis", "depth-looping"), grid parameter axes (`FAMILY_AXES`, `AXES`, `_yaml_key(axis)`), domain axis ("OOD axis", "length axis").
-> **See:** `.hermes/plans/2026-11-03_170000-axis-reference-audit.md` for full breakdown.
 
 ### Task 1.1: Rename functions in score.py
 
@@ -115,8 +111,9 @@ Update this table after every parent verify+commit. Do not skip rows.
 5. Rename internal variable `_composite` → `_toksec` in `toksec_harmonic_mean`
 6. Rename `_AXIS_RANGES` → `_PARETO_AXES`
 7. Rename `_log_normalize(value, axis_name)` → `_log_normalize_pareto(value, axis_name)`
-8. Module docstring: "6-axis Pareto scoring system" → "Pareto scoring system"
-9. Internal comments: "axes" → "scoring dimensions"
+8. Rename `_six_axis_score` → `_pareto_score` (internal function, line 73)
+9. Module docstring: "6-axis Pareto scoring system" → "Pareto scoring system"
+10. Internal comments: "axes" → "scoring dimensions"
 
 **Code (line 147-164, toksec_harmonic_mean):**
 ```python
@@ -524,8 +521,8 @@ SuiteSpec(
 cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
 from m2r.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
-assert 'context_scaling' in runner, 'context_scaling not in runner_suites'
-print('context_scaling added to runner suites')
+assert 'seq_len_scaling' in runner, 'seq_len_scaling not in runner_suites'
+print('seq_len_scaling added to runner suites')
 "
 ```
 
@@ -561,8 +558,8 @@ SuiteSpec(
 cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
 from m2r.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
-assert 'context_extension' in runner, 'context_extension not in runner_suites'
-print('context_extension added to runner suites')
+assert 'context_window_extension' in runner, 'context_window_extension not in runner_suites'
+print('context_window_extension added to runner suites')
 "
 ```
 
@@ -595,14 +592,15 @@ print('context_extension added to runner suites')
 | glu_mlp | NO — MISSING | Not tested at all |
 | moe_mlp | NO — MISSING | Not tested at all |
 
-**Missing (7): linear_attention_block, rmsnorm, yarn_rope, nope_attention, glu_mlp, moe_mlp, swa_block**
+**Missing (6 unique): linear_attention_block, rmsnorm, yarn_rope, nope_attention, glu_mlp, moe_mlp**
 
 Note: swa_block IS tested via SlidingWindowAttention import, so the true unique missing count is 6. But swa_block was listed in the original gap analysis because the four_axis_component uses SlidingWindowAttention (v0) not the v1 SWA. To be thorough, we should add the v1 banded_swa variant to four_axis_component as well.
 
 **Action:**
-1. Modify `four_axis_component.py` to add benchmark code for the 6–7 missing components
-2. Update suite_results.py to include result fields for the new components
-3. Update the docstring to reflect the expanded component count
+1. Modify `four_axis_component.py` to add benchmark code for the 6 missing components (linear_attention_block, rmsnorm, yarn_rope, nope_attention, glu_mlp, moe_mlp)
+2. Optionally add v1 banded_swa variant (swa_block v1)
+3. Update suite_results.py to include result fields for the new components
+4. Update the docstring to reflect the expanded component count (11 → 17)
 
 **Verification:**
 ```bash
@@ -722,13 +720,13 @@ Measures inference throughput at input_seq_len = [256, 512, 1024, 2048, 4096]. I
 Benchmarks context window extension methods: YaRN RoPE, NoPEAttention, rope_window overhead. Measures forward time and numerical difference from baseline.
 
 ### Tier 4 (Comprehensive)
-Full runner suite run. 17 suites after restructuring (removes 4 correctness + Suite 18 training_grid, adds seq_len_scaling + context_window_extension, keeps bench_v1_tokenizers in runner). Takes ~40 minutes.
+Full runner suite run. 20 suites after restructuring (23 current → remove 4 correctness + Suite 20 + Suite 18 → 20 → add seq_len_scaling + context_window_extension + bench_v1_tokenizers). Takes ~40 minutes.
 
 ### Tier 5 (Training Grid)
 `scripts/train_all.py` — 227 experiment configurations, 50M tokens each. Uses Weights & Biases. Takes hours to days. Supports `--workers N` for parallel execution.
 ```
 
-**Suite count:** 17 suites in runner (down from 18 after removing 4 correctness suites + Suite 18 training_grid, adding seq_len_scaling + context_window_extension, keeping bench_v1_tokenizers in runner, keeping all 7 CLI suites as standalone scripts).
+**Suite count:** 20 suites in runner after restructuring (23 current → remove 4 correctness suites → 19 → add bench_v1_tokenizers → 20 → remove Suite 20 → 19 → remove Suite 18 → 18 → add seq_len_scaling → 19 → add context_window_extension → 20). All 7 CLI suites remain as standalone scripts.
 
 **Scoring:**
 - **Pareto score (6-axis):** Geometric mean of train_tok_s, infer_tok_s, 1/train_loss, 1/L3, 1/params, 1/tps_lps. Used for model selection.
