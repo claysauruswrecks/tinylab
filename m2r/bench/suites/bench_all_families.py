@@ -80,13 +80,13 @@ TIERS = {
         "d_models": [128, 256, 512, 1024, 2048, 4096],
         "n_layers": [1, 2, 4, 6, 12],
         "seq_lens": [512, 1024, 2048, 4096, 8192, 16384, 32768],
-        "windows": [128, 256, 512, 1024, 4096],  # production-scale window sizes
+        "windows": [256],  # single window (128 is default, 256 is standard)
         "n_steps": 5,
         "families": None,
-        "nope_layers": [0, 1, 2],
-        "n_experts": [0, 4, 8],
-        "rope_base": [10000.0, 1000.0, 100.0],
-        "act": ["relu2", "silu"],
+        "nope_layers": [0, 1],  # skip 2 (redundant with 1 for most architectures)
+        "n_experts": [0, 4],  # skip 8 (MoE is less common)
+        "rope_base": [10000.0],  # single default
+        "act": ["relu2"],  # single default (silu tested in quick/full)
     },
 }
 
@@ -904,7 +904,7 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                                 out_mean = out.float().mean()
                                                 if out_mean.is_floating_point():
                                                     fwd_loss = torch.nn.functional.mse_loss(
-                                                        out_mean, torch.zeros((), device=out.device),
+                                                        out_mean, torch.zeros((), device=out.device, dtype=out.dtype),
                                                     ).item()
                                                 else:
                                                     fwd_loss = 0.0
