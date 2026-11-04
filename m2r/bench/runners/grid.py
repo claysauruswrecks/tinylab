@@ -201,12 +201,10 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
         "moe_routing",
         "loop_block",
         "v2_model",
-        "precision_scan",
         "speed_benchmark",
         "component_benchmarks",
         "data_pipeline",
         "component",
-        "model_variants_bench",
         "moe_routing_quality",
         "loop_block_scaling",
         "speed_scaling",
@@ -475,10 +473,6 @@ def run_all(
                 v2s = "pass" if isinstance(v2, dict) and v2.get("status") == "pass" else "fail"
                 hys = "pass" if isinstance(hyb, dict) and hyb.get("status") == "pass" else "fail"
                 print(f"{label:<28s} | V2={v2s} Hybrid={hys}")
-            elif suite_key == "precision_scan":
-                precisions = sr.get("precisions_tested", [])
-                status = sr.get("status", "error")
-                print(f"{label:<28s} | precisions={precisions} | {status}")
             elif suite_key == "speed_benchmark":
                 status = sr.get("status", "error")
                 print(f"{label:<28s} | {status}")
@@ -563,7 +557,6 @@ def _write_md_report(
                 "moe_routing",
                 "loop_block",
                 "v2_model",
-                "precision_scan",
                 "speed_benchmark",
                 "component_benchmarks",
                 "data_pipeline",
