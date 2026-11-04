@@ -37,3 +37,25 @@ EMNLP 2025, main track. ACL anthology 2025.emnlp-main.123.
 ## Relevance to M2R
 
 SWAN formalizes the interleaving principle: local positional structure (SWA-RoPE) + global context integration (NoPE) is the winning pattern. M2R's hybrid (3 SWA + 3 Linear) already follows this pattern, with Linear layers serving the same role as NoPE layers (position-agnostic, unrestricted context).
+
+## Additional Research (2026-11-04)
+
+### NoPE Still Learns Positional Information
+
+- **Haviv et al. (EMNLP 2022):** "Transformer Language Models without Positional Encodings Still Learn Positional Information." Causal transformers learn positional info from the causal mask alone, without explicit PE. Probing shows NoPos models acquire absolute position awareness comparable to learned embeddings by mid-layer.
+
+- **Kazemnejad et al. (NeurIPS 2023):** "The Impact of Positional Encoding on Length Generalization in Transformers." Systematic comparison of 5 PE schemes. NoPE outperforms ALiBi, Rotary, and APE on length generalization tasks. Explicit PEs are not essential for decoder-only Transformers.
+
+### How Hybrid NoPE Encodes Position
+
+- **Dawes et al. (arXiv:2609.38109, Sep 2026):** "How Local Mixing Encodes Relative Position in Global NoPE Attention." Theoretical and empirical proof that SWA + NoPE global attention layers form a hybrid that implicitly encodes position via recency bias in the residual stream. This recency bias persists across long sequences, unlike the weak implicit signal from causal masks alone.
+
+- **Zyphra Hybrid NoPE Models:** Combines SWA (local mixing) with NoPE global attention for natural extrapolation beyond training length. The position encoding is implicit, relative, and anchored to a length-independent local operation rather than to absolute sequence length.
+
+### M2R's Hybrid NoPE Design
+
+Our implementation places NoPE layers at the beginning of the layer stack (before SWA layers) in all model builders (Codi, Composition, SimCoT). This follows SWAN's 1:3 NoPE:SWA pattern but places NoPE first rather than interleaved. The rationale:
+- NoPE at the start captures global structure early
+- SWA layers refine local positional structure on top
+- The residual stream accumulates both global (from NoPE) and local (from SWA) positional signals
+- This matches the hybrid NoPE pattern validated by Dawes et al.

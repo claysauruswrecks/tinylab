@@ -220,6 +220,48 @@ To implement true context extension in M2R models:
 4. Fine-tuning on long-context data is still required for best results (except for training-free methods like Dynamic NTK)
 5. The `window` parameter (sliding window attention) still controls the receptive field independently of RoPE
 
+## Training-Time Extension (Experimental)
+
+Added 2026-11-04. The `extension_mode` config field in `ModelConfig` controls when RoPE extensions (YaRN/NTK-by-parts/NoPE) are applied:
+
+- **`auto` (default):** Config-driven. Only applies if `yarn_factor > 1.0`. Preserves backward compatibility.
+- **`training`:** Forces extension during training (`torch.enable_grad()`), skips during inference. Novel approach — trains the model to adapt to denser RoPE embeddings, then reverts to standard RoPE at inference for KV-cache and FlashAttention compatibility. Not directly in literature; worth experimental validation.
+- **`inference`:** Skips during training, applies only during inference (`torch.no_grad()`). This is equivalent to **Dynamic Scaling** (YaRN Section 3.3). The YaRN paper says Dynamic NTK "works exceptionally well on models pretrained on L without any finetuning."
+- **`both`:** Always applies extension at both training and inference. Matches all existing methods (YaRN, GeNE, CLEX, Resonance RoPE). This is the standard, well-supported approach.
+
+### Implementation
+
+- `_should_apply_yarn()` helper in `m2r/model/swa.py` routes YaRN based on mode and `torch.is_grad_enabled()`
+- `--extension-mode` CLI arg in `m2r/train/cli.py` with choices: `auto`, `training`, `inference`, `both`
+- Override in `m2r/train/config.py` with warning log
+- 18 new tests in `TestExtensionMode` class (66 total in `test_context_window_extensions.py`)
+
+### Research Validation
+
+**`extension_mode='both'`** — Fully supported by literature:
+- **YaRN (ICLR 2024):** "zero overhead during both inference and training"
+- **GeNE (ACL 2024):** trains with NTK-by-parts interpolation at both stages
+- **CLEX (arXiv:2310.16450):** trains with randomly sampled scaling factors during fine-tuning
+- **Resonance RoPE (ACL 2025):** refines interpolation for OOD positions during training
+- **Scaling Laws of RoPE (arXiv:2310.05209):** adjusts RoPE base during training
+
+**`extension_mode='inference'`** — Matches Dynamic Scaling:
+- **YaRN Section 3.3:** Dynamic NTK "works exceptionally well on models pretrained on L without any finetuning"
+- Recomputes s = max(1, l'/L) per forward pass at inference
+- Requires caching kv-embeddings before RoPE for correct KV-cache behavior
+
+**`extension_mode='training'`** — Novel, not directly in literature:
+- Reverts to standard RoPE at inference for KV-cache compatibility
+- May underperform `both` since attention weights are tuned to modified RoPE
+- Worth experimental validation for serving environments with strict cache constraints
+
+### Potential Improvements (from research)
+
+1. **Random scaling during training** — GeNE and CLEX show randomizing scaling factor across batches improves extrapolation. Consider adding `yarn_random_scale` flag.
+2. **Dynamic scaling at inference** — YaRN's Dynamic Scaling recomputes s per forward pass. Current implementation uses fixed factor. Worth adding.
+3. **Automatic temperature** — YaRN recommends √(1/t) = 0.1·ln(s) + 1. Currently uses fixed `yarn_temp`. Could auto-compute from `yarn_factor`.
+4. **Batch-wise Random Scaling (BRS)** — GeNE's key innovation: randomly sample scale factor from [1, yarn_factor] per batch. Exposes model to range of extrapolation ratios during training.
+
 ## Related
 
 - [[sliding-window-attention]] — the `window` parameter in M2R models

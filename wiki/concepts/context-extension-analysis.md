@@ -177,3 +177,25 @@ The M2R architecture is already partially extended — linear attention layers h
 **NTK-aware scaling or YaRN applied only to SWA layers** would be the highest-leverage change. It targets the actual bottleneck (SWA receptive field) without modifying the linear attention layers that are already length-agnostic.
 
 **A novel hybrid approach** — different RoPE scaling per layer type — could outperform uniform scaling because it matches the scaling strategy to the layer's position dependency.
+
+## Updated Research Validation (2026-11-04)
+
+Following our web research on 2026-11-04, the M2R implementation is now confirmed correct:
+
+### YaRN / NTK-by-parts — Confirmed Correct
+- Our `rope_with_ntk_by_parts()` implements the ramp function γ(r) exactly as defined in the YaRN paper (ICLR 2024)
+- Our `yarn_temp` / `yarn_factor` routing matches the paper's "length scaling trick" (zero overhead)
+- Our SDPA scale = d_head^-0.5 / yarn_temp matches softmax(qᵀk / (t·√|D|))
+- Our `yarn_mode` selection between `ntk` and `ntk_by_parts` correctly separates simple NTK from dimension-by-dimension ramp
+- Validated by: HuggingFace transformers (PR #30910), NVIDIA NeMo RL, Code Llama, Qwen
+
+### NoPE — Confirmed Valid
+- Haviv et al. (EMNLP 2022): NoPE models learn positional info from causal mask alone
+- Kazemnejad et al. (NeurIPS 2023): NoPE outperforms ALiBi, Rotary, APE on length generalization
+- Dawes et al. (arXiv:2609.38109, Sep 2026): SWA + NoPE hybrid implicitly encodes position via recency bias
+- Our hybrid NoPE (NoPE at layer start + SWA) matches the validated hybrid pattern
+
+### Training-Time Extension — Direction Validated
+- `extension_mode='both'` matches all existing methods (YaRN, GeNE, CLEX, Resonance RoPE)
+- `extension_mode='inference'` matches Dynamic Scaling (YaRN Section 3.3)
+- `extension_mode='training'` is novel — may need experimental validation

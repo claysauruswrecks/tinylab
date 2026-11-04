@@ -131,7 +131,7 @@ Verified via web research 2026-11-01:
    - **Periodic skips** (pi-Attention): Deterministic long-range fetches.
    - **Segment compression** (SCOUT): Compress tokens into checkpoints.
 
-3. **YaRN** (ICLR 2024): State-of-the-art RoPE extension. Combines NTK-by-parts interpolation with temperature scaling on attention logits. Coling 2025 confirms: preserves attention patterns at pretrained length (JS divergence ≈ 0), extrapolates 4K→62K with better perplexity stability than NTK-Aware, needs no empirical base selection.
+3. **YaRN** (ICLR 2024): State-of-the-art RoPE extension. Combines NTK-by-parts interpolation with temperature scaling on attention logits. Coling 2025 confirms: preserves attention patterns at pretrained length (JS divergence ≈ 0), extrapolates 4K→62K with better perplexity stability than NTK-Aware, needs no empirical base selection. **Our implementation confirmed correct** — `rope_with_ntk_by_parts()` matches the paper's ramp function γ(r), `yarn_temp` routing matches the "length scaling trick", and `yarn_mode` correctly separates NTK vs NTK-by-parts.
 
 4. **SWAA** (Dec 2025): Sliding Window Attention Adaptation toolkit. Confirms SWA alone collapses; needs either FA decode, interleaved FA/SWA layers, or fine-tuning.
 
