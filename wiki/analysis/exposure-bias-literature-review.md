@@ -6,7 +6,7 @@ tags: [exposure-bias, token-collapse, literature-review]
 sources: []
 confidence: medium
 state: draft
----
+sources: [raw/research/exposure-bias.md]---
 
 # Exposure Bias and Token Collapse: Literature Review
 

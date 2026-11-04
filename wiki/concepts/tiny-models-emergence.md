@@ -50,10 +50,22 @@ At 3M active params, capability ≈ whether the behavior is dense in the mix, no
 - Does arithmetic "click" at trillion tokens or is there an architectural ceiling?
 - Why does loss not saturate at this scale (intentionally overtrained: 1.5k tokens/param)
 - Can foundation pretrain transfer to more capable reasoning without massive SFT?
+- Same wall-clock comparison (dense vs MoE) not run — could reverse architecture conclusion
+- Same recipe on plain pre-LLM web text (Somi's control) not run — curation vs capacity
+- n=30 per task, one seed — generalization unresolved
+
+## Author's Self-Critique
+The author acknowledges several gaps:
+- 6,616 tok/s is training throughput, not generation speed (not benchmarked)
+- Equal-time dense comparison undone
+- Advertised 3.32M active figure may not describe shipped inference path (static-code finding)
+- Synthetic tasks failed to transfer to natural repetition (+1.236 nats vs unprimed +1.186)
+- "10k tok/s on CPU" is a design target derived from roofline, not a benchmark result
 
 ## See Also
+- [[outrageously-small-blog-post]] — blog post with failure diagnostics and limitations
 - [[induction-heads]] — ICL circuits literature
 - [[data-curation-as-distillation]] — why 2026 data differs from 2018
 - [[amx-reasoning-v1-instruct]] — the model showing this emergence
 - [[cpu-native-training]] — where these models are trained
--  — inverse experiment: exclusion from pretrain
+- [[littlelearner-project]] — inverse experiment: exclusion from pretrain

@@ -6,7 +6,7 @@ tags: [inference, quality-assessment, checkpoint-validation]
 sources: []
 confidence: medium
 state: draft
----
+sources: [raw/analysis/inference-quality.md]---
 
 # Inference Quality Assessment — Current Status
 

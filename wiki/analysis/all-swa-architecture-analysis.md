@@ -6,7 +6,7 @@ tags: [swa, simcot, codi, architecture-analysis]
 sources: []
 confidence: high
 state: draft
----
+sources: [raw/analysis/all-swa-analysis.md]---
 
 # All-SWA Architecture Analysis
 

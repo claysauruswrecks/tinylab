@@ -1,0 +1,86 @@
+---
+title: Outrageously Small Neural Networks — Blog Post Summary
+created: 2026-11-03
+updated: 2026-11-03
+type: reference
+tags: [cpu-native, amx, tiny-models, moe-collapse, vocab-surgery, sampled-softmax, data-curation]
+sources: [https://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html]
+confidence: high
+state: final
+---
+
+# Outrageously Small Neural Networks — Blog Post Summary
+
+Source: [gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html](https://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html)
+Paper: [HuggingFace paper PDF](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/blob/main/paper.pdf)
+Model: [gdiamos/amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
+
+## What Had to Be Fixed (before any capability was measurable)
+
+None of the four findings in the post were visible in the loss curve. Each was found by looking at something other than loss.
+
+### 1. 128 experts collapsed into one function
+- MoE layers contributed 0.00% of residual stream while producing a plausible loss curve
+- Diagnosis: participation ratio of RMSNorm gain = 1.0 out of 384 for every MoE layer (dense layers read 219-303)
+- Router input was constant, every expert saw same rank-one input, nothing downstream read the output
+- Self-sealing: 16 random expert reassignments gave validation loss std = 0.0000
+- Root cause: budget problem. Each expert gets Nk/E tokens. Adequate when Nk/E >= tau*Pe where tau ~ 502. At E=128 needed 2.07B tokens, got 259M.
+- **Rule**: E <= Nk/(tau*Pe). The ratio of tokens per expert param to tokens per dense param is k^2/E, so E=k^2 trains each param as well as dense model.
+- **Permutation ablation**: randomly reassign experts, watch loss not move. Takes minutes. Would have caught on day one.
+
+### 2. Zero-initialized expert insertion not function-preserving under top-k
+- Tokenformer/LoRA intuition: insert new expert with zero key so it gates to zero and cannot perturb
+- True in dense case. Under top-k, inserted row still participates in ranking, can displace k-th ranked expert
+- Measured 0.18 discrepancy on bit-equality test
+- **Fix**: grow by splitting — duplicate every expert bit-for-bit, jitter router rows, clone optimizer state including decay clock
+
+### 3. Routing statistic dominated everything else
+- Bigger than gate, activation, or expert count
+- Switching router input from prefix mean to windowed mean over previous block alone moved flat validation from 4.431 to 4.041
+- **Hypothesis not yet tested**: per-block statistic makes routing per-block? No. Permuting per-block expert assignments within sequence, holding multiset of chosen experts fixed, costs 0.0000 nats. Swapping in a different expert costs 0.3887 nats (17x noise floor). Expert identity matters enormously, expert placement doesn't.
+
+### 4. 147 vocabulary rows eating the decoder
+- Two strings ('ballo' and 'Frequently') were 29% of all DROP answers, 39% of numeric-reference rows produced no digit
+- Both single tokens with corpus count = 0
+- Mechanism: sampled softmax negatives drawn from unigram q proportional to count^0.75. Zero-count row never drawn, never gets downward gradient, stays at logit ~0. Every trained-but-wrong row pushed down to ~-7.9. Argmax falls to untrained row when model doesn't know answer.
+- Floor was wrong by 7 orders of magnitude: unseen row got 0.8 expected draws across 4.91B-token run vs 1.12M for median row
+- Count-1 row drew ~53,000 negatives and still an attractor (shortfall against median's 11.2M)
+- **Fix**: set count threshold at 32, removes 4.9% vocabulary, makes exactly 1 held-out reference answer (0.05%) unreachable
+
+## Key Insight from the Author
+> "At this scale every run is cheap enough to repeat, but no run is big enough to hide a defect under scale. Print the generations."
+
+Every failure found by looking at something other than loss: participation ratio, permutation ablation, token-frequency histogram, generations printed next to score.
+
+## Post-Training Pipeline (Four Rounds)
+The pretrained model was unusable — collapses into absorbing state within ~5 free-running tokens (entropy 0.0005, p(top-1) = 1.0000). No decode-time trick works. Only training fixed it.
+
+| Round | Failure | Effect |
+|---|---|---|
+| 1. Instruction SFT | cannot stop or generate | stop-on-EOT 0 -> 52.5% |
+| 2. QA SFT | no extractive skill | EM 0 -> 13.9%, but 57.7% over-abstention |
+| 3. Abstention rebalance | refuses when it knows | over-abstention 57.7 -> 19.8% |
+| 4. Vocabulary fix | junk-token answers | EM 15.3 -> 18.2%, F1 19.6 -> 23.2% |
+
+No single round produced a usable model. The sequence did.
+
+## Data Curation as Distillation
+Every natural-language and code source in the mixture is a curated artifact made with large models:
+- Nemotron-CC: model-based quality classification and rephrasing to Common Crawl
+- Nemotron-CC-Math: model-assisted extraction to recover math
+- OpenCodeReasoning: reasoning traces generated by large models (3/4 of anneal phase)
+- Training a 3.3M-active-param model on this IS distillation (no teacher at training time, large models did work upstream)
+
+## Author's Acknowledgments of What's Missing
+1. **Equal-time comparison** (same wall clock, dense vs MoE) — could reverse architecture conclusion
+2. **Somi's control** (same recipe on plain pre-LLM web text) — not run yet
+3. **Measured generation latency** — not published, "10k tok/s on CPU" is design target not benchmark result
+4. **Compare against large net + pruning** — good experiment not run
+5. **n=30 per task, one seed** — supports learning particular operations at small scale, generalization unresolved
+
+## Claude Code Collaboration Notes
+- Claude Opus 5 named as author with version string (checkable)
+- ~15 min/day feedback for a week
+- Most productive disagreement: whether abilities should exist in the data at all
+- Claude insisted model too small to learn X. Diamos: "X in dataset? Yes. Isolate X — does it learn?" Claude: "I can't believe it did."
+- Section 8.3: ablation killed their own stated mechanism, published refutation next to result

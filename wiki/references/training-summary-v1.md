@@ -6,7 +6,7 @@ tags: [training, v1, m2r, failed-run]
 sources: []
 confidence: medium
 state: draft
----
+sources: [raw/references/training-summary-v1.md]---
 
 # M2R v1 Training Summary
 

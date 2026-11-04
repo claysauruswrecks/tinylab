@@ -7,7 +7,7 @@ tags: [cpu, accelerator, cpu-native]
 sources: []
 confidence: medium
 state: draft
----
+sources: [raw/benchmarks/apple-silicon-llm-bench.md]---
 
 # Apple M4 Pro
 

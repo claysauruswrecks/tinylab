@@ -7,7 +7,7 @@ tags: [benchmark, optimization, architecture, roofline, cpu-native-training, thr
 sources: []
 confidence: medium
 state: draft
----
+sources: [raw/research/arch-search.md]---
 # Architecture Search Methodology
 
 > Two-tier bench→compose workflow: single-core pinned component bench → multi-core model bench → select best combinations by 4-axis metrics.

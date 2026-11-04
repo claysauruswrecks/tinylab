@@ -6,7 +6,7 @@ tags: [fastsimcot, loss-collapse, autoregressive, grc, training-diagnostics]
 sources: []
 confidence: high
 state: draft
----
+sources: [raw/analysis/fastsimcot-collapse-suite.md]---
 
 # FastSimCoT Autoregressive Collapse — Experiment Suite
 

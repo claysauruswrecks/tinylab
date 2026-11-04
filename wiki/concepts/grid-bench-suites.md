@@ -7,7 +7,7 @@ tags: [benchmark, suite, grid, regression]
 sources: []
 confidence: high
 state: draft
----
+sources: [raw/analysis/grid-bench-suites.md]---
 # Grid Bench Suites Registry
 
 > Registry of all 16 bench suites in `m2r/bench/grid.py`. Each suite tests a specific axis of model design.

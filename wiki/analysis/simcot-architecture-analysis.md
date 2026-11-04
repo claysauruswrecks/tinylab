@@ -6,7 +6,7 @@ tags: [simcot, architecture-analysis, throughput, loss-collapse]
 sources: []
 confidence: high
 state: draft
----
+sources: [raw/analysis/simcot-architecture.md]---
 
 # SimCoT — Two Meanings
 

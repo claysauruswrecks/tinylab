@@ -60,6 +60,26 @@ Vocab mask (800 banned token IDs) lifts EM 15.3→18.2, F1 19.6→23.2.
 ## Key Failure
 The model **retrieves and compares but does not calculate**. DROP miss example: "How many years did Manipur raid the Upper Chindwin region?" → model outputs `4` vs reference `46`. Dates present in passage, subtraction not performed.
 
+## Pre-Training Failures (Invisible in Loss Curve)
+The pretrained model collapsed into an absorbing state within ~5 free-running tokens (entropy 0.0005). Four failures were found only by looking at something other than loss — none visible in the loss curve. See [[outrageously-small-blog-post]] for full details.
+
+1. **128 experts collapsed into one function** — RMSNorm participation ratio = 1.0/384 for every MoE layer. Router input constant, all experts saw same rank-one input. Permutation ablation (random reassign experts, watch loss not move) catches this in minutes.
+2. **Zero-initialized expert insertion not function-preserving under top-k** — inserted row still participates in ranking, displaces k-th ranked expert. Fix: grow by splitting (duplicate, jitter router rows, clone optimizer state).
+3. **Routing statistic dominated everything** — prefix mean vs windowed mean moved flat validation 4.431→4.041. Expert identity matters enormously, placement doesn't.
+4. **147 vocabulary rows eating the decoder** — zero-count tokens ('ballo', 'Frequently') became attractors because sampled softmax never draws them for downward gradient. Fix: count threshold at 32.
+
+> "At this scale every run is cheap enough to repeat, but no run is big enough to hide a defect under scale. Print the generations."
+
+## Post-Training Pipeline (Four Rounds)
+The pretrained model was unusable. No decode-time trick (top-k, top-p, min-p, temperature) works on a distribution concentrated at entropy 0.0005. Only training fixed it — and no single round produced a usable model. The sequence did.
+
+| Round | Failure | Effect |
+|---|---|---|
+| 1. Instruction SFT | cannot stop or generate | stop-on-EOT 0 → 52.5% |
+| 2. QA SFT | no extractive skill | EM 0 → 13.9%, but 57.7% over-abstention |
+| 3. Abstention rebalance | refuses when it knows | over-abstention 57.7 → 19.8% |
+| 4. Vocabulary fix | junk-token answers | EM 15.3 → 18.2%, F1 19.6 → 23.2% |
+
 ## Author Caveat
 - Claude Code co-wrote architecture, experiments, and the paper
 - Diamos says Claude "not as good as a great MLE at debugging MoE"

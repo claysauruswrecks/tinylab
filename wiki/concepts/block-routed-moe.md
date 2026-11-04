@@ -41,7 +41,14 @@ e_start: 0
 - MoX routing on direct-connect
 
 ## Note
-The shipped instruct checkpoint (``) is dense, not MoE. The MoE variant exists in pretrain experiments described in thread/paper but weights not published. Publishing the MoE pretrain checkpoint is listed as a high-value next experiment.
+The shipped instruct checkpoint (`amx-reasoning-v1-instruct`) is dense, not MoE. The MoE variant exists in pretrain experiments described in the blog post/paper but weights not published. Publishing the MoE pretrain checkpoint is listed as a high-value next experiment.
+
+## MoE Collapse Failure (from blog post)
+The 128-expert MoE pretrain collapsed into one function — 0% residual stream contribution despite plausible loss curve. RMSNorm participation ratio = 1.0/384 for every MoE layer. Router input was constant, all experts saw same rank-one input.
+
+**Permutation ablation**: randomly reassign experts, watch loss not move (std = 0.0000). Catches collapse in minutes. Would have caught on day one. Loss curve would not have.
+
+**Root cause**: budget problem. Each expert gets Nk/E tokens. At E=128 needed 2.07B tokens, got 259M. Rule: E <= Nk/(tau*Pe) where tau ~ 502. E = k^2 trains each param as well as dense model.
 
 ## See Also
 - [[m2r-architecture]] — the model family

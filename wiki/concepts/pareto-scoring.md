@@ -6,7 +6,7 @@ tags: [pareto, scoring, multi-objective, architecture-selection]
 sources: []
 confidence: medium
 state: draft
----
+sources: [raw/analysis/pareto-scoring.md]---
 
 # 5-Axis Pareto Scoring
 

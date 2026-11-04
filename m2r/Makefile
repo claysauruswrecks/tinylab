@@ -78,7 +78,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -157,6 +157,8 @@ help:
 	@echo "Testing:"
 	@echo "  make test-all           Run unit tests only (no checkpoints)"
 	@echo "  make integrate-all      Run 16 integration tests (checkpoints required)"
+	@echo "  make test-all-parallel  Unit tests with pytest-xdist (-n auto)"
+	@echo "  make integrate-all-parallel  Integration tests with pytest-xdist"
 	@echo ""
 	@echo "Utility:"
 	@echo "  make dry-run            Print training commands without executing"
@@ -331,6 +333,22 @@ test-all:
 integrate-all:
 	@echo "=== M2R Integration-All: checkpoint-dependent tests (16 files) ==="
 	@PYTHONPATH=.. uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes
+
+# ---------------------------------------------------------------------------
+# Parallel test targets (pytest-xdist, -n auto = one worker per core)
+# ---------------------------------------------------------------------------
+
+.PHONY: test-all-parallel
+
+test-all-parallel:
+	@echo "=== M2R Test-All Parallel: unit tests (pytest-xdist, -n auto) ==="
+	@PYTHONPATH=.. uv run python -m pytest tests/test_*.py scripts/test_stored_params.py --tb=short -q --color=yes -n auto
+
+.PHONY: integrate-all-parallel
+
+integrate-all-parallel:
+	@echo "=== M2R Integration-All Parallel: checkpoint tests (pytest-xdist, -n auto) ==="
+	@PYTHONPATH=.. uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes -n auto
 
 # ---------------------------------------------------------------------------
 # Benchmark: speed/throughput smoke check (no eval benchmarks yet)

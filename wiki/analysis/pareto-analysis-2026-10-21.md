@@ -6,7 +6,7 @@ tags: [pareto, scoring, multi-objective, architecture-selection]
 sources: []
 confidence: high
 state: draft
----
+sources: [raw/analysis/pareto-2026-10-21.md]---
 
 # 5-Axis Pareto Analysis — Updated Results
 

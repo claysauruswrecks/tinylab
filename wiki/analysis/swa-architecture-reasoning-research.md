@@ -6,7 +6,7 @@ tags: [swa, reasoning-architecture, research-plan]
 sources: []
 confidence: medium
 state: draft
----
+sources: [raw/research/swa-reasoning.md]---
 
 # SWA Architecture + Reasoning Research
 
