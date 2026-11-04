@@ -466,11 +466,42 @@ class ComponentResult:
     adaptive_softmax_head_forward_ms: float | None = None
     adaptive_softmax_head_loss: float | None = None
     adaptive_softmax_head_error: str | None = None
+    # Component 12: LinearAttentionBlock
+    linear_attention_block_forward_ms: float | None = None
+    linear_attention_block_loss: float | None = None
+    linear_attention_block_error: str | None = None
+    # Component 13: RMSNorm
+    rmsnorm_forward_ms: float | None = None
+    rmsnorm_loss: float | None = None
+    rmsnorm_error: str | None = None
+    # Component 14: YaRN RoPE
+    yarn_rope_forward_ms: float | None = None
+    yarn_rope_loss: float | None = None
+    yarn_rope_error: str | None = None
+    # Component 14b: rope_window
+    rope_window_forward_ms: float | None = None
+    rope_window_loss: float | None = None
+    rope_window_error: str | None = None
+    # Component 15: NoPEAttention
+    nope_attention_forward_ms: float | None = None
+    nope_attention_loss: float | None = None
+    nope_attention_error: str | None = None
+    # Component 16: GLU-MLP
+    glu_mlp_forward_ms: float | None = None
+    glu_mlp_loss: float | None = None
+    glu_mlp_error: str | None = None
+    # Component 17: MoE-MLP
+    moe_mlp_forward_ms: float | None = None
+    moe_mlp_loss: float | None = None
+    moe_mlp_error: str | None = None
     # Axis metrics
     axis_tok_s: dict[str, float] | None = None
     axis_loss_step: dict[str, float] | None = None
     axis_l3_cache_mb: dict[str, float] | None = None
     axis_tps_lps: dict[str, float] | None = None
+    # Suite-level metrics
+    pareto_scores: dict[str, float] | None = None
+    component_count: int = 0
     status: str = "pass"
 
     def to_dict(self) -> dict[str, Any]:

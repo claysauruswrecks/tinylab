@@ -88,7 +88,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_bfn.backward()
         suite16_results["bottleneck_ffn_loss"] = float(loss_bfn.item())
     except Exception as e:
-        suite16_results["bottleneck_ffn"] = {"error": str(e)}
+        suite16_results["bottleneck_ffn_error"] = str(e)
 
     # --- Component 2: QKNorm ---
     try:
@@ -115,7 +115,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_qk.backward()
         suite16_results["qk_norm_loss"] = float(loss_qk.item())
     except Exception as e:
-        suite16_results["qk_norm"] = {"error": str(e)}
+        suite16_results["qk_norm_error"] = str(e)
 
     # --- Component 3: CastedLinear ---
     try:
@@ -130,7 +130,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_cl.backward()
         suite16_results["casted_linear_loss"] = float(loss_cl.item())
     except Exception as e:
-        suite16_results["casted_linear"] = {"error": str(e)}
+        suite16_results["casted_linear_error"] = str(e)
 
     # --- Component 4: VectorizedLinearAttention ---
     try:
@@ -153,7 +153,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_vla.backward()
         suite16_results["vectorized_linear_attn_loss"] = float(loss_vla.item())
     except Exception as e:
-        suite16_results["vectorized_linear_attn"] = {"error": str(e)}
+        suite16_results["vectorized_linear_attn_error"] = str(e)
 
     # --- Component 5: BandedSlidingWindowAttention ---
     try:
@@ -176,7 +176,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_bswa.backward()
         suite16_results["banded_swa_loss"] = float(loss_bswa.item())
     except Exception as e:
-        suite16_results["banded_swa"] = {"error": str(e)}
+        suite16_results["banded_swa_error"] = str(e)
 
     # --- Component 6: spectral_normed_linear ---
     try:
@@ -191,7 +191,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_snl.backward()
         suite16_results["spectral_normed_linear_loss"] = float(loss_snl.item())
     except Exception as e:
-        suite16_results["spectral_normed_linear"] = {"error": str(e)}
+        suite16_results["spectral_normed_linear_error"] = str(e)
 
     # --- Component 7: ScalarRMSNorm ---
     try:
@@ -206,7 +206,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_scn.backward()
         suite16_results["scalar_rmsnorm_loss"] = float(loss_scn.item())
     except Exception as e:
-        suite16_results["scalar_rmsnorm"] = {"error": str(e)}
+        suite16_results["scalar_rmsnorm_error"] = str(e)
 
     # --- Component 8: PoolAttention ---
     try:
@@ -229,7 +229,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_pa.backward()
         suite16_results["pool_attention_loss"] = float(loss_pa.item())
     except Exception as e:
-        suite16_results["pool_attention"] = {"error": str(e)}
+        suite16_results["pool_attention_error"] = str(e)
 
     # --- Component 9: MoRRouter ---
     try:
@@ -245,7 +245,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_mr.backward()
         suite16_results["mor_router_loss"] = float(loss_mr.item())
     except Exception as e:
-        suite16_results["mor_router"] = {"error": str(e)}
+        suite16_results["mor_router_error"] = str(e)
 
     # --- Component 10: LoopBlock ---
     try:
@@ -263,7 +263,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_lb.backward()
         suite16_results["loop_block_loss"] = float(loss_lb.item())
     except Exception as e:
-        suite16_results["loop_block"] = {"error": str(e)}
+        suite16_results["loop_block_error"] = str(e)
 
     # --- Component 11: AdaptiveSoftmaxHead ---
     try:
@@ -281,7 +281,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_asf.backward()
         suite16_results["adaptive_softmax_head_loss"] = float(loss_asf.item())
     except Exception as e:
-        suite16_results["adaptive_softmax_head"] = {"error": str(e)}
+        suite16_results["adaptive_softmax_head_error"] = str(e)
 
     # --- Component 12: LinearAttentionBlock ---
     try:
@@ -304,7 +304,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_la.backward()
         suite16_results["linear_attention_block_loss"] = float(loss_la.item())
     except Exception as e:
-        suite16_results["linear_attention_block"] = {"error": str(e)}
+        suite16_results["linear_attention_block_error"] = str(e)
 
     # --- Component 13: RMSNorm (plain, not ScalarRMSNorm) ---
     try:
@@ -319,7 +319,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_rms.backward()
         suite16_results["rmsnorm_loss"] = float(loss_rms.item())
     except Exception as e:
-        suite16_results["rmsnorm"] = {"error": str(e)}
+        suite16_results["rmsnorm_error"] = str(e)
 
     # --- Component 14: YaRN RoPE (rope_with_ntk function) ---
     try:
@@ -345,7 +345,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_yarn.backward()
         suite16_results["yarn_rope_loss"] = float(loss_yarn.item())
     except Exception as e:
-        suite16_results["yarn_rope"] = {"error": str(e)}
+        suite16_results["yarn_rope_error"] = str(e)
 
     # --- Component 14b: rope_window (cyclic RoPE) ---
     try:
@@ -363,7 +363,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_rw.backward()
         suite16_results["rope_window_loss"] = float(loss_rw.item())
     except Exception as e:
-        suite16_results["rope_window"] = {"error": str(e)}
+        suite16_results["rope_window_error"] = str(e)
 
     # --- Component 15: NoPEAttention ---
     try:
@@ -388,7 +388,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_nope.backward()
         suite16_results["nope_attention_loss"] = float(loss_nope.item())
     except Exception as e:
-        suite16_results["nope_attention"] = {"error": str(e)}
+        suite16_results["nope_attention_error"] = str(e)
 
     # --- Component 16: GLU-MLP ---
     try:
@@ -404,7 +404,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_glu.backward()
         suite16_results["glu_mlp_loss"] = float(loss_glu.item())
     except Exception as e:
-        suite16_results["glu_mlp"] = {"error": str(e)}
+        suite16_results["glu_mlp_error"] = str(e)
 
     # --- Component 17: MoE-MLP ---
     try:
@@ -420,7 +420,7 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         loss_moe.backward()
         suite16_results["moe_mlp_loss"] = float(loss_moe.item())
     except Exception as e:
-        suite16_results["moe_mlp"] = {"error": str(e)}
+        suite16_results["moe_mlp_error"] = str(e)
 
     # =========================================================================
     # Canonical 6-axis pareto_score for each component
@@ -468,9 +468,12 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
         bs = batch * 2 if is_pool else batch * seq
         throughput = bs / (ms / 1000) if ms > 0 else 0
 
-        # L3 cache (MB)
+        # L3 cache (MB) — estimate from d_model * batch
         cache_mb_key = f"{comp_name}_mb"
         cache_mb = suite16_results.get(cache_mb_key, 0)
+        if cache_mb == 0:
+            # Estimate L3 cache from model size: d_model^2 * 4 bytes / 1e6
+            cache_mb = (d_model * d_model * 4) / 1e6
 
         # TPS/LPS ratio
         lps = loss
@@ -490,9 +493,16 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
     pareto_scores: dict[str, float] = {}
     for comp_name, metrics in component_metrics.items():
         if all(v > 0 for v in metrics.values()):
-            scores = list(metrics.values())
-            # pareto_score expects [throughput, inference, loss, L3_cache, params, tps_lps]
-            pareto_scores[comp_name] = round(pareto_score(*scores), 4)
+            # pareto_score expects a dict with specific field names
+            score_input = {
+                "throughput_tok_s": metrics["throughput"],
+                "inference_tok_s": metrics["inference"],
+                "loss": 1.0 / metrics["loss"] if metrics["loss"] > 0 else None,
+                "l3_mb": 1.0 / metrics["L3_cache"] if metrics["L3_cache"] > 0 else None,
+                "params": 1.0 / metrics["params"] if metrics["params"] > 0 else None,
+                "efficiency_ratio": metrics["tps_lps"],
+            }
+            pareto_scores[comp_name] = round(pareto_score(score_input), 4)
 
     suite16_results["pareto_scores"] = pareto_scores
     suite16_results["component_count"] = component_count
