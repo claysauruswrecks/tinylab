@@ -15,7 +15,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ..config import ModelConfig
-from .rope import rope, rope_with_ntk
+from .rope import rope, rope_with_ntk, rope_with_ntk_by_parts
 
 
 # Confine attention to the document a token belongs to.
@@ -163,9 +163,13 @@ class SlidingWindowAttention(nn.Module):
         pos_q = torch.arange(W, 2 * W, device=dev)
         if c.rope_window is not None:
             pos_q = pos_q % c.rope_window
-        # YaRN context extension: use NTK-by-parts RoPE rescaling
+        # YaRN context extension: route to selected rope function by yarn_mode
         if c.yarn_factor is not None and c.yarn_factor > 1.0:
-            q = rope_with_ntk(q, pos_q, c.rope_base, c.yarn_factor)
+            mode = getattr(c, "yarn_mode", "ntk")
+            if mode == "ntk_by_parts":
+                q = rope_with_ntk_by_parts(q, pos_q, c.rope_base, c.rope_window, c.yarn_factor)
+            else:
+                q = rope_with_ntk(q, pos_q, c.rope_base, c.rope_window, c.yarn_factor)
         else:
             q = rope(q, pos_q, c.rope_base)
 
@@ -185,10 +189,15 @@ class SlidingWindowAttention(nn.Module):
         if c.rope_window is not None:
             pos_cur = pos_cur % c.rope_window
             pos_prev = pos_prev % c.rope_window
-        # YaRN context extension: use NTK-by-parts RoPE rescaling
+        # YaRN context extension: route to selected rope function by yarn_mode
         if c.yarn_factor is not None and c.yarn_factor > 1.0:
-            k_cur = rope_with_ntk(kc, pos_cur, c.rope_base, c.yarn_factor)
-            k_prev = rope_with_ntk(kc, pos_prev, c.rope_base, c.yarn_factor)
+            mode = getattr(c, "yarn_mode", "ntk")
+            if mode == "ntk_by_parts":
+                k_cur = rope_with_ntk_by_parts(kc, pos_cur, c.rope_base, c.rope_window, c.yarn_factor)
+                k_prev = rope_with_ntk_by_parts(kc, pos_prev, c.rope_base, c.rope_window, c.yarn_factor)
+            else:
+                k_cur = rope_with_ntk(kc, pos_cur, c.rope_base, c.rope_window, c.yarn_factor)
+                k_prev = rope_with_ntk(kc, pos_prev, c.rope_base, c.rope_window, c.yarn_factor)
         else:
             k_cur = rope(kc, pos_cur, c.rope_base)
             k_prev = rope(kc, pos_prev, c.rope_base)
@@ -214,12 +223,16 @@ class SlidingWindowAttention(nn.Module):
                 causal,
                 torch.full((), -1e9, dtype=causal.dtype, device=dev),
             )
+        # YaRN temperature scaling: adjust scale so softmax sees scaled logits
+        scale = c.d_head**-0.5
+        if getattr(c, "yarn_temp", None) is not None and c.yarn_temp != 1.0:
+            scale /= c.yarn_temp
         o0 = F.scaled_dot_product_attention(
             q[:, 0].contiguous(),
             k_cur[:, 0].contiguous(),
             vc[:, 0].contiguous(),
             attn_mask=m0,
-            scale=c.d_head**-0.5,
+            scale=scale,
             enable_gqa=True,
         )
 
@@ -241,12 +254,16 @@ class SlidingWindowAttention(nn.Module):
                     am,
                     torch.full((), -1e9, dtype=am.dtype, device=dev),
                 )
+            # YaRN temperature scaling
+            scale = c.d_head**-0.5
+            if getattr(c, "yarn_temp", None) is not None and c.yarn_temp != 1.0:
+                scale /= c.yarn_temp
             orest = F.scaled_dot_product_attention(
                 q[:, 1:].reshape(n, c.q_heads, W, c.d_head),
                 kk.reshape(n, c.kv_heads, 2 * W, c.d_head),
                 vv.reshape(n, c.kv_heads, 2 * W, c.d_head),
                 attn_mask=am,
-                scale=c.d_head**-0.5,
+                scale=scale,
                 enable_gqa=True,
             )
             orest = orest.reshape(B, nc - 1, c.q_heads, W, c.d_head)

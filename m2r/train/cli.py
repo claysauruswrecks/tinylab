@@ -446,6 +446,13 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="YaRN attention temperature override (default: None → auto).",
     )
+    p.add_argument(
+        "--yarn-mode",
+        type=str,
+        default=None,
+        choices=["ntk", "ntk_by_parts"],
+        help="YaRN mode: 'ntk' (simple base scaling) or 'ntk_by_parts' (true NTK-by-parts ramp).",
+    )
     # NoPE (no positional encoding) layers
     p.add_argument(
         "--nope-layers",

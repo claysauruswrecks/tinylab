@@ -99,6 +99,9 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.yarn_temp is not None:
         object.__setattr__(config.model, "yarn_temp", args.yarn_temp)
         warnings.warn(f"YaRN attention temperature: {args.yarn_temp}")
+    if args.yarn_mode is not None:
+        object.__setattr__(config.model, "yarn_mode", args.yarn_mode)
+        warnings.warn(f"YaRN mode: {args.yarn_mode}")
     if args.nope_layers is not None:
         if isinstance(args.nope_layers, str):
             args.nope_layers = [int(x) for x in args.nope_layers.split(",")]

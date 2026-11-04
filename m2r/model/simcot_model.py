@@ -55,11 +55,26 @@ class SimCoTModel(TiedReadoutMixin, nn.Module):
         # Shared embedding
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
-        # Encoder: shared SWA blocks
-        self.encoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
+        # Build layer types: NoPE layers first (if enabled), then swa.
+        nope_count = 0
+        if c.nope_layers > 0:
+            nope_count = c.nope_layers
+        effective_types: list[str] = []
+        if nope_count > 0:
+            effective_types.extend(["nope"] * nope_count)
+        base_count = n_layers - nope_count
+        effective_types.extend(["swa"] * base_count)
+        assert len(effective_types) == n_layers
 
-        # Decoder: shared SWA blocks
-        self.decoder_blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_layers))
+        # Encoder: NoPE + SWA blocks
+        self.encoder_blocks = nn.ModuleList(
+            Block(c, k, nope_log_a=c.nope_log_a) for k in effective_types
+        )
+
+        # Decoder: NoPE + SWA blocks
+        self.decoder_blocks = nn.ModuleList(
+            Block(c, k, nope_log_a=c.nope_log_a) for k in effective_types
+        )
 
         # GRU cell for memory update: [2*d_model, d_mem] (concat h + prev_m)
         self.gru_wz = nn.Linear(c.d_model + self.d_mem, self.d_mem, bias=False)  # update

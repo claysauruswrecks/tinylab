@@ -73,8 +73,21 @@ class CompositionModel(nn.Module):
         # Embedding: shared for input and tied readout
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
-        # Blocks: each round processes through n_blocks SWA blocks
-        self.blocks = nn.ModuleList(Block(c, "swa") for _ in range(n_blocks))
+        # Build layer types: NoPE layers first (if enabled), then swa.
+        nope_count = 0
+        if c.nope_layers > 0:
+            nope_count = c.nope_layers
+        effective_types: list[str] = []
+        if nope_count > 0:
+            effective_types.extend(["nope"] * nope_count)
+        base_count = n_blocks - nope_count
+        effective_types.extend(["swa"] * base_count)
+        assert len(effective_types) == n_blocks
+
+        # Blocks: each round processes through blocks of mixed NoPE/SWA
+        self.blocks = nn.ModuleList(
+            Block(c, k, nope_log_a=c.nope_log_a) for k in effective_types
+        )
 
         # MoR router: selects expert(s) per token per round
         self.router = MoRRouter(c.d_model, n_levels=n_experts)

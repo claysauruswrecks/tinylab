@@ -67,6 +67,7 @@ class ModelConfig(BaseModel):
     # YaRN context extension (YaRN ICLR 2024)
     yarn_factor: float | None = None  # Context extension factor (>1.0 for extension)
     yarn_temp: float | None = None  # Attention temperature scaling
+    yarn_mode: str = "ntk"  # "ntk" = simple base scaling; "ntk_by_parts" = true YaRN ramp
 
     # NoPE layers (SWAN EMNLP 2025)
     nope_layers: int = 0  # Number of NoPE layers (0 = disabled)
@@ -236,6 +237,7 @@ class ModelConfig(BaseModel):
             "grow_by",
             "yarn_factor",
             "yarn_temp",
+            "yarn_mode",
             "nope_layers",
             "nope_pattern",
             "nope_log_a",
@@ -347,6 +349,7 @@ class ModelConfig(BaseModel):
             "n_shared": self.n_shared,
             "yarn_factor": self.yarn_factor,
             "yarn_temp": self.yarn_temp,
+            "yarn_mode": self.yarn_mode,
             "nope_layers": self.nope_layers,
             "nope_pattern": self.nope_pattern,
             "nope_log_a": self.nope_log_a,
@@ -407,6 +410,7 @@ class ModelConfig(BaseModel):
             # YaRN context extension
             "yarn_factor",
             "yarn_temp",
+            "yarn_mode",
             # NoPE layers
             "nope_layers",
             "nope_pattern",
