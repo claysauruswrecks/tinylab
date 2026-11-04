@@ -27,15 +27,24 @@ from __future__ import annotations
 
 from typing import Optional
 
+import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 from ..config import ModelConfig
-from .core import Block, LinearAttentionBlock, _label_smooth_ce
+from .core import Block, LinearAttentionBlock
 from .mixin import TiedReadoutMixin
 from .mlp import RMSNorm
 from .swa import doc_ids, DOC_ISOLATION
+
+
+def _label_smooth_ce(log_probs, vocab_size, alpha):
+    """Compute cross-entropy loss with label smoothing."""
+    nll = -log_probs.mean()
+    uniform = math.log(1.0 / vocab_size)
+    smoothed = (1.0 - alpha) * nll + alpha * uniform
+    return smoothed
 
 
 class GRUCell(nn.Module):
