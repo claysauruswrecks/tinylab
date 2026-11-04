@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test inference on the latest V41 hybrid checkpoint."""
 import sys
+import pytest
 import os
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -13,7 +14,14 @@ from m2r.data.tokenizer import UnicodeTokenizer
 checkpoint_path = "checkpoints/best_hybrid__d256__6l256__lr0p0001__uni__1024__20261029_0256.pt"
 
 print(f"Loading checkpoint from {checkpoint_path}...")
-checkpoint = torch.load(checkpoint_path, map_location="cpu")
+checkpoint = None
+try:
+    checkpoint = torch.load(checkpoint_path, map_location="cpu")
+except FileNotFoundError:
+    checkpoint = None
+
+if checkpoint is None:
+    pytest.skip("Checkpoint not found", allow_module_level=True)
 
 # Create model config
 config = ModelConfig(

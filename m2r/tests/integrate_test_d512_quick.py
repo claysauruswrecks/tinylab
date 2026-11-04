@@ -1,13 +1,20 @@
 #!/usr/bin/env python
 """Quick test of d512 model body output and top-1 predictions."""
 import torch, os
+import pytest
 os.environ.setdefault('OMP_NUM_THREADS', '16')
 from m2r.config import Config
 from m2r.train import build_model
 from m2r.data.tokenizer import UnicodeTokenizer
 from m2r.data.special_tokens import SPECIAL_TOKEN_PUA
 
-ckpt = torch.load('checkpoints/best_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261028_0749.pt', map_location='cpu', weights_only=True)
+ckpt = None
+try:
+    ckpt = torch.load('checkpoints/best_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261028_0749.pt', map_location='cpu', weights_only=True)
+except FileNotFoundError:
+    ckpt = None
+if ckpt is None:
+    pytest.skip("Checkpoint not found", allow_module_level=True)
 config = Config()
 object.__setattr__(config.data, 'sequence_length', 1024)
 object.__setattr__(config.data, 'data_source', 'local')

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Debug v1 model loading and predictions."""
 import sys
+import pytest
 sys.path.insert(0, '.')
 
 import torch
@@ -9,7 +10,13 @@ from m2r.train import build_model
 from m2r.config import Config
 
 ckpt_path = "checkpoints/best_v1__d256__6l256__lr0p0001__uni__1024__20261029_0432.pt"
-ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+ckpt = None
+try:
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+except FileNotFoundError:
+    ckpt = None
+if ckpt is None:
+    pytest.skip("Checkpoint not found", allow_module_level=True)
 
 # Check structure
 print("Checkpoint keys:", list(ckpt.keys()))

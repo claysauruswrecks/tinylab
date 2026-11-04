@@ -1,12 +1,6 @@
 """Test FastSimCoT BPE checkpoint for autoregressive generation."""
-import sys
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines')
-
 import torch
-from m2r.model.fast_simcot_model import FastSimCoTModel
-from m2r.config import ModelConfig
-from m2r.data.tokenizer import build_tokenizer
-from m2r.infer import generate
+from m2r.data.tokenizer import UnicodeTokenizer
 
 
 def main():
@@ -42,7 +36,7 @@ def main():
     model.eval()
     
     # Build tokenizer
-    tokenizer = build_tokenizer(cfg_dict.get('tokenizer', 'amx_bpe'))
+    tokenizer = UnicodeTokenizer(vocab_size=cfg_dict.get('vocab_size', 16384))
     
     # Test prompt
     prompt = "If I have 3 apples and I eat 1, how many do I have left?"

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test inference on V41 hybrid checkpoint using m2r.infer.generate()."""
 import sys
+import pytest
 import os
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -20,7 +21,13 @@ from m2r.data.dataset import TokenizedDataset
 checkpoint_path = "checkpoints/best_hybrid__d256__6l256__lr0p0001__uni__1024__20261029_0256.pt"
 
 print(f"Loading checkpoint from {checkpoint_path}...")
-ckpt = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+ckpt = None
+try:
+    ckpt = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+except FileNotFoundError:
+    ckpt = None
+if ckpt is None:
+    pytest.skip("Checkpoint not found", allow_module_level=True)
 
 # Build hybrid model using the same factory as training
 config = Config()

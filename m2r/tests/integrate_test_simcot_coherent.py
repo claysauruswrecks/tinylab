@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test simcot checkpoint for coherent output."""
 import sys
+import pytest
 sys.path.insert(0, '.')
 
 import torch
@@ -10,7 +11,13 @@ from m2r.train.models import build_model
 from m2r.config import Config
 
 # Load config from checkpoint
-ckpt = torch.load("checkpoints/best_simcot__d256__6l256__lr3e-05__uni__4096__20261022_1652.pt", weights_only=False)
+ckpt = None
+try:
+    ckpt = torch.load("checkpoints/best_simcot__d256__6l256__lr3e-05__uni__4096__20261022_1652.pt", weights_only=False)
+except FileNotFoundError:
+    ckpt = None
+if ckpt is None:
+    pytest.skip("Checkpoint not found", allow_module_level=True)
 config = Config(**ckpt["config"])
 
 # Build model

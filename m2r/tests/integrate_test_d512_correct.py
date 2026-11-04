@@ -1,10 +1,17 @@
 #!/usr/bin/env python
 """Test the latest d512 FastSimCoT checkpoint with correct UnicodeTokenizer."""
 import torch, os, sys
+import pytest
 os.environ.setdefault('OMP_NUM_THREADS', '16')
 
 ckpt_path = 'checkpoints/best_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261028_0749.pt'
-ckpt = torch.load(ckpt_path, map_location='cpu', weights_only=True)
+ckpt = None
+try:
+    ckpt = torch.load(ckpt_path, map_location='cpu', weights_only=True)
+except FileNotFoundError:
+    ckpt = None
+if ckpt is None:
+    pytest.skip("Checkpoint not found", allow_module_level=True)
 cfg = ckpt['config']
 print(f'Trained vocab_size: {cfg["model"]["vocab_size"]}')
 print(f'Trained tokenizer: {cfg["data"]["tokenizer"]}')

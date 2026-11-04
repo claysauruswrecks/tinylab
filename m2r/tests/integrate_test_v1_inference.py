@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test inference for v1 model with unicode tokenizer."""
 import sys
+import pytest
 sys.path.insert(0, '.')
 
 import torch
@@ -14,7 +15,13 @@ tokenizer = UnicodeTokenizer()
 
 # Load checkpoint
 ckpt_path = "checkpoints/best_v1__d256__6l256__lr0p0001__uni__1024__20261029_0432.pt"
-ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+ckpt = None
+try:
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+except FileNotFoundError:
+    ckpt = None
+if ckpt is None:
+    pytest.skip("Checkpoint not found", allow_module_level=True)
 
 # Build model via standard path
 config = Config()

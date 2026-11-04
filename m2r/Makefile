@@ -78,7 +78,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -131,8 +131,8 @@ help:
 	@echo "  make rlt-grid-smoke-all # Full grid + all models: 1M tokens"
 	@echo ""
 	@echo "Testing:"
-	@echo "  make test-all           Run ALL 90 tests (unit + integration)"
-	@echo "  make integrate-all      Run 16 integration tests only (checkpoints required)"
+	@echo "  make test-all           Run unit tests only (no checkpoints)"
+	@echo "  make integrate-all      Run 16 integration tests (checkpoints required)"
 	@echo ""
 	@echo "Utility:"
 	@echo "  make dry-run            Print training commands without executing"
@@ -295,38 +295,18 @@ dry-run:
 .PHONY: test-all
 
 test-all:
-	@echo "=== M2R Test-All: ALL 90 tests (unit + integration) ==="
-	@echo "Note: 16 integration tests require trained checkpoints (fail if missing)"
-	@PYTHONPATH=.. uv run python -m pytest tests/ scripts/test_stored_params.py --tb=short -q --color=yes
+	@echo "=== M2R Test-All: unit tests only (no checkpoints) ==="
+	@PYTHONPATH=.. uv run python -m pytest tests/test_*.py scripts/test_stored_params.py --tb=short -q --color=yes
 
 # ---------------------------------------------------------------------------
-# Integration: checkpoint-dependent tests
+# Integration: checkpoint-dependent tests (integrate_ prefix)
 # ---------------------------------------------------------------------------
 
 .PHONY: integrate-all
 
-INTEGRATION_TESTS := \
-	tests/test_d512_bpe.py \
-	tests/test_d512_correct.py \
-	tests/test_d512_gru_match.py \
-	tests/test_d512_patched_body.py \
-	tests/test_d512_quick.py \
-	tests/test_fastsimcot_bpe.py \
-	tests/test_fastsimcot_coherent.py \
-	tests/test_hybrid_v41_inference.py \
-	tests/test_simcot_coherent.py \
-	tests/test_v1_byte.py \
-	tests/test_v1_debug.py \
-	tests/test_v1_final.py \
-	tests/test_v1_inference.py \
-	tests/test_v1_inference2.py \
-	tests/test_v41_inference_latest.py \
-	tests/test_v43_3d_body.py \
-	tests/test_v43_inference.py
-
 integrate-all:
-	@echo "=== M2R Integration-All: checkpoint-dependent tests ==="
-	@PYTHONPATH=.. uv run python -m pytest $(INTEGRATION_TESTS) --tb=short -q --color=yes
+	@echo "=== M2R Integration-All: checkpoint-dependent tests (16 files) ==="
+	@PYTHONPATH=.. uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes
 
 # ---------------------------------------------------------------------------
 # Benchmark: speed/throughput smoke check (no eval benchmarks yet)
