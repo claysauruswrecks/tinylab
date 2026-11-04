@@ -74,6 +74,9 @@ class ModelConfig(BaseModel):
     nope_pattern: str = "1:3"  # NoPE:SWA pattern
     nope_log_a: float = 362.0  # Log scaling factor for NoPE inference
 
+    # Extension mode: when to apply YaRN/NoPE/NTK-by-parts
+    extension_mode: str = "auto"  # "auto" | "training" | "inference" | "both"
+
     # Normalization & position
     rms_eps: float = 1e-6
     rope_base: float = 10000.0
@@ -144,8 +147,16 @@ class ModelConfig(BaseModel):
         if self.logit_bias not in ("none", "unigram"):
             raise ValueError(f'unknown logit_bias {self.logit_bias!r}, expected "none" or "unigram"')
 
+        # Validate logit_bias + readout compatibility
         if self.logit_bias != "none" and self.readout != "tied":
             raise ValueError("logit_bias applies to the flat tied readout; set readout: tied")
+
+        # Validate extension_mode
+        if self.extension_mode not in ("auto", "training", "inference", "both"):
+            raise ValueError(
+                f'unknown extension_mode {self.extension_mode!r}, '
+                'expected "auto", "training", "inference", or "both"'
+            )
 
         # MoE validation
         if not self.n_experts:
@@ -241,9 +252,9 @@ class ModelConfig(BaseModel):
             "nope_layers",
             "nope_pattern",
             "nope_log_a",
+            "extension_mode",
         }
         merged = {k: getattr(self, k, None) for k in known}
-
         # Always regenerate layer_types to match n_layers — even when
         # there are no model-specific overrides (e.g. chain_pool).
         nl = merged.get("n_layers") or self.n_layers
@@ -353,6 +364,7 @@ class ModelConfig(BaseModel):
             "nope_layers": self.nope_layers,
             "nope_pattern": self.nope_pattern,
             "nope_log_a": self.nope_log_a,
+            "extension_mode": self.extension_mode,
             # Phase 4: randomized training depth
             "depth_sampler_mu": self.depth_sampler_mu,
             "depth_sampler_sigma": self.depth_sampler_sigma,
@@ -415,6 +427,8 @@ class ModelConfig(BaseModel):
             "nope_layers",
             "nope_pattern",
             "nope_log_a",
+            # Extension mode
+            "extension_mode",
             # Phase 4: randomized training depth
             "depth_sampler_mu",
             "depth_sampler_sigma",

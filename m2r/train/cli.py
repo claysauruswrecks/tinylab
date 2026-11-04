@@ -466,4 +466,13 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="NoPE log_a parameter for learned positional embeddings. Defaults to None.",
     )
+    # Extension mode: when to apply YaRN/NoPE/NTK-by-parts
+    p.add_argument(
+        "--extension-mode",
+        type=str,
+        default=None,
+        choices=["auto", "training", "inference", "both"],
+        help="Extension mode: 'auto' (config-driven, default), 'training' (always during training), "
+        "'inference' (only in torch.no_grad), or 'both' (always).",
+    )
     return p.parse_args()

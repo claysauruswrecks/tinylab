@@ -2,13 +2,13 @@
 
 Covers:
 - rope.py: rope_with_ntk(), rope_with_ntk_by_parts()
-- swa.py: yarn_temp, yarn_factor, yarn_mode routing, SDPA scale
+- swa.py: yarn_temp, yarn_factor, yarn_mode routing, extension_mode, SDPA scale
 - codi_model.py: nope_layers wiring, backward compat, mixed blocks
 - composition_model.py: same as codi
 - simcot_model.py: same as codi
 - nope_attention.py: unit tests (currently only benchmark timing)
-- config.py: yarn_mode, yarn_factor, yarn_temp, nope_layers fields, roundtrip
-- cli.py: --yarn-mode, --yarn-factor, --yarn-temp, --nope-layers args
+- config.py: yarn_mode, yarn_factor, yarn_temp, nope_layers, extension_mode fields, roundtrip
+- cli.py: --yarn-mode, --yarn-factor, --yarn-temp, --nope-layers, --extension-mode args
 
 Run:
     m2r/.venv/bin/python -m pytest m2r/tests/test_context_window_extensions.py -v --tb=short
@@ -16,6 +16,7 @@ Run:
 
 from __future__ import annotations
 
+import pytest
 import torch
 import torch.nn.functional as F
 
@@ -569,5 +570,153 @@ class TestCLIArgs:
             sys.argv = ["train", "--nope-layers", "0,2"]
             args = parse_args()
             assert args.nope_layers == "0,2"
+        finally:
+            sys.argv = old_argv
+
+
+# ---------------------------------------------------------------------------
+# TestExtensionMode — extension_mode field and YaRN routing
+# ---------------------------------------------------------------------------
+
+
+class TestExtensionMode:
+    """Tests for extension_mode config field and YaRN routing."""
+
+    def test_extension_mode_default(self):
+        """ModelConfig extension_mode defaults to 'auto'."""
+        c = _make_config()
+        assert c.extension_mode == "auto"
+
+    def test_extension_mode_training(self):
+        """ModelConfig accepts extension_mode='training'."""
+        c = _make_config(extension_mode="training")
+        assert c.extension_mode == "training"
+
+    def test_extension_mode_inference(self):
+        """ModelConfig accepts extension_mode='inference'."""
+        c = _make_config(extension_mode="inference")
+        assert c.extension_mode == "inference"
+
+    def test_extension_mode_both(self):
+        """ModelConfig accepts extension_mode='both'."""
+        c = _make_config(extension_mode="both")
+        assert c.extension_mode == "both"
+
+    def test_extension_mode_invalid(self):
+        """ModelConfig rejects unknown extension_mode values."""
+        import pytest
+        with pytest.raises(ValueError, match="unknown extension_mode"):
+            _make_config(extension_mode="invalid")
+
+    def test_extension_mode_to_dict(self):
+        """ModelConfig.to_dict includes extension_mode."""
+        c = _make_config(extension_mode="training")
+        d = c.to_dict()
+        assert d["extension_mode"] == "training"
+
+    def test_extension_mode_from_dict_roundtrip(self):
+        """ModelConfig.from_dict → to_dict roundtrip preserves extension_mode."""
+        c = _make_config(extension_mode="both")
+        d = c.to_dict()
+        c2 = ModelConfig.from_dict(d)
+        assert c2.extension_mode == "both"
+
+    def test_extension_mode_training_applies_yarn(self):
+        """extension_mode='training' activates YaRN in training context."""
+        from m2r.model.swa import _should_apply_yarn
+
+        c = _make_config(extension_mode="training")
+        assert _should_apply_yarn(c, in_grad_context=True) is True
+
+    def test_extension_mode_training_no_yarn_outside_grad(self):
+        """extension_mode='training' does NOT activate YaRN outside grad context."""
+        from m2r.model.swa import _should_apply_yarn
+
+        c = _make_config(extension_mode="training")
+        assert _should_apply_yarn(c, in_grad_context=False) is False
+
+    def test_extension_mode_inference_no_yarn_in_grad(self):
+        """extension_mode='inference' does NOT activate YaRN in training context."""
+        from m2r.model.swa import _should_apply_yarn
+
+        c = _make_config(extension_mode="inference")
+        assert _should_apply_yarn(c, in_grad_context=True) is False
+
+    def test_extension_mode_inference_applies_yarn_outside_grad(self):
+        """extension_mode='inference' activates YaRN outside grad context."""
+        from m2r.model.swa import _should_apply_yarn
+
+        c = _make_config(extension_mode="inference")
+        assert _should_apply_yarn(c, in_grad_context=False) is True
+
+    def test_extension_mode_both_always_applies(self):
+        """extension_mode='both' activates YaRN in all contexts."""
+        from m2r.model.swa import _should_apply_yarn
+
+        c = _make_config(extension_mode="both")
+        assert _should_apply_yarn(c, in_grad_context=True) is True
+        assert _should_apply_yarn(c, in_grad_context=False) is True
+
+    def test_extension_mode_auto_no_factor(self):
+        """extension_mode='auto' with no yarn_factor does NOT apply YaRN."""
+        from m2r.model.swa import _should_apply_yarn
+
+        c = _make_config(extension_mode="auto")
+        assert _should_apply_yarn(c, in_grad_context=True) is False
+
+    def test_extension_mode_auto_with_factor(self):
+        """extension_mode='auto' with yarn_factor applies YaRN (backward compat)."""
+        from m2r.model.swa import _should_apply_yarn
+
+        c = _make_config(extension_mode="auto", yarn_factor=2.0)
+        assert _should_apply_yarn(c, in_grad_context=True) is True
+
+    def test_extension_mode_training_model_forward(self):
+        """extension_mode='training' allows full forward/backward pass."""
+        c = _make_config(extension_mode="training", window=8)
+        from m2r.model.core import Model
+        model = Model(c)
+        x = torch.randint(0, c.vocab_size, (1, 32))
+        loss = model.compiled_loss(x, x, None)
+        loss.backward()
+        assert torch.isfinite(loss)
+        has_grad = any(p.grad is not None for p in model.parameters())
+        assert has_grad
+
+    def test_extension_mode_both_model_forward(self):
+        """extension_mode='both' allows full forward/backward pass."""
+        c = _make_config(extension_mode="both", window=8)
+        from m2r.model.core import Model
+        model = Model(c)
+        x = torch.randint(0, c.vocab_size, (1, 32))
+        loss = model.compiled_loss(x, x, None)
+        loss.backward()
+        assert torch.isfinite(loss)
+        has_grad = any(p.grad is not None for p in model.parameters())
+        assert has_grad
+
+    def test_cli_extension_mode_arg(self):
+        """--extension-mode argument is accepted."""
+        from m2r.train.cli import parse_args
+
+        import sys
+        old_argv = sys.argv
+        try:
+            sys.argv = ["train", "--extension-mode", "training"]
+            args = parse_args()
+            assert args.extension_mode == "training"
+        finally:
+            sys.argv = old_argv
+
+    def test_cli_extension_mode_invalid(self):
+        """--extension-mode rejects invalid values."""
+        from m2r.train.cli import parse_args
+
+        import sys
+        old_argv = sys.argv
+        try:
+            sys.argv = ["train", "--extension-mode", "invalid"]
+            with pytest.raises(SystemExit):
+                parse_args()
         finally:
             sys.argv = old_argv

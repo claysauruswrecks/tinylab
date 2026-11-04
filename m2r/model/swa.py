@@ -18,6 +18,34 @@ from ..config import ModelConfig
 from .rope import rope, rope_with_ntk, rope_with_ntk_by_parts
 
 
+# Default YaRN factor when extension_mode enables it but yarn_factor is None.
+_YARN_DEFAULT_FACTOR = 2.0
+
+
+def _should_apply_yarn(c: ModelConfig, in_grad_context: bool = True) -> bool:
+    """Decide whether YaRN RoPE scaling should apply.
+
+    Args:
+        c: ModelConfig with extension_mode, yarn_factor, yarn_temp fields.
+        in_grad_context: True when inside a training forward pass (no torch.no_grad).
+
+    Returns:
+        True when YaRN should be applied in this context.
+    """
+    mode = getattr(c, "extension_mode", "auto")
+    factor = getattr(c, "yarn_factor", None)
+    has_factor = factor is not None and factor > 1.0
+
+    if mode == "both":
+        return True
+    if mode == "training" and in_grad_context:
+        return True
+    if mode == "inference" and not in_grad_context:
+        return True
+    # "auto" falls back to config-driven behavior
+    return has_factor
+
+
 # Confine attention to the document a token belongs to.
 #
 # BOS starts a document (id 1 for this tokenizer), so a cumulative sum of
@@ -164,12 +192,13 @@ class SlidingWindowAttention(nn.Module):
         if c.rope_window is not None:
             pos_q = pos_q % c.rope_window
         # YaRN context extension: route to selected rope function by yarn_mode
-        if c.yarn_factor is not None and c.yarn_factor > 1.0:
+        if _should_apply_yarn(c, in_grad_context=True):
+            yarn_factor = getattr(c, "yarn_factor", None) or _YARN_DEFAULT_FACTOR
             mode = getattr(c, "yarn_mode", "ntk")
             if mode == "ntk_by_parts":
-                q = rope_with_ntk_by_parts(q, pos_q, c.rope_base, c.rope_window, c.yarn_factor)
+                q = rope_with_ntk_by_parts(q, pos_q, c.rope_base, c.rope_window, yarn_factor)
             else:
-                q = rope_with_ntk(q, pos_q, c.rope_base, c.rope_window, c.yarn_factor)
+                q = rope_with_ntk(q, pos_q, c.rope_base, c.rope_window, yarn_factor)
         else:
             q = rope(q, pos_q, c.rope_base)
 
@@ -190,14 +219,15 @@ class SlidingWindowAttention(nn.Module):
             pos_cur = pos_cur % c.rope_window
             pos_prev = pos_prev % c.rope_window
         # YaRN context extension: route to selected rope function by yarn_mode
-        if c.yarn_factor is not None and c.yarn_factor > 1.0:
+        if _should_apply_yarn(c, in_grad_context=True):
+            yarn_factor = getattr(c, "yarn_factor", None) or _YARN_DEFAULT_FACTOR
             mode = getattr(c, "yarn_mode", "ntk")
             if mode == "ntk_by_parts":
-                k_cur = rope_with_ntk_by_parts(kc, pos_cur, c.rope_base, c.rope_window, c.yarn_factor)
-                k_prev = rope_with_ntk_by_parts(kc, pos_prev, c.rope_base, c.rope_window, c.yarn_factor)
+                k_cur = rope_with_ntk_by_parts(kc, pos_cur, c.rope_base, c.rope_window, yarn_factor)
+                k_prev = rope_with_ntk_by_parts(kc, pos_prev, c.rope_base, c.rope_window, yarn_factor)
             else:
-                k_cur = rope_with_ntk(kc, pos_cur, c.rope_base, c.rope_window, c.yarn_factor)
-                k_prev = rope_with_ntk(kc, pos_prev, c.rope_base, c.rope_window, c.yarn_factor)
+                k_cur = rope_with_ntk(kc, pos_cur, c.rope_base, c.rope_window, yarn_factor)
+                k_prev = rope_with_ntk(kc, pos_prev, c.rope_base, c.rope_window, yarn_factor)
         else:
             k_cur = rope(kc, pos_cur, c.rope_base)
             k_prev = rope(kc, pos_prev, c.rope_base)

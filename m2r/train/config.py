@@ -110,6 +110,9 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.nope_log_a is not None:
         object.__setattr__(config.model, "nope_log_a", args.nope_log_a)
         warnings.warn(f"NoPE log_a: {args.nope_log_a}")
+    if args.extension_mode is not None:
+        object.__setattr__(config.model, "extension_mode", args.extension_mode)
+        warnings.warn(f"Extension mode: {args.extension_mode}")
     if args.loss is not None:
         warnings.warn(f"Loss type: {args.loss}")
 
