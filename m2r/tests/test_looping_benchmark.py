@@ -117,18 +117,20 @@ class TestExperimentsYaml:
 
 class TestLauncherForwardsFlags:
     def test_package_launcher_forwards(self):
-        exp = {
-            "name": "looped-2-4-2-r12",
-            "model": "v0-looped-sandwich",
-            "wandb_project": "m2r-bench",
-            "data_source": "synthetic",
-            "data_file": "synthetic.parquet",
-            "prelude_layers": 2,
-            "core_blocks": 4,
-            "loop_r": 12,
-            "coda_layers": 2,
-        }
-        args = build_train_args(exp, exp["wandb_project"])
+        from m2r.bench.runners.launch import ExperimentDef
+
+        exp = ExperimentDef(
+            name="looped-2-4-2-r12",
+            model="v0-looped-sandwich",
+            wandb_project="m2r-bench",
+            data_source="synthetic",
+            data_file="synthetic.parquet",
+            prelude_layers=2,
+            core_blocks=4,
+            loop_r=12,
+            coda_layers=2,
+        )
+        args = build_train_args(exp, exp.wandb_project)
         assert args[args.index("--loop-r") + 1] == "12"
         assert args[args.index("--prelude-layers") + 1] == "2"
         assert args[args.index("--core-blocks") + 1] == "4"

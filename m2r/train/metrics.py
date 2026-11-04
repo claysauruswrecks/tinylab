@@ -27,3 +27,4 @@ def _write_metrics(metrics: dict, metrics_dir: Path) -> None:
     metrics_path = metrics_dir / f"metrics-{metrics['run_slug']}.json"
     with open(metrics_path, "w") as _f:
         json.dump(metrics, _f, indent=2)
+    print(f"Wrote metrics to {metrics_path}")

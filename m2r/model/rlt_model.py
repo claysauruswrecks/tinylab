@@ -245,18 +245,13 @@ class RLTModel(nn.Module):
         This model manually iterates decoder_blocks to produce
         [B, T, d_model] output, then scores the last position.
         """
-        x = self._emb[idx]  # [B, T, d_model]
-        for i, block in enumerate(self.decoder_blocks):
-            if use_checkpointing:
-                x = torch.utils.checkpoint.checkpoint(block, x, mask, None, use_reentrant=False)
-            else:
-                x = block(x, mask, None)
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)  # [B, d_model]
         t = tgt[:, -1].reshape(-1)  # [B]
-        logits = self.tied_logits(x[:, -1, :])  # [B, vocab]
+        logits = self.tied_logits(h)  # [B, vocab]
 
         if loss_mask is None:
             return torch.nn.functional.cross_entropy(logits, t)
-        w = loss_mask[:, -1].to(x.dtype)  # [B]
+        w = loss_mask[:, -1].to(h.dtype)  # [B]
         nll = torch.nn.functional.cross_entropy(logits, t, reduction="none")  # [B]
         return (nll * w).sum() / w.sum().clamp(min=1.0)
 

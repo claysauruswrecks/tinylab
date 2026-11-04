@@ -359,6 +359,10 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         if not hasattr(self, '_mem_buf'):
             self.register_buffer('_mem_buf', torch.zeros(1, self.d_mem))
 
+        # Resize buffer to match current batch size if needed
+        if self._mem_buf.shape[0] != h.shape[0]:
+            self._mem_buf = torch.zeros(h.shape[0], self.d_mem, device=h.device, dtype=h.dtype)
+
         m = self._mem_buf.to(h.device).expand(h.shape[0], -1).to(h.dtype)
         m_new, h_out = self.gru(h, m)
 

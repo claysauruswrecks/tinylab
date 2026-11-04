@@ -218,9 +218,10 @@ class TestSimCoTGradientFlow:
         """SimCoTModel loss.backward() succeeds without errors."""
         loss = simcot_model.full_loss(small_batch, small_target, None)
         loss.backward()
-        # Verify gradients exist and are finite for key parameters
+        # Verify gradients exist for parameters actually in the loss path
+        # (bce_head is only used when bce_loss=True, so skip it)
         for name, param in simcot_model.named_parameters():
-            if param.requires_grad:
+            if param.requires_grad and "bce_head" not in name:
                 assert param.grad is not None, f"No gradient for {name}"
                 assert torch.isfinite(param.grad).all(), f"Non-finite gradient for {name}"
         # Clean up gradients

@@ -143,7 +143,7 @@ class TPTTrainer:
                         labels_t[mask],
                     )
                 else:
-                    loss = torch.tensor(0.0, device=device)
+                    loss = torch.tensor(0.0, device=device, requires_grad=True)
             else:
                 # 2D logits [B, vocab]: extract last label position
                 label = labels[:, -1] if labels.dim() == 2 else labels
@@ -154,7 +154,7 @@ class TPTTrainer:
                         label[mask],
                     )
                 else:
-                    loss = torch.tensor(0.0, device=device)
+                    loss = torch.tensor(0.0, device=device, requires_grad=True)
             loss.backward()
             optimizer.step()
             if step % 20 == 0:

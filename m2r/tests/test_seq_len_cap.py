@@ -26,8 +26,7 @@ class TestSeqLenCapConfig:
 
     def test_seq_len_cap_roundtrip(self):
         """Config.to_dict() includes seq_len_cap."""
-        c = Config()
-        c.data.seq_len_cap = 2048
+        c = Config(data=DataConfig(seq_len_cap=2048))
 
         d = c.to_dict()
         assert d["data"]["seq_len_cap"] == 2048
@@ -46,10 +45,8 @@ class TestSeqLenCapTraining:
 
     def _make_mock_config(self, seq_len_cap: int | None = None) -> Config:
         """Create a minimal config for testing."""
-        c = Config()
-        if seq_len_cap is not None:
-            c.data.seq_len_cap = seq_len_cap
-        return c
+        data = DataConfig(seq_len_cap=seq_len_cap)
+        return Config(data=data)
 
     def test_truncate_long_sequence(self):
         """Sequences > seq_len_cap are truncated."""

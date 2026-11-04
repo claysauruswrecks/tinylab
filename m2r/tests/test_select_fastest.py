@@ -299,7 +299,7 @@ def test_write_yaml_empty_input(tmp_path):
     write_yaml([], str(out))
     config = yaml.safe_load(out.read_text())
     assert config["experiments"] == []
-    assert config["wandb_project"] == "m2r-gridbench"
+    assert config["wandb_project"] == "m2r-train-fast"
 
 
 # ---------------------------------------------------------------------------
