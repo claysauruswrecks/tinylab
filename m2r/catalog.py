@@ -265,6 +265,13 @@ SUITES: tuple[SuiteSpec, ...] = (
         "trace generation, filter, retrain",
     ),
     SuiteSpec(
+        "model_architecture",
+        "Suite 4 (Model Architecture):",
+        "model_architecture",
+        "runner",
+        "16 model families x forward/backward + component metrics",
+    ),
+    SuiteSpec(
         "moe_routing",
         "Suite 9 (MoE Routing):",
         "moe_routing",
