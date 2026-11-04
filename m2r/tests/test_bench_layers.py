@@ -45,25 +45,24 @@ class TestBenchmarkSWA:
 
     def test_output_shape(self, config):
         result = benchmark_swa(config, seq_len=32)
-        assert "component" in result
-        assert result["component"] == "sliding_window_attention"
-        assert "mean_ms" in result
-        assert "min_ms" in result
-        assert "max_ms" in result
-        assert "p95_ms" in result
+        assert result.component == "sliding_window_attention"
+        assert hasattr(result, "mean_ms")
+        assert hasattr(result, "min_ms")
+        assert hasattr(result, "max_ms")
+        assert hasattr(result, "p95_ms")
 
     def test_seq_len_alignment(self, config):
         """benchmark_swa rounds seq_len up to 64 boundary."""
         result = benchmark_swa(config, seq_len=33)
         # Fixed: rounds to 64, so 33→64
-        assert result["seq_len"] == 64
+        assert result.seq_len == 64
 
     def test_times_positive(self, config):
         # 32 rounds to 32, but SWA needs 64. Use 64 directly.
         result = benchmark_swa(config, seq_len=64)
-        assert result["mean_ms"] > 0
-        assert result["min_ms"] > 0
-        assert result["max_ms"] > 0
+        assert result.mean_ms > 0
+        assert result.min_ms > 0
+        assert result.max_ms > 0
 
 
 class TestBenchmarkLinAttn:
@@ -71,17 +70,17 @@ class TestBenchmarkLinAttn:
 
     def test_output_shape(self, config):
         result = benchmark_lin_attn(config, seq_len=32)
-        assert result["component"] == "linear_attention"
-        assert "mean_ms" in result
+        assert result.component == "linear_attention"
+        assert hasattr(result, "mean_ms")
 
     def test_seq_len_aligned_to_64(self, config):
         """seq_len=100 should be rounded up to 128 (next multiple of 64)."""
         result = benchmark_lin_attn(config, seq_len=100)
-        assert result["seq_len"] == 128
+        assert result.seq_len == 128
 
     def test_times_positive(self, config):
         result = benchmark_lin_attn(config, seq_len=64)
-        assert result["mean_ms"] > 0
+        assert result.mean_ms > 0
 
 
 class TestBenchmarkMLP:
@@ -89,12 +88,12 @@ class TestBenchmarkMLP:
 
     def test_output_shape(self, config):
         result = benchmark_mlp(config, seq_len=32)
-        assert result["component"] == "glu_mlp"
-        assert "mean_ms" in result
+        assert result.component == "glu_mlp"
+        assert hasattr(result, "mean_ms")
 
     def test_times_positive(self, config):
         result = benchmark_mlp(config, seq_len=32)
-        assert result["mean_ms"] > 0
+        assert result.mean_ms > 0
 
 
 class TestBenchmarkRMSNorm:
@@ -102,12 +101,12 @@ class TestBenchmarkRMSNorm:
 
     def test_output_shape(self, config):
         result = benchmark_rmsnorm(config, seq_len=32)
-        assert result["component"] == "rmsnorm"
-        assert "mean_ms" in result
+        assert result.component == "rmsnorm"
+        assert hasattr(result, "mean_ms")
 
     def test_times_positive(self, config):
         result = benchmark_rmsnorm(config, seq_len=32)
-        assert result["mean_ms"] > 0
+        assert result.mean_ms > 0
 
 
 class TestBenchmarkFullModel:
@@ -115,20 +114,20 @@ class TestBenchmarkFullModel:
 
     def test_output_shape(self, config):
         result = benchmark_full_model(config, seq_len=32)
-        assert result["component"] == "full_model_forward"
-        assert "mean_ms" in result
-        assert "min_ms" in result
-        assert "max_ms" in result
-        assert "p95_ms" in result
+        assert result.component == "full_model_forward"
+        assert hasattr(result, "mean_ms")
+        assert hasattr(result, "min_ms")
+        assert hasattr(result, "max_ms")
+        assert hasattr(result, "p95_ms")
 
     def test_backward_mean_present(self, config):
         result = benchmark_full_model(config, seq_len=32)
-        assert result.get("backward_mean_ms") is not None
-        assert result["backward_mean_ms"] > 0
+        assert result.backward_mean_ms is not None
+        assert result.backward_mean_ms > 0
 
     def test_backward_min_present(self, config):
         result = benchmark_full_model(config, seq_len=32)
-        assert result.get("backward_min_ms") is not None
+        assert result.backward_min_ms is not None
 
 
 class TestBenchmarkParamCount:
@@ -136,24 +135,24 @@ class TestBenchmarkParamCount:
 
     def test_output_shape(self, config):
         result = benchmark_param_count(config)
-        assert "total_params" in result
-        assert "bf16_size_mb" in result
-        assert "fp32_size_mb" in result
-        assert "top_params" in result
+        assert hasattr(result, "total_params")
+        assert hasattr(result, "bf16_size_mb")
+        assert hasattr(result, "fp32_size_mb")
+        assert hasattr(result, "top_params")
 
     def test_bf16_size_matches_params(self, config):
         result = benchmark_param_count(config)
-        expected_mb = result["total_params"] * 2 / (1024 * 1024)
-        assert abs(result["bf16_size_mb"] - expected_mb) < 0.01
+        expected_mb = result.total_params * 2 / (1024 * 1024)
+        assert abs(result.bf16_size_mb - expected_mb) < 0.01
 
     def test_fp32_size_matches_params(self, config):
         result = benchmark_param_count(config)
-        expected_mb = result["total_params"] * 4 / (1024 * 1024)
-        assert abs(result["fp32_size_mb"] - expected_mb) < 0.01
+        expected_mb = result.total_params * 4 / (1024 * 1024)
+        assert abs(result.fp32_size_mb - expected_mb) < 0.01
 
     def test_top_params_sorted_desc(self, config):
         result = benchmark_param_count(config)
-        sizes = [size for _, size in result["top_params"]]
+        sizes = [size for _, size in result.top_params]
         assert sizes == sorted(sizes, reverse=True)
 
 
