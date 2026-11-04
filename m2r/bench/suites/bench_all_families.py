@@ -342,6 +342,24 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
     act_list = args.act if args.act else tier["act"]
     n_steps = args.steps
 
+    # Normalize single values to lists for list-indexing later
+    if isinstance(d_models, int):
+        d_models = [d_models]
+    if isinstance(windows, int):
+        windows = [windows]
+    if isinstance(seq_lens, int):
+        seq_lens = [seq_lens]
+    if isinstance(n_layers_list, int):
+        n_layers_list = [n_layers_list]
+    if isinstance(nope_layers_list, int):
+        nope_layers_list = [nope_layers_list]
+    if isinstance(n_experts_list, int):
+        n_experts_list = [n_experts_list]
+    if isinstance(rope_base_list, (int, float)):
+        rope_base_list = [float(rope_base_list)]
+    if isinstance(act_list, str):
+        act_list = [act_list]
+
     families = args.families if args.families else tier["families"]
     if families is None:
         families = ALL_FAMILIES
@@ -375,13 +393,29 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
 
     d_models = config.get("d_models", [64])
     n_layers_list = config.get("n_layers", [2])
+    if isinstance(n_layers_list, int):
+        n_layers_list = [n_layers_list]
     seq_lens = config.get("seq_lens", [512])
+    if isinstance(seq_lens, int):
+        seq_lens = [seq_lens]
     windows = config.get("windows", [256])
+    if isinstance(windows, int):
+        windows = [windows]
     nope_layers_list = config.get("nope_layers", [0])
+    if isinstance(nope_layers_list, int):
+        nope_layers_list = [nope_layers_list]
     n_experts_list = config.get("n_experts", [0])
+    if isinstance(n_experts_list, int):
+        n_experts_list = [n_experts_list]
     rope_base_list = config.get("rope_base", [10000.0])
+    if isinstance(rope_base_list, (int, float)):
+        rope_base_list = [float(rope_base_list)]
     act_list = config.get("act", ["relu2"])
+    if isinstance(act_list, str):
+        act_list = [act_list]
     n_steps = config.get("n_steps", 5)
+    if isinstance(d_models, int):
+        d_models = [d_models]
     batch_size = 1
     vocab_size = 512
     families = config.get("families", ALL_FAMILIES)

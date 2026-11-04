@@ -97,8 +97,8 @@ class TestRunSmoke:
         v0 = results.get("v0")
         assert v0 is not None
         assert v0.status == "ok"
-        v0_seq = v0.seq_results.get("seq_64")
-        assert v0_seq is not None
+        # Key is formatted as seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_...
+        v0_seq = next(iter(v0.seq_results.values()))
         assert v0_seq.forward_ms > 0
         assert v0_seq.backward_ms > 0
         assert v0_seq.tok_s > 0
