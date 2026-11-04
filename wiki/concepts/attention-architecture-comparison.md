@@ -26,7 +26,7 @@ _five_axis = (train_tok_s * infer_tok_s) ** 0.5
 
 It is the geometric mean of training throughput and inference throughput. This metric captures the Pareto front of intelligence per dollar.
 
-**Naming note:** The variable is named `_five_axis` but only uses 2 axes (train_tok_s, infer_tok_s). The function logs many other metrics to W&B (val_loss, l3_mb, efficiency_ratio, icl_accuracy, alpha), but only these 2 feed into this score. Do not assume "5-axis" means 5 separate axes — it is a 2-axis throughput composite.
+**Naming note:** The variable is named `_five_axis` but only uses 2 axes (train_tok_s, infer_tok_s). The function logs many other metrics to W&B (val_loss, l3_mb, efficiency_ratio, icl_accuracy, alpha), but only these 2 feed into this score. Do not assume "Pareto" means 5 separate axes — it is a 2-axis throughput composite.
 
 - **High throughput score + low val loss** = best Pareto performance (smart and fast)
 - **High throughput score + high val loss** = fast but not smart enough

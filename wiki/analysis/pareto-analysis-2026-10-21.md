@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-After fixing the 5-axis scoring system with proper collapse detection and correct normalization ranges, we have clear rankings across both training batches.
+After fixing the Pareto scoring system with proper collapse detection and correct normalization ranges, we have clear rankings across both training batches.
 
 ### Key Finding: Simcot dominates the Pareto frontier
 
@@ -10,7 +10,7 @@ After fixing the 5-axis scoring system with proper collapse detection and correc
 
 ### v0 Coconut is collapsed for seq_len=512
 
-The v0 coconut model with seq_len=512 has val_loss=0.86 (vs best at 0.0001), meaning it never learned anything. The 5-axis score now correctly penalizes it by 90%.
+The v0 coconut model with seq_len=512 has val_loss=0.86 (vs best at 0.0001), meaning it never learned anything. The Pareto score now correctly penalizes it by 90%.
 
 ---
 

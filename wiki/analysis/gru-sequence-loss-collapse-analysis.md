@@ -16,7 +16,7 @@ V35 achieves val loss 0.8208 (best of all experiments) with GRU sequence loss + 
 | Training loss at step 4000 | 1.17 |
 | Loss trajectory | 5.70 → 0.93 (random weights to convergence) |
 | Throughput | ~360 tok/s |
-| 5-axis score | 0.02 → 0.34 (improving) |
+| Pareto score | 0.02 → 0.34 (improving) |
 
 ### Inference Quality (Collapsed)
 

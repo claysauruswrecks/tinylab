@@ -162,10 +162,18 @@ def composite_score(e: Union[GridMetricRow, dict]) -> float:
     return 0.0
 
 
-def five_axis_score(e: Union[GridMetricRow, dict]) -> float:
-    """Legacy wrapper — delegates to _six_axis_score for backwards compat.
+def pareto_score(e: Union[GridMetricRow, dict]) -> float:
+    """Compute the 6-axis Pareto composite score.
 
-    Kept for backwards compatibility. New code should use _six_axis_score.
+    Score = geometric mean of 6 log-normalized axes:
+        1. Training throughput (tok/s) -- higher is better
+        2. Inference throughput (tok/s) -- higher is better
+        3. 1 / train_loss -- higher intelligence (lower loss) is better
+        4. 1 / l3_mb -- higher memory efficiency is better
+        5. 1 / params -- higher compute efficiency is better
+        6. 1 / tps_lps -- higher TPS/LPS ratio is better
+
+    Uses training loss (not validation loss) for collapse detection.
 
     Returns:
         Score in [0.0, 1.0]. Higher is better.

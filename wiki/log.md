@@ -577,7 +577,7 @@
 ### Next Steps
 1. **Free memory** — reduce llama-server cache or kill it to allow training
 2. **Run `make train-fast`** on best grid models (simcot, codi)
-3. **Test inference harness** (`python -m m2r.infer`) with best 5-axis scoring model
+3. **Test inference harness** (`python -m m2r.infer`) with best Pareto scoring model
 4. **Update wiki** with training results and best model configuration
 5. **Commit and push** all changes
 

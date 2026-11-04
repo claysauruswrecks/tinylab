@@ -377,10 +377,16 @@ Expected: `0`
 - `precision_scan` (Suite 12): Tests fp32/bf16/fp16 loss — belongs in tests/
 
 **Action:**
-1. In `catalog.py`, move these suite specs from `SUITES` to a new `CORRECTNESS_SUITES` tuple
-2. Add `correctness_suites()` function: `return tuple(spec for spec in CORRECTNESS_SUITES)`
-3. Update `bench/suites/__init__.py` to not load correctness suites from the runner
-4. Update `grid.py` to skip correctness suites in the unified runner pass
+1. Physically move these 4 suite files from `bench/suites/` to `tests/`:
+   - `bench/suites/model_architecture.py` → `tests/test_model_architecture.py`
+   - `bench/suites/certification.py` → `tests/test_certification.py`
+   - `bench/suites/bpe_vulnerability.py` → `tests/test_bpe_vulnerability.py`
+   - `bench/suites/precision_scan.py` → `tests/test_precision_scan.py`
+2. Rename `name` string in each file from `"model_architecture"` → `"test_model_architecture"` etc.
+3. Update each file's imports from `.suite_results` to `...bench.suites.suite_results` (or copy the result dataclasses into `tests/suite_results.py` — check what `test_fastsimcot_bpe.py` already does for its own result types)
+4. In `catalog.py`, move these suite specs from `SUITES` to a new `CORRECTNESS_SUITES` tuple and add `correctness_suites()` function
+5. Update `bench/suites/__init__.py` to not load correctness suites from the runner
+6. Update `grid.py` to skip correctness suites in the unified runner pass
 
 **Verification:**
 ```bash

@@ -14,7 +14,7 @@ We tested five approaches to fix autoregressive generation collapse in FastSimCo
 ## Key Findings
 
 ### 1. Banned Tokens WORKED (V11, V12)
-Both V11 and V12 achieved **higher 5-axis scores** than the baseline V5:
+Both V11 and V12 achieved **higher Pareto scores** than the baseline V5:
 - **V5 (Baseline)**: 3572
 - **V11 (Banned >255)**: 4060 (+14%)
 - **V12 (ASCII-only)**: 4096 (+15%)
@@ -26,14 +26,14 @@ V10 (BPE) performed **worse** than baseline:
 - Lower inference speed (47.6 tok/s vs 63 tok/s)
 
 ### 3. ASCII-only is the Best Approach (V12)
-V12 (ASCII-only) achieved the **highest 5-axis score** (4096):
+V12 (ASCII-only) achieved the **highest Pareto score** (4096):
 - Best val loss: 0.0624
 - Collapse token: "r" (ASCII 114) - a common, safe character
 - Throughput: 266k tok/s (training), 62.9 tok/s (inference)
 
 ### 4. Larger Capacity Doesn't Help (V13)
 V13 (Larger capacity + ASCII-only) performed **worse** than V12:
-- Best 5-axis score: 3184 (vs V12's 4096)
+- Best Pareto score: 3184 (vs V12's 4096)
 - Best val loss: 2.04 (vs V12's 0.0624)
 - Slower throughput: 198k tok/s (training), 51.1 tok/s (inference)
 - However, it achieved the **first non-zero ICL accuracy** (0.02)
@@ -43,7 +43,7 @@ Only V13 achieved non-zero ICL accuracy (0.02), suggesting the larger capacity m
 
 ### 6. GRU Sequence Loss is Too Slow (V14)
 V14 (GRU sequence loss + ASCII-only) performed **much worse** than V12:
-- Best 5-axis score: N/A (only ran for 200 steps)
+- Best Pareto score: N/A (only ran for 200 steps)
 - Best val loss: N/A
 - Throughput: 11,437 tok/s (training) - **23x slower than V12**
 - Collapse token: "r" (ASCII 114) - same as V12
@@ -71,7 +71,7 @@ V14 (GRU sequence loss + ASCII-only) performed **much worse** than V12:
 The collapse was caused by the UnicodeTokenizer producing rare Unicode codepoints that the model had zero training signal for. By banning tokens > 255, we forced the model to choose from valid UTF-8 bytes, which have training signal. The model now collapses to common characters ("r", "Ò") instead of rare Unicode codepoints.
 
 ### Why ASCII-only is Better
-Banning bytes 128-255 (V12) forces the model to use only ASCII characters, which are the most common in the training data. This gives the model the strongest signal and the highest 5-axis score.
+Banning bytes 128-255 (V12) forces the model to use only ASCII characters, which are the most common in the training data. This gives the model the strongest signal and the highest Pareto score.
 
 ### Why BPE Failed
 The BPE tokenizer has a different vocabulary structure. The collapse token "ATEATE..." suggests the model is repeating a common BPE subword. The lower inference speed (47.6 tok/s vs 63 tok/s) suggests the BPE tokenizer has a different generation pattern that is slower.
@@ -94,11 +94,11 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Steps** | 10,300 |
 | **Tokens** | 168,755,200 |
 | **Best val_loss** | 0.7675 |
-| **Peak 5-axis score** | 4260 |
+| **Peak Pareto score** | 4260 |
 | **Collapse token** | Space (ASCII 32) |
 | **Throughput** | ~240k tok/s |
 
-**Key finding:** Xavier initialization improves over default Kaiming init. Peak 5-axis 4260 vs V12's 4096. Best val loss 0.7675 (vs V12's 0.0624 — but V15 was partial).
+**Key finding:** Xavier initialization improves over default Kaiming init. Peak Pareto 4260 vs V12's 4096. Best val loss 0.7675 (vs V12's 0.0624 — but V15 was partial).
 
 ### V16: Xavier Initialization + ASCII-only (Full Run)
 
@@ -108,8 +108,8 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Steps** | 11,900 |
 | **Tokens** | 194,969,600 |
 | **Best val_loss** | 0.7490 |
-| **Peak 5-axis score** | ~4120 |
-| **Final 5-axis score** | 3034 |
+| **Peak Pareto score** | ~4120 |
+| **Final Pareto score** | 3034 |
 | **Collapse token** | Space (ASCII 32) |
 | **Throughput** | ~240k tok/s |
 
@@ -123,11 +123,11 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Steps** | 5,600 |
 | **Tokens** | 91,750,400 |
 | **Best val_loss** | 1.8057 |
-| **Peak 5-axis score** | ~2980 |
+| **Peak Pareto score** | ~2980 |
 | **Collapse token** | 'h' + control chars |
 | **Throughput** | ~230k tok/s |
 
-**Key finding:** Larger capacity (d_model=512) with Xavier + ASCII performed **worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120. Confirms that larger capacity does not help.
+**Key finding:** Larger capacity (d_model=512) with Xavier + ASCII performed **worse** than d_model=256 (V16). Peak Pareto 2980 vs 4120. Confirms that larger capacity does not help.
 
 ### V18: Orthogonal Initialization + ASCII-only (Partial Run)
 
@@ -137,11 +137,11 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Steps** | 2,100 |
 | **Tokens** | 34,406,400 |
 | **Best val_loss** | 1.7625 |
-| **Peak 5-axis score** | ~4041 |
+| **Peak Pareto score** | ~4041 |
 | **Collapse token** | '+' (ASCII 43) |
 | **Throughput** | ~260k tok/s |
 
-**Key finding:** Orthogonal initialization achieves comparable 5-axis score to Xavier (4041 vs 4120), but higher val loss (1.7625 vs 0.7490). Xavier is the better init scheme.
+**Key finding:** Orthogonal initialization achieves comparable Pareto score to Xavier (4041 vs 4120), but higher val loss (1.7625 vs 0.7490). Xavier is the better init scheme.
 
 ### V19: PUA-Safe Banned Tokens + Xavier (2 Runs)
 
@@ -151,7 +151,7 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Steps** | 11,900 | 11,900 |
 | **Tokens** | 194,969,600 | 194,969,600 |
 | **Best val_loss** | 0.0952 | 0.7276 |
-| **Peak 5-axis score** | ~3900 | ~3966 |
+| **Peak Pareto score** | ~3900 | ~3966 |
 | **Throughput** | ~225k tok/s | ~210k tok/s |
 
 **Key finding:** PUA-safe banned tokens preserve special token bytes (128-142, 176, 243) while banning all other non-ASCII bytes. Run 180914 achieves **best val loss (0.0952) of any experiment**. The model generates special tokens correctly during autoregressive generation.
@@ -193,15 +193,15 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 1. **Collapse tokens migrate through rare Unicode blocks** (Batak → Old Permic → Hangul → Z Notation → Cyrillic → Latin → Space)
 2. **Token 4535 (Hangul Jamo) is a stable collapse attractor** that appears across different architectures (V6, V8)
 3. **Banning tokens > 255 prevents collapse to rare Unicode codepoints** but doesn't eliminate collapse entirely
-4. **ASCII-only ban (128-255) achieves the highest 5-axis score** (4096)
+4. **ASCII-only ban (128-255) achieves the highest Pareto score** (4096)
 5. **BPE tokenizer performs worse than UnicodeTokenizer with banned tokens**
 6. **All experiments have 0% ICL accuracy**, suggesting the collapse is still present but less severe
 7. **Xavier initialization improves over default Kaiming init** — V15 achieves 4260 vs V12's 4096
 8. **Larger capacity + ASCII-only (V13) achieves first non-zero ICL accuracy** (0.02)
-9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak 5-axis 2980 vs 4120. This confirms that larger capacity does not help.
-10. **Orthogonal initialization (V18) achieves comparable 5-axis score** to Xavier (4041 vs 4120), but higher val loss (1.7625 vs 0.7490). Xavier is the best init scheme.
+9. **Larger capacity (d_model=512) with Xavier + ASCII (V17) is worse** than d_model=256 (V16). Peak Pareto 2980 vs 4120. This confirms that larger capacity does not help.
+10. **Orthogonal initialization (V18) achieves comparable Pareto score** to Xavier (4041 vs 4120), but higher val loss (1.7625 vs 0.7490). Xavier is the best init scheme.
 11. **V19 (PUA-safe banned tokens + Xavier) achieves best val loss** (0.0952) of any experiment. Preserving PUA bytes (128-142, 176, 243) for special tokens does not hurt performance. The model generates special tokens correctly during autoregressive generation.
-12. **Xavier initialization + ASCII-only (V15) achieves highest 5-axis score** (4260) of any experiment.
+12. **Xavier initialization + ASCII-only (V15) achieves highest Pareto score** (4260) of any experiment.
 
 ## V20-V26 Results (Training-Time Banned Tokens, BPE, BCE)
 
@@ -237,7 +237,7 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Status** | ✅ Complete (partial) |
 | **Steps** | 98,320+ |
 | **Best val_loss** | 3.4165 (step 22,500) |
-| **5-axis score** | 302 |
+| **Pareto score** | 302 |
 | **Throughput** | ~5,100 tok/s |
 | **Collapse token** | 227 ('ã'), 254 ('þ'), 187 ('»'), 165 ('¥'), 156 ('œ'), 242 ('ö'), 44 (',') |
 | **Key finding** | First run with correct config. Model generates valid ASCII and PUA bytes (0-255), preventing collapse to rare Unicode codepoints. Collapses to valid bytes. By step 98,320 generates recognizable characters ('1', '2', 'a', 'e', ',') but output remains repetitive. |
@@ -413,7 +413,7 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Throughput** | ~360-377 tok/s |
 | **Architecture** | d_model=512, 6 layers, window=256, Unicode tokenizer, GRU seq loss, seq-len=1024 |
 | **Inference** | Collapsed to 'e'[188][188]... (valid byte 188) |
-| **5-axis score** | 5 (loss floor applied, best_val_loss > 2.0) |
+| **Pareto score** | 5 (loss floor applied, best_val_loss > 2.0) |
 | **Key finding** | First run with GRU sequence loss. Loss dropped significantly during training. Inference still collapsed but to valid bytes (not raw token IDs). The snapshot display fix showed 'e' followed by byte 188 repeated. |
 
 #### V34: GRU Sequence Loss + Scheduled Sampling (10%→50%)
@@ -427,8 +427,8 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Architecture** | V33 + scheduled sampling (teacher forcing dropout, 10%→50% linearly) |
 | **Inference** | 14.0 tok/s (collapsed to raw byte IDs '[188]') |
 | **ICL accuracy** | reverse=0.000, sum=0.020 |
-| **5-axis score** | 9 → 10 (early stop triggered by stagnation) |
-| **Key finding** | Scheduled sampling improved training loss (1.14 at step 2000 vs V33's 2.26 at step 500). Early stopping triggered by 5-axis score stagnation (best=10, current=9). Inference still collapsed. |
+| **Pareto score** | 9 → 10 (early stop triggered by stagnation) |
+| **Key finding** | Scheduled sampling improved training loss (1.14 at step 2000 vs V33's 2.26 at step 500). Early stopping triggered by Pareto score stagnation (best=10, current=9). Inference still collapsed. |
 
 #### V35: GRU Sequence Loss + Scheduled Sampling + Normalized Scoring
 
@@ -438,15 +438,15 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | **Best val_loss** | 0.8208 (step 2500) |
 | **Loss trajectory** | Step 0: 2.39 (loaded from V33), Step 100: 1.97, Step 200: 2.08, Step 300: 2.19, Step 400: 2.14, Step 500: 2.04, Step 1000: 1.81, Step 1500: 1.47, Step 2000: 1.14, Step 2500: 0.95, Step 3000: 0.92, Step 3500: 0.93, Step 4000: 1.17 |
 | **Throughput** | ~355-368 tok/s |
-| **Architecture** | V34 + normalized 5-axis scoring (log scaling, 0-1 range) + loss floor=2.0 + loss norm range 0.3-2.0 |
+| **Architecture** | V34 + normalized Pareto scoring (log scaling, 0-1 range) + loss floor=2.0 + loss norm range 0.3-2.0 |
 | **Best checkpoint** | `ckpt_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261028_0749__step0002500.pt` |
 | **Inference** | 14.0 tok/s (collapsed to raw byte IDs '[13810][12936]...') |
 | **ICL accuracy** | 0.000 |
-| **5-axis score trajectory** | Step 500: 0.02, Step 1000: 0.24, Step 1500: 0.27, Step 2000: 0.29, Step 2500: **0.34 (best)**, Step 3000: 0.28, Step 3500: 0.30, Step 4000: 0.33 |
+| **Pareto score trajectory** | Step 500: 0.02, Step 1000: 0.24, Step 1500: 0.27, Step 2000: 0.29, Step 2500: **0.34 (best)**, Step 3000: 0.28, Step 3500: 0.30, Step 4000: 0.33 |
 | **Early stop** | Score hasn't improved in 3 evaluations (best=0.34, current=0.33) |
 | **Tokens seen** | 4,096,000 (~25% of 16M target) |
 
-**Key finding:** V35 achieved the lowest validation loss (0.8208) of any experiment. Training loss dropped from 5.70 (random weights) to 0.93. The 5-axis score improved from 0.02 to 0.34. **BUT autoregressive inference STILL collapses to raw byte IDs.** This conclusively demonstrates that teacher forcing (even with GRU sequence loss + scheduled sampling) does NOT fix autoregressive collapse.
+**Key finding:** V35 achieved the lowest validation loss (0.8208) of any experiment. Training loss dropped from 5.70 (random weights) to 0.93. The Pareto score improved from 0.02 to 0.34. **BUT autoregressive inference STILL collapses to raw byte IDs.** This conclusively demonstrates that teacher forcing (even with GRU sequence loss + scheduled sampling) does NOT fix autoregressive collapse.
 
 #### V33-V35 Validation Loss Trajectory
 
@@ -506,7 +506,7 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 24. **GRU sequence loss trains the GRU correctly during teacher forcing but does NOT fix autoregressive collapse.** V33-V35 show that training loss drops significantly (2.19 → 0.82) but inference still collapses. The GRU memory state diverges during generation because teacher forcing never exposes it to its own errors.
 25. **Scheduled sampling improves training loss but does not fix inference collapse.** V34-V35 with scheduled sampling (10%→50%) achieved lower val loss than V33, but inference still collapses. Scheduled sampling partially simulates autoregressive training but is not aggressive enough.
 26. **The model learns the training objective but not the inference objective.** V35 achieves val loss 0.82 (strong learning) but produces raw byte IDs during autoregressive generation. This is the training-inference gap.
-27. **Normalized 5-axis scoring reveals the true score trajectory.** Old scoring (unnormalized) gave V34 a score of 9-10 which was misleading. Normalized scoring (0-1 range) shows the true improvement from 0.02 → 0.34.
+27. **Normalized Pareto scoring reveals the true score trajectory.** Old scoring (unnormalized) gave V34 a score of 9-10 which was misleading. Normalized scoring (0-1 range) shows the true improvement from 0.02 → 0.34.
 28. **Loss floor of 2.0 is appropriate for 500K token runs.** The floor prevents early high-loss validations from dominating the score. For V35, the loss floor was applied at step 500 (val loss 2.04 > 2.0), then lifted at step 1000 (val loss 1.89 < 2.0).
 29. **The best checkpoint at step 2500 with val loss 0.8208 still collapses during inference.** This confirms that val loss alone is NOT a reliable indicator of inference quality. A model can achieve excellent validation loss and still collapse autoregressively.
 30. **API server serves the V35 checkpoint but output still collapses.** Tested with `--d-state 32` override. The model loads and generates but output is `[13810][12936]...` raw byte IDs.

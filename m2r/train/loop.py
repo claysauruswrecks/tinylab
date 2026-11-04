@@ -846,7 +846,7 @@ def _log_step(
     loss_val = loss.item()
     normalized_loss = loss_val / model_vocab_entropy
 
-    # 4-axis metrics
+    # Pareto metrics
     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
     efficiency_ratio = tok_per_sec / loss_val if loss_val > 0 else 0.0
 
@@ -980,7 +980,7 @@ def _run_validation(
     labels,
     tk_cache,
 ) -> tuple:
-    """Run validation, ICL probes, checkpointing, and 5-axis scoring.
+    """Run validation, ICL probes, checkpointing, and Pareto scoring.
 
     Returns updated (best_val_loss, snap_latency, snap_tok_s, snap_actual_gen).
     """

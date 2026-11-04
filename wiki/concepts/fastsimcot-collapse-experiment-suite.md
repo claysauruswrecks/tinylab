@@ -106,10 +106,10 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 | V30 | Unicode, PUA-safe, LR=5e-5 | ❌ Killed (collapse) | N/A | 'n' (ASCII 110) | Lower LR did not prevent collapse |
 | V31 | Unicode, PUA-safe, GRU seq loss | ❌ Abandoned | N/A | N/A | Too slow (11k tok/s threshold exceeded) |
 | 32 | Unicode, PUA-safe, d_model=512 | ✅ Complete (short) | 1.2654 | 'h' (ASCII 104) | First non-zero ICL accuracy (0.020), then collapsed to 'h' |
-| 33 | Unicode, PUA-safe, GRU seq loss, seq-len=1024 | ✅ Complete (short, 2,590 steps) | 2.1918 | 'e' (ASCII 101) | First GRU sequence loss run. Loss dropped from 4.17 → 2.19. Inference collapsed to 'e'[188][188]... (valid byte 188). 5-axis score: 5 (loss floor applied). |
-| 34 | V33 + scheduled sampling (teacher forcing dropout) | ❌ Early stopped (step 2000) | 1.3220 | '[188]' | Scheduled sampling enabled (10%→50% linearly). Loss dropped 2.39→1.14. Val loss 1.3220. Inference: 14.0 tok/s (collapsed to raw byte IDs). 5-axis score: 9 → 10 (early stop). |
-| 35 | V34 + normalized scoring + more steps | ❌ Early stopped (step 4000) | 0.8208 | '[13810][12936]...' | GRU seq loss + scheduled sampling + normalized 5-axis scoring. Loss dropped 5.70→0.93. Best checkpoint at step 2500. Inference: 14.0 tok/s (collapsed to raw byte IDs). 5-axis score: 0.34 (best) → 0.33 → early stop. |
-111|| 36 | simcot-allswa (single-path all-SWA) | ❌ Early stopped (step 3500) | 0.0000 | 0.69 | Single-path all-SWA SimCoT with GRU memory. d=256, 6l, d_mem=16, window=64, dff=512. Throughput ~15k tok/s. Loss dropped to 0.0000. Inference: 49.1 tok/s (collapsed to '[6615]'). ICL: reverse_acc=0.000, sum_acc=0.000. 5-axis score stagnated at 0.69 (train=1.00, infer=0.85, loss=1.00, l3=0.14, params=0.08). **Single-path all-SWA did NOT fix autoregressive collapse.** |
+| 33 | Unicode, PUA-safe, GRU seq loss, seq-len=1024 | ✅ Complete (short, 2,590 steps) | 2.1918 | 'e' (ASCII 101) | First GRU sequence loss run. Loss dropped from 4.17 → 2.19. Inference collapsed to 'e'[188][188]... (valid byte 188). Pareto score: 5 (loss floor applied). |
+| 34 | V33 + scheduled sampling (teacher forcing dropout) | ❌ Early stopped (step 2000) | 1.3220 | '[188]' | Scheduled sampling enabled (10%→50% linearly). Loss dropped 2.39→1.14. Val loss 1.3220. Inference: 14.0 tok/s (collapsed to raw byte IDs). Pareto score: 9 → 10 (early stop). |
+| 35 | V34 + normalized scoring + more steps | ❌ Early stopped (step 4000) | 0.8208 | '[13810][12936]...' | GRU seq loss + scheduled sampling + normalized Pareto scoring. Loss dropped 5.70→0.93. Best checkpoint at step 2500. Inference: 14.0 tok/s (collapsed to raw byte IDs). Pareto score: 0.34 (best) → 0.33 → early stop. |
+111|| 36 | simcot-allswa (single-path all-SWA) | ❌ Early stopped (step 3500) | 0.0000 | 0.69 | Single-path all-SWA SimCoT with GRU memory. d=256, 6l, d_mem=16, window=64, dff=512. Throughput ~15k tok/s. Loss dropped to 0.0000. Inference: 49.1 tok/s (collapsed to '[6615]'). ICL: reverse_acc=0.000, sum_acc=0.000. Pareto score stagnated at 0.69 (train=1.00, infer=0.85, loss=1.00, l3=0.14, params=0.08). **Single-path all-SWA did NOT fix autoregressive collapse.** |
 
 ### Token Cues Test Results (Oct 28)
 
@@ -157,7 +157,7 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 6. **H6 (Tokenizer mismatch) is CONFIRMED.** This was the root cause for V5-V23. Fixed in V32+ with Unicode tokenizer + PUA-safe.
 7. **H7 (GRU memory bug) is FALSE.** Bug was already fixed in code before V33.
 8. **H8 (Loss function) is PARTIALLY TRUE.** BCE was not the primary issue; sequence-level training is critical. But sequence-level training alone is insufficient due to exposure bias. |
-9. **H9 (Single-path all-SWA architecture) is FALSE.** V36 tested single-path all-SWA SimCoT (d=256, 6l, d_mem=16, window=64, dff=512) with GRU sequence loss and scheduled sampling. Model trained at ~15k tok/s, loss dropped to 0.0000, but inference still collapsed to '[6615]' (49.1 tok/s). ICL: reverse_acc=0.000, sum_acc=0.000. 5-axis score stagnated at 0.69. Single-path architecture does NOT fix autoregressive collapse. |
+9. **H9 (Single-path all-SWA architecture) is FALSE.** V36 tested single-path all-SWA SimCoT (d=256, 6l, d_mem=16, window=64, dff=512) with GRU sequence loss and scheduled sampling. Model trained at ~15k tok/s, loss dropped to 0.0000, but inference still collapsed to '[6615]' (49.1 tok/s). ICL: reverse_acc=0.000, sum_acc=0.000. Pareto score stagnated at 0.69. Single-path architecture does NOT fix autoregressive collapse. |
 
 ## Validation Criteria
 

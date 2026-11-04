@@ -215,11 +215,11 @@ def test_print_report_with_grid_metric_row(capsys):
     assert "exp1" in captured.out
 
 
-def test_select_top_sorts_by_composite_score(parsed_entries):
+def test_select_top_sorts_by_pareto_score(parsed_entries):
     # parsed_entries is already list[GridMetricRow] from load_metrics
-    from m2r.bench.utils.score import composite_score
+    from m2r.bench.utils.score import pareto_score
     result = select_top(parsed_entries, 10)
-    scores = [composite_score(e) for e in result]
+    scores = [pareto_score(e) for e in result]
     valid_scores = [s for s in scores if s is not None]
     assert valid_scores == sorted(valid_scores, reverse=True)
 

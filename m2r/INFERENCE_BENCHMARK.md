@@ -41,7 +41,7 @@ Added two new fields:
 ### select_fastest.py
 Updated selection to use **geometric mean** of training × inference:
 ```python
-composite_score = (throughput_tok_s × inference_tok_s) ** 0.5
+Pareto Score = (throughput_tok_s × inference_tok_s) ** 0.5
 ```
 
 This penalizes models that are fast in only one dimension. A model that trains at 1000 tok/s but infers at 0.1 tok/s gets a score of ~10, while a model that trains at 100 tok/s and infers at 100 tok/s gets a score of 100.

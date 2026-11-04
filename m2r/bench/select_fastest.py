@@ -1,17 +1,18 @@
-"""Select top-N experiments from grid_metrics.jsonl using 5-axis Pareto scoring.
+"""Select top-N experiments from grid_metrics.jsonl using Pareto scoring.
 
-The 5-axis score evaluates models across:
+The Pareto score evaluates models across:
     1. Training throughput (tok/s) — speed of training
     2. Inference throughput (tok/s) — speed of generation
     3. 1 / loss — intelligence (lower loss = higher score)
     4. 1 / l3_mb — memory efficiency (less L3 cache = higher score)
     5. 1 / params — compute efficiency (fewer params = higher score)
+    6. 1 / tps_lps — compute efficiency per loss reduction
 
 All axes are log-normalized to 0-1 so no single axis dominates.
 
 Usage::
 
-    # Select top 10 by 5-axis score, write YAML for re-running
+    # Select top 10 by Pareto score, write YAML for re-running
     uv run m2r/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
 
     # Print a human-readable report
@@ -35,7 +36,7 @@ from typing import Any
 import yaml
 
 from .metric_row_struct import GridMetricRow
-from .utils.score import five_axis_score
+from .utils.score import pareto_score
 from .utils.step_metrics import parse_log
 
 
@@ -126,18 +127,18 @@ def _augment_with_step_metrics(
 def select_top(
     entries: list[GridMetricRow],
     n: int,
-    use_5_axis: bool = True,
+    use_pareto: bool = True,
 ) -> list[GridMetricRow]:
     """Filter successful, sort by score, pick top N.
 
-    Uses the 5-axis Pareto score by default (throughput, inference,
-    intelligence, memory efficiency, compute efficiency). Falls back
-    to the legacy 2-axis harmonic mean if use_5_axis is False.
+    Uses the Pareto score by default (6-axis throughput, intelligence,
+    memory and compute efficiency). Falls back to the legacy 2-axis
+    harmonic mean if use_pareto is False.
 
     Args:
         entries: List of GridMetricRow entries.
         n: Number of top experiments to select.
-        use_5_axis: Use 5-axis score (True) or legacy 2-axis (False).
+        use_pareto: Use Pareto score (True) or legacy 2-axis (False).
 
     Returns:
         Top N entries sorted by score descending.
@@ -145,8 +146,8 @@ def select_top(
     successful = [e for e in entries if e.status == "success"]
     with_throughput = [e for e in successful if e.throughput_tok_s is not None]
 
-    if use_5_axis:
-        sorted_entries = sorted(with_throughput, key=five_axis_score, reverse=True)
+    if use_pareto:
+        sorted_entries = sorted(with_throughput, key=pareto_score, reverse=True)
     else:
         from .utils.score import composite_score
         sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
@@ -231,7 +232,7 @@ def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
 def print_report(
     entries: list[GridMetricRow],
     top_n: int = 10,
-    use_5_axis: bool = True,
+    use_pareto: bool = True,
 ) -> None:
     """Print a human-readable report of grid results."""
     successful = [e for e in entries if e.status == "success"]
@@ -239,7 +240,7 @@ def print_report(
     with_throughput = [e for e in successful if e.throughput_tok_s is not None]
     with_inference = [e for e in successful if e.inference_tok_s is not None]
 
-    sorted_entries = select_top(entries, len(entries), use_5_axis=use_5_axis)
+    sorted_entries = select_top(entries, len(entries), use_pareto=use_pareto)
 
     print("=" * 80)
     print("GRID METRICS REPORT")
@@ -270,7 +271,7 @@ def print_report(
         print(f"Median throughput: {median_tp:.0f} tok/s")
         print()
 
-        score_label = "5-axis Pareto" if use_5_axis else "composite (2-axis)"
+        score_label = "Pareto" if use_pareto else "composite (2-axis)"
         print(f"Top {min(top_n, len(sorted_entries))} by {score_label}:")
         print("-" * 80)
         print(
@@ -285,7 +286,7 @@ def print_report(
             loss = f"{e.loss:.4f}" if e.loss is not None else "?"
             params = e.params or 0
             l3 = e.l3_mb if e.l3_mb is not None else "?"
-            score = five_axis_score(e)
+            score = pareto_score(e)
             params_str = f"{params / 1e6:.1f}M" if params >= 1e6 else f"{params / 1e3:.0f}K"
             l3_str = f"{l3:.1f}" if isinstance(l3, float) else str(l3)
             print(
@@ -352,9 +353,9 @@ def main() -> None:
     )
 
     if args.report:
-        print_report(entries, args.top, use_5_axis=True)
+        print_report(entries, args.top, use_pareto=True)
     else:
-        selected = select_top(entries, args.top, use_5_axis=True)
+        selected = select_top(entries, args.top, use_pareto=True)
         if not selected:
             print("No successful experiments with throughput data found.")
             sys.exit(1)
@@ -362,12 +363,12 @@ def main() -> None:
         output_path = args.output or f"bench/output/fastest{args.top}.yaml"
         write_yaml(selected, output_path)
 
-        print(f"\nSelected {len(selected)} fastest experiment(s) by 5-axis Pareto score:")
+        print(f"\nSelected {len(selected)} fastest experiment(s) by Pareto score:")
         for e in selected:
             name = getattr(e, "name", "?") or "?"
             tp = getattr(e, "throughput_tok_s", 0) or 0
             inf_tp = getattr(e, "inference_tok_s", 0) or "N/A"
-            score = five_axis_score(e)
+            score = pareto_score(e)
             print(f"  {name:50s}  {tp:.0f} tok/s  inf={inf_tp}  score={score:.4f}")
 
 

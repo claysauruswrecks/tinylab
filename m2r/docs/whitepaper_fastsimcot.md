@@ -7,7 +7,7 @@
 
 ## Abstract
 
-Dual-path latent token models like SimCoT use separate encoder and decoder networks to process input and generate reasoning latents. This design increases parameter count and reduces training throughput. We present FastSimCoT, a single-path architecture that removes the encoder/decoder split and uses a lightweight gated recurrent unit (GRU) memory cell to maintain structured state. The model applies sliding window attention (SWA) blocks to the input sequence, reads the last hidden state into a GRU cell, and produces logits through a readout layer with residual connection. We train on the LittleCurriculum-Chat math dataset using an Apple M4 Max CPU. FastSimCoT achieves 8,031,744 parameters, compared to SimCoT's 11,245,888 parameters. FastSimCoT-v4 reaches 185,000 tokens per second training throughput on CPU, compared to SimCoT's 40,000 tokens per second. The v4 variant achieves a validation loss of 0.0616 at step 6,000, while v3 shows extreme oscillation with a best stable validation loss of 2.0197 at step 1,500 and an absolute best of 0.0002 at approximately step 87,500 (within an oscillation regime with spikes above 10.0). Both v3 and v4 use identical architectures; the difference lies only in hyperparameters (learning rate, gradient clipping, window size, activation function). We report zero in-context learning accuracy across all runs and acknowledge that our validation loss comparisons are confounded by different training durations. We also report a novel finding: autoregressive generation in FastSimCoT exhibits a collapse-to-repetition failure mode, where the model generates a single rare Unicode character repeated indefinitely. We solve this by banning tokens above 255 (non-UTF-8-byte range), which reduces collapse to common ASCII characters. We further identify that special token bytes in the Private Use Area (PUA) must be preserved, and implement a PUA-safe banning mode. Xavier initialization outperforms Kaiming (default), achieving a peak 5-axis score of 4260.
+Dual-path latent token models like SimCoT use separate encoder and decoder networks to process input and generate reasoning latents. This design increases parameter count and reduces training throughput. We present FastSimCoT, a single-path architecture that removes the encoder/decoder split and uses a lightweight gated recurrent unit (GRU) memory cell to maintain structured state. The model applies sliding window attention (SWA) blocks to the input sequence, reads the last hidden state into a GRU cell, and produces logits through a readout layer with residual connection. We train on the LittleCurriculum-Chat math dataset using an Apple M4 Max CPU. FastSimCoT achieves 8,031,744 parameters, compared to SimCoT's 11,245,888 parameters. FastSimCoT-v4 reaches 185,000 tokens per second training throughput on CPU, compared to SimCoT's 40,000 tokens per second. The v4 variant achieves a validation loss of 0.0616 at step 6,000, while v3 shows extreme oscillation with a best stable validation loss of 2.0197 at step 1,500 and an absolute best of 0.0002 at approximately step 87,500 (within an oscillation regime with spikes above 10.0). Both v3 and v4 use identical architectures; the difference lies only in hyperparameters (learning rate, gradient clipping, window size, activation function). We report zero in-context learning accuracy across all runs and acknowledge that our validation loss comparisons are confounded by different training durations. We also report a novel finding: autoregressive generation in FastSimCoT exhibits a collapse-to-repetition failure mode, where the model generates a single rare Unicode character repeated indefinitely. We solve this by banning tokens above 255 (non-UTF-8-byte range), which reduces collapse to common ASCII characters. We further identify that special token bytes in the Private Use Area (PUA) must be preserved, and implement a PUA-safe banning mode. Xavier initialization outperforms Kaiming (default), achieving a peak Pareto score of 4260.
 
 ---
 
@@ -68,7 +68,7 @@ Table 1 compares the parameter counts and throughputs of the models we studied.
 
 **Table 1: Model Comparison**
 
-| Model | Parameters | Train Throughput | Inference Throughput | 5-Axis Score |
+| Model | Parameters | Train Throughput | Inference Throughput | Pareto Score |
 |---|---|---|---|---|
 | FastSimCoT-v3 | 8,031,744 | ~105k tok/s | 31.5 tok/s | 1,825 |
 | FastSimCoT-v4 | 8,031,744 | ~185k tok/s | 42.2 tok/s | 2,766 |
@@ -77,7 +77,7 @@ Table 1 compares the parameter counts and throughputs of the models we studied.
 | FastSimCoT-Xavier | 8,097,280 | ~253k tok/s | ~40 tok/s | 4,260 |
 | SimCoT | 11,245,888 | ~40k tok/s | 8.7 tok/s | 568 |
 
-All models use d_model=256, n_layers=6, vocab=16,384. Throughput measured on Apple M4 Max CPU. The 5-axis score is (train_tok/s x infer_tok/s)^0.5.
+All models use d_model=256, n_layers=6, vocab=16,384. Throughput measured on Apple M4 Max CPU. The Pareto score is (train_tok/s x infer_tok/s)^0.5.
 
 ---
 
@@ -300,13 +300,13 @@ We do not include AMX v0 results in the tables because no training log exists fo
 
 **Table 5: Throughput (tokens per second)**
 
-| Model | Training | Inference | 5-Axis Score |
+| Model | Training | Inference | Pareto Score |
 |---|---|---|---|
 | FastSimCoT-v3 | ~105,000 | 31.5 | 1,825 |
 | FastSimCoT-v4 | ~185,000 | 42.2 | 2,766 |
 | SimCoT | ~40,000 | 8.7 | 568 |
 
-FastSimCoT-v4 achieves approximately 4.2x faster training throughput than SimCoT (183,685 vs 43,632 mean tok/s) and 4.9x faster inference (42.2 vs 8.7 tok/s). The 5-axis score (geometric mean of train and inference throughput) is 4.9x higher for v4 than for SimCoT. All runs used torch.compile OFF; no torch.compile speedup was applied.
+FastSimCoT-v4 achieves approximately 4.2x faster training throughput than SimCoT (183,685 vs 43,632 mean tok/s) and 4.9x faster inference (42.2 vs 8.7 tok/s). The Pareto score (geometric mean of train and inference throughput) is 4.9x higher for v4 than for SimCoT. All runs used torch.compile OFF; no torch.compile speedup was applied.
 
 ### 5.3 Parameter Efficiency
 
@@ -314,11 +314,11 @@ FastSimCoT uses 8,031,744 parameters, which is 28.6% fewer than SimCoT's 11,245,
 
 ### 5.4 Composite Scores
 
-The 5-axis score is computed as the geometric mean of log-normalized values across 5 axes: (1) training throughput, (2) inference throughput, (3) 1/best_val_loss, (4) 1/L3 cache footprint, (5) 1/parameter count. A 90% penalty is applied if val_loss > 0.1. This composite score rewards models that are fast, accurate, small, and memory-efficient.
+The Pareto score is computed as the geometric mean of log-normalized values across 6 axes: (1) training throughput, (2) inference throughput, (3) 1/best_val_loss, (4) 1/L3 cache footprint, (5) 1/parameter count, (6) 1/tps_lps. A 90% penalty is applied if val_loss > 0.1. This composite score rewards models that are fast, accurate, small, and memory-efficient.
 
-**Table 6: 5-Axis Scores**
+**Table 6: Pareto Scores**
 
-| Model | Train (tok/s) | Infer (tok/s) | 5-Axis Score |
+| Model | Train (tok/s) | Infer (tok/s) | Pareto Score |
 |---|---|---|---|
 | FastSimCoT-Xavier | ~253,000 | ~40 | 4,260 |
 | FastSimCoT-ASCII-only | ~266,000 | ~38 | 4,096 |
@@ -424,7 +424,7 @@ This work has several important limitations:
 2. The GRU memory cell from SimCoT works in a single-path setting without modification.
 3. The v4 hyperparameter configuration (lower LR, gelu activation, smaller window) produces more stable training than v3.
 4. Validation loss oscillation is a persistent issue across all model variants.
-5. The 5-axis composite score provides a simple measure of training efficiency but does not correlate with validation loss.
+5. The Pareto composite score provides a simple measure of training efficiency but does not correlate with validation loss.
 6. ICL probes are not compatible with the 2D-body model architecture (FastSimCoT).
 
 ### 7.3 What Remains Unknown
@@ -469,13 +469,13 @@ We ban tokens above 255, restricting the model to valid UTF-8 bytes. This elimin
 
 **Results:**
 
-| Config | Val Loss | Throughput | Collapse Token | 5-Axis Score |
+| Config | Val Loss | Throughput | Collapse Token | Pareto Score |
 |--------|----------|------------|----------------|--------------|
 | No banned tokens (v8) | 0.0390 | 231k tok/s | 4535 (Hangul) | 2785 |
 | Banned >255 (v11) | 0.0635 | 253k tok/s | 210 (Ò) | 3599 |
 | ASCII-only ban (v12) | 0.0635 | 266k tok/s | 114 ('r') | 4096 |
 
-Banning tokens >255 improves the 5-axis score from 2785 to 3599. ASCII-only banning improves further to 4096.
+Banning tokens >255 improves the Pareto score from 2785 to 3599. ASCII-only banning improves further to 4096.
 
 ### 8.4 PUA-Safe Banning
 
@@ -487,19 +487,19 @@ We implement PUA-safe banning: ban bytes 128-16383 EXCEPT PUA bytes {128, 129, 1
 
 We tested three initialization schemes across 5 experiments:
 
-| Init Scheme | Peak 5-Axis | Best Val Loss | Notes |
+| Init Scheme | Peak Pareto | Best Val Loss | Notes |
 |-------------|-------------|---------------|-------|
 | Kaiming (default) | 3599 | 0.0635 | Baseline |
 | Xavier | 4260 | 0.7490 | Best overall score |
 | Orthogonal | 4041 | 1.7625 | Comparable to Xavier |
 
-Xavier initialization outperforms Kaiming by ~18% on the 5-axis score. Orthogonal initialization is comparable but slightly worse.
+Xavier initialization outperforms Kaiming by ~18% on the Pareto score. Orthogonal initialization is comparable but slightly worse.
 
 ### 8.6 Architecture Tests
 
 We tested several architectural modifications:
 
-| Config | Peak 5-Axis | Best Val Loss | Result |
+| Config | Peak Pareto | Best Val Loss | Result |
 |--------|-------------|---------------|--------|
 | Window=128 (baseline) | 3159 | 1.69 | Baseline |
 | Window=256 (v8) | 2785 | 0.039 | No improvement |
@@ -522,7 +522,7 @@ Larger capacity (d_model=512) does not help. Larger window (256 vs 128) does not
 
 FastSimCoT is a single-path structured memory architecture that simplifies SimCoT by removing the encoder/decoder split. The model uses sliding window attention blocks, a GRU memory cell, and a readout layer with residual connection. On the LittleCurriculum-Chat math dataset, FastSimCoT achieves 8,031,744 parameters (29% fewer than SimCoT's 11,245,888) and up to 253,000 tokens per second training throughput on CPU. The banned-tokens variant reaches a best validation loss of 0.0635, comparable to SimCoT's 0.0655.
 
-FastSimCoT exhibits a collapse-to-repetition failure mode during autoregressive generation, where the model generates a single rare Unicode character repeated indefinitely. We identify the UnicodeTokenizer as the root cause and solve this by banning tokens above 255. Xavier initialization outperforms Kaiming, achieving a peak 5-axis score of 4260.
+FastSimCoT exhibits a collapse-to-repetition failure mode during autoregressive generation, where the model generates a single rare Unicode character repeated indefinitely. We identify the UnicodeTokenizer as the root cause and solve this by banning tokens above 255. Xavier initialization outperforms Kaiming, achieving a peak Pareto score of 4260.
 
 The models exhibit zero in-context learning accuracy and validation loss oscillation. These limitations should be addressed in future work.
 
@@ -814,7 +814,7 @@ This trains the GRU to handle the same input pattern it will see during autoregr
 | Val loss (best) | 2.19 at step 500 |
 | Inference | COLLAPSED — raw byte values `[188][188][188]...` |
 | ICL probes | reverse_acc=0.000, sum_acc=0.020 |
-| 5-axis score | 5 (loss floor x0.1 applied) |
+| Pareto score | 5 (loss floor x0.1 applied) |
 
 V33 trained for only 500 steps (early stopping triggered by throughput check, which was then lowered to 100 tok/s). The model learned the training objective (loss dropped from 5.70 to 2.26) but autoregressive inference still collapsed.
 
@@ -827,9 +827,9 @@ V33 trained for only 500 steps (early stopping triggered by throughput check, wh
 | Val loss (best) | 1.32 at step 2000 |
 | Inference | COLLAPSED — raw token IDs `[13810][12936]...` |
 | ICL probes | reverse_acc=0.000, sum_acc=0.020 |
-| 5-axis score | 9 (early stopped: stagnation) |
+| Pareto score | 9 (early stopped: stagnation) |
 
-V34 trained for 2,000 steps with scheduled sampling. The model learned significantly better (val loss 1.32 vs V33's 2.19) but inference still collapsed. Early stopping triggered at step 2000 due to 5-axis score stagnation (best=10, current=9).
+V34 trained for 2,000 steps with scheduled sampling. The model learned significantly better (val loss 1.32 vs V33's 2.19) but inference still collapsed. Early stopping triggered at step 2000 due to Pareto score stagnation (best=10, current=9).
 
 ### 11.5 V35 Results (GRU Sequence Loss + Scheduled Sampling + Normalized Scoring)
 
@@ -840,10 +840,10 @@ V34 trained for 2,000 steps with scheduled sampling. The model learned significa
 | Val loss (best) | 0.8208 at step 2,500 |
 | Inference | COLLAPSED — raw token IDs `[13810][12936]...` |
 | ICL probes | reverse_acc=0.000, sum_acc=0.020 |
-| 5-axis score | 0.34 (best, early stopped at step 4,000) |
+| Pareto score | 0.34 (best, early stopped at step 4,000) |
 | Training throughput | ~362 tok/s (4-core CPU) |
 
-V35 trained for 4,000 steps with normalized 5-axis scoring (axes normalized to 0-1 range via log scaling, loss floor raised to 2.0). The model achieved the best validation loss yet (0.8208 at step 2,500) but autoregressive inference still collapsed to raw token IDs.
+V35 trained for 4,000 steps with normalized Pareto scoring (axes normalized to 0-1 range via log scaling, loss floor raised to 2.0). The model achieved the best validation loss yet (0.8208 at step 2,500) but autoregressive inference still collapsed to raw token IDs.
 
 ### 11.6 Analysis: Why Inference Still Collapses
 
@@ -857,13 +857,13 @@ The GRU learns to predict the next byte during teacher forcing because at each t
 3. ICL accuracy remains flat at 0.020 across all versions
 4. Inference throughput degrades to ~1-10 tok/s (collapsed model)
 
-**Conclusion:** The GRU memory state diverges during autoregressive generation even though the model learns the training objective. The 5-axis score stagnates because inference throughput (a collapsed signal) dominates the score.
+**Conclusion:** The GRU memory state diverges during autoregressive generation even though the model learns the training objective. The Pareto score stagnates because inference throughput (a collapsed signal) dominates the score.
 
 ### 11.7 Early Stopping and Scoring
 
 V33-V35 introduced:
-- **Early stopping:** 5-axis composite score patience (3 evals without improvement)
-- **Weighted 5-axis scoring:** 25% train tok/s, 25% infer tok/s, 20% loss, 15% L3 MB, 15% params
+- **Early stopping:** Pareto composite score patience (3 evals without improvement)
+- **Weighted Pareto scoring:** 25% train tok/s, 25% infer tok/s, 20% loss, 15% L3 MB, 15% params
 - **Normalized axes:** Log scaling to 0-1 range prevents scale dominance
 - **Loss floor:** Raised from 0.1 to 2.0 for 500K token runs
 
@@ -929,10 +929,10 @@ Test whether a single-path all-SWA architecture (simcot-allswa) can fix autoregr
 | Training loss (step 3500) | 0.000 (normalized) |
 | Val loss (best) | 0.0000 (best: 0.0000) |
 | Inference | COLLAPSED — raw token IDs, ICL reverse_acc=0.000, sum_acc=0.000 |
-| 5-axis score | 0.69 (train=1.00x0.25 + infer=0.85x0.25 + loss=1.00x0.20 + l3=0.14x0.15 + params=0.08x0.15) |
+| Pareto score | 0.69 (train=1.00x0.25 + infer=0.85x0.25 + loss=1.00x0.20 + l3=0.14x0.15 + params=0.08x0.15) |
 | Training throughput | ~14,975-14,997 tok/s |
 | Inference throughput | 49.1 tok/s (64 gen tokens) |
-| Early stopping | Step 3500 (5-axis score stagnation: best=1, current=1) |
+| Early stopping | Step 3500 (Pareto score stagnation: best=1, current=1) |
 
 ### 13.4 Analysis
 
