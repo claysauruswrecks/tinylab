@@ -290,17 +290,17 @@ class TestQualitySummary:
     def test_summary_empty(self):
         """Summary for empty list has zeroed stats."""
         summary = get_quality_summary([])
-        assert summary["count"] == 0
-        assert summary["mean_score"] == 0.0
+        assert summary.count == 0
+        assert summary.mean_score == 0.0
 
     def test_summary_nonempty(self):
         """Summary computes correct stats for non-empty list."""
         traces = _make_traces(n=10, seed=42)
         summary = get_quality_summary(traces)
-        assert summary["count"] == 10
-        assert summary["min_score"] >= 0
-        assert summary["max_score"] >= 0
-        assert summary["max_score"] >= summary["min_score"]
+        assert summary.count == 10
+        assert summary.min_score >= 0
+        assert summary.max_score >= 0
+        assert summary.max_score >= summary.min_score
 
 
 # ===================================================================
