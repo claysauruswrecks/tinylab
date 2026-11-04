@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare V11, V19, V18, V16 with fixed generate()."""
 import sys
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines')
+sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
 from m2r.infer import generate, build_prompt, decode_generation, load_tokenizer, _get_swa_window
@@ -10,10 +10,10 @@ from m2r.train import build_model
 from collections import Counter
 
 checkpoints = [
-    ('V11 (banned>255)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt'),
-    ('V19 (pua-safe)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__3966__20261025_0820.pt'),
-    ('V18 (orthogonal)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4041__20261025_0510.pt'),
-    ('V16 (xavier)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4120__20261024_2307.pt'),
+    ('V11 (banned>255)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt'),
+    ('V19 (pua-safe)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__3966__20261025_0820.pt'),
+    ('V18 (orthogonal)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4041__20261025_0510.pt'),
+    ('V16 (xavier)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4120__20261024_2307.pt'),
 ]
 
 tokenizer, tokenizer_type = load_tokenizer('unicode')

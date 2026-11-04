@@ -1,6 +1,6 @@
-# Contributing to Little Machines
+# Contributing to TinyLab
 
-Thank you for your interest in contributing to the Little Machines research program.
+Thank you for your interest in contributing to the TinyLab research program.
 
 ## Quick Start
 
@@ -12,12 +12,12 @@ make help
 
 ## Architecture Overview
 
-Little Machines is a collection of ML projects focused on **tiny language models** (<10M parameters) trained on **CPU-only** hardware. The flagship project is **M2R** — a causal language model designed to study collapse-to-repetition failure modes in small transformers.
+TinyLab is a collection of ML projects focused on **tiny language models** (<10M parameters) trained on **CPU-only** hardware. The flagship project is **M2R** — a causal language model designed to study collapse-to-repetition failure modes in small transformers.
 
 ### Project Structure
 
 ```
-littlemachines/
+tinylab/
 ├── m2r/                    # Main ML package
 │   ├── config.py           # Model/Data/Training configs
 │   ├── model/              # Model architectures (v0, fastsimcot, simcot, etc.)

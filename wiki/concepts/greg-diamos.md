@@ -5,7 +5,7 @@ status: entity
 ---
 # Greg Dianos
 
-Greg Dianos is a researcher and engineer associated with small-model reasoning and efficient AI architectures. He appears in the Little Machines corpus in the context of comparing different approaches to building capable reasoning models at very small scale.
+Greg Dianos is a researcher and engineer associated with small-model reasoning and efficient AI architectures. He appears in the TinyLab corpus in the context of comparing different approaches to building capable reasoning models at very small scale.
 
 ## Key Details
 
@@ -15,7 +15,7 @@ Greg Dianos is a researcher and engineer associated with small-model reasoning a
 
 ## Context
 
-The Little Machines project tracks researchers and organizations working on the frontier of tiny-model capabilities. Greg Dianos is noted for contributions to efficient model architectures and reasoning elicitation at scale-constrained parameter budgets.
+The TinyLab project tracks researchers and organizations working on the frontier of tiny-model capabilities. Greg Dianos is noted for contributions to efficient model architectures and reasoning elicitation at scale-constrained parameter budgets.
 
 ## Resources
 

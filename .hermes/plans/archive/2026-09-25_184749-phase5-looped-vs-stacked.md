@@ -12,9 +12,9 @@
 
 **Plan slug:** `2026-09-25_184749-phase5-looped-vs-stacked`
 
-**Repo root:** `/home/hermes/workspace/private/littlemachines`
+**Repo root:** `/home/hermes/workspace/private/tinylab`
 
-**Code root:** `/home/hermes/workspace/private/littlemachines/m2r`
+**Code root:** `/home/hermes/workspace/private/tinylab/m2r`
 
 **Parent plan:** `.hermes/plans/looping-benchmark-13-phase.md` Phase 5.
 
@@ -57,10 +57,10 @@ One task only. Both edits are in `train.py`. Do not split.
 **Objective:** Users can set prelude, core, R, and coda from the CLI. `build_model` no longer hardcodes 2/4/4/2.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/m2r/train.py:231-250` (sandwich branch)
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/m2r/train.py:544-572` (phase4_kwargs)
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/m2r/train.py:1051-1057` (parse_args, before return)
-- Test: `/home/hermes/workspace/private/littlemachines/m2r/m2r/tests/test_looping_benchmark.py` (created in Task 6.1; run after that task)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py:231-250` (sandwich branch)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py:544-572` (phase4_kwargs)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py:1051-1057` (parse_args, before return)
+- Test: `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_looping_benchmark.py` (created in Task 6.1; run after that task)
 
 **Code (complete, copy-paste):**
 
@@ -141,7 +141,7 @@ Do not name the flag `--R`. Use `--loop-r`.
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -c "
 from m2r.config import Config
 from m2r.train import build_model
@@ -169,7 +169,7 @@ Expected output includes `ok` and the four flag names.
 **Objective:** `bench/experiments.yaml` names the three comparison runs.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/bench/experiments.yaml:220-226` (replace the looping comment block only)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/experiments.yaml:220-226` (replace the looping comment block only)
 
 **Code (complete, copy-paste):**
 
@@ -221,7 +221,7 @@ Keep every experiment above this block.
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -c "
 import yaml
 from pathlib import Path
@@ -250,7 +250,7 @@ Expected: `yaml ok` and a count >= 15 (13 existing + 2 new).
 **Objective:** Package launcher turns YAML sandwich keys into CLI flags.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/m2r/bench/launch.py` function `build_train_args` (insert before `return args`)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/launch.py` function `build_train_args` (insert before `return args`)
 
 **Code (complete, copy-paste):**
 
@@ -267,7 +267,7 @@ Expected: `yaml ok` and a count >= 15 (13 existing + 2 new).
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -c "
 from m2r.bench.launch import build_train_args
 exp = {'name': 'looped-2-4-2-r12', 'model': 'v0-looped-sandwich', 'wandb_project': 'm2r-bench',
@@ -292,7 +292,7 @@ Expected: printed args include `--loop-r 12 --core-blocks 4`.
 **Objective:** Top-level launcher also forwards sandwich keys. Different file from Task 3.1.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/bench/launch.py` function `build_command` (append after the existing cmd list is built, before `return cmd`)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/launch.py` function `build_command` (append after the existing cmd list is built, before `return cmd`)
 
 **Code (complete, copy-paste):**
 
@@ -309,7 +309,7 @@ Expected: printed args include `--loop-r 12 --core-blocks 4`.
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -c "
 import sys
 sys.path.insert(0, 'bench')
@@ -336,7 +336,7 @@ Expected: command string contains `--loop-r=24` and `--core-blocks=2`.
 **Objective:** Print stored params and effective depth for A/B/C without training.
 
 **Files:**
-- Create: `/home/hermes/workspace/private/littlemachines/m2r/bench/looping_benchmark.py`
+- Create: `/home/hermes/workspace/private/tinylab/m2r/bench/looping_benchmark.py`
 
 **Code (complete, copy-paste):**
 
@@ -346,7 +346,7 @@ Expected: command string contains `--loop-r=24` and `--core-blocks=2`.
 Does not train. Instantiates models on CPU and prints a table.
 
 Usage:
-    cd /home/hermes/workspace/private/littlemachines/m2r
+    cd /home/hermes/workspace/private/tinylab/m2r
     uv run python bench/looping_benchmark.py
 """
 from __future__ import annotations
@@ -399,7 +399,7 @@ if __name__ == "__main__":
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python bench/looping_benchmark.py
 ```
 
@@ -416,7 +416,7 @@ Expected: three rows. Measured defaults (d_model=256, d_ff=640, vocab=16384): A=
 **Objective:** Prove CLI, YAML, param budgets, and launcher forwarding without training.
 
 **Files:**
-- Create: `/home/hermes/workspace/private/littlemachines/m2r/m2r/tests/test_looping_benchmark.py`
+- Create: `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_looping_benchmark.py`
 
 **Code (complete, copy-paste):**
 
@@ -552,7 +552,7 @@ class TestLauncherForwardsFlags:
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -m pytest m2r/tests/test_looping_benchmark.py -v
 uv run python -m pytest m2r/tests/ -q
 uv run python -m m2r.bench.launch --config bench/experiments.yaml --name looped-2-4-2-r12 --dry-run
@@ -629,7 +629,7 @@ Write handoff to `.hermes/plans/2026-09-25_184749-phase5-looped-vs-stacked_hando
 - [ ] `build_model` sandwich branch currently hardcodes prelude=2, core=4, R=4, coda=2 at `train.py:231-250`.
 - [ ] Do not use `--R` as a CLI flag.
 - [ ] `Model.stored_params` does not exist. Count with `sum(p.numel() for p in model.parameters())`. SandwichModel has `stored_params()`.
-- [ ] uv in this sandbox: `uv run python ...` from `/home/hermes/workspace/private/littlemachines/m2r`.
+- [ ] uv in this sandbox: `uv run python ...` from `/home/hermes/workspace/private/tinylab/m2r`.
 
 ---
 

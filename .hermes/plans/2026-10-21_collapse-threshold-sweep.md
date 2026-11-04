@@ -12,9 +12,9 @@
 
 **Plan slug:** `collapse-threshold-sweep`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 ---
 
@@ -119,7 +119,7 @@ Use `wandb_offline: true`, `grad_clip: 1.0`, `weight_decay: 0.1`.
 
 **Command:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 PYTHONPATH=.. uv run -m m2r.train \
   --wandb-offline \
   --seq-len 4096 \

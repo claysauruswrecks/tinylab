@@ -10,7 +10,7 @@ state: draft
 
 # M2R Component-to-Suite Mapping
 
-**Repository:** `/home/hermes/workspace/private/littlemachines/m2r`
+**Repository:** `/home/hermes/workspace/private/tinylab/m2r`
 **Date:** 2026-09-28
 **Models scanned:** 28 Python files in `m2r/model/` (+ `m2r/model/v1/`)
 **Suites analyzed:** 15 suites in `m2r/bench/grid.py`

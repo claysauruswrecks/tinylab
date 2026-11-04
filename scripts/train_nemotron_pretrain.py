@@ -61,7 +61,7 @@ def build_args():
     parser.add_argument("--bf16", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--wandb-offline", action="store_true")
-    parser.add_argument("--wandb-project", default="littlemachines")
+    parser.add_argument("--wandb-project", default="tinylab")
     parser.add_argument("--debug-dump", action="store_true")
     parser.add_argument("--use-checkpointing", action="store_true")
     # Logging

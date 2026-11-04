@@ -39,9 +39,9 @@
 
 ## Files Modified
 
-1. `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py` — Added `num_epochs: int = 1` to DataConfig
-2. `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py` — Added CLI override for `num_epochs`
-3. `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/main.py` — Added config fallback for `num_epochs`
+1. `/Users/couchetard/openagent-workspace/private/tinylab/m2r/config.py` — Added `num_epochs: int = 1` to DataConfig
+2. `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/config.py` — Added CLI override for `num_epochs`
+3. `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/main.py` — Added config fallback for `num_epochs`
 
 ## Files Not Modified (Already Compatible)
 

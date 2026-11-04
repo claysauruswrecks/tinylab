@@ -32,7 +32,7 @@ Total: **22 tests passing**
 
 Parent verifies:
 ```
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 .venv/bin/python -m pytest m2r/tests/test_coconut.py m2r/tests/test_fprm.py -v
 ```
 

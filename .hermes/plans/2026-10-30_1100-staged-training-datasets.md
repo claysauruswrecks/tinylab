@@ -16,9 +16,9 @@
 
 **Plan slug:** `2026-10-30_1100-staged-training-datasets`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 **Parent plan:** None (new initiative to fix model collapse via staged training)
 
@@ -61,7 +61,7 @@ Update this table after every parent verify+commit. Do not skip rows.
 
 **Objective:** Modify `m2r/data/dataset.py` to handle SFT dataset columns (`messages`, `input`+`output`) that the current column discovery misses.
 
-**File:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/dataset.py`
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py`
 
 **Problem:** `_find_text_column()` (line 252-291) returns `"problem"` if present, before checking `"text"`. For SFT datasets:
 - `SFT-Math-v4`: has `problem` (381 chars, question only) and `messages` (full conversation). Current code returns `"problem"` → loses the solution.
@@ -173,7 +173,7 @@ Add handling for the `__input_output__` column in the batch processing. After th
 
 **Verification:** 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
 from m2r.data.dataset import TokenizedDataset
 ds = TokenizedDataset(
@@ -199,7 +199,7 @@ print('OK')
 
 **Objective:** Create wrapper classes that chain multiple `TokenizedDataset` instances for multi-config pretrain and SFT datasets.
 
-**File:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/nemotron_datasets.py` (NEW)
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/nemotron_datasets.py` (NEW)
 
 ```python
 """NVIDIA Nemotron dataset loaders for M2R training.
@@ -359,7 +359,7 @@ class NemotronSFTDataset:
 
 ### Task 1.3: Register in `m2r/data/__init__.py`
 
-**File:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/__init__.py`
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/__init__.py`
 
 Add to the end of the file:
 
@@ -385,7 +385,7 @@ __all__ = [
 
 ### Task 2.1: Create pretrain training entry point
 
-**File:** `/Users/couchetard/openagent-workspace/private/littlemachines/scripts/train_nemotron_pretrain.py` (NEW)
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_nemotron_pretrain.py` (NEW)
 
 ```python
 #!/usr/bin/env python3
@@ -429,7 +429,7 @@ def main():
     parser.add_argument("--bf16", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--wandb-offline", action="store_true")
-    parser.add_argument("--wandb-project", default="littlemachines")
+    parser.add_argument("--wandb-project", default="tinylab")
     parser.add_argument("--debug-dump", action="store_true")
     args = parser.parse_args()
 
@@ -451,7 +451,7 @@ if __name__ == "__main__":
 
 **Command:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 python scripts/train_nemotron_pretrain.py \\
     --model v0 \\
     --tokenizer-type amx_bpe \\
@@ -473,7 +473,7 @@ python scripts/train_nemotron_pretrain.py \\
 
 ### Task 3.1: Create SFT training entry point
 
-**File:** `/Users/couchetard/openagent-workspace/private/littlemachines/scripts/train_nemotron_sft.py` (NEW)
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_nemotron_sft.py` (NEW)
 
 ```python
 #!/usr/bin/env python3
@@ -515,7 +515,7 @@ def main():
     parser.add_argument("--bf16", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--wandb-offline", action="store_true")
-    parser.add_argument("--wandb-project", default="littlemachines")
+    parser.add_argument("--wandb-project", default="tinylab")
     parser.add_argument("--resume-from", default=None)
     parser.add_argument("--debug-dump", action="store_true")
     args = parser.parse_args()
@@ -554,8 +554,8 @@ python scripts/train_nemotron_sft.py \\
 ### Task 4.1: OAI-compatible inference API
 
 **Files:**
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/inference/api.py` (NEW)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/inference/server.py` (NEW)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/inference/api.py` (NEW)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/inference/server.py` (NEW)
 
 **api.py:**
 ```python
@@ -627,11 +627,11 @@ model.eval()
 
 ### Task 5.1: Update research log wiki
 
-**File:** Modify `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/research-log.md`
+**File:** Modify `/Users/couchetard/openagent-workspace/private/tinylab/wiki/research-log.md`
 
 ### Task 5.2: Update whitepaper draft
 
-**File:** Modify `/Users/couchetard/openagent-workspace/private/littlemachines/whitepaper.md`
+**File:** Modify `/Users/couchetard/openagent-workspace/private/tinylab/whitepaper.md`
 
 ### Task 5.3: OSS repo tidy-up
 

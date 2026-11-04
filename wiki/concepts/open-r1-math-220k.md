@@ -14,7 +14,7 @@ OpenR1-Math-220k is a dataset of 220,000 math problems with 2–4 DeepSeek-R1 ve
 - **Purpose:** Training verifiable reasoning — models learn to produce checkable, step-by-step solutions
 - **Relation to project:** Referenced in the [dataset-engineering-lexical-graph](dataset-engineering-lexical-graph.md) concept as a key training resource
 
-## Use in Little Machines
+## Use in TinyLab
 
 OpenR1-Math-220k is used in the verifiable reasoning curriculum for:
 - SFT training on structured reasoning traces

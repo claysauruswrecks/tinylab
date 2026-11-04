@@ -12,9 +12,9 @@
 
 **Plan slug:** `2026-10-04_1400-dry-fixtures-and-decode`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 ---
 
@@ -59,10 +59,10 @@ Do not edit product code in Phase 0.
 **Objective:** Extract the identical `config`, `mask`, and `x` pytest fixtures from 3 test files into `conftest.py` so they are shared automatically.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/conftest.py` (modify)
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_depth_sampler.py` (lines 31-53)
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_loop_block.py` (lines 25-47)
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_sandwich_model.py` (lines 26-48)
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/conftest.py` (modify)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_depth_sampler.py` (lines 31-53)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_loop_block.py` (lines 25-47)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_sandwich_model.py` (lines 26-48)
 
 **Step 1: Add shared fixtures to conftest.py**
 
@@ -124,15 +124,15 @@ Delete lines 26-48 (the `config`, `mask`, `x` fixture definitions). Keep the `sa
 
 Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
-/Users/couchetard/openagent-workspace/private/littlemachines/m2r/.venv/bin/python -m pytest m2r/tests/test_depth_sampler.py m2r/tests/test_loop_block.py m2r/tests/test_sandwich_model.py -v --tb=short
+cd /Users/couchetard/openagent-workspace/private/tinylab
+/Users/couchetard/openagent-workspace/private/tinylab/m2r/.venv/bin/python -m pytest m2r/tests/test_depth_sampler.py m2r/tests/test_loop_block.py m2r/tests/test_sandwich_model.py -v --tb=short
 ```
 Expected: All tests pass (no failures).
 
 **Step 6: Commit**
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 git add m2r/tests/conftest.py m2r/tests/test_depth_sampler.py m2r/tests/test_loop_block.py m2r/tests/test_sandwich_model.py
 git commit -m "refactor: move shared config/mask/x fixtures to conftest.py"
 ```
@@ -144,7 +144,7 @@ git commit -m "refactor: move shared config/mask/x fixtures to conftest.py"
 **Objective:** Extract the 4 identical `_make_config` methods from test_model_components.py into a single module-level function.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_model_components.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_model_components.py`
 
 **Step 1: Read the file to find all 4 _make_config locations**
 
@@ -181,15 +181,15 @@ Then delete all 4 class-level `_make_config` methods. Update each test class to 
 
 Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
-/Users/couchetard/openagent-workspace/private/littlemachines/m2r/.venv/bin/python -m pytest m2r/tests/test_model_components.py -v --tb=short
+cd /Users/couchetard/openagent-workspace/private/tinylab
+/Users/couchetard/openagent-workspace/private/tinylab/m2r/.venv/bin/python -m pytest m2r/tests/test_model_components.py -v --tb=short
 ```
 Expected: All tests pass.
 
 **Step 4: Commit**
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 git add m2r/tests/test_model_components.py
 git commit -m "refactor: consolidate _make_config to module level in test_model_components.py"
 ```
@@ -203,7 +203,7 @@ git commit -m "refactor: consolidate _make_config to module level in test_model_
 **Objective:** Replace the duplicated `_ids_to_text_unicode` and `_truncate_to_first_sample` functions in test_pua_decoding.py with imports from train.py.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_pua_decoding.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_pua_decoding.py`
 
 **Step 1: Read test_pua_decoding.py**
 
@@ -249,15 +249,15 @@ from m2r.train import truncate_to_first_sample as _truncate_to_first_sample
 
 Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
-/Users/couchetard/openagent-workspace/private/littlemachines/m2r/.venv/bin/python -m pytest m2r/tests/test_pua_decoding.py -v --tb=short
+cd /Users/couchetard/openagent-workspace/private/tinylab
+/Users/couchetard/openagent-workspace/private/tinylab/m2r/.venv/bin/python -m pytest m2r/tests/test_pua_decoding.py -v --tb=short
 ```
 Expected: All tests pass (231 lines reduced to ~170 lines).
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 git add m2r/tests/test_pua_decoding.py m2r/train.py
 git commit -m "refactor: import decode functions from train.py in test_pua_decoding.py"
 ```
@@ -271,11 +271,11 @@ git commit -m "refactor: import decode functions from train.py in test_pua_decod
 **Objective:** Extract the 3 identical methods (`emb`, `flat_bias`, `tied_logits`) from 4 model classes into a shared mixin.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/mixin.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/coconut_model.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/codi_model.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/lotus_model.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/simcot_model.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/mixin.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/coconut_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/lotus_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py`
 
 **Step 1: Create mixin.py**
 
@@ -344,8 +344,8 @@ Same pattern — add `TiedReadoutMixin` to bases, delete the 3 methods (lines 91
 
 Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
-/Users/couchetard/openagent-workspace/private/littlemachines/m2r/.venv/bin/python -c "from m2r.model.coconut_model import CoconutModel; from m2r.model.codi_model import CodiModel; from m2r.model.lotus_model import LotusModel; from m2r.model.simcot_model import SimcotModel; print('All imports OK')"
+cd /Users/couchetard/openagent-workspace/private/tinylab
+/Users/couchetard/openagent-workspace/private/tinylab/m2r/.venv/bin/python -c "from m2r.model.coconut_model import CoconutModel; from m2r.model.codi_model import CodiModel; from m2r.model.lotus_model import LotusModel; from m2r.model.simcot_model import SimcotModel; print('All imports OK')"
 ```
 Expected: "All imports OK"
 
@@ -353,15 +353,15 @@ Expected: "All imports OK"
 
 Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
-/Users/couchetard/openagent-workspace/private/littlemachines/m2r/.venv/bin/python -m pytest m2r/tests/test_coconut.py m2r/tests/test_model_components.py -v --tb=short -q
+cd /Users/couchetard/openagent-workspace/private/tinylab
+/Users/couchetard/openagent-workspace/private/tinylab/m2r/.venv/bin/python -m pytest m2r/tests/test_coconut.py m2r/tests/test_model_components.py -v --tb=short -q
 ```
 Expected: All tests pass.
 
 **Step 8: Commit**
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 git add m2r/model/mixin.py m2r/model/coconut_model.py m2r/model/codi_model.py m2r/model/lotus_model.py m2r/model/simcot_model.py
 git commit -m "refactor: extract TiedReadoutMixin for emb/flat_bias/tied_logits"
 ```

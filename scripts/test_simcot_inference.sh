@@ -2,7 +2,7 @@
 # Start API server and test with curl
 
 set -e
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 
 echo "=== SimCoT Inference Verification ==="
 

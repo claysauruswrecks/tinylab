@@ -1,4 +1,4 @@
-Oriented. Here's the state of the LittleMachines wiki:
+Oriented. Here's the state of the TinyLab wiki:
 
 Domain: AI/ML research — hardware-aware tiny LMs, CPU-native training (Intel AMX), bounded pretraining. The Diamos/LittleLearner program.
 

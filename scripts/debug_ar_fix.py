@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Debug: Fix the autoregressive generation to not pad at the end."""
 import sys
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines')
+sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
 from m2r.config import ModelConfig
@@ -9,7 +9,7 @@ from m2r.model.fast_simcot_model import FastSimCoTModel
 from m2r.data.tokenizer import UnicodeTokenizer
 from collections import Counter
 
-ckpt = '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'
+ckpt = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'
 model = FastSimCoTModel(ModelConfig())
 state = torch.load(ckpt, map_location='cpu', weights_only=False)
 state_dict = {k: v for k, v in state.items() 

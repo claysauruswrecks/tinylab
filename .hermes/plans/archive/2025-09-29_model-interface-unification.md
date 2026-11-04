@@ -10,9 +10,9 @@
 
 **Plan slug:** `model-interface-unification`
 
-**Repo root:** `/home/hermes/workspace/private/littlemachines`
+**Repo root:** `/home/hermes/workspace/private/tinylab`
 
-**Code root:** `/home/hermes/workspace/private/littlemachines/m2r`
+**Code root:** `/home/hermes/workspace/private/tinylab/m2r`
 
 ---
 
@@ -63,18 +63,18 @@ Do not edit product code in Phase 0.
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/best_block_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/chain_pool_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/spec_router_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/ultra_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/sandwich_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/composition_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/coconut_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/lotus_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/rlt_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/codi_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/simcot_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/fprm_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/best_block_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/chain_pool_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/spec_router_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/ultra_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/sandwich_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/composition_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/coconut_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/lotus_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/rlt_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/codi_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/simcot_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/fprm_model.py`
 
 **Current defaults (from AST scan):**
 
@@ -122,7 +122,7 @@ Do the same for all 12 files. Keep all other parameters unchanged. Keep all docs
 **Verification:**
 
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "
 from m2r.config import ModelConfig
 from m2r.model.v1.config import V1Config
@@ -180,12 +180,12 @@ Expected output: `ALL 12 MODELS INSTANTIATED OK`
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/core.py` (V2Model, HybridModel, Model)
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/coconut_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/lotus_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/rlt_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/codi_model.py`
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/simcot_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/core.py` (V2Model, HybridModel, Model)
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/coconut_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/lotus_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/rlt_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/codi_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/simcot_model.py`
 
 **Code (complete, copy-paste):**
 
@@ -223,7 +223,7 @@ If the class already has a method that returns logits (like `Model.forward` in c
 **Verification:**
 
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "
 import torch
 from m2r.config import ModelConfig
@@ -288,7 +288,7 @@ Expected output: `ALL MODEL FORWARD METHODS OK`
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/bench/grid.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/grid.py`
 
 **Code (complete, copy-paste):**
 
@@ -357,7 +357,7 @@ Delete the old `_v0_cfg()`, `_v1_cfg()`, and `_make_model()` functions. Delete t
 **Verification:**
 
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "
 import sys
 sys.path.insert(0, '.')
@@ -390,7 +390,7 @@ print('grid.py parses OK')
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/littlemachines/m2r/m2r/bench/grid.py`
+- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/grid.py`
 
 **Code (complete, copy-paste):**
 
@@ -414,14 +414,14 @@ models_to_run = model_names[:4] if dry_run else model_names
 **Verification:**
 
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run 2>&1 | grep "Suite 4 complete"
 ```
 
 Expected output: `Suite 4 complete: 4 models`
 
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid 2>&1 | grep "Suite 4 complete"
 ```
 

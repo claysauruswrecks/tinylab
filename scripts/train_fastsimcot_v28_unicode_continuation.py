@@ -39,7 +39,7 @@ CMD = [
     "--max-iter", "55000",
     "--tokenizer-type", "unicode",
     "--banned-tokens", "pua-safe",
-    "--ckpt-dir", "/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints",
+    "--ckpt-dir", "/Users/couchetard/openagent-workspace/private/tinylab/checkpoints",
     "--wandb-offline",
 ]
 
@@ -47,5 +47,5 @@ print("V28: Unicode tokenizer + PUA-safe banned tokens (continuation)")
 print("CMD:", " ".join(CMD))
 print()
 
-result = subprocess.run(CMD, cwd="/Users/couchetard/openagent-workspace/private/littlemachines")
+result = subprocess.run(CMD, cwd="/Users/couchetard/openagent-workspace/private/tinylab")
 sys.exit(result.returncode)

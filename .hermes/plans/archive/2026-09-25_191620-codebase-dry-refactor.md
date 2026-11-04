@@ -14,9 +14,9 @@
 
 **Insert point:** After Phase 5 (looped vs stacked harness, HEAD `692ad38`). Before Phase 6 MoR.
 
-**Repo root:** `/home/hermes/workspace/private/littlemachines`
+**Repo root:** `/home/hermes/workspace/private/tinylab`
 
-**Code root:** `/home/hermes/workspace/private/littlemachines/m2r`
+**Code root:** `/home/hermes/workspace/private/tinylab/m2r`
 
 ---
 
@@ -58,7 +58,7 @@ One file. Pin current behavior before any DRY edit.
 **Objective:** A failing-first test file lists every CLI model name and checks `build_model` returns a module.
 
 **Files:**
-- Create: `/home/hermes/workspace/private/littlemachines/m2r/m2r/tests/test_build_model_variants.py`
+- Create: `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_build_model_variants.py`
 
 **Code (complete, copy-paste):**
 
@@ -120,7 +120,7 @@ class TestBuildModelVariants:
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -m pytest m2r/tests/test_build_model_variants.py -v
 ```
 
@@ -137,7 +137,7 @@ Expected: all PASS against current `elif` chain (before table refactor).
 **Objective:** Stop copying dtype/seq/tokens/lr/data 15 times.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/bench/experiments.yaml`
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/experiments.yaml`
 
 **Code (complete, copy-paste):**
 
@@ -248,7 +248,7 @@ experiments:
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -c "
 import yaml
 from pathlib import Path
@@ -282,7 +282,7 @@ One file: `train.py`. Includes rename of `phase4_kwargs` → `model_kwargs`.
 **Objective:** One helper builds every layer-config variant. CLI names stay the same.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/m2r/train.py` (`build_model` 105-290, `phase4_kwargs` ~551-605, `--model` choices ~950)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py` (`build_model` 105-290, `phase4_kwargs` ~551-605, `--model` choices ~950)
 
 **Code (complete, copy-paste):**
 
@@ -356,7 +356,7 @@ Rename `phase4_kwargs` → `model_kwargs` everywhere in `train()`. Same dict, ne
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "import ast; ast.parse(open('m2r/train.py').read()); print('ast ok')"
 uv run python -m pytest m2r/tests/test_build_model_variants.py m2r/tests/test_looping_benchmark.py -v
 ```
@@ -376,8 +376,8 @@ This task owns **both** launcher files. Do not split.
 **Objective:** Stop forwarding sandwich flags in two files. Keep `build_train_args` name.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/m2r/bench/launch.py`
-- Modify: `/home/hermes/workspace/private/littlemachines/m2r/bench/launch.py` (replace with shim)
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/launch.py`
+- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/launch.py` (replace with shim)
 
 **Code (complete, copy-paste):**
 
@@ -387,7 +387,7 @@ Copy `extract_metrics` from top-level `m2r/bench/launch.py` (function starting `
 
 In package `main()`, after a successful run, if you already print a summary, also write CSV as the top-level file does (`/tmp/benchmark_results.csv`). If adding CSV is more than 40 lines, skip CSV in this task and only shim. **YAGNI:** metrics CSV is not required for Phase 6. Prefer the shim. Do not port `--steps` overrides unless they already exist on the package parser.
 
-Replace **entire** top-level `/home/hermes/workspace/private/littlemachines/m2r/bench/launch.py` with:
+Replace **entire** top-level `/home/hermes/workspace/private/tinylab/m2r/bench/launch.py` with:
 
 ```python
 """Shim. Use: uv run python -m m2r.bench.launch
@@ -402,7 +402,7 @@ if __name__ == "__main__":
 
 **Verification:** Run this command to prove it works:
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "import ast; ast.parse(open('m2r/bench/launch.py').read()); ast.parse(open('bench/launch.py').read()); print('ast ok')"
 uv run python -m m2r.bench.launch --config bench/experiments.yaml --name looped-2-4-2-r12 --dry-run
 uv run python -m pytest m2r/tests/test_looping_benchmark.py::TestLauncherForwardsFlags -v

@@ -15,12 +15,12 @@
 Dispatch a review subagent. Read actual source files:
 
 **Files to verify (READ FULL CONTENT, check line numbers exist):**
-1. `/home/hermes/workspace/private/littlemachines/m2r/m2r/data/__init__.py` (line 1-24) — add ClosedVocabTokenizer import
-2. `/home/hermes/workspace/private/littlemachines/m2r/m2r/data/closed_vocab.py` (line 1-438) — already exists, wire export
-3. `/home/hermes/workspace/private/littlemachines/m2r/m2r/data/tokenizer.py` (line 1-90) — UnicodeTokenizer, used as base for ByteTokenizer
-4. `/home/hermes/workspace/private/littlemachines/m2r/m2r/data/dataset.py` (grep tokenizer_type) — add "byte_only" and "closed_vocab" cases
-5. `/home/hermes/workspace/private/littlemachines/m2r/m2r/train.py` (grep tokenizer_type) — add tokenizer_type="byte_only" and "closed_vocab" branches around lines 403-434
-6. `/home/hermes/workspace/private/littlemachines/m2r/m2r/data/special_tokens.py` (grep) — SPECIAL_TOKENS list for byte-only tests
+1. `/home/hermes/workspace/private/tinylab/m2r/m2r/data/__init__.py` (line 1-24) — add ClosedVocabTokenizer import
+2. `/home/hermes/workspace/private/tinylab/m2r/m2r/data/closed_vocab.py` (line 1-438) — already exists, wire export
+3. `/home/hermes/workspace/private/tinylab/m2r/m2r/data/tokenizer.py` (line 1-90) — UnicodeTokenizer, used as base for ByteTokenizer
+4. `/home/hermes/workspace/private/tinylab/m2r/m2r/data/dataset.py` (grep tokenizer_type) — add "byte_only" and "closed_vocab" cases
+5. `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py` (grep tokenizer_type) — add tokenizer_type="byte_only" and "closed_vocab" branches around lines 403-434
+6. `/home/hermes/workspace/private/tinylab/m2r/m2r/data/special_tokens.py` (grep) — SPECIAL_TOKENS list for byte-only tests
 
 **Review checklist:**
 - [ ] All file paths exist

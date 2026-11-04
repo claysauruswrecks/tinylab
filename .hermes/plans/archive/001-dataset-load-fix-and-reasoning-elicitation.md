@@ -1,7 +1,7 @@
 # Plan 001: Dataset Load Fix & Reasoning Elicitation
 
 ## Context
-- **Working directory:** `/home/hermes/workspace/private/littlemachines/m2r/`
+- **Working directory:** `/home/hermes/workspace/private/tinylab/m2r/`
 - **Project:** M2R v0 — Tiny causal LM (5.1M params, CPU-only AMX training)
 - **Stack:** Python 3.12, torch 2.14+cpu, pyyaml, tokenizers, wandb
 - **Tokenizers:** BPE (NVIDIA Nemotron-Nano-9B-v2, vocab 128k, clamped to 16k) and Unicode (byte-level, 512 vocab, 11 special tokens)

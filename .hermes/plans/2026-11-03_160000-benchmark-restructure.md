@@ -49,9 +49,9 @@ four_axis_component tests 11 of 18 catalog components:
 
 **Plan slug:** `2026-11-03_160000-benchmark-restructure`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 **Parent plan:** None.
 
@@ -100,7 +100,7 @@ Update this table after every parent verify+commit. Do not skip rows.
 **Objective:** Rename scoring functions. No backwards compatibility.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/utils/score.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/utils/score.py`
 
 **Changes:**
 
@@ -169,7 +169,7 @@ And the 2-axis throughput harmonic mean:
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 import ast
 with open('bench/utils/score.py') as f:
     tree = ast.parse(f.read())
@@ -185,7 +185,7 @@ Expected: `score.py parses OK`
 **Objective:** Rename `_five_axis` / `_six_axis` variables to `_pareto_score`. Update log messages. Rename "4-axis metrics" → "component metrics".
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/loop.py` (~lines 1053-1090)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py` (~lines 1053-1090)
 
 **Changes:**
 1. `_five_axis` → `_pareto_score`
@@ -201,7 +201,7 @@ Expected: `score.py parses OK`
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 import ast
 with open('train/loop.py') as f:
     tree = ast.parse(f.read())
@@ -217,7 +217,7 @@ Expected: `loop.py parses OK`
 **Objective:** Update all references from `five_axis_score` / `composite_score` to new names.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/select_fastest.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/select_fastest.py`
 
 **Changes (all occurrences):**
 - Import: `from .utils.score import five_axis_score` → `from .utils.score import pareto_score`
@@ -231,7 +231,7 @@ Expected: `loop.py parses OK`
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 import ast
 with open('bench/select_fastest.py') as f:
     tree = ast.parse(f.read())
@@ -245,7 +245,7 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.4: Rename in Makefile
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/Makefile` (line 450)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/Makefile` (line 450)
 
 **Before:**
 ```
@@ -264,7 +264,7 @@ Expected: `select_fastest.py parses OK`
 **Objective:** Clarify that "4-axis" refers to Suite 16 component metrics (tok/s, loss, L3, tps/lps), NOT the Pareto score. Rename suite name.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/four_axis_component.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/four_axis_component.py`
 
 **Changes:**
 1. Docstring: add note "This is NOT the Pareto composite score. The Pareto score is a 6-axis geometric mean computed per-model in train/loop.py."
@@ -276,7 +276,7 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.6: Rename in suite_results.py
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/suite_results.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/suite_results.py`
 
 **Changes:**
 1. Class: `FourAxisComponentResult` → `ComponentBenchResult`
@@ -289,7 +289,7 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.7: Rename in model_variants_bench.py
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/model_variants_bench.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/model_variants_bench.py`
 
 **Changes:**
 1. Docstring: "Tests 15 model families at small dims for 4-axis component metrics" → "Tests 15 model families at small dims for component metrics"
@@ -302,7 +302,7 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.8: Rename in grid.py
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/runners/grid.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/runners/grid.py`
 
 **Changes:**
 1. Report header: "Suite 16: 4-Axis Component Benchmarks" → "Suite 16: Component Benchmarks"
@@ -335,9 +335,9 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.10: Fix whitepaper and other docs naming
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/docs/whitepaper_fastsimcot.md`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/INFERENCE_BENCHMARK.md`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/component_suite_mapping.md`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/docs/whitepaper_fastsimcot.md`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/INFERENCE_BENCHMARK.md`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/component_suite_mapping.md`
 
 **Changes in whitepaper_fastsimcot.md:**
 - Line 10: "5-axis score" → "Pareto score"
@@ -358,7 +358,7 @@ Expected: `select_fastest.py parses OK`
 
 **Verification:**
 ```bash
-grep -c "5-axis\|five_axis" /Users/couchetard/openagent-workspace/private/littlemachines/m2r/docs/whitepaper_fastsimcot.md
+grep -c "5-axis\|five_axis" /Users/couchetard/openagent-workspace/private/tinylab/m2r/docs/whitepaper_fastsimcot.md
 ```
 Expected: `0`
 
@@ -390,7 +390,7 @@ Expected: `0`
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 correctness_keys = ['model_architecture', 'certification', 'bpe', 'precision_scan']
@@ -426,7 +426,7 @@ print(f'Correctness suites removed. Runner now has {len(runner)} suites')
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.catalog import runner_suites, cli_suites
 runner = [s.key for s in runner_suites()]
 cli = [s.key for s in cli_suites()]
@@ -458,7 +458,7 @@ Both test model families. Suite 20 adds throughput/L3 metrics but Suite 4 alread
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'model_variants_bench' not in runner, 'model_variants_bench still in runner'
@@ -487,7 +487,7 @@ Suite 18 is a subset of train_all.py's functionality. It should not be in the ru
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'training_grid' not in runner, 'training_grid still in runner'
@@ -503,7 +503,7 @@ print('Suite 18 removed from runner (use scripts/train_all.py)')
 
 **Naming clarification:** "seq_len" refers to the sequence length of the input tensor (the forward pass dimension). "Context window" refers to the maximum supported sequence length of the model architecture (e.g., 2048 tokens for standard RoPE, 8192 for YaRN RoPE). These are different: seq_len is the test input size, context window is the model's capacity.
 
-**New suite file:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/seq_len_scaling.py`
+**New suite file:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/seq_len_scaling.py`
 
 **Catalog entry:**
 ```python
@@ -524,7 +524,7 @@ SuiteSpec(
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'seq_len_scaling' in runner, 'seq_len_scaling not in runner_suites'
@@ -540,7 +540,7 @@ print('seq_len_scaling added to runner suites')
 
 **Naming clarification:** This suite tests **context window extension methods** — techniques that allow models to handle sequence lengths beyond their native context window. It measures the overhead of these methods, not the throughput vs input sequence length (that is Task 2.5).
 
-**New suite file:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/context_window_extension.py`
+**New suite file:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/context_window_extension.py`
 
 **Catalog entry:**
 ```python
@@ -561,7 +561,7 @@ SuiteSpec(
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'context_window_extension' in runner, 'context_window_extension not in runner_suites'
@@ -610,7 +610,7 @@ Note: swa_block IS tested via SlidingWindowAttention import, so the true unique 
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.catalog import COMPONENTS
 print(f'Catalog components: {len(COMPONENTS)}')
 for c in COMPONENTS:
@@ -658,7 +658,7 @@ else:
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 import ast
 with open('scripts/train_all.py') as f:
     tree = ast.parse(f.read())
@@ -695,7 +695,7 @@ endif
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 import ast
 with open('bench/runners/parallel_bench.py') as f:
     tree = ast.parse(f.read())
@@ -746,7 +746,7 @@ Full runner suite run. 20 suites after restructuring (23 current → remove 4 co
 
 **Command:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines && grep -rn "five_axis\|five-axis\|5-axis" --include="*.py" --include="*.md" m2r/ wiki/ 2>/dev/null | grep -v ".venv" | grep -v ".hermes/plans/" | grep -v "plans-archive"
+cd /Users/couchetard/openagent-workspace/private/tinylab && grep -rn "five_axis\|five-axis\|5-axis" --include="*.py" --include="*.md" m2r/ wiki/ 2>/dev/null | grep -v ".venv" | grep -v ".hermes/plans/" | grep -v "plans-archive"
 ```
 
 **Expected:** No matches (or only matches in archived plans which are historical).
@@ -755,7 +755,7 @@ cd /Users/couchetard/openagent-workspace/private/littlemachines && grep -rn "fiv
 
 **Command:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
 from m2r.bench.utils.score import pareto_score, toksec_harmonic_mean, _six_axis_score
 print('All score imports OK')
 "

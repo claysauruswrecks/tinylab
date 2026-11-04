@@ -85,7 +85,7 @@ This task was purely an execution/verification run. No source code changes were 
 
 For a complete 3-epoch run (no step cap):
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python -m m2r.train.cli \
   --model simcot \
   --data-source huggingface \

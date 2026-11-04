@@ -4,7 +4,7 @@
 
 ## Files Modified
 
-### `/private/littlemachines/m2r/api_server.py`
+### `/private/tinylab/m2r/api_server.py`
 
 **Changes made:**
 

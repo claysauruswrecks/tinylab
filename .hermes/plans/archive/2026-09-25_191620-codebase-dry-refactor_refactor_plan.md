@@ -1,6 +1,6 @@
 # Phase 5.5 DRY refactor review
 
-**Repo:** `/home/hermes/workspace/private/littlemachines` HEAD `e446f37`  
+**Repo:** `/home/hermes/workspace/private/tinylab` HEAD `e446f37`  
 **Scope:** read-only review of `train.py` LAYER_VARIANTS table, launchers, YAML anchors, characterization tests.  
 **Product code not edited.**
 

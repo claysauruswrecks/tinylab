@@ -194,7 +194,7 @@ class TrainingProfiler:
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines && python -c "from m2r.train.profiler import TrainingProfiler; p = TrainingProfiler(enabled=True); p.start_step(1); p.start_component('forward'); p.end_component('forward'); p.end_step(); print('OK:', p.get_summary())"
+cd /Users/couchetard/openagent-workspace/private/tinylab && python -c "from m2r.train.profiler import TrainingProfiler; p = TrainingProfiler(enabled=True); p.start_step(1); p.start_component('forward'); p.end_component('forward'); p.end_step(); print('OK:', p.get_summary())"
 ```
 
 **Constraints:**
@@ -361,7 +361,7 @@ parser.add_argument(
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines && python -m m2r train --help | grep profile
+cd /Users/couchetard/openagent-workspace/private/tinylab && python -m m2r train --help | grep profile
 ```
 
 ---
@@ -472,7 +472,7 @@ class TestTrainingProfiler:
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines && python -m pytest m2r/tests/test_profiler.py -v
+cd /Users/couchetard/openagent-workspace/private/tinylab && python -m pytest m2r/tests/test_profiler.py -v
 ```
 
 **Constraints:**

@@ -44,5 +44,5 @@ cmd = [
     "--max-iter", "3000",
 ]
 
-result = subprocess.run(cmd, cwd="/Users/couchetard/openagent-workspace/private/littlemachines", timeout=3600)
+result = subprocess.run(cmd, cwd="/Users/couchetard/openagent-workspace/private/tinylab", timeout=3600)
 sys.exit(result.returncode)

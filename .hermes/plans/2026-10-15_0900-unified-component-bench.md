@@ -12,9 +12,9 @@
 
 **Plan slug:** `2026-10-15_0900-unified-component-bench`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 ---
 
@@ -68,7 +68,7 @@ Do not edit product code in Phase 0.
 **Objective:** Create the file with imports, CLI args, and the `run()` function stub.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -126,7 +126,7 @@ if __name__ == "__main__":
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python m2r/bench/suites/bench_all_families.py --help
 ```
 Expected: prints help text with --seq-len, --d-model, --smoke, --steps, --output-dir.
@@ -140,7 +140,7 @@ Expected: prints help text with --seq-len, --d-model, --smoke, --steps, --output
 **Objective:** Implement `build_model()` that constructs each model family from catalog config.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -466,7 +466,7 @@ def build_model(
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python -c "
 from m2r.bench.suites.bench_all_families import build_model
 m, mask = build_model('v0', d_model=32, n_layers=2)
@@ -490,7 +490,7 @@ Expected: prints v0 built Model mask, v1 built V1Model mask None, v2 built V2Mod
 **Objective:** Add `measure_4_axes()` that runs a training step and measures throughput, loss, and L3 cache.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -573,7 +573,7 @@ def measure_4_axes(
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python -c "
 from m2r.bench.suites.bench_all_families import build_model, measure_4_axes
 m, mask = build_model('v0', d_model=32, n_layers=2)
@@ -595,7 +595,7 @@ Expected: prints dict with tok_s, loss_per_step, l3_cache_mb, tps_lps — all fi
 **Objective:** Add `measure_inference()` that measures body() + tied_logits() forward latency.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -657,7 +657,7 @@ def measure_inference(
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python -c "
 from m2r.bench.suites.bench_all_families import build_model, measure_inference
 m, mask = build_model('v0', d_model=32, n_layers=2)
@@ -682,7 +682,7 @@ Expected: prints inference dicts for both v0 and rlt with infer_tok_s > 0.
 **Objective:** Wire everything together: iterate over all families × seq lengths, collect results, write JSONL.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -779,7 +779,7 @@ if __name__ == "__main__":
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python m2r/bench/suites/bench_all_families.py --smoke
 ```
 Expected: prints bench results for each trainable family at d=32, layers=1, seq=128, exits with 0. All families should print tok_s, loss, and inference numbers.
@@ -795,7 +795,7 @@ Expected: prints bench results for each trainable family at d=32, layers=1, seq=
 **Objective:** Add `bench-all` target that runs the new unified bench plus existing component benches.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/Makefile`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/Makefile`
 
 **Code (patch):**
 
@@ -846,7 +846,7 @@ bench-smoke-all:
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 make bench-smoke-all
 ```
 Expected: runs all smoke benches, exits 0, writes JSONL.
@@ -862,7 +862,7 @@ Expected: runs all smoke benches, exits 0, writes JSONL.
 **Objective:** Add `bench_all_families` and `four_axis_component` to the existing `bench-smoke` target.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/Makefile`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/Makefile`
 
 **Code (patch):**
 
@@ -887,7 +887,7 @@ bench-smoke: bench-speed bench-layers bench-v1
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 make bench-smoke
 ```
 Expected: same output as before, plus "For all families: make bench-smoke-all" message.
@@ -903,7 +903,7 @@ Expected: same output as before, plus "For all families: make bench-smoke-all" m
 **Objective:** Write pytest tests that verify the bench script runs, outputs valid JSONL, and produces finite numbers.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_bench_all_families.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -1044,7 +1044,7 @@ class TestEndToEnd:
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run pytest m2r/tests/test_bench_all_families.py -v
 ```
 Expected: all tests pass (20+ tests across build, 4-axis, inference, and end-to-end).
@@ -1062,7 +1062,7 @@ Expected: all tests pass (20+ tests across build, 4-axis, inference, and end-to-
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 make bench-smoke-all
 cat m2r/bench/all_families.jsonl | head -5
 ```

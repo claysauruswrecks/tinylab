@@ -15,7 +15,7 @@ OpenThoughts-114k is a 114,000-sample cross-domain chain-of-thought dataset cove
 - **Purpose:** Cross-domain reasoning training — models learn to reason across multiple knowledge areas
 - **Relation to project:** Referenced in the [dataset-engineering-lexical-graph](dataset-engineering-lexical-graph.md) concept as a key training resource
 
-## Use in Little Machines
+## Use in TinyLab
 
 OpenThoughts-114k complements OpenR1-Math-220k by providing:
 - Cross-domain reasoning traces beyond pure math

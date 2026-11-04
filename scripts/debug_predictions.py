@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Debug: Check what the model actually predicts vs what it generates."""
 import sys
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines')
+sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
 from m2r.config import ModelConfig
 from m2r.model.fast_simcot_model import FastSimCoTModel
 from m2r.data.tokenizer import UnicodeTokenizer
 
-ckpt = '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'
+ckpt = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'
 model = FastSimCoTModel(ModelConfig())
 state = torch.load(ckpt, map_location='cpu', weights_only=False)
 state_dict = {k: v for k, v in state.items() 
@@ -56,7 +56,7 @@ from m2r.data.dataset import TokenizedDataset
 from m2r.data.tokenizer import UnicodeTokenizer
 
 dataset = TokenizedDataset(
-    '/Users/couchetard/openagent-workspace/private/littlemachines/data/littlelearner-chat/math.parquet',
+    '/Users/couchetard/openagent-workspace/private/tinylab/data/littlelearner-chat/math.parquet',
     tokenizer_type='unicode',
     seq_len_cap=128,
 )

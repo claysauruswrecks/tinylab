@@ -27,9 +27,9 @@ state: draft
 
 **Plan slug:** `nemotron-pipeline-top-models`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 ---
 
@@ -136,7 +136,7 @@ Do not edit product code in Phase 0.
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 python m2r/bench/suites/bench_layers.py --seq-len 64 128 256 512 1024 --output-dir m2r/bench
 # Verify CSV contains rows for: banded_swa, vectorized_linear, bottleneck_ffn, qk_norm, casted_linear, pool_attention, mor_router, loop_block, nope_attention, yarn_rope
 python -c "
@@ -171,7 +171,7 @@ print(f'All {len(required)} components benchmarked. CSV has {len(rows)} rows.')
 **Background:** `CompositionModel` has `full_loss()` but is missing `compiled_loss()` and `enable_compile()`. The training loop (main.py:289) calls `model.compiled_loss()`, which fails for Composition with `AttributeError`. All other models (codi, simcot, coconut, v0, hybrid) have this method.
 
 **File to modify:**
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/composition_model.py` — add `compiled_loss` method and `enable_compile` method after line 206 (before `stored_params`)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/composition_model.py` — add `compiled_loss` method and `enable_compile` method after line 206 (before `stored_params`)
 
 **Code changes:**
 
@@ -227,7 +227,7 @@ print(f'All {len(required)} components benchmarked. CSV has {len(rows)} rows.')
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
 from m2r.model.composition_model import CompositionModel
 from m2r.config import ModelConfig
@@ -265,14 +265,14 @@ print('CompositionModel compiled_loss fix verified')
 - YaRN preserves attention patterns within pretrained length (JS divergence ≈ 0)
 
 **Files to modify:**
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/rope.py` — add YaRN frequency rescaling
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/swa.py` — thread `yarn_factor` and `yarn_temp` through to `rope()` calls
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py` — add `yarn_factor` and `yarn_temp` fields
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/cli.py` — add `--yarn-factor` and `--yarn-temp` CLI args
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py` — add YaRN CLI override handling
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/model_kwargs_struct.py` — add YaRN fields
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/models.py` — thread YaRN params to models
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/swa.py` — apply temperature scaling to attention logits
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/rope.py` — add YaRN frequency rescaling
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/swa.py` — thread `yarn_factor` and `yarn_temp` through to `rope()` calls
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/config.py` — add `yarn_factor` and `yarn_temp` fields
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/cli.py` — add `--yarn-factor` and `--yarn-temp` CLI args
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/config.py` — add YaRN CLI override handling
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/model_kwargs_struct.py` — add YaRN fields
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/models.py` — thread YaRN params to models
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/swa.py` — apply temperature scaling to attention logits
 
 **Code changes:**
 
@@ -352,7 +352,7 @@ print('CompositionModel compiled_loss fix verified')
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
 from m2r.config import ModelConfig
 c = ModelConfig(yarn_factor=2.0, yarn_temp=0.5)
@@ -390,11 +390,11 @@ Count = ceil(n_layers / 4). For the models we train:
 - 12 layers: ceil(12/4) = 3 NoPE layers (positions 0, 4, 8)
 
 **Files to modify:**
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py` — add `nope_layers` and `nope_pattern` fields
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/swa.py` — add NoPE attention variant (full attention, no RoPE)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/codi_model.py` — support NoPE layers in codi architecture
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/composition_model.py` — support NoPE layers in composition architecture
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/simcot_model.py` — support NoPE layers in simcot architecture
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/config.py` — add `nope_layers` and `nope_pattern` fields
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/swa.py` — add NoPE attention variant (full attention, no RoPE)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py` — support NoPE layers in codi architecture
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/composition_model.py` — support NoPE layers in composition architecture
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py` — support NoPE layers in simcot architecture
 
 **Code changes:**
 
@@ -417,7 +417,7 @@ Count = ceil(n_layers / 4). For the models we train:
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
 from m2r.config import ModelConfig
 c = ModelConfig(nope_layers=2, nope_pattern='1:3', nope_log_a=362.0)
@@ -641,9 +641,9 @@ uv run python -m m2r.train.cli \
 **Objective:** Document the window=512 + YaRN + NoPE retraining results.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/summaries/nemotron-pipeline-top-models-results.md`
-- Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/index.md`
-- Update: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/log.md`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/wiki/summaries/nemotron-pipeline-top-models-results.md`
+- Update: `/Users/couchetard/openagent-workspace/private/tinylab/wiki/index.md`
+- Update: `/Users/couchetard/openagent-workspace/private/tinylab/wiki/log.md`
 
 **Content:**
 1. Retrain results table (window=512 + YaRN + NoPE, 2 epochs)
@@ -695,7 +695,7 @@ uv run python -m m2r.train.cli \
 
 **Command template:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 make nemo-pretrain MODEL=composition TOTAL_TOKENS=900000000 DATASET_CONFIG=Nemotron-Pretraining-Formal-Logic
 make nemo-pretrain MODEL=composition TOTAL_TOKENS=900000000 DATASET_CONFIG=Nemotron-Pretraining-Economics
 make nemo-pretrain MODEL=composition TOTAL_TOKENS=5900000000 DATASET_CONFIG=Nemotron-Pretraining-Multiple-Choice

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test multiple checkpoints with banned tokens."""
 import sys
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines')
+sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
 from m2r.config import ModelConfig
@@ -66,6 +66,6 @@ checkpoints = [
     ('best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1728.pt', 'V16 (xavier)'),
 ]
 
-base = '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/'
+base = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/'
 for ckpt, name in checkpoints:
     test_ckpt(base + ckpt, name)

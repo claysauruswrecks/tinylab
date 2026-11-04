@@ -98,7 +98,7 @@ It may be in a different location or may have been deleted during cleanup.
 
 ### To run composition model (after fixing bug):
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -m m2r.bench.runners.launch \
   --config bench/experiments_composition_formal_logic.yaml \
   --total-tokens 2100000000 \
@@ -108,7 +108,7 @@ uv run python -m m2r.bench.runners.launch \
 
 ### To run all 4 Nemotron pretrain configs:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -m m2r.bench.runners.launch \
   --config bench/experiments_nemotron_pretrain.yaml \
   --total-tokens 2100000000 \

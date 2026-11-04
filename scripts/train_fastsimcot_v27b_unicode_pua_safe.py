@@ -37,5 +37,5 @@ print("V27b: Unicode tokenizer + PUA-safe banned tokens")
 print("CMD:", " ".join(CMD))
 print()
 
-result = subprocess.run(CMD, cwd="/Users/couchetard/openagent-workspace/private/littlemachines")
+result = subprocess.run(CMD, cwd="/Users/couchetard/openagent-workspace/private/tinylab")
 sys.exit(result.returncode)

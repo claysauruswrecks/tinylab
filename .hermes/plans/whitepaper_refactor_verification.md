@@ -1,7 +1,7 @@
 # FastSimCoT Whitepaper Verification Report
 
 **Date:** 2026-10-23
-**Paper:** `/private/littlemachines/docs/whitepaper_fastsimcot.md` (631 lines)
+**Paper:** `/private/tinylab/docs/whitepaper_fastsimcot.md` (631 lines)
 **Status:** MIXED — mostly accurate with several critical corrections needed
 
 ---

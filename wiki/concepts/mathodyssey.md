@@ -14,7 +14,7 @@ MathOdyssey is a small, high-quality held-out evaluation dataset containing 387 
 - **Purpose:** Held-out evaluation — small but high-quality, designed to test genuine reasoning ability
 - **Relation to project:** Referenced in the [edu-datasets-comparison](edu-datasets-comparison.md) concept as a key evaluation resource
 
-## Use in Little Machines
+## Use in TinyLab
 
 MathOdyssey is used for:
 - Contamination-controlled evaluation (small, curated, unlikely to appear in training data)

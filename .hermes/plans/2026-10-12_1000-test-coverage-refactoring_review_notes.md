@@ -20,7 +20,7 @@ The plan is well-structured and targets the right areas. However, several issues
 
 ### Issue 1: Plan file path mismatch (BLOCKER)
 
-The plan references `m2r/tests/test_select_fastest.py` and similar paths relative to `m2r/`, but the actual workspace is at `private/littlemachines/`. All file paths in the plan need to be prefixed with `m2r/` as relative paths from the `private/littlemachines/` repo root. The plan's file table (line 158-164) uses bare paths like `tests/test_select_fastest.py` which would resolve to the wrong location.
+The plan references `m2r/tests/test_select_fastest.py` and similar paths relative to `m2r/`, but the actual workspace is at `private/tinylab/`. All file paths in the plan need to be prefixed with `m2r/` as relative paths from the `private/tinylab/` repo root. The plan's file table (line 158-164) uses bare paths like `tests/test_select_fastest.py` which would resolve to the wrong location.
 
 **Impact:** Tests would be created in the wrong directory or the plan would fail to guide implementation.
 
@@ -212,11 +212,11 @@ If you want the refactoring done first to reduce cognitive load during testing, 
 
 | Plan File Path | Actual Path | Status |
 |----------------|-------------|--------|
-| `m2r/bench/select_fastest.py` | `private/littlemachines/m2r/bench/select_fastest.py` | ✅ Found, 174 lines |
-| `m2r/data/dataset.py` | `private/littlemachines/m2r/data/dataset.py` | ✅ Found, 629 lines |
-| `m2r/bench/runners/launch.py` | `private/littlemachines/m2r/bench/runners/launch.py` | ✅ Found, 725 lines |
-| `m2r/train.py` | `private/littlemachines/m2r/train.py` | ✅ Found, 2785 lines |
-| `m2r/tests/test_sample_script_loss_mask.py` | `private/littlemachines/m2r/tests/test_sample_script_loss_mask.py` | ✅ Found, 317 lines |
+| `m2r/bench/select_fastest.py` | `private/tinylab/m2r/bench/select_fastest.py` | ✅ Found, 174 lines |
+| `m2r/data/dataset.py` | `private/tinylab/m2r/data/dataset.py` | ✅ Found, 629 lines |
+| `m2r/bench/runners/launch.py` | `private/tinylab/m2r/bench/runners/launch.py` | ✅ Found, 725 lines |
+| `m2r/train.py` | `private/tinylab/m2r/train.py` | ✅ Found, 2785 lines |
+| `m2r/tests/test_sample_script_loss_mask.py` | `private/tinylab/m2r/tests/test_sample_script_loss_mask.py` | ✅ Found, 317 lines |
 
 ## Existing Test Coverage (Additional Context)
 

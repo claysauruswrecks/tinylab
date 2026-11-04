@@ -12,9 +12,9 @@
 
 **Plan slug:** `2025-09-29_grid-compose-maxxing`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 **Parent plan:** `looping-benchmark-13-phase.md` Phase N.
 
@@ -45,11 +45,11 @@ Update this table after every parent verify+commit. Do not skip rows.
 ## Phase 0: Plan Review ✅
 
 **Subagent instructions:**
-1. Read `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/m2r/bench/grid.py` — confirm line numbers
-2. Read `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/m2r/bench/model_bench.py` — confirm Suite 17 structure
-3. Read all 16 model files in `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/m2r/model/` — confirm constructors and forward() status
+1. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/m2r/bench/grid.py` — confirm line numbers
+2. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/m2r/bench/model_bench.py` — confirm Suite 17 structure
+3. Read all 16 model files in `/Users/couchetard/openagent-workspace/private/tinylab/m2r/m2r/model/` — confirm constructors and forward() status
 4. Check component availability (BottleneckFFN, QKNorm, CastedLinear, RMSNorm, GLU-MLP, SWA Block, etc.)
-5. Write findings to `/Users/couchetard/openagent-workspace/private/littlemachines/.hermes/plans/grid-compose-review_notes.md`
+5. Write findings to `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/grid-compose-review_notes.md`
 
 **Criteria checklist:**
 - [x] All line numbers match actual files
@@ -256,7 +256,7 @@ cd m2r && TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run
 2. Check for: duplication (e.g., 7 identical forward() wrappers), dead code, naming/style inconsistency
 3. Verify `_make_model()` handles all edge cases (FPRMModel with no config, V1Model with V1Config)
 4. Verify each model's forward() returns correct shape [B, T, vocab_size]
-5. Write findings to `/Users/couchetard/openagent-workspace/private/littlemachines/.hermes/plans/grid-compose-refactor_plan.md`
+5. Write findings to `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/grid-compose-refactor_plan.md`
 
 **Criteria checklist:**
 - [ ] All 16 models have working forward(x, mask) returning logits

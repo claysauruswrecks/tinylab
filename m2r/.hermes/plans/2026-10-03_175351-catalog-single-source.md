@@ -6,7 +6,7 @@
 
 **Architecture:** Add `m2r/catalog.py`. It is the only place that names a model family, a tokenizer rule, a sweep axis, or a component. `train.py` reads it for CLI choices and the tokenizer guard. `launch.py` builds experiment rows from a profile (`smoke` or `grid`). Checked-in YAML is generated output, not a second definition. Suites keep their timing code, but the component name list comes from the catalog.
 
-**Tech Stack:** Python 3.14, PyTorch, PyYAML, pytest. Repo root: `/Users/couchetard/openagent-workspace/private/littlemachines`. Package path: `m2r/`.
+**Tech Stack:** Python 3.14, PyTorch, PyYAML, pytest. Repo root: `/Users/couchetard/openagent-workspace/private/tinylab`. Package path: `m2r/`.
 
 **Status:** PLAN. No product code in this file's commit.
 
@@ -257,7 +257,7 @@ Layer-variant names stay in `train.py` `LAYER_VARIANTS` for this plan. The catal
 **Step 2:** Compile check.
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -m py_compile m2r/catalog.py
 ```
 
@@ -327,7 +327,7 @@ def test_component_list_is_unique():
 **Step 2:** Run it.
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -m pytest m2r/tests/test_catalog.py -q
 ```
 
@@ -386,7 +386,7 @@ Expected: no matches.
 **Step 4:** Smoke the guard without a training run. Use a 3-line Python check that imports the function only if it does not pull torch for too long. Prefer the existing train import if it is already the project pattern. If import of `train.py` is heavy, run this instead:
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "from m2r.catalog import tokenizer_for; assert tokenizer_for('v0-allswa')=='amx_bpe'; assert tokenizer_for('v1')=='unicode'; print('ok')"
 ```
 
@@ -421,7 +421,7 @@ git commit -m "fix: tokenizer guard reads the catalog, including v0 variants"
 **Step 2:** Confirm both lists match.
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "
 from m2r.catalog import trainable_names
 from m2r.train import LAYER_VARIANTS
@@ -477,7 +477,7 @@ def smoke_config() -> dict:
 **Step 3:** Dry-run.
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -m m2r.bench.runners.launch --profile smoke --dry-run
 ```
 

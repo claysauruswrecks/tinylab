@@ -21,6 +21,6 @@
     "warmup_steps": 2000,
     "seq_len_cap": 1024
   },
-  "file": "/Users/couchetard/openagent-workspace/private/littlemachines/models/fastsimcot-pua-safe.pt",
-  "source_checkpoint": "/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/final_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1809.pt"
+  "file": "/Users/couchetard/openagent-workspace/private/tinylab/models/fastsimcot-pua-safe.pt",
+  "source_checkpoint": "/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/final_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1809.pt"
 }

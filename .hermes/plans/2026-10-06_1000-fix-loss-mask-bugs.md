@@ -12,9 +12,9 @@
 
 **Plan slug:** `2026-10-06_1000-fix-loss-mask-bugs`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 **Parent plan:** None (standalone bug fix)
 
@@ -64,7 +64,7 @@ Do not edit product code in Phase 0.
 **Objective:** Change the inverted `vocab_size <= 256` check to `vocab_size > 256` so the unicode tokenizer (16384) triggers loss masking.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/scripts/sample_datasets.py:178`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/scripts/sample_datasets.py:178`
 
 **Step 1: Patch the check**
 
@@ -88,7 +88,7 @@ Do not edit product code in Phase 0.
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && source .venv/bin/activate && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -c "
 from scripts.sample_datasets import build_loss_mask
 ids = list(range(100))
 mask = build_loss_mask(ids, vocab_size=16384)
@@ -106,7 +106,7 @@ Expected: should print `False` if the fix works (mask now has 0s before PUA, or 
 **Objective:** Change the wrong last byte `1` to `129` in `find_turn_assistant_pos()` so the PUA U+F0001 is correctly detected.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/scripts/sample_datasets.py:144,151,142`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/scripts/sample_datasets.py:144,151,142`
 
 **Step 1: Patch the comment (line 144-145)**
 
@@ -132,7 +132,7 @@ Expected: should print `False` if the fix works (mask now has 0s before PUA, or 
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && source .venv/bin/activate && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -c "
 from scripts.sample_datasets import find_turn_assistant_pos
 # U+F0001 encodes to [243, 176, 128, 129]
 ids = [0, 1, 243, 176, 128, 129, 5, 6]
@@ -153,7 +153,7 @@ Expected: `Found at: 6` then `PASS`
 **Objective:** Change the inverted `vocab_size <= 256` check in `create_training_batch()` to `vocab_size > 256`.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/dataset.py:513`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py:513`
 
 **Step 1: Patch the check**
 
@@ -167,7 +167,7 @@ Expected: `Found at: 6` then `PASS`
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && source .venv/bin/activate && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -c "
 from m2r.data.dataset import TokenizedDataset
 ds = TokenizedDataset(tokenizer_type='unicode', vocab_size=16384, seq_length=10, data_source='arithmetic', seed=42, num_samples=1, window=20)
 seq = next(iter(ds))
@@ -187,7 +187,7 @@ Expected: `False` for "Mask all ones" (the code path is now taken, but no PUA in
 **Objective:** Change the wrong last byte `1` to `129` in `create_training_batch()` PUA detection.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/dataset.py:512,517-518`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py:512,517-518`
 
 **Step 1: Patch the comment (line 512)**
 
@@ -213,7 +213,7 @@ Expected: `False` for "Mask all ones" (the code path is now taken, but no PUA in
 
 **Verification:** Run:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && source .venv/bin/activate && python -c "
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -c "
 import torch
 from m2r.data.dataset import TokenizedDataset
 ds = TokenizedDataset(tokenizer_type='unicode', vocab_size=16384, seq_length=10, data_source='arithmetic', seed=42, num_samples=1, window=20)
@@ -238,7 +238,7 @@ Expected: `Mask: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1]` then `PASS`
 **Objective:** Add a pytest test that verifies both the vocab_size check direction and the PUA byte constant are correct.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_loss_mask_regression.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_loss_mask_regression.py`
 
 **Step 1: Write the test file**
 
@@ -318,7 +318,7 @@ def test_loss_mask_byte_tokenizer_stays_all_ones():
 **Step 2: Run the test**
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && source .venv/bin/activate && python -m pytest tests/test_loss_mask_regression.py -v
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -m pytest tests/test_loss_mask_regression.py -v
 ```
 Expected: 3 tests PASS
 
@@ -332,7 +332,7 @@ Expected: 3 tests PASS
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r && source .venv/bin/activate && python -m pytest tests/ -v
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -m pytest tests/ -v
 ```
 Expected: All existing tests PASS + 3 new tests PASS.
 

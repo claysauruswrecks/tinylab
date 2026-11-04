@@ -137,7 +137,7 @@ Once the SFT datasets are downloaded:
 Run the first model (`composition`) on the first config (`Formal-Logic`):
 
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 make nemo-pretrain MODEL=composition TOTAL_TOKENS=2100000000 DATASET_CONFIG=Nemotron-Pretraining-Formal-Logic
 ```
 

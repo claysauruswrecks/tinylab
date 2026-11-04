@@ -12,9 +12,9 @@
 
 **Plan slug:** `simcot-nemotron-full-pipeline`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 ---
 
@@ -64,11 +64,11 @@ Do not edit product code in Phase 0.
 **Objective:** Add a separate BCE loss method to SimCoTModel that uses a linear head projecting to `[B, vocab_size]` with sigmoid activation, WITHOUT replacing the existing cross-entropy path.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/simcot_model.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/core.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/cli.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/loop.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/core.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/cli.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/config.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py`
 
 **Code:**
 1. In `simcot_model.py`: Add a `bce_head` Linear layer (d_model → vocab_size) and a `bce_loss()` method that computes BCE over the vocabulary dimension with sigmoid activation. Keep existing `full_loss()` for cross-entropy.
@@ -88,10 +88,10 @@ Do not edit product code in Phase 0.
 **Objective:** Fix `TokenizedDataset._find_text_column()` to handle `messages` and `input` columns, then add support for `nvidia/Nemotron-Pretraining-Specialized-v1.1` datasets.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/dataset.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/nemotron_datasets.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/main.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/nemotron_datasets.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/main.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/config.py`
 
 **Code:**
 1. In `dataset.py`: Add `messages` and `input` to `_find_text_column()` priority list (after `text`, before `problem`).
@@ -110,8 +110,8 @@ Do not edit product code in Phase 0.
 **Objective:** Add support for SFT datasets for the SFT phase.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/data/dataset.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/main.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/main.py`
 
 **Code:** 
 1. `NemotronSFTMathDataset`: Loads `nvidia/Nemotron-SFT-Math-v4` (545,431 samples). Extracts `messages` column (list of dicts with role/content). Converts to single text string for training.
@@ -128,8 +128,8 @@ Do not edit product code in Phase 0.
 **Objective:** Configure training to run multiple epochs over the combined dataset.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/config.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/cli.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/config.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/cli.py`
 
 **Code:** Add `--epochs` flag (default: 3). Update the dataloader to support epoch boundaries. Track epoch number in logging.
 
@@ -144,7 +144,7 @@ Do not edit product code in Phase 0.
 **Objective:** Fix `api_server.py` to handle simcot model type (currently only handles v0).
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/api_server.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/api_server.py`
 
 **Code:** Add simcot model type to the model loader. Load the simcot checkpoint and initialize the simcot model architecture. Ensure the API endpoint returns completions in OpenAI-compatible format.
 
@@ -202,8 +202,8 @@ Do not edit product code in Phase 0.
 **Objective:** Document the training results and methodology in the repo wiki.
 
 **Files:**
-- Create/Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/simcot-nemotron-training.md`
-- Create/Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/wiki/whitepaper.md`
+- Create/Modify: `/Users/couchetard/openagent-workspace/private/tinylab/wiki/simcot-nemotron-training.md`
+- Create/Modify: `/Users/couchetard/openagent-workspace/private/tinylab/wiki/whitepaper.md`
 
 **Code:** Write a comprehensive wiki page covering:
 1. Dataset descriptions (Nemotron-Pretraining-Specialized-v1.1, Nemotron-SFT-Math-v4, OpenCodeReasoning)

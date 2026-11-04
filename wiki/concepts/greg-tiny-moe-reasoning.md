@@ -10,7 +10,7 @@ Greg Tiny MoE Reasoning refers to a tiny mixture-of-experts (MoE) reasoning mode
 ## Key Details
 
 - **Architecture:** Mixture-of-Experts (MoE)
-- **Scale:** Tiny — consistent with the <100M parameter regime studied by Little Machines
+- **Scale:** Tiny — consistent with the <100M parameter regime studied by TinyLab
 - **Focus:** Reasoning elicitation through sparse expert routing
 - **Relation to project:** Discussed in the [outrageously-small AMX LM wiki brief](../raw/articles/outrageously-small-amx-lm-wiki-brief.md) as a comparison point for dense vs. sparse small-model reasoning
 

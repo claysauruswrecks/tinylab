@@ -28,7 +28,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-CKPT = Path("/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261026_1530.pt")
+CKPT = Path("/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d512__6l512__lr0p0001__uni__1024__20261026_1530.pt")
 DATA = Path("/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet")
 
 if not CKPT.exists():
@@ -55,7 +55,7 @@ CMD = (
     f"--n-layers 6 "
     f"--window 32 "
     f"--dff 640 "
-    f"--ckpt-dir /Users/couchetard/openagent-workspace/private/littlemachines/checkpoints "
+    f"--ckpt-dir /Users/couchetard/openagent-workspace/private/tinylab/checkpoints "
     f"--wandb-offline "
     f"--resume-from {CKPT}"
 )

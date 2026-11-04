@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test V11 and V19 checkpoints with banned tokens at various temperatures."""
 import sys
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines')
+sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
 from m2r.config import ModelConfig
@@ -51,9 +51,9 @@ def test_ckpt(ckpt_path, name, num_tokens=100):
         print(f'  temp={temp:4.1f}: unique={len(c):3d}/{len(generated)} collapse={collapse_rate:.1%} first20={"".join(first_20)}')
 
 # Test V11 and V19
-v11 = '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/final/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718_clean.pt'
+v11 = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/final/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718_clean.pt'
 v19_candidates = [
-    '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__3966__20261025_0820_clean.pt',
+    '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__3966__20261025_0820_clean.pt',
 ]
 
 test_ckpt(v11, 'V11')

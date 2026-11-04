@@ -22,8 +22,8 @@
 - **Action for next task**: install torch (`uv add torch`) before running `--help` or any actual benchmark execution
 
 ## Files created/modified
-- **Created**: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families.py`
-- **Created**: `/Users/couchetard/openagent-workspace/private/littlemachines/.hermes/plans/` (directory)
+- **Created**: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- **Created**: `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/` (directory)
 
 ## Issues encountered
 1. **torch not installed**: No Python environment on this machine has `torch`. Both `uv run` and direct `python3` fail with `ModuleNotFoundError: No module named 'torch'`. The project has no `pyproject.toml` or `.venv` — it's a bare git repo with existing `m2r/` code. The `--help` verification step cannot complete until torch is installed.

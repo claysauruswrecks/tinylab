@@ -1,6 +1,6 @@
 # Phase 0 review — 2026-09-25_194807-phase6-mor
 
-Read live source under `/home/hermes/workspace/private/littlemachines/m2r`. No product edits.
+Read live source under `/home/hermes/workspace/private/tinylab/m2r`. No product edits.
 
 ## File paths
 

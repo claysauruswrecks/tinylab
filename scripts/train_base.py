@@ -49,7 +49,7 @@ from pathlib import Path
 
 # Resolve paths relative to the repo root
 SCRIPTS_DIR = Path(__file__).resolve().parent
-BASE = SCRIPTS_DIR.parent  # /Users/couchetard/openagent-workspace/private/littlemachines
+BASE = SCRIPTS_DIR.parent  # /Users/couchetard/openagent-workspace/private/tinylab
 
 # Canonical data file — use the OpenAgent public path (same data as HuggingFace cache)
 # Symlink: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/...

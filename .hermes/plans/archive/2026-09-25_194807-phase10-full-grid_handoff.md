@@ -37,7 +37,7 @@ All 266 experiments produce valid CLI arguments. No model_type errors. Coverage 
 ## Launch Command
 
 ```bash
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -m m2r.bench.launch --config bench/experiments_grid.yaml
 ```
 

@@ -12,7 +12,7 @@ import signal
 import sys
 from pathlib import Path
 
-WAND_DIR = Path("/Users/couchetard/openagent-workspace/private/littlemachines/wandb-data/wandb")
+WAND_DIR = Path("/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/wandb")
 THROUGHPUT_THRESHOLD = 10000  # tok/s
 SLOW_CHECKS_BEFORE_KILL = 5  # 5 minutes at 60s intervals
 

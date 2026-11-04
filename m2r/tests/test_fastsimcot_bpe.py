@@ -5,7 +5,7 @@ from m2r.data.tokenizer import UnicodeTokenizer
 
 def main():
     device = 'cpu'
-    checkpoint_path = '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr0p0001__bpe__1024__20261026_0347.pt'
+    checkpoint_path = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr0p0001__bpe__1024__20261026_0347.pt'
     
     # Load checkpoint
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)

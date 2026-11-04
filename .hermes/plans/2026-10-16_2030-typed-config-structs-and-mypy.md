@@ -74,7 +74,7 @@ Do not edit product code in Phase 0.
 **Objective:** Add mypy and pydantic to pyproject.toml optional dev dependencies, AND add `[tool.mypy]` section — all in one edit to avoid file conflict with Task 3.1.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/pyproject.toml`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/pyproject.toml`
 
 **Code (complete, copy-paste):**
 
@@ -98,7 +98,7 @@ config_file = "mypy.ini"
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv pip install -e ".[dev]" 2>&1 | tail -5
 # Expected: "Successfully installed mypy-<version> pydantic-<version>"
 ```
@@ -114,7 +114,7 @@ uv pip install -e ".[dev]" 2>&1 | tail -5
 **Objective:** Make Config, ModelConfig, DataConfig, TrainConfig, OptimConfig inherit from Pydantic `BaseModel` with `frozen=True`. This validates all config loading at startup.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/config.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/config.py`
 
 **IMPORTANT PRE-REQUISITE: Fix pre-existing bugs first**
 
@@ -191,7 +191,7 @@ In the `Config` class, after the dataclass fields and before existing methods, a
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -c "from m2r.config import Config; c = Config(); print(f'Config loaded: d_model={c.model.d_model}, seq_len={c.data.sequence_length}')"
 # Expected: Config loaded: d_model=256, seq_len=4096
 ```
@@ -205,8 +205,8 @@ uv run python -c "from m2r.config import Config; c = Config(); print(f'Config lo
 **Objective:** Replace bare `**kwargs` in model builders with a typed struct. This catches typos like `sliding_windw=32` vs `sliding_window=32`.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/model_kwargs.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/models.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/model_kwargs.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/models.py`
 
 **Step 1: Create model_kwargs.py**
 
@@ -340,7 +340,7 @@ def build_model(config: Config, model_type: str, **kwargs: Any) -> torch.nn.Modu
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -c "
 from m2r.train.model_kwargs import make_model_kwargs
 # Should work
@@ -367,9 +367,9 @@ except KeyError as e:
 **Objective:** Group the 23 arguments to `training_loop()` into a single typed struct. This prevents passing wrong arg order and documents the API.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/session.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/main.py` (training_loop call AND remove stale `_write_metrics` import)
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/loop.py` (training_loop signature)
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/session.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/main.py` (training_loop call AND remove stale `_write_metrics` import)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py` (training_loop signature)
 
 **Step 1: Create session.py**
 
@@ -423,7 +423,7 @@ class TrainingSession:
 
 **Step 2: Update loop.py training_loop signature**
 
-Read `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/loop.py`. Find the `training_loop()` function definition (lines 25–50). Replace the 23 bare args with:
+Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py`. Find the `training_loop()` function definition (lines 25–50). Replace the 23 bare args with:
 
 ```python
 from m2r.train.session import TrainingSession
@@ -502,7 +502,7 @@ training_loop(TrainingSession(
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -c "from m2r.train.session import TrainingSession; print('TrainingSession imports OK')"
 # Expected: TrainingSession imports OK
 ```
@@ -516,8 +516,8 @@ uv run python -c "from m2r.train.session import TrainingSession; print('Training
 **Objective:** Type the 42-key metrics dict that `training_loop()` builds at the end (lines 274–316). This struct is used ONLY inside `loop.py` to construct the dict before calling `_write_metrics()`. The struct must match the exact keys that `_write_metrics()` expects (line 26: `metrics['run_slug']`).
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/metrics_struct.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/train/loop.py` (metrics dict construction, lines 274–316)
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/metrics_struct.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py` (metrics dict construction, lines 274–316)
 
 **Step 1: Create metrics_struct.py**
 
@@ -667,7 +667,7 @@ _write_metrics(metrics, metrics_dir)
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -c "
 from m2r.train.metrics_struct import FinalMetrics
 m = FinalMetrics(run_slug='test', loss=2.5)
@@ -691,7 +691,7 @@ print(f'FinalMetrics OK: {len(d)} keys, run_slug={d[\"run_slug\"]}')
 
 **Command:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run mypy m2r/config.py m2r/train/models.py m2r/train/session.py m2r/train/metrics_struct.py m2r/train/model_kwargs.py
 # Expected: Success (no errors on the new typed files)
 ```
@@ -706,7 +706,7 @@ uv run mypy m2r/config.py m2r/train/models.py m2r/train/session.py m2r/train/met
 
 **Command:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines/m2r
+cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run mypy m2r/ --ignore-missing-imports 2>&1 | head -50
 ```
 

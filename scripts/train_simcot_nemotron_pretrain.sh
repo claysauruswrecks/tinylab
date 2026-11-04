@@ -3,7 +3,7 @@
 # Total: 400M tokens across all configs (~8.5 hours on CPU)
 
 set -e
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 
 echo "=== SimCoT Full Pretrain on Nemotron ==="
 echo "Total: 4 configs × 100M tokens = 400M tokens"

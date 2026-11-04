@@ -2,7 +2,7 @@
 # Run after pretrain completes
 
 set -e
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 
 echo "=== SimCoT SFT Training on Nemotron SFT ==="
 echo "Datasets: Nemotron-SFT-Math-v4 + OpenCodeReasoning"

@@ -5,7 +5,7 @@ status: entity
 ---
 # Intel Emerald Rapids
 
-Intel Emerald Rapids is a server CPU generation from Intel's Xeon family, built on the Granite Rapids microarchitecture. It appears in the Little Machines corpus in the context of compute infrastructure for training and running small models.
+Intel Emerald Rapids is a server CPU generation from Intel's Xeon family, built on the Granite Rapids microarchitecture. It appears in the TinyLab corpus in the context of compute infrastructure for training and running small models.
 
 ## Key Details
 
@@ -16,7 +16,7 @@ Intel Emerald Rapids is a server CPU generation from Intel's Xeon family, built 
 
 ## Compute Context
 
-The Little Machines project tracks compute infrastructure across the spectrum from GPU clusters to CPU-native training. Emerald Rapids represents a high-core-count, memory-bandwidth-rich server platform that can be relevant for:
+The TinyLab project tracks compute infrastructure across the spectrum from GPU clusters to CPU-native training. Emerald Rapids represents a high-core-count, memory-bandwidth-rich server platform that can be relevant for:
 
 - **CPU-native training:** Models small enough to train entirely on CPU, as studied in the [cpu-native-training](cpu-native-training.md) concept
 - **Data preprocessing:** High-core-count CPUs excel at parallel data pipeline work (tokenization, filtering, augmentation)

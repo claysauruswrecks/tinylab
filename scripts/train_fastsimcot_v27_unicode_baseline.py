@@ -33,5 +33,5 @@ print("V27: Unicode tokenizer baseline (no bans, no BCE)")
 print("CMD:", " ".join(CMD))
 print()
 
-result = subprocess.run(CMD, cwd="/Users/couchetard/openagent-workspace/private/littlemachines")
+result = subprocess.run(CMD, cwd="/Users/couchetard/openagent-workspace/private/tinylab")
 sys.exit(result.returncode)

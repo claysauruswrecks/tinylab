@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare FastSimCoT checkpoints with fixed generate()."""
 import sys
-sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/littlemachines')
+sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
 from m2r.infer import generate, build_prompt, decode_generation, load_tokenizer
@@ -10,11 +10,11 @@ from m2r.train import build_model
 from collections import Counter
 
 checkpoints = [
-    ('V11 (banned>255, Oct24)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt'),
-    ('Latest (Oct25 1838)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1838.pt'),
-    ('Latest (Oct25 1829)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'),
-    ('Latest (Oct25 1809)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1809.pt'),
-    ('d512 (Oct24 1631)', '/Users/couchetard/openagent-workspace/private/littlemachines/checkpoints/best_fastsimcot__d512__6l512__lr1e-05__uni__4096__20261024_1631.pt'),
+    ('V11 (banned>255, Oct24)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt'),
+    ('Latest (Oct25 1838)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1838.pt'),
+    ('Latest (Oct25 1829)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'),
+    ('Latest (Oct25 1809)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1809.pt'),
+    ('d512 (Oct24 1631)', '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d512__6l512__lr1e-05__uni__4096__20261024_1631.pt'),
 ]
 
 tokenizer, tokenizer_type = load_tokenizer('unicode')

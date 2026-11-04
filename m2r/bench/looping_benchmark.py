@@ -3,7 +3,7 @@
 Does not train. Instantiates models on CPU and prints a table.
 
 Usage:
-    cd /home/hermes/workspace/private/littlemachines/m2r
+    cd /home/hermes/workspace/private/tinylab/m2r
     uv run python bench/looping_benchmark.py
 """
 

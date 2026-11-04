@@ -8,8 +8,8 @@
 
 ## What was re-read
 
-1. `/home/hermes/workspace/private/littlemachines/m2r/m2r/model/loop_block.py` (219 lines)
-2. `/home/hermes/workspace/private/littlemachines/m2r/m2r/tests/test_deeploop.py` (119 lines)
+1. `/home/hermes/workspace/private/tinylab/m2r/m2r/model/loop_block.py` (219 lines)
+2. `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_deeploop.py` (119 lines)
 
 ## Previous issues (Phase 3 review)
 
@@ -34,7 +34,7 @@ The `_inner()` helper in `test_deeploop.py` created a `ModelConfig(n_layers=2)` 
 ## Verification results
 
 ```
-cd /home/hermes/workspace/private/littlemachines/m2r
+cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -m pytest m2r/tests/test_deeploop.py -v
 ```
 

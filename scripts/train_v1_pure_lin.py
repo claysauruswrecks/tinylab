@@ -51,5 +51,5 @@ cmd = [
     "--layer-types", "vectorized_lin,vectorized_lin,vectorized_lin,vectorized_lin,vectorized_lin,vectorized_lin",
 ]
 
-result = subprocess.run(cmd, cwd="/Users/couchetard/openagent-workspace/private/littlemachines", timeout=3600)
+result = subprocess.run(cmd, cwd="/Users/couchetard/openagent-workspace/private/tinylab", timeout=3600)
 sys.exit(result.returncode)

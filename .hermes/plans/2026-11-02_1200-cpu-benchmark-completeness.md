@@ -12,9 +12,9 @@
 
 **Plan slug:** `2026-11-02_1200-cpu-benchmark-completeness`
 
-**Repo root:** `/Users/couchetard/openagent-workspace/private/littlemachines`
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
 
-**Code root:** `/Users/couchetard/openagent-workspace/private/littlemachines/m2r`
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
 
 ---
 
@@ -60,8 +60,8 @@ Do not edit product code in Phase 0.
 **Objective:** Add backward pass timing to `bench_all_families.py` so each model family reports forward AND backward latency. Also add `backward_ms` and `backward_tok_s` fields to `BenchSeqResult`.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families_struct.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families_struct.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
 
 **Step 1 — Update BenchSeqResult struct:**
 
@@ -136,7 +136,7 @@ def _measure_backward(
 **Objective:** Create `test_bench_all_families.py` with smoke tests for each model family.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/tests/test_bench_all_families.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/tests/test_bench_all_families.py`
 
 **Code:**
 
@@ -225,7 +225,7 @@ class TestRunSmoke:
 **Objective:** Create a CLI tool that runs all component benchmarks + all family benchmarks and writes a single CSV.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/bench/suites/benchmark_runner.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/benchmark_runner.py`
 
 **Code:**
 
@@ -452,7 +452,7 @@ if __name__ == "__main__":
 
 **Verification commands:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/littlemachines
+cd /Users/couchetard/openagent-workspace/private/tinylab
 python -m pytest m2r/tests/test_bench_compile.py m2r/tests/test_bench_seq_scaling.py m2r/tests/test_bench_window_sweep.py m2r/tests/test_bench_all_families.py -v --tb=short
 python -m m2r.bench.suites.benchmark_runner --smoke --families-only
 python -m m2r.bench.suites.benchmark_runner --smoke --components-only

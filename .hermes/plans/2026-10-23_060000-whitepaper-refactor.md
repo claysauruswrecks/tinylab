@@ -15,17 +15,17 @@
 **Task:** Review the current whitepaper against the actual source code and training logs. Identify every factual error, every missing detail, every section that needs expansion.
 
 **Files to read:**
-- `/Users/couchetard/openagent-workspace/private/littlemachines/docs/whitepaper_fastsimcot.md` (current paper)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/fast_simcot_model.py` (FastSimCoT source)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/simcot_model.py` (SimCoT source)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/lotus_model.py` (Lotus source)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/coconut_model.py` (Coconut source - baseline)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/codi_model.py` (Codi source)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/scripts/train_fastsimcot_v3.py` (v3 training script)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/scripts/train_fastsimcot_v4.py` (v4 training script)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/wandb-data/fastsimcot_v3.log` (v3 training log)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/wandb-data/fastsimcot_v4.log` (v4 training log)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/wandb-data/simcot_math_ls0.05.log` (SimCoT + LS log)
+- `/Users/couchetard/openagent-workspace/private/tinylab/docs/whitepaper_fastsimcot.md` (current paper)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/fast_simcot_model.py` (FastSimCoT source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py` (SimCoT source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/lotus_model.py` (Lotus source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/coconut_model.py` (Coconut source - baseline)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py` (Codi source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v3.py` (v3 training script)
+- `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v4.py` (v4 training script)
+- `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/fastsimcot_v3.log` (v3 training log)
+- `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/fastsimcot_v4.log` (v4 training log)
+- `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/simcot_math_ls0.05.log` (SimCoT + LS log)
 
 **Review Criteria Checklist:**
 1. Parameter count accuracy — verify against `stored_params()` method in each model
@@ -39,7 +39,7 @@
 9. STE compliance — check for jargon, passive voice, marketing language
 10. Novelty claim — does the paper clearly articulate what is novel vs what is borrowed?
 
-**Output:** Write findings to `/Users/couchetard/openagent-workspace/private/littlemachines/.hermes/plans/whitepaper_refactor_review_notes.md`. Include:
+**Output:** Write findings to `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/whitepaper_refactor_review_notes.md`. Include:
 - Section-by-section critique
 - List of factual errors with corrections
 - List of missing content with recommendations
@@ -59,7 +59,7 @@
 
 **Task:** Rewrite the entire whitepaper based on Phase 1 review findings. The paper must meet frontier AI research standards.
 
-**Input:** Read `/Users/couchetard/openagent-workspace/private/littlemachines/.hermes/plans/whitepaper_refactor_review_notes.md` for the review findings. Read all source files and training logs for ground truth.
+**Input:** Read `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/whitepaper_refactor_review_notes.md` for the review findings. Read all source files and training logs for ground truth.
 
 **Requirements for the rewrite:**
 
@@ -99,7 +99,7 @@
 - Include the mode collapse diagnosis and fix (label smoothing)
 - Include the dtype constraint (bf16 stalls on CPU, fp32 required)
 
-**Output:** Write the complete paper to `/Users/couchetard/openagent-workspace/private/littlemachines/docs/whitepaper_fastsimcot.md` (overwrite).
+**Output:** Write the complete paper to `/Users/couchetard/openagent-workspace/private/tinylab/docs/whitepaper_fastsimcot.md` (overwrite).
 
 **Constraints:**
 - Do not invent any numbers — use only verified data from source and logs
@@ -117,17 +117,17 @@
 **Task:** Verify the rewritten paper against ground truth. Check every number, every claim, every equation.
 
 **Files to read:**
-- `/Users/couchetard/openagent-workspace/private/littlemachines/docs/whitepaper_fastsimcot.md` (rewritten paper)
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/fast_simcot_model.py`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/simcot_model.py`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/lotus_model.py`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/coconut_model.py`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/m2r/model/codi_model.py`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/scripts/train_fastsimcot_v3.py`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/scripts/train_fastsimcot_v4.py`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/wandb-data/fastsimcot_v3.log`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/wandb-data/fastsimcot_v4.log`
-- `/Users/couchetard/openagent-workspace/private/littlemachines/wandb-data/simcot_math_ls0.05.log`
+- `/Users/couchetard/openagent-workspace/private/tinylab/docs/whitepaper_fastsimcot.md` (rewritten paper)
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/fast_simcot_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/lotus_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/coconut_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v3.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v4.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/fastsimcot_v3.log`
+- `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/fastsimcot_v4.log`
+- `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/simcot_math_ls0.05.log`
 
 **Verification Checklist:**
 1. **Parameter counts** — Verify every parameter count in the paper against `stored_params()` output
@@ -141,7 +141,7 @@
 9. **STE compliance** — Check for passive voice, marketing language, undefined acronyms, long sentences, phrasal verbs, nominalization
 10. **Factual accuracy** — No fabricated numbers, no invented claims, no misattribution of ideas
 
-**Output:** Write verification report to `/Users/couchetard/openagent-workspace/private/littlemachines/.hermes/plans/whitepaper_refactor_verification.md`. Include:
+**Output:** Write verification report to `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/whitepaper_refactor_verification.md`. Include:
 - Pass/fail for each checklist item
 - Specific corrections needed (with line numbers)
 - STE violations found (with examples and suggested fixes)

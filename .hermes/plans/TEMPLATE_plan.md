@@ -12,9 +12,9 @@
 
 **Plan slug:** `YYYY-MM-DD_HHMMSS-slug`
 
-**Repo root:** `/home/hermes/workspace/private/littlemachines`
+**Repo root:** `/home/hermes/workspace/private/tinylab`
 
-**Code root:** `/home/hermes/workspace/private/littlemachines/m2r`
+**Code root:** `/home/hermes/workspace/private/tinylab/m2r`
 
 **Parent plan:** `.hermes/plans/looping-benchmark-13-phase.md` Phase N.
 

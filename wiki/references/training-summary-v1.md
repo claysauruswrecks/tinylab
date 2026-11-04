@@ -16,7 +16,7 @@ sources: [raw/references/training-summary-v1.md]---
 
 **Date:** September 23, 2026
 
-**Working Directory:** `/home/hermes/workspace/private/littlemachines/m2r/`
+**Working Directory:** `/home/hermes/workspace/private/tinylab/m2r/`
 
 ---
 
@@ -81,7 +81,7 @@ sources: [raw/references/training-summary-v1.md]---
 **Evidence:**
 - Cached tokenizer.json (17MB) exists at:
   - `/home/hermes/.cache/huggingface/hub/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
-  - `/home/hermes/workspace/private/littlemachines/m2r/m2r/data/tokenizer/nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
+  - `/home/hermes/workspace/private/tinylab/m2r/m2r/data/tokenizer/nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
 - The `ensure_tokenizer()` function uses repo ID normalization (`/` → `--`)
 - When `cache_dir` is `m2r/data/tokenizer`, the expected path is `m2r/data/tokenizer/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
 - This path does exist with `tokenizer.json` (17MB)

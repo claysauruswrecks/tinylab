@@ -19,7 +19,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatCompletionRequest(BaseModel):
-    model: str = "littlemachines/v0"
+    model: str = "tinylab/v0"
     messages: List[ChatMessage]
     max_tokens: int = 2048
     temperature: float = 0.7
@@ -34,7 +34,7 @@ class ChatChoice(BaseModel):
 class ChatCompletionResponse(BaseModel):
     id: str = "chatcmpl-0"
     object: str = "chat.completion"
-    model: str = "littlemachines/v0"
+    model: str = "tinylab/v0"
     choices: List[ChatChoice]
 
 
