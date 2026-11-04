@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-03 | Total pages: 226
+> Updated: 2026-11-04 | Total pages: 225
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -123,8 +123,7 @@
 - [[m2r-grid-search-analysis|M2R Grid Search Analysis]] — 242 experiments across 28 architecture families; dataset metrics (79,543 sequences, 4,096 tokens); top 10 by loss (v0-rlt dominates at 9.53, v0-coconut fastest at 84k tok/s); 5-epoch training plan
 - [[mathcamps|MathCAMPS Eval Suite]] — Grade-stratified synthetic math + strong candidate for elicitation methods (answer-only traces)
 - [[nemotron-datasets|NVIDIA Nemotron Datasets]] — **Nemotron-CC** (~6.3T, incl. 1.9T synthetic) — English language pretraining
-- [[nemotron-top-models-plan|Nemotron Top Models Plan]] — Full context + pretrain/SFT/post pipeline; adds YaRN, NoPE, window=512 retraining, and expanded benchmark suite coverage for all 40+ model building blocks
-- [[mc-kl|Monte Carlo KL]] — KL estimator for KLPO, token vs sequence routes
+|- [[mc-kl|Monte Carlo KL]] — KL estimator for KLPO, token vs sequence routes
 - [[quiet-star|Quiet-STaR]] — Learnable thought tokens; REINFORCE on thoughts that help next-token prediction
 |- [[recursive-reasoning|Recursive Reasoning Models]] — FPRM, TRM, HRM on puzzle tasks; adaptive halting
 |- [[recursive-self-improvement|Recursive Self-Improvement]] — AI systems improving their own capabilities through iterative self-modification, self-training, or self-enhancement loops
@@ -132,7 +131,6 @@
 |- [[sampled-softmax|Sampled Softmax]] — 16k BPE + sampled softmax + ban list is a pile of hacks
 |- [[score-centering|Score Centering]] — Additive correction for RL drift under training-inference mismatch
 |- [[sliding-window-attention|Sliding Window Attention]] — Window size: 256 tokens
-|- [[sliding-window-cache|Sliding Window Cache]] — O(window) KV cache for sliding window attention
 |- [[context-window-extension|Context Window Extension Methods]] — Survey of 15+ methods: PI, NTK-Aware, Dynamic NTK, YaRN, LongRoPE, LongRoPE2, CLiNE, Infini-Transformer, LongLoRA, Cascading KV Cache, ALiBi, CLex; comparison table and rankings
 |- [[context-extension-analysis|Context Extension — Research Analysis for M2R]] — Deep analysis of why cyclic `rope_window` is not extension, M2R's structural advantage (linear attention is already length-agnostic), and a novel hybrid proposal: different RoPE scaling per layer type
 |- [[banded-swa-context-extension|Banded SWA and Context Extension]] — Banded SWA is a kernel optimization, not an architectural change; same RoPE bottleneck; per-model extension strategies for codi/simcot/composition/v0; recommended upgrade path: NTK-Aware → banded SWA → YaRN

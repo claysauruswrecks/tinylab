@@ -5,7 +5,7 @@ updated: 2026-11-01
 type: concept
 tags: [context-window, rope, position-encoding, long-context, research-analysis, architecture-design]
 sources: [m2r/model/rope.py, m2r/model/lin_attn.py, m2r/model/swa.py, m2r/model/v1/banded_swa.py, m2r/config.py, wiki/concepts/context-window-extension.md]
-related: [sliding-window-attention, banded-swa, rope, sliding-window-cache, context-window-extension, m2r-architecture, vectorized-linear-attention]
+related: [sliding-window-attention, banded-swa, rope, context-window-extension, m2r-architecture, vectorized-linear-attention]
 ---
 
 # Context Extension — Research Analysis for M2R

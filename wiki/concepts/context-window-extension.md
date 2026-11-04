@@ -5,7 +5,7 @@ updated: 2026-11-01
 type: concept
 tags: [context-window, rope, position-encoding, long-context, scaling]
 sources: [m2r/model/rope.py, m2r/model/swa.py, raw/articles/outrageously-small-amx-lm-wiki-brief.md]
-related: [sliding-window-attention, banded-swa, rope, sliding-window-cache, m2r-architecture]
+related: [sliding-window-attention, banded-swa, rope, m2r-architecture]
 ---
 
 # Context Window Extension Methods
