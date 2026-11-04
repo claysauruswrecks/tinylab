@@ -127,31 +127,22 @@ def _augment_with_step_metrics(
 def select_top(
     entries: list[GridMetricRow],
     n: int,
-    use_pareto: bool = True,
 ) -> list[GridMetricRow]:
-    """Filter successful, sort by score, pick top N.
+    """Filter successful, sort by pareto_score, pick top N.
 
-    Uses the Pareto score by default (6-axis throughput, intelligence,
-    memory and compute efficiency). Falls back to the legacy 2-axis
-    harmonic mean if use_pareto is False.
+    Uses the canonical 6-axis Pareto score (throughput, inference,
+    intelligence, memory and compute efficiency).
 
     Args:
         entries: List of GridMetricRow entries.
         n: Number of top experiments to select.
-        use_pareto: Use Pareto score (True) or legacy 2-axis (False).
 
     Returns:
         Top N entries sorted by score descending.
     """
     successful = [e for e in entries if e.status == "success"]
     with_throughput = [e for e in successful if e.throughput_tok_s is not None]
-
-    if use_pareto:
-        sorted_entries = sorted(with_throughput, key=pareto_score, reverse=True)
-    else:
-        from .utils.score import composite_score
-        sorted_entries = sorted(with_throughput, key=composite_score, reverse=True)
-
+    sorted_entries = sorted(with_throughput, key=pareto_score, reverse=True)
     return sorted_entries[:n]
 
 
@@ -232,7 +223,6 @@ def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
 def print_report(
     entries: list[GridMetricRow],
     top_n: int = 10,
-    use_pareto: bool = True,
 ) -> None:
     """Print a human-readable report of grid results."""
     successful = [e for e in entries if e.status == "success"]
@@ -240,7 +230,7 @@ def print_report(
     with_throughput = [e for e in successful if e.throughput_tok_s is not None]
     with_inference = [e for e in successful if e.inference_tok_s is not None]
 
-    sorted_entries = select_top(entries, len(entries), use_pareto=use_pareto)
+    sorted_entries = select_top(entries, len(entries))
 
     print("=" * 80)
     print("GRID METRICS REPORT")
@@ -271,8 +261,7 @@ def print_report(
         print(f"Median throughput: {median_tp:.0f} tok/s")
         print()
 
-        score_label = "Pareto" if use_pareto else "composite (2-axis)"
-        print(f"Top {min(top_n, len(sorted_entries))} by {score_label}:")
+        print(f"Top {min(top_n, len(sorted_entries))} by Pareto score:")
         print("-" * 80)
         print(
             f"  {'#':>2}. {'Name':<50s}  {'TP':>10s}  {'Inf':>8s}  {'Loss':>8s}  "
@@ -353,9 +342,9 @@ def main() -> None:
     )
 
     if args.report:
-        print_report(entries, args.top, use_pareto=True)
+        print_report(entries, args.top)
     else:
-        selected = select_top(entries, args.top, use_pareto=True)
+        selected = select_top(entries, args.top)
         if not selected:
             print("No successful experiments with throughput data found.")
             sys.exit(1)

@@ -1,14 +1,13 @@
-"""Suite 12: Precision Scan (fp32/bf16/fp16).
+"""Test: Precision Scan — V1Model forward at fp32/bf16/fp16.
 
-Tests V1Model forward pass at fp32, bf16, and fp16 precision,
-verifying loss computation at each precision.
+Migrated from bench/suites/precision_scan.py (Suite 12).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from .suite_results import PrecisionScanResult
+from m2r.bench.suites.suite_results import PrecisionScanResult
 
 
 name: str = "precision_scan"
@@ -21,8 +20,8 @@ def run(config: dict[str, Any] | None = None) -> PrecisionScanResult:
         config = {}
 
     import torch
-    from ...model.v1.core import V1Model
-    from ...model.v1.config import V1Config
+    from m2r.model.v1.core import V1Model
+    from m2r.model.v1.config import V1Config
 
     vocab_small = 64
     cfg_scan = V1Config(

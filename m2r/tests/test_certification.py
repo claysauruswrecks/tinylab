@@ -1,17 +1,16 @@
-"""Suite 2: Certification benchmark (tokenizer-agnostic).
+"""Test: Certification benchmark — tokenizer-agnostic loss convergence.
 
-Runs a training run with each tokenizer type and verifies
-loss convergence. Used to certify that the model
-architecture is tokenizer-agnostic.
+Migrated from bench/suites/certification.py (Suite 2).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from ..runners.certification_bench import run_certification_benchmark
-from .suite_results import CertificationResult
-from ...catalog import ANALYSIS_TOKENIZERS
+from m2r.bench.runners.certification_bench import run_certification_benchmark
+from m2r.bench.suites.suite_results import CertificationResult
+from m2r.catalog import ANALYSIS_TOKENIZERS
+
 
 name: str = "certification"
 description: str = "Certification benchmark for the catalog analysis tokenizers"

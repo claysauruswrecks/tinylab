@@ -867,6 +867,12 @@ def _log_step(
             "alpha": alpha,
             "l3_mb": l3_mb,
             "efficiency_ratio": efficiency_ratio,
+            # Pareto metrics (logged every step)
+            "pareto_throughput": tok_per_sec,
+            "pareto_intelligence": 1.0 / max(loss_val, 1e-10),
+            "pareto_memory_efficiency": 1.0 / max(l3_mb, 1e-10),
+            "pareto_compute_efficiency": 1.0 / max(stored, 1),
+            "pareto_tps_lps": efficiency_ratio,
         },
         step=step,
     )
@@ -1054,8 +1060,8 @@ def _run_validation(
 
     # 6-axis Pareto score (using training loss, not validation loss)
     try:
-        from ..bench.utils.score import _six_axis_score
-        _six_axis = _six_axis_score({
+        from ..bench.utils.score import pareto_score as _pareto_fn
+        _pareto = _pareto_fn({
             "throughput_tok_s": _train_tok_s,
             "inference_tok_s": _infer_tok_s,
             "loss": _train_loss,
@@ -1064,8 +1070,7 @@ def _run_validation(
             "efficiency_ratio": _tps_lps,
         })
     except Exception:
-        # Fallback: use legacy 2-axis harmonic mean if score module fails
-        _six_axis = (_train_tok_s * _infer_tok_s) / (_train_tok_s + _infer_tok_s) if (_train_tok_s > 0 and _infer_tok_s > 0) else 0
+        _pareto = 0.0
 
     wandb.log(
         {
@@ -1077,7 +1082,13 @@ def _run_validation(
             "inference_tok_s": snap_tok_s,
             "inference_actual_gen_count": snap_actual_gen,
             "inference_actual_gen_tok_s": _sagen_tok_s,
-            "six_axis_score": _six_axis,
+            "pareto_score": _pareto,
+            "pareto_throughput": _train_tok_s,
+            "pareto_inference": _infer_tok_s,
+            "pareto_intelligence": 1.0 / max(_train_loss, 1e-10),
+            "pareto_memory_efficiency": 1.0 / max(_l3, 1e-10),
+            "pareto_compute_efficiency": 1.0 / max(_params, 1),
+            "pareto_tps_lps": 1.0 / max(_tps_lps, 1e-10),
             "alpha": alpha,
         },
         step=step,
@@ -1086,7 +1097,7 @@ def _run_validation(
         print(
             f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)"
         )
-        print(f"  6-axis score: {_six_axis:.2f} (train={_train_tok_s:.0f} x infer={_infer_tok_s:.1f} x 1/loss={1.0/max(_train_loss,1e-10):.2f} x 1/L3={1.0/max(_l3,1e-10):.2f} x 1/params={1.0/max(_params,1):.6f} x 1/tps_lps={1.0/max(_tps_lps,1e-10):.2f})")
+        print(f"  Pareto score: {_pareto:.4f}")
 
     if val_loss < best_val_loss:
         best_val_loss = val_loss

@@ -143,25 +143,6 @@ def _six_axis_score(e: Union[GridMetricRow, dict]) -> float:
     return score * collapse_penalty
 
 
-def composite_score(e: Union[GridMetricRow, dict]) -> float:
-    """Legacy 2-axis composite score (harmonic mean of throughput x inference).
-
-    Kept for backwards compatibility. New code should use _six_axis_score.
-
-    Returns:
-        Harmonic mean of training and inference throughput.
-    """
-    if isinstance(e, GridMetricRow):
-        tp = e.throughput_tok_s if e.throughput_tok_s is not None else 0
-        inf_tp = e.inference_tok_s if e.inference_tok_s is not None else 0
-    else:
-        tp = e.get("throughput_tok_s") or 0
-        inf_tp = e.get("inference_tok_s") or 0
-    if tp > 0 and inf_tp > 0:
-        return tp * inf_tp / (tp + inf_tp)
-    return 0.0
-
-
 def pareto_score(e: Union[GridMetricRow, dict]) -> float:
     """Compute the 6-axis Pareto composite score.
 
@@ -179,3 +160,8 @@ def pareto_score(e: Union[GridMetricRow, dict]) -> float:
         Score in [0.0, 1.0]. Higher is better.
     """
     return _six_axis_score(e)
+
+
+# Legacy alias: composite_score was the old 2-axis harmonic mean.
+# All scoring now uses the canonical 6-axis pareto_score.
+composite_score = pareto_score

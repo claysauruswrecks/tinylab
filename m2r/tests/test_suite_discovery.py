@@ -93,7 +93,7 @@ class TestLoad:
 
     def test_load_existing_module(self):
         """_load() returns module for valid suite name."""
-        mod = _load("four_axis_component")
+        mod = _load("component")
         assert mod is not None
         assert hasattr(mod, "run")
 

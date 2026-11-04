@@ -414,13 +414,13 @@ class DataPipelineResult:
 
 
 # ---------------------------------------------------------------------------
-# Suite 16: four_axis_component — per-component result
+# Suite 16: component — per-component result
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
-class FourAxisComponentResult:
-    """Result from 4-axis component benchmarks."""
+class ComponentResult:
+    """Result from component benchmarks scored with canonical pareto_score."""
 
     # Component 1: BottleneckFFN
     bottleneck_ffn_forward_ms: float | None = None
@@ -596,7 +596,7 @@ STRUCT_MAP: dict[str, type] = {
     "speed_benchmark": SpeedBenchmarkResult,
     "component_benchmarks": ComponentBenchResult,
     "data_pipeline": DataPipelineResult,
-    "four_axis_component": FourAxisComponentResult,
+    "component": ComponentResult,
     "composed_models": ComposedModelResult,
     "training_grid": TrainingGridResult,
     "bench_all_families": BenchAllFamilyResult,

@@ -205,12 +205,13 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
         "speed_benchmark",
         "component_benchmarks",
         "data_pipeline",
-        "four_axis_component",
-        "training_grid",
+        "component",
         "model_variants_bench",
         "moe_routing_quality",
         "loop_block_scaling",
         "speed_scaling",
+        "context_window_extension",
+        "seq_len_scaling",
     ):
         if isinstance(results, dict) and results.get("status") == "pass":
             summary = {"status": "pass"}
@@ -364,12 +365,12 @@ def run_all(
                 "speed_benchmark",
                 "component_benchmarks",
                 "data_pipeline",
-                "four_axis_component",
-                "training_grid",
-                "model_variants_bench",
+                "component",
                 "moe_routing_quality",
                 "loop_block_scaling",
                 "speed_scaling",
+                "context_window_extension",
+                "seq_len_scaling",
             ):
                 print(f"\nSuite complete, {suite_time:.1f}s")
             elif suite_key == "composed_models":
@@ -491,17 +492,13 @@ def run_all(
                 bt = sr.get("byte_tokenizer_tokens", 0)
                 cv = sr.get("closed_vocab_size", 0)
                 print(f"{label:<28s} | bt={bt} tokens cv={cv} | {status}")
-            elif suite_key == "four_axis_component":
+            elif suite_key == "component":
                 status = sr.get("status", "error")
                 print(f"{label:<28s} | {status}")
             elif suite_key == "composed_models":
                 status = sr.get("status", "error")
                 n_models = len(sr.get("models", {}))
                 print(f"{label:<28s} | {n_models} models | {status}")
-            elif suite_key == "training_grid":
-                status = sr.get("status", "error")
-                configs = len([k for k in sr if k not in ("status", "error")])
-                print(f"{label:<28s} | {configs} configs | {status}")
         else:
             print(f"{label:<28s} | {sr}")
 
@@ -570,12 +567,12 @@ def _write_md_report(
                 "speed_benchmark",
                 "component_benchmarks",
                 "data_pipeline",
-                "four_axis_component",
-                "training_grid",
-                "model_variants_bench",
+                "component",
                 "moe_routing_quality",
                 "loop_block_scaling",
                 "speed_scaling",
+                "context_window_extension",
+                "seq_len_scaling",
             ):
                 status = "ok" if sr.get("status") == "pass" else sr.get("status", "error")
             elif suite_key == "composed_models":
@@ -938,10 +935,10 @@ def _write_md_report(
         lines.append(f"*Failed:* {dp.get('error', 'N/A')}")
         lines.append("")
 
-    # --- Suite 16: 4-Axis Component Benchmarks ---
-    lines.append("## Suite 16: 4-Axis Component Benchmarks")
+    # --- Suite 16: Component Benchmarks ---
+    lines.append("## Suite 16: Component Benchmarks")
     lines.append("")
-    fa = results.get("four_axis_component", {})
+    fa = results.get("component", {})
     if fa.get("status") == "pass":
         lines.append("### Component Forward Pass")
         lines.append("")

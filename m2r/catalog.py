@@ -237,27 +237,6 @@ SUITES: tuple[SuiteSpec, ...] = (
         "v0 vs v1 seq_len x batch_size throughput",
     ),
     SuiteSpec(
-        "certification",
-        "Suite 2 (Certification):",
-        "certification",
-        "runner",
-        "tokenizer training on the analysis set",
-    ),
-    SuiteSpec(
-        "bpe",
-        "Suite 3 (BPE):",
-        "bpe_vulnerability",
-        "runner",
-        "BPE boundary split, collision, inflation",
-    ),
-    SuiteSpec(
-        "model_architecture",
-        "Suite 4 (Model Arch):",
-        "model_architecture",
-        "runner",
-        "forward and backward for each model class",
-    ),
-    SuiteSpec(
         "training_methods",
         "Suite 5 (Training):",
         "training_methods",
@@ -307,13 +286,6 @@ SUITES: tuple[SuiteSpec, ...] = (
         "V2Model and HybridModel training",
     ),
     SuiteSpec(
-        "precision_scan",
-        "Suite 12 (Precision):",
-        "precision_scan",
-        "runner",
-        "fp32, bf16, fp16 loss",
-    ),
-    SuiteSpec(
         "speed_benchmark",
         "Suite 13 (Speed):",
         "speed_benchmark",
@@ -335,9 +307,9 @@ SUITES: tuple[SuiteSpec, ...] = (
         "byte tokenizer, closed vocab, window cache",
     ),
     SuiteSpec(
-        "four_axis_component",
-        "Suite 16 (4-Axis):",
-        "four_axis_component",
+        "component",
+        "Suite 16 (Component):",
+        "component",
         "runner",
         "throughput, loss, cache, TPS/LPS",
     ),
@@ -349,26 +321,28 @@ SUITES: tuple[SuiteSpec, ...] = (
         "BestBlock, ChainPool, SpecRouter, Ultra",
     ),
     SuiteSpec(
-        "training_grid",
-        "Suite 18 (Training Grid):",
-        "training_grid",
-        "runner",
-        "short train of base and composed models",
-    ),
-    SuiteSpec(
-        "model_variants_bench",
-        "Suite 20 (Model Variants):",
-        "model_variants_bench",
-        "runner",
-        "15 model families x 4 axes",
-    ),
-    SuiteSpec(
         "moe_routing_quality",
-        "Suite 21 (MoE Routing):",
+        "Suite 20 (MoE Routing Quality):",
         "moe_routing_quality",
         "runner",
         "MoE routing quality: balance, entropy, latency",
     ),
+    SuiteSpec(
+        "seq_len_scaling",
+        "Suite 19 (Seq Len Scaling):",
+        "bench_seq_scaling",
+        "runner",
+        "Inference throughput vs input sequence length (256-4096 tokens)",
+    ),
+    SuiteSpec(
+        "context_window_extension",
+        "Suite 25 (Context Window Extension):",
+        "context_window_extension",
+        "runner",
+        "YaRN RoPE, NoPEAttention, rope_window overhead",
+    ),
+    # Suite 18 (training_grid) was removed from runner — use scripts/train_all.py
+    # for training grid sweeps. training_grid.py remains callable as standalone CLI.
     SuiteSpec(
         "loop_block_scaling",
         "Suite 22 (LoopBlock Scaling):",

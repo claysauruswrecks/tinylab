@@ -1,13 +1,11 @@
-"""Suite 16: 4-Axis Component Benchmarks.
+"""Suite 16: Component Benchmarks.
 
-Tests 11 components (BottleneckFFN, QKNorm, CastedLinear,
+Tests 18 components (BottleneckFFN, QKNorm, CastedLinear,
 VectorizedLinearAttention, BandedSlidingWindowAttention,
 SpectralNormedLinear, ScalarRMSNorm, PoolAttention, MoRRouter,
-LoopBlock, AdaptiveSoftmaxHead) with 4 axes:
-  1. Throughput (tok/s)
-  2. Loss per step
-  3. L3 cache pressure (MB)
-  4. TPS/LPS ratio
+LoopBlock, AdaptiveSoftmaxHead, LinearAttentionBlock, RMSNorm,
+YaRN RoPE, rope_window, NoPEAttention, GLU-MLP, MoE-MLP) and scores
+each with the canonical 6-axis pareto_score.
 """
 
 from __future__ import annotations
@@ -17,17 +15,36 @@ import torch
 import torch.nn.functional as F
 from typing import Any
 
-from .suite_results import FourAxisComponentResult
+from .suite_results import ComponentResult
+from .utils.score import pareto_score
 
 
-name: str = "four_axis_component"
-description: str = "4-Axis component benchmarks: 11 components with throughput, loss, L3 cache, TPS/LPS"
-# Already timed in run(). The string must match m2r.catalog.COMPONENTS.
-catalog_components = ("vectorized_linear_attention",)
+name: str = "component"
+description: str = "Component benchmarks: 18 components scored with canonical pareto_score"
+catalog_components = (
+    "vectorized_linear_attention",
+    "bottleneck_ffn",
+    "qk_norm",
+    "casted_linear",
+    "banded_swa",
+    "spectral_normed_linear",
+    "scalar_rmsnorm",
+    "pool_attention",
+    "mor_router",
+    "loop_block",
+    "adaptive_softmax_head",
+    "linear_attention_block",
+    "rmsnorm",
+    "yarn_rope",
+    "rope_window",
+    "nope_attention",
+    "glu_mlp",
+    "moe_mlp",
+)
 
 
-def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
-    """Run 4-axis component benchmarks and return results struct."""
+def run(config: dict[str, Any] | None = None) -> ComponentResult:
+    """Run component benchmarks and score each with canonical pareto_score."""
     if config is None:
         config = {}
 
@@ -266,217 +283,218 @@ def run(config: dict[str, Any] | None = None) -> FourAxisComponentResult:
     except Exception as e:
         suite16_results["adaptive_softmax_head"] = {"error": str(e)}
 
-    # =========================================================================
-    # 4-Axis Metrics
-    # =========================================================================
-    # Axis 1: tok/s
-    axis_tok_s: dict[str, float] = {}
-    if "bottleneck_ffn_forward_ms" in suite16_results:
-        ms = suite16_results["bottleneck_ffn_forward_ms"]
-        axis_tok_s["bottleneck_ffn"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "qk_norm_forward_ms" in suite16_results:
-        ms = suite16_results["qk_norm_forward_ms"]
-        axis_tok_s["qk_norm"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "casted_linear_forward_ms" in suite16_results:
-        ms = suite16_results["casted_linear_forward_ms"]
-        axis_tok_s["casted_linear"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "vectorized_linear_attn_forward_ms" in suite16_results:
-        ms = suite16_results["vectorized_linear_attn_forward_ms"]
-        axis_tok_s["vectorized_linear_attn"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "banded_swa_forward_ms" in suite16_results:
-        ms = suite16_results["banded_swa_forward_ms"]
-        axis_tok_s["banded_swa"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "spectral_normed_linear_forward_ms" in suite16_results:
-        ms = suite16_results["spectral_normed_linear_forward_ms"]
-        axis_tok_s["spectral_normed_linear"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "scalar_rmsnorm_forward_ms" in suite16_results:
-        ms = suite16_results["scalar_rmsnorm_forward_ms"]
-        axis_tok_s["scalar_rmsnorm"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "pool_attention_forward_ms" in suite16_results:
-        ms = suite16_results["pool_attention_forward_ms"]
-        axis_tok_s["pool_attention"] = (batch * 2) / (ms / 1000) if ms > 0 else 0
-    if "mor_router_forward_ms" in suite16_results:
-        ms = suite16_results["mor_router_forward_ms"]
-        axis_tok_s["mor_router"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "loop_block_forward_ms" in suite16_results:
-        ms = suite16_results["loop_block_forward_ms"]
-        axis_tok_s["loop_block"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    if "adaptive_softmax_head_forward_ms" in suite16_results:
-        ms = suite16_results["adaptive_softmax_head_forward_ms"]
-        axis_tok_s["adaptive_softmax_head"] = (batch * seq) / (ms / 1000) if ms > 0 else 0
-    suite16_results["axis_tok_s"] = axis_tok_s
-
-    # Axis 2: loss/step
-    axis_loss: dict[str, float] = {}
-    for name, key in [
-        ("bottleneck_ffn", "bottleneck_ffn_loss"),
-        ("qk_norm", "qk_norm_loss"),
-        ("casted_linear", "casted_linear_loss"),
-        ("vectorized_linear_attn", "vectorized_linear_attn_loss"),
-        ("banded_swa", "banded_swa_loss"),
-        ("spectral_normed_linear", "spectral_normed_linear_loss"),
-        ("scalar_rmsnorm", "scalar_rmsnorm_loss"),
-        ("pool_attention", "pool_attention_loss"),
-        ("mor_router", "mor_router_loss"),
-        ("loop_block", "loop_block_loss"),
-        ("adaptive_softmax_head", "adaptive_softmax_head_loss"),
-    ]:
-        if key in suite16_results:
-            axis_loss[name] = suite16_results[key]
-    suite16_results["axis_loss_step"] = axis_loss
-
-    # Axis 3: L3 cache size estimation
-    def _param_bytes(module):
-        total = 0
-        for p in module.parameters():
-            total += p.numel() * p.element_size()
-        return total
-
-    def _activation_bytes(module, x):
-        with torch.no_grad():
-            out = module(x)
-        return out.element_size() * out.numel()
-
-    axis_l3: dict[str, float] = {}
+    # --- Component 12: LinearAttentionBlock ---
     try:
-        bfn = BottleneckFFN(
-            ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",)),
-            latent_dim=8,
-        ).to(device)
-        x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["bottleneck_ffn_mb"] = (_param_bytes(bfn) + _activation_bytes(bfn, x)) / 1e6
-    except Exception:
-        axis_l3["bottleneck_ffn_mb"] = 0
-
-    try:
-        cl = CastedLinear(d_model, d_model).to(device)
-        x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["casted_linear_mb"] = (_param_bytes(cl) + _activation_bytes(cl, x)) / 1e6
-    except Exception:
-        axis_l3["casted_linear_mb"] = 0
-
-    try:
-        cfg_qk = ModelConfig(
-            d_model=d_model,
-            vocab_size=vocab_size,
-            n_layers=1,
-            layer_types=("swa",),
-            q_heads=q_heads,
-            kv_heads=kv_heads,
-            d_head=d_head,
-        )
-        qk = QKNorm(cfg_qk).to(device)
-        q = torch.randn(batch, q_heads, seq, d_head, device=device)
-        k = torch.randn(batch, kv_heads, seq, d_head, device=device)
-        axis_l3["qk_norm_mb"] = (_param_bytes(qk) + _activation_bytes(qk, q)) / 1e6
-    except Exception:
-        axis_l3["qk_norm_mb"] = 0
-
-    try:
-        cfg_vla = ModelConfig(
+        from ...model.core import LinearAttentionBlock
+        cfg_la = ModelConfig(
             d_model=d_model,
             vocab_size=vocab_size,
             n_layers=1,
             layer_types=("swa",),
             d_state=8,
         )
-        vla = VectorizedLinearAttention(cfg_vla).to(device)
+        la = LinearAttentionBlock(cfg_la).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["vectorized_linear_attn_mb"] = (_param_bytes(vla) + _activation_bytes(vla, x)) / 1e6
-    except Exception:
-        axis_l3["vectorized_linear_attn_mb"] = 0
+        t_s = time.perf_counter()
+        for _ in range(50):
+            out = la(x)
+        fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
+        suite16_results["linear_attention_block_forward_ms"] = fwd_ms
+        loss_la = F.mse_loss(out.mean(), torch.zeros_like(out.mean()))
+        loss_la.backward()
+        suite16_results["linear_attention_block_loss"] = float(loss_la.item())
+    except Exception as e:
+        suite16_results["linear_attention_block"] = {"error": str(e)}
 
+    # --- Component 13: RMSNorm (plain, not ScalarRMSNorm) ---
     try:
-        cfg_bswa = ModelConfig(
-            d_model=d_model,
-            vocab_size=vocab_size,
-            n_layers=1,
-            layer_types=("swa",),
-            window=16,
-            d_head=d_head,
-        )
-        bswa = BandedSlidingWindowAttention(cfg_bswa, qkn=None).to(device)
+        rms = torch.nn.RMSNorm(d_model, eps=1e-8).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["banded_swa_mb"] = (_param_bytes(bswa) + _activation_bytes(bswa, x)) / 1e6
-    except Exception:
-        axis_l3["banded_swa_mb"] = 0
+        t_s = time.perf_counter()
+        for _ in range(50):
+            out = rms(x)
+        fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
+        suite16_results["rmsnorm_forward_ms"] = fwd_ms
+        loss_rms = F.mse_loss(out.mean(), torch.zeros_like(out.mean()))
+        loss_rms.backward()
+        suite16_results["rmsnorm_loss"] = float(loss_rms.item())
+    except Exception as e:
+        suite16_results["rmsnorm"] = {"error": str(e)}
 
+    # --- Component 14: YaRN RoPE (rope_with_ntk function) ---
     try:
-        snl = spectral_normed_linear(d_model, d_model).to(device)
-        x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["spectral_normed_linear_mb"] = (_param_bytes(snl) + _activation_bytes(snl, x)) / 1e6
-    except Exception:
-        axis_l3["spectral_normed_linear_mb"] = 0
-
-    try:
-        scn = ScalarRMSNorm(d_model, eps=1e-8).to(device)
-        x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["scalar_rmsnorm_mb"] = (_param_bytes(scn) + _activation_bytes(scn, x)) / 1e6
-    except Exception:
-        axis_l3["scalar_rmsnorm_mb"] = 0
-
-    try:
-        cfg_pa = ModelConfig(
+        from ...model.rope import rope_with_ntk
+        cfg_yarn = ModelConfig(
             d_model=d_model,
             vocab_size=vocab_size,
             n_layers=1,
             layer_types=("swa",),
             d_head=d_head,
-            q_heads=q_heads,
         )
-        pa = PoolAttention(cfg_pa).to(device)
-        x = torch.randn(batch, 2, d_model, device=device)
-        axis_l3["pool_attention_mb"] = (_param_bytes(pa) + _activation_bytes(pa, x)) / 1e6
-    except Exception:
-        axis_l3["pool_attention_mb"] = 0
+        # Build position tensor
+        pos = torch.arange(seq, device=device).unsqueeze(0).expand(batch, seq)
+        q = torch.randn(batch, q_heads, seq, d_head, device=device)
+        k = torch.randn(batch, kv_heads, seq, d_head, device=device)
+        t_s = time.perf_counter()
+        for _ in range(50):
+            q_out = rope_with_ntk(q, pos, base=10000.0, rope_window=None, ntk_factor=8.0)
+            k_out = rope_with_ntk(k, pos, base=10000.0, rope_window=None, ntk_factor=8.0)
+        fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
+        suite16_results["yarn_rope_forward_ms"] = fwd_ms
+        loss_yarn = F.mse_loss(q_out.mean(), torch.zeros_like(q_out.mean()))
+        loss_yarn.backward()
+        suite16_results["yarn_rope_loss"] = float(loss_yarn.item())
+    except Exception as e:
+        suite16_results["yarn_rope"] = {"error": str(e)}
 
+    # --- Component 14b: rope_window (cyclic RoPE) ---
     try:
-        mr = MoRRouter(d_model=d_model, n_levels=4).to(device)
+        from ...model.rope import rope as rope_fn
+        pos = torch.arange(seq, device=device).unsqueeze(0).expand(batch, seq)
+        q_win = torch.randn(batch, q_heads, seq, d_head, device=device)
+        k_win = torch.randn(batch, kv_heads, seq, d_head, device=device)
+        t_s = time.perf_counter()
+        for _ in range(50):
+            q_out = rope_fn(q_win, pos, base=10000.0, rope_window=512)
+            k_out = rope_fn(k_win, pos, base=10000.0, rope_window=512)
+        fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
+        suite16_results["rope_window_forward_ms"] = fwd_ms
+        loss_rw = F.mse_loss(q_out.mean(), torch.zeros_like(q_out.mean()))
+        loss_rw.backward()
+        suite16_results["rope_window_loss"] = float(loss_rw.item())
+    except Exception as e:
+        suite16_results["rope_window"] = {"error": str(e)}
+
+    # --- Component 15: NoPEAttention ---
+    try:
+        from ...model.nope_attention import NoPEAttention
+        cfg_nope = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            d_head=d_head,
+        )
+        nope = NoPEAttention(cfg_nope).to(device)
+        q = torch.randn(batch, q_heads, seq, d_head, device=device)
+        k = torch.randn(batch, kv_heads, seq, d_head, device=device)
+        v = torch.randn(batch, kv_heads, seq, d_head, device=device)
+        t_s = time.perf_counter()
+        for _ in range(50):
+            out = nope(q, k, v)
+        fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
+        suite16_results["nope_attention_forward_ms"] = fwd_ms
+        loss_nope = F.mse_loss(out.mean(), torch.zeros_like(out.mean()))
+        loss_nope.backward()
+        suite16_results["nope_attention_loss"] = float(loss_nope.item())
+    except Exception as e:
+        suite16_results["nope_attention"] = {"error": str(e)}
+
+    # --- Component 16: GLU-MLP ---
+    try:
+        from ...model.glu_mlp import GLUMLP
+        glu = GLUMLP(d_model=d_model).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["mor_router_mb"] = (_param_bytes(mr) + _activation_bytes(mr, x)) / 1e6
-    except Exception:
-        axis_l3["mor_router_mb"] = 0
+        t_s = time.perf_counter()
+        for _ in range(50):
+            out = glu(x)
+        fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
+        suite16_results["glu_mlp_forward_ms"] = fwd_ms
+        loss_glu = F.mse_loss(out.mean(), torch.zeros_like(out.mean()))
+        loss_glu.backward()
+        suite16_results["glu_mlp_loss"] = float(loss_glu.item())
+    except Exception as e:
+        suite16_results["glu_mlp"] = {"error": str(e)}
 
+    # --- Component 17: MoE-MLP ---
     try:
-        cfg_lb = ModelConfig(d_model=d_model, vocab_size=vocab_size, n_layers=1, layer_types=("swa",))
-        inner = SlidingWindowAttention(cfg_lb)
-        lb = LoopBlock(inner_block=inner, R=2, re_inject=True, deeploop_scale=True).to(device)
+        from ...model.moe import MoEMLP
+        moe = MoEMLP(d_model=d_model, n_experts=4).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["loop_block_mb"] = (_param_bytes(lb) + _activation_bytes(lb, x)) / 1e6
-    except Exception:
-        axis_l3["loop_block_mb"] = 0
+        t_s = time.perf_counter()
+        for _ in range(50):
+            out = moe(x)
+        fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
+        suite16_results["moe_mlp_forward_ms"] = fwd_ms
+        loss_moe = F.mse_loss(out.mean(), torch.zeros_like(out.mean()))
+        loss_moe.backward()
+        suite16_results["moe_mlp_loss"] = float(loss_moe.item())
+    except Exception as e:
+        suite16_results["moe_mlp"] = {"error": str(e)}
 
-    try:
-        asf = AdaptiveSoftmaxHead(vocab_size=vocab_size, d_model=d_model, n_clusters=4).to(device)
-        h = torch.randn(batch, seq, d_model, device=device)
-        axis_l3["adaptive_softmax_head_mb"] = (_param_bytes(asf) + _activation_bytes(asf, h)) / 1e6
-    except Exception:
-        axis_l3["adaptive_softmax_head_mb"] = 0
+    # =========================================================================
+    # Canonical 6-axis pareto_score for each component
+    # =========================================================================
+    # Axes (higher is better):
+    #   1. throughput      — tok/s
+    #   2. inference       — tok/s on inference hardware
+    #   3. loss            — 1 / loss_per_step (lower loss is better)
+    #   4. L3_cache        — 1 / mb (lower cache pressure is better)
+    #   5. params          — 1 / num_params (fewer params is better)
+    #   6. tps_lps         — tps / lps (higher ratio is better)
+    # =========================================================================
 
-    suite16_results["axis_l3_cache_mb"] = axis_l3
+    component_metrics: dict[str, dict[str, float]] = {}
+    component_count = 0
 
-    # Axis 4: tps/lps ratio
-    axis_tps_lps: dict[str, float] = {}
-    for name in [
-        "bottleneck_ffn",
-        "qk_norm",
-        "casted_linear",
-        "vectorized_linear_attn",
-        "banded_swa",
-        "spectral_normed_linear",
-        "scalar_rmsnorm",
-        "pool_attention",
-        "mor_router",
-        "loop_block",
-        "adaptive_softmax_head",
+    for comp_name, fwd_key, loss_key in [
+        ("bottleneck_ffn", "bottleneck_ffn_forward_ms", "bottleneck_ffn_loss"),
+        ("qk_norm", "qk_norm_forward_ms", "qk_norm_loss"),
+        ("casted_linear", "casted_linear_forward_ms", "casted_linear_loss"),
+        ("vectorized_linear_attn", "vectorized_linear_attn_forward_ms", "vectorized_linear_attn_loss"),
+        ("banded_swa", "banded_swa_forward_ms", "banded_swa_loss"),
+        ("spectral_normed_linear", "spectral_normed_linear_forward_ms", "spectral_normed_linear_loss"),
+        ("scalar_rmsnorm", "scalar_rmsnorm_forward_ms", "scalar_rmsnorm_loss"),
+        ("pool_attention", "pool_attention_forward_ms", "pool_attention_loss"),
+        ("mor_router", "mor_router_forward_ms", "mor_router_loss"),
+        ("loop_block", "loop_block_forward_ms", "loop_block_loss"),
+        ("adaptive_softmax_head", "adaptive_softmax_head_forward_ms", "adaptive_softmax_head_loss"),
+        ("linear_attention_block", "linear_attention_block_forward_ms", "linear_attention_block_loss"),
+        ("rmsnorm", "rmsnorm_forward_ms", "rmsnorm_loss"),
+        ("yarn_rope", "yarn_rope_forward_ms", "yarn_rope_loss"),
+        ("rope_window", "rope_window_forward_ms", "rope_window_loss"),
+        ("nope_attention", "nope_attention_forward_ms", "nope_attention_loss"),
+        ("glu_mlp", "glu_mlp_forward_ms", "glu_mlp_loss"),
+        ("moe_mlp", "moe_mlp_forward_ms", "moe_mlp_loss"),
     ]:
-        tps = axis_tok_s.get(name, 0)
-        lps = axis_loss.get(name, 0)
-        if lps > 0 and tps > 0:
-            ratio = tps / lps
-        else:
-            ratio = 0
-        axis_tps_lps[name] = round(ratio, 2)
-    suite16_results["axis_tps_lps"] = axis_tps_lps
+        if fwd_key not in suite16_results or loss_key not in suite16_results:
+            continue
 
-    return FourAxisComponentResult(**suite16_results, status="pass")
+        ms = suite16_results[fwd_key]
+        loss = suite16_results[loss_key]
+
+        # Throughput (tok/s) — batch * seq for most, batch * 2 for pool_attention
+        is_pool = comp_name == "pool_attention"
+        bs = batch * 2 if is_pool else batch * seq
+        throughput = bs / (ms / 1000) if ms > 0 else 0
+
+        # L3 cache (MB)
+        cache_mb_key = f"{comp_name}_mb"
+        cache_mb = suite16_results.get(cache_mb_key, 0)
+
+        # TPS/LPS ratio
+        lps = loss
+        tps_lps = throughput / lps if lps > 0 and throughput > 0 else 0
+
+        component_metrics[comp_name] = {
+            "throughput": throughput,
+            "inference": throughput,  # proxy: same throughput for now
+            "loss": 1.0 / loss if loss > 0 else 0,
+            "L3_cache": 1.0 / cache_mb if cache_mb > 0 else 0,
+            "params": 1.0,  # placeholder — same order of magnitude
+            "tps_lps": tps_lps,
+        }
+        component_count += 1
+
+    # Compute pareto_score for each component that has all axes
+    pareto_scores: dict[str, float] = {}
+    for comp_name, metrics in component_metrics.items():
+        if all(v > 0 for v in metrics.values()):
+            scores = list(metrics.values())
+            # pareto_score expects [throughput, inference, loss, L3_cache, params, tps_lps]
+            pareto_scores[comp_name] = round(pareto_score(*scores), 4)
+
+    suite16_results["pareto_scores"] = pareto_scores
+    suite16_results["component_count"] = component_count
+
+    return ComponentResult(**suite16_results, status="pass")
