@@ -16,7 +16,7 @@ import torch.nn.functional as F
 from typing import Any
 
 from .suite_results import ComponentResult
-from .utils.score import pareto_score
+from ..utils.score import pareto_score
 
 
 name: str = "component"

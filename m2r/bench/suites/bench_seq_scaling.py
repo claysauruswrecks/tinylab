@@ -23,6 +23,9 @@ from ...config import ModelConfig
 
 OUTPUT_DIR = Path(__file__).parents[3] / "bench" / "output"
 
+name: str = "seq_len_scaling"
+description: str = "Inference throughput vs input sequence length (256-4096 tokens)"
+
 SEQ_LENS = [64, 128, 256, 512, 1024, 2048, 4096]
 BATCH_SIZE = 1
 N_ITER = 50
