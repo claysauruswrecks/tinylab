@@ -463,9 +463,10 @@ class DataConfig(BaseModel):
     seq_len_cap: int | None = None  # Cap sequences to max length (None = no cap)
     num_epochs: int = 1  # Number of full passes through the dataset (1 = single pass, >1 = multi-epoch)
     tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
-    dataset_name: str = "littlelearner/LittleCurriculum-Chat"
-    dataset_config: str = "math"  # "math" or "general_knowledge"
+    dataset_name: str = "nvidia/Nemotron-Pretraining-Specialized-v1.1"
+    dataset_config: str = "Nemotron-Pretraining-Formal-Logic"  # First config in round-robin pretrain pipeline
     data_source: str = "huggingface"  # "huggingface", "mathcamps", "local"
+    # Legacy: "littlelearner/LittleCurriculum-Chat" (disabled by default, use --dataset-name to enable)
     data_file: str = ""  # local parquet path when data_source="local"
 
 

@@ -221,7 +221,8 @@ def build_command(
         elif isinstance(val, (int, float)):
             cmd.extend([f"--{arg_name}", str(val)])
 
-    # Data source
+    # Data source — default to Nemotron pretrain pipeline
+    # Legacy: LC-Chat is available via --dataset-name littlelearner/LittleCurriculum-Chat
     if data_file:
         cmd.extend(["--data-source", "local", "--data-file", data_file])
     else:
@@ -230,9 +231,9 @@ def build_command(
                 "--data-source",
                 "huggingface",
                 "--dataset-name",
-                "littlelearner/LittleCurriculum-Chat",
+                "nvidia/Nemotron-Pretraining-Specialized-v1.1",
                 "--dataset-config",
-                "math",
+                "Nemotron-Pretraining-Formal-Logic",
             ]
         )
 

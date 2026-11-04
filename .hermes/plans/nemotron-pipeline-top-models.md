@@ -23,6 +23,11 @@ state: draft
 - SFT Math: `nvidia___nemotron-sft-math-v4` (19.25GB)
 - OpenCodeReasoning: `~/.cache/huggingface/hub/datasets--nvidia--OpenCodeReasoning` (19.46GB)
 
+**Dataset priority:**
+- Primary: Nemotron datasets (auto-detected by default via `is_nemotron_pretrain()`/`is_nemotron_sft()`)
+- Legacy option: `littlelearner/LittleCurriculum-Chat` (disabled by default, use `--dataset-name littlelearner/LittleCurriculum-Chat` to enable)
+- Config defaults changed in `m2r/config.py`, `m2r/data/dataset.py`, `m2r/scripts/train_all.py` to point at Nemotron pretrain
+
 **Research basis:** SWAN (EMNLP 2025), YaRN (ICLR 2024), SWAA (Dec 2025), NHA (ACL 2026). All verified via web research 2026-11-01.
 
 **Plan slug:** `nemotron-pipeline-top-models`
