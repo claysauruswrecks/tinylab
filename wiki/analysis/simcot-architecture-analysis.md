@@ -1,8 +1,44 @@
-# SimCoT Architecture Analysis — Why It Dominates
+---
+title: SimCoT Architecture Analysis — Why It Dominates
+created: 2026-10-28
+type: analysis
+tags: [simcot, architecture-analysis, throughput, loss-collapse]
+sources: []
+confidence: high
+state: draft
+---
 
-## Executive Summary
+# SimCoT — Two Meanings
 
-SimCoT outperforms all other architectures because it combines **structured implicit memory** with **attention feedback** in a single-pass latent chain. It achieves the best val_loss (0.0002) with the lowest parameter count (5.8M) and smallest L3 footprint (22MB).
+## Published Paper: SIM-CoT (ICLR 2026)
+
+**SIM-CoT: Supervised Implicit Chain-of-Thought** (arXiv:2509.20317) by Wei et al., Fudan University / Shanghai AI Lab / CUHK. Accepted ICLR 2026.
+
+**What it does:** A plug-and-play training module that introduces step-level supervision to stabilize implicit CoT reasoning. Uses an auxiliary decoder during training to align each implicit token with its corresponding explicit reasoning step. The decoder is removed at inference, adding zero overhead.
+
+**Key results:**
+- Boosts Coconut implicit CoT by **+8.2%** on GPT-2 GSM8K
+- Boosts CODI on LLaMA-3.1 8B by **+3.0%**
+- **Surpasses explicit CoT baseline by +2.1%** on GPT-2, with 2.3× greater token efficiency
+- Stable at 8–16 implicit tokens (prior methods collapse)
+
+**Mechanism:** Latent instability — as implicit token count grows, representations homogenize and lose semantic diversity. Step-level supervision via auxiliary decoder prevents this collapse.
+
+**Code:** https://github.com/InternLM/SIM-CoT
+**HuggingFace:** https://huggingface.co/internlm/SIM_COT-GPT2-CODI
+
+---
+
+## Internal Analysis: Our SimCoT Architecture Experiment
+
+This analysis compares our internal SimCoT architecture (GRU memory cell + attention feedback) against Coconut, Lotus, and Codi variants in our M2R training experiments. This is **not** the published SIM-CoT paper — it is a separate architecture we designed inspired by implicit reasoning concepts.
+
+**Our SimCoT** (GRU-based): ~5.8M params, val_loss 0.0002 at lr=0.0001
+**Coconut** (baseline latent token looping): ~1.7M params
+**Lotus** (multi-chain latent looping): ~6.9M params
+**Codi** (chain-of-discovery with implicit reasoning): ~9.5M params
+
+The internal analysis below compares these architectures. See the published SIM-CoT section above for the external reference.
 
 ---
 

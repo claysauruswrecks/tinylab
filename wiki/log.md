@@ -1181,4 +1181,30 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 - Plan now requires empirical latency numbers for YaRN and NoPE before retraining
 - Updated wiki index: added [[nemotron-top-models-plan]] entry (total pages: 219)
 - Benchmark gap analysis: bench_layers.py covers 4/40 components; grid suites cover 31/40 direct
-- New benchmark functions required: banded_swa, vectorized_lin, bottleneck_ffn, qk_norm, casted_linear, pool_attention, mor_router, loop_block, nope_attention, yarn_rope
+|- New benchmark functions required: banded_swa, vectorized_lin, bottleneck_ffn, qk_norm, casted_linear, pool_attention, mor_router, loop_block, nope_attention, yarn_rope
+
+## [2026-11-03] update | Dev box hardware: add Apple Silicon, update Intel Xeon
+- Created entity: `apple-m4-max.md` — Apple M4 Max (16C CPU, 40C GPU, 128 GB unified, 546 GB/s), LLM inference benchmarks from apple-silicon-llm-bench
+- Created entity: `apple-m4-pro.md` — Apple M4 Pro (14C CPU, 20C GPU, 64 GB unified, 273 GB/s), LLM inference benchmarks
+- Updated entity: `intel-emerald-rapids.md` — renamed to "Intel Xeon 6 (Granite Rapids / Emerald Rapids)", added Granite Rapids specs (86 cores, 336 MB L3, 1024 FP16 MAC/cycle), MRDIMM support, PCIe 5.0 lanes
+- Updated concept: `cpu-native-training.md` — added Hardware Platform section (AMX servers for training, Apple Silicon for dev/QA), M4 Max inference numbers, fixed broken blank link
+- Updated concept: `roofline.md` — added Apple Silicon Roofline section with M4 Max benchmarks
+|- Updated index.md: added 2 new entities, bumped total pages 219 → 221
+
+## [2026-11-03] maintenance | Wiki lint cycle — broken links, frontmatter
+- Fixed 6 case-sensitivity broken wikilinks: Iterative-supervision→iterative-supervision, recursive-self-improvement-overview→recursive-self-improvement, exposure-bias→exposure-bias-literature-review, metagaming→metagaming-in-frontier-models, bayesian-recursive-self-improvement→recursive-self-improvement, simcot-architecture→simcot-architecture-analysis
+- Fixed 1 typo: synch-training→synth-training
+- Fixed 3 model-variant references: codi-architecture→models, v0-model→models, sliding-window-cache→sliding-window-attention
+- Replaced inline model type references (composition, v0, simcot, etc.) with plain text where no wiki page exists
+- Added frontmatter to 16 pages missing it (7 analysis/, 2 references/, 1 articles/, 4 concepts/, 2 with corrupted `|---` prefix)
+|- Result: 0 broken wikilinks, 0 pages without frontmatter, 49 orphans (standalone analysis/ref pages), 4 TODO pages, 17 empty sources (new pages)
+
+## [2026-11-03] grounding | External verification of hardware and research claims
+- **Intel Xeon 6 / Granite Rapids**: verified against Phoronix AMX benchmarks (Sept 2025) — 1,024 FP16 MAC/cycle/core, AMX gives massive LLM inference benefit, MRDIMM-8800 confirmed
+- **Apple M4 Max**: verified against exolabs M4 cluster benchmarks, r/LocalLLaMA MLX benchmarks, Core AI GPU runtimes confirmed
+- **SIM-CoT**: corrected — wiki page described internal experiment, not published paper. Added arXiv:2509.20317 (ICLR 2026, Fudan/Shanghai AI Lab) — supervised implicit CoT with auxiliary decoder, boosts Coconut +8.2%, surpasses explicit CoT by +2.1%
+- **CODI**: verified — arXiv:2502.21074 (EMNLP 2025, King's College/Turing Institute), 3.1x compression, 43.7% GSM8K on GPT-2
+- **LittleLearner**: updated with paper details — arXiv:2608.13545 (Aug 2026), Qwen3-dense on 8×B200, 88B-token K-5 corpus, 5-stage filtering pipeline
+- **Coconut Latent-CoT**: updated with CODI/SIM-CoT/LOTUS references and arXiv IDs
+- Fixed 2 broken link lines in coconut-latent-cot.md See Also section
+- Result: 226 pages, 0 broken links, 0 missing frontmatter, 16 empty sources, 0 TODO pages

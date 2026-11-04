@@ -1,3 +1,13 @@
+---
+title: FastSimCoT Collapse Experiment Results
+created: 2026-10-28
+type: article
+tags: [fastsimcot, loss-collapse, autoregressive, grc, experiment-results]
+sources: []
+confidence: high
+state: draft
+---
+
 # FastSimCoT Collapse Experiment Results
 
 ## Executive Summary

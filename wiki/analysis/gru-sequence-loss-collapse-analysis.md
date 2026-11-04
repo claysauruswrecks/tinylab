@@ -1,3 +1,13 @@
+---
+title: GRU Sequence Loss + Scheduled Sampling: Collapse Analysis
+created: 2026-10-28
+type: analysis
+tags: [gru, loss-collapse, scheduled-sampling, training-diagnostics]
+sources: []
+confidence: medium
+state: draft
+---
+
 # GRU Sequence Loss + Scheduled Sampling: Collapse Analysis
 
 ## Date: 2026-10-28
@@ -121,4 +131,4 @@ Investigate alternative memory mechanisms (e.g., different recurrent architectur
 - [[fastsimcot-collapse-experiment-suite]] — Full experiment catalog
 - [[fastsimcot-collapse-experiment-results]] — Detailed results
 - [[training-inference-mismatch]] — Training vs inference gap
-- [[exposure-bias]] — Exposure bias in sequence models
+- [[exposure-bias-literature-review]] — Exposure bias in sequence models

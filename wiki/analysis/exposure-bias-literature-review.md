@@ -1,3 +1,13 @@
+---
+title: Exposure Bias and Token Collapse: Literature Review
+created: 2026-10-28
+type: analysis
+tags: [exposure-bias, token-collapse, literature-review]
+sources: []
+confidence: medium
+state: draft
+---
+
 # Exposure Bias and Token Collapse: Literature Review
 
 ## Date: 2026-10-28

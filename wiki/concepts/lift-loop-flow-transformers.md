@@ -70,7 +70,7 @@ LiFT positions itself between ELT (no teacher-student distillation, continuous d
 
 ### Deep supervision variants
 
-Naive [[deep-supervision]] asks every loop to predict the same target u*, which works but degrades past training depth. [[Iterative-supervision]] supervises every loop step but with identical targets. LiFT's trajectory supervision is a third option: each loop gets a **different fractional target** (1-s)b + s u*, enabling [[depth-generalization]] without a teacher.
+Naive [[deep-supervision]] asks every loop to predict the same target u*, which works but degrades past training depth. [[iterative-supervision]] supervises every loop step but with identical targets. LiFT's trajectory supervision is a third option: each loop gets a **different fractional target** (1-s)b + s u*, enabling [[depth-generalization]] without a teacher.
 
 ### Relation to language looped transformers
 

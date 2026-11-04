@@ -19,8 +19,8 @@ See also:
 - [[attention-architecture-comparison]] — architecture comparison with throughput scores
 - [[sliding-window-attention]] — SWA mechanism details
 - [[v2-model]] — V2Model (pure linear attention) architecture
-- [[codi-architecture]] — CODI model details
-- [[simcot-architecture]] — SimCoT model details
+- [[models]] — CODI model details
+- [[simcot-architecture-analysis]] — SimCoT model details
 
 ## Executive Summary
 

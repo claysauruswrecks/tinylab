@@ -20,7 +20,7 @@ State is a grid \(X \in \mathbb{R}^{H \times W \times C}\). Channels partitioned
 - \(C_{\text{hid}}\): latent reasoning state
 - \(C_{\text{task}}\): optional task embedding (multi-task ARC)
 
-Each cell sees its Moore 3×3 neighborhood. Perception uses learned 3×3 convolutions (maze) or fixed position-dependent attention (Sudoku, ARC). Dynamic self-attention was tried and collapsed to near-static patterns. NCA share the same decentralized philosophy as [[banded-swa]] (local-only operations with emergent global behavior) and [[synch-training]] (looped, recurrent architectures with test-time compute).
+Each cell sees its Moore 3×3 neighborhood. Perception uses learned 3×3 convolutions (maze) or fixed position-dependent attention (Sudoku, ARC). Dynamic self-attention was tried and collapsed to near-static patterns. NCA share the same decentralized philosophy as [[banded-swa]] (local-only operations with emergent global behavior) and [[synth-training]] (looped, recurrent architectures with test-time compute).
 
 **Update:** Shared residual rule, applied asynchronously:
 

@@ -1,3 +1,13 @@
+---
+title: Data Pipeline Review — Training, Snapshot Logging, and Record Separation
+created: 2026-10-30
+type: concept
+tags: [data-pipeline, training, snapshot-logging, record-separation]
+sources: []
+confidence: medium
+state: draft
+---
+
 # Data Pipeline Review — Training, Snapshot Logging, and Record Separation
 
 ## Goal

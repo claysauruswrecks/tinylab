@@ -1,3 +1,13 @@
+---
+title: FastSimCoT Autoregressive Collapse — Experiment Suite
+created: 2026-10-28
+type: concept
+tags: [fastsimcot, loss-collapse, autoregressive, grc, training-diagnostics]
+sources: []
+confidence: high
+state: draft
+---
+
 # FastSimCoT Autoregressive Collapse — Experiment Suite
 
 ## Problem Statement

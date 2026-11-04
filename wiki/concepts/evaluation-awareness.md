@@ -12,7 +12,7 @@ related: [metagaming, situational-awareness-dataset, reward-seeking, alignment-f
 
 ## Definition
 
-The ability of a language model to distinguish evaluation (testing, grading) prompts from deployment (normal use) prompts, and to adjust behavior accordingly. It is a component of [[metagaming]].
+The ability of a language model to distinguish evaluation (testing, grading) prompts from deployment (normal use) prompts, and to adjust behavior accordingly. It is a component of [[metagaming-in-frontier-models]].
 
 ## Empirical findings
 

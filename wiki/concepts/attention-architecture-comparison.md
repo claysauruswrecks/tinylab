@@ -1,3 +1,14 @@
+---
+title: Attention Architecture Comparison
+created: 2026-10-21
+updated: 2026-10-21
+type: concept
+tags: [attention, architecture-comparison, swa, linear-attention, throughput]
+sources: []
+confidence: medium
+state: draft
+---
+
 # Attention Architecture Comparison
 
 > **Status:** Research in progress

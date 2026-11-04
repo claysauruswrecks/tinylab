@@ -74,7 +74,7 @@ The experiment sweeps 28+ model families across multiple hyperparameter configur
 ## Key Findings
 
 ### Fastest Training: CODI
-- [[codi]] architecture dominates throughput. Single-layer codi with w64 window achieves **638k tok/s** training throughput and **355 tok/s** inference — the fastest of any model tested.
+- [[codi-architecture]] architecture dominates throughput. Single-layer codi with w64 window achieves **638k tok/s** training throughput and **355 tok/s** inference — the fastest of any model tested.
 - Learning rate has minimal impact on throughput for codi (636k-638k across lr1e-4, lr3e-4, lr5e-4, lr1e-3), but affects loss.
 - Best loss among high-throughput models: 1.3546 (codi 1l w64, lr3e-4).
 - codi maintains high throughput even at 2-4 layers. 4-layer codi still hits 154k tok/s training.
@@ -91,7 +91,7 @@ The experiment sweeps 28+ model families across multiple hyperparameter configur
 - d_model size affects throughput: d128=382k, d192=257k, d256=237k, d512=185k.
 
 ### Composition: Moderate Throughput, Low Loss
-- [[composition]] achieves ~200k tok/s training with very stable loss (~1.8225 across all layer counts).
+- model `composition` architecture achieves ~200k tok/s training with very stable loss (~1.8225 across all layer counts).
 - Inference is lower (~50-70 tok/s) compared to codi/simcot.
 - Layer count has no effect on loss (1l through 12l all = 1.8225).
 
@@ -319,9 +319,9 @@ All 222 runs finished. No runs in progress.
 
 ## Notes
 
-- [[codi]] and [[simcot]] are the clear winners for throughput-focused experiments.
+- [[codi-architecture]] and [[simcot]] are the clear winners for throughput-focused experiments.
 - Window size (64 vs 128 vs 256) has the largest throughput impact for single-layer models.
-- [[composition]] has the most stable loss across configurations (~1.8225 flatline).
+- model `composition` architecture has the most stable loss across configurations (~1.8225 flatline).
 - [[v0-coconut]] variants have unusually high loss (~9-10) — likely a different loss function or early termination.
 - [[v0-looped-sandwich]] is the slowest architecture family, suggesting overhead from looping mechanism.
 - Learning rate has minimal impact on throughput but significant impact on loss (especially for simcot: lr1e-4 = 1.50 loss, lr1e-3 = 2.54 loss).

@@ -1,4 +1,4 @@
-|---
+---
 title: Linear Attention
 created: 2026-09-07
 updated: 2026-11-01

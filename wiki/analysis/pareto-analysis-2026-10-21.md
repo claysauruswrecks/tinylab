@@ -1,3 +1,13 @@
+---
+title: 5-Axis Pareto Analysis — Updated Results
+created: 2026-10-21
+type: analysis
+tags: [pareto, scoring, multi-objective, architecture-selection]
+sources: []
+confidence: high
+state: draft
+---
+
 # 5-Axis Pareto Analysis — Updated Results
 
 ## Executive Summary

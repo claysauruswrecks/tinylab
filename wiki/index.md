@@ -1,13 +1,16 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-02 | Total pages: 219
+> Updated: 2026-11-03 | Total pages: 226
 
 ## Entities
 <!-- Alphabetical within section -->
 
-|- [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 14+ model types; rapid benchmarking
-|- [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
+||- [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 14+ model types; rapid benchmarking
+||- [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
+||- [[apple-m4-max|Apple M4 Max]] — Top-tier Apple dev box: 16-core CPU, 40-core GPU, 128 GB unified memory, 546 GB/s bandwidth
+||- [[apple-m4-pro|Apple M4 Pro]] — Mid-tier Apple dev box: 14-core CPU, 20-core GPU, 64 GB unified memory, 273 GB/s bandwidth
+||- [[intel-emerald-rapids|Intel Xeon 6 (Granite Rapids / Emerald Rapids)]] — AMX server CPUs for CPU-native training
 
 |- [[acowsik-self-play-pretraining|Self-Play Pretraining Reproduction (acowsik)]] — **Repo:** github.com/acowsik/self_play_pretraining — figure/table reproduction code (offline, no GPU)
 |- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — Small reasoning model from AMX; benchmark target for <100M parameter regime

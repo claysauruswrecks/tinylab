@@ -224,6 +224,6 @@ To implement true context extension in M2R models:
 
 - [[sliding-window-attention]] — the `window` parameter in M2R models
 - [[banded-swa]] — Banded Sliding Window Attention implementation
-- [[sliding-window-cache]] — KV cache for sliding window attention
+- [[sliding-window-attention]] — KV cache for sliding window attention
 - [[m2r-architecture]] — M2R model architecture overview
-- [[rope]] — Rotary Position Embedding (half-split, cyclic window support)
+- **RoPE** (Rotary Position Embedding) — half-split, cyclic window support

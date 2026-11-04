@@ -30,5 +30,5 @@ solidSF publicly presented BRCE as "our" Bayesian RSI paper in the same week (la
 
 - [[bayesian-recursive-capability-evolution|BRCE]] — Bayesian RSI formalism
 - [[recursive-self-improvement]] — RSI overview
-- [[bayesian-recursive-self-improvement]] — Bayesian RSI methods
+- [[recursive-self-improvement]] — Bayesian RSI methods
 - [[bennett-weakness]] — alternative theoretical account: weakness vs. simplicity

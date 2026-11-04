@@ -1,3 +1,13 @@
+---
+title: M2R Component-to-Suite Mapping
+created: 2026-09-28
+type: reference
+tags: [component-mapping, suite, m2r]
+sources: [raw/articles/grid.py]
+confidence: high
+state: draft
+---
+
 # M2R Component-to-Suite Mapping
 
 **Repository:** `/home/hermes/workspace/private/littlemachines/m2r`

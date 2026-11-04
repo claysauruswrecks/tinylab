@@ -1,3 +1,13 @@
+---
+title: All-SWA Architecture Analysis
+created: 2026-10-28
+type: analysis
+tags: [swa, simcot, codi, architecture-analysis]
+sources: []
+confidence: high
+state: draft
+---
+
 # All-SWA Architecture Analysis
 
 ## Question

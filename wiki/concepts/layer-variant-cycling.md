@@ -75,4 +75,4 @@ The `build_train_args` function in `launch.py` will pass all non-None override f
 
 - [[training-grid-sweep]] — Suite 18 training sweep
 - [[grid-bench-overview]] — full suite list
-- [[v0-model|V0 Model]] — base model architecture
+- [[models|V0 Model]] — base model architecture

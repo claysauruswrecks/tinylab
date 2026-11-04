@@ -1,3 +1,13 @@
+---
+title: SWA Architecture + Reasoning Research
+created: 2026-10-28
+type: analysis
+tags: [swa, reasoning-architecture, research-plan]
+sources: []
+confidence: medium
+state: draft
+---
+
 # SWA Architecture + Reasoning Research
 
 ## Date: 2026-10-28

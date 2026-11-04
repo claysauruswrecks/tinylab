@@ -19,6 +19,12 @@ The practice of deriving LM architecture from a single-core hardware roofline be
 - Dispatch floor: 1.4–1.5 µs per GEMM
 - Design rule: issue **few large GEMMs** rather than many small ones
 
+## Apple Silicon Roofline (M4 Max, Core AI GPU)
+- Qwen3-0.6B: ~500 tok/s decode (Core AI), ~455 tok/s (MLX)
+- Qwen3-8B: ~94 tok/s (Core AI), ~90 tok/s (MLX)
+- Granite-4.0-H 350M: ~522 tok/s (MLX)
+- Energy-efficient but lower absolute throughput than AMX for training-scale workloads
+
 ## Architecture Choices from Roofline
 1. Fat-enough GEMMs (`d_model=256`, `d_ff=640`, SWA window 256)
 2. Few layers (6), interleaved lin/swa

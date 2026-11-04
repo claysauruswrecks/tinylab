@@ -1,3 +1,13 @@
+---
+title: Inference Quality Assessment — Current Status
+created: 2026-10-31
+type: analysis
+tags: [inference, quality-assessment, checkpoint-validation]
+sources: []
+confidence: medium
+state: draft
+---
+
 # Inference Quality Assessment — Current Status
 
 ## Summary

@@ -82,5 +82,5 @@ The Bayesian line is not currently winning public leaderboards. It is the right 
 
 - [[recursive-self-improvement]] — RSI overview
 - [[solidSF]] — the group that presented BRCE
-- [[recursive-self-improvement-overview]] — BRCE analysis in context
+- [[recursive-self-improvement]] — BRCE analysis in context
 - [[bennett-weakness]] — alternative theoretical account: weakness vs. simplicity

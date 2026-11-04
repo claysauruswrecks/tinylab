@@ -1,3 +1,13 @@
+---
+title: 5-Axis Pareto Scoring
+created: 2026-10-21
+type: concept
+tags: [pareto, scoring, multi-objective, architecture-selection]
+sources: []
+confidence: medium
+state: draft
+---
+
 # 5-Axis Pareto Scoring
 
 ## Purpose

@@ -1,3 +1,13 @@
+---
+title: M2R v1 Training Summary
+created: 2026-10-21
+type: reference
+tags: [training, v1, m2r, failed-run]
+sources: []
+confidence: medium
+state: draft
+---
+
 # M2R v1 Training Summary
 
 ## Training Run: m2r-v1-100m

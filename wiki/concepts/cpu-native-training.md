@@ -12,7 +12,12 @@ state: draft
 # CPU-Native Training
 
 ## Overview
-The methodology of deriving LM architecture from a single-core CPU roofline, then training on that same core. pioneered by [[greg-diamos]] with [[amx-reasoning-v1-instruct]] on Intel AMX.
+The methodology of deriving LM architecture from a single-core CPU roofline, then training on that same core. Pioneered by [[greg-diamos]] with [[amx-reasoning-v1-instruct]] on Intel AMX.
+
+## Hardware Platform
+- **Training:** Intel Xeon 6 (Granite Rapids / Emerald Rapids) with AMX tensor units
+- **Dev / Inference QA:** Apple M4 Max (128 GB unified memory) or M4 Pro for prototyping
+- **Workflow:** M4 Max for rapid iteration, Emerald Rapids for full-scale training
 
 ## Thesis
 Treat per-core AMX as a new accelerator class, not "CPU inference of GPU models." A many-core CPU is a farm of independent trainers/inferencers rather than a weak GPU.
@@ -25,6 +30,7 @@ Operational need: ≥10k tok/s single-core CPU model to chew large private corpu
 - L2-cache-resident decode: **14,572 tok/s**
 - 4.91B tokens ≈ ~8.6 days on one core
 - 32-core CPU ≈ multi-trillion-token foundation in a couple months
+- Apple M4 Max inference: **500+ tok/s** (Qwen3-0.6B, Core AI GPU)
 
 ## Design Constraints (from Roofline)
 - One AMX core sustains ~2,231 GF/s bf16 matmul but pays 1.4–1.5 µs dispatch floor
@@ -38,7 +44,7 @@ Operational need: ≥10k tok/s single-core CPU model to chew large private corpu
 - **Expert-parallel MoE:** possible but fights "L2-resident" thesis unless routing is sticky
 
 ## Key Papers/Work
--  — the canonical experiment
+- [[amx-reasoning-v1-instruct]] — the canonical experiment
 - [[structure-over-scale]] — parallel 2026 CPU-native work on AMD EPYC
 - [[liquid-ai]] — device-native foundation models
 
@@ -46,4 +52,5 @@ Operational need: ≥10k tok/s single-core CPU model to chew large private corpu
 - [[roofline]] — performance analysis pattern
 - [[tiny-models-emergence]] — results from this methodology
 - [[l2-resident]] — L2 cache residency strategy
-- [[intel-emerald-rapids]] — the hardware platform
+- [[intel-emerald-rapids]] — the server hardware platform
+- [[apple-m4-max]] — Apple Silicon dev box
