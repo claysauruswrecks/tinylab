@@ -78,7 +78,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -119,7 +119,31 @@ help:
 	@echo "  make bench-grid-quick-parallel Parallel quick sweep (WORKERS=N)"
 	@echo "  make bench-grid-parallel   Parallel production sweep (WORKERS=N)"
 	@echo "  make bench-grid-smoke-parallel Parallel smoke test (WORKERS=N)"
-	@echo "  make bench-grid-full-parallel    Parallel full sweep (WORKERS=N)"
+	@echo "  make bench-compile             torch.compile impact (Suite 4)"
+	@echo "  make bench-v1-model            V1Model vs v0 full forward/backward"
+	@echo "  make bench-v1-tokenizers       BPE vs unicode checkpoint compare"
+	@echo "  make bench-model               Composed model end-to-end pass"
+	@echo "  make bench-variants            v0 vs v1 serial CPU compare"
+	@echo "  make bench-suite SUITE=<name>  Run any suite by name"
+	@echo "  make bench-model-architecture  Suite 4: 16 families x metrics"
+	@echo "  make bench-training-methods    Suite 5: STaR, TPT, Quiet-STaR, GRPO"
+	@echo "  make bench-optimization-features Suite 6: checkpointing, rope loop, bf16"
+	@echo "  make bench-loss-functions      Suite 7: CE vs adaptive softmax"
+	@echo "  make bench-elicitation         Suite 8: trace gen, filter, retrain"
+	@echo "  make bench-moe-routing         Suite 9: MoEMLP, MoRRouter balance"
+	@echo "  make bench-loop-block          Suite 10: LoopBlock depth sweep"
+	@echo "  make bench-v2-model            Suite 11: V2Model, HybridModel"
+	@echo "  make bench-speed-benchmark     Suite 13: V1Model fwd/bwd by layer"
+	@echo "  make bench-component-benchmarks Suite 14: v0 block forward time"
+	@echo "  make bench-data-pipeline       Suite 15: byte tokenizer, window cache"
+	@echo "  make bench-component           Suite 16: throughput, loss, cache, TPS/LPS"
+	@echo "  make bench-composed-models     Suite 17: BestBlock, ChainPool, SpecRouter"
+	@echo "  make bench-seq-len-scaling     Suite 19: inference throughput vs seq len"
+	@echo "  make bench-moe-routing-quality Suite 20: MoE balance, entropy, latency"
+	@echo "  make bench-loop-block-scaling  Suite 22: LoopBlock depth, throughput"
+	@echo "  make bench-speed-scaling       Suite 23: speed across model sizes"
+	@echo "  make bench-component-bench-all Suite 24: all catalog component latencies"
+	@echo "  make bench-context-window-extension Suite 25: YaRN, NoPE, rope_window"
 	@echo ""
 	@echo "  NOTE: --workers N enables parallel execution across families."
 	@echo "  Each run writes to bench/<timestamp>/ and creates bench/latest symlink."
@@ -423,19 +447,19 @@ bench-grid: bench-grid-production
 .PHONY: bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel
 
 bench-grid-smoke-parallel:
-	@echo "=== Grid sweep smoke (parallel): 1 family, WORKERS=$(WORKERS) ==="\
+	@echo "=== Grid sweep smoke (parallel): 1 family, WORKERS=$(WORKERS) ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke --families v0-allswa --workers $(WORKERS)
 
 bench-grid-quick-parallel:
-	@echo "=== Grid sweep quick (parallel): all families, WORKERS=$(WORKERS) ==="\
+	@echo "=== Grid sweep quick (parallel): all families, WORKERS=$(WORKERS) ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier quick --workers $(WORKERS)
 
 bench-grid-full-parallel:
-	@echo "=== Grid sweep full (parallel): all families, WORKERS=$(WORKERS) ==="\
+	@echo "=== Grid sweep full (parallel): all families, WORKERS=$(WORKERS) ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier full --workers $(WORKERS)
 
 bench-grid-parallel:
-	@echo "=== Grid sweep production (parallel): all families, WORKERS=$(WORKERS) ==="\
+	@echo "=== Grid sweep production (parallel): all families, WORKERS=$(WORKERS) ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --workers $(WORKERS)
 
 # ---------------------------------------------------------------------------
@@ -505,3 +529,170 @@ train-top:
 		--output-dir $(OUTPUT_DIR)
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# Individual runner suites — each suite module is callable via make bench-<name>
+# ---------------------------------------------------------------------------
+
+# Suite 4: Model architecture (16 families x forward/backward + component metrics)
+bench-model-architecture:
+	@echo "=== Suite 4: Model Architecture ==="
+	$(UV_RUN) -m m2r.bench.suites.model_architecture
+
+# Suite 5: Training methods (STaR, TPT, Quiet-STaR, GRPO, CriticFreeRL)
+bench-training-methods:
+	@echo "=== Suite 5: Training Methods ==="
+	$(UV_RUN) -m m2r.bench.suites.training_methods
+
+# Suite 6: Optimization features (checkpointing, rope loop, bf16, depth sampling)
+bench-optimization-features:
+	@echo "=== Suite 6: Optimization Features ==="
+	$(UV_RUN) -m m2r.bench.suites.optimization_features
+
+# Suite 7: Loss functions (cross-entropy vs adaptive softmax)
+bench-loss-functions:
+	@echo "=== Suite 7: Loss Functions ==="
+	$(UV_RUN) -m m2r.bench.suites.loss_functions
+
+# Suite 8: Elicitation (trace generation, filter, retrain)
+bench-elicitation:
+	@echo "=== Suite 8: Elicitation ==="
+	$(UV_RUN) -m m2r.bench.suites.elicitation
+
+# Suite 9: MoE routing
+bench-moe-routing:
+	@echo "=== Suite 9: MoE Routing ==="
+	$(UV_RUN) -m m2r.bench.suites.moe_routing
+
+# Suite 10: LoopBlock
+bench-loop-block:
+	@echo "=== Suite 10: LoopBlock ==="
+	$(UV_RUN) -m m2r.bench.suites.loop_block
+
+# Suite 11: V2+Hybrid models
+bench-v2-model:
+	@echo "=== Suite 11: V2+Hybrid Models ==="
+	$(UV_RUN) -m m2r.bench.suites.v2_hybrid
+
+# Suite 13: Speed benchmark
+bench-speed-benchmark:
+	@echo "=== Suite 13: Speed Benchmark ==="
+	$(UV_RUN) -m m2r.bench.suites.speed_benchmark
+
+# Suite 14: Component benchmarks
+bench-component-benchmarks:
+	@echo "=== Suite 14: Component Benchmarks ==="
+	$(UV_RUN) -m m2r.bench.suites.component_benchmarks
+
+# Suite 15: Data pipeline
+bench-data-pipeline:
+	@echo "=== Suite 15: Data Pipeline ==="
+	$(UV_RUN) -m m2r.bench.suites.data_pipeline
+
+# Suite 16: Component (throughput, loss, cache, TPS/LPS)
+bench-component:
+	@echo "=== Suite 16: Component ==="
+	$(UV_RUN) -m m2r.bench.suites.component
+
+# Suite 17: Composed models
+bench-composed-models:
+	@echo "=== Suite 17: Composed Models ==="
+	$(UV_RUN) -m m2r.bench.suites.composed_models
+
+# Suite 19: Seq len scaling
+bench-seq-len-scaling:
+	@echo "=== Suite 19: Seq Len Scaling ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_seq_scaling
+
+# Suite 20: MoE routing quality
+bench-moe-routing-quality:
+	@echo "=== Suite 20: MoE Routing Quality ==="
+	$(UV_RUN) -m m2r.bench.suites.moe_routing_quality
+
+# Suite 22: LoopBlock scaling
+bench-loop-block-scaling:
+	@echo "=== Suite 22: LoopBlock Scaling ==="
+	$(UV_RUN) -m m2r.bench.suites.loop_block_scaling
+
+# Suite 23: Speed scaling
+bench-speed-scaling:
+	@echo "=== Suite 23: Speed Scaling ==="
+	$(UV_RUN) -m m2r.bench.suites.speed_scaling
+
+# Suite 24: All components
+bench-component-bench-all:
+	@echo "=== Suite 24: All Components ==="
+	$(UV_RUN) -m m2r.bench.suites.component_bench_all
+
+# Suite 25: Context window extension
+bench-context-window-extension:
+	@echo "=== Suite 25: Context Window Extension ==="
+	$(UV_RUN) -m m2r.bench.suites.context_window_extension
+
+# ---------------------------------------------------------------------------
+# CLI suites — standalone scripts
+# ---------------------------------------------------------------------------
+
+bench-compile:
+	@echo "=== CLI torch.compile impact ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_compile --seq-lens $(SEQ_LENS)
+
+bench-v1-model:
+	@echo "=== CLI v1 model (V1Model vs v0 full forward/backward) ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_v1_model
+
+bench-v1-tokenizers:
+	@echo "=== CLI v1 tokenizers (BPE vs unicode checkpoint compare) ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_v1_tokenizers
+
+bench-model:
+	@echo "=== CLI model bench (composed model end-to-end) ==="
+	$(UV_RUN) -m m2r.bench.suites.model_bench
+
+bench-variants:
+	@echo "=== CLI model variants (v0 vs v1 serial CPU compare) ==="
+	$(UV_RUN) -m m2r.bench.suites.model_variants
+
+# ---------------------------------------------------------------------------
+# Script targets
+# ---------------------------------------------------------------------------
+
+scripts/train-all:
+	@echo "=== Train all (scripts/train_all.py) ==="
+	$(UV_RUN) scripts/train_all.py
+
+scripts/train-verify:
+	@echo "=== Train verify (scripts/train_verify.py) ==="
+	$(UV_RUN) scripts/train_verify.py
+
+scripts/download-data:
+	@echo "=== Download data (scripts/download_data.py) ==="
+	$(UV_RUN) scripts/download_data.py
+
+scripts/download-tokenizer:
+	@echo "=== Download tokenizer (scripts/download_tokenizer.py) ==="
+	$(UV_RUN) scripts/download_tokenizer.py
+
+scripts/sample-datasets:
+	@echo "=== Sample datasets (scripts/sample_datasets.py) ==="
+	$(UV_RUN) scripts/sample_datasets.py
+
+scripts/prepare-arithmetic-data:
+	@echo "=== Prepare arithmetic data (scripts/prepare_arithmetic_data.py) ==="
+	$(UV_RUN) scripts/prepare_arithmetic_data.py
+
+# ---------------------------------------------------------------------------
+# Unified suite runner — run any suite by name
+# Usage: make bench-suite SUITE=model_architecture
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-suite
+bench-suite:
+	@echo "=== Running suite: $(SUITE) ==="
+	@if [ -z "$(SUITE)" ]; then \
+		echo "ERROR: SUITE= required. E.g. make bench-suite SUITE=model_architecture"; \
+		echo "Available suites:"; \
+		$(UV_RUN) -m m2r.catalog --list 2>/dev/null || true; \
+		exit 1; \
+	fi
+	$(UV_RUN) -m m2r.bench.suites.$(SUITE)
