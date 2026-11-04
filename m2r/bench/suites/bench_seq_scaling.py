@@ -28,7 +28,7 @@ description: str = "Inference throughput vs input sequence length (256-4096 toke
 
 SEQ_LENS = [64, 128, 256, 512, 1024, 2048, 4096]
 BATCH_SIZE = 1
-N_ITER = 50
+N_ITER = 10  # smoke test — use 50 for production
 
 
 def _build_v0_model(cfg: ModelConfig) -> nn.Module:

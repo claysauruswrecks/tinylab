@@ -1,0 +1,17 @@
+model,component,seq_len,forward_ms,forward_backward_ms,params
+v0,forward,64,6.804,34.887,7492448
+v0,forward_backward,64,6.804,34.887,7492448
+v0,forward,128,11.778,65.377,7492448
+v0,forward_backward,128,11.778,65.377,7492448
+v0,forward,256,19.088,96.765,7492448
+v0,forward_backward,256,19.088,96.765,7492448
+v0,forward,512,29.992,153.719,7492448
+v0,forward_backward,512,29.992,153.719,7492448
+v1,forward,64,4.806,28.264,5134976
+v1,forward_backward,64,4.806,28.264,5134976
+v1,forward,128,11.514,58.821,5134976
+v1,forward_backward,128,11.514,58.821,5134976
+v1,forward,256,17.864,92.543,5134976
+v1,forward_backward,256,17.864,92.543,5134976
+v1,forward,512,28.025,148.066,5134976
+v1,forward_backward,512,28.025,148.066,5134976
