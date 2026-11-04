@@ -47,6 +47,9 @@ FAMILIES: tuple[Family, ...] = (
     Family("chain-pool", "unicode", trainable=False),
     Family("spec-router", "unicode", trainable=False),
     Family("ultra", "unicode", trainable=False),
+    Family("simv1", "unicode"),
+    Family("hybridv2", "unicode"),
+    Family("hybridv3", "unicode"),
 )
 
 # Axes copied from the old grid YAML files. Do not invent new values.

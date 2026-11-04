@@ -23,6 +23,9 @@ from ..model.lotus_model import LotusModel
 from ..model.rlt_model import RLTModel
 from ..model.sandwich_model import SandwichModel
 from ..model.simcot_model import SimCoTModel
+from ..model.simv1_model import SimV1Model
+from ..model.hybrid_v2_model import HybridV2Model
+from ..model.hybrid_v3_model import HybridV3Model
 from ..model.v1.core import V1Model, V1Config
 from .model_kwargs import make_model_kwargs
 
@@ -270,6 +273,32 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
             n_rounds, n_experts, depth_scale, model.stored_params()
         )
     )
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("simv1")
+def _build_simv1(config: Config, **kwargs) -> torch.nn.Module:
+    n_layers = int(kwargs.get("n_layers", 6))
+    model = SimV1Model(config.model, n_layers=n_layers)
+    warnings.warn("SimV1Model: n_layers={}, params={:,}".format(n_layers, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("hybridv2")
+def _build_hybridv2(config: Config, **kwargs) -> torch.nn.Module:
+    n_layers = int(kwargs.get("n_layers", 6))
+    d_mem = int(kwargs.get("d_mem", 64))
+    model = HybridV2Model(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("HybridV2Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("hybridv3")
+def _build_hybridv3(config: Config, **kwargs) -> torch.nn.Module:
+    n_layers = int(kwargs.get("n_layers", 6))
+    d_mem = int(kwargs.get("d_mem", 64))
+    model = HybridV3Model(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("HybridV3Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
