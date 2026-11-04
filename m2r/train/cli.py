@@ -433,4 +433,30 @@ def parse_args() -> argparse.Namespace:
         choices=["cross_entropy", "bce"],
         help="Loss function to use: 'cross_entropy' (default, softmax over vocab) or 'bce' (binary cross-entropy with separate head). BCE is only available for SimCoTModel.",
     )
+    # YaRN context extension
+    p.add_argument(
+        "--yarn-factor",
+        type=float,
+        default=None,
+        help="YaRN context extension factor (default: None → no extension).",
+    )
+    p.add_argument(
+        "--yarn-temp",
+        type=float,
+        default=None,
+        help="YaRN attention temperature override (default: None → auto).",
+    )
+    # NoPE (no positional encoding) layers
+    p.add_argument(
+        "--nope-layers",
+        type=str,
+        default=None,
+        help="Comma-separated layer indices to use NoPE (no positional encoding). Defaults to None.",
+    )
+    p.add_argument(
+        "--nope-log-a",
+        type=float,
+        default=None,
+        help="NoPE log_a parameter for learned positional embeddings. Defaults to None.",
+    )
     return p.parse_args()

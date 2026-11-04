@@ -21,7 +21,7 @@ import torch.nn as nn
 from ...config import ModelConfig
 
 
-OUTPUT_DIR = Path(__file__).parents[3] / "bench" / "output"
+OUTPUT_DIR = Path(__file__).parents[2] / "output"
 
 name: str = "seq_len_scaling"
 description: str = "Inference throughput vs input sequence length (256-4096 tokens)"
@@ -44,7 +44,7 @@ def _build_v1_model(cfg: ModelConfig) -> nn.Module:
     v1_cfg = V1Config(
         d_model=cfg.d_model,
         n_layers=cfg.n_layers,
-        layer_types=cfg.layer_types,
+        layer_types=tuple(cfg.layer_types) if cfg.layer_types else ("swa", "lin"),
         q_heads=cfg.q_heads,
         d_head=cfg.d_head,
         kv_heads=cfg.kv_heads,
@@ -104,9 +104,18 @@ def _bench_seq(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: int 
         raise ValueError("Model has no config (no 'c' or 'config' attribute)")
     device = next(model.parameters()).device if hasattr(model, 'parameters') else torch.device('cpu')
     vocab_size = c.vocab_size if hasattr(c, 'vocab_size') else 16384
+    window = getattr(c, 'window', 256)  # respect model's window size
     # Full models (Model, V1Model) expect token indices via body(), not a direct forward
     idx = torch.randint(0, vocab_size, (batch_size, seq_len), device=device)
-    mask = torch.tril(torch.ones(seq_len, seq_len, device=device)).unsqueeze(0).unsqueeze(0)
+    # Use the model's own mask builder if available, otherwise build a windowed mask
+    if hasattr(model, 'build_mask') and model.build_mask is not None:
+        mask = model.build_mask(seq_len, device=device)
+    else:
+        mask = torch.tril(torch.ones(seq_len, seq_len, device=device)).unsqueeze(0).unsqueeze(0)
+        # Cap mask to model's window for SWA models (use multiplication, not bitwise)
+        if window and window < seq_len and window > 0:
+            window_mask = torch.triu(torch.ones(seq_len, seq_len, device=device), diagonal=-window)
+            mask = mask * window_mask
 
     # Warmup — use body() for models that have it (no direct forward)
     if hasattr(model, 'body'):
@@ -134,16 +143,17 @@ def _bench_seq(model: nn.Module, seq_len: int, batch_size: int = 1, n_iter: int 
     # grad on the embedding output via torch.autograd.gradcheck pattern.
     bwd_times = []
     mask2 = mask.clone()
+    t_ref = time.perf_counter()
     for _ in range(5):  # warmup backward
         model.zero_grad()
         _ = model.body(idx, mask2).sum().backward()
     # Backward measurement — do NOT use torch.no_grad() here; we need grad tracking
     for _ in range(n_iter):
         model.zero_grad()
+        t0 = time.perf_counter()
         _ = model.body(idx, mask2).sum().backward()
         t1 = time.perf_counter()
-        bwd_times.append(t1)
-    bwd_times = [0.01] + bwd_times[1:]  # prepend warmup slot
+        bwd_times.append(t1 - t0)
 
     fwd_times = sorted(fwd_times)
     bwd_times = sorted(bwd_times)
@@ -179,17 +189,16 @@ def run(config: dict) -> dict:
                 })
                 continue
 
-            cfg = ModelConfig(
-                d_model=64,
-                n_layers=2,
-                d_ff=128,
-                window=64,
-                act="relu2",
-            )
-            model = builder(cfg)
-
             for seq_len in SEQ_LENS:
                 try:
+                    cfg = ModelConfig(
+                        d_model=64,
+                        n_layers=2,
+                        d_ff=128,
+                        window=seq_len,  # match window to seq_len for this iteration
+                        act="relu2",
+                    )
+                    model = builder(cfg)
                     stats = _bench_seq(model, seq_len, BATCH_SIZE, N_ITER)
                     results.append({
                         "benchmark": "bench_seq_scaling",

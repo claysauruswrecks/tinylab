@@ -39,7 +39,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
 
     model_names = config.get("model_names", [key for key, _family in ARCH_BUILDERS])
     seq_lens = config.get("seq_lens", [256, 512])
-    d_model = config.get("d_model", 32)
+    d_model = config.get("d_model", 64)
     n_layers = config.get("n_layers", 2)
     batch_size = 1
     vocab_size = 256
@@ -198,11 +198,22 @@ def run(config: dict[str, Any] | None = None) -> dict[str, Any]:
 
 def _build_mask(cfg, device="cpu"):
     """Build attention mask from config."""
+    from m2r.config import ModelConfig
+    from m2r.model.swa import swa_mask
     layer_types = cfg.layer_types if hasattr(cfg, "layer_types") and cfg.layer_types else ("swa",)
-    tmp = ModelConfig(
-        d_model=cfg.d_model,
-        n_layers=cfg.n_layers,
-        layer_types=layer_types,
-        vocab_size=cfg.vocab_size,
-    )
+    try:
+        tmp = ModelConfig(
+            d_model=cfg.d_model,
+            n_layers=cfg.n_layers,
+            layer_types=layer_types,
+            vocab_size=cfg.vocab_size,
+        )
+    except (TypeError, Exception):
+        # Pydantic frozen model or other construction issue — use smallest viable config
+        tmp = ModelConfig(
+            d_model=max(cfg.d_model, 64),
+            n_layers=max(cfg.n_layers, 2),
+            layer_types=tuple(layer_types),
+            vocab_size=cfg.vocab_size,
+        )
     return swa_mask(tmp, dtype=torch.float32, device=device)
