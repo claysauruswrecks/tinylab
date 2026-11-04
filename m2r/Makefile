@@ -131,8 +131,8 @@ help:
 	@echo "  make rlt-grid-smoke-all # Full grid + all models: 1M tokens"
 	@echo ""
 	@echo "Testing:"
-	@echo "  make test-all           Run ALL unit tests (no checkpoints needed)"
-	@echo "  make integrate-all      Run ALL integration tests (requires trained checkpoints)"
+	@echo "  make test-all           Run ALL 90 tests (unit + integration)"
+	@echo "  make integrate-all      Run 16 integration tests only (checkpoints required)"
 	@echo ""
 	@echo "Utility:"
 	@echo "  make dry-run            Print training commands without executing"
@@ -295,7 +295,8 @@ dry-run:
 .PHONY: test-all
 
 test-all:
-	@echo "=== M2R Test-All: unit tests only ==="
+	@echo "=== M2R Test-All: ALL 90 tests (unit + integration) ==="
+	@echo "Note: 16 integration tests require trained checkpoints (fail if missing)"
 	@PYTHONPATH=.. uv run python -m pytest tests/ scripts/test_stored_params.py --tb=short -q --color=yes
 
 # ---------------------------------------------------------------------------
@@ -435,12 +436,8 @@ bench-grid-production:
 	@echo "=== Grid sweep production: d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production
 
-bench-grid:\
-	@echo "=== Grid sweep: all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=64..32768 ==="\
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
-	@echo ""
-	@echo "=== Grid sweep (compiled): all families, d=64/128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="\
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --compile
+bench-grid: bench-grid-production
+	@echo "=== Grid sweep: alias for bench-grid-production ==="
 
 # Parallel grid sweep targets
 .PHONY: bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel
