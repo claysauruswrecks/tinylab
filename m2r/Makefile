@@ -61,6 +61,9 @@ N ?= 10
 SEQ_LENS ?= 64 128 256 512 1024 2048 4096
 SEQ_LENS_ARGS := $(if $(SEQ_LENS),--seq-len $(SEQ_LENS),)
 
+# Default number of parallel workers (used by bench-*-parallel targets)
+WORKERS ?= 4
+
 # ---------------------------------------------------------------------------
 # Output namespace: timestamped directories with latest symlink
 # ---------------------------------------------------------------------------
