@@ -41,6 +41,10 @@ class BenchSeqResult:
     n_experts: int = 0
     rope_base: float = 10000.0
     act: str = "relu2"
+    yarn_factor: float = 1.0
+    yarn_temp: float = 1.0
+    yarn_mode: str = "ntk"
+    extension_mode: str = "auto"
 
     def to_dict(self) -> dict[str, object]:
         """Return a dict for embedding in CSV or W&B."""
@@ -62,4 +66,8 @@ class BenchSeqResult:
             "n_experts": self.n_experts,
             "rope_base": self.rope_base,
             "act": self.act,
+            "yarn_factor": self.yarn_factor,
+            "yarn_temp": self.yarn_temp,
+            "yarn_mode": self.yarn_mode,
+            "extension_mode": self.extension_mode,
         }

@@ -88,6 +88,24 @@ TIERS = {
         "rope_base": [10000.0],
         "act": ["relu2"],
     },
+    "production_reasoning": {
+        # Reasoning models: deep stacks, long context, wide windows
+        "d_models": [512, 1024, 2048],
+        "n_layers": [1, 2, 6, 8, 12],
+        "seq_lens": [8192, 16384, 32768, 65536],
+        "windows": [512, 1024, 2048, 4096],
+        "n_steps": 3,
+        "families": None,
+        "nope_layers": [0, 1, 2],
+        "n_experts": [0, 4],
+        "rope_base": [10000.0],
+        "act": ["relu2"],
+        # Context extension configs
+        "yarn_factor": [1.0, 2.0, 4.0],
+        "yarn_temp": [1.0, 0.5, 0.25],
+        "yarn_mode": ["ntk", "ntk_by_parts"],
+        "extension_mode": ["auto", "training", "inference", "both"],
+    },
 }
 
 # All families to benchmark (expanded from 16 to cover train-all)
@@ -192,6 +210,66 @@ def parse_args() -> argparse.Namespace:
         type=str,
         default=None,
         help="Activation function to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--yarn-factor",
+        nargs="+",
+        type=float,
+        default=None,
+        help="YaRN frequency scaling factor to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--yarn-temp",
+        nargs="+",
+        type=float,
+        default=None,
+        help="YaRN temperature scaling to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--yarn-mode",
+        nargs="+",
+        type=str,
+        default=None,
+        choices=["ntk", "ntk_by_parts"],
+        help="YaRN mode to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--extension-mode",
+        nargs="+",
+        type=str,
+        default=None,
+        choices=["auto", "training", "inference", "both"],
+        help="Extension mode to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--yarn-factor-ext",
+        nargs="+",
+        type=float,
+        default=None,
+        help="YaRN factor for extension comparison sweep",
+    )
+    parser.add_argument(
+        "--yarn-temp-ext",
+        nargs="+",
+        type=float,
+        default=None,
+        help="YaRN temp for extension comparison sweep",
+    )
+    parser.add_argument(
+        "--yarn-mode-ext",
+        nargs="+",
+        type=str,
+        default=None,
+        choices=["ntk", "ntk_by_parts"],
+        help="YaRN mode for extension comparison sweep",
+    )
+    parser.add_argument(
+        "--extension-mode-ext",
+        nargs="+",
+        type=str,
+        default=None,
+        choices=["auto", "training", "inference", "both"],
+        help="Extension mode for extension comparison sweep",
     )
     parser.add_argument(
         "--tier",
@@ -342,6 +420,19 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
     act_list = args.act if args.act else tier["act"]
     n_steps = args.steps
 
+    # Context extension configs (only in tiers that define them)
+    yarn_factor_list = [float(x) for x in args.yarn_factor] if args.yarn_factor else tier.get("yarn_factor", [1.0])
+    yarn_temp_list = [float(x) for x in args.yarn_temp] if args.yarn_temp else tier.get("yarn_temp", [1.0])
+    yarn_mode_list = list(args.yarn_mode) if args.yarn_mode else tier.get("yarn_mode", ["ntk"])
+    extension_mode_list = list(args.extension_mode) if args.extension_mode else tier.get("extension_mode", ["auto"])
+
+    # Extension comparison sweep (separate from baseline)
+    has_ext_sweep = "yarn_factor_ext" in tier
+    yarn_factor_ext_list = [float(x) for x in args.yarn_factor_ext] if args.yarn_factor_ext else tier.get("yarn_factor_ext", [1.0])
+    yarn_temp_ext_list = [float(x) for x in args.yarn_temp_ext] if args.yarn_temp_ext else tier.get("yarn_temp_ext", [1.0])
+    yarn_mode_ext_list = list(args.yarn_mode_ext) if args.yarn_mode_ext else tier.get("yarn_mode_ext", ["ntk"])
+    extension_mode_ext_list = list(args.extension_mode_ext) if args.extension_mode_ext else tier.get("extension_mode_ext", ["auto"])
+
     # Normalize single values to lists for list-indexing later
     if isinstance(d_models, int):
         d_models = [d_models]
@@ -378,6 +469,16 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
         "n_steps": n_steps,
         "families": families,
         "compile": args.compile,
+        "yarn_factor": yarn_factor_list,
+        "yarn_temp": yarn_temp_list,
+        "yarn_mode": yarn_mode_list,
+        "extension_mode": extension_mode_list,
+        # Extension comparison sweep (if defined)
+        "has_ext_sweep": has_ext_sweep,
+        "yarn_factor_ext": yarn_factor_ext_list,
+        "yarn_temp_ext": yarn_temp_ext_list,
+        "yarn_mode_ext": yarn_mode_ext_list,
+        "extension_mode_ext": extension_mode_ext_list,
     }
 
 
@@ -414,6 +515,25 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     if isinstance(act_list, str):
         act_list = [act_list]
     n_steps = config.get("n_steps", 5)
+    yarn_factor_list = config.get("yarn_factor", [1.0])
+    if isinstance(yarn_factor_list, (int, float)):
+        yarn_factor_list = [float(yarn_factor_list)]
+    yarn_temp_list = config.get("yarn_temp", [1.0])
+    if isinstance(yarn_temp_list, (int, float)):
+        yarn_temp_list = [float(yarn_temp_list)]
+    yarn_mode_list = config.get("yarn_mode", ["ntk"])
+    if isinstance(yarn_mode_list, str):
+        yarn_mode_list = [yarn_mode_list]
+    extension_mode_list = config.get("extension_mode", ["auto"])
+    if isinstance(extension_mode_list, str):
+        extension_mode_list = [extension_mode_list]
+
+    # Extension comparison sweep (separate from baseline)
+    has_ext_sweep = config.get("has_ext_sweep", False)
+    yarn_factor_ext_list = config.get("yarn_factor_ext", [1.0])
+    yarn_temp_ext_list = config.get("yarn_temp_ext", [1.0])
+    yarn_mode_ext_list = config.get("yarn_mode_ext", ["ntk"])
+    extension_mode_ext_list = config.get("extension_mode_ext", ["auto"])
     if isinstance(d_models, int):
         d_models = [d_models]
     batch_size = 1
@@ -425,6 +545,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     print(f"[bench_all_families] Compile: {'ON' if compile_model else 'OFF'}")
     print(f"[bench_all_families] d_models={d_models} n_layers={n_layers_list} seq_lens={seq_lens} windows={windows}")
     print(f"[bench_all_families] nope_layers={nope_layers_list} n_experts={n_experts_list} rope_base={rope_base_list} act={act_list}")
+    print(f"[bench_all_families] yarn_factor={yarn_factor_list} yarn_temp={yarn_temp_list} yarn_mode={yarn_mode_list} extension_mode={extension_mode_list}")
     print(f"[bench_all_families] families={len(families)}")
     _flush()
 
@@ -443,24 +564,36 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
                             for n_experts in n_experts_list:
                                 for rope_base in rope_base_list:
                                     for act in act_list:
-                                        # For families that have hardcoded window overrides (v0-allswa-2l-w128 etc.),
-                                        # skip if the window doesn't match the variant's override
-                                        model, mask = build_model(
-                                            family_name,
-                                            d_model=d_model,
-                                            n_layers=n_layers,
-                                            cfg_overrides={
-                                                **{k: v for k, v in overrides.items() if k not in ("act",)},
-                                                "window": window,
-                                                "nope_layers": nope_layers,
-                                                "n_experts": n_experts,
-                                                "rope_base": rope_base,
-                                                "act": act,
-                                            } if family_name not in (
-                                                "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
-                                                "v0-allswa-2l-w64", "v0-allswa-3l-w128"
-                                            ) else {k: v for k, v in overrides.items() if k not in ("act",)},
-                                        )
+                                        for yarn_factor in yarn_factor_list:
+                                            for yarn_temp in yarn_temp_list:
+                                                for yarn_mode in yarn_mode_list:
+                                                    for extension_mode in extension_mode_list:
+                                                        # For families that have hardcoded window overrides (v0-allswa-2l-w128 etc.),
+                                                        # skip if the window doesn't match the variant's override
+                                                        cfg_overrides = {
+                                                            **{k: v for k, v in overrides.items() if k not in ("act",)},
+                                                            "window": window,
+                                                            "nope_layers": nope_layers,
+                                                            "n_experts": n_experts,
+                                                            "rope_base": rope_base,
+                                                            "act": act,
+                                                            "yarn_factor": yarn_factor,
+                                                            "yarn_temp": yarn_temp,
+                                                            "yarn_mode": yarn_mode,
+                                                            "extension_mode": extension_mode,
+                                                        }
+                                                        skip_hardcoded = family_name in (
+                                                            "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
+                                                            "v0-allswa-2l-w64", "v0-allswa-3l-w128"
+                                                        )
+                                                        model, mask = build_model(
+                                                            family_name,
+                                                            d_model=d_model,
+                                                            n_layers=n_layers,
+                                                            cfg_overrides=cfg_overrides if not skip_hardcoded else {
+                                                                **{k: v for k, v in overrides.items() if k not in ("act",)},
+                                                            },
+                                                        )
 
                                         # Apply torch.compile if requested
                                         if compile_model:
@@ -517,7 +650,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
                                             ) if inf_ms > 0 else 0
                                             lps = round(fwd_loss, 6)
 
-                                            key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_experts}_rb{rope_base}_a{act}"
+                                            key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_experts}_rb{rope_base}_a{act}_yf{yarn_factor}_yt{yarn_temp}_ym{yarn_mode}_em{extension_mode}"
                                             if key in seq_results:
                                                 # Same config already recorded — skip
                                                 continue
@@ -540,6 +673,10 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
                                                 n_experts=n_experts,
                                                 rope_base=rope_base,
                                                 act=act,
+                                                yarn_factor=yarn_factor,
+                                                yarn_temp=yarn_temp,
+                                                yarn_mode=yarn_mode,
+                                                extension_mode=extension_mode,
                                             )
 
             all_results[family_name] = BenchAllFamilyResult(
