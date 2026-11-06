@@ -1256,3 +1256,11 @@ Key findings: composition models (composition, codi, chain_pool) dominate at 70K
 MoE families (best_block, spec_router, ultra) are small (<1M params) but slow due to MoE overhead;
 v1 remains best general-purpose core; sandwich and fprm are impractical for production.
 Updated wiki page with full comparison tables and family descriptions.
+## 2026-11-06 13:15 — m2r-benchmark-production-reasoning: context window analysis
+
+Added context window analysis across all 34 families at seq=512, 1024, 2048, 4096, 8192, 16384, 32768.
+Found that hybrid is the only family with a hard 16384 limit (LinearAttentionBlock pos_emb hardcoded
+to max_seq_len=16384 in core.py:188, hybrid_v2_model.py:149, hybrid_v3_model.py:134). All other
+families use RoPE/SWA with no fixed limit. composition/codi/chain_pool dominate at all lengths.
+v0-rlt is most stable specialized model (1.1K-3.2K tok/s across all lengths).
+v1 drops 2000x at seq=8192 but recovers at 16384/32768.

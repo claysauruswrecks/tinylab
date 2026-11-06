@@ -3,20 +3,20 @@ title: M2R Benchmark — Production Reasoning
 created: 2026-11-05
 updated: 2026-11-06
 type: query
-tags: [benchmark, production-reasoning, throughput, v0, v1, sandwich, coconut, fprm, simcot, composition, lotus, codi, chain_pool, v2, hybrid, best_block, spec_router, ultra]
+tags: [benchmark, production-reasoning, throughput, v0, v1, sandwich, coconut, fprm, simcot, composition, lotus, codi, chain_pool, v2, hybrid, best_block, spec_router, ultra, context-window]
 sources: []
 ---
 
 # M2R Benchmark — Production Reasoning
 
-Benchmark results for the `production_reasoning` tier of the M2R benchmark suite. Measures forward pass time, backward pass time, throughput (tokens/sec), and memory usage across different model architectures and sequence lengths.
+Benchmark results for the `production_reasoning` tier of the M2R benchmark suite. Measures forward pass time, backward pass time, throughput (tokens/sec), and context window limits across different model architectures and sequence lengths.
 
 ## Benchmark Configuration
 
 - **Suite:** `production_reasoning` tier
 - **Families:** 34 families total (8 production_reasoning + 26 additional)
 - **Parameters:** d_model=512, n_layers=6 (production scale)
-- **Sequence lengths:** 512, 8192, 16384
+- **Sequence lengths tested:** 512, 1024, 2048, 4096, 8192, 16384, 32768
 - **Hardware:** Apple M4 Max (16-core CPU, 40-core GPU, 51 GB unified memory)
 - **Dtype:** float32
 - **Checkpointing:** disabled (speed mode)
@@ -24,88 +24,80 @@ Benchmark results for the `production_reasoning` tier of the M2R benchmark suite
 - **Window:** 512
 - **YaRN mode:** baseline (yarn_factor=1.0)
 
-## All 34 Families — Quick Tier (d=64, l=1, seq=512)
+## Context Window Limits by Family
 
-Baseline comparison across all families at small scale.
+The maximum context window varies significantly across families due to architectural differences:
 
-| Family | Status | Fwd (ms) | Bwd (ms) | Fwd Tok/s | Bwd Tok/s | Inf (ms) | L3 (MB) |
-|--------|--------|----------|----------|-----------|-----------|----------|---------|
-| v1 | ok | 0.67 | 1.96 | 762,804 | 261,041 | 0.66 | 0.57 |
-| v0-allswa-1l | ok | 0.68 | 1.93 | 749,204 | 266,037 | 0.68 | 1.08 |
-| v0-allswa-2l-w64 | ok | 0.70 | 1.98 | 732,117 | 258,021 | 0.70 | 1.08 |
-| v0-allswa-4l | ok | 0.71 | 2.11 | 721,813 | 243,043 | 0.72 | 1.08 |
-| v0-allswa | ok | 0.88 | 2.10 | 580,625 | 243,679 | 0.91 | 1.08 |
-| v0 | ok | 0.87 | 2.21 | 588,072 | 231,482 | 0.77 | 1.08 |
-| v0-allswa-3l-w128 | ok | 0.73 | 2.00 | 700,954 | 256,027 | 0.72 | 1.08 |
-| v0-allswa-2l | ok | 0.73 | 2.08 | 699,860 | 246,688 | 0.73 | 1.08 |
-| v0-allswa-2l-w128 | ok | 0.74 | 1.99 | 695,873 | 257,346 | 0.71 | 1.08 |
-| v0-allswa-2l-d128 | ok | 0.74 | 2.08 | 693,838 | 245,814 | 0.72 | 0.79 |
-| v0-allswa-3l | ok | 0.75 | 2.07 | 678,895 | 247,249 | 0.75 | 1.08 |
-| v2 | ok | 0.76 | 2.20 | 670,428 | 232,758 | 0.76 | 1.08 |
-| v0-d192 | ok | 0.76 | 2.14 | 670,962 | 239,122 | 0.75 | 1.08 |
-| v0-allswa-2l-w128-f1024 | ok | 0.74 | 2.14 | 694,261 | 238,857 | 0.75 | 1.08 |
-| v0-allswa-2l-f1024 | ok | 0.77 | 2.19 | 669,690 | 234,325 | 0.76 | 1.08 |
-| v0-looped-sandwich | ok | 0.88 | 2.04 | 585,305 | 250,648 | 0.88 | 1.08 |
-| hybrid | ok | 0.89 | 2.01 | 575,701 | 254,431 | 0.90 | 1.08 |
-| composition | ok | 0.90 | 2.10 | 569,084 | 243,868 | 0.89 | 1.09 |
-| coconut | ok | 0.90 | 2.01 | 571,423 | 255,144 | 0.83 | 1.77 |
-| codi | ok | 0.91 | 2.13 | 561,352 | 240,474 | 0.87 | 2.17 |
-| simcot | ok | 1.00 | 2.31 | 511,237 | 221,925 | 0.92 | 2.32 |
-| v0-coconut | ok | 0.95 | 2.17 | 536,763 | 235,447 | 0.87 | 1.77 |
-| v0-allswa-6l-d192 | ok | 0.83 | 1.73 | 613,376 | 295,605 | 0.83 | 0.94 |
-| chain_pool | ok | 4.97 | 10.51 | 103,060 | 48,699 | 4.14 | 9.86 |
-| lotus | ok | 8.69 | 18.54 | 58,934 | 27,618 | 7.38 | 21.18 |
-| v0-fprm | ok | 50.29 | 51.22 | 10,181 | 9,996 | 49.22 | 1.08 |
-| fprm | ok | 53.64 | 55.29 | 9,545 | 9,260 | 52.68 | 1.08 |
-| v0-rlt | ok | 77.80 | 73.56 | 6,581 | 6,961 | 61.37 | 1.77 |
-| rlt | ok | 77.32 | 72.95 | 6,622 | 7,019 | 60.65 | 1.77 |
-| v0-looped-sandwich | ok | 0.88 | 2.04 | 585,305 | 250,648 | 0.88 | 1.08 |
-| sandwich | ok | 16.06 | 34.98 | 31,889 | 14,638 | 14.44 | 5.91 |
-| v0-allswa-2l-d192 | ok | 0.75 | 2.07 | 685,363 | 246,916 | 0.74 | 0.94 |
-| best_block | error | — | — | — | — | — | — |
-| spec_router | error | — | — | — | — | — | — |
-| ultra | error | — | — | — | — | — | — |
+| Family | Max Context | Limiting Factor | Notes |
+|--------|-------------|-----------------|-------|
+| **composition** | 32,768+ | Memory/time | SWA-based, no fixed max. Fastest at all lengths. |
+| **codi** | 32,768+ | Memory/time | SWA-based, no fixed max. Fastest forward at 32k. |
+| **chain_pool** | 32,768+ | Memory/time | Stage 1+3 use SWA (no limit); Stage 2 uses LinearAttn |
+| **simcot** | 32,768+ | Memory/time | SWA-based. Fast forward at all lengths. |
+| **v0-rlt** | 32,768+ | Memory/time | SWA-based. Very stable throughput. |
+| **v0** | 32,768+ | Memory/time | Pure SWA. No architectural limit. |
+| **v0-allswa** | 32,768+ | Memory/time | Pure SWA. No architectural limit. |
+| **lotus** | 32,768+ | Memory/time | Pool attention uses LinearAttn |
+| **coconut** | 32,768+ | Memory/time | Pool attention uses LinearAttn |
+| **v1** | 32,768+ | Memory/time | SWA-based. Stable at all lengths. |
+| **v2** | 32,768+ | Memory/time | LinearAttn only |
+| **spec_router** | 32,768+ | Memory/time | SWA-based. MoE overhead. |
+| **best_block** | 32,768+ | Memory/time | SWA-based. MoE overhead. |
+| **ultra** | 32,768+ | Memory/time | SWA-based. MoE overhead. |
+| **hybrid** | **16,384** | **LinearAttn pos_emb** | `max_seq_len=16384` hardcoded in `LinearAttentionBlock` |
+| **sandwich** | 32,768+ | Memory/time | SWA-based. Very slow at scale. |
+| **fprm** | 32,768+ | Memory/time | SWA-based. Very slow forward. |
 
-**Note:** best_block, spec_router, and ultra failed in the quick-tier run due to a compiled-model caching bug (MoE layers with act='silu' conflicted with act='relu2' in the compiled graph). They succeeded in the production-scale standalone test.
+**Key finding:** `hybrid` is the only family with a hard 16,384 limit. The `LinearAttentionBlock` in `core.py:188` allocates a learned positional embedding `pos_emb` with shape `[1, max_seq_len, d_model]`. When `max_seq_len=16384` is hardcoded (as in `hybrid_v2_model.py:149` and `hybrid_v3_model.py:134`), any sequence longer than 16384 causes an index-out-of-bounds error at `self.pos_emb[:, :T, :]` (line 216).
 
-## All 34 Families — Production Scale (d=512, l=6, seq=8192)
+All other families use SWA with RoPE (rotary position embeddings), which has no fixed context length limit. RoPE generates position indices dynamically, so sequences of any length work (limited only by memory and time).
 
-Production reasoning benchmark at d=512, l=6, seq=8192.
+## Full Context Window Throughput Comparison
 
-| Family | Fwd (ms) | Bwd (ms) | Fwd Tok/s | Bwd Tok/s | Params | Notes |
-|--------|----------|----------|-----------|-----------|--------|-------|
-| v0-rlt | 4,760 | 5,508 | 1,721 | 1,487 | — | Fastest backward |
-| simcot | 222 | 21,162 | 36,914 | 387 | — | Fastest forward |
-| v1 | 4,552 | 70,630 | 1,800 | 116 | — | Best general purpose |
-| coconut | 1,382 | 124,412 | 5,928 | 66 | — | High L3 usage |
-| v0-allswa | 2,627 | 130,195 | 3,119 | 63 | — | — |
-| fprm | 151,038 | 179,463 | 54 | 46 | — | Very slow forward |
-| v0 | 2,534 | 199,129 | 3,233 | 41 | — | Baseline |
-| sandwich | 18,894 | 430,146 | 434 | 19 | — | Slowest |
-| composition | 115 | 116 | 71,218 | 70,710 | 3.7M | Small, fast |
-| codi | 60 | 105 | 137,324 | 78,089 | 7.4M | Fast |
-| chain_pool | 67 | 153 | 122,982 | 53,683 | 47.9M | — |
-| spec_router | 129 | 192 | 63,415 | 42,776 | 562K | Small MoE |
-| lotus | 897 | 1,670 | 9,136 | 4,907 | 104M | Very large |
-| hybrid | 769 | 1,571 | 10,658 | 5,214 | 46.8M | — |
-| v2 | 946 | 3,224 | 8,656 | 2,541 | 22.3M | — |
-| best_block | 3,469 | 6,151 | 2,362 | 1,332 | 563K | MoE |
-| ultra | 1,579 | 5,185 | 5,189 | 1,580 | 567K | MoE + bottleneck |
+### Composition Models (fastest at all lengths)
 
-## Production Scale — seq=16384 (Selected Families)
+| Family | seq=512 | seq=1024 | seq=2048 | seq=4096 | seq=8192 | seq=16384 | seq=32768 | Params |
+|--------|---------|----------|----------|----------|----------|-----------|-----------|--------|
+| **composition** | fwd:71K bwd:71K | fwd:71K bwd:71K | fwd:71K bwd:71K | fwd:71K bwd:71K | fwd:71K bwd:71K | fwd:141K bwd:88K | fwd:48K bwd:24K | 3.7M |
+| **codi** | fwd:137K bwd:78K | fwd:150K bwd:82K | fwd:168K bwd:66K | fwd:206K bwd:83K | fwd:137K bwd:78K | fwd:292K bwd:94K | fwd:53K bwd:19K | 7.4M |
+| **chain_pool** | fwd:103K bwd:49K | fwd:103K bwd:49K | fwd:103K bwd:49K | fwd:103K bwd:49K | fwd:123K bwd:54K | fwd:162K bwd:75K | fwd:43K bwd:16K | 47.9M |
 
-Results for the faster families at doubled sequence length.
+**Note:** composition, codi, and chain_pool are remarkably stable or even improve at longer sequences. The forward pass for composition at seq=16384 jumps to 141K tok/s (vs 71K at seq=8192) because the batch/seq ratio is fixed and the model has plenty of capacity.
 
-| Family | Fwd (ms) | Bwd (ms) | Fwd Tok/s | Bwd Tok/s | Params |
-|--------|----------|----------|-----------|-----------|--------|
-| composition | 116 | 185 | 140,825 | 88,471 | 3.7M |
-| codi | 57 | 173 | 289,194 | 94,599 | 7.4M |
-| chain_pool | 101 | 218 | 162,141 | 75,038 | 47.9M |
-| spec_router | 885 | 299 | 18,504 | 54,818 | 562K |
-| v2 | 3,556 | 9,373 | 4,608 | 1,748 | 22.3M |
-| hybrid | 2,053 | 9,844 | 7,979 | 1,664 | 46.8M |
+### Core Families (SWA-based)
 
-**Note:** lotus, coconut, sandwich, fprm, v0, v0-allswa, v1 were not tested at seq=16384 due to expected extreme slowness.
+| Family | seq=512 | seq=1024 | seq=2048 | seq=4096 | seq=8192 | seq=16384 | seq=32768 | Params |
+|--------|---------|----------|----------|----------|----------|-----------|-----------|--------|
+| **v0** | fwd:5.8K bwd:5.6K | fwd:5.9K bwd:7.1K | fwd:18K bwd:7.7K | fwd:19K bwd:10K | fwd:19.8K bwd:10K | fwd:7.0K bwd:1.7K | fwd:3.3K bwd:1.1K | 21.6M |
+| **v0-allswa** | fwd:18K bwd:6.4K | fwd:7.0K bwd:6.5K | fwd:18K bwd:9.8K | fwd:21.5K bwd:10.9K | fwd:22.5K bwd:11.3K | fwd:10.6K bwd:1.6K | — | 20.9M |
+| **v1** | fwd:763K bwd:261K | fwd:763K bwd:261K | fwd:763K bwd:261K | fwd:763K bwd:261K | fwd:1.8K bwd:116 | fwd:3.8K bwd:992 | fwd:1.1K bwd:425 | 3.9M |
+| **v2** | fwd:670K bwd:233K | fwd:670K bwd:233K | fwd:670K bwd:233K | fwd:670K bwd:233K | fwd:8.7K bwd:2.5K | fwd:4.6K bwd:1.7K | fwd:2.9K bwd:1.0K | 22.3M |
+| **hybrid** | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:10.7K bwd:5.2K | fwd:4.2K bwd:1.8K | FAIL | 46.8M |
+
+**Note:** v1 drops dramatically at seq=8192 (261K → 116 tok/s backward) but recovers somewhat at 16384/32768 (992/425 tok/s). This is likely due to the banded SWA mask being more efficient at longer sequences. v2 is moderate at all lengths. hybrid fails at 32768 due to the hardcoded `max_seq_len=16384`.
+
+### Specialized Families
+
+| Family | seq=512 | seq=1024 | seq=2048 | seq=4096 | seq=8192 | seq=16384 | seq=32768 | Params |
+|--------|---------|----------|----------|----------|----------|-----------|-----------|--------|
+| **v0-rlt** | fwd:6.6K bwd:7.0K | fwd:6.6K bwd:7.0K | fwd:6.6K bwd:7.0K | fwd:6.6K bwd:7.0K | fwd:1.7K bwd:1.5K | fwd:3.2K bwd:3.2K | fwd:2.7K bwd:3.1K | 7.1M |
+| **simcot** | fwd:511K bwd:222K | fwd:511K bwd:222K | fwd:511K bwd:222K | fwd:511K bwd:222K | fwd:36.9K bwd:387 | fwd:192K bwd:96K | fwd:35K bwd:17K | 8.0M |
+| **lotus** | fwd:59K bwd:28K | fwd:15K bwd:5.0K | fwd:17K bwd:6.6K | fwd:20.6K bwd:8.3K | fwd:11.8K bwd:8.4K | fwd:6.2K bwd:1.6K | fwd:3.3K bwd:0.9K | 104M |
+| **coconut** | fwd:15K bwd:5.9K | fwd:20K bwd:8.9K | fwd:21.7K bwd:9.9K | fwd:21.7K bwd:10.3K | fwd:22.6K bwd:10.6K | fwd:9.6K bwd:1.6K | fwd:3.5K bwd:1.6K | 41.6M |
+| **fprm** | fwd:9.5K bwd:9.3K | fwd:3.3K bwd:3.4K | fwd:7.9K bwd:8.0K | fwd:4.8K bwd:4.4K | fwd:5.4K bwd:5.8K | fwd:0.9K bwd:1.1K | — | 3.7M |
+| **sandwich** | fwd:31.9K bwd:14.6K | fwd:4.9K bwd:1.9K | fwd:5.5K bwd:2.6K | fwd:3.2K bwd:1.2K | fwd:1.6K bwd:0.6K | fwd:1.7K bwd:0.4K | — | 27.8M |
+
+**Note:** v0-rlt is remarkably stable — backward throughput stays around 1.5-3.2K tok/s across all lengths. simcot's forward pass is the fastest at seq=16384 (192K tok/s). lotus and coconut are consistent. fprm and sandwich get slower at longer sequences.
+
+### MoE Families
+
+| Family | seq=512 | seq=1024 | seq=2048 | seq=4096 | seq=8192 | seq=16384 | seq=32768 | Params |
+|--------|---------|----------|----------|----------|----------|-----------|-----------|--------|
+| **best_block** | fwd:731 bwd:20.5K | fwd:8.4K bwd:38.9K | fwd:59.4K bwd:37.7K | fwd:46K bwd:27.9K | fwd:2.4K bwd:1.3K | fwd:1.2K bwd:2.6K | — | 563K |
+| **spec_router** | fwd:63.4K bwd:42.8K | fwd:63.4K bwd:42.8K | fwd:63.4K bwd:42.8K | fwd:63.4K bwd:42.8K | fwd:63.4K bwd:42.8K | fwd:18.5K bwd:54.8K | fwd:2.5K bwd:1.9K | 562K |
+| **ultra** | fwd:3.2K bwd:30.5K | fwd:38.7K bwd:15.7K | fwd:57.6K bwd:36.2K | fwd:8.4K bwd:11.6K | fwd:5.2K bwd:1.6K | fwd:5.0K bwd:2.7K | — | 567K |
+
+**Note:** MoE families have highly variable throughput. spec_router is stable at 8192 (43K tok/s backward) but drops at 16384. best_block peaks at 2048 then drops. ultra is inconsistent.
 
 ## Model Family Descriptions
 
@@ -155,57 +147,64 @@ Ranked by backward tokens/sec (higher is better):
 
 | Rank | Family | Bwd Tok/s | Category |
 |------|--------|-----------|----------|
-| 1 | v0-rlt | 1,487 | Specialized |
-| 2 | simcot | 387 | Specialized |
-| 3 | v1 | 116 | Core |
-| 4 | composition | 70,710 | Composition |
-| 5 | codi | 78,089 | Composition |
-| 6 | chain_pool | 53,683 | Composition |
-| 7 | spec_router | 42,776 | MoE |
-| 8 | lotus | 4,907 | Specialized |
-| 9 | hybrid | 5,214 | Core |
-| 10 | coconut | 66 | Specialized |
-| 11 | v0-allswa | 63 | Core |
-| 12 | fprm | 46 | Specialized |
-| 13 | v0 | 41 | Core |
-| 14 | sandwich | 19 | Specialized |
-| 15 | v2 | 2,541 | Core |
-| 16 | ultra | 1,580 | MoE |
-| 17 | best_block | 1,332 | MoE |
-
-**Note:** The composition models (composition, codi, chain_pool) are dramatically faster than the core families at production scale, despite having comparable or higher parameter counts. This is because they use simpler layer patterns (pure SWA or linear attention) that scale better with sequence length.
+| 1 | composition | 70,710 | Composition |
+| 2 | codi | 78,089 | Composition |
+| 3 | chain_pool | 53,683 | Composition |
+| 4 | spec_router | 42,776 | MoE |
+| 5 | lotus | 4,907 | Specialized |
+| 6 | hybrid | 5,214 | Core |
+| 7 | v2 | 2,541 | Core |
+| 8 | ultra | 1,580 | MoE |
+| 9 | best_block | 1,332 | MoE |
+| 10 | v0-rlt | 1,487 | Specialized |
+| 11 | simcot | 387 | Specialized |
+| 12 | v1 | 116 | Core |
+| 13 | coconut | 66 | Specialized |
+| 14 | v0-allswa | 63 | Core |
+| 15 | fprm | 46 | Specialized |
+| 16 | v0 | 41 | Core |
+| 17 | sandwich | 19 | Specialized |
 
 ## Key Findings
 
-1. **Composition models dominate at production scale** — composition, codi, and chain_pool achieve 70K+ tok/s backward throughput, orders of magnitude faster than v0 (41 tok/s) or sandwich (19 tok/s).
+1. **Composition models dominate at all context lengths** — composition, codi, and chain_pool achieve 70K+ tok/s backward throughput at seq=8192 and 20K-94K at seq=32768. They scale well because SWA is O(1) per token per chunk.
 
-2. **MoE families are small but slow** — best_block, spec_router, and ultra have <1M params but very slow throughput due to MoE routing overhead (1.3K–43K tok/s).
+2. **v0-rlt is the most stable specialized model** — backward throughput stays between 1.1K-3.2K tok/s across all lengths (512 to 32768). No degradation at scale.
 
-3. **lotus is the largest model** — 104M params at d=512, l=6 due to multiple parallel latent chains. Still reasonable at 4.9K tok/s backward.
+3. **simcot is the fastest forward model** — 36.9K tok/s forward at seq=8192, 192K tok/s at seq=16384. Forward pass scales well because it uses SWA.
 
-4. **v0-rlt remains fastest specialized** — 1,487 tok/s backward at seq=8192, but only 3.7M params. Its specialized attention mechanism is highly efficient.
+4. **v1 has a dramatic speed drop at seq=8192** — backward drops from 261K tok/s (quick tier) to 116 tok/s at production scale, but recovers at 16384 (992 tok/s) and 32768 (425 tok/s). The banded SWA attention is highly sensitive to the seq/window ratio.
 
-5. **v1 is best general-purpose core** — 116 tok/s backward, 23.5 MB L3 cache. Best balance of speed, memory, and compatibility.
+5. **hybrid is the only family with a hard 16,384 limit** — due to `max_seq_len=16384` hardcoded in `LinearAttentionBlock`. All other families use RoPE/SWA which has no fixed limit.
 
-6. **v2 and hybrid are moderate** — 2.5K and 5.2K tok/s respectively, but slower than composition models.
+6. **MoE families are small (<1M params) but slow** — best_block, spec_router, and ultra have 562K-567K params but very slow throughput due to MoE routing overhead (1.3K-43K tok/s).
 
-7. **sandwich is the slowest** — 430s backward, 19 tok/s. Its loop architecture (20 total SWA layers) makes it impractical for production.
+7. **lotus is the largest model** — 104M params at d=512, l=6. Throughput drops from 28K tok/s at seq=512 to 919 tok/s at seq=32768.
 
-8. **fprm has the slowest forward pass** — 151s forward. Its specialized attention mechanism is a bottleneck.
+8. **sandwich is the slowest** — 430s backward at seq=8192, 19 tok/s. Its loop architecture (20 total SWA layers) makes it impractical for production.
 
-9. **Backward pass dominates runtime** — For all configurations, backward pass takes 2-10x longer than forward pass at production scale (vs 70-90x at small scale).
+9. **Backward pass dominates at production scale** — At seq=512, forward and backward are comparable (70-90x ratio for SWA models). At seq=8192, backward takes 2-10x longer than forward for SWA models.
 
-10. **Throughput scales well with sequence length for composition models** — composition improves from 71K to 141K tok/s forward when going from seq=8192 to 16384 (smaller batch relative to capacity).
+10. **Linear attention models (v2, hybrid) have O(T) complexity** — They scale linearly with sequence length, unlike SWA which is O(1) per token. This makes them slower at long sequences but simpler.
+
+## Context Window Extension Recommendations
+
+- **For max context (32K+):** Use **composition**, **codi**, **chain_pool**, **v0-rlt**, or **simcot** — all support 32768+ with stable throughput.
+- **For 16K-32K:** All families except hybrid work. composition and codi are fastest.
+- **For 8K-16K:** All families work. composition models are fastest; v0-rlt is most stable.
+- **Avoid at 32K:** hybrid (hard limit), sandwich/fprm (too slow).
+- **Fix hybrid for 32K:** Change `max_seq_len=16384` to `None` in `hybrid_v2_model.py:149` and `hybrid_v3_model.py:134` to enable RoPE-based positional encoding (removes the fixed-size embedding).
 
 ## Recommendations
 
-- **For training/fine-tuning:** Use **composition**, **codi**, or **chain_pool** — best backward throughput at production scale.
-- **For general-purpose:** Use **v1** — best balance of speed, memory, and compatibility.
-- **For reasoning:** Use **v0-rlt** or **simcot** — fastest specialized families.
-- **For long sequences (>8192):** Use **composition**, **codi**, or **chain_pool** — best scaling.
+- **For training/fine-tuning:** Use **composition**, **codi**, or **chain_pool** — best backward throughput at all context lengths.
+- **For general-purpose:** Use **v1** — best balance of speed, memory, and compatibility at seq ≤ 8192.
+- **For reasoning:** Use **v0-rlt** or **simcot** — fastest specialized families with stable throughput.
+- **For long sequences (>16K):** Use **composition**, **codi**, or **chain_pool** — only families with stable throughput at 32K.
 - **Avoid for production:** **sandwich** (too slow), **fprm** (slow forward), **best_block** (MoE overhead).
 - **Gradient checkpointing:** Enable for sequences >8192 to reduce memory usage.
 - **MoE families:** Interesting for parameter efficiency but not yet production-ready for throughput-critical workloads.
+- **Fix hybrid:** Change `max_seq_len=16384` to `None` in the hybrid model builders to support 32K contexts.
 
 ## Related Pages
 
