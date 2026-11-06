@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-06 | Total pages: 226
+> Updated: 2026-11-06 | Total pages: 227
 
 ## Entities
 <!-- Alphabetical within section -->

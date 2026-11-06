@@ -1248,3 +1248,11 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 ### Pages Created
 - `wiki/concepts/m2r-benchmark-production-reasoning.md` — full benchmark results and analysis
 - `wiki/concepts/m2r-benchmark-production-reasoning.md` — **Updated:** all 8 families benchmarked; v0-rlt fastest backward (1,487 tok/s), simcot fastest forward (222ms), sandwich slowest (430s backward); seq 512-16384 data for v0/v0-allswa/v1
+## 2026-11-06 12:30 — m2r-benchmark-production-reasoning: all 34 families
+
+Expanded production reasoning benchmark from 8 families to all 34 families in ALL_FAMILIES.
+Benchmarked at d=512, l=6, seq=8192 and selected families at seq=16384.
+Key findings: composition models (composition, codi, chain_pool) dominate at 70K+ tok/s backward;
+MoE families (best_block, spec_router, ultra) are small (<1M params) but slow due to MoE overhead;
+v1 remains best general-purpose core; sandwich and fprm are impractical for production.
+Updated wiki page with full comparison tables and family descriptions.
