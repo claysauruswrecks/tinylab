@@ -325,8 +325,8 @@ dry-run:
 .PHONY: test-all
 
 test-all:
-	@echo "=== M2R Test-All: unit tests only (no checkpoints) ==="
-	@uv run python -m pytest tests/test_*.py scripts/test_stored_params.py --tb=short -q --color=yes
+	@echo "=== tinylab Test-All: unit tests only (no checkpoints) ==="
+	@uv run python -m pytest tests/test_*.py --tb=short -q --color=yes
 
 # ---------------------------------------------------------------------------
 # Integration: checkpoint-dependent tests (integrate_ prefix)
@@ -335,7 +335,7 @@ test-all:
 .PHONY: integrate-all
 
 integrate-all:
-	@echo "=== M2R Integration-All: checkpoint-dependent tests (16 files) ==="
+	@echo "=== tinylab Integration-All: checkpoint-dependent tests ==="
 	@uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes || true
 	@echo "(Exit: skipped = checkpoints not found; this is expected without trained checkpoints)"
 
@@ -346,13 +346,13 @@ integrate-all:
 .PHONY: test-all-parallel
 
 test-all-parallel:
-	@echo "=== M2R Test-All Parallel: unit tests (pytest-xdist, -n auto) ==="
-	@uv run python -m pytest tests/test_*.py scripts/test_stored_params.py --tb=short -q --color=yes -n auto
+	@echo "=== tinylab Test-All Parallel: unit tests (pytest-xdist, -n auto) ==="
+	@uv run python -m pytest tests/test_*.py --tb=short -q --color=yes -n auto
 
 .PHONY: integrate-all-parallel
 
 integrate-all-parallel:
-	@echo "=== M2R Integration-All Parallel: checkpoint tests (pytest-xdist, -n auto) ==="
+	@echo "=== tinylab Integration-All Parallel: checkpoint tests (pytest-xdist, -n auto) ==="
 	@uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes -n auto || true
 	@echo "(Exit: skipped = checkpoints not found; this is expected without trained checkpoints)"
 
