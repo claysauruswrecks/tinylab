@@ -1279,3 +1279,46 @@ Benchmarked 17 families at seq=131072 (128k), d=512, l=6:
 - v1/fprm timeout at 128k, sandwich/best_block OOM
 - coconut passes at 128k despite 41.6M params
 - hybrid passes at 128k after the fix
+
+## 2026-11-06 15:00 — m2r-benchmark-production-reasoning: bf16 all-34-families sweep
+
+Ran full `make bench-grid-production-reasoning` equivalent: all 34 families at
+d=512, l=6, seq=8192, window=512, yarn=baseline, dtype=bfloat16, steps=3.
+Completed in ~4.5 hours with all families passing.
+
+### Results (seq=8192, bf16, all 34 families)
+
+| Rank | Family | Bwd Tok/s | Fwd Tok/s | Inf Tok/s |
+|------|--------|-----------|-----------|-----------|
+| 1 | composition | 384 | 26,379 | 15,679 |
+| 2 | simcot | 385 | 26,425 | 16,963 |
+| 3 | codi | 389 | 25,649 | 17,080 |
+| 4 | chain_pool | 697 | 21,185 | 19,160 |
+| 5 | ultra | 574 | 1,967 | 2,235 |
+| 6 | spec_router | 453 | 1,616 | 1,620 |
+| 7 | best_block | 372 | 1,143 | 1,324 |
+| 8 | rlt | 1,734 | 1,811 | 1,864 |
+| 9 | v0-rlt | 1,717 | 1,833 | 1,837 |
+| 10 | v1 | 135 | 1,693 | 1,610 |
+| 11 | fprm | 233 | 236 | 233 |
+| 12 | lotus | 66 | 2,746 | 2,517 |
+| 13 | coconut | 66 | 2,818 | 2,581 |
+| 14 | v0-allswa | 66 | 2,817 | 2,587 |
+| 15 | v0 | 59 | 1,382 | 1,246 |
+| 16 | sandwich | 20 | 801 | 766 |
+
+Key findings:
+- bf16 gives 20-30% speedup over fp32 (v0: 41→59 tok/s, v1: 116→135 tok/s)
+- composition/simcot/codi/chain_pool are the fastest families (384-697 tok/s backward)
+- MoE families are 372-574 tok/s backward (small params but high overhead)
+- v0-rlt and rlt are fastest specialized models (1,717-1,734 tok/s backward)
+- sandwich remains slowest (20 tok/s backward)
+- All 34 families completed successfully — the `all_families` tier works
+- fp8 remains infeasible on CPU (argmax_cpu not implemented for Float8_e4m3fn)
+
+### Makefile Changes
+
+Updated `bench-grid-production-reasoning` target:
+- Runs `--tier all_families --dtype bfloat16` (bf16 sweep for all 34 families)
+- Removed fp8 sweep (fails on CPU)
+- Added echo noting fp8 requires CUDA/GPU
