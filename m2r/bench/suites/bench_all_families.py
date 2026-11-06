@@ -110,11 +110,11 @@ TIERS = {
     },
     "all_families": {
         # All 34 families at production-reasoning dimensions.
-        # Single config per family: d=512, l=6, seq=[8192, 16384, 32768], w=512.
-        # No YaRN, no extension sweep — one clean baseline per family per seq_len.
+        # Primary sweep: d=512, l=6, seq=8192, w=512.
+        # One clean baseline per family — fast iteration.
         "d_models": [512],
         "n_layers": [6],
-        "seq_lens": [8192, 16384, 32768],
+        "seq_lens": [8192],
         "windows": [512],
         "n_steps": 3,
         "families": None,  # all families

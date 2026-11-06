@@ -465,10 +465,10 @@ bench-grid-production:
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production
 
 bench-grid-production-reasoning:
-	@echo "=== Grid sweep all families at bf16 (d=512, l=6, seq=8192..32768) ==="
+	@echo "=== Grid sweep all families at bf16 (d=512, l=6, seq=8192) ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier all_families --dtype bfloat16
 	@echo ""
-	@echo "=== Grid sweep all families at fp8 (d=512, l=6, seq=8192..32768) ==="
+	@echo "=== Grid sweep all families at fp8 (d=512, l=6, seq=8192) ==="
 	@echo "NOTE: fp8 on CPU requires torch.compile; runs without compile will fail."
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier all_families --dtype float8_e4m3fn --compile
 
