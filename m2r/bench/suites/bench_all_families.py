@@ -473,9 +473,29 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
     n_steps = args.steps
 
     # Context extension configs (only in tiers that define them)
-    yarn_factor_list = [float(x) for x in args.yarn_factor] if args.yarn_factor else tier.get("yarn_factor", [1.0])
-    yarn_temp_list = [float(x) for x in args.yarn_temp] if args.yarn_temp else tier.get("yarn_temp", [1.0])
     yarn_mode_list = list(args.yarn_mode) if args.yarn_mode else tier.get("yarn_mode", ["ntk"])
+    
+    # Resolve yarn_mode aliases to actual yarn_factor and yarn_mode values
+    resolved_yarn_factors = []
+    resolved_yarn_modes = []
+    for mode in yarn_mode_list:
+        if mode == "baseline":
+            resolved_yarn_factors.append(1.0)
+            resolved_yarn_modes.append("ntk")
+        elif mode == "ntk_2x":
+            resolved_yarn_factors.append(2.0)
+            resolved_yarn_modes.append("ntk")
+        elif mode == "ntk_by_parts_2x":
+            resolved_yarn_factors.append(2.0)
+            resolved_yarn_modes.append("ntk_by_parts")
+        else:
+            # Default: use as-is
+            resolved_yarn_factors.append(1.0)
+            resolved_yarn_modes.append(mode)
+    
+    yarn_factor_list = [float(x) for x in args.yarn_factor] if args.yarn_factor else resolved_yarn_factors
+    yarn_temp_list = [float(x) for x in args.yarn_temp] if args.yarn_temp else tier.get("yarn_temp", [1.0])
+    yarn_mode_list = resolved_yarn_modes if not args.yarn_mode else list(args.yarn_mode)
     extension_mode_list = list(args.extension_mode) if args.extension_mode else tier.get("extension_mode", ["auto"])
 
     # Dtype sweep
