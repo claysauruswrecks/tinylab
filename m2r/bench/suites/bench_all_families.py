@@ -89,22 +89,23 @@ TIERS = {
         "act": ["relu2"],
     },
     "production_reasoning": {
-        # Reasoning models: deep stacks, long context, wide windows
+        # Reasoning models: deep stacks, long context, wide windows.
+        # Lean sweep: 3×3×3×3×3 = 243 configs × 8 families = 1,944 runs.
+        # Context extension uses a single "mode" axis (3 values) instead of
+        # cross-producting 4 separate axes (which exploded to 103k/family).
         "d_models": [512, 1024, 2048],
-        "n_layers": [1, 2, 6, 8, 12],
-        "seq_lens": [8192, 16384, 32768, 65536],
-        "windows": [512, 1024, 2048, 4096],
+        "n_layers": [6, 8, 12],
+        "seq_lens": [8192, 16384, 32768],
+        "windows": [512, 1024, 2048],
         "n_steps": 3,
-        "families": None,
-        "nope_layers": [0, 1, 2],
-        "n_experts": [0, 4],
+        "families": ["v0", "v0-allswa", "v0-rlt", "sandwich", "coconut", "fprm", "simcot", "v1"],
+        "nope_layers": [0],
+        "n_experts": [0],
         "rope_base": [10000.0],
         "act": ["relu2"],
-        # Context extension configs
-        "yarn_factor": [1.0, 2.0, 4.0],
-        "yarn_temp": [1.0, 0.5, 0.25],
-        "yarn_mode": ["ntk", "ntk_by_parts"],
-        "extension_mode": ["auto", "training", "inference", "both"],
+        # Context extension: one axis with 3 modes (baseline + 2 NTK variants).
+        # Each mode sets yarn_factor + yarn_mode internally.
+        "yarn_mode": ["baseline", "ntk_2x", "ntk_by_parts_2x"],
     },
 }
 
@@ -230,8 +231,8 @@ def parse_args() -> argparse.Namespace:
         nargs="+",
         type=str,
         default=None,
-        choices=["ntk", "ntk_by_parts"],
-        help="YaRN mode to sweep (overrides --tier)",
+        choices=["ntk", "ntk_by_parts", "baseline", "ntk_2x", "ntk_by_parts_2x"],
+        help="YaRN mode to sweep (overrides --tier); aliases: baseline, ntk_2x, ntk_by_parts_2x",
     )
     parser.add_argument(
         "--extension-mode",
@@ -240,6 +241,14 @@ def parse_args() -> argparse.Namespace:
         default=None,
         choices=["auto", "training", "inference", "both"],
         help="Extension mode to sweep (overrides --tier)",
+    )
+    parser.add_argument(
+        "--dtype",
+        nargs="+",
+        type=str,
+        default=None,
+        choices=["float32", "bfloat16", "float16", "float8_e4m3fn", "float8_e5m2"],
+        help="Torch dtype for activations (default: float32). float8 variants need torch.compile.",
     )
     parser.add_argument(
         "--yarn-factor-ext",
@@ -402,6 +411,18 @@ def _build_config(d_model: int, n_layers: int) -> dict:
     }
 
 
+def _str_to_torch_dtype(s: str) -> torch.dtype:
+    """Convert a string like 'float32' to torch.dtype."""
+    mapping = {
+        "float32": torch.float32,
+        "float16": torch.float16,
+        "bfloat16": torch.bfloat16,
+        "float8_e4m3fn": torch.float8_e4m3fn,
+        "float8_e5m2": torch.float8_e5m2,
+    }
+    return mapping[s]
+
+
 def _flush():
     """Flush stdout and stderr to ensure real-time output."""
     sys.stdout.flush()
@@ -425,6 +446,10 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
     yarn_temp_list = [float(x) for x in args.yarn_temp] if args.yarn_temp else tier.get("yarn_temp", [1.0])
     yarn_mode_list = list(args.yarn_mode) if args.yarn_mode else tier.get("yarn_mode", ["ntk"])
     extension_mode_list = list(args.extension_mode) if args.extension_mode else tier.get("extension_mode", ["auto"])
+
+    # Dtype sweep
+    dtype_str = args.dtype[0] if args.dtype else None
+    dtype_list = [dtype_str] if dtype_str else ["float32"]
 
     # Extension comparison sweep (separate from baseline)
     has_ext_sweep = "yarn_factor_ext" in tier
@@ -473,6 +498,7 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
         "yarn_temp": yarn_temp_list,
         "yarn_mode": yarn_mode_list,
         "extension_mode": extension_mode_list,
+        "dtype": dtype_list,
         # Extension comparison sweep (if defined)
         "has_ext_sweep": has_ext_sweep,
         "yarn_factor_ext": yarn_factor_ext_list,
@@ -524,9 +550,33 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     yarn_mode_list = config.get("yarn_mode", ["ntk"])
     if isinstance(yarn_mode_list, str):
         yarn_mode_list = [yarn_mode_list]
+
+    # Resolve production_reasoning yarn_mode aliases into concrete (factor, mode) pairs.
+    # This collapses 4 axes (factor × temp × mode × extension_mode) into one axis.
+    _yarn_mode_resolution = {
+        "baseline": (1.0, "ntk"),
+        "ntk_2x": (2.0, "ntk"),
+        "ntk_by_parts_2x": (2.0, "ntk_by_parts"),
+    }
+    resolved_yarn = []
+    for ym in yarn_mode_list:
+        if ym in _yarn_mode_resolution:
+            resolved_yarn.append(_yarn_mode_resolution[ym])
+        else:
+            # Backward compat: if a raw (factor, mode) tuple or string is passed, keep it
+            resolved_yarn.append((1.0, ym))
+    yarn_factor_list = [float(r[0]) for r in resolved_yarn]
+    yarn_mode_list = [r[1] for r in resolved_yarn]
     extension_mode_list = config.get("extension_mode", ["auto"])
     if isinstance(extension_mode_list, str):
         extension_mode_list = [extension_mode_list]
+
+    # Dtype
+    dtype_str = config.get("dtype", ["float32"])
+    if isinstance(dtype_str, str):
+        dtype_str = [dtype_str]
+    dtype = dtype_str[0] if dtype_str else "float32"
+    torch_dtype = _str_to_torch_dtype(dtype)
 
     # Extension comparison sweep (separate from baseline)
     has_ext_sweep = config.get("has_ext_sweep", False)
@@ -546,6 +596,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     print(f"[bench_all_families] d_models={d_models} n_layers={n_layers_list} seq_lens={seq_lens} windows={windows}")
     print(f"[bench_all_families] nope_layers={nope_layers_list} n_experts={n_experts_list} rope_base={rope_base_list} act={act_list}")
     print(f"[bench_all_families] yarn_factor={yarn_factor_list} yarn_temp={yarn_temp_list} yarn_mode={yarn_mode_list} extension_mode={extension_mode_list}")
+    print(f"[bench_all_families] dtype={dtype}")
     print(f"[bench_all_families] families={len(families)}")
     _flush()
 
@@ -594,6 +645,8 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
                                                                 **{k: v for k, v in overrides.items() if k not in ("act",)},
                                                             },
                                                         )
+                                                        # Cast model to target dtype for memory savings
+                                                        model = model.to(torch_dtype)
 
                                         # Apply torch.compile if requested
                                         if compile_model:
@@ -617,7 +670,10 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
                                             cfg["window"] = window
                                             cfg["act"] = act
                                             mc = ModelConfig(**cfg)
-                                            mask = swa_mask(mc, dtype=torch.float32)
+                                            mask = swa_mask(mc, dtype=torch_dtype)
+                                        # Also cast mask to target dtype if it was built in build_model
+                                        elif mask is not None:
+                                            mask = mask.to(torch_dtype)
 
                                         # Create fresh idx per seq_len to avoid shape carryover from backward
                                         for seq_len in seq_lens:
@@ -1010,6 +1066,13 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
             batch_size = 1
             vocab_size = 512
 
+            # Resolve dtype from config
+            dtype_str = cfg_dict.get("dtype", ["float32"])
+            if isinstance(dtype_str, str):
+                dtype_str = [dtype_str]
+            dtype = dtype_str[0] if dtype_str else "float32"
+            torch_dtype = _str_to_torch_dtype(dtype)
+
             seq_results = {}
             for d_model in d_models:
                 for n_layers in n_layers_list:
@@ -1030,6 +1093,11 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                             "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
                                             "v0-allswa-2l-w64", "v0-allswa-3l-w128"
                                         ) else {k: v for k, v in overrides.items() if k not in ("act",)})
+                                        # Cast model to target dtype for memory savings
+                                        model = model.to(torch_dtype)
+                                        # Also cast mask to target dtype if it was built in _build
+                                        if mask is not None:
+                                            mask = mask.to(torch_dtype)
 
                                         if do_compile:
                                             torch.compiler.reset()
@@ -1052,7 +1120,7 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                                 "readout": "tied", "act": act, "window": window,
                                             }
                                             mc = M2RModelConfig(**cfg_base)
-                                            mask = swa_mask(mc, dtype=torch.float32)
+                                            mask = swa_mask(mc, dtype=torch_dtype)
 
                                         # Create fresh idx per seq_len to avoid shape carryover from backward
                                         for seq_len in seq_lens:
