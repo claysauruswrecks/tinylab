@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-04 | Total pages: 225
+> Updated: 2026-11-05 | Total pages: 226
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -190,8 +190,9 @@
 - [[layer-variant-cycling|Layer Variant Cycling]] — 14 layer variants for base v0 model; architecture search via d_model, n_layers, window, d_ff, all_swa
 - [[model-composition-hierarchy|Model Composition Hierarchy]] — 16 models tagged with components; subset/superset relationships for model mixing
 - [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
-- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
-- [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
+|- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
+|- [[m2r-benchmark-production-reasoning|M2R Benchmark — Production Reasoning]] — Benchmark results for production reasoning tier: v0 vs v1 throughput comparison across sequence lengths
+|- [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
 |- [[swan-architecture|SWAN Architecture]] — EMNLP 2026: interleaves NoPE + SWA-RoPE layers; robust extrapolation to 16–32× training length without long-context training
 |- [[swaa-swa-adaptation|SWAA — SWA Adaptation]] — EMNLP 2026: FA Decode + sink preservation + layer interleaving; 30–100% inference speedups; synergistic combinations required
 |- [[switch-attention|Switch Attention (SwiAttn)]] — ACL 2026: dynamic per-token routing between FA and SWA; 6.3% improvement over static hybrid on 32K context

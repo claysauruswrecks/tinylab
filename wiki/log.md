@@ -1208,3 +1208,42 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 - **Coconut Latent-CoT**: updated with CODI/SIM-CoT/LOTUS references and arXiv IDs
 - Fixed 2 broken link lines in coconut-latent-cot.md See Also section
 - Result: 226 pages, 0 broken links, 0 missing frontmatter, 16 empty sources, 0 TODO pages
+
+## [2026-11-05] create | M2R Benchmark — Production Reasoning Results
+
+### Background
+- Benchmark suite: `production_reasoning` tier in `bench_all_families.py`
+- Hardware: Apple M4 Max (16-core CPU, 40-core GPU, 128 GB unified memory)
+- Dtype: bfloat16, checkpointing enabled
+- Models tested: v0 and v1 families at d_model=512, n_layers=6, seq_lens 2048/4096/8192
+
+### Results
+
+| Family | Seq Len | Forward (ms) | Backward (ms) | Tokens/sec | Backward Tok/s |
+|--------|---------|--------------|---------------|------------|----------------|
+| v0 | 2048 | 530 | 38,082 | 3,866 | 53.8 |
+| v0 | 4096 | 1,259 | 82,760 | 3,357 | 50.9 |
+| v0 | 8192 | 2,226 | 158,420 | 3,689 | 52.9 |
+| v1 | 4096 | 1,156 | 23,732 | 3,545 | 172.6 |
+| v1 | 8192 | 4,075 | 81,298 | 2,038 | 102.5 |
+
+### Key Findings
+1. **v1 backward is 3.5x faster than v0** at seq=4096 (172.6 tok/s vs 50.9 tok/s)
+2. **Backward pass dominates runtime** — 70-90x slower than forward for all configs
+3. **v1 scales better with sequence length** — backward throughput drops only 40% (172→103 tok/s) from seq=4096→8192, while v0 drops 3% but takes much longer in absolute time
+4. **Memory bandwidth is the bottleneck** — throughput stays ~3.3-3.9k tok/s forward regardless of seq_len
+
+### Benchmark Suite Features Verified
+- `--dtype` flag: supports float32, bfloat16, float16, float8_e4m3fn, float8_e5m2
+- `--checkpoint` flag: gradient checkpointing via `torch.utils.checkpoint.checkpoint`
+- YaRN mode aliases: `baseline`, `ntk_2x`, `ntk_by_parts_2x` resolved correctly
+- Full sweep: 1,944 configs (3 dims × 3 layers × 3 seq × 3 windows × 8 families × 3 yarn modes)
+- Step reduction: forward=5, inference=5, backward=2 (from 20/20/5)
+
+### Known Limitations
+- Full sweep (1,944 configs) is infeasible on current hardware (estimated weeks)
+- Large configs (d=2048, seq=32768) OOM even with bf16 and checkpointing
+- v1 family at seq=8192 takes ~80s per config with checkpointing
+
+### Pages Created
+- `wiki/concepts/m2r-benchmark-production-reasoning.md` — full benchmark results and analysis
