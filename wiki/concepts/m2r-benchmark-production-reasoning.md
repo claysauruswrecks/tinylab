@@ -1,7 +1,7 @@
 ---
 title: M2R Benchmark — Production Reasoning
 created: 2026-11-05
-updated: 2026-11-06
+updated: 2026-11-06 (128k context analysis)
 type: query
 tags: [benchmark, production-reasoning, throughput, v0, v1, sandwich, coconut, fprm, simcot, composition, lotus, codi, chain_pool, v2, hybrid, best_block, spec_router, ultra, context-window]
 sources: []
@@ -16,7 +16,7 @@ Benchmark results for the `production_reasoning` tier of the M2R benchmark suite
 - **Suite:** `production_reasoning` tier
 - **Families:** 34 families total (8 production_reasoning + 26 additional)
 - **Parameters:** d_model=512, n_layers=6 (production scale)
-- **Sequence lengths tested:** 512, 1024, 2048, 4096, 8192, 16384, 32768
+|- **Sequence lengths tested:** 512, 1024, 2048, 4096, 8192, 16384, 32768, 131072 (128k)
 - **Hardware:** Apple M4 Max (16-core CPU, 40-core GPU, 51 GB unified memory)
 - **Dtype:** float32
 - **Checkpointing:** disabled (speed mode)
@@ -72,9 +72,9 @@ All other families use SWA with RoPE (rotary position embeddings), which has no 
 | **v0-allswa** | fwd:18K bwd:6.4K | fwd:7.0K bwd:6.5K | fwd:18K bwd:9.8K | fwd:21.5K bwd:10.9K | fwd:22.5K bwd:11.3K | fwd:10.6K bwd:1.6K | — | 20.9M |
 | **v1** | fwd:763K bwd:261K | fwd:763K bwd:261K | fwd:763K bwd:261K | fwd:763K bwd:261K | fwd:1.8K bwd:116 | fwd:3.8K bwd:992 | fwd:1.1K bwd:425 | 3.9M |
 | **v2** | fwd:670K bwd:233K | fwd:670K bwd:233K | fwd:670K bwd:233K | fwd:670K bwd:233K | fwd:8.7K bwd:2.5K | fwd:4.6K bwd:1.7K | fwd:2.9K bwd:1.0K | 22.3M |
-| **hybrid** | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:10.7K bwd:5.2K | fwd:4.2K bwd:1.8K | FAIL | 46.8M |
+|| **hybrid** | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:576K bwd:254K | fwd:10.7K bwd:5.2K | fwd:4.2K bwd:1.8K | fwd:1.8K bwd:730 | 46.8M |
 
-**Note:** v1 drops dramatically at seq=8192 (261K → 116 tok/s backward) but recovers somewhat at 16384/32768 (992/425 tok/s). This is likely due to the banded SWA mask being more efficient at longer sequences. v2 is moderate at all lengths. hybrid fails at 32768 due to the hardcoded `max_seq_len=16384`.
+**Note:** v1 drops dramatically at seq=8192 (261K → 116 tok/s backward) but recovers somewhat at 16384/32768 (992/425 tok/s). This is likely due to the banded SWA mask being more efficient at longer sequences. v2 is moderate at all lengths. hybrid now works at 32768+ after the `max_seq_len` fix.
 
 ### Specialized Families
 
