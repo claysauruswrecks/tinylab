@@ -26,6 +26,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
+from contextlib import nullcontext
 from typing import Any
 
 import torch
@@ -302,6 +303,11 @@ def parse_args() -> argparse.Namespace:
         default=1,
         help="Number of parallel workers (1=serial, 0=all cores)",
     )
+    parser.add_argument(
+        "--checkpoint",
+        action="store_true",
+        help="Use gradient checkpointing for backward pass (saves ~50% activation memory, ~2x slower)",
+    )
     return parser.parse_args()
 
 
@@ -310,15 +316,15 @@ def _warmup(
     idx: torch.Tensor,
     mask: torch.Tensor | None,
     body_fn: Any,
-    steps: int = 2,
+    steps: int = 3,
 ) -> None:
-    """Run a few forward passes to stabilize timing."""
+    """Run a few forward+backward passes to stabilize timing and GPU state."""
+    model.train()
+    for _ in range(steps):
+        model.zero_grad()
+        out = body_fn(model, idx, mask)
+        out.sum().backward()
     model.eval()
-    with torch.no_grad():
-        for _ in range(steps):
-            out = body_fn(model, idx, mask)
-            if isinstance(out, torch.Tensor) and out.requires_grad:
-                out.mean().backward()
 
 
 def _measure_forward(
@@ -326,14 +332,19 @@ def _measure_forward(
     idx: torch.Tensor,
     mask: torch.Tensor | None,
     body_fn: Any,
-    steps: int = 20,
+    steps: int = 5,
 ) -> tuple[float, float]:
     """Measure forward pass latency. Returns (avg_ms, loss)."""
     model.eval()
+    dtype = next(model.parameters()).dtype
+    use_autocast = dtype in (torch.bfloat16, torch.float16)
+    ctx = torch.autocast("cpu", dtype=dtype) if use_autocast else nullcontext()
+
     t0 = time.perf_counter()
     out = None
-    for _ in range(steps):
-        out = body_fn(model, idx, mask)
+    with torch.no_grad(), ctx:
+        for _ in range(steps):
+            out = body_fn(model, idx, mask)
     elapsed_ms = (time.perf_counter() - t0) / steps * 1000
 
     # Compute loss for axis 2
@@ -360,13 +371,17 @@ def _measure_inference(
     model: torch.nn.Module,
     idx: torch.Tensor,
     mask: torch.Tensor | None,
-    steps: int = 20,
+    steps: int = 5,
 ) -> float:
     """Measure body() + tied_logits() forward latency in ms."""
     model.eval()
+    dtype = next(model.parameters()).dtype
+    use_autocast = dtype in (torch.bfloat16, torch.float16)
+    ctx = torch.autocast("cpu", dtype=dtype) if use_autocast else nullcontext()
+
     t0 = time.perf_counter()
-    for _ in range(steps):
-        with torch.no_grad():
+    with torch.no_grad(), ctx:
+        for _ in range(steps):
             h = model.body(idx, mask) if mask is not None else model.body(idx, None)
             _ = model.tied_logits(h)
     return (time.perf_counter() - t0) / steps * 1000
@@ -377,15 +392,20 @@ def _measure_backward(
     idx: torch.Tensor,
     mask: torch.Tensor | None,
     body_fn: Any,
-    steps: int = 5,
+    steps: int = 2,
 ) -> float:
     """Measure backward pass latency. Returns avg_ms."""
     model.train()
+    dtype = next(model.parameters()).dtype
+    use_autocast = dtype in (torch.bfloat16, torch.float16)
+    ctx = torch.autocast("cpu", dtype=dtype) if use_autocast else nullcontext()
+
     t0 = time.perf_counter()
     for _ in range(steps):
         model.zero_grad()
-        out = body_fn(model, idx, mask)
-        loss = out.sum()
+        with ctx:
+            out = body_fn(model, idx, mask)
+            loss = out.sum()
         loss.backward()
     return (time.perf_counter() - t0) / steps * 1000
 
@@ -395,6 +415,17 @@ def _body_with_mask(model, idx, mask):
     if mask is not None:
         return model.body(idx, mask)
     return model.body(idx, None)
+
+
+def _body_with_checkpoint(model, idx, mask):
+    """Wrap model.body() with gradient checkpointing to save activation memory.
+
+    Activations are recomputed during backward instead of stored.
+    This trades compute for memory — roughly 2x slower but 40-60% less peak RAM.
+    """
+    return torch.utils.checkpoint.checkpoint(
+        _body_with_mask, model, idx, mask, use_reentrant=False,
+    )
 
 
 def _build_config(d_model: int, n_layers: int) -> dict:
@@ -429,7 +460,7 @@ def _flush():
     sys.stderr.flush()
 
 
-def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str | None = None) -> dict:
+def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str | None = None, use_checkpoint: bool = False) -> dict:
     """Build the sweep config dict for a single family (or all families)."""
     seq_lens = args.seq_len if args.seq_len else tier["seq_lens"]
     d_models = args.d_model if args.d_model else tier["d_models"]
@@ -505,15 +536,18 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
         "yarn_temp_ext": yarn_temp_ext_list,
         "yarn_mode_ext": yarn_mode_ext_list,
         "extension_mode_ext": extension_mode_ext_list,
+        "use_checkpoint": use_checkpoint,
     }
 
 
-def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> dict[str, BenchAllFamilyResult]:
+def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_checkpoint: bool = False) -> dict[str, BenchAllFamilyResult]:
     """Run all-family benchmarks and return results struct dict keyed by family name.
 
     Args:
         config: Dict with keys: d_models, n_layers, seq_lens, n_steps, families
         compile_model: If True, wrap models in torch.compile
+        use_checkpoint: If True, use gradient checkpointing for backward pass
+                       (saves ~50% activation memory, ~2x slower)
     """
     if config is None:
         config = {}
@@ -590,6 +624,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     vocab_size = 512
     families = config.get("families", ALL_FAMILIES)
     compile_model = config.get("compile", compile_model)
+    use_checkpoint = config.get("use_checkpoint", use_checkpoint)
 
     compile_label = " (compiled)" if compile_model else ""
     print(f"[bench_all_families] Compile: {'ON' if compile_model else 'OFF'}")
@@ -597,6 +632,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
     print(f"[bench_all_families] nope_layers={nope_layers_list} n_experts={n_experts_list} rope_base={rope_base_list} act={act_list}")
     print(f"[bench_all_families] yarn_factor={yarn_factor_list} yarn_temp={yarn_temp_list} yarn_mode={yarn_mode_list} extension_mode={extension_mode_list}")
     print(f"[bench_all_families] dtype={dtype}")
+    print(f"[bench_all_families] checkpoint={use_checkpoint}")
     print(f"[bench_all_families] families={len(families)}")
     _flush()
 
@@ -690,8 +726,9 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False) -> di
                                             )
 
                                             # Axis 2b: Backward throughput
+                                            bwd_fn = _body_with_checkpoint if use_checkpoint else _body_with_mask
                                             bwd_ms = _measure_backward(
-                                                model, seq_idx, mask, _body_with_mask,
+                                                model, seq_idx, mask, bwd_fn,
                                                 steps=max(1, n_steps // 4),
                                             )
                                             bwd_tok_s = round(
@@ -1681,7 +1718,7 @@ if __name__ == "__main__":
         families = ALL_FAMILIES
 
     for family_name in families:
-        config = _build_family_config(args, t, family_name)
+        config = _build_family_config(args, t, family_name, use_checkpoint=args.checkpoint)
         family_configs.append((family_name, json.dumps(config), args.compile, str(run_dir)))
 
     total_families = len(family_configs)
