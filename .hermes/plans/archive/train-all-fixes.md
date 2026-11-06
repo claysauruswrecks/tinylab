@@ -11,8 +11,8 @@ After fixing, raise the default `total_tokens` back to 50M.
 ## Background
 The `make train-all` command runs many experiments via `scripts/train_all.py`, which loads experiment YAML files and launches training via `train/main.py`. Three bugs prevent proper experiment control:
 
-- **Bug 1**: `tokens_seen` increments by `config.train.tokens_per_step` (fixed at 16384) but actual tokens per batch = `1 × config.data.sequence_length` (batch_size is always 1 — see `m2r/data/dataset.py` line 614: "Because the dataset is infinite-streaming, batch_size is always 1"). When `seq_len` is changed (e.g., `--seq-len 4096`), `tokens_seen` still increments by 16384, causing a 4× drift.
-- **Bug 2**: The training loop has NO throughput-based early stopping. The `early_exit` flag only applies to LoopBlock's internal hidden-state convergence (`m2r/model/loop_block.py` line 70). The whitepaper references "early stopping triggered by throughput check" but the code does not exist.
+- **Bug 1**: `tokens_seen` increments by `config.train.tokens_per_step` (fixed at 16384) but actual tokens per batch = `1 × config.data.sequence_length` (batch_size is always 1 — see `tinylab/data/dataset.py` line 614: "Because the dataset is infinite-streaming, batch_size is always 1"). When `seq_len` is changed (e.g., `--seq-len 4096`), `tokens_seen` still increments by 16384, causing a 4× drift.
+- **Bug 2**: The training loop has NO throughput-based early stopping. The `early_exit` flag only applies to LoopBlock's internal hidden-state convergence (`tinylab/model/loop_block.py` line 70). The whitepaper references "early stopping triggered by throughput check" but the code does not exist.
 - **Bug 3**: Three different slug formats coexist:
   - `train/main.py` line 187: `"train__{model}__d{d}__{n}l__lr{lr}__{tok_tag}__{seq}__{utc_ts}"` (double-underscore, timestamp-suffixed)
   - `bench/runners/launch.py` line 59: `build_run_slug()` — dash-separated, includes ALL sweep parameters
@@ -183,7 +183,7 @@ slug = build_run_slug(slug_dict) + f"_{utc_ts}"  # preserve timestamp suffix
 Replace the inline slug building (around line 266) with a call to `launch.py`'s `build_run_slug()`:
 
 ```python
-from m2r.bench.runners.launch import build_run_slug
+from tinylab.bench.runners.launch import build_run_slug
 
 # Build dict with ALL distinguishing fields from the experiment YAML.
 # Every field that differs between experiments must appear in the slug.

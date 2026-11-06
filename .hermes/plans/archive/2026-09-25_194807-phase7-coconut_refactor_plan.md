@@ -14,7 +14,7 @@
 ## Checklist
 
 - [x] Re-read `m2r/train.py` — verified duplicate handler removed
-- [x] Re-read `m2r/model/coconut_model.py` — no issues
+- [x] Re-read `tinylab/model/coconut_model.py` — no issues
 - [x] Re-read `bench/experiments.yaml` — no issues
 - [x] Re-read `m2r/tests/test_coconut.py` — no issues
 - [x] `ast.parse` on all .py files — passed

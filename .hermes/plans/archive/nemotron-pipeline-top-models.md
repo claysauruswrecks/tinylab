@@ -26,7 +26,7 @@ state: draft
 **Dataset priority:**
 - Primary: Nemotron datasets (auto-detected by default via `is_nemotron_pretrain()`/`is_nemotron_sft()`)
 - Legacy option: `littlelearner/LittleCurriculum-Chat` (disabled by default, use `--dataset-name littlelearner/LittleCurriculum-Chat` to enable)
-- Config defaults changed in `m2r/config.py`, `m2r/data/dataset.py`, `m2r/scripts/train_all.py` to point at Nemotron pretrain
+- Config defaults changed in `m2r/config.py`, `tinylab/data/dataset.py`, `tinylab/scripts/train_all.py` to point at Nemotron pretrain
 
 **Research basis:** SWAN (EMNLP 2025), YaRN (ICLR 2024), SWAA (Dec 2025), NHA (ACL 2026). All verified via web research 2026-11-01.
 
@@ -89,9 +89,9 @@ Do not edit product code in Phase 0.
 
 ### Task 1.0: Add benchmark suite coverage for new building blocks
 
-**Objective:** Expand the benchmark suite (`m2r/bench/suites/bench_layers.py` + grid suites) to measure forward pass latency for every building block that the nemotron plan introduces or modifies. This ensures empirical validation of forward/backward/latency properties before training on the 8.4B dataset.
+**Objective:** Expand the benchmark suite (`tinylab/bench/suites/bench_layers.py` + grid suites) to measure forward pass latency for every building block that the nemotron plan introduces or modifies. This ensures empirical validation of forward/backward/latency properties before training on the 8.4B dataset.
 
-**Research basis:** The `m2r/component_suite_mapping.md` audit found 40 component classes in `m2r/model/`. Only 31 are directly benchmarked; 6 are indirect; 3 have no classes; and utility modules are untested. The `bench_layers.py` script only covers 4 components: SlidingWindowAttention, LinearAttention, GLU-MLP, and RMSNorm. The nemotron plan introduces YaRN (RoPE frequency rescaling) and NoPE (full-attention no-position-encoding layers), neither of which has any benchmark coverage.
+**Research basis:** The `m2r/component_suite_mapping.md` audit found 40 component classes in `tinylab/model/`. Only 31 are directly benchmarked; 6 are indirect; 3 have no classes; and utility modules are untested. The `bench_layers.py` script only covers 4 components: SlidingWindowAttention, LinearAttention, GLU-MLP, and RMSNorm. The nemotron plan introduces YaRN (RoPE frequency rescaling) and NoPE (full-attention no-position-encoding layers), neither of which has any benchmark coverage.
 
 **Gap analysis — components missing benchmarks:**
 
@@ -112,7 +112,7 @@ Do not edit product code in Phase 0.
 
 **Code changes:**
 
-1. **`m2r/bench/suites/bench_layers.py`** — Add benchmark functions for:
+1. **`tinylab/bench/suites/bench_layers.py`** — Add benchmark functions for:
    - `benchmark_banded_swa(config, seq_len)` — isolate `BandedSlidingWindowAttention` from `model/v1/banded_swa.py`
    - `benchmark_vectorized_lin(config, seq_len)` — isolate `VectorizedLinearAttention` from `model/v1/vectorized_lin.py`
    - `benchmark_bottleneck_ffn(config, seq_len)` — isolate `BottleneckFFN` from `model/v1/bottleneck_ffn.py`
@@ -124,29 +124,29 @@ Do not edit product code in Phase 0.
    - `benchmark_nope(config, seq_len)` — **new**: `NoPEAttention` (full causal mask, no rope call)
    - `benchmark_yarn_rope(config, seq_len, yarn_factor, yarn_temp)` — **new**: isolate YaRN frequency rescaling in `rope()` with temperature-scaled attention logits
 
-2. **`m2r/bench/suites/bench_layers.py`** — Update `run_benchmarks()`:
+2. **`tinylab/bench/suites/bench_layers.py`** — Update `run_benchmarks()`:
    - Add new components to the seq_len loop (same as SWA/LinAttn/MLP/Norm)
    - Write all new results to the same CSV output
    - Add `yarn_factor` and `yarn_temp` CLI args
 
-3. **`m2r/bench/suites/__init__.py`** — No change needed (auto-discovers from catalog)
+3. **`tinylab/bench/suites/__init__.py`** — No change needed (auto-discovers from catalog)
 
 4. **`m2r/catalog.py`** — Add new suite specs for YaRN and NoPE benchmarks:
    - `SuiteSpec("yarn_bench", "CLI YaRN:", "bench_yarn", "cli", "YaRN RoPE frequency rescaling + temperature scaling")`
    - `SuiteSpec("nope_bench", "CLI NoPE:", "bench_nope", "cli", "NoPEAttention full-context layer benchmark")`
 
-5. **`m2r/model/rope.py`** — Add YaRN support (see Task 1.2) — benchmark function measures the rescaling overhead
+5. **`tinylab/model/rope.py`** — Add YaRN support (see Task 1.2) — benchmark function measures the rescaling overhead
 
-6. **`m2r/model/swa.py`** — Add `NoPEAttention` class (see Task 1.3) — benchmark function measures full-attention-without-RoPE latency
+6. **`tinylab/model/swa.py`** — Add `NoPEAttention` class (see Task 1.3) — benchmark function measures full-attention-without-RoPE latency
 
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
-python m2r/bench/suites/bench_layers.py --seq-len 64 128 256 512 1024 --output-dir m2r/bench
+python tinylab/bench/suites/bench_layers.py --seq-len 64 128 256 512 1024 --output-dir m2r/bench
 # Verify CSV contains rows for: banded_swa, vectorized_linear, bottleneck_ffn, qk_norm, casted_linear, pool_attention, mor_router, loop_block, nope_attention, yarn_rope
 python -c "
 import csv
-with open('m2r/bench/benchmarks.csv') as f:
+with open('tinylab/bench/benchmarks.csv') as f:
     rows = list(csv.DictReader(f))
 components = set(r['benchmark'] for r in rows)
 required = {'sliding_window_attention', 'linear_attention', 'glu_mlp', 'rmsnorm',
@@ -176,7 +176,7 @@ print(f'All {len(required)} components benchmarked. CSV has {len(rows)} rows.')
 **Background:** `CompositionModel` has `full_loss()` but is missing `compiled_loss()` and `enable_compile()`. The training loop (main.py:289) calls `model.compiled_loss()`, which fails for Composition with `AttributeError`. All other models (codi, simcot, coconut, v0, hybrid) have this method.
 
 **File to modify:**
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/composition_model.py` — add `compiled_loss` method and `enable_compile` method after line 206 (before `stored_params`)
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/composition_model.py` — add `compiled_loss` method and `enable_compile` method after line 206 (before `stored_params`)
 
 **Code changes:**
 
@@ -234,8 +234,8 @@ print(f'All {len(required)} components benchmarked. CSV has {len(rows)} rows.')
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
-from m2r.model.composition_model import CompositionModel
-from m2r.config import ModelConfig
+from tinylab.model.composition_model import CompositionModel
+from tinylab.config import ModelConfig
 import torch
 
 c = ModelConfig(n_layers=6, d_model=256, d_ff=1024)
@@ -270,14 +270,14 @@ print('CompositionModel compiled_loss fix verified')
 - YaRN preserves attention patterns within pretrained length (JS divergence ≈ 0)
 
 **Files to modify:**
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/rope.py` — add YaRN frequency rescaling
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/swa.py` — thread `yarn_factor` and `yarn_temp` through to `rope()` calls
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/rope.py` — add YaRN frequency rescaling
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/swa.py` — thread `yarn_factor` and `yarn_temp` through to `rope()` calls
 - `/Users/couchetard/openagent-workspace/private/tinylab/m2r/config.py` — add `yarn_factor` and `yarn_temp` fields
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/cli.py` — add `--yarn-factor` and `--yarn-temp` CLI args
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/config.py` — add YaRN CLI override handling
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/model_kwargs_struct.py` — add YaRN fields
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/models.py` — thread YaRN params to models
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/swa.py` — apply temperature scaling to attention logits
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/cli.py` — add `--yarn-factor` and `--yarn-temp` CLI args
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/config.py` — add YaRN CLI override handling
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/model_kwargs_struct.py` — add YaRN fields
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/models.py` — thread YaRN params to models
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/swa.py` — apply temperature scaling to attention logits
 
 **Code changes:**
 
@@ -359,7 +359,7 @@ print('CompositionModel compiled_loss fix verified')
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
-from m2r.config import ModelConfig
+from tinylab.config import ModelConfig
 c = ModelConfig(yarn_factor=2.0, yarn_temp=0.5)
 print(f'yarn_factor: {c.yarn_factor}')
 print(f'yarn_temp: {c.yarn_temp}')
@@ -396,10 +396,10 @@ Count = ceil(n_layers / 4). For the models we train:
 
 **Files to modify:**
 - `/Users/couchetard/openagent-workspace/private/tinylab/m2r/config.py` — add `nope_layers` and `nope_pattern` fields
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/swa.py` — add NoPE attention variant (full attention, no RoPE)
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py` — support NoPE layers in codi architecture
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/composition_model.py` — support NoPE layers in composition architecture
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py` — support NoPE layers in simcot architecture
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/swa.py` — add NoPE attention variant (full attention, no RoPE)
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/codi_model.py` — support NoPE layers in codi architecture
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/composition_model.py` — support NoPE layers in composition architecture
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/simcot_model.py` — support NoPE layers in simcot architecture
 
 **Code changes:**
 
@@ -424,7 +424,7 @@ Count = ceil(n_layers / 4). For the models we train:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
-from m2r.config import ModelConfig
+from tinylab.config import ModelConfig
 c = ModelConfig(nope_layers=2, nope_pattern='1:3', nope_log_a=362.0)
 print(f'nope_layers: {c.nope_layers}')
 print(f'nope_pattern: {c.nope_pattern}')

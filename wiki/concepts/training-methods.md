@@ -12,7 +12,7 @@ state: draft
 
 ## Summary
 
-Suite 5 tests five training methods from `m2r/training/`: STaR, TPT (Think-Prune-Train), Quiet-STaR, GRPO, and CriticFree RL. Each is a different approach to improving reasoning capability.
+Suite 5 tests five training methods from `tinylab/training/`: STaR, TPT (Think-Prune-Train), Quiet-STaR, GRPO, and CriticFree RL. Each is a different approach to improving reasoning capability.
 
 ## Methods
 
@@ -38,7 +38,7 @@ REINFORCE without a critic model. Uses ScoreCenter for reward standardization.
 
 ## Running
 
-Suite 5 runs automatically with `python -m m2r.bench.grid`. Each method is tested in isolation — failures in one do not affect others.
+Suite 5 runs automatically with `python -m tinylab.bench.grid`. Each method is tested in isolation — failures in one do not affect others.
 
 ## See Also
 

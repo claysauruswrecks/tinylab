@@ -38,7 +38,7 @@ if not CKPT.exists():
     sys.exit(1)
 
 CMD = (
-    f"uv run -m m2r.train "
+    f"uv run -m tinylab.train "
     f"--model fastsimcot "
     f"--data-source local "
     f"--data-file {DATA} "

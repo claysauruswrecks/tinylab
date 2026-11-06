@@ -7,7 +7,7 @@
 
 | File | Exists | Lines | Notes |
 |------|--------|-------|-------|
-| `m2r/model/coconut_model.py` | YES | 185 | CoconutModel class |
+| `tinylab/model/coconut_model.py` | YES | 185 | CoconutModel class |
 | `m2r/train.py` | YES | 1719 | Wiring for v0-coconut |
 | `bench/experiments.yaml` | YES | 116 | `latent-2-4-2-c4` experiment |
 | `m2r/tests/test_coconut.py` | YES | 79 | 6 tests |

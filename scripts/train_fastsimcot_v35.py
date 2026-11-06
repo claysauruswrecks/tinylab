@@ -31,7 +31,7 @@ from pathlib import Path
 DATA = Path("/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet")
 
 CMD = (
-    f"python -m m2r.train "
+    f"python -m tinylab.train "
     f"--model fastsimcot "
     f"--tokenizer-type unicode "
     f"--banned-tokens pua-safe "

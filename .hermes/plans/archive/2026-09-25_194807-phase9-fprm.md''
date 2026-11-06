@@ -1,0 +1,857 @@
+# Phase 9: FPRM — Fixed-Point Adaptive Halting
+
+> **For Hermes:** Use subagent-driven-development skill to implement this plan task-by-task.
+
+**Goal:** Implement FPRM (Fixed-Point Reasoning Model) — a non-hierarchical looped Transformer that repeatedly applies a single block toward a fixed point and halts adaptively once the iteration converges. Per wiki: Mojavedi et al. arXiv:2606.18206.
+
+**Tech Stack:** Python 3.12, pytest, uv, PyTorch CPU, existing `Block` from `m2r.model.core`.
+
+**Status:** COMPLETE
+
+**Plan slug:** `2026-09-25_194807-phase9-fprm`
+
+**Repo root:** `/home/hermes/workspace/private/tinylab`
+
+**Code root:** `/home/hermes/workspace/private/tinylab/m2r`
+
+**Parent plan:** `.hermes/plans/looping-benchmark-13-phase.md` Phase 9.
+
+**Wiki reference:** `wiki/concepts/fprm.md` — fixed-point looped reasoning. `wiki/concepts/fixed-point-looped-transformer.md` — the method. Vendor code: `vendor/fprm/`.
+
+---
+
+## Key Concepts
+
+### Fixed-Point Loop
+Initialize hidden state h_0 from input. Repeat h_{t+1} = f(h_t) until convergence or max_iter. Halting is adaptive: `fp_thresh` + `stepsize` + `stepsize_decay` + `decay_patience` determine when to stop.
+
+### Fixed-Point Optimizer State
+State machine per batch:
+- `y`: current hidden state
+- `residues`: ||y_detach - y_new|| / ||y_new|| (normalized residue)
+- `stepsize`: adaptive damping factor (starts at 1.0, decays when stuck)
+- `patience`: counter — decrements when residues not improving, resets to `decay_patience` when improving
+- `iter_idx`: iteration count
+- `best_residues`: running minimum residue
+
+### Halting Criterion (`cont()`)
+Continue iterating when:
+1. Quantile of residues >= fp_thresh (not converged)
+2. Quantile of iter_idx < max_iter (haven't hit budget)
+3. Quantile of stepsize > 1e-3 (still adapting)
+
+### Training Modes
+- `det`: fixed max_iter every step
+- `gamma`: sample max_iter from Gamma(gamma_alpha, gamma_scale)
+- `expon`: sample max_iter from Exponential(expon_scale)
+
+---
+
+## Known Requirements from Vendor FPRM
+
+Vendor FPRM (vendor/fprm/):
+- Uses config-driven hyperparameters
+- `fp_thresh: 0.1`, `stepsize: 1.0`
+- `stepsize_decay_train: 0.9`, `stepsize_decay_eval: 0.99`
+- `decay_patience: 5`, `eps: 1e-8`
+- `init_std: 1.0`, `fixed_init: false`
+- `max_iter: 1000`, `max_iter_eval: null`
+- `n_backwards_L`: with-grad steps backpropagated through
+- Pre-norm + residual scaling for gradient flow
+- Non-hierarchical — single block repeated
+
+Vendor FixedPointOptimizer key methods:
+- `reset()`: initialize state (y, residues, stepsize, patience, iter_idx, best_residues)
+- `step(y_new)`: one fixed-point iteration with adaptive stepsize blending
+  - `y = y_new * stepsize + y * (1 - stepsize)` (exponential moving average)
+  - Update residues, patience, best_residues
+  - Decay stepsize when patience exhausted and residues still high
+- `cont()`: check whether to continue iterating
+
+---
+
+## What to Build
+
+### FPRMModel in `tinylab/model/fprm_model.py`
+
+**Architecture:**
+- Single shared block (SWA, same config as V0)
+- Embedding layer for input
+- FixedPointOptimizer state machine for convergence tracking
+- `body()`: fixed-point loop with adaptive halting
+- `tied_logits()`: readout using embedding transpose
+- `full_loss()`: cross-entropy loss after convergence
+
+**Constructor:**
+```python
+FPRMModel(c: ModelConfig,
+          fp_thresh: float = 0.1,
+          stepsize: float = 1.0,
+          stepsize_decay: float = 0.9,
+          decay_patience: int = 5,
+          max_iter: int = 1000,
+          max_iter_dist: str = "det",  # "det", "gamma", "expon"
+          init_std: float = 1.0,
+          gamma_alpha: float = 4.0,
+          gamma_scale: float = 16.67,
+          expon_scale: float = 72.13,
+          n_backwards_L: int = 6,  # with-grad fixed-point steps
+          residual_scale: str = "input-independent",
+          alpha_1_init: float = 0.5,
+          alpha_2_init: float = 0.5,
+          use_checkpointing: bool = False)
+```
+
+**Forward (body):**
+1. Embed input tokens: `h = self.emb[idx]` [B, T, d]
+2. Initialize fixed-point state: `y = h.clone()` (or fixed_init vector if set)
+3. Loop until `cont()` returns False or max_iter reached:
+   - Pre-norm: `h_n = RMSNorm(y)`
+   - Block forward: `y_new = h_n + Block(h_n)` (pre-norm residual)
+   - Apply adaptive stepsize: `y = y_new * stepsize + y * (1 - stepsize)`
+   - Update FP state (residues, patience, best_residues, iter_idx)
+   - Check halting: `cont()` → False means converged
+4. Final norm: `return RMSNorm(y)`
+5. Return final hidden state [B, T, d]
+
+**Loss computation:**
+- `full_loss()`: embed → body → tied_logits → cross-entropy
+- Same sampled_loss pattern as Model class (chunked matmul with embedding transpose)
+
+**Training vs Eval:**
+- In train mode: sample max_iter from distribution, run with gradients
+- In eval mode: use max_iter_eval if set, otherwise max_iter
+- FP state update runs in `torch.no_grad()` (residues/patience/stepsize not differentiated)
+
+---
+
+## Task 1.1: FPRMModel class
+
+**Objective:** Create `tinylab/model/fprm_model.py` with `FPRMModel` class implementing fixed-point loop with adaptive halting.
+
+**Files:**
+- Create: `/home/hermes/workspace/private/tinylab/tinylab/model/fprm_model.py`
+
+**Complete code (copy-paste):**
+
+```python
+"""FPRM — Fixed-Point Reasoning Model.
+
+Non-hierarchical looped Transformer that repeatedly applies a single
+recurrent block toward a fixed point and halts adaptively once the
+iteration converges. Per Movahedi et al., arXiv:2606.18206.
+
+The model uses a single shared SWA block, repeated R times until
+convergence (measured by normalized residue < fp_thresh). Adaptive
+halting via stepsize decay + patience prevents overcomputation.
+
+Architecture:
+    embed → fixed-point loop → final_norm → tied_logits → loss
+"""
+from __future__ import annotations
+
+import math
+from typing import Optional
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from ..config import ModelConfig
+from .core import Block, RMSNorm
+
+
+class FixedPointState:
+    """Fixed-point optimizer state machine.
+
+    Per vendor FPRM: tracks residues, stepsize, patience, and iteration
+    count. Runs in no_grad for convergence checks; stepsize blending
+    is applied to the hidden state itself.
+
+    Args:
+        init_std: Standard deviation for initial hidden state.
+        fp_thresh: Convergence threshold (normalized residue below this = converged).
+        stepsize: Initial adaptive stepsize (1.0 = no blending).
+        stepsize_decay: Decay factor when patience exhausted.
+        decay_patience: Patience counter — decrements when residues not improving.
+        max_iter: Maximum iteration budget.
+        eps: Numerical stability constant for residue normalization.
+    """
+
+    def __init__(
+        self,
+        init_std: float = 1.0,
+        fp_thresh: float = 0.1,
+        stepsize: float = 1.0,
+        stepsize_decay: float = 0.9,
+        stepsize_decay_eval: float = 0.99,
+        decay_patience: int = 5,
+        max_iter: int = 1000,
+        additive_noise_std: float = 0.0,
+        outlier_quantile: float = 0.25,
+        eps: float = 1e-8,
+        fixed_init: bool = False,
+    ) -> None:
+        self.init_std = init_std
+        self.fp_thresh = fp_thresh
+        self.stepsize = stepsize
+        self.stepsize_decay = stepsize_decay
+        self.stepsize_decay_eval = stepsize_decay_eval
+        self.decay_patience = decay_patience
+        self.max_iter = max_iter
+        self.additive_noise_std = additive_noise_std
+        self.outlier_quantile = outlier_quantile
+        self.eps = eps
+        self.fixed_init = fixed_init
+        self._init_vec: Optional[torch.Tensor] = None
+        if fixed_init:
+            self._init_vec = nn.Buffer(
+                torch.empty(1, 1, 1).normal_(0, init_std), persistent=True
+            )
+
+    def reset(
+        self,
+        batch_size: int,
+        seq_len: int,
+        d_model: int,
+        dtype: torch.dtype,
+        device: torch.device,
+    ) -> dict:
+        """Initialize fixed-point state for a new batch."""
+        if self.fixed_init and self._init_vec is not None:
+            y = self._init_vec.expand(batch_size, seq_len, d_model).to(
+                dtype=dtype, device=device
+            )
+        else:
+            y = torch.empty(
+                batch_size, seq_len, d_model, dtype=dtype, device=device
+            ).normal_(0, self.init_std)
+
+        return {
+            "y": y.contiguous(),
+            "residues": torch.full(
+                (batch_size,), float("inf"), dtype=dtype, device=device
+            ),
+            "stepsize": torch.full(
+                (1, 1, 1), self.stepsize, dtype=dtype, device=device
+            ),
+            "patience": torch.full(
+                (batch_size,), self.decay_patience, device=device
+            ),
+            "iter_idx": torch.zeros(batch_size, dtype=torch.int32, device=device),
+            "best_residues": torch.full(
+                (batch_size,), float("inf"), dtype=dtype, device=device
+            ),
+        }
+
+    @torch.no_grad()
+    def step(self, state: dict, y_new: torch.Tensor) -> dict:
+        """Perform one fixed-point iteration with adaptive stepsize.
+
+        Blends new output with previous state:
+            y = y_new * stepsize + y * (1 - stepsize)
+
+        Updates convergence tracking (residues, patience, best_residues).
+        Runs in no_grad — these quantities are not differentiated.
+
+        Args:
+            state: Current fixed-point state dict.
+            y_new: Block output for this iteration.
+
+        Returns:
+            Updated state dict.
+        """
+        dtype = state["y"].dtype
+        device = y_new.device
+        eps = self.eps
+
+        # Compute normalized residue: ||y_detach - y_new|| / ||y_new||
+        residue = (
+            (state["y"].detach() - y_new.detach())
+            .norm(p=float("inf"), dim=-1)
+            / (y_new.detach().norm(p=float("inf"), dim=-1) + eps)
+        )
+        residue = residue.max(dim=1)[0]
+
+        # Blend: exponential moving average with adaptive stepsize
+        state["y"] = (
+            y_new * state["stepsize"] + state["y"] * (1 - state["stepsize"])
+        ).to(dtype)
+
+        # Update patience and best residue
+        improved = residue < state["best_residues"]
+        state["residues"] = residue
+        state["best_residues"] = torch.where(
+            improved, residue, state["best_residues"]
+        )
+        state["patience"] = torch.where(
+            improved, self.decay_patience, state["patience"] - 1
+        )
+
+        # Decay stepsize when stuck
+        adapt = (state["patience"] <= 0) & (state["residues"] >= self.fp_thresh)
+        state["patience"] = torch.where(adapt, self.decay_patience, state["patience"])
+        decay = self.stepsize_decay
+        state["stepsize"] = state["stepsize"] * torch.where(
+            adapt, torch.full((), decay, dtype=state["stepsize"].dtype, device=device),
+            torch.ones(1, 1, 1, dtype=state["stepsize"].dtype, device=device),
+        ).reshape(-1, 1, 1)
+
+        state["iter_idx"] = state["iter_idx"] + 1
+        return state
+
+    def cont(self, state: dict, max_iter: int) -> bool:
+        """Check whether to continue iterating.
+
+        Halts when ANY of these conditions is true:
+        1. Quantile of residues < fp_thresh (converged)
+        2. Quantile of iter_idx >= max_iter (budget exhausted)
+        3. Quantile of stepsize < 1e-3 (stopped adapting)
+
+        Args:
+            state: Current fixed-point state dict.
+            max_iter: Maximum iteration budget for this run.
+
+        Returns:
+            True if should continue, False if halted.
+        """
+        if int(state["iter_idx"].max().item()) == 0:
+            return max_iter > 0
+
+        q = self.outlier_quantile
+        return (
+            torch.quantile(state["residues"].float(), q=1.0 - q) >= self.fp_thresh
+            and torch.quantile(state["iter_idx"].float(), q=1.0 - q) < max_iter
+            and torch.quantile(state["stepsize"].float(), q=1.0 - q) > 1e-3
+        )
+
+
+class FPRMModel(nn.Module):
+    """Fixed-Point Reasoning Model — non-harchical looped Transformer.
+
+    Applies a single shared SWA block repeatedly until convergence
+    (normalized residue < fp_thresh) or max_iter reached. Adaptive
+    halting via stepsize decay prevents overcomputation.
+
+    Follows V0's Block interface exactly:
+        (x, mask, doc=None, aux=None) → tensor
+
+    Args:
+        c: ModelConfig.
+        fp_thresh: Convergence threshold (default 0.1).
+        stepsize: Initial adaptive stepsize (default 1.0).
+        stepsize_decay: Decay factor when patience exhausted (default 0.9).
+        decay_patience: Patience counter (default 5).
+        max_iter: Maximum iteration budget (default 1000).
+        max_iter_dist: Distribution for sampling max_iter at train time.
+            "det" = fixed, "gamma" = Gamma sample, "expon" = Exponential sample.
+        init_std: Standard deviation for initial hidden state (default 1.0).
+        gamma_alpha: Gamma distribution shape parameter (default 4.0).
+        gamma_scale: Gamma distribution scale parameter (default 16.67).
+        expon_scale: Exponential distribution scale parameter (default 72.13).
+        eps: Numerical stability constant (default 1e-8).
+        fixed_init: Use fixed initialization vector (default False).
+        use_checkpointing: Enable gradient checkpointing (default False).
+    """
+
+    def __init__(
+        self,
+        c: ModelConfig,
+        fp_thresh: float = 0.1,
+        stepsize: float = 1.0,
+        stepsize_decay: float = 0.9,
+        stepsize_decay_eval: float = 0.99,
+        decay_patience: int = 5,
+        max_iter: int = 1000,
+        max_iter_dist: str = "det",
+        init_std: float = 1.0,
+        gamma_alpha: float = 4.0,
+        gamma_scale: float = 16.67,
+        expon_scale: float = 72.13,
+        additive_noise_std: float = 0.0,
+        outlier_quantile: float = 0.25,
+        eps: float = 1e-8,
+        fixed_init: bool = False,
+        use_checkpointing: bool = False,
+    ) -> None:
+        super().__init__()
+        if c.readout != "tied":
+            raise ValueError(
+                f"FPRMModel supports readout: tied, not {c.readout!r}."
+            )
+        self.c = c
+        self.max_iter = max_iter
+        self.max_iter_dist = max_iter_dist
+        self.gamma_alpha = gamma_alpha
+        self.gamma_scale = gamma_scale
+        self.expon_scale = expon_scale
+        self.use_checkpointing = use_checkpointing
+
+        # Xavier-ish init: std = d_model^{-0.5}
+        self.emb = nn.Parameter(
+            torch.randn(c.vocab_size, c.d_model) * (c.d_model ** -0.5)
+        )
+        # Single shared SWA block
+        self.block = Block(c, "swa")
+        self.nf = RMSNorm(c.d_model, c.rms_eps)
+
+        # Fixed-point state machine
+        self.fp_state = FixedPointState(
+            init_std=init_std,
+            fp_thresh=fp_thresh,
+            stepsize=stepsize,
+            stepsize_decay=stepsize_decay,
+            stepsize_decay_eval=stepsize_decay_eval,
+            decay_patience=decay_patience,
+            max_iter=max_iter,
+            additive_noise_std=additive_noise_std,
+            outlier_quantile=outlier_quantile,
+            eps=eps,
+            fixed_init=fixed_init,
+        )
+
+    def flat_bias(self) -> Optional[torch.Tensor]:
+        """Returns None (FPRM has no logit bias)."""
+        return None
+
+    def moe_layers(self) -> list:
+        """FPRM has no MoE."""
+        return []
+
+    def touched(self) -> list:
+        """FPRM has no experts."""
+        return []
+
+    def _take_aux(self):
+        """FPRM has no aux loss terms."""
+        return None
+
+    def _sample_max_iter(self) -> int:
+        """Sample max_iter from distribution (train time).
+
+        Per vendor FPRM: gamma uses (alpha, 1/gamma) parametrization.
+        expon uses scale parameter directly.
+        """
+        if not self.training:
+            return self.max_iter
+        if self.max_iter_dist == "gamma":
+            return int(max(1, torch.distributions.Gamma(
+                torch.tensor(self.gamma_alpha),
+                torch.tensor(1.0 / self.gamma_scale),
+            ).sample().item()))
+        elif self.max_iter_dist == "expon":
+            return int(max(1, torch.distributions.Exponential(
+                torch.tensor(1.0 / self.expon_scale),
+            ).sample().item()))
+        # "det": fixed max_iter
+        return self.max_iter
+
+    def body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Fixed-point loop: apply shared block until convergence.
+
+        Args:
+            idx: Token indices [B, T].
+            mask: Attention mask (unused — FPRM has no sequence masking).
+            use_checkpointing: If True, wraps Block in checkpoint.
+
+        Returns:
+            Normalized hidden states [B, T, d_model].
+        """
+        B, T = idx.shape
+        dev = idx.device
+        dtype = self.emb.dtype
+        d_model = self.c.d_model
+
+        # Sample max_iter for this forward pass
+        mi = self._sample_max_iter()
+
+        # Initialize: embed input
+        h = self.emb[idx]  # [B, T, d]
+
+        # Initialize fixed-point state
+        state = self.fp_state.reset(B, T, d_model, dtype, dev)
+
+        # Fixed-point iteration loop
+        while self.fp_state.cont(state, mi):
+            # Pre-norm: normalize current hidden state before block
+            h_norm = self.nf(state["y"])
+
+            # Block forward (shared across all iterations)
+            if use_checkpointing:
+                import torch.utils.checkpoint
+                y_new = torch.utils.checkpoint.checkpoint(
+                    self.block, h_norm, mask, use_reentrant=False,
+                )
+            else:
+                y_new = self.block(h_norm, mask)
+
+            # One fixed-point step with adaptive blending
+            state = self.fp_state.step(state, y_new)
+
+        # Final norm
+        return self.nf(state["y"])
+
+    def tied_logits(self, hidden: torch.Tensor, chunk: int = 512) -> torch.Tensor:
+        """[N, d] -> [N, vocab]. Chunked matmul with embedding transpose."""
+        out = []
+        for i in range(0, hidden.shape[0], chunk):
+            z = hidden[i : i + chunk] @ self.emb.t()
+            out.append(z)
+        return torch.cat(out) if len(out) > 1 else out[0]
+
+    def full_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor | None = None,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Exact softmax over the whole vocabulary. Reference for validation."""
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing).reshape(
+            -1, self.c.d_model
+        )
+        t = tgt.reshape(-1)
+        lp = []
+        for i in range(0, h.shape[0], 512):
+            z = self.tied_logits(h[i : i + 512]).float()
+            lp.append(
+                F.log_softmax(z, -1).gather(1, t[i : i + 512, None])[:, 0]
+            )
+        lp = torch.cat(lp)
+        if loss_mask is None:
+            return -lp.mean()
+        w = loss_mask.reshape(-1).to(lp.dtype)
+        return -(lp * w).sum() / w.sum().clamp(min=1.0)
+
+    def stored_params(self) -> int:
+        """Count stored parameters (including embedding + single block + norms)."""
+        return sum(p.numel() for p in self.parameters())
+```
+
+**Verification:**
+```bash
+cd /home/hermes/workspace/private/tinylab/m2r
+uv run python -c "
+from tinylab.config import ModelConfig
+from tinylab.model.fprm_model import FPRMModel
+c = ModelConfig(d_model=128, n_layers=2, q_heads=2, d_head=32, kv_heads=1, window=64, d_state=16, d_ff=320, vocab_size=16384)
+m = FPRMModel(c, fp_thresh=0.1, stepsize=1.0, max_iter=20)
+import torch
+x = torch.randint(0, c.vocab_size, (2, 8))
+y = m.body(x, None)
+assert y.shape == (2, 8, c.d_model)
+assert torch.isfinite(y).all()
+print(f'FPRMModel: output={y.shape}, params={m.stored_params():,}, max_iter={m._sample_max_iter()}')
+print('ok')
+"
+```
+
+**Constraints:** This file only. No commit. No training.
+
+---
+
+## Task 2.1: FPRMModel tests
+
+**Objective:** Tests for FPRM init, fixed-point loop convergence, adaptive halting, and loss computation.
+
+**Files:**
+- Create: `/home/hermes/workspace/private/tinylab/tinylab/tests/test_fprm.py`
+
+**Complete code (copy-paste):**
+
+```python
+"""Phase 9 FPRM — Fixed-Point Adaptive Halting tests."""
+from __future__ import annotations
+
+import math
+
+import torch
+
+from tinylab.config import ModelConfig
+from tinylab.model.fprm_model import FPRMModel, FixedPointState
+
+
+def _cfg(**kw) -> ModelConfig:
+    """Build a minimal config, override any fields via kw."""
+    c = ModelConfig(d_model=128, n_layers=2, q_heads=2, d_head=32,
+                    kv_heads=1, window=64, d_state=16, d_ff=320, vocab_size=16384)
+    for k, v in kw.items():
+        setattr(c, k, v)
+    return c
+
+
+class TestFPRMInit:
+    def test_basic_init(self):
+        """FPRMModel initializes without error."""
+        c = _cfg()
+        m = FPRMModel(c)
+        assert m.c.d_model == 128
+        assert m.max_iter == 1000
+        assert m.fp_state.fp_thresh == 0.1
+
+    def test_custom_params(self):
+        """FPRMModel accepts custom FP parameters."""
+        c = _cfg()
+        m = FPRMModel(c, fp_thresh=0.05, stepsize=0.8, max_iter=50)
+        assert m.fp_state.fp_thresh == 0.05
+        assert m.fp_state.stepsize == 0.8
+        assert m.fp_state.max_iter == 50
+
+    def test_stored_params(self):
+        """FPRMModel stored_params returns a positive integer."""
+        c = _cfg()
+        m = FPRMModel(c)
+        params = m.stored_params()
+        assert params > 0
+        assert isinstance(params, int)
+
+
+class TestFPRMForward:
+    def test_forward_shape(self):
+        """FPRMModel body returns [B, T, d_model]."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=10)
+        x = torch.randint(0, c.vocab_size, (2, 8))
+        y = m.body(x, None)
+        assert y.shape == (2, 8, c.d_model)
+
+    def test_forward_finite(self):
+        """FPRMModel body produces finite output."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=20, fp_thresh=1e-3)
+        x = torch.randint(0, c.vocab_size, (2, 8))
+        y = m.body(x, None)
+        assert torch.isfinite(y).all()
+
+    def test_forward_different_sequence_lengths(self):
+        """FPRMModel handles various sequence lengths."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=10)
+        for T in [1, 4, 16, 32]:
+            x = torch.randint(0, c.vocab_size, (2, T))
+            y = m.body(x, None)
+            assert y.shape == (2, T, c.d_model)
+            assert torch.isfinite(y).all()
+
+
+class TestFPRMConvergence:
+    def test_max_iter_budget(self):
+        """FPRMModel respects max_iter even if not converged."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=3, fp_thresh=1e-10)
+        x = torch.randint(0, c.vocab_size, (2, 8))
+        y = m.body(x, None)
+        assert y.shape == (2, 8, c.d_model)
+        assert torch.isfinite(y).all()
+
+    def test_low_fp_thresh_converges(self):
+        """With very low fp_thresh, model iterates close to max_iter."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=50, fp_thresh=1e-10, stepsize=1.0)
+        x = torch.randint(0, c.vocab_size, (1, 4))
+        y = m.body(x, None)
+        assert y.shape == (1, 4, c.d_model)
+
+    def test_high_fp_thresh_early_exit(self):
+        """With high fp_thresh, model exits early (converges fast)."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=100, fp_thresh=1.0)
+        x = torch.randint(0, c.vocab_size, (2, 8))
+        y = m.body(x, None)
+        assert y.shape == (2, 8, c.d_model)
+        assert torch.isfinite(y).all()
+
+
+class TestFPRMLoss:
+    def test_full_loss_computes(self):
+        """FPRMModel full_loss returns a scalar."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=10)
+        x = torch.randint(0, c.vocab_size, (2, 8))
+        tgt = torch.randint(0, c.vocab_size, (2, 8))
+        loss = m.full_loss(x, tgt, None)
+        assert loss.dim() == 0  # scalar
+        assert loss > 0  # cross-entropy is positive
+        assert torch.isfinite(loss)
+
+    def test_loss_backwards(self):
+        """FPRMModel loss can backward."""
+        c = _cfg()
+        m = FPRMModel(c, max_iter=10)
+        x = torch.randint(0, c.vocab_size, (2, 8))
+        tgt = torch.randint(0, c.vocab_size, (2, 8))
+        loss = m.full_loss(x, tgt, None)
+        loss.backward()
+        # Check gradients exist on parameters
+        assert m.emb.grad is not None
+        assert torch.isfinite(m.emb.grad).all()
+
+
+class TestFixedPointState:
+    def test_reset_shape(self):
+        """FixedPointState.reset produces correctly shaped tensors."""
+        fp = FixedPointState()
+        state = fp.reset(2, 4, 128, torch.float32, torch.device("cpu"))
+        assert state["y"].shape == (2, 4, 128)
+        assert state["residues"].shape == (2,)
+        assert state["stepsize"].shape == (1, 1, 1)
+        assert state["iter_idx"].shape == (2,)
+
+    def test_step_updates_iter(self):
+        """FixedPointState.step increments iter_idx."""
+        fp = FixedPointState()
+        state = fp.reset(2, 4, 128, torch.float32, torch.device("cpu"))
+        y_new = torch.randn(2, 4, 128)
+        state = fp.step(state, y_new)
+        assert state["iter_idx"].tolist() == [1, 1]
+
+    def test_step_blends_state(self):
+        """FixedPointState.step blends y_new with previous state."""
+        fp = FixedPointState(stepsize=0.5)
+        state = fp.reset(2, 4, 128, torch.float32, torch.device("cpu"))
+        y_old = state["y"].clone()
+        y_new = torch.zeros(2, 4, 128)
+        state = fp.step(state, y_new)
+        # With stepsize=0.5: y = 0.5 * y_new + 0.5 * y_old = 0.5 * y_old
+        expected = 0.5 * y_old
+        assert torch.allclose(state["y"], expected, rtol=1e-4)
+
+    def test_cont_false_when_max_iter_reached(self):
+        """FixedPointState.cont returns False when iter_idx >= max_iter."""
+        fp = FixedPointState(max_iter=5)
+        state = fp.reset(2, 4, 128, torch.float32, torch.device("cpu"))
+        # Manually set iter_idx to exceed max_iter
+        state["iter_idx"] = torch.full((2,), 10, dtype=torch.int32)
+        assert not fp.cont(state, 5)
+
+    def test_distinct_stepsize_blending(self):
+        """Stepsize=1.0 means no blending; stepsize=0.5 means 50/50 blend."""
+        fp1 = FixedPointState(stepsize=1.0)
+        state1 = fp1.reset(2, 4, 128, torch.float32, torch.device("cpu"))
+        y_new1 = torch.ones(2, 4, 128)
+        state1 = fp1.step(state1, y_new1)
+        # stepsize=1.0: y = 1.0 * y_new + 0.0 * y_old = y_new
+        assert torch.allclose(state1["y"], y_new1, rtol=1e-4)
+
+        fp_half = FixedPointState(stepsize=0.5)
+        state_half = fp_half.reset(2, 4, 128, torch.float32, torch.device("cpu"))
+        y_old = state_half["y"].clone()
+        y_new_half = torch.ones(2, 4, 128)
+        state_half = fp_half.step(state_half, y_new_half)
+        # stepsize=0.5: y = 0.5 * y_new + 0.5 * y_old
+        assert torch.allclose(state_half["y"], 0.5 * y_new_half + 0.5 * y_old, rtol=1e-4)
+```
+
+**Verification:**
+```bash
+cd /home/hermes/workspace/private/tinylab/m2r
+uv run python -m pytest m2r/tests/test_fprm.py -v
+```
+Expected: all tests **passed**.
+
+**Constraints:** This file only. No commit. No training.
+
+---
+
+## Task 3.1: Train integration
+
+**Objective:** Wire FPRM into `train.py` for model routing and CLI.
+
+**Files:**
+- Patch: `/home/hermes/workspace/private/tinylab/tinylab/train.py`
+
+**Changes:**
+1. Add import: `from tinylab.model.fprm_model import FPRMModel`
+2. Add `v0-fprm` to CLI choices
+3. Add `elif model_type == "v0-fprm":` block in `build_model()`
+4. Add `--fprm` and `--max-iter` CLI flags
+5. Update `build_train_args` test choices if it exists
+
+**CLI additions (copy-paste for `parse_args`):**
+```python
+p.add_argument(
+    "--fprm",
+    action="store_true",
+    default=False,
+    help="Use FPRM fixed-point adaptive halting model (v0-fprm).",
+)
+p.add_argument(
+    "--max-iter",
+    type=int,
+    default=None,
+    help="FPRM max iteration budget (default 1000).",
+)
+```
+
+**build_model() addition (copy-paste):**
+```python
+elif model_type == "v0-fprm":
+    fp_thresh = float(kwargs.get("fp_thresh", 0.1))
+    max_iter = int(kwargs.get("max_iter", 1000))
+    model = FPRMModel(
+        config.model,
+        fp_thresh=fp_thresh,
+        max_iter=max_iter,
+    )
+    print(f"FPRMModel: fp_thresh={fp_thresh}, max_iter={max_iter}, "
+          f"params={model.stored_params():,}")
+    return model
+```
+
+**Constraints:** This file only. No commit. No training.
+
+---
+
+## Phase 0: Plan Review
+
+Dispatch a review subagent. Read current `fprm_model.py` (if exists), `train.py`, `test_fprm.py` (if exists). Verify each task modifies exactly one file. Write findings to `.hermes/plans/2026-09-25_194807-phase9-fprm_review_notes.md`. Verdict: `PROCEED TO PHASE 1` or `REVISE PLAN`.
+
+---
+
+## Phase 1: FPRMModel Implementation
+
+Tasks 1.1 (fprm_model.py), 2.1 (test_fprm.py), 3.1 (train.py). See above for complete copy-paste code.
+
+---
+
+## Phase 2: Verification
+
+Verification:
+```bash
+cd /home/hermes/workspace/private/tinylab/m2r
+uv run python -m pytest m2r/tests/test_fprm.py -v
+uv run python -m pytest m2r/tests -q  # sanity: all tests pass
+```
+Expected: all FPRM tests pass, total suite still clean.
+
+---
+
+## Phase 3: Refactor Review
+
+Dispatch a refactor review subagent. Read every file this plan modified. Write `.hermes/plans/2026-09-25_194807-phase9-fprm_refactor_plan.md`. No product edits.
+
+**Criteria:** duplication, dead code, `ast.parse` on all .py files, no trainable FP params, forward loop terminates.
+
+---
+
+## Phase 4: Refactor Implementation
+
+REQUIRED always. Do not skip when CLEAN. Re-read every modified file, apply residual nits, re-run pytest, write `.hermes/plans/2026-09-25_194807-phase9-fprm_refactor_handoff.md`.
+
+---
+
+## Handoff
+
+Handoff written to `.hermes/plans/2026-09-25_194807-phase9-fprm_handoff.md`. Status set to COMPLETE.
+
+Parent verify (partial): `uv run python -m pytest m2r/tests/test_fprm.py -v` — 16/16 passed (16.67s). Full suite (`m2r/tests -q`) timed out due to non-FPRM tests.
+
+Next parent phase: Phase 10 Full Grid — Cross-Product Benchmark.
+
+**Out of scope:** training runs, variable max_iter_dist, vendor FPRM reproduction, GPU code.

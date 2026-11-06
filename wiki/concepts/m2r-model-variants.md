@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-09-30
 type: concept
 tags: [model, variants, coconut, lotus, codi, simcot, fprm, sandwich, rlt, composition]
-sources: [m2r/model/, results/m2r-250m-gridbench-20260930.md, results/m2r-rlt-grid-500m-20260930.md]
+sources: [tinylab/model/, results/tinylab-250m-gridbench-20260930.md, results/tinylab-rlt-grid-500m-20260930.md]
 confidence: high
 state: current
 ---
@@ -18,7 +18,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 ## Model Catalog
 
 ### RLT (Recurrent Looped Transformer)
-- **Source**: `m2r/model/rlt_model.py`
+- **Source**: `tinylab/model/rlt_model.py`
 - **Architecture**: 1 encoder SWA block + 1 decoder SWA block, causal encoder, recurrent decoder
 - **Params**: 5.3M (d_model=128), 9.5M with factorized readout
 - **Logits**: 2D `[B, d_model]` — ICL probes not applicable
@@ -28,7 +28,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 - **Variants tested**: tied/factorized × 1e1d, 2e2d, 2e1d
 
 ### Coconut (Latent-CoT)
-- **Source**: `m2r/model/coconut_model.py`
+- **Source**: `tinylab/model/coconut_model.py`
 - **Architecture**: Latent token looping — carries hidden state across tokens
 - **Params**: ~13.5M
 - **Logits**: 2D `[B, d_model]` — ICL probes skipped
@@ -36,7 +36,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 - **Checkpoint**: 72.8 MB
 
 ### Lotus
-- **Source**: `m2r/model/lotus_model.py`
+- **Source**: `tinylab/model/lotus_model.py`
 - **Architecture**: Latent-token looping variant
 - **Params**: ~22M (largest model in grid)
 - **Logits**: 2D `[B, d_model]` — ICL probes skipped
@@ -44,7 +44,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 - **Checkpoint**: 110.8 MB (largest in grid)
 
 ### Codi
-- **Source**: `m2r/model/codi_model.py`
+- **Source**: `tinylab/model/codi_model.py`
 - **Architecture**: Latent-token looping variant
 - **Params**: ~15M
 - **Logits**: 2D `[B, d_model]` — ICL probes skipped
@@ -52,7 +52,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 - **Checkpoint**: 80.5 MB
 
 ### Simcot
-- **Source**: `m2r/model/simcot_model.py`
+- **Source**: `tinylab/model/simcot_model.py`
 - **Architecture**: Structured state-space variant
 - **Params**: ~16M
 - **Logits**: 2D `[B, d_model]` — ICL probes skipped
@@ -61,7 +61,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 - **Notable**: Best initial generalization (first val_loss 0.0038)
 
 ### Looped Sandwich
-- **Source**: `m2r/model/sandwich_model.py`
+- **Source**: `tinylab/model/sandwich_model.py`
 - **Architecture**: LoopBlock with prelude/core/coda, recurrent depth via input re-injection
 - **Params**: ~10M
 - **Logits**: 3D `[B, L, V]` — ICL probes applicable
@@ -70,7 +70,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 - **Known issues**: Off-by-one in target calculation (fixed 2026-09-30)
 
 ### FPRM
-- **Source**: `m2r/model/fprm_model.py`
+- **Source**: `tinylab/model/fprm_model.py`
 - **Architecture**: Puzzle embedding + SignSGD optimizer variant
 - **Params**: ~5M (smallest checkpoint at 25 MB)
 - **Logits**: 3D `[B, L, V]` — ICL probes applicable
@@ -79,7 +79,7 @@ M2R trains 12+ model variants across multiple architecture families. This page c
 - **Known issues**: Missing `logit_bias` attribute (fixed 2026-09-30 with `hasattr` guard)
 
 ### Composition
-- **Source**: `m2r/model/composition_model.py`
+- **Source**: `tinylab/model/composition_model.py`
 - **Architecture**: New architecture combining SWA + linear attention patterns
 - **Params**: ~13.5M
 - **Logits**: 3D `[B, L, V]` — but no ICL probes (uses different loss path)

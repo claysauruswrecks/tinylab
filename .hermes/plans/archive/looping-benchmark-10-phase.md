@@ -23,7 +23,7 @@
 **Objective:** Implement a single reusable `LoopBlock` that wraps an existing block type (SWA) and applies it R times with input re-injection.
 
 **What to build:**
-- `m2r/model/loop_block.py` — `LoopBlock` class
+- `tinylab/model/loop_block.py` — `LoopBlock` class
 - Constructor: `LoopBlock(inner_block, R, re_inject=True, deeploop_scale=True)`
   - `inner_block`: a single SWA block (or any Block subclass)
   - `R`: loop rounds (integer, randomized at training time)
@@ -49,7 +49,7 @@
 **Objective:** Implement the sandwich pattern: prelude layers → looped core → coda layers.
 
 **What to build:**
-- `m2r/model/sandwich_model.py` — `SandwichModel` class
+- `tinylab/model/sandwich_model.py` — `SandwichModel` class
 - Architecture: `[prelude layers]` → `[core: R repeated LoopBlocks]` → `[coda layers]`
 - Constructor: `SandwichModel(c, prelude_layers=2, core_blocks=4, R=4, coda_layers=2)`
   - Prelude: 2 unique SWA blocks (embed tokens to latent space)
@@ -179,7 +179,7 @@
 **Objective:** Implement Coconut-style latent-token looping where the last hidden state is fed back as the next input embedding.
 
 **What to build:**
-- New model class: `CoconutModel` in `m2r/model/coconut_model.py`
+- New model class: `CoconutModel` in `tinylab/model/coconut_model.py`
 - Architecture: standard Transformer body, but generate latent tokens autoregressively
 - Each latent token is a continuous thought (not forced through vocabulary bottleneck)
 - Loop over latent tokens: `[hidden_t] → [latent_1] → [latent_2] → ... → [coda → logits]`

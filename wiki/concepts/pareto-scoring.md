@@ -88,13 +88,13 @@ Step-averaging is critical for models with >500 steps where loss oscillates by Â
 
 ```bash
 # Quick report (final snapshot values)
-uv run m2r/bench/select_fastest.py --report --input bench/output/20261020_233415/grid_metrics.jsonl
+uv run tinylab/bench/select_fastest.py --report --input bench/output/20261020_233415/grid_metrics.jsonl
 
 # Stable report (averaged last 10 steps)
-uv run m2r/bench/select_fastest.py --report --input bench/output/20261021_032831/grid_metrics.jsonl --use-step-metrics
+uv run tinylab/bench/select_fastest.py --report --input bench/output/20261021_032831/grid_metrics.jsonl --use-step-metrics
 
 # Select top 10 for re-training
-uv run m2r/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
+uv run tinylab/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
 ```
 
 ## Interpretation

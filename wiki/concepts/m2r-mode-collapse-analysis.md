@@ -4,7 +4,7 @@ created: 2026-10-21
 updated: 2026-10-21
 type: concept
 tags: [mode-collapse, training-diagnosis, amx-comparison, experiment-design, tiny-models]
-sources: [m2r/model/codi_model.py, m2r/model/coconut_model.py, m2r/model/core.py, m2r/data/tokenizer.py, m2r/data/dataset.py, m2r/train/loop.py, m2r/train/snapshot.py, m2r/training/next_token.py, m2r/config.py, wiki/entities/amx-reasoning-v1-instruct.md, wiki/raw/articles/outrageously-small-amx-lm-wiki-brief.md, wiki/concepts/reasoning-architecture-research-plan.md, wiki/concepts/coconut-latent-cot.md, wiki/concepts/tiny-lm-reasoning.md, wiki/concepts/greg-tiny-moe-reasoning.md, wiki/concepts/token-cues-for-reasoning.md]
+sources: [tinylab/model/codi_model.py, tinylab/model/coconut_model.py, tinylab/model/core.py, tinylab/data/tokenizer.py, tinylab/data/dataset.py, tinylab/train/loop.py, tinylab/train/snapshot.py, tinylab/training/next_token.py, tinylab/config.py, wiki/entities/amx-reasoning-v1-instruct.md, wiki/raw/articles/outrageously-small-amx-lm-wiki-brief.md, wiki/concepts/reasoning-architecture-research-plan.md, wiki/concepts/coconut-latent-cot.md, wiki/concepts/tiny-lm-reasoning.md, wiki/concepts/greg-tiny-moe-reasoning.md, wiki/concepts/token-cues-for-reasoning.md]
 confidence: high
 state: current
 ---

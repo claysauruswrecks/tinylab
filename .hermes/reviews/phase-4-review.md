@@ -41,7 +41,7 @@
 
 **C1. `v0-looped-sandwich` missing from `--model` CLI choices**
 
-- **Location:** `m2r/m2r/train.py`, line 935
+- **Location:** `tinylab/train.py`, line 935
 - **Problem:** The `parse_args()` function defines a hardcoded `choices` list that includes 18 model types, but `v0-looped-sandwich` is not among them. The `build_model()` function handles `"v0-looped-sandwich"` at line 231, so the logic is correct — but users cannot use `--model v0-looped-sandwich` from the CLI because argparse will reject it.
 - **Impact:** Users must either edit train.py directly or rely on YAML config. This blocks Phase 5 benchmarking.
 - **Fix:** Add `"v0-looped-sandwich"` to the choices list at line 935.
@@ -50,21 +50,21 @@
 
 **H1. `ModelConfig.to_dict()` missing all 7 Phase 4 fields**
 
-- **Location:** `m2r/m2r/config.py`, lines 218-240
+- **Location:** `tinylab/config.py`, lines 218-240
 - **Problem:** The `to_dict()` method serializes 19 fields but omits all 7 Phase 4 fields: `depth_sampler_mu`, `depth_sampler_sigma`, `depth_sampler_lam`, `early_exit`, `exit_threshold`, `exit_patience`, `max_r`.
 - **Impact:** Saved checkpoints and logged configs will lose Phase 4 settings on reload. This means a training run with randomized depth cannot be reliably resumed.
 - **Fix:** Add all 7 fields to the `to_dict()` return dict.
 
 **H2. `ModelConfig.from_dict()` known set missing `exit_patience`**
 
-- **Location:** `m2r/m2r/config.py`, line 261-264
+- **Location:** `tinylab/config.py`, line 261-264
 - **Problem:** The `known` set in `from_dict()` includes `depth_sampler_mu`, `depth_sampler_sigma`, `depth_sampler_lam`, `early_exit`, `exit_threshold`, `max_r` — but **not** `exit_patience`.
 - **Impact:** YAML configs with `exit_patience` set will be silently dropped during deserialization.
 - **Fix:** Add `"exit_patience"` to the `known` set.
 
 **H3. `test_pure_lognormal_no_floor` fails — statistically underpowered**
 
-- **Location:** `m2r/m2r/tests/test_depth_sampler.py`, lines 143-162
+- **Location:** `tinylab/tests/test_depth_sampler.py`, lines 143-162
 - **Problem:** The test asserts that pure log-normal samples below 5 (i.e., `below_5 > 0`), but with `mu=3.0, sigma=0.5`, the theoretical 1st percentile of log-normal is `exp(3 - 2.33×0.5) ≈ 6.0`, meaning **essentially no raw samples fall below 5**. The 2.5th percentile is already ≈7. With only 1000 samples and 0.27% probability, seeing 0 below-5 samples is expected ~50% of the time.
 - **Root cause:** The test checks a tail-probability event with too few samples for the actual distribution parameters.
 - **Fix:** Change the test to check `mean_plain < mean_poisson` with a tolerance (e.g., `mean_plain < mean_poisson + 0.5`) and use a Welch's t-test or increase samples to 10000. Alternatively, change the assertion to `assert mean_plain < mean_poisson` with `assert (mean_poisson - mean_plain) > 0` — which holds 70% of the time with 1000 samples — or increase to 10000 samples.
@@ -75,14 +75,14 @@
 
 **M2. Poisson floor uses global numpy RNG**
 
-- **Location:** `m2r/m2r/depth_sampler.py`, line 84
+- **Location:** `tinylab/depth_sampler.py`, line 84
 - **Problem:** `np.random.default_rng()` creates a **new** RNG each call, seeded from the OS entropy source (not from a deterministic seed). Combined with `torch.manual_seed()` for log-normal sampling, this means the combined distribution is **not fully reproducible** from a single seed.
 - **Impact:** Training runs with `--depth-mu` cannot be exactly reproduced. This matters for scientific rigor.
 - **Fix:** Store a `numpy.random.Generator` instance in `__init__` seeded from a derived seed, or accept an explicit `rng` parameter.
 
 **M3. `exit_threshold` in Config not wired to build_model**
 
-- **Location:** `m2r/m2r/train.py`, lines 546-568
+- **Location:** `tinylab/train.py`, lines 546-568
 - **Problem:** The training loop builds `phase4_kwargs` from CLI args and config model values. But for the `v0-looped-sandwich` path, `exit_threshold` defaults to `1e-4` in `build_model()` (line 109), which is correct. However, `exit_patience` defaults to `2` in `build_model()` (line 110), which is also correct. The CLI args override these correctly.
 - **Minor issue:** If someone sets `early_exit` via YAML config model field, it's never checked in the build path — only CLI `--early-exit` enables it (line 561). Config model `early_exit` is silently ignored.
 - **Fix:** Add a check: `if config.model.early_exit and not args.early_exit: phase4_kwargs["early_exit"] = True`
@@ -99,12 +99,12 @@
 
 **L2. Early exit `consecutive_below` resets on every non-converged step**
 
-- **Location:** `m2r/m2r/loop_block.py`, lines 188-193
+- **Location:** `tinylab/loop_block.py`, lines 188-193
 - **Note:** This is the correct behavior per spec ("consecutive steps below threshold"), but worth noting: the `consecutive_below` variable is only reset inside the `if self.early_exit` block. If early_exit is disabled, it's never used. This is fine but the variable is always initialized to 0 even when unused.
 
 **L3. `prev_s.clone()` allocates on every loop step**
 
-- **Location:** `m2r/m2r/loop_block.py`, line 196
+- **Location:** `tinylab/loop_block.py`, line 196
 - **Note:** Minor performance concern. `prev_s.clone()` on every iteration creates an extra tensor. With variable R up to 64, this is 64 extra allocations per forward. Negligible at model scale (192×256 floats = 96KB) but worth noting.
 
 **L4. No explicit test for `depth_sampler` in `train.py` build path**
@@ -246,9 +246,9 @@ Three issues must be fixed before Phase 5:
 
 | File | Type | Status |
 |---|---|---|
-| `m2r/m2r/model/depth_sampler.py` | New | ✅ Clean |
-| `m2r/m2r/model/loop_block.py` | Modified | ✅ Clean (minor notes L2-L3) |
-| `m2r/m2r/model/sandwich_model.py` | Modified | ✅ Clean |
-| `m2r/m2r/config.py` | Modified | ❌ H1, H2 |
-| `m2r/m2r/train.py` | Modified | ❌ C1 |
-| `m2r/m2r/tests/test_depth_sampler.py` | New | ❌ H3 |
+| `tinylab/model/depth_sampler.py` | New | ✅ Clean |
+| `tinylab/model/loop_block.py` | Modified | ✅ Clean (minor notes L2-L3) |
+| `tinylab/model/sandwich_model.py` | Modified | ✅ Clean |
+| `tinylab/config.py` | Modified | ❌ H1, H2 |
+| `tinylab/train.py` | Modified | ❌ C1 |
+| `tinylab/tests/test_depth_sampler.py` | New | ❌ H3 |

@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-10-20
 type: concept
 tags: [launch, grid, slug-builder, experiment-config, wandb, makefile]
-sources: [m2r/bench/launch.py, m2r/train.py, m2r/bench/experiments_grid_all.yaml, m2r/bench/experiments_rlt_grid.yaml, Makefile]
+sources: [tinylab/bench/launch.py, tinylab/train.py, tinylab/bench/experiments_grid_all.yaml, tinylab/bench/experiments_rlt_grid.yaml, Makefile]
 confidence: high
 state: current
 ---
@@ -13,7 +13,7 @@ state: current
 
 ## Overview
 
-M2R uses a grid-based experiment launcher (`m2r/bench/launch.py`) with YAML experiment configs and Makefile targets for reproducible training runs.
+M2R uses a grid-based experiment launcher (`tinylab/bench/launch.py`) with YAML experiment configs and Makefile targets for reproducible training runs.
 
 ## Components
 

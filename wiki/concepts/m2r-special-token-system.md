@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-09-30
 type: concept
 tags: [tokenizer, special-tokens, scx-v1, quiet-star-lite, unicode, amx-bpe, reasoning-tokens]
-sources: [m2r/data/special_tokens.py, m2r/data/tokenizer.py, m2r/data/dataset.py, m2r/train.py]
+sources: [tinylab/data/special_tokens.py, tinylab/data/tokenizer.py, tinylab/data/dataset.py, tinylab/train.py]
 confidence: high
 state: current
 ---

@@ -10,17 +10,17 @@
 - `min_tok_s` left unchanged (intentional in train-all-fixes)
 
 ### Task 1.2: Create bench_compile.py
-- **File:** `m2r/bench/suites/bench_compile.py` (created)
+- **File:** `tinylab/bench/suites/bench_compile.py` (created)
 - Benchmarks torch.compile vs no-compile for 6 components (SWA, LinearAttention, BottleneckFFN, CastedLinear, RMSNorm, QKNorm) and full model families
 - Uses corrected import paths matching actual package structure
 
 ### Task 1.3: Create bench_seq_scaling.py
-- **File:** `m2r/bench/suites/bench_seq_scaling.py` (created)
+- **File:** `tinylab/bench/suites/bench_seq_scaling.py` (created)
 - Measures forward/backward latency at seq lengths [64..4096] for v0, v1, composition, simcot, coconut, rlt models
 - Uses local `_build_*` functions (not non-existent `build_model` from `model/__init__.py`)
 
 ### Task 1.4: Create bench_window_sweep.py
-- **File:** `m2r/bench/suites/bench_window_sweep.py` (created)
+- **File:** `tinylab/bench/suites/bench_window_sweep.py` (created)
 - Sweeps window sizes [32..2048] × depths [1,2,4,6,12] × seq_lens [256,512,1024]
 - Uses `_build_v0_model` with `Model` class directly
 

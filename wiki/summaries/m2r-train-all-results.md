@@ -12,7 +12,7 @@ confidence: high
 
 ## Project
 
-`claysauruswrecks/m2r-train-all-1m-20261031_194518`
+`claysauruswrecks/tinylab-train-all-1m-20261031_194518`
 
 222 total runs. All 222 completed.
 
@@ -210,7 +210,7 @@ The `rope_window` parameter only affects **positional encoding**, not attention.
 
 ### RoPE extension methods in the codebase
 
-The `rope()` function in `m2r/model/rope.py` supports cyclic position wrapping via `rope_window`:
+The `rope()` function in `tinylab/model/rope.py` supports cyclic position wrapping via `rope_window`:
 
 ```python
 if rope_window is not None:

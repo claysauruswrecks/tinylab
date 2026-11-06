@@ -146,7 +146,7 @@
   - Decision criteria: 4-axis metrics (top-half on 3 of 4 axes passes)
 - Created concept: `grid-bench-suites.md` — Full registry of all 16 suites in grid.py
   - Status: 14 pass, 1 skip (transformers), 1 fail (Python.h missing, Suite 9)
-  - Run command: `python3 -m m2r.bench.grid --dry-run --cert-total-tokens 64`
+  - Run command: `python3 -m tinylab.bench.grid --dry-run --cert-total-tokens 64`
 - Updated SCHEMA.md tag taxonomy: added suite, grid, regression
 - Updated index.md: added "Bench Methodology" section (2 entries)
 - Index updated: 92 total pages (14 entities, 77 concepts, 1 comparison)
@@ -577,7 +577,7 @@
 ### Next Steps
 1. **Free memory** — reduce llama-server cache or kill it to allow training
 2. **Run `make train-fast`** on best grid models (simcot, codi)
-3. **Test inference harness** (`python -m m2r.infer`) with best Pareto scoring model
+3. **Test inference harness** (`python -m tinylab.infer`) with best Pareto scoring model
 4. **Update wiki** with training results and best model configuration
 5. **Commit and push** all changes
 
@@ -589,7 +589,7 @@
 ## [2026-10-17] train | M2R refactoring verification — train-all + train-fast
 
 ### Context
-After codebase refactoring (m2r package split, Python 3.14 compatibility, frozen dataclass fixes),
+After codebase refactoring (tinylab package split, Python 3.14 compatibility, frozen dataclass fixes),
 verified the full data pipeline: `make train-all` → data → `make train-fast` → best model selection.
 
 ### Bugs Fixed
@@ -623,7 +623,7 @@ verified the full data pipeline: `make train-all` → data → `make train-fast`
 - Fixed frozen dataclass mutations in infer.py
 
 ### API Server
-- Created `m2r/api_server.py` — OpenAI-compatible `/v1/chat/completions` endpoint
+- Created `tinylab/api_server.py` — OpenAI-compatible `/v1/chat/completions` endpoint
 - Uses Python stdlib `http.server` (no external deps)
 - Tested successfully — responds to requests, generates text
 - Supports `--d-model`, `--n-layers` CLI args for config override
@@ -653,7 +653,7 @@ After OSS cleanup (ruff formatting, bug fixes, submodule resets), validated the 
 ### Bugs Fixed This Session
 1. **vars() crash on ExperimentDef** (launch.py:605) — `vars()` fails on frozen slotted dataclass. Fixed by replacing `vars(exp)` with `exp.to_dict()`.
 2. **to_dict() crash on ExperimentDef** (experiment_def.py) — `to_dict()` used `self.__dict__` which is absent in slotted dataclass. Fixed by using `dataclasses.fields(self)` to iterate over attributes.
-3. **swa_mask import error** (model/__init__.py) — imported from `m2r.model.core` but defined in `m2r.model.swa`. Fixed import path.
+3. **swa_mask import error** (model/__init__.py) — imported from `tinylab.model.core` but defined in `tinylab.model.swa`. Fixed import path.
 4. **select_fastest AttributeError** (select_fastest.py:223) — called `.get()` on `GridMetricRow` objects instead of using `getattr()`. Fixed.
 
 ### Grid Bench Test (5 experiments, 100K tokens each)
@@ -675,7 +675,7 @@ After OSS cleanup (ruff formatting, bug fixes, submodule resets), validated the 
 - Checkpoint: `final_v0__6l128__bpe__4096__20261018_0939.pt`
 
 ### Inference Harness Test
-- `python -m m2r.infer --checkpoint <ckpt> --prompt "The quick brown fox" --max-new-tokens 20`
+- `python -m tinylab.infer --checkpoint <ckpt> --prompt "The quick brown fox" --max-new-tokens 20`
 - Model loaded successfully, generated 20 tokens at **100.3 tok/s**
 - Output: "quat quat quat..." (expected for lightly-trained model)
 
@@ -739,7 +739,7 @@ Re-run `make train-fast` from `fastest5.yaml` with 100k tokens per experiment to
 - **Checkpoint**: `final_v0__6l128__bpe__4096__20261018_1025.pt`
 
 #### 5. Inference Harness Test
-- Command: `python -m m2r.infer --checkpoint <ckpt> --prompt "What is 2+2?" --max-new-tokens 50`
+- Command: `python -m tinylab.infer --checkpoint <ckpt> --prompt "What is 2+2?" --max-new-tokens 50`
 - **Result**: Generated 50 tokens at 93.1 tok/s
 - Output: gibberish (expected for lightly-trained 3.7M param model)
 
@@ -785,8 +785,8 @@ Validate the primary user flow (`make train-all` → `make select-fastest` → `
 
 #### 1. Repo Readiness Check
 - **Status**: Clean working tree. All OSS cleanup done.
-- **Test Coverage**: 63 test files across `m2r/tests/`.
-- **Ruff**: 0 lint errors in `m2r/` source. `ruff.toml` correctly excludes `vendor/`.
+- **Test Coverage**: 63 test files across `tinylab/tests/`.
+- **Ruff**: 0 lint errors in `tinylab/` source. `ruff.toml` correctly excludes `vendor/`.
 - **Entry Points**: Configured in `pyproject.toml`.
 - **Security**: `.env` is untracked (in `.gitignore`).
 - **Submodules**: Reset to pinned commits.
@@ -883,7 +883,7 @@ Re-run `make train-fast` from `fastest5.yaml` with 100k tokens per experiment to
 - **Checkpoint**: `final_v0__6l128__bpe__4096__20261018_1025.pt`
 
 #### 5. Inference Harness Test
-- Command: `python -m m2r.infer --checkpoint <ckpt> --prompt "What is 2+2?" --max-new-tokens 50`
+- Command: `python -m tinylab.infer --checkpoint <ckpt> --prompt "What is 2+2?" --max-new-tokens 50`
 - **Result**: Generated 50 tokens at 93.1 tok/s
 - Output: gibberish (expected for lightly-trained 3.7M param model)
 
@@ -979,17 +979,17 @@ Re-run `make train-fast` from `fastest5.yaml` with 100k tokens per experiment to
 4. Add validation loss reporting to pipeline (currently only reports training loss)
 
 ### Files Modified
-- `m2r/bench/experiments_grid_all.yaml` — added 5 AMX configs
-- `m2r/bench/experiments_grid_amx.yaml` — focused AMX config
-- `m2r/bench/runners/launch.py` — W&B naming fix
-- `m2r/train/main.py` — frozen Pydantic fix
-- `wiki/concepts/m2r-mode-collapse-analysis.md` — root cause analysis
-- `wiki/concepts/m2r-mode-collapse-experiment-design.md` — 5-experiment design
+- `tinylab/bench/experiments_grid_all.yaml` — added 5 AMX configs
+- `tinylab/bench/experiments_grid_amx.yaml` — focused AMX config
+- `tinylab/bench/runners/launch.py` — W&B naming fix
+- `tinylab/train/main.py` — frozen Pydantic fix
+- `wiki/concepts/tinylab-mode-collapse-analysis.md` — root cause analysis
+- `wiki/concepts/tinylab-mode-collapse-experiment-design.md` — 5-experiment design
 
 ## [2026-10-31] create | M2R Train-All 1M Experiment Results — Full Analysis via W&B API (222 runs complete)
 
 ### Project
-`claysauruswrecks/m2r-train-all-1m-20261031_194518`
+`claysauruswrecks/tinylab-train-all-1m-20261031_194518`
 222 total runs. All 222 completed.
 
 ### Method
@@ -1034,7 +1034,7 @@ Hit W&B API directly via `wandb.Api(api_key=...)`. Fetched all runs, extracted s
 - **v0 models have lowest loss**: v0 achieves 0.2636 loss but very low throughput (~40k train, 21 infer).
 
 ### Report
-Written to `wiki/summaries/m2r-train-all-1m-results.md`
+Written to `wiki/summaries/tinylab-train-all-1m-results.md`
 
 ### Index
 |- Updated total pages from 200 to 201
@@ -1043,11 +1043,11 @@ Written to `wiki/summaries/m2r-train-all-1m-results.md`
 
 ## [2026-10-31] update | M2R Train-All 1M — context window mechanics and model selection
 
-- Added "Context Window Mechanics" section to `summaries/m2r-train-all-1m-results.md`
+- Added "Context Window Mechanics" section to `summaries/tinylab-train-all-1m-results.md`
 - Documented two context mechanisms: `window` (sliding window attention) and `rope_window` (RoPE cyclic position wrapping)
 - Key finding: `rope_window` does NOT extend receptive field — only affects positional encoding, not attention
 - Added speed analysis: window=64 is 30% faster train and 64% faster infer than window=256
-- Documented RoPE implementation in `m2r/model/rope.py` and SWA blocks in `swa.py`
+- Documented RoPE implementation in `tinylab/model/rope.py` and SWA blocks in `swa.py`
 |- Added "Selected Models for Nemotron Pipeline" with 6 models: codi (1l, 3l), composition (6l, 12l), simcot (3l), v0 (1l)
 
 ## [2026-11-01] create | Context Window Extension Methods — Full Survey
@@ -1086,7 +1086,7 @@ Written to `wiki/summaries/m2r-train-all-1m-results.md`
 
 ## [2026-11-01] update | Nemotron Top List + Context Extension Strategy
 
-- Updated `summaries/m2r-train-all-1m-results.md` with:
+- Updated `summaries/tinylab-train-all-1m-results.md` with:
   - **V2 3l added** to nemotron top list (best linear-only 3+ layer model: 54k train, 23 infer, loss=9.99)
   - **Full V2 model analysis**: 17 runs, all 100% linear attention, throughput scales inversely with depth (~1/layers), loss flat at ~10
   - **Context extension strategy**: NTK-Aware RoPE scaling applied selectively to SWA layers only
@@ -1097,7 +1097,7 @@ Written to `wiki/summaries/m2r-train-all-1m-results.md`
 
 ## [2026-11-01] update | Nemotron Plan — Match v0 AMX Paper Specs
 
-- Updated `summaries/m2r-train-all-1m-results.md` to plan for retraining with v0 AMX paper specs:
+- Updated `summaries/tinylab-train-all-1m-results.md` to plan for retraining with v0 AMX paper specs:
   - **v0 AMX specs**: window=256 (receptive field), seq_len=4096, rope_base=10000, rope_window=None
   - **Phase 1**: Retrain codi (1l, 3l), composition (6l, 12l), simcot (3l) with window=256
   - Projected throughput at w256: codi 1l ~423k train/~129 infer, composition 6l ~134k/~21, simcot 3l ~117k/~34
@@ -1246,8 +1246,8 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 - v1 family at seq=8192 takes ~80s per config with checkpointing
 
 ### Pages Created
-- `wiki/concepts/m2r-benchmark-production-reasoning.md` — full benchmark results and analysis
-- `wiki/concepts/m2r-benchmark-production-reasoning.md` — **Updated:** all 8 families benchmarked; v0-rlt fastest backward (1,487 tok/s), simcot fastest forward (222ms), sandwich slowest (430s backward); seq 512-16384 data for v0/v0-allswa/v1
+- `wiki/concepts/tinylab-benchmark-production-reasoning.md` — full benchmark results and analysis
+- `wiki/concepts/tinylab-benchmark-production-reasoning.md` — **Updated:** all 8 families benchmarked; v0-rlt fastest backward (1,487 tok/s), simcot fastest forward (222ms), sandwich slowest (430s backward); seq 512-16384 data for v0/v0-allswa/v1
 ## 2026-11-06 12:30 — m2r-benchmark-production-reasoning: all 34 families
 
 Expanded production reasoning benchmark from 8 families to all 34 families in ALL_FAMILIES.

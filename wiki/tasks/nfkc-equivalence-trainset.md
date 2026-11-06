@@ -3,7 +3,7 @@ title: Trainset for NFKC Equivalence Training
 created: 2026-10-01
 type: task
 tags: [data-engineering, tokenizer, nfc, nfkc, equivalence, training-data]
-sources: [m2r/m2r/data/tokenizer.py, concepts/v1-tokenizer-comparison.md]
+sources: [tinylab/data/tokenizer.py, concepts/v1-tokenizer-comparison.md]
 state: TODO
 ---
 
@@ -15,7 +15,7 @@ Build a training dataset that teaches the model to treat NFKC-normalized forms a
 
 ## Background
 
-The `UnicodeTokenizer` in `m2r/data/tokenizer.py` applies NFKC normalization before UTF-8 byte encoding. This means:
+The `UnicodeTokenizer` in `tinylab/data/tokenizer.py` applies NFKC normalization before UTF-8 byte encoding. This means:
 
 - Composed characters (e.g., U+00E9 `é`) may be decomposed (U+0065 `e` + U+0301 combining acute)
 - Fullwidth Latin `Ａ` (U+FF21) becomes `A` (U+0041)

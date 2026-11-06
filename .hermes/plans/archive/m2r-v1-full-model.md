@@ -21,7 +21,7 @@ Files present:
 ```
 m2r/
 ├── m2r/config.py              # ModelConfig (v0 defaults)
-├── m2r/model/
+├── tinylab/model/
 │   ├── core.py                # v0 Block + Model
 │   ├── swa.py                 # v0 SlidingWindowAttention
 │   ├── lin_attn.py            # v0 LinearAttention
@@ -36,7 +36,7 @@ m2r/
 │       ├── bottleneck_ffn.py  # BottleneckFFN + CastedLinear
 │       ├── qk_norm.py         # QKNorm (per-head RMSNorm)
 │       └── spectral_norm.py   # spectral_normed_linear
-├── m2r/bench/
+├── tinylab/bench/
 │   ├── bench_v1.py            # benchmark script
 │   └── benchmarks_v1.csv      # v1 benchmark data
 └── scripts/
@@ -47,7 +47,7 @@ m2r/
 ## Serial SDD Breakdown — Chunks 9-12
 
 ### Chunk 9: v1 Block
-**Task:** Create `m2r/model/v1/block.py` that mirrors v0 Block but uses v1 components.
+**Task:** Create `tinylab/model/v1/block.py` that mirrors v0 Block but uses v1 components.
 
 **Interface:** Must match v0 Block exactly:
 - `__init__(c: V1Config, kind: str, moe: bool = False)` where kind is "banded_swa" or "vectorized_lin"
@@ -85,7 +85,7 @@ m2r/
 Option (a) is better. Update BandedSWA and VectorizedLIN to optionally accept qkn parameter.
 
 ### Chunk 10: v1 Model
-**Task:** Create `m2r/model/v1/core.py` that mirrors v0 Model but uses v1 components.
+**Task:** Create `tinylab/model/v1/core.py` that mirrors v0 Model but uses v1 components.
 
 **Interface:** Must match v0 Model exactly:
 - `__init__(c: V1Config)` — validates readout="tied"
@@ -145,7 +145,7 @@ So the test should be re-framed as:
 - **Training sanity check**: Run a few steps and verify loss decreases (smoke test)
 
 ### Chunk 12: Full model benchmark
-**Task:** Create `m2r/bench/bench_v1_model.py` that benchmarks the full v1 model.
+**Task:** Create `tinylab/bench/bench_v1_model.py` that benchmarks the full v1 model.
 
 **Benchmarks:**
 1. Full model forward pass at L=64, 128, 256, 512

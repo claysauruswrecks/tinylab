@@ -78,7 +78,7 @@
 **Objective:** Implement a single reusable `LoopBlock` that wraps an existing block type (SWA) and applies it R times with input re-injection.
 
 **What to build:**
-- `m2r/model/loop_block.py` — `LoopBlock` class
+- `tinylab/model/loop_block.py` — `LoopBlock` class
 - Constructor: `LoopBlock(inner_block, R, re_inject=True, deeploop_scale=True)`
   - `inner_block`: a single SWA block (or any Block subclass)
   - `R`: loop rounds (integer, randomized at training time)
@@ -104,7 +104,7 @@
 **Objective:** Implement the sandwich pattern: prelude layers → looped core → coda layers.
 
 **What to build:**
-- `m2r/model/sandwich_model.py` — `SandwichModel` class
+- `tinylab/model/sandwich_model.py` — `SandwichModel` class
 - Architecture: `[prelude layers]` → `[core: R repeated LoopBlocks]` → `[coda layers]`
 - Constructor: `SandwichModel(c, prelude_layers=2, core_blocks=4, R=4, coda_layers=2)`
   - Prelude: 2 unique SWA blocks (embed tokens to latent space)
@@ -261,7 +261,7 @@
 **Objective:** Implement Coconut-style latent-token looping where the last hidden state is fed back as the next input embedding.
 
 **What to build:**
-- New model class: `CoconutModel` in `m2r/model/coconut_model.py`
+- New model class: `CoconutModel` in `tinylab/model/coconut_model.py`
 - Architecture: standard Transformer body, but generate latent tokens autoregressively
 - Each latent token is a continuous thought (not forced through vocabulary bottleneck)
 - Loop over latent tokens: `[hidden_t] → [latent_1] → [latent_2] → ... → [coda → logits]`
@@ -318,7 +318,7 @@
 **Objective:** Implement and benchmark FPRM-style adaptive halting where the model converges to a fixed point and stops early.
 
 **What to build:**
-- New model class: `FPRMModel` in `m2r/model/fprm_model.py`
+- New model class: `FPRMModel` in `tinylab/model/fprm_model.py`
 - Fixed-point loop: repeat `h_{t+1} = f(h_t)` until convergence
 - Adaptive halting criteria:
   - `fp_thresh`: convergence threshold (default 1e-4)
@@ -374,7 +374,7 @@
 **Objective:** Benchmark RoPE looping to reduce positional memory pressure during training.
 
 **What to build:**
-- Implement RoPE looping in `m2r/model/rope.py`
+- Implement RoPE looping in `tinylab/model/rope.py`
 - Position index = `position % window_size` instead of full sequence length
 - CLI flag: `--rope-looping` + `--rope-window` (default window=256)
 - Ablation: compare performance with and without RoPE looping
@@ -395,7 +395,7 @@
 **Objective:** Implement and benchmark Recurrent Looped Transformer (RLT) — time-looping axis.
 
 **What to build:**
-- New model class: `RLTModel` in `m2r/model/rlt_model.py`
+- New model class: `RLTModel` in `tinylab/model/rlt_model.py`
 - Causal encoder: builds global KV cache over input sequence
 - Recurrent decoder: carries final hidden state and per-layer sliding-window cache
 - Per-layer sliding-window cache maintains O(window) state instead of O(seq_len) KV cache
@@ -437,7 +437,7 @@
 **Objective:** Implement block-routed MoE for CPU efficiency — one routing decision per block instead of per-token.
 
 **What to build:**
-- New model class: `BlockMoEModel` in `m2r/model/block_moe_model.py`
+- New model class: `BlockMoEModel` in `tinylab/model/block_moe_model.py`
 - Route every 1024 tokens with a single routing decision (not per-token top-k)
 - Gate: softmax over routing weights per block
 - Expert affinity: keep experts sticky per block
@@ -508,7 +508,7 @@
 **Objective:** Add the additive score-centering correction to critic-free single-rollout RL.
 
 **What to build:**
-- `m2r/train/score_centering.py` — center log-prob scores before the policy update
+- `tinylab/train/score_centering.py` — center log-prob scores before the policy update
 - Wire into the existing critic-free path only. Do not add a value head.
 - CLI: `--score-centering` (bool)
 - Ablation: TIM on vs off, centering on vs off (2×2)

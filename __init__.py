@@ -1,9 +1,9 @@
 """TinyLab — collection of ML projects.
 
 Import sub-projects:
-    from tinylab import m2r
-    from tinylab.m2r.config import Config
-    from tinylab.m2r.train import build_model
+    from tinylab import tinylab
+    from tinylab.config import Config
+    from tinylab.tinylab.train import build_model
 """
 
 from __future__ import annotations

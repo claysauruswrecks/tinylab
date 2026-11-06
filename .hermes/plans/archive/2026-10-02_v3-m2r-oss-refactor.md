@@ -17,11 +17,11 @@
 |--------|---------------------|----------------|-------|
 | Wiki pages | 102 | **151** | +49 |
 | Index total | 123 | **151** | +28 |
-| Bench scripts (m2r/m2r/bench/) | 5 | **14** | +9 |
-| Test files (m2r/m2r/tests/) | 26 | **35** | +9 |
+| Bench scripts (tinylab/bench/) | 5 | **14** | +9 |
+| Test files (tinylab/tests/) | 26 | **35** | +9 |
 | train.py lines | ~1000 | **2378** | +1378 |
 | grid.py lines | 3185 | **3185** | 0 |
-| Total Python LOC (m2r/m2r/) | ~18k | **~29k** | +11k |
+| Total Python LOC (tinylab/) | ~18k | **~29k** | +11k |
 
 ### 1.2 What was already applied (from v1 DRY plan)
 
@@ -42,7 +42,7 @@
 
 ### 2.1 CRITICAL: core.py — 51% duplicated code
 
-**File:** `m2r/m2r/model/core.py` (1117 lines)
+**File:** `tinylab/model/core.py` (1117 lines)
 **Problem:** Three model classes (`Model`, `V2Model`, `HybridModel`) share 14 methods. The shared methods differ in implementation details (loss computation logic, body checkpointing), so exact duplication is lower than initially estimated (~30% of file rather than 51%). The shared method list is accurate.
 
 **Shared methods (all 3 classes):**
@@ -72,7 +72,7 @@
 
 ### 2.2 CRITICAL: train.py — 11 model type dispatch chain
 
-**File:** `m2r/m2r/train.py` (2378 lines)
+**File:** `tinylab/train.py` (2378 lines)
 **Problem:** `build_model()` has 12 model type checks (1 `if` + 11 `elif`) spanning lines 165-301, plus 1 `LAYER_VARIANTS` lookup at line 295. Each branch:
 - Extracts kwargs with different defaults
 - Constructs a model-specific config
@@ -87,7 +87,7 @@
 
 ### 2.3 MAJOR: grid.py — 3185 lines, single function
 
-**File:** `m2r/m2r/bench/grid.py` (3185 lines)
+**File:** `tinylab/bench/grid.py` (3185 lines)
 **Problem:** One file, one function (`run_all()`), 4 top-level functions total. Contains benchmark suite definitions and execution logic all in one file.
 
 **Structure:**
@@ -102,7 +102,7 @@
 
 ### 2.4 MAJOR: bench/ — 14 Python files, no structure
 
-**Directory:** `m2r/m2r/bench/` (14 Python files)
+**Directory:** `tinylab/bench/` (14 Python files)
 
 | File | Lines | Purpose |
 |------|-------|---------|
@@ -127,7 +127,7 @@
 
 ### 2.5 MAJOR: data/ — 7 Python files, reasoning.py is 1296 lines
 
-**Directory:** `m2r/m2r/data/`
+**Directory:** `tinylab/data/`
 
 | File | Lines | Problem |
 |------|-------|---------|
@@ -146,7 +146,7 @@
 
 ### 2.6 MINOR: model/ — 26 Python files, many 200-400 line model implementations
 
-**Directory:** `m2r/m2r/model/` (26 Python files)
+**Directory:** `tinylab/model/` (26 Python files)
 
 Each model type (coconut, codi, composition, fprm, lotus, rlt, sandwich, simcot, ultra, spec_router, chain_pool, best_block) has its own file with 200-440 lines. This is reasonable for separate architectures, but they all share:
 - `__init__` pattern (config + parameters)
@@ -158,7 +158,7 @@ Each model type (coconut, codi, composition, fprm, lotus, rlt, sandwich, simcot,
 
 ### 2.7 MINOR: Elicitation/ — 4 Python files, tracer.py is 355 lines
 
-**Directory:** `m2r/m2r/elicitation/`
+**Directory:** `tinylab/elicitation/`
 
 | File | Lines |
 |------|-------|
@@ -200,7 +200,7 @@ Read actual source files, verify all findings above, produce a diff-verified ass
 
 ### Phase 1.1: Extract core.py shared methods into mixin
 
-**File:** `m2r/m2r/model/core.py`
+**File:** `tinylab/model/core.py`
 **Goal:** Reduce from 1117 lines to ~550 lines by extracting 566 duplicated lines into a `ModelMixin` base class.
 
 **Approach:**
@@ -212,11 +212,11 @@ Read actual source files, verify all findings above, produce a diff-verified ass
 
 **Risk:** Low. Method signatures are identical across classes. Tests will verify behavior is unchanged.
 
-**Verification:** Run `pytest m2r/m2r/tests/test_v1_model.py` and `pytest m2r/m2r/tests/test_model_variants.py` after refactoring.
+**Verification:** Run `pytest tinylab/tests/test_v1_model.py` and `pytest tinylab/tests/test_model_variants.py` after refactoring.
 
 ### Phase 1.2: Refactor train.py model dispatch to registry pattern
 
-**File:** `m2r/m2r/train.py`
+**File:** `tinylab/train.py`
 **Goal:** Replace 11 `elif` branches with a registry pattern.
 
 **Approach:**
@@ -228,15 +228,15 @@ Read actual source files, verify all findings above, produce a diff-verified ass
 
 **Risk:** Low. Each branch is self-contained. Add a test that builds each model type.
 
-**Verification:** Run `pytest m2r/m2r/tests/test_build_model_variants.py`
+**Verification:** Run `pytest tinylab/tests/test_build_model_variants.py`
 
 ### Phase 1.3: Split grid.py into suite modules
 
-**File:** `m2r/m2r/bench/grid.py` → `m2r/m2r/bench/suites/`
+**File:** `tinylab/bench/grid.py` → `tinylab/bench/suites/`
 **Goal:** Reduce grid.py from 3185 lines to ~200 lines (orchestrator only).
 
 **Approach:**
-1. Create `m2r/m2r/bench/suites/__init__.py`
+1. Create `tinylab/bench/suites/__init__.py`
 2. Extract each benchmark suite into its own file:
    - `suites/grid_bench.py` — v0 vs v1 grid
    - `suites/certification.py` — tokenizer-agnostic training
@@ -253,11 +253,11 @@ Read actual source files, verify all findings above, produce a diff-verified ass
 
 ### Phase 1.4: Split data/reasoning.py into separate trainer modules
 
-**File:** `m2r/m2r/data/reasoning.py` → `m2r/m2r/training/trainers/`
+**File:** `tinylab/data/reasoning.py` → `tinylab/training/trainers/`
 **Goal:** Reduce reasoning.py from 1296 lines to ~100 lines (imports + re-exports).
 
 **Approach:**
-1. Create `m2r/m2r/training/trainers/` directory
+1. Create `tinylab/training/trainers/` directory
 2. Extract each trainer into its own file:
    - `trainers/star_trainer.py`
    - `trainers/grpo_trainer.py`
@@ -270,7 +270,7 @@ Read actual source files, verify all findings above, produce a diff-verified ass
 
 **Risk:** Low. Each trainer class is self-contained with its own `__init__`, `train()`, and helper methods.
 
-**Verification:** Run `pytest m2r/m2r/tests/test_elicitation.py`
+**Verification:** Run `pytest tinylab/tests/test_elicitation.py`
 
 ### Phase 2.1: Archive stale plans
 
@@ -298,7 +298,7 @@ Read actual source files, verify all findings above, produce a diff-verified ass
 
 ### Phase 2.3: Clean up bench/ directory
 
-**Directory:** `m2r/m2r/bench/`
+**Directory:** `tinylab/bench/`
 **Goal:** Organize 14 Python files into a clear structure.
 
 **Approach:**
@@ -345,7 +345,7 @@ Each phase must pass verification before proceeding to the next.
 
 ## 6. Acceptance Criteria
 
-1. `pytest m2r/m2r/tests/` passes with no regressions
+1. `pytest tinylab/tests/` passes with no regressions
 2. `python -m m2r.bench.grid --dry-run` succeeds
 3. `train.py` model dispatch works for all 12 model types
 4. `core.py` has <600 lines (30%+ reduction)

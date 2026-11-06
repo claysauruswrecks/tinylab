@@ -27,13 +27,13 @@ Recreate the M2R v0 architecture from vendor source code, benchmark each compone
 **Status:** pyproject.toml, .gitignore, m2r/__init__.py, m2r/config.py created
 
 **Remaining:**
-- [ ] Create m2r/model/ directory and __init__.py
-- [ ] Create m2r/data/ directory and __init__.py
-- [ ] Create m2r/bench/ directory and __init__.py
+- [ ] Create tinylab/model/ directory and __init__.py
+- [ ] Create tinylab/data/ directory and __init__.py
+- [ ] Create tinylab/bench/ directory and __init__.py
 - [ ] Create m2r/tests/ directory and __init__.py
 
 ### Phase 2: Recreate v0 Architecture (PENDING)
-**Source:** vendor/amx-reasoning-v1-instruct/m2r/model/torch_model.py (636 lines)
+**Source:** vendor/amx-reasoning-v1-instruct/tinylab/model/torch_model.py (636 lines)
 
 **Components to implement:**
 1. **Rope** — Rotary position embedding (half-split, last axis)

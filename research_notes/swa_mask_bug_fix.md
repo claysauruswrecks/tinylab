@@ -10,7 +10,7 @@ RuntimeError: The size of tensor a (512) must match the size of tensor b (1024) 
 
 ## Root Cause
 
-The `Model.body()` method in `m2r/model/core.py` created a causal mask of shape `[1, T, T]` when `mask` was `None`:
+The `Model.body()` method in `tinylab/model/core.py` created a causal mask of shape `[1, T, T]` when `mask` was `None`:
 
 ```python
 if mask is None:
@@ -48,7 +48,7 @@ This creates a mask of shape `[W, 2W]` = `[256, 512]`, which matches the SWA lay
 
 ## Impact
 
-This bug affected all models with SWA layers (v0, hybrid, etc.) when called with `mask=None`. The training loop in `m2r/train/loop.py` passes `mask=None` to `full_loss` in some cases, so this bug could cause training failures.
+This bug affected all models with SWA layers (v0, hybrid, etc.) when called with `mask=None`. The training loop in `tinylab/train/loop.py` passes `mask=None` to `full_loss` in some cases, so this bug could cause training failures.
 
 The bug was not caught earlier because:
 1. The training loop typically passes a pre-built mask
@@ -57,4 +57,4 @@ The bug was not caught earlier because:
 
 ## Files Changed
 
-- `m2r/model/core.py`: Updated `Model.body()` to build SWA mask instead of causal mask
+- `tinylab/model/core.py`: Updated `Model.body()` to build SWA mask instead of causal mask

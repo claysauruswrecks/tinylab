@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-09-30
 type: concept
 tags: [evaluation, icl-probes, loss-calculation, validation, perplexity, generalization]
-sources: [m2r/train.py, m2r/model/core.py, m2r/model/rlt_model.py]
+sources: [tinylab/train.py, tinylab/model/core.py, tinylab/model/rlt_model.py]
 confidence: high
 state: current
 ---

@@ -39,7 +39,7 @@ Update this table after every parent verify+commit. Do not skip rows.
 ## Phase 0: Plan Review
 
 **Before any implementation starts**, dispatch a review subagent to:
-1. Read the actual training command format from the most recent AMX runs (check `m2r/bench/output/amx_run.log` and `m2r/bench/output/grid_run.log`)
+1. Read the actual training command format from the most recent AMX runs (check `tinylab/bench/output/amx_run.log` and `tinylab/bench/output/grid_run.log`)
 2. Verify the monitoring script logic against the training process output format
 3. Confirm the early stopping threshold logic is sound
 4. Write `.hermes/plans/collapse-threshold-sweep_review_notes.md`
@@ -62,7 +62,7 @@ Do not edit product code in Phase 0.
 **Objective:** Add 4 new experiment configs to a focused YAML file for the collapse threshold sweep.
 
 **Files:**
-- Create: `m2r/bench/experiments_collapse_sweep.yaml`
+- Create: `tinylab/bench/experiments_collapse_sweep.yaml`
 
 **Config details (4 experiments):**
 
@@ -77,7 +77,7 @@ All configs use the same data source: `~/.cache/huggingface/hub/datasets--little
 
 Use `wandb_offline: true`, `grad_clip: 1.0`, `weight_decay: 0.1`.
 
-**Verification:** `python -c "import yaml; yaml.safe_load(open('m2r/bench/experiments_collapse_sweep.yaml'))"` — no exception.
+**Verification:** `python -c "import yaml; yaml.safe_load(open('tinylab/bench/experiments_collapse_sweep.yaml'))"` — no exception.
 
 **Constraints:** Do not modify `experiments_grid_all.yaml`. Use a separate file. Match the exact field names from existing configs.
 
@@ -88,7 +88,7 @@ Use `wandb_offline: true`, `grad_clip: 1.0`, `weight_decay: 0.1`.
 **Objective:** Create a script that monitors a running training process and checks average throughput over the first 5 minutes. If avg < 10k tok/s, kill the process.
 
 **Files:**
-- Create: `m2r/bench/run_sweep.sh` — wrapper script that:
+- Create: `tinylab/bench/run_sweep.sh` — wrapper script that:
   1. Launches each experiment from the sweep config serially
   2. For each experiment, starts the training process
   3. Spawns a background monitor that:

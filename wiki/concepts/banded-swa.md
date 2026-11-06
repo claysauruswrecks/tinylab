@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, attention, banded, sliding-window, o-l-w, cpu-native]
-sources: [m2r/m2r/model/v1/banded_swa.py]
+sources: [tinylab/model/v1/banded_swa.py]
 state: [CURRENT]
 ---
 

@@ -24,7 +24,7 @@ import subprocess
 import sys
 
 CMD = [
-    sys.executable, "-m", "m2r.train",
+    sys.executable, "-m", "tinylab.train",
     "--model", "fastsimcot",
     "--data-source", "local",
     "--data-file", "/Users/couchetard/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet",

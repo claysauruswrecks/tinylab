@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, bottleneck, ffn, parameter-reduction, cpu-native, v1]
-sources: [m2r/m2r/model/v1/bottleneck_ffn.py]
+sources: [tinylab/model/v1/bottleneck_ffn.py]
 state: [CURRENT]
 ---
 

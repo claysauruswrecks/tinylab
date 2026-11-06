@@ -25,7 +25,7 @@ def get_training_processes():
     )
     procs = []
     for line in result.stdout.strip().split('\n'):
-        if "m2r.train" in line or "train_fastsimcot" in line:
+        if "tinylab.train" in line or "train_fastsimcot" in line:
             parts = line.split()
             if len(parts) >= 3:
                 pid = int(parts[0])

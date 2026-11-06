@@ -45,9 +45,9 @@
 | 3.2 Import verification | DONE | All 27 suites importable, all modules exist |
 
 ## New Files Created
-- `m2r/model/glu_mlp.py` — GLU-MLP component (new)
-- `m2r/model/yarn_rope.py` — YaRN RoPE wrapper class (new)
-- `m2r/bench/suites/context_window_extension.py` — Suite 25 (new)
+- `tinylab/model/glu_mlp.py` — GLU-MLP component (new)
+- `tinylab/model/yarn_rope.py` — YaRN RoPE wrapper class (new)
+- `tinylab/bench/suites/context_window_extension.py` — Suite 25 (new)
 - `m2r/tests/test_model_architecture.py` — Moved from suites (new location)
 - `m2r/tests/test_certification.py` — Moved from suites (new location)
 - `m2r/tests/test_precision_scan.py` — Moved from suites (new location)

@@ -4,7 +4,7 @@ created: 2026-10-21
 updated: 2026-10-21
 type: concept
 tags: [experiment-design, mode-collapse, amx-comparison, tiny-models, training-diagnosis]
-sources: [m2r/model/codi_model.py, m2r/model/coconut_model.py, m2r/model/core.py, m2r/training/next_token.py, m2r/config.py, m2r/bench/experiments_grid_all.yaml]
+sources: [tinylab/model/codi_model.py, tinylab/model/coconut_model.py, tinylab/model/core.py, tinylab/training/next_token.py, tinylab/config.py, tinylab/bench/experiments_grid_all.yaml]
 confidence: high
 state: current
 ---

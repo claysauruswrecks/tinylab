@@ -1,7 +1,7 @@
 # Test Suite Audit Report — Phase 0
 
 **Date:** 2026-10-02
-**Scope:** All 34 test files in `m2r/m2r/tests/`
+**Scope:** All 34 test files in `tinylab/tests/`
 **Overall Verdict:** ⚠️ WARN
 
 ---

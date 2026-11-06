@@ -9,7 +9,7 @@ Primary artifacts
 - HN note by the author: [item 49595152](https://news.ycombinator.com/item?id=49595152)
 - Config dump: [`config.json`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/raw/main/config.json)
 - Last-stage trainer YAML: [`training_config.yaml`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/raw/main/training_config.yaml)
-- Referenced source path in config: `https://github.com/greg/tiny-moe-reasoning` (`m2r.model.torch_model`) — treat as possibly private; the training code that *does* ship is the `m2r/` tree inside the HF repo
+- Referenced source path in config: `https://github.com/greg/tiny-moe-reasoning` (`tinylab.model.torch_model`) — treat as possibly private; the training code that *does* ship is the `tinylab/` tree inside the HF repo
 
 ---
 
@@ -47,7 +47,7 @@ This matters: the design is a **compiler/roofline paper wearing an LM costume**.
 |---|---|
 | [`paper.pdf`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/blob/main/paper.pdf) (288 kB) | Narrative + eval table. Co-authored by Claude Opus 5. |
 | [`model.safetensors`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) | bf16 weights, ~15 MB |
-| [`m2r/`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/tree/main) | Custom model code. **Not** Hugging Face Transformers-native. |
+| [`tinylab/`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/tree/main) | Custom model code. **Not** Hugging Face Transformers-native. |
 | [`example.py`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/raw/main/example.py) | Canonical inference. Prompt template + vocab mask. |
 | [`generation.json`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) | Decode settings + **800 banned token IDs** |
 | [`tokenizer.json`](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) | 16,384 BPE (`tokenizers.Tokenizer.from_file`) |
@@ -252,7 +252,7 @@ Author framing: "weak by contemporary standards and surprising for its size… r
 
 Base after 4.91B: well-calibrated teacher-forced (top-1 43.4%), **unusable open-loop** (repeats after ~5 tokens). Stopping is an SFT skill, not a pretrain skill, at this scale. Any agent building a "foundation" checkpoint must plan an explicit stop/EOT stage before chatting.
 
-Prompt contract for the instruct ckpt (`m2r.data.templates.render_prompt`):
+Prompt contract for the instruct ckpt (`tinylab.data.templates.render_prompt`):
 ```
 {question}
 
@@ -319,7 +319,7 @@ cd amx-reasoning-v1-instruct
 pip install -r requirements.txt
 python example.py
 ```
-Non-optional: `render_prompt` from `m2r.data.templates`, ban-list from `generation.json`, greedy, stop on EOT.
+Non-optional: `render_prompt` from `tinylab.data.templates`, ban-list from `generation.json`, greedy, stop on EOT.
 
 ### Minimum honest eval suite (so new runs are comparable)
 1. **Skill probes** at 50M / 100M / 259M / 1B / 4.91B tokens: induction, positional shift, n-digit add, copy. Report vs chance.
@@ -375,7 +375,7 @@ block-routed MoE pretrain experiment.
 Data rule: isolate skill X in the mix before concluding the model
 "cannot learn X". Curation is the lever.
 
-Code: HF gdiamos/amx-reasoning-v1-instruct (m2r/, example.py).
+Code: HF gdiamos/amx-reasoning-v1-instruct (tinylab/, example.py).
 Paper: same repo paper.pdf. Thread: x.com/GregoryDiamos/status/2096873745420075020
 ```
 

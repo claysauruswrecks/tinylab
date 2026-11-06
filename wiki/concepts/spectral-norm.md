@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, spectral-norm, stability, v1, cpu-native]
-sources: [m2r/m2r/model/v1/spectral_norm.py]
+sources: [tinylab/model/v1/spectral_norm.py]
 state: [CURRENT]
 ---
 

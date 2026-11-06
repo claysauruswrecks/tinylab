@@ -53,8 +53,8 @@ Loss oscillates between 0.18 and 7.11. Gradient norm stays at 1.0 (clipped).
 
 ## Files to Check
 
-- `m2r/models/simcot.py` (or wherever simcot model is defined)
-- `m2r/train.py` — loss computation path for 2D-body models
+- `tinylab/models/simcot.py` (or wherever simcot model is defined)
+- `tinylab/train.py` — loss computation path for 2D-body models
 - `logs/train-fast-10-500M-v3.log` — full simcot-base training log
 - `bench/output/fastest10.yaml` — simcot experiment configuration
 

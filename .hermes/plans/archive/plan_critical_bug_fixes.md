@@ -11,7 +11,7 @@ created: "2026-10-19T00:00:00Z"
 
 **Fix**: Replace the silent except with a warning and fallback to `best_val_loss` if available.
 
-**File**: `m2r/train/loop.py`
+**File**: `tinylab/train/loop.py`
 **Lines**: 337-341
 
 **Patch**:
@@ -38,7 +38,7 @@ created: "2026-10-19T00:00:00Z"
 
 **Fix**: Remove the dead code entirely. The `try/except` block serves no purpose.
 
-**File**: `m2r/train/loop.py`
+**File**: `tinylab/train/loop.py`
 **Lines**: 429-433
 
 **Patch**:
@@ -59,7 +59,7 @@ created: "2026-10-19T00:00:00Z"
 
 **Fix**: Replace with specific exception handling and warnings.
 
-**File**: `m2r/data/dataset.py`
+**File**: `tinylab/data/dataset.py`
 **Lines**: 224, 549
 
 **Patch for line 224**:
@@ -108,7 +108,7 @@ created: "2026-10-19T00:00:00Z"
 
 **Fix**: Replace critical print statements with `warnings.warn()`. Console prints are acceptable for training progress, but they should be flushed and consistent.
 
-**File**: `m2r/train/loop.py`
+**File**: `tinylab/train/loop.py`
 
 **Changes**:
 - Line 80: `print("Starting training loop...")` → `warnings.warn("Starting training loop...")`
@@ -124,7 +124,7 @@ created: "2026-10-19T00:00:00Z"
 
 **Bug**: `models.py` has 14 `print()` calls in model factory functions. These should use `warnings.warn()` for consistency.
 
-**File**: `m2r/train/models.py`
+**File**: `tinylab/train/models.py`
 
 **Changes**: Replace all print statements in model factory functions with `warnings.warn()`.
 
@@ -134,7 +134,7 @@ created: "2026-10-19T00:00:00Z"
 
 **Fix**: These are intentional fallbacks for when reasoning tokens aren't found. They should be documented as such with a warning.
 
-**File**: `m2r/train/loop.py`
+**File**: `tinylab/train/loop.py`
 **Lines**: 455-458
 
 **Patch**:
@@ -163,9 +163,9 @@ created: "2026-10-19T00:00:00Z"
 ## Phase 8: Final verification
 
 1. Run `pytest tests/` — expect 61/61 passing
-2. Verify imports work: `from m2r.train.loop import training_loop`
-3. Verify dataset imports: `from m2r.data.dataset import create_dataset, create_dataloader`
-4. Verify model imports: `from m2r.train.models import build_model, count_params`
+2. Verify imports work: `from tinylab.train.loop import training_loop`
+3. Verify dataset imports: `from tinylab.data.dataset import create_dataset, create_dataloader`
+4. Verify model imports: `from tinylab.train.models import build_model, count_params`
 5. Check for any remaining bare excepts or print statements in core files
 
 ## Execution Order

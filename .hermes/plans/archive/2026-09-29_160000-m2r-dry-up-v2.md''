@@ -1,0 +1,282 @@
+# M2R Test/Bench/Dry-Up Refactoring Plan (v2)
+
+> **For Hermes:** Use subagent-driven-development skill to implement this plan task-by-task.
+
+**Goal:** Audit and refactor the m2r test suite, benchmark suite, and wiki to eliminate duplication, fix inconsistencies, consolidate standalone tests into pytest, and improve source-to-test coverage mapping.
+
+**Architecture:** The m2r project has 26 pytest test files (~368 test functions), a 3185-line monolithic `grid.py` (18 suites), 13 standalone bench scripts, 2 standalone smoke tests, 102 wiki pages, and 41 existing plans. Key issues: grid.py embeds all 18 suites inline (149K chars), 2 standalone smoke tests duplicate grid.py logic and are not pytest, 5 bench scripts are isolated from the test harness, 3 wiki pages are TODO queries with no content, 3 wiki pages are missing frontmatter, the wiki index says "17 suites" / "16 suites" / "18 suites" across 3 pages, and 20+ source modules have zero test coverage.
+
+**Tech Stack:** Python 3.14, PyTorch 2.14, pytest 9.1, uv, markdown/wiki
+
+**Status:** PENDING
+
+**Plan slug:** `2026-09-29_160000-m2r-dry-up-v2`
+
+**Repo root:** `/Users/couchetard/openagent-workspace/private/tinylab`
+
+**Code root:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r`
+
+---
+
+## Execution tracking
+
+| Phase | Status | Commit |
+|-------|--------|--------|
+| 0 Plan review | pending | |
+| 1.1 Move smoke tests to pytest | pending | |
+| 1.2 Consolidate bench scripts to pytest | pending | |
+| 1.3 Extract grid.py suites | pending | |
+| 2.1 Fix wiki inconsistencies | pending | |
+| 2.2 Fix missing frontmatter | pending | |
+| 2.3 Clean up TODO query pages | pending | |
+| 3.1 Update component_suite_mapping.md | pending | |
+| 4 Refactor review | pending | |
+| 5 Refactor implementation | pending | |
+| Handoff | pending | |
+
+---
+
+## Phase 0: Plan Review
+
+**Objective:** Verify plan accuracy against actual source code before implementation.
+
+**Review subagent instructions:**
+1. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/grid.py` — confirm 3185 lines, 18 suites (Suite 1 through Suite 18), inline code.
+2. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/test_suite4_composition.py` — confirm it duplicates Suite 4 logic from grid.py (tests 15+ model types).
+3. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/test_stored_params.py` — confirm it is a standalone smoke test (not pytest, no `def test_` functions).
+4. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/bench_v1.py` — confirm it is NOT imported by grid.py (standalone).
+5. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/bench_layers.py` — confirm standalone.
+6. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/bench_speed.py` — confirm standalone.
+7. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/model_variants.py` — confirm standalone.
+8. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/precision_scan.py` — confirm standalone.
+9. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/model_bench.py` — confirm standalone (16 models).
+10. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/certification_bench.py` — confirm standalone (tokenizer benchmark).
+11. Check wiki pages for frontmatter issues: `concepts/training-grid-sweep.md`, `concepts/composability-model.md`, `concepts/component-assembly-hierarchy.md`.
+12. Check wiki pages for TODO content: `concepts/concurrent-training-inference-l3.md`, `concepts/dataset-engineering-lexical-graph.md`, `concepts/layer-variant-cycling.md`.
+13. Verify `m2r/pyproject.toml` has `pytest>=9.1.1` in dependencies.
+14. Verify grid.py suite numbering matches wiki: grid.py has 18 suites, grid-bench-suites.md lists 16, architecture-search-methodology.md lists 16, index.md grid-bench-suites entry says 17.
+15. Verify index.md total page count: says "99" but actual is 102 (15 entities, 86 concepts, 1 comparison).
+
+**Write findings to:** `.hermes/plans/2026-09-29_160000-m2r-dry-up-v2_review_notes.md`
+
+**Criteria checklist:**
+- [ ] grid.py confirmed as 3185-line monolith with 18 suites
+- [ ] test_suite4_composition.py confirmed as duplicate of Suite 4
+- [ ] test_stored_params.py confirmed as non-pytest smoke test
+- [ ] bench_v1.py, bench_layers.py, bench_speed.py, model_variants.py, precision_scan.py, model_bench.py, certification_bench.py confirmed as standalone (not imported by grid.py)
+- [ ] 3 wiki pages confirmed missing frontmatter
+- [ ] 3 wiki pages confirmed as TODO queries
+- [ ] pytest confirmed in pyproject.toml dependencies
+- [ ] Suite count inconsistency confirmed (16/17/18 across wiki pages vs 18 in grid.py)
+- [ ] Index total page count mismatch confirmed (99 vs 102)
+
+**Do not edit product code in Phase 0.**
+
+---
+
+## Phase 1: Test Consolidation
+
+### Task 1.1: Move standalone smoke tests into pytest
+
+**Objective:** Convert `test_suite4_composition.py` and `test_stored_params.py` into proper pytest classes in `m2r/tests/`.
+
+**Files:**
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/tests/test_suite4_smoke.py` — Convert `test_suite4_composition.py` into pytest class with parametrized model tests
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/tests/test_stored_params.py` — Convert `test_stored_params.py` into pytest class
+- **Delete:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/test_suite4_composition.py`
+- **Delete:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/test_stored_params.py`
+
+**Code:** Convert the existing standalone scripts to pytest classes. Each model in `_make_model()` becomes a parametrized test. Use `_min_cfg()` from `m2r.bench.min_cfg_factory`. The `test_stored_params.py` verifies `model.stored_params() == sum(p.numel() for p in model.parameters())` for all model types.
+
+**Verification:** `cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && .venv/bin/python3 -m pytest m2r/tests/test_suite4_smoke.py m2r/tests/test_stored_params.py --collect-only -q` — should discover all tests from both files.
+
+**Constraints:**
+- Do NOT change the model instantiation logic — only restructure into pytest
+- Keep the same model names and composition hierarchy
+- Use `os.environ['TORCH_COMPILE_DISABLE'] = '1'` at module level
+
+### Task 1.2: Consolidate bench scripts into pytest
+
+**Objective:** Move 5 standalone bench scripts into `m2r/tests/` as proper pytest modules.
+
+**Files:**
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/tests/test_bench_v1.py` — Convert `tinylab/bench/bench_v1.py`
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/tests/test_bench_layers.py` — Convert `tinylab/bench/bench_layers.py`
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/tests/test_bench_speed.py` — Convert `tinylab/bench/bench_speed.py`
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/tests/test_model_variants.py` — Convert `tinylab/bench/model_variants.py`
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/tests/test_precision_scan.py` — Convert `tinylab/bench/precision_scan.py`
+
+**Code:** Each bench script becomes a pytest module. Bench-specific functions become test functions. Timing measurements become assertions (tolerance-based, not exact). Bench CSV output writes to temp files.
+
+**Verification:** `cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && .venv/bin/python3 -m pytest m2r/tests/test_bench_v1.py m2r/tests/test_bench_layers.py m2r/tests/test_bench_speed.py --collect-only -q`
+
+**Constraints:**
+- Bench scripts have timing assertions — use `pytest.approx()` with tolerance
+- Keep bench CSV output logic but write to temp files
+- Do NOT break existing bench CSV format
+
+### Task 1.3: Extract grid.py suites into modular suite functions
+
+**Objective:** Break the 3185-line `grid.py` into a thin orchestrator + 18 suite modules.
+
+**Files:**
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/__init__.py`
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/_shared.py` — Shared helpers (`_v0_cfg`, `_v1_cfg`, `_make_model`, `_build_mask`, `_run_minimal`, `_pin_cpu`)
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_1_grid.py` — Suite 1: Grid Benchmark (v0 vs v1)
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_2_certification.py` — Suite 2: Certification Benchmark
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_3_transformer.py` — Suite 3: Transformer Baseline
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_4_architecture.py` — Suite 4: Model Architecture
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_5_training.py` — Suite 5: Training Methods
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_6_optimization.py` — Suite 6: Optimization Features
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_7_loss.py` — Suite 7: Loss Functions
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_8_elicitation.py` — Suite 8: Elicitation Playbook
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_9_moe.py` — Suite 9: MoE / Expert Routing
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_10_loopblock.py` — Suite 10: LoopBlock / Deep Recursion
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_11_v2_hybrid.py` — Suite 11: V2 + Hybrid Models
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_12_precision.py` — Suite 12: Precision Scan
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_13_speed.py` — Suite 13: Speed Benchmark
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_14_components.py` — Suite 14: Component Benchmarks
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_15_data.py` — Suite 15: Data Pipeline
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_16_4axis.py` — Suite 16: 4-Axis Component Benchmarks
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_17_composed.py` — Suite 17: Composed Models
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_18_training_grid.py` — Suite 18: Training Grid
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/grid.py` — Replace inline suite code with imports from `m2r.bench.suites`
+
+**Code:** Extract each suite's code block from grid.py (identified by `# Suite N:` comments) into its own file. Each file exports a `run(dry_run=True, **kwargs) -> dict` function. The `run_all()` function in grid.py imports and calls each suite. Shared helpers move to `_shared.py`.
+
+**Verification:** `cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && .venv/bin/python3 -m m2r.bench.grid --dry-run` — should produce same output as before.
+
+**Constraints:**
+- Each suite function signature: `run(dry_run=True, **kwargs) -> dict`
+- Shared helpers move to `tinylab/bench/suites/_shared.py`
+- Do NOT change suite logic — only extract
+- Keep the wall-time cap logic in `run_all()`
+
+---
+
+## Phase 2: Wiki Hygiene
+
+### Task 2.1: Fix wiki suite count inconsistencies
+
+**Objective:** Reconcile suite count across all wiki pages. grid.py has 18 suites.
+
+**Files:**
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/grid-bench-suites.md` — Update suite registry to list all 18 suites (add Suite 17: Composed Models, Suite 18: Training Grid)
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/architecture-search-methodology.md` — Update suite list to 18 suites
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/index.md` — Update grid-bench-suites entry to say "18 suites"
+
+**Code:** All pages should agree on 18 suites with consistent descriptions. Suite 17 tests composed models (BestBlock, ChainPool, SpecRouter, Ultra). Suite 18 runs a 20m-token training sweep across 6 model×size configs.
+
+**Verification:** Cross-reference check — all 3 pages should list the same 18 suites.
+
+### Task 2.2: Fix missing frontmatter
+
+**Objective:** Add YAML frontmatter to 3 wiki pages that are missing it.
+
+**Files:**
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/training-grid-sweep.md` — Add frontmatter
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/composability-model.md` — Add frontmatter
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/component-assembly-hierarchy.md` — Add frontmatter
+
+**Code:** Add frontmatter with `title`, `created` (use date from file content or 2026-09-29), `updated: 2026-09-29`, `type: concept`, `tags: [benchmark, grid]` (or appropriate tags from SCHEMA.md taxonomy).
+
+**Verification:** Re-run frontmatter check — all pages should have required fields.
+
+### Task 2.3: Clean up TODO query pages
+
+**Objective:** Convert 3 TODO query pages to proper concept pages or mark as deferred.
+
+**Files:**
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/concurrent-training-inference-l3.md` — Has real content (94 lines, detailed design options). Change `type: query` to `type: concept`, add proper tags from SCHEMA.md
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/dataset-engineering-lexical-graph.md` — Has real content (52 lines, implementation plan). Change `type: query` to `type: concept`, add proper tags
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/layer-variant-cycling.md` — Has real content (66 lines, 14 layer variants table, implementation notes). Change `type: query` to `type: concept`, add proper tags, fix frontmatter (currently malformed — two `---` lines)
+
+**Code:** These pages have substantive content. The TODO marker is misleading — the content is complete design documentation. Update `type` and add appropriate tags. For `layer-variant-cycling.md`, fix the double `---` frontmatter.
+
+**Verification:** All pages should have valid frontmatter, appropriate `type`, and no TODO markers.
+
+### Task 2.4: Fix index.md page count
+
+**Objective:** Update the index total page count from 99 to 102.
+
+**Files:**
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/index.md` — Update "Total pages: 99" to "Total pages: 102"
+
+---
+
+## Phase 3: Documentation & Coverage
+
+### Task 3.1: Update component_suite_mapping.md
+
+**Objective:** Update the existing mapping document to reflect the new suite structure and current test coverage.
+
+**Files:**
+- **Modify:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/component_suite_mapping.md` — Update to reflect new suite module structure
+
+**Code:** Update the mapping to show new `tinylab/bench/suites/suite_N_*.py` paths. Add `test_bench_v1.py`, `test_bench_layers.py`, etc. to test coverage section. Update test file count (26 tests, not 29).
+
+**Verification:** Read the updated file — all suite paths should match actual file structure.
+
+### Task 3.2: Document uncovered modules
+
+**Objective:** Create wiki pages for the 4 utility modules with zero test coverage.
+
+**Files:**
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/depth-sampler.md` — Document DepthSampler utility
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/iterative-supervision.md` — Document iterative supervision
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/linear-attention-v0.md` — Document linear attention (v0, distinct from LinearAttentionBlock)
+- **Create:** `/Users/couchetard/openagent-workspace/private/tinylab/wiki/concepts/spectral-norm.md` — Document spectral normalized linear
+
+**Code:** Each page documents the module's purpose, key functions, and relationship to other components. Minimum 2 outbound wikilinks per page. Add to index.md.
+
+**Verification:** Each new page has frontmatter, minimum 2 outbound links, and appears in index.md.
+
+---
+
+## Phase 4: Refactor Review
+
+**Objective:** After all implementation phases, dispatch a refactor review subagent to read ALL modified files and check for:
+- Duplication between extracted suite functions
+- Dead code in grid.py remnants
+- Inconsistent function signatures across suites
+- Missing imports or circular dependencies
+- Test coverage gaps created by restructuring
+
+**Write findings to:** `.hermes/plans/2026-09-29_160000-m2r-dry-up-v2_refactor_plan.md`
+
+---
+
+## Phase 5: Refactor Implementation
+
+**Objective:** Apply residual nits found in refactor review. Re-run all verification checks.
+
+**Write handoff to:** `.hermes/plans/2026-09-29_160000-m2r-dry-up-v2_refactor_handoff.md`
+
+---
+
+## Handoff
+
+**Final checklist:**
+- [ ] `test_suite4_composition.py` and `test_stored_params.py` moved to `m2r/tests/` as proper pytest
+- [ ] 5 standalone bench scripts moved to `m2r/tests/` as pytest modules
+- [ ] `grid.py` refactored: 3185 lines → thin orchestrator + 18 suite modules + `_shared.py`
+- [ ] 3 wiki pages fixed with frontmatter
+- [ ] 3 TODO query pages converted to concept pages
+- [ ] Suite count reconciled across all wiki pages (18 suites)
+- [ ] Index.md page count corrected (102)
+- [ ] `component_suite_mapping.md` updated
+- [ ] 4 new wiki pages for uncovered modules
+- [ ] All pytest tests discoverable: `pytest --collect-only -q` shows all tests
+- [ ] `grid --dry-run` produces same output as before
+- [ ] Git commit with all changes
+
+**Key findings to track:**
+- grid.py is a 149K char monolith — the primary DRY target
+- 2 standalone test files duplicate grid.py logic exactly
+- 5 bench scripts are completely isolated from the test harness
+- 3 wiki pages have substantive content but are marked as TODO queries
+- Suite count inconsistency: grid-bench-suites.md (16), architecture-search-methodology.md (16), index.md (17), grid.py (18)
+- 4 utility modules have zero test coverage and no wiki pages
+- Index total page count is stale (99 vs 102 actual)
+
+**Next steps:** After this plan completes, run the full test suite on a development machine to verify all 368+ tests pass. Consider adding CI configuration for automated test runs.

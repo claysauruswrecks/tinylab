@@ -57,13 +57,13 @@ The loss curve shows rapid initial decrease (expected with BCE loss on large voc
 
 ## Files Used (Read-Only)
 
-- `m2r/train/main.py` — training orchestration, Nemotron auto-detection
-- `m2r/train/cli.py` — `--loss` flag with `["cross_entropy", "bce"]` choices
-- `m2r/train/config.py` — `apply_cli_overrides()`, `num_epochs` handling
-- `m2r/data/nemotron_datasets.py` — `NemotronPretrainDataset` streaming wrapper
-- `m2r/model/simcot_model.py` — `SimCoTModel.bce_loss()` method
-- `m2r/train/loop.py` — BCE loss dispatch in `_run_standard_step()` (line 748-755)
-- `m2r/train/models.py` — `@register_model("simcot")` builder
+- `tinylab/train/main.py` — training orchestration, Nemotron auto-detection
+- `tinylab/train/cli.py` — `--loss` flag with `["cross_entropy", "bce"]` choices
+- `tinylab/train/config.py` — `apply_cli_overrides()`, `num_epochs` handling
+- `tinylab/data/nemotron_datasets.py` — `NemotronPretrainDataset` streaming wrapper
+- `tinylab/model/simcot_model.py` — `SimCoTModel.bce_loss()` method
+- `tinylab/train/loop.py` — BCE loss dispatch in `_run_standard_step()` (line 748-755)
+- `tinylab/train/models.py` — `@register_model("simcot")` builder
 - `m2r/config.py` — DataConfig defaults, TrainConfig defaults
 - `m2r/catalog.py` — simcot requires `unicode` tokenizer
 

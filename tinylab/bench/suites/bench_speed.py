@@ -1,0 +1,233 @@
+"""Quick forward/backward speed comparison for v0 vs v1.
+
+Run:
+    python -m tinylab.bench.suites.bench_speed --steps 50
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import time
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+
+from dataclasses import dataclass
+
+from ...config import ModelConfig
+from ...data.dataset import TokenizedDataset, create_dataloader
+from ...model.core import Model
+from ...model.swa import swa_mask
+from ...model.v1.config import V1Config
+from ...model.v1.core import V1Model
+
+
+@dataclass
+class BenchSpeedResult:
+    """Return value from bench() — timing and loss stats."""
+
+    avg_loss: float
+    final_loss: float
+    elapsed: float
+    steps: int
+    steps_per_second: float
+
+
+def build_v0(cfg: ModelConfig):
+    mask = swa_mask(cfg, dtype=torch.float32)
+    model = Model(cfg)
+    return model, mask
+
+
+def build_v1(cfg: V1Config):
+    model = V1Model(cfg)
+    return model, None  # V1 computes mask internally
+
+
+def bench(model, mask, dataset, steps: int, compile_model: bool = False) -> BenchSpeedResult:
+    """Run `steps` training iterations and return timing stats."""
+    model.train()
+    if compile_model:
+        model = torch.compile(model, mode="reduce-overhead")
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
+    dl = create_dataloader(dataset)
+    model_vocab_size = model.c.vocab_size
+
+    # Warmup
+    for _ in range(3):
+        batch = next(iter(dl))
+        inp = torch.clamp(batch["input_ids"], 0, model_vocab_size - 1)
+        _ = model.body(inp, mask)
+        _ = model.tied_logits(model.body(inp, mask))
+
+    # Benchmark
+    t_start = time.perf_counter()
+    step_count = 0
+    losses = []
+
+    for batch in dl:
+        if step_count >= steps:
+            break
+        inp = torch.clamp(batch["input_ids"], 0, model_vocab_size - 1)
+        lbl = torch.clamp(batch["labels"], 0, model_vocab_size - 1)
+
+        # Forward
+        t_fwd = time.perf_counter()
+        hidden = model.body(inp, mask)
+        logits = model.tied_logits(hidden)
+        loss = nn.functional.cross_entropy(
+            logits.view(-1, logits.shape[-1]),
+            lbl.view(-1),
+            ignore_index=0,
+        )
+        t_fwd_end = time.perf_counter()
+
+        # Backward
+        t_bwd = time.perf_counter()
+        optimizer.zero_grad()
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        t_bwd_end = time.perf_counter()
+
+        losses.append(loss.item())
+        step_count += 1
+
+        if step_count % 10 == 0:
+            print(
+                f"  step {step_count:3d}  loss={loss.item():.4f}  "
+                f"fwd={t_fwd_end - t_fwd:6.3f}s  bwd={t_bwd_end - t_bwd:6.3f}s"
+            )
+
+    elapsed = time.perf_counter() - t_start
+    return BenchSpeedResult(
+        avg_loss=sum(losses) / len(losses),
+        final_loss=losses[-1] if losses else float("nan"),
+        elapsed=elapsed,
+        steps=step_count,
+        steps_per_second=step_count / elapsed,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--steps", type=int, default=30, help="Steps per variant")
+    parser.add_argument("--source", default="mathcamps", help="Data source")
+    parser.add_argument("--seq-len", type=int, default=16384, help="Sequence length")
+    parser.add_argument("--d-model", type=int, default=256, help="Model hidden dim")
+    parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
+    parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
+    parser.add_argument("--output-dir", default="bench", help="Output directory")
+    args = parser.parse_args()
+
+    seq_len = args.seq_len
+
+    # Build datasets — V0 uses AMX vendor tokenizer, V1 uses Unicode
+    print("Building datasets...")
+    ds_v0 = TokenizedDataset(
+        seq_length=seq_len,
+        vocab_size=16384,
+        tokenizer_type="amx_bpe",
+        data_source=args.source,
+        dataset_name="mathcamps/mathcamps",
+        dataset_config="math",
+    )
+    ds_v1 = TokenizedDataset(
+        seq_length=seq_len,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source=args.source,
+        dataset_name="mathcamps/mathcamps",
+        dataset_config="math",
+    )
+
+    # V0: deployed AMX specs (lin/swa/swa/lin/swa/lin, tied readout)
+    base_cfg = ModelConfig(
+        d_model=args.d_model,
+        n_layers=args.n_layers,
+        d_ff=640,
+        layer_types=("lin", "swa", "swa", "lin", "swa", "lin"),
+        q_heads=2,
+        kv_heads=1,
+        vocab_size=16384,
+        readout="tied",
+        act="relu2",
+    )
+
+    # Build V0
+    print("Building V0...")
+    v0, mask_v0 = build_v0(base_cfg)
+    v0_params = sum(p.numel() for p in v0.parameters())
+    print(f"  V0 params: {v0_params:,}")
+
+    # V1: banded_swa + vectorized_lin, same dim specs
+    v1_cfg = V1Config(
+        d_model=args.d_model,
+        n_layers=args.n_layers,
+        d_ff=640,
+        layer_types=(
+            "vectorized_lin",
+            "banded_swa",
+            "banded_swa",
+            "vectorized_lin",
+            "banded_swa",
+            "vectorized_lin",
+        ),
+        q_heads=2,
+        kv_heads=1,
+        vocab_size=16384,
+        readout="tied",
+        act="relu2",
+    )
+    v1, mask_v1 = build_v1(v1_cfg)
+    v1_params = sum(p.numel() for p in v1.parameters())
+    print(f"  V1 params: {v1_params:,}")
+
+    # Benchmark V0
+    compile_label = " (compiled)" if args.compile else ""
+    print(f"\n=== Benchmarking V0{compile_label} ({args.steps} steps) ===")
+    r0 = bench(v0, mask_v0, ds_v0, args.steps, compile_model=args.compile)
+    print(
+        f"  V0  avg_loss={r0.avg_loss:.4f}  "
+        f"final={r0.final_loss:.4f}  "
+        f"{r0.steps_per_second:.3f} steps/s  "
+        f"{r0.elapsed:.1f}s"
+    )
+
+    # V1
+    print(f"\n=== Benchmarking V1{compile_label} ({args.steps} steps) ===")
+    r1 = bench(v1, mask_v1, ds_v1, args.steps, compile_model=args.compile)
+    print(
+        f"  V1  avg_loss={r1.avg_loss:.4f}  "
+        f"final={r1.final_loss:.4f}  "
+        f"{r1.steps_per_second:.3f} steps/s  "
+        f"{r1.elapsed:.1f}s"
+    )
+
+    # Comparison
+    print(f"\n{'=' * 60}")
+    print(f"{'Variant':<10} {'Params':>10} {'Steps/s':>10} {'Loss':>10} {'Total(s)':>10}")
+    print(f"{'=' * 60}")
+    print(f"{'V0':<10} {v0_params:>10,} {r0.steps_per_second:>10.3f} {r0.final_loss:>10.4f} {r0.elapsed:>10.1f}")
+    print(f"{'V1':<10} {v1_params:>10,} {r1.steps_per_second:>10.3f} {r1.final_loss:>10.4f} {r1.elapsed:>10.1f}")
+    ratio = r1.steps_per_second / r0.steps_per_second
+    print(f"{'V1/V0 ratio':<10} {'':>10} {ratio:>10.2f}x")
+    print(f"{'=' * 60}")
+
+    # Write CSV to output_dir
+    out = Path(args.output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    csv_path = out / "bench_speed_results.csv"
+    with open(csv_path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["variant", "params", "steps_per_second", "final_loss", "elapsed"])
+        writer.writerow(["V0", v0_params, f"{r0.steps_per_second:.3f}", f"{r0.final_loss:.4f}", f"{r0.elapsed:.1f}"])
+        writer.writerow(["V1", v1_params, f"{r1.steps_per_second:.3f}", f"{r1.final_loss:.4f}", f"{r1.elapsed:.1f}"])
+        writer.writerow(["V1/V0 ratio", "", f"{ratio:.2f}x", "", ""])
+    print(f"Results written to {csv_path}")
+
+
+if __name__ == "__main__":
+    main()

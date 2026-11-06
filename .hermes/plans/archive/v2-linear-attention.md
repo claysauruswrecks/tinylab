@@ -14,7 +14,7 @@ V0's existing `LinearAttention` (from `lin_attn.py`) is already O(T) and fast. T
 
 ## Architecture
 
-### Core linear attention function (`m2r/model/linear_attention.py`)
+### Core linear attention function (`tinylab/model/linear_attention.py`)
 
 Simple O(T) gated linear attention using the same recurrence as V0's `lin_attn.py`:
 
@@ -165,14 +165,14 @@ Just V0's Model with V2Config — no changes needed to core.py! The Block class 
 ## Implementation Steps
 
 ### Phase 1: Linear Attention Core
-- Create `m2r/model/linear_attention.py` with `linear_attention()` function
+- Create `tinylab/model/linear_attention.py` with `linear_attention()` function
 - Port `log_sigmoid` and `_acc` from V0's lin_attn.py
 - Add RoPE integration via imported `rope` function
 - Unit test: verify forward output shape and that backward produces gradients
-- Verify: `python -c "from m2r.model.linear_attention import linear_attention; ..."` passes
+- Verify: `python -c "from tinylab.model.linear_attention import linear_attention; ..."` passes
 
 ### Phase 2: LinearAttentionBlock
-- Modify `m2r/model/core.py`: add `LinearAttentionBlock` class alongside existing `Block`
+- Modify `tinylab/model/core.py`: add `LinearAttentionBlock` class alongside existing `Block`
 - Follow V0's Block.forward interface exactly (same signature, same return)
 - Reuse V0's RMSNorm, Dense MLP (g, u, d) patterns
 - Test: instantiate V2 model with all "lin" layers, forward + backward on seq=512
@@ -198,10 +198,10 @@ Just V0's Model with V2Config — no changes needed to core.py! The Block class 
 ## Files to Create/Modify
 
 **Create:**
-- `m2r/model/linear_attention.py` — core linear attention function + log_sigmoid
+- `tinylab/model/linear_attention.py` — core linear attention function + log_sigmoid
 
 **Modify:**
-- `m2r/model/core.py` — add `LinearAttentionBlock` class; update `Block.mixer` selection for "lin_v2" kind
+- `tinylab/model/core.py` — add `LinearAttentionBlock` class; update `Block.mixer` selection for "lin_v2" kind
 - `m2r/train.py` — add `--model v2` flag, wire V2Config into model builder
 - `m2r/config.py` — optionally add V2 config helper
 

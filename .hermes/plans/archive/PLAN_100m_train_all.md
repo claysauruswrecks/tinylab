@@ -51,4 +51,4 @@ Use `v0-coconut` as the base model for the 100M train-all. It's the only model p
 - **Mitigation**: Can add other models later once we confirm the pipeline works
 
 ## Files to Modify
-- `m2r/scripts/train_all.py`: Change `ALL_MODELS` to only include v0-coconut, update total_tokens to 100M
+- `tinylab/scripts/train_all.py`: Change `ALL_MODELS` to only include v0-coconut, update total_tokens to 100M

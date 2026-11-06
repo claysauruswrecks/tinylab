@@ -16,11 +16,11 @@
 
 **Files to read:**
 - `/Users/couchetard/openagent-workspace/private/tinylab/docs/whitepaper_fastsimcot.md` (current paper)
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/fast_simcot_model.py` (FastSimCoT source)
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py` (SimCoT source)
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/lotus_model.py` (Lotus source)
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/coconut_model.py` (Coconut source - baseline)
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py` (Codi source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/fast_simcot_model.py` (FastSimCoT source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/simcot_model.py` (SimCoT source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/lotus_model.py` (Lotus source)
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/coconut_model.py` (Coconut source - baseline)
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/codi_model.py` (Codi source)
 - `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v3.py` (v3 training script)
 - `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v4.py` (v4 training script)
 - `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/fastsimcot_v3.log` (v3 training log)
@@ -118,11 +118,11 @@
 
 **Files to read:**
 - `/Users/couchetard/openagent-workspace/private/tinylab/docs/whitepaper_fastsimcot.md` (rewritten paper)
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/fast_simcot_model.py`
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py`
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/lotus_model.py`
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/coconut_model.py`
-- `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/fast_simcot_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/simcot_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/lotus_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/coconut_model.py`
+- `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/codi_model.py`
 - `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v3.py`
 - `/Users/couchetard/openagent-workspace/private/tinylab/scripts/train_fastsimcot_v4.py`
 - `/Users/couchetard/openagent-workspace/private/tinylab/wandb-data/fastsimcot_v3.log`

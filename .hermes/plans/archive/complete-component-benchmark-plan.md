@@ -26,7 +26,7 @@ The Pareto scoring system evaluates experiments across 5 axes:
 All metrics are tracked in wandb during training. The composite 5-axis Pareto score is also logged in wandb at validation steps (see `loop.py` line 1035). The benchmark harness should also compute and log these scores.
 
 ## Phase 0: Source Review (before any code)
-Read every model file in `m2r/model/` and `m2r/model/v1/` to confirm the complete component list. Verify each component's forward signature, parameters, and dependencies.
+Read every model file in `tinylab/model/` and `tinylab/model/v1/` to confirm the complete component list. Verify each component's forward signature, parameters, and dependencies.
 
 ### Component Inventory (from source inspection)
 
@@ -104,22 +104,22 @@ Read every model file in `m2r/model/` and `m2r/model/v1/` to confirm the complet
 
 | Script | Path | Purpose |
 |--------|------|---------|
-| `component_benchmarks.py` | `m2r/bench/suites/component_benchmarks.py` | 11-component benchmark (Suite 1) |
-| `four_axis_component.py` | `m2r/bench/suites/four_axis_component.py` | 11 components across 4 axes: tok/s, loss/step, L3 cache, TPS/LPS |
-| `bench_layers.py` | `m2r/bench/suites/bench_layers.py` | Layer-by-layer throughput sweep |
-| `bench_v1.py` | `m2r/bench/suites/bench_v1.py` | V1 model benchmarks |
-| `bench_all_families.py` | `m2r/bench/suites/bench_all_families.py` | All 16 model families |
-| `suite_results.py` | `m2r/bench/suites/suite_results.py` | Result dataclasses (FourAxisComponentResult, etc.) |
-| `score.py` | `m2r/bench/utils/score.py` | 5-axis Pareto scoring + legacy 2-axis |
-| `grid.py` | `m2r/bench/runners/grid.py` | Grid runner for sweep experiments |
+| `component_benchmarks.py` | `tinylab/bench/suites/component_benchmarks.py` | 11-component benchmark (Suite 1) |
+| `four_axis_component.py` | `tinylab/bench/suites/four_axis_component.py` | 11 components across 4 axes: tok/s, loss/step, L3 cache, TPS/LPS |
+| `bench_layers.py` | `tinylab/bench/suites/bench_layers.py` | Layer-by-layer throughput sweep |
+| `bench_v1.py` | `tinylab/bench/suites/bench_v1.py` | V1 model benchmarks |
+| `bench_all_families.py` | `tinylab/bench/suites/bench_all_families.py` | All 16 model families |
+| `suite_results.py` | `tinylab/bench/suites/suite_results.py` | Result dataclasses (FourAxisComponentResult, etc.) |
+| `score.py` | `tinylab/bench/utils/score.py` | 5-axis Pareto scoring + legacy 2-axis |
+| `grid.py` | `tinylab/bench/runners/grid.py` | Grid runner for sweep experiments |
 
 **New scripts to create** (only 3):
 
 | Script | Path | Purpose |
 |--------|------|---------|
-| `bench_compile.py` | `m2r/bench/suites/bench_compile.py` | torch.compile impact: compile vs no-compile speedup per component and model family |
-| `bench_seq_scaling.py` | `m2r/bench/suites/bench_seq_scaling.py` | Latency vs seq_len for each attention mechanism (64→4096) |
-| `bench_window_sweep.py` | `m2r/bench/suites/bench_window_sweep.py` | Throughput vs window size (32→2048) per model depth |
+| `bench_compile.py` | `tinylab/bench/suites/bench_compile.py` | torch.compile impact: compile vs no-compile speedup per component and model family |
+| `bench_seq_scaling.py` | `tinylab/bench/suites/bench_seq_scaling.py` | Latency vs seq_len for each attention mechanism (64→4096) |
+| `bench_window_sweep.py` | `tinylab/bench/suites/bench_window_sweep.py` | Throughput vs window size (32→2048) per model depth |
 
 These 3 new scripts should follow the same pattern as existing scripts: instantiate a component, run forward/backward timing, write CSV to `bench/output/`.
 

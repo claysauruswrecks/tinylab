@@ -18,7 +18,7 @@
 
 ### Stray test files (resolved)
 - ~~`m2r/test_stored_params.py`~~ — deleted (redundant)
-- ~~`m2r/test_suite4_composition.py`~~ — moved to `m2r/bench/runners/suite4_smoke.py`
+- ~~`m2r/test_suite4_composition.py`~~ — moved to `tinylab/bench/runners/suite4_smoke.py`
 - ~~`test_stored_params.py`~~ — deleted (root-level duplicate)
 
 ## Phase 2: Fix pre-existing test failures (12 bugs)
@@ -144,7 +144,7 @@ Covers 5 previously uncovered model modules:
 Read all 34 test files, verify they pass, identify issues, produce audit report.
 
 ### Phase 1.1: Clean up stray files
-Move `m2r/test_stored_params.py` → `m2r/m2r/tests/`, delete `test_stored_params.py` (root), move `m2r/test_suite4_composition.py` → `m2r/m2r/tests/`.
+Move `m2r/test_stored_params.py` → `tinylab/tests/`, delete `test_stored_params.py` (root), move `m2r/test_suite4_composition.py` → `tinylab/tests/`.
 
 ### Phase 1.2: Add config.py tests
 Create `tests/test_config.py` — test ModelConfig defaults, V1Config, Config, _variant_config.
@@ -184,7 +184,7 @@ Each phase must pass verification (pytest) before proceeding.
 ## 5. Acceptance Criteria
 
 1. All 34 existing tests pass
-2. No stray test files outside `m2r/m2r/tests/`
+2. No stray test files outside `tinylab/tests/`
 3. New test files cover: config, swa, linear_attention, rope, mlp, moe, trainers, bench runners
 4. test_build_model_variants.py tests all 12 registry model types
 5. Total test count increases by at least 50 new tests

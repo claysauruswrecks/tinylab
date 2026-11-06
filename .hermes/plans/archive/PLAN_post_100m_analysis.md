@@ -89,6 +89,6 @@ All snapshot logging bugs were fixed before the 100M run:
 
 ## Files to Modify
 
-- `m2r/scripts/train_all.py`: Add more model variants to the grid
+- `tinylab/scripts/train_all.py`: Add more model variants to the grid
 - `m2r/train.py`: No changes needed (training is working correctly)
-- `m2r/data/dataset.py`: No changes needed (data loading is working correctly)
+- `tinylab/data/dataset.py`: No changes needed (data loading is working correctly)

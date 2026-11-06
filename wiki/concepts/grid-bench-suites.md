@@ -10,7 +10,7 @@ state: draft
 sources: [raw/analysis/grid-bench-suites.md]---
 # Grid Bench Suites Registry
 
-> Registry of all 16 bench suites in `m2r/bench/grid.py`. Each suite tests a specific axis of model design.
+> Registry of all 16 bench suites in `tinylab/bench/grid.py`. Each suite tests a specific axis of model design.
 
 ## Suite Registry
 
@@ -65,10 +65,10 @@ sources: [raw/analysis/grid-bench-suites.md]---
 ## Run Command
 
 ```bash
-cd m2r && python3 -m m2r.bench.grid --dry-run --cert-total-tokens 64
+cd tinylab && python3 -m tinylab.bench.grid --dry-run --cert-total-tokens 64
 ```
 
-Output: `m2r/bench/grid_bench_report.md`
+Output: `tinylab/bench/grid_bench_report.md`
 
 ## References
 

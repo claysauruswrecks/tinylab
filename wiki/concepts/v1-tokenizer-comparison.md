@@ -4,7 +4,7 @@ created: 2026-09-23
 updated: 2026-09-24
 type: concept
 tags: [tokenizer, bpe, unicode, v1, character-level, embedding]
-sources: [m2r/m2r/data/tokenizer.py, m2r/m2r/data/special_tokens.py, m2r/m2r/model/v1/config.py]
+sources: [tinylab/data/tokenizer.py, tinylab/data/special_tokens.py, tinylab/model/v1/config.py]
 state: [CURRENT]
 ---
 
@@ -17,7 +17,7 @@ M2R v1 uses a character-level Unicode tokenizer instead of BPE. This document co
 V1 uses `UnicodeTokenizer` with 16,384 vocab size:
 
 ```python
-# m2r/data/tokenizer.py
+# tinylab/data/tokenizer.py
 class UnicodeTokenizer:
     def encode(self, text: str) -> list[int]:
         text = _sanitize(text)  # strip invisible Unicode

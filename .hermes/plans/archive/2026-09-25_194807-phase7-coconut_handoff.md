@@ -8,7 +8,7 @@
 | Phase | Task | File | Status |
 |-------|------|------|--------|
 | Phase 0 | Review | `phase7-coconut_review_notes.md` | DONE |
-| Phase 1 | `CoconutModel` | `m2r/model/coconut_model.py` | DONE (185 lines) |
+| Phase 1 | `CoconutModel` | `tinylab/model/coconut_model.py` | DONE (185 lines) |
 | Phase 2 | `build_model` + `parse_args` | `m2r/train.py` | DONE |
 | Phase 3 | YAML experiment | `bench/experiments.yaml` | DONE |
 | Phase 4 | Tests | `m2r/tests/test_coconut.py` | DONE (6 tests) |

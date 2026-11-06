@@ -212,9 +212,9 @@ If you want the refactoring done first to reduce cognitive load during testing, 
 
 | Plan File Path | Actual Path | Status |
 |----------------|-------------|--------|
-| `m2r/bench/select_fastest.py` | `private/tinylab/m2r/bench/select_fastest.py` | ✅ Found, 174 lines |
-| `m2r/data/dataset.py` | `private/tinylab/m2r/data/dataset.py` | ✅ Found, 629 lines |
-| `m2r/bench/runners/launch.py` | `private/tinylab/m2r/bench/runners/launch.py` | ✅ Found, 725 lines |
+| `tinylab/bench/select_fastest.py` | `private/tinylab/tinylab/bench/select_fastest.py` | ✅ Found, 174 lines |
+| `tinylab/data/dataset.py` | `private/tinylab/tinylab/data/dataset.py` | ✅ Found, 629 lines |
+| `tinylab/bench/runners/launch.py` | `private/tinylab/tinylab/bench/runners/launch.py` | ✅ Found, 725 lines |
 | `m2r/train.py` | `private/tinylab/m2r/train.py` | ✅ Found, 2785 lines |
 | `m2r/tests/test_sample_script_loss_mask.py` | `private/tinylab/m2r/tests/test_sample_script_loss_mask.py` | ✅ Found, 317 lines |
 

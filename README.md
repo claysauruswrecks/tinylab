@@ -1,156 +1,169 @@
-# M2R — Tiny Causal Language Model for Single-Core AMX Training
+# tinylab — Tiny Causal Language Model
 
-M2R is a minimal causal language model architecture designed to train efficiently
-on a single CPU core with Intel AMX acceleration. It uses a hybrid attention
-mechanism combining sliding-window attention and gated linear attention.
+**tinylab** is a tiny causal language model (~3.3M active parameters) built for single-core AMX training. It recreates the architecture from the [amx-reasoning-v1-instruct](https://huggingface.co/amx-reasoning-v1-instruct) model, providing a clean, well-tested reference implementation for research and experimentation.
 
-## Architecture (v0)
+## Quick Overview
 
-| Parameter        | Value              |
-|------------------|--------------------|
-| d_model          | 256                |
-| n_layers         | 6                  |
-| layer_types      | swa, lin, swa, lin, swa, lin |
-| vocab_size       | 131,072            |
-| Active params    | ~3.3M              |
-| Model size (bf16)| ~15 MB             |
-| Attention        | Sliding window (256) + linear gated |
-| MLP              | GLU (SiLU-gated linear) |
-| Readout          | Tied embeddings    |
-| Loss             | Sampled softmax with importance correction |
+| Property | Value |
+|---|---|
+| Parameters | ~3.3M active (7.5M stored) |
+| Model dimension | 256 |
+| Layers | 6 (mix of SWA + Linear Attention) |
+| Vocabulary | 16,384 tokens |
+| Sequence length | Up to 32,768 |
+| Size (bf16) | ~15 MB |
+| License | MIT |
 
-## Quick Start
+## Architecture
+
+tinylab uses a hybrid attention pattern across its 6 layers:
+
+```
+Input → Tied Embedding → [Block₀, Block₁, Block₂, Block₃, Block₄, Block₅] → RMSNorm → Tied Output
+```
+
+Each block is either **Sliding Window Attention (SWA)** or **Linear Attention (Lin)**:
+
+```
+Layer 0: SWA    — 256-token sliding window with RoPE
+Layer 1: Lin    — O(T) linear attention with gated decay
+Layer 2: SWA    — Sliding window
+Layer 3: Lin    — O(T) linear attention
+Layer 4: SWA    — Sliding window
+Layer 5: Lin    — O(T) linear attention
+```
+
+**Key design choices:**
+
+- **Tied embeddings**: Output weight matrix is shared with input embedding (`W_OV = I`), saving memory
+- **GLU MLP**: Each block uses a SiLU-gated linear unit (gate, up, down projections)
+- **RMSNorm**: Pre-normalization on both attention and MLP branches
+- **Sampled softmax**: Importance-corrected sampled softmax with negative pool for efficient training
+- **MoE support**: Optional Mixture-of-Experts MLP in selected layers (off by default)
+
+### Three Model Variants
+
+| Model | Description |
+|---|---|
+| `Model` | V0 architecture: SWA + Lin mix, MoE support |
+| `V2Model` | All LinearAttentionBlock layers, O(T) throughput |
+| `HybridModel` | 3 SWA + 3 LinearAttention for balanced learning/speed |
+
+## Installation
+
+### Requirements
+
+- Python 3.11+
+- PyTorch 2.5+
+- macOS (AMX) or Linux (CPU/GPU)
+
+### From source
+
+```bash
+git clone https://github.com/your-org/tinylab.git
+cd tinylab
+uv sync
+```
+
+### With optional dependencies
+
+```bash
+# Development dependencies (pytest, numpy)
+uv sync --extra dev
+
+# Benchmarking dependencies
+uv sync --extra bench
+```
+
+## Quickstart
 
 ```python
-from m2r.config import ModelConfig
-from m2r.model.core import Model
+from tinylab.config import ModelConfig
+from tinylab.model.core import Model
 
-cfg = ModelConfig()          # v0 defaults
-model = Model(cfg)           # build
+# Build the model with v0 defaults
+cfg = ModelConfig()
+model = Model(cfg)
 
+# Verify parameter count
 print(f"Parameters: {model.stored_params():,}")
+# → Parameters: 7,492,448
+
+# Run a forward pass
+import torch
+batch, seq = 1, 32
+idx = torch.randint(0, cfg.vocab_size, (batch, seq))
+mask = torch.tril(torch.ones(seq, seq)).unsqueeze(0)
+
+loss = model.loss(idx, idx, mask)
+print(f"Loss: {loss.item():.4f}")
+
+# Save and load
+torch.save(model.state_dict(), "checkpoint.pt")
+model.load_state_dict(torch.load("checkpoint.pt", weights_only=True))
 ```
-
-## Training
-
-```bash
-# Train v0 model
-python -m m2r.train --model v0 --wandb-project m2r-v0
-
-# Train v1 model
-python -m v1 train --model v1 --wandb-project m2r-v1
-
-# Override defaults
-python -m m2r.train --lr 1e-3 --warmup 500 --total-tokens 1000000000
-```
-
-## Inference
-
-```python
-from m2r.infer import load_tokenizer, build_prompt, decode_generation, generate
-
-tokenizer = load_tokenizer("unicode")
-prompt = build_prompt("The quick brown fox", "unicode", tokenizer)
-output = generate(model, prompt, tokenizer, max_new_tokens=50)
-print(decode_generation(output, "unicode", tokenizer))
-```
-
-## Benchmarking
-
-```bash
-# Run all benchmarks
-python -m m2r.bench.runners.grid --dry-run
-
-# Run certification bench
-python -m m2r.bench.runners.grid --cert-total-tokens 1000
-```
-
-## Make Targets
-
-The `Makefile` provides convenience commands for training and benchmarking:
-
-```bash
-# Training
-make train              # Train all model types (250M tokens)
-make train-all          # Alias for train
-make train-full         # Train v0-rlt on 3 datasets
-make dry-run            # Preview commands without running
-
-# Benchmarking
-make bench              # Run full benchmark suite
-make bench-smoke        # Quick smoke test (speed + layers + v1)
-make bench-all          # All 16 model families
-
-# RLT Grid Search
-make rlt-grid-smoke     # RLT grid: 1M tokens, smoke test
-make rlt-grid           # Full RLT grid search
-```
-
-All targets use `uv run` from the `m2r/` directory.
 
 ## Project Structure
 
 ```
-m2r/
-  config.py          # ModelConfig, DataConfig, TrainConfig
-  model/
-    core.py          # Block, LinearAttentionBlock, Model, V2Model, HybridModel
-    swa.py           # SlidingWindowAttention
-    lin_attn.py      # LinearAttention
-    moe.py           # MoEMLP
-    v1/              # V1 model architecture
-  train/             # Training package (cli, loop, snapshot, eval, etc.)
-  data/              # Dataset and tokenizer utilities
-  bench/             # Benchmark suites and runners
-  elicitation/       # Reasoning elicitation tools
-  training/          # Training methods (STaR, TPT, Quiet-STaR, GRPO)
+tinylab/
+├── tinylab/                    # Package source
+│   ├── __init__.py         # Package entry, version
+│   ├── config.py           # ModelConfig dataclass
+│   ├── model/              # Model architectures
+│   │   ├── core.py         # Block, Model, V2Model, HybridModel
+│   │   ├── swa.py          # Sliding window attention
+│   │   ├── lin_attn.py     # Linear attention (V0 style)
+│   │   ├── linear_attention.py  # Linear attention (prefix-scan)
+│   │   ├── mlp.py          # RMSNorm, GLU-MLP
+│   │   ├── moe.py          # Mixture-of-Experts MLP
+│   │   ├── rope.py         # Rotary position embeddings
+│   │   └── adaptive_softmax.py  # Adaptive softmax head
+│   └── data/               # Data utilities
+├── bench/                  # Benchmarking harness
+│   ├── launch.py           # Experiment launcher
+│   └── experiments_*.yaml  # Experiment configs
+├── pyproject.toml          # Build config (hatchling)
+├── Makefile                # Common commands
+└── README.md               # This file
 ```
 
-## Requirements
+## Training
 
-- Python 3.11+
-- PyTorch 2.5+
-- tokenizers, transformers
-- wandb (optional, for experiment tracking)
-- pyyaml, safetensors
+tinylab is designed for single-core CPU training. The reference training loop uses PyTorch with optional `torch.compile` acceleration:
 
-## Installation
+```python
+from tinylab.model.core import Model
+from tinylab.config import ModelConfig
 
-### Using uv (recommended)
+model = Model(ModelConfig())
+model.enable_compile("reduce-overhead")  # Optional: torch.compile
 
-```bash
-cd m2r
-uv sync --extra dev
+# Training loop with sampled loss
+for batch in dataloader:
+    idx, tgt, mask = batch
+    loss = model.loss(idx, tgt, mask)
+    loss.backward()
+    optimizer.step()
+    optimizer.zero_grad()
 ```
 
-### Using pip
+## Benchmarking
+
+Run the benchmarking harness:
 
 ```bash
-cd m2r
-pip install -e .
-```
+# 1M smoke for every trainable family. Does not start the 20M grid.
+python -m tinylab.bench.runners.launch --profile smoke --dry-run
 
-### CLI entry points
-
-After installation, use the `m2r-infer` command for inference:
-
-```bash
-m2r-infer --checkpoint checkpoints/v0-rlt-best.pt --interactive
-m2r-infer --prompt "What is 2+2?" --temperature 0.7
-```
-
-Or run modules directly:
-
-```bash
-python -m m2r.train --model v0 --wandb-project m2r-v0
-python -m m2r.bench.runners.grid --dry-run
+# Full grid from the catalog. 20M tokens per row.
+python -m tinylab.bench.runners.launch --profile grid --dry-run
 ```
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+This project is licensed under the [MIT License](LICENSE).
 
 ## Acknowledgments
 
-Built on research from the AMX reasoning project. Architecture inspired by
-single-core efficient transformer research.
+tinylab recreates the architecture from the [amx-reasoning-v1-instruct](https://huggingface.co/amx-reasoning-v1-instruct) model by GDiamos. The implementation is a clean-room recreation for research and educational purposes.

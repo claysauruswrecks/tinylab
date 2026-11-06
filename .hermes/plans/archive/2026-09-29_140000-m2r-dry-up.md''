@@ -1,0 +1,234 @@
+# M2R Test/Bench/Dry-Up Implementation Plan
+
+> **For Hermes:** Use subagent-driven-development skill to implement this plan task-by-task.
+
+**Goal:** Audit and refactor the m2r test suite, benchmark suite, and wiki to eliminate duplication, fix broken wiki links, consolidate standalone tests into pytest, and improve source-to-test coverage mapping.
+
+**Architecture:** The m2r project has 29 pytest test files (368 tests), a 3185-line monolithic `grid.py` (18 suites), 14 standalone bench scripts, and 102 wiki pages. Key issues: grid.py embeds all 18 suites inline (149K chars), 3 standalone test files duplicate grid.py logic, 513 broken wiki wikilinks, 3 pages missing frontmatter, 4 utility modules without tests, and pytest is not in the venv.
+
+**Tech Stack:** Python 3.14, PyTorch 2.14, pytest 9.1, uv, markdown/wiki
+
+---
+
+## Phase 0: Plan Review
+
+**Objective:** Verify plan accuracy against actual source code before implementation.
+
+**Review subagent instructions:**
+1. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/grid.py` — confirm 3185 lines, 18 suites, inline code.
+2. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/test_suite4_composition.py` — confirm it duplicates Suite 4 logic from grid.py.
+3. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/test_stored_params.py` — confirm it is a standalone smoke test (not pytest).
+4. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/bench_v1.py` — confirm it is NOT imported by grid.py (standalone).
+5. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/bench_layers.py` — confirm standalone.
+6. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/bench_speed.py` — confirm standalone.
+7. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/model_variants.py` — confirm standalone.
+8. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/precision_scan.py` — confirm standalone.
+9. Check wiki pages for frontmatter issues: `concepts/training-grid-sweep.md`, `concepts/composability-model.md`, `concepts/component-assembly-hierarchy.md`.
+10. Verify `m2r/pyproject.toml` has `pytest>=9.1.1` in dependencies.
+
+**Write findings to:** `.hermes/plans/2026-09-29_140000-m2r-dry-up_review_notes.md`
+
+**Criteria checklist:**
+- [ ] grid.py confirmed as 3185-line monolith
+- [ ] test_suite4_composition.py confirmed as duplicate of Suite 4
+- [ ] test_stored_params.py confirmed as non-pytest smoke test
+- [ ] bench_v1.py, bench_layers.py, bench_speed.py, model_variants.py, precision_scan.py confirmed as standalone (not imported by grid.py)
+- [ ] 3 wiki pages confirmed missing frontmatter
+- [ ] pytest confirmed in pyproject.toml dependencies
+
+---
+
+## Phase 1: Test Consolidation
+
+### Task 1.1: Move standalone smoke tests into pytest
+
+**Why:** `test_suite4_composition.py` and `test_stored_params.py` are standalone scripts that duplicate logic in grid.py and cannot be run via pytest. They should be proper pytest tests in `m2r/tests/`.
+
+**Files:**
+- **Create:** `tinylab/tests/test_suite4_smoke.py` — Convert `test_suite4_composition.py` into pytest class with parametrized model tests
+- **Create:** `tinylab/tests/test_stored_params.py` — Convert `test_stored_params.py` into pytest class
+- **Delete:** `m2r/test_suite4_composition.py`
+- **Delete:** `m2r/test_stored_params.py`
+
+**Code:** Convert the existing standalone scripts to pytest classes. Each model in `_make_model()` becomes a parametrized test. Use `_min_cfg()` from `m2r.bench.min_cfg_factory`.
+
+**Verification:** `cd m2r && .venv/bin/python3 -m pytest m2r/tests/test_suite4_smoke.py m2r/tests/test_stored_params.py --collect-only -q` — should discover all tests from both files.
+
+**Constraints:**
+- Do NOT change the model instantiation logic — only restructure into pytest
+- Keep the same model names and composition hierarchy
+- Use `os.environ['TORCH_COMPILE_DISABLE'] = '1'` at module level
+
+### Task 1.2: Consolidate bench scripts into pytest
+
+**Why:** 5 standalone bench scripts (`bench_v1.py`, `bench_layers.py`, `bench_speed.py`, `model_variants.py`, `precision_scan.py`) are not importable by grid.py and not runnable via pytest. They should be moved to `m2r/tests/` as proper test files.
+
+**Files:**
+- **Create:** `tinylab/tests/test_bench_v1.py` — Convert `tinylab/bench/bench_v1.py`
+- **Create:** `tinylab/tests/test_bench_layers.py` — Convert `tinylab/bench/bench_layers.py`
+- **Create:** `tinylab/tests/test_bench_speed.py` — Convert `tinylab/bench/bench_speed.py`
+- **Create:** `tinylab/tests/test_model_variants.py` — Convert `tinylab/bench/model_variants.py`
+- **Create:** `tinylab/tests/test_precision_scan.py` — Convert `tinylab/bench/precision_scan.py`
+
+**Code:** Each bench script becomes a pytest module. Bench-specific functions become test functions. Timing measurements become assertions (tolerance-based, not exact).
+
+**Verification:** `cd m2r && .venv/bin/python3 -m pytest m2r/tests/test_bench_v1.py m2r/tests/test_bench_layers.py m2r/tests/test_bench_speed.py --collect-only -q`
+
+**Constraints:**
+- Bench scripts have timing assertions — use `pytest.approx()` with tolerance
+- Keep bench CSV output logic but write to temp files
+- Do NOT break existing bench CSV format
+
+### Task 1.3: Extract grid.py suites into modular suite functions
+
+**Why:** grid.py is 3185 lines with all 18 suites inlined. Each suite should be a separate function in `tinylab/bench/suites/` for readability and testability. The `run_all()` function becomes a thin orchestrator.
+
+**Files:**
+- **Create:** `tinylab/bench/suites/__init__.py`
+- **Create:** `tinylab/bench/suites/suite_1_grid.py` — Extract Suite 1 from grid.py
+- **Create:** `tinylab/bench/suites/suite_2_certification.py` — Extract Suite 2
+- **Create:** `tinylab/bench/suites/suite_3_bpe.py` — Extract Suite 3
+- **Create:** `tinylab/bench/suites/suite_4_architecture.py` — Extract Suite 4
+- **Create:** `tinylab/bench/suites/suite_5_training.py` — Extract Suite 5
+- **Create:** `tinylab/bench/suites/suite_6_optimization.py` — Extract Suite 6
+- **Create:** `tinylab/bench/suites/suite_7_loss.py` — Extract Suite 7
+- **Create:** `tinylab/bench/suites/suite_8_elicitation.py` — Extract Suite 8
+- **Create:** `tinylab/bench/suites/suite_9_moe.py` — Extract Suite 9
+- **Create:** `tinylab/bench/suites/suite_10_loopblock.py` — Extract Suite 10
+- **Create:** `tinylab/bench/suites/suite_11_v2_hybrid.py` — Extract Suite 11
+- **Create:** `tinylab/bench/suites/suite_12_precision.py` — Extract Suite 12
+- **Create:** `tinylab/bench/suites/suite_13_speed.py` — Extract Suite 13
+- **Create:** `tinylab/bench/suites/suite_14_components.py` — Extract Suite 14
+- **Create:** `tinylab/bench/suites/suite_15_data.py` — Extract Suite 15
+- **Create:** `tinylab/bench/suites/suite_16_4axis.py` — Extract Suite 16
+- **Create:** `tinylab/bench/suites/suite_17_composed.py` — Extract Suite 17
+- **Create:** `tinylab/bench/suites/suite_18_training_grid.py` — Extract Suite 18
+- **Modify:** `tinylab/bench/grid.py` — Replace inline suite code with calls to `from tinylab.bench.suites import suite_1_grid, ...`
+
+**Code:** Extract each suite's code block from grid.py (identified by `# Suite N:` comments) into its own file. Each file exports a `run()` function that returns a dict of results. The `run_all()` function in grid.py imports and calls each suite.
+
+**Verification:** `cd m2r && .venv/bin/python3 -m m2r.bench.grid --dry-run` — should produce same output as before.
+
+**Constraints:**
+- Each suite function signature: `run(dry_run=True, **kwargs) -> dict`
+- Shared helpers (`_v0_cfg`, `_v1_cfg`, `_make_model`, `_build_mask`, `_run_minimal`) move to `tinylab/bench/suites/_shared.py`
+- Do NOT change suite logic — only extract
+- Keep the wall-time cap logic in `run_all()`
+
+---
+
+## Phase 2: Wiki Hygiene
+
+### Task 2.1: Fix missing frontmatter
+
+**Why:** 3 wiki pages are missing YAML frontmatter, which breaks linting and search.
+
+**Files:**
+- **Modify:** `wiki/concepts/training-grid-sweep.md` — Add frontmatter
+- **Modify:** `wiki/concepts/composability-model.md` — Add frontmatter
+- **Modify:** `wiki/concepts/component-assembly-hierarchy.md` — Add frontmatter
+
+**Code:** Add frontmatter with `title`, `created` (use date from file content or 2026-09-29), `updated: 2026-09-29`, `type: concept`, `tags: [benchmark, grid]` (or appropriate tags from taxonomy).
+
+**Verification:** Re-run frontmatter check — all pages should have required fields.
+
+### Task 2.2: Fix broken wikilinks
+
+**Why:** 513 broken wikilinks across wiki pages. Many point to non-existent pages. Need to identify which are truly broken vs which reference pages that exist with different names.
+
+**Code:** Use `execute_code` to scan all wiki pages, extract all `[[wikilink]]` references, and compare against existing files. Write findings to `.hermes/plans/2026-09-29_140000-m2r-dry-up_broken_links.md`.
+
+**Verification:** After fixes, re-run broken link check — should be <10 remaining (only truly missing content).
+
+**Constraints:**
+- Do NOT create new wiki pages — only fix existing links
+- If a linked page doesn't exist, replace the wikilink with plain text
+- Preserve display text in `[[target|Display]]` format where possible
+
+---
+
+## Phase 3: Documentation & Coverage
+
+### Task 3.1: Update component_suite_mapping.md
+
+**Why:** The existing mapping document references old suite numbers and missing components. Needs update to reflect the new modular suite structure.
+
+**Files:**
+- **Modify:** `m2r/component_suite_mapping.md` — Update to reflect new suite module structure
+
+**Code:** Update the mapping to show new `tinylab/bench/suites/suite_N_*.py` paths. Add `test_bench_v1.py`, `test_bench_layers.py`, etc. to test coverage section.
+
+**Verification:** Read the updated file — all suite paths should match actual file structure.
+
+### Task 3.2: Update wiki grid-bench-overview.md
+
+**Why:** The wiki says "18 suites" but the grid-bench-suites.md says "16 suites". Need to reconcile.
+
+**Files:**
+- **Modify:** `wiki/concepts/grid-bench-overview.md` — Update suite count and descriptions
+- **Modify:** `wiki/concepts/grid-bench-suites.md` — Update to match current state (18 suites)
+
+**Code:** Both pages should agree on 18 suites with consistent descriptions.
+
+**Verification:** Cross-reference check — both pages should list the same 18 suites.
+
+### Task 3.3: Add missing wiki pages for uncovered modules
+
+**Why:** 4 utility modules (`depth_sampler`, `iterative_supervision`, `linear_attention`, `spectral_norm.py`) have no tests and no wiki pages.
+
+**Files:**
+- **Create:** `wiki/concepts/depth-sampler.md` — Document DepthSampler utility
+- **Create:** `wiki/concepts/iterative-supervision.md` — Document iterative supervision
+- **Create:** `wiki/concepts/linear-attention.md` — Document linear attention (v0)
+- **Create:** `wiki/concepts/spectral-norm.md` — Document spectral normalized linear
+
+**Code:** Each page documents the module's purpose, key functions, and relationship to other components. Minimum 2 outbound wikilinks per page.
+
+**Verification:** Each new page has frontmatter, minimum 2 outbound links, and appears in index.md.
+
+---
+
+## Phase 4: Refactor Review
+
+**Objective:** After all implementation phases, dispatch a refactor review subagent to read ALL modified files and check for:
+- Duplication between extracted suite functions
+- Dead code in grid.py remnants
+- Inconsistent function signatures across suites
+- Missing imports or circular dependencies
+- Test coverage gaps created by restructuring
+
+**Write findings to:** `.hermes/plans/2026-09-29_140000-m2r-dry-up_refactor_plan.md`
+
+---
+
+## Phase 5: Refactor Implementation
+
+**Objective:** Apply residual nits found in refactor review. Re-run all verification checks.
+
+**Write handoff to:** `.hermes/plans/2026-09-29_140000-m2r-dry-up_refactor_handoff.md`
+
+---
+
+## Handoff
+
+**Final checklist:**
+- [ ] `test_suite4_composition.py` and `test_stored_params.py` moved to `m2r/tests/` as proper pytest
+- [ ] 5 standalone bench scripts moved to `m2r/tests/` as pytest modules
+- [ ] `grid.py` refactored: 3185 lines → thin orchestrator + 18 suite modules
+- [ ] 3 wiki pages fixed with frontmatter
+- [ ] Broken wikilinks fixed or replaced with plain text
+- [ ] `component_suite_mapping.md` updated
+- [ ] Wiki grid-bench pages reconciled (18 suites)
+- [ ] 4 new wiki pages for uncovered modules
+- [ ] All pytest tests discoverable: `pytest --collect-only -q` shows all tests
+- [ ] `grid --dry-run` produces same output as before
+- [ ] Git commit with all changes
+
+**Key findings to track:**
+- grid.py was a 149K char monolith — the primary DRY target
+- 2 standalone test files duplicated grid.py logic exactly
+- 5 bench scripts were completely isolated from the test harness
+- 513 broken wiki links indicate wiki maintenance has fallen behind
+- 4 utility modules had zero test coverage
+
+**Next steps:** After this plan completes, run the full test suite on a development machine to verify all 368+ tests pass. Consider adding CI configuration for automated test runs.

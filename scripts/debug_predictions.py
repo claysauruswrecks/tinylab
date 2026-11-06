@@ -4,9 +4,9 @@ import sys
 sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
-from m2r.config import ModelConfig
-from m2r.model.fast_simcot_model import FastSimCoTModel
-from m2r.data.tokenizer import UnicodeTokenizer
+from tinylab.config import ModelConfig
+from tinylab.model.fast_simcot_model import FastSimCoTModel
+from tinylab.data.tokenizer import UnicodeTokenizer
 
 ckpt = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'
 model = FastSimCoTModel(ModelConfig())
@@ -52,8 +52,8 @@ with torch.no_grad():
 # Also check: what does the model predict for the training data?
 print("\n\n=== Training data prediction test ===")
 # Load a sample from the dataset
-from m2r.data.dataset import TokenizedDataset
-from m2r.data.tokenizer import UnicodeTokenizer
+from tinylab.data.dataset import TokenizedDataset
+from tinylab.data.tokenizer import UnicodeTokenizer
 
 dataset = TokenizedDataset(
     '/Users/couchetard/openagent-workspace/private/tinylab/data/littlelearner-chat/math.parquet',

@@ -17,7 +17,7 @@ To reproduce with Nemotron pretrain data:
 import subprocess
 
 cmd = [
-    "uv", "run", "-m", "m2r.train",
+    "uv", "run", "-m", "tinylab.train",
     "--model", "v1",
     "--data-source", "local",
     "--data-file", "/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet",

@@ -65,6 +65,6 @@ python -c "import ast; ast.parse(open('m2r/api_server.py').read())"
   ```
 
 ## No Files Changed (read-only, verified compatible)
-- `m2r/model/simcot_model.py` — already has `tied_logits`, `body`, `forward` methods needed by the API server.
-- `m2r/train/models.py` — already has `@register_model("simcot")` registered.
+- `tinylab/model/simcot_model.py` — already has `tied_logits`, `body`, `forward` methods needed by the API server.
+- `tinylab/train/models.py` — already has `@register_model("simcot")` registered.
 - `m2r/infer.py` — already handles 2D-body models in `generate()`.

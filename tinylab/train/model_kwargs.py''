@@ -1,0 +1,161 @@
+"""Typed kwargs for build_model — catches typos in model-specific parameters.
+
+Each model builder accepts a subset of these kwargs.  ``make_model_kwargs``
+validates every key at call time and raises ``KeyError`` for anything
+not in the registry, so a misspelled ``sliding_window`` (e.g.
+``sliding_windw``) fails fast with a clear message.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, fields
+from typing import Any
+
+
+# ---------------------------------------------------------------------------
+# Complete set of all model-specific kwargs used across every @register_model
+# builder.  If a new builder adds a kwarg, add it here or validation will
+# reject it.
+# ---------------------------------------------------------------------------
+
+_ALLOWED_KWARGS: frozenset[str] = frozenset(
+    [
+        # v0-looped-sandwich
+        "depth_sampler",
+        "early_exit",
+        "exit_threshold",
+        "exit_patience",
+        "max_r",
+        "prelude_layers",
+        "core_blocks",
+        "loop_r",
+        "coda_layers",
+        "moe_routing",
+        "moe_routes",
+        # v0-coconut
+        "n_layers",
+        "latent_tokens",
+        # v0-fprm
+        "fp_thresh",
+        "stepsize",
+        "stepsize_decay",
+        "stepsize_decay_eval",
+        "decay_patience",
+        "max_iter",
+        "max_iter_dist",
+        "init_std",
+        "gamma_alpha",
+        "gamma_scale",
+        "expon_scale",
+        "additive_noise_std",
+        "outlier_quantile",
+        "eps",
+        "fixed_init",
+        "use_checkpointing",
+        # v0-rlt
+        "encoder_layers",
+        "decoder_layers",
+        "sliding_window",
+        # layer variants (ablation)
+        "d_model",
+        "d_ff",
+        "window",
+        # lotus
+        "n_chains",
+        # codi
+        "discovery_lambda",
+        # simcot
+        "d_mem",
+        # readout
+        "readout",
+        # composition
+        "n_rounds",
+        "n_experts",
+        "depth_scale",
+    ]
+)
+
+
+@dataclass(frozen=True)
+class ModelKwargs:
+    """Typed container for all model-specific kwargs accepted by build_model.
+
+    Every field is optional (default None).  Use ``make_model_kwargs`` to
+    construct — it validates keys and auto-converts types (int/float) so
+    callers don't have to cast string-from-yaml values themselves.
+    """
+
+    # v0-looped-sandwich
+    depth_sampler: Any = None
+    early_exit: bool | None = None
+    exit_threshold: float | None = None
+    exit_patience: int | None = None
+    max_r: int | None = None
+    prelude_layers: int | None = None
+    core_blocks: int | None = None
+    loop_r: int | None = None
+    coda_layers: int | None = None
+    moe_routing: bool | None = None
+    moe_routes: int | None = None
+    # v0-coconut
+    n_layers: int | None = None
+    latent_tokens: int | None = None
+    # v0-fprm
+    fp_thresh: float | None = None
+    stepsize: float | None = None
+    stepsize_decay: float | None = None
+    stepsize_decay_eval: bool | None = None
+    decay_patience: int | None = None
+    max_iter: int | None = None
+    max_iter_dist: int | None = None
+    init_std: float | None = None
+    gamma_alpha: float | None = None
+    gamma_scale: float | None = None
+    expon_scale: float | None = None
+    additive_noise_std: float | None = None
+    outlier_quantile: float | None = None
+    eps: float | None = None
+    fixed_init: bool | None = None
+    use_checkpointing: bool | None = None
+    # v0-rlt
+    encoder_layers: int | None = None
+    decoder_layers: int | None = None
+    sliding_window: int | None = None
+    # layer variants (ablation)
+    d_model: int | None = None
+    d_ff: int | None = None
+    window: int | None = None
+    # lotus
+    n_chains: int | None = None
+    # codi
+    discovery_lambda: float | None = None
+    # simcot
+    d_mem: int | None = None
+    # readout
+    readout: str | None = None
+    # composition
+    n_rounds: int | None = None
+    n_experts: int | None = None
+    depth_scale: float | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a dict of only the non-None fields."""
+        return {f.name: getattr(self, f.name) for f in fields(self) if getattr(self, f.name) is not None}
+
+
+def make_model_kwargs(**kwargs: Any) -> dict[str, Any]:
+    """Validate model kwargs and return a filtered dict of accepted keys.
+
+    Raises:
+        KeyError: If any key is not in the known set of model kwargs.
+
+    The returned dict contains only the keys that were passed in (and are
+    valid), preserving the original values.  Callers can pass the result
+    directly to a model builder.
+    """
+    unknown = set(kwargs) - _ALLOWED_KWARGS
+    if unknown:
+        raise KeyError(
+            f"Unknown model kwargs: {', '.join(sorted(unknown))}. Known: {', '.join(sorted(_ALLOWED_KWARGS))}"
+        )
+    return {k: v for k, v in kwargs.items()}

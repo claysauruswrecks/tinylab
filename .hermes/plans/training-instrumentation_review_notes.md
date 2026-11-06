@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-22
 **Reviewer:** Subagent
-**Plan file:** `m2r/train/profiler.py` (Phase 1)
+**Plan file:** `tinylab/train/profiler.py` (Phase 1)
 
 ---
 
@@ -117,10 +117,10 @@ Fine-grained profiling here (thought gen vs answer loss) is valuable but invasiv
 
 | File | Change |
 |------|--------|
-| `m2r/train/profiler.py` | **CREATED** — lightweight profiler (stdlib + torch only) |
-| `m2r/train/loop.py` | Add profiler hooks: ~5 locations in main loop (backward, grad_clip, optimizer, validation) |
-| `m2r/train/main.py` | Create profiler, pass to `training_loop()`, log summary |
-| `m2r/train/cli.py` | Add `--profile` argument |
+| `tinylab/train/profiler.py` | **CREATED** — lightweight profiler (stdlib + torch only) |
+| `tinylab/train/loop.py` | Add profiler hooks: ~5 locations in main loop (backward, grad_clip, optimizer, validation) |
+| `tinylab/train/main.py` | Create profiler, pass to `training_loop()`, log summary |
+| `tinylab/train/cli.py` | Add `--profile` argument |
 | `m2r/tests/test_profiler.py` | **CREATED** — 15 test cases |
 
 ---
@@ -128,7 +128,7 @@ Fine-grained profiling here (thought gen vs answer loss) is valuable but invasiv
 ## Implementation Phases (Revised)
 
 ### Phase 1: Create `TrainingProfiler` class
-- `m2r/train/profiler.py` — 200 lines, stdlib + torch only
+- `tinylab/train/profiler.py` — 200 lines, stdlib + torch only
 - All 15 tests pass in isolation
 
 ### Phase 2: Integrate into training loop
@@ -141,7 +141,7 @@ Fine-grained profiling here (thought gen vs answer loss) is valuable but invasiv
 - **Step G (optional):** Add profiler param to `_run_reasoning_step` for fine-grained reasoning tracking
 
 ### Phase 3: Add `--profile` CLI argument
-- `m2r/train/cli.py` — one `parser.add_argument()` call
+- `tinylab/train/cli.py` — one `parser.add_argument()` call
 
 ### Phase 4: Refactor review
 - Dispatch subagent to review all modified files
@@ -154,7 +154,7 @@ Fine-grained profiling here (thought gen vs answer loss) is valuable but invasiv
 ## Git History (Proposed)
 
 - **Commit:** `feat: add training instrumentation profiler`
-- **Files:** `m2r/train/profiler.py`, `m2r/train/loop.py`, `m2r/train/main.py`, `m2r/train/cli.py`, `m2r/tests/test_profiler.py`
+- **Files:** `tinylab/train/profiler.py`, `tinylab/train/loop.py`, `tinylab/train/main.py`, `tinylab/train/cli.py`, `m2r/tests/test_profiler.py`
 
 ## Next Steps
 

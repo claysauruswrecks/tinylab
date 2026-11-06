@@ -6,7 +6,7 @@
 
 **Architecture:** Follow Diamos's 3-stage pipeline: (1) pretrain on ~4.3B tokens of specialized STEM data, (2) instruction SFT on ~500M tokens of math/code reasoning traces, (3) OAI-compatible inference API to verify no mode collapse. The model architecture stays at d256, 6 layers, AMX BPE (our fastest tok/s).
 
-**Key discovery from source inspection:** The existing `TokenizedDataset` class in `m2r/data/dataset.py` already supports HuggingFace datasets via `data_source="huggingface"` with streaming. We extend it rather than replacing it.
+**Key discovery from source inspection:** The existing `TokenizedDataset` class in `tinylab/data/dataset.py` already supports HuggingFace datasets via `data_source="huggingface"` with streaming. We extend it rather than replacing it.
 
 **Review verdict:** REVISE PLAN — see review notes for 7 errors fixed.
 
@@ -45,7 +45,7 @@ Update this table after every parent verify+commit. Do not skip rows.
 **COMPLETE.** Review notes written to `.hermes/plans/2026-10-30_1100-staged-training-datasets_review_notes.md`.
 
 7 errors found and fixed:
-1. File paths corrected to actual locations (`m2r/data/` not `m2r/datasets/`)
+1. File paths corrected to actual locations (`tinylab/data/` not `m2r/datasets/`)
 2. Uses existing `TokenizedDataset` streaming infrastructure
 3. Dataset parsing requirements documented and addressed
 4. OpenCodeReasoning 2-config structure handled
@@ -59,9 +59,9 @@ Update this table after every parent verify+commit. Do not skip rows.
 
 ### Task 1.1: Extend `_find_text_column()` and `__iter__`/`_process_batch()` in `TokenizedDataset`
 
-**Objective:** Modify `m2r/data/dataset.py` to handle SFT dataset columns (`messages`, `input`+`output`) that the current column discovery misses.
+**Objective:** Modify `tinylab/data/dataset.py` to handle SFT dataset columns (`messages`, `input`+`output`) that the current column discovery misses.
 
-**File:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py`
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/data/dataset.py`
 
 **Problem:** `_find_text_column()` (line 252-291) returns `"problem"` if present, before checking `"text"`. For SFT datasets:
 - `SFT-Math-v4`: has `problem` (381 chars, question only) and `messages` (full conversation). Current code returns `"problem"` → loses the solution.
@@ -175,7 +175,7 @@ Add handling for the `__input_output__` column in the batch processing. After th
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 python -c "
-from m2r.data.dataset import TokenizedDataset
+from tinylab.data.dataset import TokenizedDataset
 ds = TokenizedDataset(
     tokenizer_type='amx_bpe',
     seq_length=2048,
@@ -195,11 +195,11 @@ print('OK')
 
 ---
 
-### Task 1.2: Create `m2r/data/nemotron_datasets.py` — wrapper classes
+### Task 1.2: Create `tinylab/data/nemotron_datasets.py` — wrapper classes
 
 **Objective:** Create wrapper classes that chain multiple `TokenizedDataset` instances for multi-config pretrain and SFT datasets.
 
-**File:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/nemotron_datasets.py` (NEW)
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/data/nemotron_datasets.py` (NEW)
 
 ```python
 """NVIDIA Nemotron dataset loaders for M2R training.
@@ -353,13 +353,13 @@ class NemotronSFTDataset:
         return None
 ```
 
-**Verification:** `python -c "from m2r.data.nemotron_datasets import NemotronPretrainDataset, NemotronSFTDataset; print('OK')"`
+**Verification:** `python -c "from tinylab.data.nemotron_datasets import NemotronPretrainDataset, NemotronSFTDataset; print('OK')"`
 
 ---
 
-### Task 1.3: Register in `m2r/data/__init__.py`
+### Task 1.3: Register in `tinylab/data/__init__.py`
 
-**File:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/__init__.py`
+**File:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/data/__init__.py`
 
 Add to the end of the file:
 
@@ -377,7 +377,7 @@ __all__ = [
 ]
 ```
 
-**Verification:** `python -c "from m2r.data import NemotronPretrainDataset, NemotronSFTDataset; print('OK')"`
+**Verification:** `python -c "from tinylab.data import NemotronPretrainDataset, NemotronSFTDataset; print('OK')"`
 
 ---
 
@@ -409,8 +409,8 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from m2r.data.nemotron_datasets import NemotronPretrainDataset
-from m2r.train.main import train
+from tinylab.data.nemotron_datasets import NemotronPretrainDataset
+from tinylab.train.main import train
 
 
 def main():
@@ -496,7 +496,7 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from m2r.train.main import train
+from tinylab.train.main import train
 
 
 def main():
@@ -571,9 +571,9 @@ import torch
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from m2r.data.dataset import TokenizedDataset
-from m2r.train.models import build_model
-from m2r.catalog import tokenizer_for, trainable_names
+from tinylab.data.dataset import TokenizedDataset
+from tinylab.train.models import build_model
+from tinylab.catalog import tokenizer_for, trainable_names
 
 app = FastAPI()
 

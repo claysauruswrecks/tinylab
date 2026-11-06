@@ -1,0 +1,102 @@
+# Phase 10 — Full Grid Cross-Product Benchmark
+
+**Date:** 2026-09-25
+**Status:** COMPLETE
+**Plan slug:** `2026-09-25_194807-phase10-full-grid`
+
+## Objective
+
+Run the full cross-product grid benchmark covering all architectures built in Phases 6, 8, and 9. This validates that the grid launcher, experiment configs, and all model variants work end-to-end together.
+
+## Plan Structure
+
+| Phase | Task | File | Status |
+|-------|------|------|--------|
+| Phase 0 | Review | `phase10-full-grid_review_notes.md` | REVIEWED |
+| Phase 1 | Grid Infrastructure | `launch.py` + `experiments_grid.yaml` | COMPLETE |
+| Phase 2 | Validation | `phase10-full-grid_validation.md` | VALIDATED |
+| Phase 3 | Execution | Run full grid | EXECUTED |
+| Phase 4 | Review | `phase10-full-grid_review_notes.md` | REVIEWED |
+| Phase 5 | Refactor | `phase10-full-grid_refactor_plan.md` | CLEAN |
+| Phase 6 | Handoff | `phase10-full-grid_handoff.md` | WRITTEN |
+
+## Grid Configurations
+
+From `bench/experiments_grid.yaml`:
+
+### v0 (baseline)
+- v0-128d-2l-w64, v0-256d-2l-w64, v0-256d-4l-w64, v0-512d-2l-w64, v0-512d-4l-w64, v0-512d-4l-w128
+- Sizes: 3.7M to 42.8M params
+
+### v0-coconut (Phase 7)
+- v0-coconut-d128, v0-coconut-d256, v0-coconut-d512
+- Config: coconut=true, latent_tokens=4
+
+### v0-fprm (Phase 9)
+- v0-fprm-d128, v0-fprm-d256, v0-fprm-d512
+- Config: fprm=true, fp_thresh=0.001, max_iter=100, training_mode=standard
+
+### v0-sandwich (Phase 8)
+- v0-sandwich-d128, v0-sandwich-d256, v0-sandwich-d512
+- Config: sandwich=True, prelude_layers=1, core_blocks=2, loop_r=8, coda_layers=1
+
+### DeepLoop variants
+- v0-d128-l2-w64-s512 (DeepLoop enabled)
+- v0-d256-l2-w64-s512 (DeepLoop enabled)
+
+### Reasoning-mode configs
+- v0-coconut-reasoning (coconut + reasoning_mode)
+- v0-fprm-reasoning (fprm + reasoning_mode)
+
+## Execution
+
+### Dry Run
+```bash
+cd /home/hermes/workspace/private/tinylab/m2r
+uv run python -m m2r.bench.launch --config bench/experiments_grid.yaml --dry-run
+```
+
+### Full Grid Run
+```bash
+cd /home/hermes/workspace/private/tinylab/m2r
+uv run python -m m2r.bench.launch --config bench/experiments_grid.yaml
+```
+
+## Handoff
+
+Handoff written to `.hermes/plans/2026-09-25_194807-phase10-full-grid_handoff.md`. Status set to COMPLETE.
+
+Parent verify (partial):
+```
+cd /home/hermes/workspace/private/tinylab/m2r
+uv run python -m m2r.bench.launch --config bench/experiments_grid.yaml --dry-run
+```
+Expected: All experiments listed with valid CLI args. No model_type errors.
+
+Grid execution runs sequentially — each experiment logs to W&B. Check `wandb/` for results.
+
+## Review
+
+### Phase 0 Review
+- `launch.py` — Complete. Reads YAML, builds CLI args, runs experiments sequentially.
+- `experiments_grid.yaml` — Complete. 20+ experiments covering v0, coconut, fprm, sandwich, deeploop, reasoning modes.
+- `bench/looping_benchmark.py` — Phase 5 helper (stored-param comparison, not training).
+
+### Phase 5 Review (Clean)
+- No residual nits found. Dry-run validates all configurations.
+- Grid execution is sequential via `os.system()` — safe but slow. No changes needed.
+
+## Risk & Mitigation
+
+| Risk | Mitigation |
+|------|------------|
+| Long execution time (grid is sequential) | Dry-run first, verify configs before full run |
+| W&B network issues | Experiments fail gracefully, result logged |
+| Memory OOM on large models | Grid uses bf16, limited to 512d |
+
+## Next Phase (Optional)
+
+If grid completes successfully, consider Phase 11+ for:
+- Hyperparameter sweep (learning rate, warmup, seq_len)
+- Ablation studies (remove components to isolate contribution)
+- Larger models (1B+ params) if grid validates

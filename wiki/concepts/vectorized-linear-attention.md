@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, linear-attention, vectorized, o-t, chunked-scan, cpu-native]
-sources: [m2r/m2r/model/v1/vectorized_lin.py]
+sources: [tinylab/model/v1/vectorized_lin.py]
 state: [CURRENT]
 ---
 

@@ -14,7 +14,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 
 ## Verification Results
 
-### 1. m2r/m2r/train.py — CONFIRMED (with corrections)
+### 1. tinylab/train.py — CONFIRMED (with corrections)
 
 | Claim | Plan | Actual | Status |
 |-------|------|--------|--------|
@@ -30,7 +30,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 
 ---
 
-### 2. m2r/m2r/model/core.py — CONFIRMED (with corrections)
+### 2. tinylab/model/core.py — CONFIRMED (with corrections)
 
 | Claim | Plan | Actual | Status |
 |-------|------|--------|--------|
@@ -45,7 +45,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 
 ---
 
-### 3. m2r/m2r/bench/grid.py — CONFIRMED
+### 3. tinylab/bench/grid.py — CONFIRMED
 
 | Claim | Plan | Actual | Status |
 |-------|------|--------|--------|
@@ -57,7 +57,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 
 ---
 
-### 4. m2r/m2r/data/reasoning.py — CONFIRMED
+### 4. tinylab/data/reasoning.py — CONFIRMED
 
 | Claim | Plan | Actual | Status |
 |-------|------|--------|--------|
@@ -68,7 +68,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 
 ---
 
-### 5. m2r/m2r/bench/ — CONFIRMED
+### 5. tinylab/bench/ — CONFIRMED
 
 | Claim | Plan | Actual | Status |
 |-------|------|--------|--------|
@@ -79,7 +79,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 
 ---
 
-### 6. m2r/m2r/tests/ — CONFIRMED (minor correction)
+### 6. tinylab/tests/ — CONFIRMED (minor correction)
 
 | Claim | Plan | Actual | Status |
 |-------|------|--------|--------|
@@ -191,7 +191,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 
 6. **core.py duplication is likely overstated:** The plan claims "566 duplicated lines (51%)" but the shared methods differ in implementation. The true duplication percentage is lower.
 
-7. **bench/ has 9 non-.py tracked files, not 10:** The plan lists 10 files in section 2.9. The actual tracked non-Python files in `m2r/m2r/bench/` are 9: 7 CSV, 1 MD, 1 JSONL. The `grid_full_run.log` is NOT in `m2r/m2r/bench/` (it's in `m2r/logs/`).
+7. **bench/ has 9 non-.py tracked files, not 10:** The plan lists 10 files in section 2.9. The actual tracked non-Python files in `tinylab/bench/` are 9: 7 CSV, 1 MD, 1 JSONL. The `grid_full_run.log` is NOT in `tinylab/bench/` (it's in `m2r/logs/`).
 
 8. **reasoning.py has 6 trainer classes, not 8:** The plan says "8 trainer classes" but 2 are non-trainers: `TraceRecord` (data class, L43) and `ReasoningTracer` (tracer, L64). The 6 actual trainers are: StarTrainer, GRPOTrainer, ScoreCenter, TPTTrainer, QuietStarTrainer, CriticFreeRLTrainer.
 
@@ -211,7 +211,7 @@ The plan is substantially accurate. All major findings are confirmed by actual s
 6. **Section 2.4:** "7 Python files" in data/ — should be 8 (added `byte_tokenizer.py`).
 7. **Section 2.5:** "8 trainer classes" — should be "6 trainer classes" (TraceRecord and ReasoningTracer are not trainers).
 8. **Section 2.8:** "45 stale plan files" — should be 34 stale (Sep 25-29), 11 active/other.
-9. **Section 2.9:** "10 non-Python files" — should be 9 tracked in `m2r/m2r/bench/` (grid_full_run.log is in m2r/logs/).
+9. **Section 2.9:** "10 non-Python files" — should be 9 tracked in `tinylab/bench/` (grid_full_run.log is in m2r/logs/).
 
 ---
 

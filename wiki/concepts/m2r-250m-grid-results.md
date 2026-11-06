@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-09-30
 type: concept
 tags: [training, grid, 250m, benchmark, empirical, convergence, speed, generalization]
-sources: [results/m2r-250m-gridbench-20260930.md, m2r/bench/experiments_grid_all.yaml, logs/make_train_all_20260930_2000.log]
+sources: [results/tinylab-250m-gridbench-20260930.md, tinylab/bench/experiments_grid_all.yaml, logs/make_train_all_20260930_2000.log]
 confidence: high
 state: current
 ---

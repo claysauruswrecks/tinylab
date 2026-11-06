@@ -1,0 +1,116 @@
+# FastSimCoT experiments — launched via Makefile `make train-fastsimcot`
+# Uses the same launch pipeline as grid_reduced.yaml but for fastsimcot model family.
+#
+# Usage:
+#   make train-fastsimcot          # Run all fastsimcot experiments
+#   make train-fastsimcot V=19     # Run only V19 (PUA-safe banned + Xavier)
+#   make train-fastsimcot V=11     # Run only V11 (banned tokens >255)
+#   make train-fastsimcot V=24     # Run only V24 (BPE tokenizer)
+#
+# Each experiment is launched via `uv run -m tinylab.train` with the model-specific flags.
+# Data file: /Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet
+
+data_file: /Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet
+data_source: local
+total_tokens: 194969600
+seq_len: 1024
+tokens_per_step: 1024
+lr: 0.0001
+warmup: 100
+log_every: 10
+eval_every: 500
+max_iter: 19000
+grad_clip: 1.0
+weight_decay: 0.1
+
+experiments:
+  # V3 — Baseline (unicode, CE loss, no bans)
+  - name: fastsimcot-v3-base
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+
+  # V11 — Banned tokens >255 (collapse to token 210 'Ò')
+  - name: fastsimcot-v11-banned
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    banned_tokens: "256-16383"
+
+  # V12 — ASCII-only banned (128-16383, collapse to 'r')
+  - name: fastsimcot-v12-ascii-only
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    banned_tokens: "128-16383"
+
+  # V15 — Xavier init (collapse to space)
+  - name: fastsimcot-v15-xavier
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    init_scheme: xavier
+
+  # V18 — Orthogonal init (collapse to '+')
+  - name: fastsimcot-v18-orthogonal
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    init_scheme: orthogonal
+
+  # V19 — PUA-safe banned + Xavier (collapse to control chars)
+  - name: fastsimcot-v19-pua-safe
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    banned_tokens: "pua-safe"
+    init_scheme: xavier
+
+  # V20 — Wired banned tokens during training (failed: inf loss)
+  - name: fastsimcot-v20-banned-wired
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    banned_tokens: "256-16383"
+
+  # V23 — PUA-safe + wired + unicode (collapse to valid bytes)
+  - name: fastsimcot-v23-pua-safe-unicode
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    banned_tokens: "pua-safe"
+    init_scheme: xavier
+
+  # V24 — BPE tokenizer (collapse to punctuation)
+  - name: fastsimcot-v24-bpe
+    model: fastsimcot
+    tokenizer_type: amx_bpe
+    d_model: 256
+    n_layers: 6
+    window: 128
+
+  # V26 — BCE loss + banned tokens (failed: empty predictions)
+  - name: fastsimcot-v26-bce-banned
+    model: fastsimcot
+    tokenizer_type: unicode
+    d_model: 256
+    n_layers: 6
+    window: 128
+    banned_tokens: "256-16383"
+    bce_loss: true

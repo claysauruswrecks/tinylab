@@ -34,7 +34,7 @@ Each config trains for `total_tokens` tokens using the model's `full_loss()` met
 Use `--dry-run` to reduce `total_tokens` to 1024 per config. This verifies the sweep completes in seconds instead of hours.
 
 ```bash
-cd m2r && TORCH_COMPILE_DISABLE=1 python3 -m m2r.bench.grid --dry-run
+cd tinylab && TORCH_COMPILE_DISABLE=1 python3 -m tinylab.bench.grid --dry-run
 ```
 
 ## Output

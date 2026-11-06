@@ -13,12 +13,12 @@ Do not edit product code. This file is review-only.
 
 | File | Role |
 |------|------|
-| `m2r/m2r/train.py` | sandwich branch, `phase4_kwargs`, `parse_args` flags |
-| `m2r/bench/experiments.yaml` | last ~50 lines (B/C entries) |
-| `m2r/m2r/bench/launch.py` | `build_train_args` |
-| `m2r/bench/launch.py` | `build_command` |
-| `m2r/bench/looping_benchmark.py` | no-train param table |
-| `m2r/m2r/tests/test_looping_benchmark.py` | harness tests |
+| `tinylab/train.py` | sandwich branch, `phase4_kwargs`, `parse_args` flags |
+| `tinylab/bench/experiments.yaml` | last ~50 lines (B/C entries) |
+| `tinylab/bench/launch.py` | `build_train_args` |
+| `tinylab/bench/launch.py` | `build_command` |
+| `tinylab/bench/looping_benchmark.py` | no-train param table |
+| `tinylab/tests/test_looping_benchmark.py` | harness tests |
 
 Also inspected: `SandwichModel.stored_params`, `git diff --stat 2b46f56..HEAD`, argparse both flag styles.
 
@@ -37,8 +37,8 @@ Also inspected: `SandwichModel.stored_params`, `git diff --stat 2b46f56..HEAD`, 
 ## Extra checks
 
 - [x] **Only two launchers exist.** Glob of `**/launch*.py` under `m2r/`:
-  - `m2r/m2r/bench/launch.py` (`python -m m2r.bench.launch`)
-  - `m2r/bench/launch.py` (top-level)
+  - `tinylab/bench/launch.py` (`python -m m2r.bench.launch`)
+  - `tinylab/bench/launch.py` (top-level)
   - `bench/looping_benchmark.py` is a CPU param table, not a third launcher (no `train`, no subprocess).
 - [x] **Tests do not launch training.** `test_looping_benchmark.py` has no `subprocess`, `os.system`, `train()`, or `-m m2r.train`. It calls `parse_args`, `build_model`, `SandwichModel`, YAML load, and `build_train_args`.
 - [x] **`git diff --stat 2b46f56..HEAD` only shows expected files:**
@@ -46,12 +46,12 @@ Also inspected: `SandwichModel.stored_params`, `git diff --stat 2b46f56..HEAD`, 
 ```
  .../2026-09-25_184749-phase5-looped-vs-stacked.md  | 654 +++++++++++++++++++++
  ...184749-phase5-looped-vs-stacked_review_notes.md | 155 +++++
- m2r/bench/experiments.yaml                         |  46 +-
- m2r/bench/launch.py                                |   9 +
- m2r/bench/looping_benchmark.py                     |  54 ++
- m2r/m2r/bench/launch.py                            |   9 +
- m2r/m2r/tests/test_looping_benchmark.py            | 127 ++++
- m2r/m2r/train.py                                   |  51 +-
+ tinylab/bench/experiments.yaml                         |  46 +-
+ tinylab/bench/launch.py                                |   9 +
+ tinylab/bench/looping_benchmark.py                     |  54 ++
+ tinylab/bench/launch.py                            |   9 +
+ tinylab/tests/test_looping_benchmark.py            | 127 ++++
+ tinylab/train.py                                   |  51 +-
  8 files changed, 1092 insertions(+), 13 deletions(-)
 ```
 
@@ -65,7 +65,7 @@ Product files match Tasks 1.1–6.1. The two `.hermes/plans/` files are the SDD 
 
 ### Config import in tests — used
 
-`from m2r.config import Config, ModelConfig` is not unused. `Config()` is passed to `build_model` in `test_build_model_respects_kwargs` and `test_build_model_defaults`.
+`from tinylab.config import Config, ModelConfig` is not unused. `Config()` is passed to `build_model` in `test_build_model_respects_kwargs` and `test_build_model_defaults`.
 
 ### Sandwich construction duplication — not badly DRY
 

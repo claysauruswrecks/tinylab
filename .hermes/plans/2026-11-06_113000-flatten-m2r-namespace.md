@@ -173,12 +173,12 @@ done
 
 # Handle scripts/ specially — merge with root scripts/
 if [ -d "m2r/scripts" ] && [ -d "scripts" ]; then
-    for f in m2r/scripts/*.py m2r/scripts/*.sh; do
+    for f in tinylab/scripts/*.py tinylab/scripts/*.sh; do
         if [ -f "$f" ]; then
             fname=$(basename "$f")
             if [ ! -f "scripts/$fname" ]; then
                 cp "$f" scripts/
-                echo "Copied: m2r/scripts/$fname -> scripts/$fname"
+                echo "Copied: tinylab/scripts/$fname -> scripts/$fname"
             else
                 echo "SKIP (conflict): scripts/$fname"
             fi
@@ -330,7 +330,7 @@ line-length = 120
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 
-# m2r/.gitignore paths like "m2r/data/tokenizer/" become "tinylab/data/tokenizer/"
+# m2r/.gitignore paths like "tinylab/data/tokenizer/" become "tinylab/data/tokenizer/"
 cat m2r/.gitignore | sed 's|m2r/|tinylab/|g' > /tmp/m2r_gitignore_updated.txt
 
 # Combine: root .gitignore first (more specific), then m2r patterns (broader)
@@ -352,7 +352,7 @@ Expected: Unified gitignore with no `m2r/` prefixes, tinylab/ paths used.
 
 ### Task 7: Update all Python imports — replace m2r with tinylab
 
-**Objective:** Update 120+ files that import `from m2r.*` to use `tinylab.*`.
+**Objective:** Update 120+ files that import `from tinylab.*` to use `tinylab.*`.
 
 **Files:** All `.py` files under `tinylab/`
 
@@ -361,7 +361,7 @@ Expected: Unified gitignore with no `m2r/` prefixes, tinylab/ paths used.
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 
-# Replace all 'from m2r.X' with 'from tinylab.X' patterns
+# Replace all 'from tinylab.X' with 'from tinylab.X' patterns
 find tinylab/ -name '*.py' -not -path '*/__pycache__/*' \
   -not -path '*/.mypy_cache/*' -not -path '*/.pytest_cache/*' \
   -exec sed -i '' 's/from m2r\./from tinylab./g' {} +
@@ -382,9 +382,9 @@ grep -r 'import m2r\.' --include='*.py' tinylab/ | grep -v '__pycache__'
 Expected: No output (all m2r imports replaced).
 
 **Note:** This handles:
-- `from m2r.config import ModelConfig` → `from tinylab.config import ModelConfig`
-- `from m2r.model.core import Model` → `from tinylab.model.core import Model`
-- `from m2r.bench.runners import grid` → `from tinylab.bench.runners import grid`
+- `from tinylab.config import ModelConfig` → `from tinylab.config import ModelConfig`
+- `from tinylab.model.core import Model` → `from tinylab.model.core import Model`
+- `from tinylab.bench.runners import grid` → `from tinylab.bench.runners import grid`
 - `from tinylab.m2r.config import ...` → `from tinylab.config import ...`
 
 ---
@@ -526,13 +526,13 @@ cd /Users/couchetard/openagent-workspace/private/tinylab/wiki
 
 # Find and replace m2r paths in wiki pages
 for f in $(grep -rl 'm2r' concepts/ tasks/ references/ 2>/dev/null); do
-    sed -i '' 's|m2r/m2r/|tinylab/|g' "$f"
-    sed -i '' 's|m2r/scripts/|tinylab/scripts/|g' "$f"
-    sed -i '' 's|m2r/bench/|tinylab/bench/|g' "$f"
-    sed -i '' 's|m2r/data/|tinylab/data/|g' "$f"
-    sed -i '' 's|m2r/model/|tinylab/model/|g' "$f"
-    sed -i '' 's|m2r/training/|tinylab/training/|g' "$f"
-    sed -i '' 's|m2r/train/|tinylab/train/|g' "$f"
+    sed -i '' 's|tinylab/|tinylab/|g' "$f"
+    sed -i '' 's|tinylab/scripts/|tinylab/scripts/|g' "$f"
+    sed -i '' 's|tinylab/bench/|tinylab/bench/|g' "$f"
+    sed -i '' 's|tinylab/data/|tinylab/data/|g' "$f"
+    sed -i '' 's|tinylab/model/|tinylab/model/|g' "$f"
+    sed -i '' 's|tinylab/training/|tinylab/training/|g' "$f"
+    sed -i '' 's|tinylab/train/|tinylab/train/|g' "$f"
     sed -i '' 's|m2r\.config\.|tinylab.config.|g' "$f"
     sed -i '' 's|m2r\.model\.|tinylab.model.|g' "$f"
     sed -i '' 's|from m2r\.|from tinylab.|g' "$f"
@@ -556,13 +556,13 @@ cd /Users/couchetard/openagent-workspace/private/tinylab
 # Update plan files
 for f in .hermes/plans/*.md .hermes/plans/archive/*.md .hermes/reviews/*.md; do
     if [ -f "$f" ]; then
-        sed -i '' 's|m2r/m2r/|tinylab/|g' "$f"
-        sed -i '' 's|m2r/scripts/|tinylab/scripts/|g' "$f"
-        sed -i '' 's|m2r/bench/|tinylab/bench/|g' "$f"
-        sed -i '' 's|m2r/data/|tinylab/data/|g' "$f"
-        sed -i '' 's|m2r/model/|tinylab/model/|g' "$f"
-        sed -i '' 's|m2r/training/|tinylab/training/|g' "$f"
-        sed -i '' 's|m2r/train/|tinylab/train/|g' "$f"
+        sed -i '' 's|tinylab/|tinylab/|g' "$f"
+        sed -i '' 's|tinylab/scripts/|tinylab/scripts/|g' "$f"
+        sed -i '' 's|tinylab/bench/|tinylab/bench/|g' "$f"
+        sed -i '' 's|tinylab/data/|tinylab/data/|g' "$f"
+        sed -i '' 's|tinylab/model/|tinylab/model/|g' "$f"
+        sed -i '' 's|tinylab/training/|tinylab/training/|g' "$f"
+        sed -i '' 's|tinylab/train/|tinylab/train/|g' "$f"
         sed -i '' 's|from m2r\.|from tinylab.|g' "$f"
     fi
 done
@@ -624,7 +624,7 @@ Expected: Only staged/committed files, no untracked files except caches.
 
 ## Risks and Trade-offs
 
-1. **Import breakage:** Any code that imports `from m2r.config import ...` will break. After this, use `from tinylab.config import ...`. This is intentional.
+1. **Import breakage:** Any code that imports `from tinylab.config import ...` will break. After this, use `from tinylab.config import ...`. This is intentional.
 
 2. **bench/ merge:** Root `bench/` has 55+ dated run result directories. `tinylab/bench/` has code. The merge keeps both — run results stay in root `bench/`, code moves to `tinylab/bench/`. The root `bench/` directories are data, not code.
 
@@ -667,7 +667,7 @@ Expected: Only staged/committed files, no untracked files except caches.
 - `CONTRIBUTING.md` — kept root version
 - `LICENSE` — kept root version
 - `.gitignore` — merged with m2r version, paths updated
-- `scripts/` — merged with m2r/scripts/
+- `scripts/` — merged with tinylab/scripts/
 
 ### Root directories updated:
 - `bench/` — kept dated run dirs, code moved to tinylab/bench/

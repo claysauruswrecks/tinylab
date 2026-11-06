@@ -10,6 +10,38 @@ checkpoints/
 __pycache__/
 .pytest_cache/
 .DS_Store
-m2r/bench/output/
-m2r/bench/runners/certification_bench_results.csv
+tinylab/bench/output/
+tinylab/bench/runners/certification_bench_results.csv
 .llm-wiki/
+# Python
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+# Virtual env
+venv/
+# Data & cache
+tinylab/data/tokenizer/
+tinylab/data/synthetic_data.txt
+tinylab/data/local/
+tinylab/data/data/
+# Checkpoints
+# W&B
+# Logs
+# Environment
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+# OS
+Thumbs.db
+# Benchmark results
+bench/results/
+bench/*.csv
+bench/*.log
+bench/*.jsonl
+bench/*.md
+results/

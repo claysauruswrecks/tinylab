@@ -17,17 +17,17 @@ The plan has the right high-level structure but contains critical errors in file
 ### 1. File paths are wrong (CRITICAL)
 
 The plan references files that don't exist:
-- `m2r/datasets/nemotron_pretrain.py` — no `m2r/datasets/` directory exists. The data module is at `m2r/data/`.
-- `m2r/datasets/__init__.py` — doesn't exist. The module is `m2r/data/__init__.py`.
-- `m2r/train.py` — doesn't exist. Training entry point is `m2r/train/main.py`.
-- `m2r/model.py` — doesn't exist. Model code is in `m2r/model/core.py`.
-- `m2r/tokenizer.py` — doesn't exist. Tokenizer code is in `m2r/data/tokenizer.py`.
-- `m2r/data/vocab.bpe` — doesn't exist. BPE tokenizer is at `m2r/data/tokenizer/amx-v1-16k-bpe.json`.
+- `m2r/datasets/nemotron_pretrain.py` — no `m2r/datasets/` directory exists. The data module is at `tinylab/data/`.
+- `m2r/datasets/__init__.py` — doesn't exist. The module is `tinylab/data/__init__.py`.
+- `m2r/train.py` — doesn't exist. Training entry point is `tinylab/train/main.py`.
+- `m2r/model.py` — doesn't exist. Model code is in `tinylab/model/core.py`.
+- `m2r/tokenizer.py` — doesn't exist. Tokenizer code is in `tinylab/data/tokenizer.py`.
+- `tinylab/data/vocab.bpe` — doesn't exist. BPE tokenizer is at `tinylab/data/tokenizer/amx-v1-16k-bpe.json`.
 - `configs/pretrain_nemotron.yaml` — no `configs/` directory exists.
 
 ### 2. Dataset loading approach is wrong (CRITICAL)
 
-The plan proposes creating new `Dataset` classes that **load all data into RAM** (`all_text_ids`, `self.all_rows`). This is incompatible with our streaming architecture. The existing `TokenizedDataset` class in `m2r/data/dataset.py` uses streaming (HuggingFace `streaming=True`) and yields sequences one at a time. We should **use** this existing infrastructure, not replace it.
+The plan proposes creating new `Dataset` classes that **load all data into RAM** (`all_text_ids`, `self.all_rows`). This is incompatible with our streaming architecture. The existing `TokenizedDataset` class in `tinylab/data/dataset.py` uses streaming (HuggingFace `streaming=True`) and yields sequences one at a time. We should **use** this existing infrastructure, not replace it.
 
 ### 3. Dataset parsing/cleanup requirements not addressed (HIGH)
 
@@ -51,7 +51,7 @@ The dataset has configs `split_0` and `split_1`, where the config IS the split. 
 
 ### 5. Training config uses YAML but the codebase doesn't (MEDIUM)
 
-The plan references `configs/pretrain_nemotron.yaml` but the existing training code uses argparse (see `m2r/train/main.py`). No YAML config system exists.
+The plan references `configs/pretrain_nemotron.yaml` but the existing training code uses argparse (see `tinylab/train/main.py`). No YAML config system exists.
 
 ### 6. Pretrain dataset uses non-streaming load (MEDIUM)
 
@@ -59,19 +59,19 @@ Task 1.1 loads data with `split='train'` (non-streaming), which would materializ
 
 ### 7. SFT dataset uses `apply_chat_template` which may not exist (LOW)
 
-The AMX BPE tokenizer wrapper in `m2r/data/dataset.py` (line 212-248) does NOT have an `apply_chat_template` method. It only has `__call__(texts)` which expects plain strings.
+The AMX BPE tokenizer wrapper in `tinylab/data/dataset.py` (line 212-248) does NOT have an `apply_chat_template` method. It only has `__call__(texts)` which expects plain strings.
 
 ---
 
 ## Required Revisions
 
-1. **Use existing `TokenizedDataset` infrastructure** — create wrapper classes in `m2r/data/nemotron_datasets.py` that instantiate `TokenizedDataset` with the right parameters, rather than building new Dataset classes.
+1. **Use existing `TokenizedDataset` infrastructure** — create wrapper classes in `tinylab/data/nemotron_datasets.py` that instantiate `TokenizedDataset` with the right parameters, rather than building new Dataset classes.
 
-2. **Fix `_find_text_column()`** — modify `m2r/data/dataset.py` to handle SFT datasets:
+2. **Fix `_find_text_column()`** — modify `tinylab/data/dataset.py` to handle SFT datasets:
    - For SFT datasets: prefer `"messages"` over `"problem"` and extract the full conversation
    - For OpenCodeReasoning: add `"input"` to the fallback chain, and concatenate `input` + `output`
 
-3. **Fix file paths** — all paths must use `m2r/data/`, `m2r/train/main.py`, etc.
+3. **Fix file paths** — all paths must use `tinylab/data/`, `tinylab/train/main.py`, etc.
 
 4. **Use argparse, not YAML** — follow the existing training entry point pattern.
 
@@ -85,9 +85,9 @@ The AMX BPE tokenizer wrapper in `m2r/data/dataset.py` (line 212-248) does NOT h
 
 | File | Change |
 |------|--------|
-| `m2r/data/dataset.py` | Extend `_find_text_column()` and `__iter__`/`_process_batch()` to handle `messages` and `input`+`output` columns |
-| `m2r/data/__init__.py` | Add factory functions for Nemotron datasets |
-| `m2r/data/nemotron_datasets.py` | NEW — wrapper classes for multi-config pretrain and SFT datasets |
+| `tinylab/data/dataset.py` | Extend `_find_text_column()` and `__iter__`/`_process_batch()` to handle `messages` and `input`+`output` columns |
+| `tinylab/data/__init__.py` | Add factory functions for Nemotron datasets |
+| `tinylab/data/nemotron_datasets.py` | NEW — wrapper classes for multi-config pretrain and SFT datasets |
 | `scripts/train_nemotron_pretrain.py` | NEW — pretrain entry point (argparse-based) |
 | `scripts/train_nemotron_sft.py` | NEW — SFT entry point (argparse-based) |
 | `m2r/inference/api.py` | NEW — OAI-compatible API |

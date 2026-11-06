@@ -56,7 +56,7 @@ Target: all model weights + optimizer state + activations fit inside CPU L3 cach
 
 ## Grid Integration
 
-All suites run via `python -m m2r.bench.grid` with `--dry-run` for quick validation. Full suites run without `--dry-run` for final results.
+All suites run via `python -m tinylab.bench.grid` with `--dry-run` for quick validation. Full suites run without `--dry-run` for final results.
 
 ## References
 

@@ -14,10 +14,10 @@
 | 5 | m2r/tests/test_model_components.py | ✅ | 4 x _make_config at lines 33, 132, 365, 440 |
 | 6 | m2r/tests/test_pua_decoding.py | ✅ | _ids_to_text_unicode at line 17, _truncate_to_first_sample at line 64 |
 | 7 | m2r/train.py | ✅ | ids_to_text_unicode at line 441, ids_to_text_amx at line 524 — both module-level |
-| 8 | m2r/model/coconut_model.py | ✅ | emb at ~71, flat_bias at ~75, tied_logits at ~81 |
-| 9 | m2r/model/codi_model.py | ✅ | emb at ~80, flat_bias at ~84, tied_logits at ~90 |
-| 10 | m2r/model/lotus_model.py | ✅ | emb at ~129, flat_bias at ~133, tied_logits at ~139 |
-| 11 | m2r/model/simcot_model.py | ✅ | emb at ~91, flat_bias at ~95, tied_logits at ~101 |
+| 8 | tinylab/model/coconut_model.py | ✅ | emb at ~71, flat_bias at ~75, tied_logits at ~81 |
+| 9 | tinylab/model/codi_model.py | ✅ | emb at ~80, flat_bias at ~84, tied_logits at ~90 |
+| 10 | tinylab/model/lotus_model.py | ✅ | emb at ~129, flat_bias at ~133, tied_logits at ~139 |
+| 11 | tinylab/model/simcot_model.py | ✅ | emb at ~91, flat_bias at ~95, tied_logits at ~101 |
 
 ## Key Findings
 

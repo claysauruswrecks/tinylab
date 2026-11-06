@@ -15,9 +15,9 @@
 ### Review Instructions
 Dispatch a review subagent to verify the plan against actual source code before any implementation. The subagent should:
 
-1. Read `m2r/train/loop.py` to understand the training loop structure.
-2. Read `m2r/train/main.py` to understand how training is orchestrated.
-3. Read `m2r/model/core.py` to understand the model structure.
+1. Read `tinylab/train/loop.py` to understand the training loop structure.
+2. Read `tinylab/train/main.py` to understand how training is orchestrated.
+3. Read `tinylab/model/core.py` to understand the model structure.
 4. Verify that the proposed instrumentation points are correct and complete.
 5. Check that the proposed `TrainingProfiler` class fits cleanly into the existing codebase.
 6. Write findings to `.hermes/plans/training-instrumentation_review_notes.md`.
@@ -39,7 +39,7 @@ Dispatch a review subagent to verify the plan against actual source code before 
 ### Task 1.1: Create TrainingProfiler Class
 **Objective:** Create a lightweight `TrainingProfiler` class that tracks timing and memory per step and per component. No external dependencies beyond the Python stdlib and torch.
 
-**Files:** Create `m2r/train/profiler.py`
+**Files:** Create `tinylab/train/profiler.py`
 
 **Code:**
 ```python
@@ -194,7 +194,7 @@ class TrainingProfiler:
 
 **Verification:**
 ```bash
-cd /Users/couchetard/openagent-workspace/private/tinylab && python -c "from m2r.train.profiler import TrainingProfiler; p = TrainingProfiler(enabled=True); p.start_step(1); p.start_component('forward'); p.end_component('forward'); p.end_step(); print('OK:', p.get_summary())"
+cd /Users/couchetard/openagent-workspace/private/tinylab && python -c "from tinylab.train.profiler import TrainingProfiler; p = TrainingProfiler(enabled=True); p.start_step(1); p.start_component('forward'); p.end_component('forward'); p.end_step(); print('OK:', p.get_summary())"
 ```
 
 **Constraints:**
@@ -212,7 +212,7 @@ cd /Users/couchetard/openagent-workspace/private/tinylab && python -c "from m2r.
 
 **Architecture:** The profiler is created in `main.py` (where `args` is available) and passed to `training_loop()` as an optional keyword argument. This avoids modifying the `TrainingSession` dataclass.
 
-**Files:** Modify `m2r/train/main.py`, `m2r/train/loop.py`
+**Files:** Modify `tinylab/train/main.py`, `tinylab/train/loop.py`
 
 **Step A — `main.py`:**
 Create the profiler before the training loop call and log summary after training. The exact line depends on the current `main.py` structure (around line 303 where `training_loop(TrainingSession(...))` is called).
@@ -347,7 +347,7 @@ Add `profiler` parameter and wrap the reasoning generation and loss phases.
 ### Task 2.2: Add `--profile` CLI Argument
 **Objective:** Add the `--profile` flag to the CLI.
 
-**File:** `m2r/train/cli.py`
+**File:** `tinylab/train/cli.py`
 
 Add to the argument parser:
 ```python
@@ -379,7 +379,7 @@ cd /Users/couchetard/openagent-workspace/private/tinylab && python -m m2r train 
 
 import pytest
 
-from m2r.train.profiler import TrainingProfiler, ComponentMetrics, StepMetrics
+from tinylab.train.profiler import TrainingProfiler, ComponentMetrics, StepMetrics
 
 
 class TestTrainingProfiler:
@@ -522,7 +522,7 @@ Dispatch a refactor implementation subagent to apply any fixes found in the refa
 
 ### Git History
 - Commit: `feat: add training instrumentation profiler`
-- Files: `m2r/train/profiler.py`, `m2r/train/loop.py`, `m2r/train/main.py`, `m2r/train/cli.py`, `m2r/tests/test_profiler.py`
+- Files: `tinylab/train/profiler.py`, `tinylab/train/loop.py`, `tinylab/train/main.py`, `tinylab/train/cli.py`, `m2r/tests/test_profiler.py`
 
 ### Next Steps
 - Add support for profiling multiple runs in parallel.

@@ -38,18 +38,18 @@ Train our fastest 6-layer model (`composition`) over the NVIDIA Nemotron Pretrai
 ## Key Files
 
 ### Configs
-- `m2r/bench/experiments_nemotron_pretrain.yaml` — Main Nemotron pretrain config (4 experiments, 2.1B tokens each)
-- `m2r/bench/experiments_composition_formal_logic.yaml` — Composition model config (for first run)
+- `tinylab/bench/experiments_nemotron_pretrain.yaml` — Main Nemotron pretrain config (4 experiments, 2.1B tokens each)
+- `tinylab/bench/experiments_composition_formal_logic.yaml` — Composition model config (for first run)
 - `plans/nemotron-pretrain-staged-plan.md` — Full training plan
 
 ### Code
-- `m2r/model/composition_model.py` — Composition model (just patched with `enable_compile`)
-- `m2r/train/models.py` — Model registry and factory
-- `m2r/train/main.py` — Training entry point (line 324 calls `compiled_loss` — this is where it fails)
-- `m2r/train/__main__.py` — CLI entry point
-- `m2r/data/nemotron_datasets.py` — Nemotron dataset loading config
-- `m2r/data/tokenized_dataset.py` — Tokenization (MISSING from data dir — check if it's elsewhere)
-- `m2r/bench/runners/launch.py` — Experiment launcher (correct entry point)
+- `tinylab/model/composition_model.py` — Composition model (just patched with `enable_compile`)
+- `tinylab/train/models.py` — Model registry and factory
+- `tinylab/train/main.py` — Training entry point (line 324 calls `compiled_loss` — this is where it fails)
+- `tinylab/train/__main__.py` — CLI entry point
+- `tinylab/data/nemotron_datasets.py` — Nemotron dataset loading config
+- `tinylab/data/tokenized_dataset.py` — Tokenization (MISSING from data dir — check if it's elsewhere)
+- `tinylab/bench/runners/launch.py` — Experiment launcher (correct entry point)
 
 ### Scripts
 - `scripts/train_base.py` — Base training script with `build_cmd_hf()` helper
@@ -60,7 +60,7 @@ Train our fastest 6-layer model (`composition`) over the NVIDIA Nemotron Pretrai
 
 ### Data
 - HF Cache: `~/.cache/huggingface/hub/datasets--nvidia--Nemotron-Pretraining-Specialized-v1.1` (65.0 GB)
-- Grid metrics: `m2r/bench/output/20261020_233415/grid_metrics.jsonl` (222 experiments)
+- Grid metrics: `tinylab/bench/output/20261020_233415/grid_metrics.jsonl` (222 experiments)
 
 ---
 
@@ -73,18 +73,18 @@ Train our fastest 6-layer model (`composition`) over the NVIDIA Nemotron Pretrai
 AttributeError: 'CompositionModel' object has no attribute 'compiled_loss'
 ```
 
-**Location:** `m2r/train/main.py` line 324
+**Location:** `tinylab/train/main.py` line 324
 
 **Root cause:** The training loop calls `model.compiled_loss(...)` but `CompositionModel` doesn't have this method. Other models (like `v0`) have it.
 
 **Fix approach:**
-- Check how `v0` model implements `compiled_loss` in `m2r/model/`
+- Check how `v0` model implements `compiled_loss` in `tinylab/model/`
 - Copy or adapt that implementation to `CompositionModel`
 - The method should wrap the forward pass + loss computation with compiled graph
 
 ### 2. Missing `tokenized_dataset.py`
 
-The file `m2r/data/tokenized_dataset.py` is referenced in code but not found in the data directory. Search for it:
+The file `tinylab/data/tokenized_dataset.py` is referenced in code but not found in the data directory. Search for it:
 
 ```bash
 find . -name "tokenized_dataset.py" -type f
@@ -98,8 +98,8 @@ It may be in a different location or may have been deleted during cleanup.
 
 ### To run composition model (after fixing bug):
 ```bash
-cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
-uv run python -m m2r.bench.runners.launch \
+cd /Users/couchetard/openagent-workspace/private/tinylab
+uv run python -m tinylab.bench.runners.launch \
   --config bench/experiments_composition_formal_logic.yaml \
   --total-tokens 2100000000 \
   --wandb-project m2r-composition-formal-logic \
@@ -108,8 +108,8 @@ uv run python -m m2r.bench.runners.launch \
 
 ### To run all 4 Nemotron pretrain configs:
 ```bash
-cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
-uv run python -m m2r.bench.runners.launch \
+cd /Users/couchetard/openagent-workspace/private/tinylab
+uv run python -m tinylab.bench.runners.launch \
   --config bench/experiments_nemotron_pretrain.yaml \
   --total-tokens 2100000000 \
   --wandb-project m2r-nemotron-pretrain \
@@ -118,7 +118,7 @@ uv run python -m m2r.bench.runners.launch \
 
 ### To check training progress:
 ```bash
-tail -f m2r/bench/output/grid_run.log
+tail -f tinylab/bench/output/grid_run.log
 ```
 
 ---
@@ -133,7 +133,7 @@ tail -f m2r/bench/output/grid_run.log
 
 ## 5-Axis Score Normalization Ranges
 
-From `m2r/bench/utils/score.py` (derived from 222 experiments):
+From `tinylab/bench/utils/score.py` (derived from 222 experiments):
 - `train_tok_s`: 271–186,000
 - `infer_tok_s`: 0.3–272
 - `inv_val_loss`: 1.17–10,000
@@ -162,10 +162,10 @@ From `m2r/bench/utils/score.py` (derived from 222 experiments):
 ## Git Status
 
 ### Modified files (unstaged):
-- `m2r/model/composition_model.py` — Added `enable_compile()` method
+- `tinylab/model/composition_model.py` — Added `enable_compile()` method
 
 ### Untracked files:
-- `m2r/bench/experiments_composition_formal_logic.yaml` — New config
+- `tinylab/bench/experiments_composition_formal_logic.yaml` — New config
 - `scripts/dl-datasets.sh` — Dataset download script
 - `scripts/inspect_nemotron_*.py` — Dataset inspection scripts
 
@@ -185,7 +185,7 @@ From `m2r/bench/utils/score.py` (derived from 222 experiments):
 4. **Keep old training scripts working** — Reproducibility for OSS
 5. **Don't remove models** — User explicitly forbade this
 6. **Use `uv run`** — For all Python execution
-7. **Entry point is `m2r.bench.runners.launch`** — Not `m2r.train`
+7. **Entry point is `tinylab.bench.runners.launch`** — Not `tinylab.train`
 
 ---
 

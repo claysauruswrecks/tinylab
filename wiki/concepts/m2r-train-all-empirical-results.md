@@ -4,7 +4,7 @@ created: 2026-11-01
 updated: 2026-11-01
 type: summary
 tags: [throughput, empirical, m2r, swa, codi, simcot, v2, linear-attention, cpu-native, torch-compile]
-sources: [summaries/m2r-train-all-results.md]
+sources: [summaries/tinylab-train-all-results.md]
 related: [sliding-window-attention, codi-architecture, simcot-architecture, v2-model, v0-model, torch-compile, composition-architecture, lotus-architecture]
 ---
 
@@ -12,7 +12,7 @@ related: [sliding-window-attention, codi-architecture, simcot-architecture, v2-m
 
 > **Status:** Verified against experiment data
 > **Experiment date:** 2026-10-31 (git revision c83c2ce)
-> **Results file:** `summaries/m2r-train-all-1m-results.md`
+> **Results file:** `summaries/tinylab-train-all-1m-results.md`
 > **Key finding:** SWA models with tiny windows (64) and torch.compile achieve 400k-640k tok/s, not linear attention. v2 (pure linear attention) peaks at only ~108k tok/s.
 
 See also:
@@ -24,7 +24,7 @@ See also:
 
 ## Executive Summary
 
-This page documents the **empirically measured** training and inference throughput for all model families in the m2r codebase, from a single experiment sweep of 222 runs. The key finding: **SWA models with tiny windows (64) and torch.compile achieve 400k-640k tok/s, not linear attention models.** The v2 (pure linear attention) model peaks at only ~108k tok/s — sixth among high-throughput architectures.
+This page documents the **empirically measured** training and inference throughput for all model families in the tinylab codebase, from a single experiment sweep of 222 runs. The key finding: **SWA models with tiny windows (64) and torch.compile achieve 400k-640k tok/s, not linear attention models.** The v2 (pure linear attention) model peaks at only ~108k tok/s — sixth among high-throughput architectures.
 
 ## Top 20 by Training Throughput
 

@@ -11,13 +11,13 @@ confidence: high
 
 ## Summary
 
-The `full_io_snapshot()` function in `m2r/train.py` had three bugs specific to the AMX BPE tokenizer path that caused run logs to show unreadable output: raw token IDs instead of decoded text, wrong EOT boundary detection, and a corrupted PUA replacement map.
+The `full_io_snapshot()` function in `tinylab/train.py` had three bugs specific to the AMX BPE tokenizer path that caused run logs to show unreadable output: raw token IDs instead of decoded text, wrong EOT boundary detection, and a corrupted PUA replacement map.
 
 ## Bugs Fixed (commit 0a42567)
 
 ### 1. Corrupted PUA replacement map (line 983)
 
-The hardcoded dict had `'\U000f0005': 'Learner',` instead of `'<|tool_call:end|>'`. Fixed by replacing the entire hardcoded dict with a direct import from `SPECIAL_TOKEN_PUA` and iterating over it, so the mapping stays in sync with `m2r/data/special_tokens.py`.
+The hardcoded dict had `'\U000f0005': 'Learner',` instead of `'<|tool_call:end|>'`. Fixed by replacing the entire hardcoded dict with a direct import from `SPECIAL_TOKEN_PUA` and iterating over it, so the mapping stays in sync with `tinylab/data/special_tokens.py`.
 
 ### 2. Wrong EOT search pattern (lines 962-964)
 

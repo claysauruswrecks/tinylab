@@ -7,7 +7,7 @@ Phase 14: Block-Routed MoE
 
 ## Verification
 
-The `MoEMLP` class in `m2r/m2r/model/moe.py` already implements block routing:
+The `MoEMLP` class in `tinylab/model/moe.py` already implements block routing:
 
 1. **Padding to blocks** (line 252): `pad = (-T) % self.R` where `self.R = c.route_block = 1024`
 2. **Block reshape** (line 256): `xb = x.reshape(B, nb, self.R, d)` — splits T tokens into nb blocks of 1024

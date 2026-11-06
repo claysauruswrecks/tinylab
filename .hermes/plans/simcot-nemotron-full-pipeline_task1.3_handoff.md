@@ -9,7 +9,7 @@ Phase 1.3 (SFT dataset support for Nemotron-SFT-Math-v4 and OpenCodeReasoning) i
 
 ### 1. `nemotron_datasets.py` — `NemotronSFTDataset` class ✅
 
-**File:** `m2r/data/nemotron_datasets.py` (lines 129-208)
+**File:** `tinylab/data/nemotron_datasets.py` (lines 129-208)
 
 - **Class:** `NemotronSFTDataset` wrapping both Nemotron-SFT-Math-v4 and OpenCodeReasoning
 - **Math dataset:** `nvidia/Nemotron-SFT-Math-v4` — uses `messages` column (full conversation with reasoning)
@@ -27,7 +27,7 @@ Phase 1.3 (SFT dataset support for Nemotron-SFT-Math-v4 and OpenCodeReasoning) i
 
 ### 2. `main.py` — SFT dataset creation ✅
 
-**File:** `m2r/train/main.py` (lines 23-28, 92-100)
+**File:** `tinylab/train/main.py` (lines 23-28, 92-100)
 
 - **Import:** `NemotronSFTDataset` and `is_nemotron_sft` imported from `nemotron_datasets`
 - **Auto-detection:** `elif is_nemotron_sft(config.data.dataset_name)` branch creates SFT dataset
@@ -43,7 +43,7 @@ Phase 1.3 (SFT dataset support for Nemotron-SFT-Math-v4 and OpenCodeReasoning) i
 
 ### 4. `dataset.py` — Column detection ✅
 
-**File:** `m2r/data/dataset.py` (`_find_text_column` method, lines 252-296)
+**File:** `tinylab/data/dataset.py` (`_find_text_column` method, lines 252-296)
 
 - **`messages` column:** Detected for Nemotron-SFT-Math-v4 (line 283)
 - **`input` column:** Detected for OpenCodeReasoning (line 283)

@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 CMD = [
-    "uv", "run", "-m", "m2r.train",
+    "uv", "run", "-m", "tinylab.train",
     "--model", "fastsimcot",
     "--data-source", "local",
     "--data-file", "/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet",

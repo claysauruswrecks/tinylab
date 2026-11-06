@@ -70,9 +70,9 @@ extension_mode: str = "auto"  # "auto" | "training" | "inference" | "both"
 ## Files to Modify
 
 1. `m2r/config.py` — add `extension_mode` field, update `known` fields
-2. `m2r/model/swa.py` — YaRN routing uses `extension_mode`
-3. `m2r/train/cli.py` — add `--extension-mode` arg
-4. `m2r/train/config.py` — add override for `extension_mode`
+2. `tinylab/model/swa.py` — YaRN routing uses `extension_mode`
+3. `tinylab/train/cli.py` — add `--extension-mode` arg
+4. `tinylab/train/config.py` — add override for `extension_mode`
 5. `m2r/tests/test_context_window_extensions.py` — add tests
 
 ## Trade-offs

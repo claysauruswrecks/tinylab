@@ -4,9 +4,9 @@ import sys
 sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
-from m2r.config import ModelConfig
-from m2r.model.fast_simcot_model import FastSimCoTModel
-from m2r.data.tokenizer import UnicodeTokenizer
+from tinylab.config import ModelConfig
+from tinylab.model.fast_simcot_model import FastSimCoTModel
+from tinylab.data.tokenizer import UnicodeTokenizer
 
 ckpt = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261024_1718.pt'
 

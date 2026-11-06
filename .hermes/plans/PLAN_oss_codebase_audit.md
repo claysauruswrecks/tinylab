@@ -3,7 +3,7 @@
 ## Phase 0: Source Review (done)
 
 Traced all essential paths:
-- **Training entry**: `m2r/train/main.py` → `training_loop()` → `_run_standard_step()` / `_run_reasoning_step()` → `model.loss()` → `model.body()` → Block forward
+- **Training entry**: `tinylab/train/main.py` → `training_loop()` → `_run_standard_step()` / `_run_reasoning_step()` → `model.loss()` → `model.body()` → Block forward
 - **Eval path**: `evaluate()` → `align_next_token()` → `model.loss()` → `full_loss()`
 - **ICL probes**: `icl_probe_reverse_string()` + `icl_probe_sum_mod_256()` → `model.body()` → direct logits
 - **Inference**: `generate()` → `model.body()` → `model.tied_logits()` → top-k / argmax
@@ -14,31 +14,31 @@ Traced all essential paths:
 ## Bugs Found
 
 ### BUG-1 (CRITICAL): `answer_loss` computed but discarded in `_run_reasoning_step`
-**File**: `m2r/train/loop.py`, lines 498-538
+**File**: `tinylab/train/loop.py`, lines 498-538
 **What**: The function computes `answer_loss` and `advantage`, but returns only `loss` (the full sequence loss). The REINFORCE advantage is never applied. The function signature returns `torch.Tensor` but the advantage computation is dead code.
 **Impact**: Reasoning mode trains on the wrong signal. The model sees full-sequence loss instead of graded answer loss, and the REINFORCE bonus/penalty is never applied.
 **Fix**: Use `answer_loss` (or `loss + advantage`) as the returned loss.
 
 ### BUG-2 (CRITICAL): `_compiled_logits` does not exist — `torch.compile` path is dead code
-**File**: `m2r/train/loop.py`, line 557
+**File**: `tinylab/train/loop.py`, line 557
 **What**: `_run_standard_step` calls `model._compiled_logits(model, idx, None)` but no such method exists on any model class. `enable_compile()` sets `_compiled_loss_fn`, not `_compiled_logits`. The `hasattr(model, "_compiled_logits")` check on lines 574/583 always returns False, so the compiled path is never taken.
 **Impact**: Setting `--compile` flag does nothing. The model trains without compilation.
 **Fix**: Replace `_compiled_logits` call with `_compiled_loss_fn(idx, tgt, None)`, or fix the check to use `_compiled_loss_fn`.
 
 ### BUG-3 (MODERATE): `loss()` method never dispatches to `sampled_loss`
-**File**: `m2r/model/core.py`, lines 425-439
+**File**: `tinylab/model/core.py`, lines 425-439
 **What**: The `loss()` method only dispatches to `full_loss()` (or `adaptive_loss`). `sampled_loss()` is defined but never called from the training path. The `TrainConfig.loss = "factorized"` default suggests sampled loss was intended but the dispatch is missing.
 **Impact**: Training always uses exact softmax (too slow for large vocabularies). The sampled loss path is dead code.
 **Fix**: Add dispatch logic: if `n_clusters > 0` or config indicates sampled, call `sampled_loss()`.
 
 ### BUG-4 (MODERATE): `train/eval.py` evaluate() uses `model.loss()` with `loss_mask` but `model.loss()` always calls `full_loss()` — validation is too slow
-**File**: `m2r/train/eval.py`, line 54
+**File**: `tinylab/train/eval.py`, line 54
 **What**: Validation calls `model.loss(idx, tgt, mask, loss_mask=graded)` which dispatches to `full_loss()`. For a 16K sequence with 16K vocab, this computes exact softmax over the entire vocabulary for every position. This is fine for a small model but will be extremely slow for larger ones.
 **Impact**: Validation is slow and may time out on longer sequences.
 **Fix**: Use a smaller subsample for validation, or add a fast-loss path for eval.
 
 ### BUG-5 (LOW): Hardcoded `gate_scale = 0` in `LinearAttentionBlock.forward` disables decay
-**File**: `m2r/model/core.py`, lines 215-218
+**File**: `tinylab/model/core.py`, lines 215-218
 **What**: Line 217 has `a = torch.zeros_like(a)` which overrides the computed gate decay. The comment says "DIAGNOSTIC" but is NOT behind an environment variable. This makes linear attention pure accumulation (no forgetting).
 **Impact**: V2Model and HybridModel's linear attention layers cannot forget. All positions accumulate equally.
 **Fix**: Remove the hardcoded zero, or gate it behind `M2R_DIAGNOSTIC_PURE_ACCUMULATION=1`.
@@ -47,10 +47,10 @@ Traced all essential paths:
 **Files**: `train/loop.py` (2x), `train/eval.py`, `infer.py`
 **What**: The same `_pad_to_fit` / `_pad_sequence` logic is copy-pasted in 4 places. Any change to the padding algorithm requires 4 edits.
 **Impact**: Risk of drift — one location could be fixed while others remain buggy.
-**Fix**: Extract to `m2r/train/utils.py` or `m2r/model/utils.py`.
+**Fix**: Extract to `tinylab/train/utils.py` or `tinylab/model/utils.py`.
 
 ### BUG-7 (LOW): `scores_last_position` checks class name string only
-**File**: `m2r/training/next_token.py`, line 32
+**File**: `tinylab/training/next_token.py`, line 32
 **What**: `scores_last_position(model)` checks `type(model).__name__ in LAST_POSITION_MODELS`. This is fragile — if a model class is renamed or a new model is added without updating the list, the behavior silently changes.
 **Impact**: New model types may not get correct loss alignment without manual list updates.
 **Fix**: Add a `scores_last_position` attribute to model classes, defaulting to False.
@@ -86,26 +86,26 @@ Traced all essential paths:
 ## Plan
 
 ### Task 1: Fix BUG-1 — reason_loss uses wrong loss value
-- Read `m2r/train/loop.py` lines 489-538
+- Read `tinylab/train/loop.py` lines 489-538
 - Change `_run_reasoning_step` to return `answer_loss` (or `loss + advantage`) instead of `loss`
 - Add a comment explaining the REINFORCE advantage computation
 - Write test to verify reasoning mode returns non-zero advantage
 
 ### Task 2: Fix BUG-2 — torch.compile path is dead code
-- Read `m2r/train/loop.py` lines 556-591
+- Read `tinylab/train/loop.py` lines 556-591
 - Replace `_compiled_logits(model, idx, None)` with `_compiled_loss_fn(idx, tgt, None)`
 - Update `hasattr` check from `_compiled_logits` to `_compiled_loss_fn`
 - Write test to verify `--compile` flag actually uses compiled path
 
 ### Task 3: Fix BUG-5 — hardcoded gate_scale=0
-- Read `m2r/model/core.py` lines 215-218
+- Read `tinylab/model/core.py` lines 215-218
 - Remove the hardcoded `a = torch.zeros_like(a)` line
 - Gate behind `M2R_DIAGNOSTIC_PURE_ACCUMULATION` env var if needed for experiments
 - Write test to verify linear attention decay is non-zero
 
 ### Task 4: Extract shared padding logic
 - Read all 4 padding implementations
-- Extract to `m2r/train/utils.py:pad_to_fit()`
+- Extract to `tinylab/train/utils.py:pad_to_fit()`
 - Replace all 4 callers
 - Write test for the padding function
 
@@ -116,7 +116,7 @@ Traced all essential paths:
 - Mock HF dataset in tests that import it
 
 ### Task 6: Add `scores_last_position` attribute to model classes
-- Read `m2r/training/next_token.py` and `m2r/model/core.py`
+- Read `tinylab/training/next_token.py` and `tinylab/model/core.py`
 - Add `scores_last_position = False` to `Model`, `V2Model`, `HybridModel`
 - Set `scores_last_position = True` in RLTModel, CoconutModel, etc.
 - Update `scores_last_position()` to check attribute instead of string matching

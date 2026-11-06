@@ -6,11 +6,11 @@ Read live source at every file path. No product edits.
 
 | File | Status |
 |------|--------|
-| `m2r/model/mor_router.py` | OK |
-| `m2r/model/loop_block.py` | OK |
-| `m2r/model/sandwich_model.py` | OK |
+| `tinylab/model/mor_router.py` | OK |
+| `tinylab/model/loop_block.py` | OK |
+| `tinylab/model/sandwich_model.py` | OK |
 | `m2r/train.py` | OK |
-| `m2r/bench/launch.py` | OK |
+| `tinylab/bench/launch.py` | OK |
 | `m2r/tests/test_mor.py` | OK |
 | `m2r/tests/test_build_model_variants.py` | OK |
 

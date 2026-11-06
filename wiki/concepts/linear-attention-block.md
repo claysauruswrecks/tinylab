@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, linear-attention, o-t, cpu-native, learned-pe]
-sources: [m2r/m2r/model/linear_attention.py]
+sources: [tinylab/model/linear_attention.py]
 state: [CURRENT]
 ---
 

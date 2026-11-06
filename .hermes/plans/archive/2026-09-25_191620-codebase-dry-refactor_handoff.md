@@ -13,7 +13,7 @@
 - YAML `bench: &bench` with **15** experiment names. Shared `total_tokens: 250000` (user request).
 - `LAYER_VARIANTS` (14 keys) + `_variant_config` in `m2r/train.py`. V1 and sandwich blocks kept.
 - `phase4_kwargs` renamed to `model_kwargs`.
-- One launcher: `python -m m2r.bench.launch`. Top-level `m2r/bench/launch.py` is an 8-line shim.
+- One launcher: `python -m m2r.bench.launch`. Top-level `tinylab/bench/launch.py` is an 8-line shim.
 - `v0-d192` stays mixed lin/swa. `v0-allswa-2l-d128` is d_model=128, d_ff=512.
 
 ---

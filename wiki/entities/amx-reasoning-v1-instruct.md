@@ -19,7 +19,7 @@ A ~3.3M active-parameter causal LM checkpoint released by [[greg-diamos]] in Sep
 - **Size:** 7,492,448 stored params / 3,315,552 active params per token
 - **Weights:** 15 MB bf16 (`model.safetensors`)
 - **Vocab:** 16,384 BPE tokens
-- **Model type:** `m2r` (custom, not Hugging Face Transformers-native)
+- **Model type:** `tinylab` (custom, not Hugging Face Transformers-native)
 - **Context:** 4096 tokens
 
 ## Architecture

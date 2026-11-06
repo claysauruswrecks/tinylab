@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, logit-bias, unigram, vocabulary, cpu-native, v1]
-sources: [m2r/m2r/model/core.py, m2r/m2r/model/v1/config.py]
+sources: [tinylab/model/core.py, tinylab/model/v1/config.py]
 state: [CURRENT]
 ---
 

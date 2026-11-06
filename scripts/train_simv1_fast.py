@@ -30,7 +30,7 @@ To reproduce with Nemotron pretrain data:
 import subprocess, sys
 
 cmd = [
-    sys.executable, "-m", "m2r.train",
+    sys.executable, "-m", "tinylab.train",
     "--model", "simv1",
     "--data-file", "/Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet",
     "--data-source", "local",

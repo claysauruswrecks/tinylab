@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-09-30
 type: concept
 tags: [training, convergence, memorization, saturation, loss, perplexity, generalization, cpu-native]
-sources: [m2r/train.py, m2r/config.py, results/m2r-250m-gridbench-20260930.md, results/m2r-rlt-grid-500m-20260930.md]
+sources: [tinylab/train.py, tinylab/config.py, results/tinylab-250m-gridbench-20260930.md, results/tinylab-rlt-grid-500m-20260930.md]
 confidence: high
 state: current
 ---

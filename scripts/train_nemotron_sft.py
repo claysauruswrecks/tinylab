@@ -18,8 +18,8 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from m2r.data.nemotron_datasets import NemotronSFTDataset
-from m2r.train.main import train
+from tinylab.data.nemotron_datasets import NemotronSFTDataset
+from tinylab.train.main import train
 
 
 def main():

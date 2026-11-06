@@ -4,7 +4,7 @@ created: 2026-11-01
 updated: 2026-11-01
 type: concept
 tags: [banded-swa, context-window, rope, position-encoding, architecture-design, v1-model]
-sources: [m2r/model/v1/banded_swa.py, m2r/model/swa.py, m2r/train/models.py, m2r/model/v1/block.py]
+sources: [tinylab/model/v1/banded_swa.py, tinylab/model/swa.py, tinylab/train/models.py, tinylab/model/v1/block.py]
 related: [sliding-window-attention, banded-swa, rope, context-window-extension, context-extension-analysis, m2r-architecture, v1-model]
 ---
 
@@ -16,7 +16,7 @@ related: [sliding-window-attention, banded-swa, rope, context-window-extension, 
 
 ### What banded SWA actually does
 
-Banded SWA (`m2r/model/v1/banded_swa.py`) replaces the v0 chunked SDPA with a **single SDPA call** using a banded causal mask:
+Banded SWA (`tinylab/model/v1/banded_swa.py`) replaces the v0 chunked SDPA with a **single SDPA call** using a banded causal mask:
 
 ```python
 banded_mask = (i[:, None] >= j[None, :]) & (i[:, None] - j[None, :] < W)

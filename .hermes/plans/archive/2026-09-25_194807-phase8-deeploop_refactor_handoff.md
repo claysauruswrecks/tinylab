@@ -8,8 +8,8 @@
 
 ## What was re-read
 
-1. `/home/hermes/workspace/private/tinylab/m2r/m2r/model/loop_block.py` (219 lines)
-2. `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_deeploop.py` (119 lines)
+1. `/home/hermes/workspace/private/tinylab/tinylab/model/loop_block.py` (219 lines)
+2. `/home/hermes/workspace/private/tinylab/tinylab/tests/test_deeploop.py` (119 lines)
 
 ## Previous issues (Phase 3 review)
 
@@ -53,7 +53,7 @@ uv run python -m pytest m2r/tests/test_deeploop.py -v
 
 ## Files modified
 
-- `m2r/m2r/tests/test_deeploop.py` — added `layer_types` to `_inner()` (1 line changed)
+- `tinylab/tests/test_deeploop.py` — added `layer_types` to `_inner()` (1 line changed)
 
 ## Code quality notes
 

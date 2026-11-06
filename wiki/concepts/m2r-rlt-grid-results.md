@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-09-30
 type: concept
 tags: [rlt, recurrent, grid, tied, factorized, convergence, saturation]
-sources: [results/m2r-rlt-grid-500m-20260930.md, m2r/model/rlt_model.py, bench/experiments_rlt_grid.yaml]
+sources: [results/tinylab-rlt-grid-500m-20260930.md, tinylab/model/rlt_model.py, bench/experiments_rlt_grid.yaml]
 confidence: high
 state: current
 ---

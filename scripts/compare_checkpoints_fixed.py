@@ -4,9 +4,9 @@ import sys
 sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
-from m2r.infer import generate, build_prompt, decode_generation, load_tokenizer, _get_swa_window
-from m2r.config import Config
-from m2r.train import build_model
+from tinylab.infer import generate, build_prompt, decode_generation, load_tokenizer, _get_swa_window
+from tinylab.config import Config
+from tinylab.train import build_model
 from collections import Counter
 
 checkpoints = [

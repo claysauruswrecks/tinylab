@@ -15,29 +15,29 @@
 - [PASS] `build_model(config, args.model, **phase4_kwargs)` — `train.py:590`. New sandwich kwargs **must** join `phase4_kwargs`.
 - [PASS] Sandwich constructor still takes `prelude_layers`, `core_blocks`, `R`, `coda_layers` — `sandwich_model.py:90-96`.
 - [PASS] Parent-plan "≈24 effective depth" for B is wrong — formula is `prelude + core_blocks * R + coda`. B = 2+4*12+2 = 52. C = 2+2*24+2 = 52.
-- [PASS] Task 3.1 and Task 4.1 touch different `launch.py` files — package `m2r/m2r/bench/launch.py` vs top-level `m2r/bench/launch.py`.
+- [PASS] Task 3.1 and Task 4.1 touch different `launch.py` files — package `tinylab/bench/launch.py` vs top-level `tinylab/bench/launch.py`.
 - [PASS] Task 1.1 is the only task that edits `train.py`.
 - [PASS] Verification commands use `uv run` from the m2r code root.
 - [PASS] `parse_args()` reads `sys.argv` — `return p.parse_args()` at `train.py:1057` with no explicit argv. Task 6.1 sys.argv swap is valid.
-- [PASS] `REPO_YAML = Path(__file__).resolve().parents[2] / "bench" / "experiments.yaml"` from `m2r/m2r/tests/` resolves to `m2r/bench/experiments.yaml`.
+- [PASS] `REPO_YAML = Path(__file__).resolve().parents[2] / "bench" / "experiments.yaml"` from `tinylab/tests/` resolves to `tinylab/bench/experiments.yaml`.
 - [PASS] Top-level launcher verification `sys.path.insert(0, 'bench'); import launch` will not collide with `m2r.bench` — different module names (`launch` vs `m2r.bench.launch`); top-level `bench/` has no `__init__.py`.
 
 ## Line-number audit
 
 | File | Cited | Actual | Match |
 |------|-------|--------|-------|
-| `m2r/m2r/train.py` sandwich branch | 231-250 | 231-250 `elif model_type == "v0-looped-sandwich":` hardcoded 2/4/4/2, `stored_params()`, return | Y |
-| `m2r/m2r/train.py` phase4_kwargs | 544-572 | 544-572 dict build; `max_r` at 567-568; sandwich print at 570-571 | Y |
-| `m2r/m2r/train.py` build_model call | ~590 | 590 `model = build_model(config, args.model, **phase4_kwargs)` | Y |
-| `m2r/m2r/train.py` `--model` choices | ~935 | 935 includes `"v0-looped-sandwich"` | Y |
-| `m2r/m2r/train.py` parse_args end | 1051-1057 | 1051-1056 `--max-r`; 1057 `return p.parse_args()` — insert **before return**, do not replace `--max-r` | Y |
-| `m2r/m2r/model/sandwich_model.py` ctor | ~90-150 | `__init__` 90-163; signature 90-104; LoopBlock 143-150 | Y |
-| `m2r/m2r/model/core.py` `Model.__init__` | (check `stored_params`) | `Model.__init__` at 253. **No `stored_params` method on `Model`.** Count via `sum(p.numel()...)`. `ModelConfig.stored_params()` and `SandwichModel.stored_params()` exist. | Y (gotcha correct) |
-| `m2r/m2r/config.py` `ModelConfig` | — | `@dataclass` at 24; `n_layers=6`; `layer_types` mixed lin/swa default; `__post_init__` requires `len(layer_types)==n_layers` | Y |
-| `m2r/bench/experiments.yaml` | 220-226 | 220-226 comment block `# === New looping architectures` through `# - v0-rlt (Phase 12)` | Y |
-| `m2r/bench/launch.py` `build_command` | before `return cmd` | def at 48; `return cmd` at 97 | Y |
-| `m2r/m2r/bench/launch.py` `build_train_args` | before `return args` | def at 38; `return args` at 92 | Y |
-| `m2r/m2r/tests/` | list | Exists. Current tests: `test_d_ff_override.py`, `test_dataset_tokenizer_types.py`, `test_depth_sampler.py`, `test_gradient_checkpointing.py`, `test_loop_block.py`, `test_rope_looping.py`, `test_sandwich_model.py`, `test_seq_len_cap.py`, `test_unicode_tokenizer.py`, `test_v1_model.py`. No `test_looping_benchmark.py` yet. | Y |
+| `tinylab/train.py` sandwich branch | 231-250 | 231-250 `elif model_type == "v0-looped-sandwich":` hardcoded 2/4/4/2, `stored_params()`, return | Y |
+| `tinylab/train.py` phase4_kwargs | 544-572 | 544-572 dict build; `max_r` at 567-568; sandwich print at 570-571 | Y |
+| `tinylab/train.py` build_model call | ~590 | 590 `model = build_model(config, args.model, **phase4_kwargs)` | Y |
+| `tinylab/train.py` `--model` choices | ~935 | 935 includes `"v0-looped-sandwich"` | Y |
+| `tinylab/train.py` parse_args end | 1051-1057 | 1051-1056 `--max-r`; 1057 `return p.parse_args()` — insert **before return**, do not replace `--max-r` | Y |
+| `tinylab/model/sandwich_model.py` ctor | ~90-150 | `__init__` 90-163; signature 90-104; LoopBlock 143-150 | Y |
+| `tinylab/model/core.py` `Model.__init__` | (check `stored_params`) | `Model.__init__` at 253. **No `stored_params` method on `Model`.** Count via `sum(p.numel()...)`. `ModelConfig.stored_params()` and `SandwichModel.stored_params()` exist. | Y (gotcha correct) |
+| `tinylab/config.py` `ModelConfig` | — | `@dataclass` at 24; `n_layers=6`; `layer_types` mixed lin/swa default; `__post_init__` requires `len(layer_types)==n_layers` | Y |
+| `tinylab/bench/experiments.yaml` | 220-226 | 220-226 comment block `# === New looping architectures` through `# - v0-rlt (Phase 12)` | Y |
+| `tinylab/bench/launch.py` `build_command` | before `return cmd` | def at 48; `return cmd` at 97 | Y |
+| `tinylab/bench/launch.py` `build_train_args` | before `return args` | def at 38; `return args` at 92 | Y |
+| `tinylab/tests/` | list | Exists. Current tests: `test_d_ff_override.py`, `test_dataset_tokenizer_types.py`, `test_depth_sampler.py`, `test_gradient_checkpointing.py`, `test_loop_block.py`, `test_rope_looping.py`, `test_sandwich_model.py`, `test_seq_len_cap.py`, `test_unicode_tokenizer.py`, `test_v1_model.py`. No `test_looping_benchmark.py` yet. | Y |
 
 `build_model` signature (`train.py:105`): `def build_model(config: Config, model_type: str, **kwargs)`. Already pulls `depth_sampler` / early-exit / `max_r` from kwargs at 107-111. Sandwich shape kwargs via `kwargs.get` is the right pattern.
 
@@ -109,7 +109,7 @@ Package launcher is tested. Top-level `bench/launch.py` is only covered by Task 
 
 ### L3 — low — top-level launcher still ignores YAML `lr` / `warmup`
 
-Pre-existing: `m2r/bench/launch.py` `build_command` only appends `--lr`/`--warmup` from function args, not `exp.get("lr")`. Package launcher **does** forward them. Out of scope for this harness (no 30-step train), but host runs of A/B/C via the top-level file will silently drop YAML lr. No plan change required unless Phase 5 later uses that launcher for real runs.
+Pre-existing: `tinylab/bench/launch.py` `build_command` only appends `--lr`/`--warmup` from function args, not `exp.get("lr")`. Package launcher **does** forward them. Out of scope for this harness (no 30-step train), but host runs of A/B/C via the top-level file will silently drop YAML lr. No plan change required unless Phase 5 later uses that launcher for real runs.
 
 ### Notes that do **not** need a plan change
 
@@ -117,7 +117,7 @@ Pre-existing: `m2r/bench/launch.py` `build_command` only appends `--lr`/`--warmu
 - Sandwich extras (`iterative_supervision`, `supervision_gamma`, Phase 4 kwargs) stay at constructor defaults when omitted. Good.
 - `ModelConfig()` for sandwich is OK: SandwichModel ignores `layer_types` and always builds SWA blocks. Stacked helper correctly passes `n_layers=6` + all-swa `layer_types` so `__post_init__` length check passes.
 - `phase4_kwargs` carrying sandwich shape is acceptable (plan already says so).
-- Package dry-run: `python -m m2r.bench.launch --dry-run` exists (`m2r/m2r/bench/launch.py:149-184`) and prints `build_train_args` joined with spaces (`--loop-r 12`).
+- Package dry-run: `python -m m2r.bench.launch --dry-run` exists (`tinylab/bench/launch.py:149-184`) and prints `build_train_args` joined with spaces (`--loop-r 12`).
 - Top-level verification expects `--loop-r=24` (equals form). argparse accepts both.
 - `uv` is at `/usr/local/bin/uv`; `pytest` 9.1.1 is available via `uv run`.
 - Create paths do not exist yet: correct.
@@ -128,12 +128,12 @@ None. File ownership:
 
 | Task | File | Mode |
 |------|------|------|
-| 1.1 | `m2r/m2r/train.py` | Modify (three sites, one task) |
-| 2.1 | `m2r/bench/experiments.yaml` | Modify |
-| 3.1 | `m2r/m2r/bench/launch.py` | Modify `build_train_args` |
-| 4.1 | `m2r/bench/launch.py` | Modify `build_command` |
-| 5.1 | `m2r/bench/looping_benchmark.py` | Create |
-| 6.1 | `m2r/m2r/tests/test_looping_benchmark.py` | Create |
+| 1.1 | `tinylab/train.py` | Modify (three sites, one task) |
+| 2.1 | `tinylab/bench/experiments.yaml` | Modify |
+| 3.1 | `tinylab/bench/launch.py` | Modify `build_train_args` |
+| 4.1 | `tinylab/bench/launch.py` | Modify `build_command` |
+| 5.1 | `tinylab/bench/looping_benchmark.py` | Create |
+| 6.1 | `tinylab/tests/test_looping_benchmark.py` | Create |
 
 Do not split Task 1.1. Do not edit the other launcher in 3.1/4.1.
 
@@ -147,8 +147,8 @@ Do not split Task 1.1. Do not edit the other launcher in 3.1/4.1.
 - **Task 1.1 only train.py:** confirmed.
 - **uv from m2r code root:** matches environment.
 - **sys.argv swap:** valid.
-- **REPO_YAML parents[2]:** `m2r/m2r/tests` → `m2r/m2r` → `m2r` + `bench/experiments.yaml`. Exists.
-- **`import launch` after `sys.path.insert(0, 'bench')`:** loads `m2r/bench/launch.py` as top-level `launch`. Package remains `m2r.bench.launch`. No collision.
+- **REPO_YAML parents[2]:** `tinylab/tests` → `m2r/m2r` → `m2r` + `bench/experiments.yaml`. Exists.
+- **`import launch` after `sys.path.insert(0, 'bench')`:** loads `tinylab/bench/launch.py` as top-level `launch`. Package remains `m2r.bench.launch`. No collision.
 
 ## Verdict reason
 

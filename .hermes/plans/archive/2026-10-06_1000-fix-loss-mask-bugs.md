@@ -64,7 +64,7 @@ Do not edit product code in Phase 0.
 **Objective:** Change the inverted `vocab_size <= 256` check to `vocab_size > 256` so the unicode tokenizer (16384) triggers loss masking.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/scripts/sample_datasets.py:178`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/scripts/sample_datasets.py:178`
 
 **Step 1: Patch the check**
 
@@ -106,7 +106,7 @@ Expected: should print `False` if the fix works (mask now has 0s before PUA, or 
 **Objective:** Change the wrong last byte `1` to `129` in `find_turn_assistant_pos()` so the PUA U+F0001 is correctly detected.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/scripts/sample_datasets.py:144,151,142`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/scripts/sample_datasets.py:144,151,142`
 
 **Step 1: Patch the comment (line 144-145)**
 
@@ -153,7 +153,7 @@ Expected: `Found at: 6` then `PASS`
 **Objective:** Change the inverted `vocab_size <= 256` check in `create_training_batch()` to `vocab_size > 256`.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py:513`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/data/dataset.py:513`
 
 **Step 1: Patch the check**
 
@@ -168,7 +168,7 @@ Expected: `Found at: 6` then `PASS`
 **Verification:** Run:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -c "
-from m2r.data.dataset import TokenizedDataset
+from tinylab.data.dataset import TokenizedDataset
 ds = TokenizedDataset(tokenizer_type='unicode', vocab_size=16384, seq_length=10, data_source='arithmetic', seed=42, num_samples=1, window=20)
 seq = next(iter(ds))
 batch = ds.create_training_batch(seq)
@@ -187,7 +187,7 @@ Expected: `False` for "Mask all ones" (the code path is now taken, but no PUA in
 **Objective:** Change the wrong last byte `1` to `129` in `create_training_batch()` PUA detection.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/data/dataset.py:512,517-518`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/data/dataset.py:512,517-518`
 
 **Step 1: Patch the comment (line 512)**
 
@@ -215,7 +215,7 @@ Expected: `False` for "Mask all ones" (the code path is now taken, but no PUA in
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && source .venv/bin/activate && python -c "
 import torch
-from m2r.data.dataset import TokenizedDataset
+from tinylab.data.dataset import TokenizedDataset
 ds = TokenizedDataset(tokenizer_type='unicode', vocab_size=16384, seq_length=10, data_source='arithmetic', seed=42, num_samples=1, window=20)
 # Inject PUA bytes into sequence: [0,1,243,176,128,129,5,6,7,8]
 seq = torch.tensor([0, 1, 243, 176, 128, 129, 5, 6, 7, 8], dtype=torch.long)
@@ -253,8 +253,8 @@ Verifies:
 import torch
 import pytest
 
-from m2r.data.dataset import TokenizedDataset
-from m2r.data.special_tokens import SPECIAL_TOKEN_PUA, name_to_str
+from tinylab.data.dataset import TokenizedDataset
+from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA, name_to_str
 
 
 def test_pua_last_byte_is_129():
@@ -295,7 +295,7 @@ def test_loss_mask_unicode_tokenizer_masks_before_assistant():
 
 def test_loss_mask_byte_tokenizer_stays_all_ones():
     """Byte-only tokenizer (vocab_size=256) should NOT apply PUA masking."""
-    from m2r.data import ByteTokenizer
+    from tinylab.data import ByteTokenizer
 
     ds = TokenizedDataset(
         tokenizer_type="byte_only",

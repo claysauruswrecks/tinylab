@@ -238,7 +238,7 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 | Metric | Value |
 |--------|-------|
 | **Status** | ❌ Died at step 360 |
-| **Key finding** | Inf loss continued. Root cause: `fastsimcot` model family was using `amx_bpe` tokenizer. Banning tokens 256-16383 bans valid BPE subwords. **Fix:** Reverted `fastsimcot` to `unicode` tokenizer in `m2r/catalog.py`. |
+| **Key finding** | Inf loss continued. Root cause: `fastsimcot` model family was using `amx_bpe` tokenizer. Banning tokens 256-16383 bans valid BPE subwords. **Fix:** Reverted `fastsimcot` to `unicode` tokenizer in `tinylab/catalog.py`. |
 
 ### V23: PUA-Safe + Unicode Tokenizer + Wired Bans
 

@@ -192,7 +192,7 @@ In the `Config` class, after the dataclass fields and before existing methods, a
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
-uv run python -c "from m2r.config import Config; c = Config(); print(f'Config loaded: d_model={c.model.d_model}, seq_len={c.data.sequence_length}')"
+uv run python -c "from tinylab.config import Config; c = Config(); print(f'Config loaded: d_model={c.model.d_model}, seq_len={c.data.sequence_length}')"
 # Expected: Config loaded: d_model=256, seq_len=4096
 ```
 
@@ -205,8 +205,8 @@ uv run python -c "from m2r.config import Config; c = Config(); print(f'Config lo
 **Objective:** Replace bare `**kwargs` in model builders with a typed struct. This catches typos like `sliding_windw=32` vs `sliding_window=32`.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/model_kwargs.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/models.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/model_kwargs.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/models.py`
 
 **Step 1: Create model_kwargs.py**
 
@@ -311,7 +311,7 @@ from typing import Any
 # NEW:
 from typing import Any
 
-from m2r.train.model_kwargs import ModelKwargs, make_model_kwargs
+from tinylab.train.model_kwargs import ModelKwargs, make_model_kwargs
 ```
 
 Update `build_model()` signature and body:
@@ -342,7 +342,7 @@ def build_model(config: Config, model_type: str, **kwargs: Any) -> torch.nn.Modu
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -c "
-from m2r.train.model_kwargs import make_model_kwargs
+from tinylab.train.model_kwargs import make_model_kwargs
 # Should work
 kw = make_model_kwargs(encoder_layers=2, decoder_layers=1, sliding_window=32)
 print(f'ModelKwargs OK: encoder={kw.encoder_layers}')
@@ -367,9 +367,9 @@ except KeyError as e:
 **Objective:** Group the 23 arguments to `training_loop()` into a single typed struct. This prevents passing wrong arg order and documents the API.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/session.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/main.py` (training_loop call AND remove stale `_write_metrics` import)
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py` (training_loop signature)
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/session.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/main.py` (training_loop call AND remove stale `_write_metrics` import)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/loop.py` (training_loop signature)
 
 **Step 1: Create session.py**
 
@@ -386,7 +386,7 @@ from typing import Any
 
 import torch
 
-from m2r.config import Config
+from tinylab.config import Config
 
 
 @dataclass(frozen=True)
@@ -423,10 +423,10 @@ class TrainingSession:
 
 **Step 2: Update loop.py training_loop signature**
 
-Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py`. Find the `training_loop()` function definition (lines 25–50). Replace the 23 bare args with:
+Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/loop.py`. Find the `training_loop()` function definition (lines 25–50). Replace the 23 bare args with:
 
 ```python
-from m2r.train.session import TrainingSession
+from tinylab.train.session import TrainingSession
 
 def training_loop(session: TrainingSession) -> None:
     """Execute the training loop.
@@ -465,12 +465,12 @@ def training_loop(session: TrainingSession) -> None:
 **Change A:** Remove the stale `_write_metrics` import (line 30):
 ```python
 # REMOVE line 30:
-from m2r.train.metrics import _write_metrics
+from tinylab.train.metrics import _write_metrics
 ```
 
 **Change B:** Replace the `training_loop(...)` call (lines 279–304) with TrainingSession:
 ```python
-from m2r.train.session import TrainingSession
+from tinylab.train.session import TrainingSession
 
 training_loop(TrainingSession(
     model=model,
@@ -503,7 +503,7 @@ training_loop(TrainingSession(
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
-uv run python -c "from m2r.train.session import TrainingSession; print('TrainingSession imports OK')"
+uv run python -c "from tinylab.train.session import TrainingSession; print('TrainingSession imports OK')"
 # Expected: TrainingSession imports OK
 ```
 
@@ -516,8 +516,8 @@ uv run python -c "from m2r.train.session import TrainingSession; print('Training
 **Objective:** Type the 42-key metrics dict that `training_loop()` builds at the end (lines 274–316). This struct is used ONLY inside `loop.py` to construct the dict before calling `_write_metrics()`. The struct must match the exact keys that `_write_metrics()` expects (line 26: `metrics['run_slug']`).
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/metrics_struct.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py` (metrics dict construction, lines 274–316)
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/metrics_struct.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/loop.py` (metrics dict construction, lines 274–316)
 
 **Step 1: Create metrics_struct.py**
 
@@ -615,7 +615,7 @@ class FinalMetrics:
 Read loop.py lines 274–316. Replace the entire `metrics = {...}` block with:
 
 ```python
-from m2r.train.metrics_struct import FinalMetrics
+from tinylab.train.metrics_struct import FinalMetrics
 
 # Line 274-316: replace the bare dict with:
 metrics = FinalMetrics(
@@ -669,7 +669,7 @@ _write_metrics(metrics, metrics_dir)
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
 uv run python -c "
-from m2r.train.metrics_struct import FinalMetrics
+from tinylab.train.metrics_struct import FinalMetrics
 m = FinalMetrics(run_slug='test', loss=2.5)
 d = m.to_dict()
 assert 'run_slug' in d, 'must have run_slug for _write_metrics'
@@ -692,7 +692,7 @@ print(f'FinalMetrics OK: {len(d)} keys, run_slug={d[\"run_slug\"]}')
 **Command:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r
-uv run mypy m2r/config.py m2r/train/models.py m2r/train/session.py m2r/train/metrics_struct.py m2r/train/model_kwargs.py
+uv run mypy m2r/config.py tinylab/train/models.py tinylab/train/session.py tinylab/train/metrics_struct.py tinylab/train/model_kwargs.py
 # Expected: Success (no errors on the new typed files)
 ```
 

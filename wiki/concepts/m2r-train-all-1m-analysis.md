@@ -8,7 +8,7 @@ tags: [architecture, benchmark, simcot, codi, lotus, coconut, hybrid, v0, v1, v2
 
 ## Overview
 
-- **Project**: `claysauruswrecks/m2r-train-all-1m-20261031_194518`
+- **Project**: `claysauruswrecks/tinylab-train-all-1m-20261031_194518`
 - **Total runs**: 186 (185 finished, 1 running — the `simcot-nemotron-pretrain-test` live run)
 - **Date**: 2026-10-31
 - **Hardware**: Intel AMX (Emerald Rapids)

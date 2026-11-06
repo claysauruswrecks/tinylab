@@ -57,10 +57,10 @@ One task only. Both edits are in `train.py`. Do not split.
 **Objective:** Users can set prelude, core, R, and coda from the CLI. `build_model` no longer hardcodes 2/4/4/2.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py:231-250` (sandwich branch)
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py:544-572` (phase4_kwargs)
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py:1051-1057` (parse_args, before return)
-- Test: `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_looping_benchmark.py` (created in Task 6.1; run after that task)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/train.py:231-250` (sandwich branch)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/train.py:544-572` (phase4_kwargs)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/train.py:1051-1057` (parse_args, before return)
+- Test: `/home/hermes/workspace/private/tinylab/tinylab/tests/test_looping_benchmark.py` (created in Task 6.1; run after that task)
 
 **Code (complete, copy-paste):**
 
@@ -143,8 +143,8 @@ Do not name the flag `--R`. Use `--loop-r`.
 ```bash
 cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -c "
-from m2r.config import Config
-from m2r.train import build_model
+from tinylab.config import Config
+from tinylab.train import build_model
 c = Config()
 m = build_model(c, 'v0-looped-sandwich', loop_r=12, core_blocks=4, prelude_layers=2, coda_layers=2)
 assert m.R == 12 and m.core_blocks == 4
@@ -169,7 +169,7 @@ Expected output includes `ok` and the four flag names.
 **Objective:** `bench/experiments.yaml` names the three comparison runs.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/experiments.yaml:220-226` (replace the looping comment block only)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/bench/experiments.yaml:220-226` (replace the looping comment block only)
 
 **Code (complete, copy-paste):**
 
@@ -250,7 +250,7 @@ Expected: `yaml ok` and a count >= 15 (13 existing + 2 new).
 **Objective:** Package launcher turns YAML sandwich keys into CLI flags.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/launch.py` function `build_train_args` (insert before `return args`)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/bench/launch.py` function `build_train_args` (insert before `return args`)
 
 **Code (complete, copy-paste):**
 
@@ -269,7 +269,7 @@ Expected: `yaml ok` and a count >= 15 (13 existing + 2 new).
 ```bash
 cd /home/hermes/workspace/private/tinylab/m2r
 uv run python -c "
-from m2r.bench.launch import build_train_args
+from tinylab.bench.launch import build_train_args
 exp = {'name': 'looped-2-4-2-r12', 'model': 'v0-looped-sandwich', 'wandb_project': 'm2r-bench',
        'prelude_layers': 2, 'core_blocks': 4, 'loop_r': 12, 'coda_layers': 2}
 args = build_train_args(exp)
@@ -292,7 +292,7 @@ Expected: printed args include `--loop-r 12 --core-blocks 4`.
 **Objective:** Top-level launcher also forwards sandwich keys. Different file from Task 3.1.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/launch.py` function `build_command` (append after the existing cmd list is built, before `return cmd`)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/bench/launch.py` function `build_command` (append after the existing cmd list is built, before `return cmd`)
 
 **Code (complete, copy-paste):**
 
@@ -325,7 +325,7 @@ print(joined)
 
 Expected: command string contains `--loop-r=24` and `--core-blocks=2`.
 
-**Constraints:** Do not add parallelism. Do not edit package `m2r/bench/launch.py` in this task.
+**Constraints:** Do not add parallelism. Do not edit package `tinylab/bench/launch.py` in this task.
 
 ---
 
@@ -336,7 +336,7 @@ Expected: command string contains `--loop-r=24` and `--core-blocks=2`.
 **Objective:** Print stored params and effective depth for A/B/C without training.
 
 **Files:**
-- Create: `/home/hermes/workspace/private/tinylab/m2r/bench/looping_benchmark.py`
+- Create: `/home/hermes/workspace/private/tinylab/tinylab/bench/looping_benchmark.py`
 
 **Code (complete, copy-paste):**
 
@@ -351,9 +351,9 @@ Usage:
 """
 from __future__ import annotations
 
-from m2r.config import ModelConfig
-from m2r.model.core import Model
-from m2r.model.sandwich_model import SandwichModel
+from tinylab.config import ModelConfig
+from tinylab.model.core import Model
+from tinylab.model.sandwich_model import SandwichModel
 
 
 def _numel(model) -> int:
@@ -416,7 +416,7 @@ Expected: three rows. Measured defaults (d_model=256, d_ff=640, vocab=16384): A=
 **Objective:** Prove CLI, YAML, param budgets, and launcher forwarding without training.
 
 **Files:**
-- Create: `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_looping_benchmark.py`
+- Create: `/home/hermes/workspace/private/tinylab/tinylab/tests/test_looping_benchmark.py`
 
 **Code (complete, copy-paste):**
 
@@ -429,11 +429,11 @@ from pathlib import Path
 
 import yaml
 
-from m2r.bench.launch import build_train_args
-from m2r.config import Config, ModelConfig
-from m2r.model.core import Model
-from m2r.model.sandwich_model import SandwichModel
-from m2r.train import build_model, parse_args
+from tinylab.bench.launch import build_train_args
+from tinylab.config import Config, ModelConfig
+from tinylab.model.core import Model
+from tinylab.model.sandwich_model import SandwichModel
+from tinylab.train import build_model, parse_args
 
 
 REPO_YAML = Path(__file__).resolve().parents[2] / "bench" / "experiments.yaml"
@@ -625,7 +625,7 @@ Write handoff to `.hermes/plans/2026-09-25_184749-phase5-looped-vs-stacked_hando
 - [ ] Parent plan said B=4.0M and C=2.7M params. Wrong at default config. Measured: A=7,441,664; B=8,524,034 (8 unique SWA); C=7,441,666 (A+2). Matched param budget is A vs C only.
 - [ ] Experiment A is existing YAML name `allswa-6l`. Do not add `stacked-6l-allswa`.
 - [ ] `R` does not change stored params. Shared core weights.
-- [ ] Two launchers: package `m2r/m2r/bench/launch.py` (`python -m m2r.bench.launch`) and top-level `m2r/bench/launch.py`. YAML lives at top-level `m2r/bench/experiments.yaml`.
+- [ ] Two launchers: package `tinylab/bench/launch.py` (`python -m m2r.bench.launch`) and top-level `tinylab/bench/launch.py`. YAML lives at top-level `tinylab/bench/experiments.yaml`.
 - [ ] `build_model` sandwich branch currently hardcodes prelude=2, core=4, R=4, coda=2 at `train.py:231-250`.
 - [ ] Do not use `--R` as a CLI flag.
 - [ ] `Model.stored_params` does not exist. Count with `sum(p.numel() for p in model.parameters())`. SandwichModel has `stored_params()`.

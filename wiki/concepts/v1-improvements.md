@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, v1, cpu-native, amx, parameter-reduction, o-l-w, vectorized]
-sources: [m2r/m2r/model/v1/block.py, m2r/m2r/model/v1/config.py]
+sources: [tinylab/model/v1/block.py, tinylab/model/v1/config.py]
 state: [CURRENT]
 ---
 

@@ -11,7 +11,7 @@
 | Phase | Status | Commit |
 |-------|--------|--------|
 | 0 Plan review | COMPLETE | reviewed in compacted context |
-| 1.1 FPRMModel impl | COMPLETE | `m2r/model/fprm_model.py` |
+| 1.1 FPRMModel impl | COMPLETE | `tinylab/model/fprm_model.py` |
 | 2.1 FPRMModel tests | COMPLETE | `m2r/tests/test_fprm.py` — 16/16 passed |
 | 3.1 Train integration | COMPLETE | `m2r/train.py` — model_type routing fixed |
 | Phase 0 Plan review | COMPLETE | |

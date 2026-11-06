@@ -47,7 +47,7 @@ Address test coverage gaps and code quality issues in severity order.
 
 ## Phase 1: Slug dedup refactor in `launch.py` ✅ DONE
 
-**File:** `m2r/bench/runners/launch.py`
+**File:** `tinylab/bench/runners/launch.py`
 **Commit:** `6c50a8a`
 
 Extracted `build_run_slug()` function, replaced 2 duplicate blocks (56 lines removed), 13 tests.

@@ -12,19 +12,19 @@ Added a separate BCE loss path to SimCoTModel WITHOUT replacing the existing cro
 
 ## Files Modified
 
-### 1. `m2r/model/simcot_model.py`
+### 1. `tinylab/model/simcot_model.py`
 - **Added `bce_head` Linear layer** (line 87): `nn.Linear(c.d_model, c.vocab_size, bias=False)` — a separate head independent of tied embeddings
 - **Added `bce_loss()` method** (lines 216-257): Computes BCE with logits over vocabulary dimension using 1-hot targets built from token indices
 - **Updated `stored_params()`** (line 284): Added `d * vocab` to parameter count for the new BCE head
 - **Tied readout unchanged**: `full_loss()`, `tied_logits()`, and `forward()` remain exactly as before
 
-### 2. `m2r/train/cli.py`
+### 2. `tinylab/train/cli.py`
 - **Added `--loss` flag** (lines 423-429): choices `["cross_entropy", "bce"]`, default `"cross_entropy"`
 
-### 3. `m2r/train/config.py`
+### 3. `tinylab/train/config.py`
 - **Added CLI override handler** (lines 92-93): Warns when `--loss` is provided (no config field needed — loss type is a runtime dispatch)
 
-### 4. `m2r/train/loop.py`
+### 4. `tinylab/train/loop.py`
 - **Modified `_run_standard_step()`** (lines 748-783): Conditionally dispatches to `model.bce_loss()` when `args.loss == "bce"` and model has `bce_loss` method, otherwise falls back to `model.loss()` (which is `full_loss` for SimCoT)
 - Applied in both AMP and non-AMP branches
 

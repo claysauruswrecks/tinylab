@@ -32,8 +32,8 @@ def main():
     print(f"Checkpoint keys: {list(state_dict.keys())[:10]}...")
 
     # Load model config
-    from m2r.models import Model
-    from m2r.models.model_kwargs import MODEL_KWARGS
+    from tinylab.models import Model
+    from tinylab.models.model_kwargs import MODEL_KWARGS
 
     model_kwargs = MODEL_KWARGS.get(args.model, {})
     print(f"Model kwargs: {model_kwargs}")

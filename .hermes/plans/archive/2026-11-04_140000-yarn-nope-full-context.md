@@ -28,13 +28,13 @@ state: draft
 - `nope_log_a`: float — log scaling factor for NoPE
 
 **Files to modify:**
-- `m2r/model/rope.py` — add `rope_with_ntk_by_parts()`
-- `m2r/model/swa.py` — thread `yarn_temp`, route YaRN mode
+- `tinylab/model/rope.py` — add `rope_with_ntk_by_parts()`
+- `tinylab/model/swa.py` — thread `yarn_temp`, route YaRN mode
 - `m2r/config.py` — add `yarn_mode` field
-- `m2r/train/cli.py` — add `--yarn-mode` arg
-- `m2r/model/codi_model.py` — support NoPE layers
-- `m2r/model/composition_model.py` — support NoPE layers
-- `m2r/model/simcot_model.py` — support NoPE layers
+- `tinylab/train/cli.py` — add `--yarn-mode` arg
+- `tinylab/model/codi_model.py` — support NoPE layers
+- `tinylab/model/composition_model.py` — support NoPE layers
+- `tinylab/model/simcot_model.py` — support NoPE layers
 
 ---
 
@@ -57,9 +57,9 @@ state: draft
 **Objective:** Add full YaRN NTK-by-parts ramp function to rope.py, add `yarn_mode` config field, and CLI arg.
 
 **Files:**
-- Modify: `m2r/model/rope.py`
+- Modify: `tinylab/model/rope.py`
 - Modify: `m2r/config.py`
-- Modify: `m2r/train/cli.py`
+- Modify: `tinylab/train/cli.py`
 
 **Code changes:**
 
@@ -177,7 +177,7 @@ Also add `yarn_mode` to the `__init__` signature (line ~236) and `__post_init__`
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "
-from m2r.config import ModelConfig
+from tinylab.config import ModelConfig
 c = ModelConfig(yarn_factor=2.0, yarn_temp=0.815, yarn_mode='ntk_by_parts')
 print(f'yarn_factor: {c.yarn_factor}')
 print(f'yarn_temp: {c.yarn_temp}')
@@ -185,7 +185,7 @@ print(f'yarn_mode: {c.yarn_mode}')
 print('Config OK')
 "
 .venv/bin/python -c "
-from m2r.model.rope import rope_with_ntk_by_parts
+from tinylab.model.rope import rope_with_ntk_by_parts
 import torch
 x = torch.randn(1, 4, 256)
 pos = torch.arange(4)
@@ -207,7 +207,7 @@ print(f'rope_with_ntk_by_parts OK, shape={out.shape}')
 **Objective:** Apply `yarn_temp` to attention logits before softmax in swa.py.
 
 **Files:**
-- Modify: `m2r/model/swa.py`
+- Modify: `tinylab/model/swa.py`
 
 **Code changes:**
 
@@ -275,8 +275,8 @@ With:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "
-from m2r.config import ModelConfig
-from m2r.model.swa import SlidingWindowAttention
+from tinylab.config import ModelConfig
+from tinylab.model.swa import SlidingWindowAttention
 import torch
 
 c = ModelConfig(yarn_temp=0.815)
@@ -305,7 +305,7 @@ print('Backward OK')
 **Objective:** Thread `nope_layers` through CodiModel's encoder and decoder block creation.
 
 **Files:**
-- Modify: `m2r/model/codi_model.py`
+- Modify: `tinylab/model/codi_model.py`
 
 **Code changes:**
 
@@ -349,8 +349,8 @@ With:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "
-from m2r.config import ModelConfig
-from m2r.model.codi_model import CodiModel
+from tinylab.config import ModelConfig
+from tinylab.model.codi_model import CodiModel
 import torch
 
 # Test with NoPE
@@ -388,7 +388,7 @@ print(f'Forward OK, shape={out.shape}')
 **Objective:** Thread `nope_layers` through CompositionModel's block creation.
 
 **Files:**
-- Modify: `m2r/model/composition_model.py`
+- Modify: `tinylab/model/composition_model.py`
 
 **Code changes:**
 
@@ -421,8 +421,8 @@ With:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "
-from m2r.config import ModelConfig
-from m2r.model.composition_model import CompositionModel
+from tinylab.config import ModelConfig
+from tinylab.model.composition_model import CompositionModel
 import torch
 
 # Test with NoPE
@@ -452,7 +452,7 @@ print(f'Forward+loss OK, loss={loss.item():.4f}')
 **Objective:** Thread `nope_layers` through SimCoTModel's encoder and decoder block creation.
 
 **Files:**
-- Modify: `m2r/model/simcot_model.py`
+- Modify: `tinylab/model/simcot_model.py`
 
 **Code changes:**
 
@@ -493,8 +493,8 @@ With:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "
-from m2r.config import ModelConfig
-from m2r.model.simcot_model import SimCoTModel
+from tinylab.config import ModelConfig
+from tinylab.model.simcot_model import SimCoTModel
 import torch
 
 # Test with NoPE
@@ -530,11 +530,11 @@ print(f'Forward+loss OK, loss={loss.item():.4f}')
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 .venv/bin/python -c "
-from m2r.config import ModelConfig
-from m2r.model.codi_model import CodiModel
-from m2r.model.composition_model import CompositionModel
-from m2r.model.simcot_model import SimCoTModel
-from m2r.model.rope import rope, rope_with_ntk, rope_with_ntk_by_parts
+from tinylab.config import ModelConfig
+from tinylab.model.codi_model import CodiModel
+from tinylab.model.composition_model import CompositionModel
+from tinylab.model.simcot_model import SimCoTModel
+from tinylab.model.rope import rope, rope_with_ntk, rope_with_ntk_by_parts
 import torch
 
 x = torch.randn(1, 8, 256)

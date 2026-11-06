@@ -4,7 +4,7 @@ created: 2026-09-23
 updated: 2026-09-24
 type: concept
 tags: [architecture, optimization, baseline, v1, v2, gradient-checkpointing, mixed-precision, linear-attention]
-sources: [m2r/m2r/model/core.py, m2r/m2r/config.py]
+sources: [tinylab/model/core.py, tinylab/config.py]
 state: current
 ---
 

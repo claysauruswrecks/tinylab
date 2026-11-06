@@ -4,9 +4,9 @@ import sys
 sys.path.insert(0, '/Users/couchetard/openagent-workspace/private/tinylab')
 
 import torch
-from m2r.infer import generate, build_prompt, decode_generation, load_tokenizer, _get_swa_window
-from m2r.config import Config
-from m2r.train import build_model
+from tinylab.infer import generate, build_prompt, decode_generation, load_tokenizer, _get_swa_window
+from tinylab.config import Config
+from tinylab.train import build_model
 
 ckpt = '/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/best_fastsimcot__d256__6l256__lr1e-05__uni__4096__20261025_1829.pt'
 
@@ -61,7 +61,7 @@ with torch.no_grad():
     # Step 1: prompt only
     seq1 = prompt_ids.clone()
     W = _get_swa_window(model)
-    from m2r.infer import _pad_sequence
+    from tinylab.infer import _pad_sequence
     seq1_pad = _pad_sequence(seq1, W, int(prompt_ids[0, -1].item()))
     h1 = model.body(seq1_pad, None)
     l1 = model.tied_logits(h1)

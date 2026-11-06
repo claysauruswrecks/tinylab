@@ -68,7 +68,7 @@ Do not edit product code in Phase 0.
 **Objective:** Create the file with imports, CLI args, and the `run()` function stub.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -76,7 +76,7 @@ Do not edit product code in Phase 0.
 #!/usr/bin/env python3
 """Benchmark all model families: tok/s, loss/step, L3 cache, inference speed.
 
-Reads model families from m2r.catalog and measures all 4 axes
+Reads model families from tinylab.catalog and measures all 4 axes
 for each family at configurable sequence lengths.
 
 Usage:
@@ -127,7 +127,7 @@ if __name__ == "__main__":
 **Verification:** Run:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
-uv run python m2r/bench/suites/bench_all_families.py --help
+uv run python tinylab/bench/suites/bench_all_families.py --help
 ```
 Expected: prints help text with --seq-len, --d-model, --smoke, --steps, --output-dir.
 
@@ -140,7 +140,7 @@ Expected: prints help text with --seq-len, --d-model, --smoke, --steps, --output
 **Objective:** Implement `build_model()` that constructs each model family from catalog config.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -156,7 +156,7 @@ def build_model(
     Returns (model, mask_or_none). Mask is None for v1+ models that
     compute their own mask internally.
     """
-    from m2r.catalog import MODEL_FIELDS
+    from tinylab.catalog import MODEL_FIELDS
 
     cfg_overrides = cfg_overrides or {}
 
@@ -169,9 +169,9 @@ def build_model(
                        "v0-allswa-4l", "v0-allswa-6l-d192",
                        "v0-d192", "v0-coconut", "v0-fprm",
                        "v0-looped-sandwich", "v0-rlt"):
-        from m2r.config import ModelConfig
-        from m2r.model.core import Model
-        from m2r.model.swa import swa_mask
+        from tinylab.config import ModelConfig
+        from tinylab.model.core import Model
+        from tinylab.model.swa import swa_mask
 
         layer_types = ("lin", "swa", "swa", "lin", "swa", "lin")[:n_layers]
         cfg = ModelConfig(
@@ -192,8 +192,8 @@ def build_model(
 
     # --- v1 family (V1Config + V1Model) ---
     if family_name == "v1":
-        from m2r.model.v1.config import V1Config
-        from m2r.model.v1.core import V1Model
+        from tinylab.model.v1.config import V1Config
+        from tinylab.model.v1.core import V1Model
 
         layer_types = ("vectorized_lin", "banded_swa") * (n_layers // 2 + 1)
         cfg = V1Config(
@@ -213,7 +213,7 @@ def build_model(
 
     # --- v2 family ---
     if family_name == "v2":
-        from m2r.model.core import V2Model
+        from tinylab.model.core import V2Model
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -231,7 +231,7 @@ def build_model(
 
     # --- hybrid family ---
     if family_name == "hybrid":
-        from m2r.model.core import HybridModel
+        from tinylab.model.core import HybridModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -249,7 +249,7 @@ def build_model(
 
     # --- sandwich (looped) family ---
     if family_name in ("sandwich", "v0-looped-sandwich"):
-        from m2r.model.sandwich_model import SandwichModel
+        from tinylab.model.sandwich_model import SandwichModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -267,7 +267,7 @@ def build_model(
 
     # --- composition family ---
     if family_name == "composition":
-        from m2r.model.composition_model import CompositionModel
+        from tinylab.model.composition_model import CompositionModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -285,7 +285,7 @@ def build_model(
 
     # --- rlt family ---
     if family_name in ("rlt", "v0-rlt"):
-        from m2r.model.rlt_model import RLTModel
+        from tinylab.model.rlt_model import RLTModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -303,7 +303,7 @@ def build_model(
 
     # --- coconut family ---
     if family_name in ("coconut", "v0-coconut"):
-        from m2r.model.coconut_model import CoconutModel
+        from tinylab.model.coconut_model import CoconutModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -321,7 +321,7 @@ def build_model(
 
     # --- lotus family ---
     if family_name == "lotus":
-        from m2r.model.lotus_model import LotusModel
+        from tinylab.model.lotus_model import LotusModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -339,7 +339,7 @@ def build_model(
 
     # --- codi family ---
     if family_name == "codi":
-        from m2r.model.codi_model import CodiModel
+        from tinylab.model.codi_model import CodiModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -357,7 +357,7 @@ def build_model(
 
     # --- simcot family ---
     if family_name == "simcot":
-        from m2r.model.simcot_model import SimCoTModel
+        from tinylab.model.simcot_model import SimCoTModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -375,8 +375,8 @@ def build_model(
 
     # --- fprm family ---
     if family_name in ("fprm", "v0-fprm"):
-        from m2r.model.fprm_model import FPRMModel
-        from m2r.config import ModelConfig
+        from tinylab.model.fprm_model import FPRMModel
+        from tinylab.config import ModelConfig
 
         cfg = ModelConfig(
             d_model=d_model,
@@ -394,7 +394,7 @@ def build_model(
 
     # --- composed models (best_block, chain_pool, spec_router, ultra) ---
     if family_name in ("best_block", "best-block"):
-        from m2r.model.best_block_model import BestBlockModel
+        from tinylab.model.best_block_model import BestBlockModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -411,7 +411,7 @@ def build_model(
         return model, None
 
     if family_name in ("chain_pool", "chain-pool"):
-        from m2r.model.chain_pool_model import ChainPoolModel
+        from tinylab.model.chain_pool_model import ChainPoolModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -428,7 +428,7 @@ def build_model(
         return model, None
 
     if family_name in ("spec_router", "spec-router"):
-        from m2r.model.spec_router_model import SpecRouterModel
+        from tinylab.model.spec_router_model import SpecRouterModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -445,7 +445,7 @@ def build_model(
         return model, None
 
     if family_name == "ultra":
-        from m2r.model.ultra_model import UltraModel
+        from tinylab.model.ultra_model import UltraModel
         cfg = ModelConfig(
             d_model=d_model,
             n_layers=n_layers,
@@ -468,7 +468,7 @@ def build_model(
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python -c "
-from m2r.bench.suites.bench_all_families import build_model
+from tinylab.bench.suites.bench_all_families import build_model
 m, mask = build_model('v0', d_model=32, n_layers=2)
 print('v0 built:', type(m).__name__, 'mask:', type(mask).__name__)
 m, mask = build_model('v1', d_model=32, n_layers=2)
@@ -481,7 +481,7 @@ Expected: prints v0 built Model mask, v1 built V1Model mask None, v2 built V2Mod
 
 **Constraints:** Do not add any new dependencies. Import lazily per branch to avoid circular imports. Handle both catalog names (e.g., "best_block" and "best-block").
 
-**SAFETY:** This benchmark script runs on CPU only. It does NOT interact with `logs/`, `wandb-data/`, or `bench/experiments_grid_all.yaml`. It creates its own `m2r/bench/all_families.jsonl` output. The script is completely isolated from the active `make train-all` and `m2r.train` processes running in the same directory.
+**SAFETY:** This benchmark script runs on CPU only. It does NOT interact with `logs/`, `wandb-data/`, or `bench/experiments_grid_all.yaml`. It creates its own `tinylab/bench/all_families.jsonl` output. The script is completely isolated from the active `make train-all` and `m2r.train` processes running in the same directory.
 
 ---
 
@@ -490,7 +490,7 @@ Expected: prints v0 built Model mask, v1 built V1Model mask None, v2 built V2Mod
 **Objective:** Add `measure_4_axes()` that runs a training step and measures throughput, loss, and L3 cache.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -575,7 +575,7 @@ def measure_4_axes(
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python -c "
-from m2r.bench.suites.bench_all_families import build_model, measure_4_axes
+from tinylab.bench.suites.bench_all_families import build_model, measure_4_axes
 m, mask = build_model('v0', d_model=32, n_layers=2)
 r = measure_4_axes(m, mask, seq_len=128, steps=3)
 print(r)
@@ -595,7 +595,7 @@ Expected: prints dict with tok_s, loss_per_step, l3_cache_mb, tps_lps — all fi
 **Objective:** Add `measure_inference()` that measures body() + tied_logits() forward latency.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -659,7 +659,7 @@ def measure_inference(
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 uv run python -c "
-from m2r.bench.suites.bench_all_families import build_model, measure_inference
+from tinylab.bench.suites.bench_all_families import build_model, measure_inference
 m, mask = build_model('v0', d_model=32, n_layers=2)
 r = measure_inference(m, mask, seq_len=128)
 print('v0 inference:', r)
@@ -682,7 +682,7 @@ Expected: prints inference dicts for both v0 and rlt with infer_tok_s > 0.
 **Objective:** Wire everything together: iterate over all families × seq lengths, collect results, write JSONL.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families.py`
 
 **Code (complete, copy-paste):**
 
@@ -701,7 +701,7 @@ def main():
         seq_lens = args.seq_len
         steps = args.steps
 
-    from m2r.catalog import FAMILIES, MODEL_FIELDS
+    from tinylab.catalog import FAMILIES, MODEL_FIELDS
 
     output_path = Path(args.output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
@@ -780,7 +780,7 @@ if __name__ == "__main__":
 **Verification:** Run:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
-uv run python m2r/bench/suites/bench_all_families.py --smoke
+uv run python tinylab/bench/suites/bench_all_families.py --smoke
 ```
 Expected: prints bench results for each trainable family at d=32, layers=1, seq=128, exits with 0. All families should print tok_s, loss, and inference numbers.
 
@@ -827,7 +827,7 @@ bench-all:
 	$(UV_RUN) -m m2r.bench.suites.four_axis_component
 	@echo ""
 	@echo "=== All benchmarks complete ==="
-	@echo "Results: m2r/bench/all_families.jsonl"
+	@echo "Results: tinylab/bench/all_families.jsonl"
 
 bench-smoke-all:
 	@echo ""
@@ -841,7 +841,7 @@ bench-smoke-all:
 	$(UV_RUN) -m m2r.bench.suites.bench_v1 --seq-len 64 128
 	@echo ""
 	@echo "=== All smoke benchmarks complete ==="
-	@echo "Results: m2r/bench/all_families.jsonl"
+	@echo "Results: tinylab/bench/all_families.jsonl"
 ```
 
 **Verification:** Run:
@@ -929,24 +929,24 @@ class TestBuildModel:
         "best_block", "chain_pool", "spec_router", "ultra",
     ])
     def test_build_model_exists(self, family_name: str):
-        from m2r.bench.suites.bench_all_families import build_model
+        from tinylab.bench.suites.bench_all_families import build_model
         model, mask = build_model(family_name, d_model=32, n_layers=2)
         assert model is not None
         assert hasattr(model, "body")
         assert hasattr(model, "tied_logits")
 
     def test_build_model_v0_has_mask(self):
-        from m2r.bench.suites.bench_all_families import build_model
+        from tinylab.bench.suites.bench_all_families import build_model
         model, mask = build_model("v0", d_model=32, n_layers=2)
         assert mask is not None
 
     def test_build_model_v1_no_mask(self):
-        from m2r.bench.suites.bench_all_families import build_model
+        from tinylab.bench.suites.bench_all_families import build_model
         model, mask = build_model("v1", d_model=32, n_layers=2)
         assert mask is None
 
     def test_build_model_unknown_raises(self):
-        from m2r.bench.suites.bench_all_families import build_model
+        from tinylab.bench.suites.bench_all_families import build_model
         with pytest.raises(ValueError, match="Unknown family"):
             build_model("nonexistent", d_model=32, n_layers=2)
 
@@ -955,7 +955,7 @@ class TestMeasure4Axes:
     """Test 4-axis measurement produces valid numbers."""
 
     def test_4_axes_v0(self):
-        from m2r.bench.suites.bench_all_families import build_model, measure_4_axes
+        from tinylab.bench.suites.bench_all_families import build_model, measure_4_axes
         model, mask = build_model("v0", d_model=32, n_layers=2)
         result = measure_4_axes(model, mask, seq_len=128, steps=3)
         assert result["tok_s"] > 0
@@ -964,7 +964,7 @@ class TestMeasure4Axes:
         assert result["tps_lps"] > 0
 
     def test_4_axes_v1(self):
-        from m2r.bench.suites.bench_all_families import build_model, measure_4_axes
+        from tinylab.bench.suites.bench_all_families import build_model, measure_4_axes
         model, mask = build_model("v1", d_model=32, n_layers=2)
         result = measure_4_axes(model, mask, seq_len=128, steps=3)
         assert result["tok_s"] > 0
@@ -976,7 +976,7 @@ class TestMeasureInference:
 
     def test_inference_v0(self):
         """v0 body() returns [B, T, d] — all-token predictions."""
-        from m2r.bench.suites.bench_all_families import build_model, measure_inference
+        from tinylab.bench.suites.bench_all_families import build_model, measure_inference
         model, mask = build_model("v0", d_model=32, n_layers=2)
         result = measure_inference(model, mask, seq_len=128)
         assert result["infer_tok_s"] > 0
@@ -984,7 +984,7 @@ class TestMeasureInference:
 
     def test_inference_rlt(self):
         """RLT body() returns [B, d] — single hidden state."""
-        from m2r.bench.suites.bench_all_families import build_model, measure_inference
+        from tinylab.bench.suites.bench_all_families import build_model, measure_inference
         model, mask = build_model("rlt", d_model=32, n_layers=2)
         result = measure_inference(model, mask, seq_len=128)
         assert result["infer_tok_s"] > 0
@@ -992,7 +992,7 @@ class TestMeasureInference:
 
     def test_inference_lotus(self):
         """Lotus multi-chain latent model."""
-        from m2r.bench.suites.bench_all_families import build_model, measure_inference
+        from tinylab.bench.suites.bench_all_families import build_model, measure_inference
         model, mask = build_model("lotus", d_model=32, n_layers=2)
         result = measure_inference(model, mask, seq_len=128)
         assert result["infer_tok_s"] > 0
@@ -1002,7 +1002,7 @@ class TestEndToEnd:
     """Test full run with --smoke flag."""
 
     def test_run_smoke(self):
-        from m2r.bench.suites.bench_all_families import main
+        from tinylab.bench.suites.bench_all_families import main
         import sys
         from io import StringIO
 
@@ -1018,7 +1018,7 @@ class TestEndToEnd:
             sys.stdout = old_stdout
 
     def test_jsonl_output(self):
-        from m2r.bench.suites.bench_all_families import main
+        from tinylab.bench.suites.bench_all_families import main
         import sys
         import tempfile
 
@@ -1064,7 +1064,7 @@ Expected: all tests pass (20+ tests across build, 4-axis, inference, and end-to-
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
 make bench-smoke-all
-cat m2r/bench/all_families.jsonl | head -5
+cat tinylab/bench/all_families.jsonl | head -5
 ```
 Expected: bench-smoke-all completes, JSONL file exists with valid JSON lines containing family, tok_s, loss_per_step, l3_cache_mb, tps_lps, infer_tok_s, infer_latency_s.
 
@@ -1094,8 +1094,8 @@ Apply refactor findings: fix nits, improve error messages, consolidate repeated 
 Write `_handoff.md`. Mark **Status: COMPLETE**. Parent verifies pytest then commits.
 
 **Final deliverables:**
-- `m2r/bench/suites/bench_all_families.py` — unified bench script
-- `m2r/bench/suites/four_axis_component.py` — extended with `--seq-len` override
+- `tinylab/bench/suites/bench_all_families.py` — unified bench script
+- `tinylab/bench/suites/four_axis_component.py` — extended with `--seq-len` override
 - `m2r/Makefile` — new `bench-all` and `bench-smoke-all` targets
 - `m2r/tests/test_bench_all_families.py` — full test coverage
-- `m2r/bench/all_families.jsonl` — output from `make bench-smoke-all`
+- `tinylab/bench/all_families.jsonl` — output from `make bench-smoke-all`

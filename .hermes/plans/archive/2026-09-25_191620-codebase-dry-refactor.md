@@ -40,8 +40,8 @@
 - [ ] `LAYER_VARIANTS` table lists every current `elif model_type == "v0-allswa..."` plus `v0-d192`
 - [ ] `v0-d192` does **not** force all-SWA (mixed layer_types stay)
 - [ ] `v0-allswa-2l-d128` sets `d_model=128` and `d_ff=512`
-- [ ] Package launcher is `m2r/m2r/bench/launch.py`. Top-level is `m2r/bench/launch.py`
-- [ ] Tests import `from m2r.bench.launch import build_train_args` — that name must stay
+- [ ] Package launcher is `tinylab/bench/launch.py`. Top-level is `tinylab/bench/launch.py`
+- [ ] Tests import `from tinylab.bench.launch import build_train_args` — that name must stay
 - [ ] YAML has 15 experiments today. After anchors, still 15 names
 - [ ] Verdict: `REVISE PLAN` or `PROCEED TO PHASE 1`
 
@@ -58,7 +58,7 @@ One file. Pin current behavior before any DRY edit.
 **Objective:** A failing-first test file lists every CLI model name and checks `build_model` returns a module.
 
 **Files:**
-- Create: `/home/hermes/workspace/private/tinylab/m2r/m2r/tests/test_build_model_variants.py`
+- Create: `/home/hermes/workspace/private/tinylab/tinylab/tests/test_build_model_variants.py`
 
 **Code (complete, copy-paste):**
 
@@ -68,8 +68,8 @@ from __future__ import annotations
 
 import torch.nn as nn
 
-from m2r.config import Config
-from m2r.train import build_model, parse_args
+from tinylab.config import Config
+from tinylab.train import build_model, parse_args
 
 
 # Must match train.py --model choices (except we read them from argparse).
@@ -137,7 +137,7 @@ Expected: all PASS against current `elif` chain (before table refactor).
 **Objective:** Stop copying dtype/seq/tokens/lr/data 15 times.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/experiments.yaml`
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/bench/experiments.yaml`
 
 **Code (complete, copy-paste):**
 
@@ -282,7 +282,7 @@ One file: `train.py`. Includes rename of `phase4_kwargs` → `model_kwargs`.
 **Objective:** One helper builds every layer-config variant. CLI names stay the same.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/train.py` (`build_model` 105-290, `phase4_kwargs` ~551-605, `--model` choices ~950)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/train.py` (`build_model` 105-290, `phase4_kwargs` ~551-605, `--model` choices ~950)
 
 **Code (complete, copy-paste):**
 
@@ -376,25 +376,25 @@ This task owns **both** launcher files. Do not split.
 **Objective:** Stop forwarding sandwich flags in two files. Keep `build_train_args` name.
 
 **Files:**
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/launch.py`
-- Modify: `/home/hermes/workspace/private/tinylab/m2r/bench/launch.py` (replace with shim)
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/bench/launch.py`
+- Modify: `/home/hermes/workspace/private/tinylab/tinylab/bench/launch.py` (replace with shim)
 
 **Code (complete, copy-paste):**
 
 Keep `build_train_args` in the package file as it is after Task 3.1 (sandwich keys already forwarded).
 
-Copy `extract_metrics` from top-level `m2r/bench/launch.py` (function starting `def extract_metrics`) into the package file.
+Copy `extract_metrics` from top-level `tinylab/bench/launch.py` (function starting `def extract_metrics`) into the package file.
 
 In package `main()`, after a successful run, if you already print a summary, also write CSV as the top-level file does (`/tmp/benchmark_results.csv`). If adding CSV is more than 40 lines, skip CSV in this task and only shim. **YAGNI:** metrics CSV is not required for Phase 6. Prefer the shim. Do not port `--steps` overrides unless they already exist on the package parser.
 
-Replace **entire** top-level `/home/hermes/workspace/private/tinylab/m2r/bench/launch.py` with:
+Replace **entire** top-level `/home/hermes/workspace/private/tinylab/tinylab/bench/launch.py` with:
 
 ```python
 """Shim. Use: uv run python -m m2r.bench.launch
 
 Kept so old docs that say `python bench/launch.py` still start the package launcher.
 """
-from m2r.bench.launch import main
+from tinylab.bench.launch import main
 
 if __name__ == "__main__":
     main()
@@ -403,7 +403,7 @@ if __name__ == "__main__":
 **Verification:** Run this command to prove it works:
 ```bash
 cd /home/hermes/workspace/private/tinylab/m2r
-python3 -c "import ast; ast.parse(open('m2r/bench/launch.py').read()); ast.parse(open('bench/launch.py').read()); print('ast ok')"
+python3 -c "import ast; ast.parse(open('tinylab/bench/launch.py').read()); ast.parse(open('bench/launch.py').read()); print('ast ok')"
 uv run python -m m2r.bench.launch --config bench/experiments.yaml --name looped-2-4-2-r12 --dry-run
 uv run python -m pytest m2r/tests/test_looping_benchmark.py::TestLauncherForwardsFlags -v
 ```
@@ -465,7 +465,7 @@ Next after this plan: Phase 6 MoR in `.hermes/plans/looping-benchmark-13-phase.m
 
 ## Key Findings / Gotchas
 
-- [ ] Two launchers today: package `m2r/m2r/bench/launch.py` (`python -m m2r.bench.launch`) and top-level `m2r/bench/launch.py`. Sandwich flags were added to both in Phase 5.
+- [ ] Two launchers today: package `tinylab/bench/launch.py` (`python -m m2r.bench.launch`) and top-level `tinylab/bench/launch.py`. Sandwich flags were added to both in Phase 5.
 - [ ] Top-level launcher drops YAML `lr` / `warmup` unless CLI overrides. Package launcher forwards them. After merge, package behavior wins.
 - [ ] `build_model` has 14 nearly identical `ModelConfig(**vars(config.model))` clones (all-SWA + `v0-d192`) at train.py 155-288.
 - [ ] `v0-d192` is mixed lin/swa. Do not set `all_swa` for it.

@@ -117,8 +117,8 @@ supported on Apple Silicon CPU. Or the `seq_len_cap: 4096` and
 ## Files to Modify
 
 1. `m2r/catalog.py` — Add `seq_len: 512` to `v0-rlt` (and possibly `v0-fprm`)
-2. `m2r/bench/runners/launch.py` — Fix sweep param handling if needed
-3. `m2r/bench/experiments_grid_all.yaml` — May need regeneration after catalog fix
+2. `tinylab/bench/runners/launch.py` — Fix sweep param handling if needed
+3. `tinylab/bench/experiments_grid_all.yaml` — May need regeneration after catalog fix
 
 ## Verification
 

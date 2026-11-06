@@ -22,8 +22,8 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from m2r.data.nemotron_datasets import NemotronPretrainDataset
-from m2r.train.main import train
+from tinylab.data.nemotron_datasets import NemotronPretrainDataset
+from tinylab.train.main import train
 
 
 def build_args():

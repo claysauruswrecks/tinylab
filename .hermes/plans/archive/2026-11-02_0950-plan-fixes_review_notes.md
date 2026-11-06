@@ -22,30 +22,30 @@
 
 ## Task 1.2: Create bench_compile.py
 
-**File:** `m2r/bench/suites/bench_compile.py` (new)
+**File:** `tinylab/bench/suites/bench_compile.py` (new)
 **Status: ❌ REVISE REQUIRED** — 5 issues
 
 ### Issue 1: `from ...model import build_model` — WRONG IMPORT
 
-`m2r/model/__init__.py` only exports `Model`, `swa_mask`, `ModelConfig`. The `build_model` function lives in `m2r/train/models.py`, NOT in `m2r.model`.
+`tinylab/model/__init__.py` only exports `Model`, `swa_mask`, `ModelConfig`. The `build_model` function lives in `tinylab/train/models.py`, NOT in `m2r.model`.
 
-**Fix:** Change to `from m2r.train.models import build_model` (absolute import, since these scripts will be run as `python -m m2r.bench.suites.bench_compile` or directly).
+**Fix:** Change to `from tinylab.train.models import build_model` (absolute import, since these scripts will be run as `python -m m2r.bench.suites.bench_compile` or directly).
 
 ### Issue 2: `from ...model.swa_block import SWABlock` — FILE DOES NOT EXIST
 
-There is no `m2r/model/swa_block.py`. The SWA block class is `SlidingWindowAttention` in `m2r/model/swa.py`.
+There is no `tinylab/model/swa_block.py`. The SWA block class is `SlidingWindowAttention` in `tinylab/model/swa.py`.
 
 **Fix:** Change to `from ...model.swa import SlidingWindowAttention` and update the class reference.
 
 ### Issue 3: `from ...model.ffn import BottleneckFFN` / `CastedLinear` — FILE DOES NOT EXIST
 
-There is no `m2r/model/ffn.py`. `BottleneckFFN` and `CastedLinear` are in `m2r/model/v1/bottleneck_ffn.py`.
+There is no `tinylab/model/ffn.py`. `BottleneckFFN` and `CastedLinear` are in `tinylab/model/v1/bottleneck_ffn.py`.
 
 **Fix:** Change to `from ...model.v1.bottleneck_ffn import BottleneckFFN, CastedLinear`.
 
 ### Issue 4: `from ...model.norm import RMSNorm` — FILE DOES NOT EXIST
 
-There is no `m2r/model/norm.py`. `RMSNorm` is in `m2r/model/mlp.py`.
+There is no `tinylab/model/norm.py`. `RMSNorm` is in `tinylab/model/mlp.py`.
 
 **Fix:** Change to `from ...model.mlp import RMSNorm`.
 
@@ -59,7 +59,7 @@ There is no `m2r/model/norm.py`. `RMSNorm` is in `m2r/model/mlp.py`.
 
 ## Task 1.3: Create bench_seq_scaling.py
 
-**File:** `m2r/bench/suites/bench_seq_scaling.py` (new)
+**File:** `tinylab/bench/suites/bench_seq_scaling.py` (new)
 **Status: ❌ REVISE REQUIRED** — same import/API issues as 1.2
 
 ### Issue 1: `from ...catalog import SUITE_SPECS` — NOT USED
@@ -78,7 +78,7 @@ Same issue as 1.2 — `ModelConfig` has no `model` field. `ModelConfig` uses `la
 
 ## Task 1.4: Create bench_window_sweep.py
 
-**File:** `m2r/bench/suites/bench_window_sweep.py` (new)
+**File:** `tinylab/bench/suites/bench_window_sweep.py` (new)
 **Status: ❌ REVISE REQUIRED** — same import/API issues as 1.2
 
 ### Issue 1: `from ...catalog import SUITE_SPECS` — NOT USED
@@ -100,14 +100,14 @@ Unlike 1.2 and 1.3, this script creates `ModelConfig` with `model="v0"` and vary
 | Task | Issue | Severity | Fix |
 |------|-------|----------|-----|
 | 1.1 | None | None | Proceed as-is |
-| 1.2 | `from ...model import build_model` | CRITICAL | `from m2r.train.models import build_model` |
+| 1.2 | `from ...model import build_model` | CRITICAL | `from tinylab.train.models import build_model` |
 | 1.2 | `from ...model.swa_block import SWABlock` | CRITICAL | `from ...model.swa import SlidingWindowAttention` |
 | 1.2 | `from ...model.ffn import ...` | CRITICAL | `from ...model.v1.bottleneck_ffn import ...` |
 | 1.2 | `from ...model.norm import RMSNorm` | CRITICAL | `from ...model.mlp import RMSNorm` |
 | 1.2 | `mcfg.model_copy(update={"model": ...})` | CRITICAL | Use `Config()` + `build_model(cfg, name)` from `m2r.train` |
-| 1.3 | `from ...model import build_model` | CRITICAL | `from m2r.train.models import build_model` |
+| 1.3 | `from ...model import build_model` | CRITICAL | `from tinylab.train.models import build_model` |
 | 1.3 | `ModelConfig(model=model_name, ...)` | CRITICAL | Use `Config()` + `build_model(cfg, name)` from `m2r.train` |
-| 1.4 | `from ...model import build_model` | CRITICAL | `from m2r.train.models import build_model` |
+| 1.4 | `from ...model import build_model` | CRITICAL | `from tinylab.train.models import build_model` |
 | 1.4 | `ModelConfig(model="v0", ...)` | CRITICAL | Remove `model` kwarg, use `ModelConfig(window=..., n_layers=...)` |
 | 1.2–1.4 | `from ...catalog import SUITE_SPECS` | MINOR | Remove dead import (1.3, 1.4) |
 
@@ -117,15 +117,15 @@ Unlike 1.2 and 1.3, this script creates `ModelConfig` with `model="v0"` and vary
 
 ### Package structure mismatch
 The plan assumes a package structure where `build_model` lives under `m2r.model`. In reality:
-- `m2r/model/__init__.py` exports: `Model`, `swa_mask`, `ModelConfig`
-- `m2r/train/models.py` exports: `build_model`, `count_params`
+- `tinylab/model/__init__.py` exports: `Model`, `swa_mask`, `ModelConfig`
+- `tinylab/train/models.py` exports: `build_model`, `count_params`
 - Component classes are scattered: `SlidingWindowAttention` in `swa.py`, `LinearAttention` in `lin_attn.py`, `BottleneckFFN`/`CastedLinear` in `v1/bottleneck_ffn.py`, `RMSNorm` in `mlp.py`
 
 ### ModelConfig has no `model` field
 `ModelConfig` is a pure-struct dataclass with fields like `d_model`, `n_layers`, `layer_types`, `window`, etc. It does NOT have a `model` name field. Model families are selected via the `build_model(config, "v0")` factory in `m2r.train.models`.
 
 ### Existing script patterns
-Existing scripts in `m2r/bench/suites/` use relative imports like `from ...config import ModelConfig` and `from ...model.core import Model`. The three new scripts should follow this same pattern.
+Existing scripts in `tinylab/bench/suites/` use relative imports like `from ...config import ModelConfig` and `from ...model.core import Model`. The three new scripts should follow this same pattern.
 
 ### `act` field
 The plan uses `act="gelu"` in `ModelConfig` construction. The actual codebase uses `act="relu2"` as default and only validates `relu2`/`silu` for MoE paths. `gelu` is not tested but may work if the activation code supports it. Consider using `act="relu2"` to be safe.

@@ -60,8 +60,8 @@ Do not edit product code in Phase 0.
 **Objective:** Add backward pass timing to `bench_all_families.py` so each model family reports forward AND backward latency. Also add `backward_ms` and `backward_tok_s` fields to `BenchSeqResult`.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families_struct.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families_struct.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families.py`
 
 **Step 1 — Update BenchSeqResult struct:**
 
@@ -125,7 +125,7 @@ def _measure_backward(
             )
 ```
 
-**Verification:** `python -c "from m2r.bench.suites.bench_all_families import run; r = run({'seq_lens': [64], 'd_model': 64, 'n_layers': 1, 'n_steps': 3}); v = list(r['v0'].seq_results.values())[0]; print(f'fwd={v.forward_ms}ms bwd={v.backward_ms}ms tok_s={v.tok_s} bwd_tok_s={v.backward_tok_s}')"` — should output backward timing values
+**Verification:** `python -c "from tinylab.bench.suites.bench_all_families import run; r = run({'seq_lens': [64], 'd_model': 64, 'n_layers': 1, 'n_steps': 3}); v = list(r['v0'].seq_results.values())[0]; print(f'fwd={v.forward_ms}ms bwd={v.backward_ms}ms tok_s={v.tok_s} bwd_tok_s={v.backward_tok_s}')"` — should output backward timing values
 
 **Constraints:** Do not change the existing forward/inference measurement. Only add backward. Use `max(1, n_steps // 4)` iterations for backward to keep it fast. Keep model.train() context limited to the backward call only.
 
@@ -148,7 +148,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from m2r.bench.suites.bench_all_families import build_model, run, _body_with_mask
+from tinylab.bench.suites.bench_all_families import build_model, run, _body_with_mask
 
 
 class TestBuildModel:
@@ -225,7 +225,7 @@ class TestRunSmoke:
 **Objective:** Create a CLI tool that runs all component benchmarks + all family benchmarks and writes a single CSV.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/benchmark_runner.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/benchmark_runner.py`
 
 **Code:**
 
@@ -262,16 +262,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--smoke", action="store_true", help="Use tiny dims")
     parser.add_argument("--components-only", action="store_true", help="Only component benchmarks")
     parser.add_argument("--families-only", action="store_true", help="Only family benchmarks")
-    parser.add_argument("--output-dir", default="m2r/bench/output")
+    parser.add_argument("--output-dir", default="tinylab/bench/output")
     return parser.parse_args()
 
 
 def _benchmark_component(component_name: str, config: dict, d_model: int, seq_len: int) -> dict:
     """Benchmark a single component. Returns row dict for CSV."""
-    from m2r.config import ModelConfig
-    from m2r.model.swa import SlidingWindowAttention, swa_mask
-    from m2r.model.lin_attn import LinearAttention
-    from m2r.model.mlp import RMSNorm
+    from tinylab.config import ModelConfig
+    from tinylab.model.swa import SlidingWindowAttention, swa_mask
+    from tinylab.model.lin_attn import LinearAttention
+    from tinylab.model.mlp import RMSNorm
 
     cfg = ModelConfig(d_model=d_model, vocab_size=512, n_layers=1, layer_types=("swa",))
     mask = swa_mask(cfg, dtype=torch.float32)
@@ -321,7 +321,7 @@ def _benchmark_component(component_name: str, config: dict, d_model: int, seq_le
 
 def _benchmark_family(family_name: str, d_model: int, n_layers: int, seq_len: int, n_steps: int) -> dict:
     """Benchmark a single model family. Returns row dict for CSV."""
-    from m2r.bench.suites.bench_all_families import build_model, _body_with_mask, _estimate_l3_mb
+    from tinylab.bench.suites.bench_all_families import build_model, _body_with_mask, _estimate_l3_mb
 
     try:
         model, mask = build_model(family_name, d_model=d_model, n_layers=n_layers)
@@ -360,7 +360,7 @@ def _benchmark_family(family_name: str, d_model: int, n_layers: int, seq_len: in
 
 def run(components_only: bool = False, families_only: bool = False,
         seq_lens: list[int] = None, d_model: int = 64, n_layers: int = 1,
-        n_steps: int = 5, output_dir: str = "m2r/bench/output") -> None:
+        n_steps: int = 5, output_dir: str = "tinylab/bench/output") -> None:
     """Run all benchmarks and write CSV."""
     if seq_lens is None:
         seq_lens = [64, 128, 256]

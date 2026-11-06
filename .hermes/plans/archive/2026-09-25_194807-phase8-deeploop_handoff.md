@@ -21,7 +21,7 @@ DeepLoop residual scaling corrected for shared-weight looped models:
 - `2026-09-25` — Subagent handoff doc
 
 ## Files modified
-- `m2r/model/loop_block.py` — alpha/beta buffers, scaling formula, dead imports
+- `tinylab/model/loop_block.py` — alpha/beta buffers, scaling formula, dead imports
 - `m2r/tests/test_deeploop.py` — 8 tests
 
 ## Handoff from subagents

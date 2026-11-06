@@ -11,9 +11,9 @@
 
 | File | Change | Status |
 |------|--------|--------|
-| `m2r/model/loop_block.py` | alpha/beta: `nn.Parameter` → `register_buffer`; DeepLoop scaling fixed | See findings |
+| `tinylab/model/loop_block.py` | alpha/beta: `nn.Parameter` → `register_buffer`; DeepLoop scaling fixed | See findings |
 | `m2r/tests/test_deeploop.py` | 7 new tests for DeepLoop buffers, values, forward, sandwich | See findings |
-| `m2r/model/sandwich_model.py` | Read for cross-check (stored_params +2 on line 342) | Verified clean |
+| `tinylab/model/sandwich_model.py` | Read for cross-check (stored_params +2 on line 342) | Verified clean |
 
 ---
 
@@ -45,7 +45,7 @@ The 2 passing tests (`test_sandwich_with_deeploop`, `test_sandwich_params_match`
 
 ### ISSUE 2 (MINOR) — Dead import: `Tuple` from `typing`
 
-**File:** `m2r/model/loop_block.py`, line 24
+**File:** `tinylab/model/loop_block.py`, line 24
 
 ```python
 from typing import List, Optional, Tuple
@@ -59,7 +59,7 @@ from typing import List, Optional, Tuple
 
 ### ISSUE 3 (MINOR) — Dead import: `RMSNorm` from `.mlp`
 
-**File:** `m2r/model/loop_block.py`, line 29
+**File:** `tinylab/model/loop_block.py`, line 29
 
 ```python
 from .mlp import RMSNorm

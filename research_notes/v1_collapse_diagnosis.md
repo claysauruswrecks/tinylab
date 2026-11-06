@@ -85,11 +85,11 @@ With only 19M parameters and 16k vocabulary, the model may not have enough capac
 
 ## Files Modified
 
-- `m2r/catalog.py`: Added `Family("v1", "amx_bpe")`
-- `m2r/train/models.py`: Updated `build_v1` to handle AMX BPE tokenizer
-- `m2r/train/main.py`: Updated tokenizer check to allow V1 with AMX BPE
+- `tinylab/catalog.py`: Added `Family("v1", "amx_bpe")`
+- `tinylab/train/models.py`: Updated `build_v1` to handle AMX BPE tokenizer
+- `tinylab/train/main.py`: Updated tokenizer check to allow V1 with AMX BPE
 - `scripts/train_v1_bpe.py`: Rewritten for AMX BPE
-- `m2r/model/v1/core.py`: Fixed loss sign bug (spurious negative sign)
+- `tinylab/model/v1/core.py`: Fixed loss sign bug (spurious negative sign)
 
 ## Next Steps
 

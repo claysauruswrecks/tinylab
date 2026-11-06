@@ -4,7 +4,7 @@
 
 ## Files Modified
 
-### 1. `m2r/data/dataset.py` (lines 282-285)
+### 1. `tinylab/data/dataset.py` (lines 282-285)
 **Change:** Added `messages` and `input` columns to `_find_text_column()` priority list.
 
 - New priority block inserted between the HuggingFace config-aware checks (`problem`, `instruction`) and the generic fallbacks (`text`, `content`, `message`, `dialogue`, `summary`).
@@ -14,7 +14,7 @@
   - `nvidia/OpenCodeReasoning` (uses `input` column) → returns `"input"`
   - `nvidia/Nemotron-Pretraining-Specialized-v1.1` (uses `text` column) → falls through to generic fallbacks, returns `"text"`
 
-### 2. `m2r/data/nemotron_datasets.py` (lines 38-59, 197-208)
+### 2. `tinylab/data/nemotron_datasets.py` (lines 38-59, 197-208)
 **Changes:**
 - Added alias sets for auto-detection:
   - `_NEMOTRON_PRETRAIN_ALIASES`: `nvidia/Nemotron-Pretraining-Specialized-v1.1`, `nvidia/Nemotron-Pretraining-Specialized`
@@ -26,7 +26,7 @@
 
 **Pretrain class:** No changes needed — the existing code already uses `data_source="huggingface"` and the pretrain configs have a `text` column which is correctly resolved via the generic fallbacks.
 
-### 3. `m2r/train/main.py` (lines 23-28, 82-114)
+### 3. `tinylab/train/main.py` (lines 23-28, 82-114)
 **Changes:**
 - Added imports: `NemotronPretrainDataset`, `NemotronSFTDataset`, `is_nemotron_pretrain`, `is_nemotron_sft`
 - Replaced single `TokenizedDataset()` instantiation with auto-detection logic:
@@ -34,7 +34,7 @@
   - Elif `is_nemotron_sft(dataset_name)` → use `NemotronSFTDataset` wrapper
   - Else → use plain `TokenizedDataset` with all config fields
 
-### 4. `m2r/train/config.py`
+### 4. `tinylab/train/config.py`
 **No changes needed.** The `DataConfig` class already has:
 - `data_source: str = "huggingface"` (line 441)
 - `dataset_name: str = "littlelearner/LittleCurriculum-Chat"` (line 439)

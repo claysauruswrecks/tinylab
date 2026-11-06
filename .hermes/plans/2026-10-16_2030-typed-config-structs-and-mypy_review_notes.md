@@ -12,16 +12,16 @@
 |------|--------|
 | `m2r/pyproject.toml` | EXISTS (54 lines) |
 | `m2r/config.py` | EXISTS (487 lines) |
-| `m2r/train/models.py` | EXISTS (250 lines) |
-| `m2r/train/loop.py` | EXISTS (795 lines) |
-| `m2r/train/main.py` | EXISTS (319 lines) |
-| `m2r/train/metrics.py` | EXISTS (29 lines) |
+| `tinylab/train/models.py` | EXISTS (250 lines) |
+| `tinylab/train/loop.py` | EXISTS (795 lines) |
+| `tinylab/train/main.py` | EXISTS (319 lines) |
+| `tinylab/train/metrics.py` | EXISTS (29 lines) |
 
 New files to be created do not yet exist:
 - `m2r/mypy.ini` — does not exist
-- `m2r/train/model_kwargs.py` — does not exist
-- `m2r/train/session.py` — does not exist
-- `m2r/train/metrics_struct.py` — does not exist
+- `tinylab/train/model_kwargs.py` — does not exist
+- `tinylab/train/session.py` — does not exist
+- `tinylab/train/metrics_struct.py` — does not exist
 
 ---
 

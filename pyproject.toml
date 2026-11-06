@@ -3,45 +3,59 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "m2r"
+name = "tinylab"
 version = "0.1.0"
-description = "FastSimCoT — Tiny Causal Language Model for Collapse Research"
+description = "tinylab — Tiny causal LM built for single-core AMX training. Recreated from vendor source."
 readme = "README.md"
 license = {text = "MIT"}
-requires-python = ">=3.12"
+requires-python = ">=3.11"
+authors = [
+    {name = "tinylab Contributors"},
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
-    "torch>=2.14",
-    "transformers>=5.17",
-    "tokenizers>=0.23",
-    "wandb>=0.30",
-    "datasets>=5.0",
-    "pandas>=3.0",
-    "pyarrow>=25",
-    "safetensors>=0.8",
-    "tqdm>=4.70",
-    "pydantic>=2.13",
-    "hf-xet>=1.6",
-    "rich>=15",
-    "typer>=0.27",
-    "httpx>=0.28",
-    "mypy>=2.4",
-    "pytest>=9.1",
-    "ruff>=0.17",
+    "torch>=2.5",
+    "pyyaml>=6.0",
+    "safetensors>=0.4",
+    "tokenizers>=0.20",
+    "transformers>=4.40",
+    "wandb>=0.30.0",
+    "datasets>=5.0.1",
+    "numpy>=2.4.6",
+    "pytest>=9.1.1",
+    "hf>=1.33.0",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "mypy>=2.4",
-    "pytest>=9.1",
-    "ruff>=0.17",
-]
+bench = ["numpy>=1.26"]
+dev = ["pytest>=8.0", "numpy>=1.26", "mypy>=1.10", "pydantic>=2.0"]
+
+[project.urls]
+Homepage = "https://github.com/0xgang/tinylab"
+Repository = "https://github.com/0xgang/tinylab"
+Issues = "https://github.com/0xgang/tinylab/issues"
 
 [project.scripts]
-m2r-train = "m2r.train.cli:main"
+"tinylab-infer" = "tinylab.infer:main"
+"tinylab-train" = "tinylab.train.main:train"
+"tinylab-bench" = "tinylab.bench.runners.grid:main"
+
+[tool.mypy]
+config_file = "tinylab/mypy.ini"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["m2r*"]
+include = ["tinylab*"]
 
 [tool.pyright]
 typeCheckingMode = "basic"

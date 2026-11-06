@@ -13,8 +13,8 @@ Acceptance criteria all hold. No further DRY product-code fixes required for Pha
 | Check | Result |
 |-------|--------|
 | No duplicated `build_model` all-SWA clones | PASS — 14 variants in one table + `_variant_config` |
-| Imports correct | PASS — shim `from m2r.bench.launch import main`; tests `from m2r.bench.launch import build_train_args` |
-| One real launcher | PASS — `m2r/m2r/bench/launch.py` is the only implementation; `m2r/bench/launch.py` is an 8-line shim |
+| Imports correct | PASS — shim `from tinylab.bench.launch import main`; tests `from tinylab.bench.launch import build_train_args` |
+| One real launcher | PASS — `tinylab/bench/launch.py` is the only implementation; `tinylab/bench/launch.py` is an 8-line shim |
 | `LAYER_VARIANTS` 14 keys | PASS — counted at runtime |
 | `pytest m2r/tests -q` | PASS — **191 passed** in 25.15s |
 
@@ -29,18 +29,18 @@ Acceptance criteria all hold. No further DRY product-code fixes required for Pha
 
 ## Launchers
 
-- Real: `m2r/m2r/bench/launch.py` (`build_train_args`, `run_experiment`, `main`).
-- Shim: `m2r/bench/launch.py` re-exports `main`.
+- Real: `tinylab/bench/launch.py` (`build_train_args`, `run_experiment`, `main`).
+- Shim: `tinylab/bench/launch.py` re-exports `main`.
 - `search_files` found exactly one `def build_train_args`.
 
 ## YAML
 
-- `m2r/bench/experiments.yaml` uses `bench: &bench` + `<<: *bench`.
+- `tinylab/bench/experiments.yaml` uses `bench: &bench` + `<<: *bench`.
 - **15** experiment names (same count as pre-anchor).
 
 ## Tests
 
-- `m2r/m2r/tests/test_build_model_variants.py` pins all 19 CLI names + all-SWA / mixed d192 / sandwich defaults.
+- `tinylab/tests/test_build_model_variants.py` pins all 19 CLI names + all-SWA / mixed d192 / sandwich defaults.
 - Suite: `uv run python -m pytest m2r/tests -q` → 191 passed.
 
 ## Residual (not blockers)

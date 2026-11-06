@@ -27,7 +27,7 @@ DATA_FILE = "/Users/couchetard/openagent-workspace/public/littlelearner-chat/mat
 
 # Build command
 CMD = (
-    f"uv run python -m m2r.train "
+    f"uv run python -m tinylab.train "
     f"--model fastsimcot "
     f"--tokenizer-type unicode "
     f"--banned-tokens 256-16383 "

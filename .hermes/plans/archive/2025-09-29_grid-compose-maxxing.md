@@ -45,9 +45,9 @@ Update this table after every parent verify+commit. Do not skip rows.
 ## Phase 0: Plan Review ✅
 
 **Subagent instructions:**
-1. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/m2r/bench/grid.py` — confirm line numbers
-2. Read `/Users/couchetard/openagent-workspace/private/tinylab/m2r/m2r/bench/model_bench.py` — confirm Suite 17 structure
-3. Read all 16 model files in `/Users/couchetard/openagent-workspace/private/tinylab/m2r/m2r/model/` — confirm constructors and forward() status
+1. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/grid.py` — confirm line numbers
+2. Read `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/model_bench.py` — confirm Suite 17 structure
+3. Read all 16 model files in `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/` — confirm constructors and forward() status
 4. Check component availability (BottleneckFFN, QKNorm, CastedLinear, RMSNorm, GLU-MLP, SWA Block, etc.)
 5. Write findings to `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/grid-compose-review_notes.md`
 
@@ -99,7 +99,7 @@ Models patched with minimal defaults:
 
 **Commit:** `156d9a7`
 
-Factory at `m2r/m2r/bench/min_cfg_factory.py`
+Factory at `tinylab/bench/min_cfg_factory.py`
 
 Supports all 14 model types:
 - v0 (ModelConfig), v1 (V1Config), coconut, codi, simcot, composition, rlt, fprm

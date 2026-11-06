@@ -4,7 +4,7 @@ created: 2026-11-01
 updated: 2026-11-01
 type: concept
 tags: [context-window, rope, position-encoding, long-context, research-analysis, architecture-design]
-sources: [m2r/model/rope.py, m2r/model/lin_attn.py, m2r/model/swa.py, m2r/model/v1/banded_swa.py, m2r/config.py, wiki/concepts/context-window-extension.md]
+sources: [tinylab/model/rope.py, tinylab/model/lin_attn.py, tinylab/model/swa.py, tinylab/model/v1/banded_swa.py, tinylab/config.py, wiki/concepts/context-window-extension.md]
 related: [sliding-window-attention, banded-swa, rope, context-window-extension, m2r-architecture, vectorized-linear-attention]
 ---
 
@@ -143,9 +143,9 @@ Applying the same scaling to both is suboptimal. The linear attention layers don
 
 ### What would need to change
 
-1. **RoPE function** (`m2r/model/rope.py`): Add an `interpolation` parameter that selects the scaling method (None/PI/NTK/YaRN/LongRoPE2). The current `rope_window` cyclic wrapping would be removed.
+1. **RoPE function** (`tinylab/model/rope.py`): Add an `interpolation` parameter that selects the scaling method (None/PI/NTK/YaRN/LongRoPE2). The current `rope_window` cyclic wrapping would be removed.
 
-2. **Config** (`m2r/config.py`): Add `rope_interpolation` field with values: `none`, `pi`, `ntk`, `dynamic_ntk`, `yarn`, `longrope`, `longrope2`.
+2. **Config** (`tinylab/config.py`): Add `rope_interpolation` field with values: `none`, `pi`, `ntk`, `dynamic_ntk`, `yarn`, `longrope`, `longrope2`.
 
 3. **Layer-specific scaling**: For a novel approach, add a `layer_rope` config that specifies different scaling per layer type (e.g., `ntk` for SWA layers, `none` for linear attention layers).
 

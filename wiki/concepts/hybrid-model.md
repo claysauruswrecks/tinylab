@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-11-01
 type: concept
 tags: [architecture, hybrid, swa, linear-attention, cpu-native, v1, emnlp-2026, dynamic-routing]
-sources: [m2r/m2r/model/core.py, raw/articles/hybrid-architectures-analysis-2026.md]
+sources: [tinylab/model/core.py, raw/articles/hybrid-architectures-analysis-2026.md]
 state: [CURRENT]
 ---
 

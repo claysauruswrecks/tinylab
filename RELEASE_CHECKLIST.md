@@ -1,7 +1,7 @@
 # FastSimCoT OSS Release Checklist
 
 ## Phase 1: Training Loop Fixes ✅
-- [x] Patched `m2r/train/loop.py` with weighted 5-axis scoring
+- [x] Patched `tinylab/train/loop.py` with weighted 5-axis scoring
   - Train tok/s: 25%
   - Infer tok/s: 25%
   - Loss: 20%
@@ -10,7 +10,7 @@
   - Normalized axes: log scaling to 0-1 range
   - Loss floor: x0.1 if best val loss > 2.0 (for 500K token runs)
 - [x] Early stopping: 5-axis score stagnation (patience=3)
-- [x] Patched `m2r/train/main.py` to handle `EARLY_STOP_LOW_SCORE`
+- [x] Patched `tinylab/train/main.py` to handle `EARLY_STOP_LOW_SCORE`
 - [x] Added `--gru-sequence-loss` CLI flag
 - [x] Added `--scheduled-sampling` CLI flag (V34+)
 
@@ -42,7 +42,7 @@
   - Early stopped at step 4,000 (score stagnation)
 
 ## Phase 5: OpenAI-Compatible API ✅
-- [x] API server (`m2r/api_server.py`) verified working
+- [x] API server (`tinylab/api_server.py`) verified working
   - HTTPServer + OpenAIHandler pattern
   - `/v1/chat/completions` endpoint
   - `/v1/models` endpoint
@@ -80,9 +80,9 @@
 - [x] Analyzed simcot/codi architecture — confirmed 2-path (encoder/decoder split), NOT pure all-SWA
 - [x] Created `simcot-allswa` model type — single-path merger of SimCoT architecture
 - [x] Created `codi-allswa` model type — single-path merger of Codi architecture with discovery head
-- [x] Registered both in `m2r/train/models.py`
+- [x] Registered both in `tinylab/train/models.py`
 - [x] Created V36 (simcot-allswa) and V37 (codi-allswa) training scripts
-- [x] Created `m2r/bench/experiments_allswa.yaml` — 9 experiments (5 simcot-allswa + 4 codi-allswa)
+- [x] Created `tinylab/bench/experiments_allswa.yaml` — 9 experiments (5 simcot-allswa + 4 codi-allswa)
 - [x] Added `make train-allswa` target to Makefile
 - [x] Smoke-tested both models: build, forward, loss, backward pass OK
 - [x] Created `wiki/analysis/all-swa-architecture-analysis.md`
@@ -136,15 +136,15 @@
 - `scripts/train_fastsimcot_v33.py` (NEW)
 - `scripts/train_fastsimcot_v34.py` (NEW)
 - `scripts/train_fastsimcot_v35.py` (NEW)
-- `m2r/train/loop.py` (PATCHED)
-- `m2r/train/main.py` (PATCHED)
-- `m2r/train/cli.py` (PATCHED)
-- `m2r/train/config.py` (PATCHED)
-- `m2r/train/model_kwargs_struct.py` (PATCHED)
-- `m2r/train/models.py` (PATCHED)
-- `m2r/train/snapshot.py` (PATCHED)
-- `m2r/model/fast_simcot_model.py` (PATCHED)
-- `m2r/api_server.py` (PATCHED)
+- `tinylab/train/loop.py` (PATCHED)
+- `tinylab/train/main.py` (PATCHED)
+- `tinylab/train/cli.py` (PATCHED)
+- `tinylab/train/config.py` (PATCHED)
+- `tinylab/train/model_kwargs_struct.py` (PATCHED)
+- `tinylab/train/models.py` (PATCHED)
+- `tinylab/train/snapshot.py` (PATCHED)
+- `tinylab/model/fast_simcot_model.py` (PATCHED)
+- `tinylab/api_server.py` (PATCHED)
 - `pyproject.toml` (NEW)
 - `requirements.txt` (CLEANED)
 - `README.md` (REWRITTEN)

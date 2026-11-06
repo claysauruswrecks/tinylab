@@ -6,7 +6,7 @@ Thank you for your interest in contributing to the TinyLab research program.
 
 ```bash
 uv sync --extra dev
-cd m2r
+cd tinylab
 make help
 ```
 
@@ -18,7 +18,7 @@ TinyLab is a collection of ML projects focused on **tiny language models** (<10M
 
 ```
 tinylab/
-├── m2r/                    # Main ML package
+├── tinylab/                    # Main ML package
 │   ├── config.py           # Model/Data/Training configs
 │   ├── model/              # Model architectures (v0, fastsimcot, simcot, etc.)
 │   ├── train/              # Training loop and CLI
@@ -30,7 +30,7 @@ tinylab/
 │   └── tests/              # Unit tests
 ├── scripts/                # Training experiment scripts (v1+++ series)
 ├── wiki/                   # Documentation (concepts + entities)
-├── m2r/docs/               # Research documents
+├── tinylab/docs/               # Research documents
 ├── LICENSE
 └── README.md
 ```
@@ -38,8 +38,8 @@ tinylab/
 ## Development Workflow
 
 1. **Create a branch**: `git checkout -b feature/my-change`
-2. **Make changes**: Edit code in `m2r/` or `scripts/`
-3. **Run tests**: `cd m2r && uv run pytest tests/`
+2. **Make changes**: Edit code in `tinylab/` or `scripts/`
+3. **Run tests**: `cd tinylab && uv run pytest tests/`
 4. **Train locally**: `make train-fast` (10M token sweep)
 5. **Commit**: Write clear commit messages referencing experiment slugs
 6. **Push and open PR**

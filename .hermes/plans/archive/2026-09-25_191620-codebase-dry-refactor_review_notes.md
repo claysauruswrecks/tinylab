@@ -9,8 +9,8 @@ Read live source. Did not edit product code.
 - [x] `LAYER_VARIANTS` lists every current `elif model_type == "v0-allswa..."` plus `v0-d192`
 - [x] `v0-d192` does **not** force all-SWA (mixed `layer_types` stay)
 - [x] `v0-allswa-2l-d128` sets `d_model=128` and `d_ff=512`
-- [x] Package launcher is `m2r/m2r/bench/launch.py`. Top-level is `m2r/bench/launch.py`
-- [x] Tests import `from m2r.bench.launch import build_train_args` — keep that name
+- [x] Package launcher is `tinylab/bench/launch.py`. Top-level is `tinylab/bench/launch.py`
+- [x] Tests import `from tinylab.bench.launch import build_train_args` — keep that name
 - [x] YAML has 15 experiments today. After anchors, still 15 names
 - [x] Verdict: `PROCEED TO PHASE 1`
 
@@ -68,7 +68,7 @@ Plan YAML keeps those 15. Extra keys that stay per-row: `window` / `dff` / sandw
 
 ## Launchers
 
-- Tests: `m2r/tests/test_looping_benchmark.py` line 9 `from m2r.bench.launch import build_train_args`. Keep name.
+- Tests: `m2r/tests/test_looping_benchmark.py` line 9 `from tinylab.bench.launch import build_train_args`. Keep name.
 - Package already forwards sandwich flags. Top-level has `extract_metrics` + CSV + `--steps`. Plan YAGNI: skip CSV/`--steps` unless cheap. After shim, package wins (forwards YAML `lr`/`warmup`; no `--steps`). Already in plan gotchas.
 
 ## Task notes (not blockers)
@@ -81,7 +81,7 @@ Plan YAML keeps those 15. Extra keys that stay per-row: `window` / `dff` / sandw
 
 - 1.1 create tests only
 - 2.1 YAML only
-- 3.1 `m2r/m2r/train.py` only
+- 3.1 `tinylab/train.py` only
 - 4.1 both launchers in one task
 
 No conflict.

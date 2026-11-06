@@ -12,7 +12,7 @@ state: draft
 
 ## Summary
 
-The M2R grid benchmark (`m2r/bench/grid.py`) is a unified runner with 18 suites that test model architectures, components, training methods, and optimization features. Each suite runs in sequence with a ≤10 second wall-time cap.
+The M2R grid benchmark (`tinylab/bench/grid.py`) is a unified runner with 18 suites that test model architectures, components, training methods, and optimization features. Each suite runs in sequence with a ≤10 second wall-time cap.
 
 ## Suites
 
@@ -41,13 +41,13 @@ The M2R grid benchmark (`m2r/bench/grid.py`) is a unified runner with 18 suites 
 
 ```bash
 # Dry-run (first 4 models only, fast)
-python -m m2r.bench.grid --dry-run
+python -m tinylab.bench.grid --dry-run
 
 # Full run with wandb
-python -m m2r.bench.grid --wandb-project m2r-bench
+python -m tinylab.bench.grid --wandb-project m2r-bench
 
 # Custom wall-time cap
-python -m m2r.bench.grid --dry-run --wall-time 5.0
+python -m tinylab.bench.grid --dry-run --wall-time 5.0
 ```
 
 ## See Also

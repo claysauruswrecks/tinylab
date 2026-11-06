@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, loss-optimization, checkpointing, cpu-native, efficiency]
-sources: [m2r/m2r/model/core.py]
+sources: [tinylab/model/core.py]
 state: [CURRENT]
 ---
 

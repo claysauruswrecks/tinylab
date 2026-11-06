@@ -29,7 +29,7 @@ sources: [raw/research/attention-comparison.md]---
 
 ## Throughput composite score
 
-The throughput composite score is computed in `m2r/train/loop.py` at validation time:
+The throughput composite score is computed in `tinylab/train/loop.py` at validation time:
 
 ```python
 _five_axis = (train_tok_s * infer_tok_s) ** 0.5

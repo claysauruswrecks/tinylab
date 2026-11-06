@@ -25,7 +25,7 @@ DATA_FILE = "/Users/couchetard/.cache/huggingface/hub/datasets--littlelearner--L
 WANDB_DIR = os.path.join(REPO_DIR, "wandb-data")
 
 CMD = [
-    sys.executable, "-m", "m2r.train",
+    sys.executable, "-m", "tinylab.train",
     "--model", "fastsimcot",
     "--data-source", "local",
     "--data-file", DATA_FILE,

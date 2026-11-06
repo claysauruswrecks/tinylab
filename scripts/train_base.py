@@ -58,7 +58,7 @@ OPENAGENT_PUBLIC = Path("/Users/couchetard/openagent-workspace/public")
 DATA_FILE = str(OPENAGENT_PUBLIC / "littlelearner-chat" / "math.parquet")
 
 # uv run entry point (consistent with Makefile)
-UV_RUN_CMD = ["uv", "run", "-m", "m2r.train"]
+UV_RUN_CMD = ["uv", "run", "-m", "tinylab.train"]
 
 # Default CLI arguments shared by all FastSimCoT experiments
 DEFAULT_CMD = [

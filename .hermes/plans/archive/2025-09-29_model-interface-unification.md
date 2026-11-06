@@ -63,18 +63,18 @@ Do not edit product code in Phase 0.
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/best_block_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/chain_pool_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/spec_router_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/ultra_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/sandwich_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/composition_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/coconut_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/lotus_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/rlt_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/codi_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/simcot_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/fprm_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/best_block_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/chain_pool_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/spec_router_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/ultra_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/sandwich_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/composition_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/coconut_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/lotus_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/rlt_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/codi_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/simcot_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/fprm_model.py`
 
 **Current defaults (from AST scan):**
 
@@ -124,22 +124,22 @@ Do the same for all 12 files. Keep all other parameters unchanged. Keep all docs
 ```bash
 cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "
-from m2r.config import ModelConfig
-from m2r.model.v1.config import V1Config
+from tinylab.config import ModelConfig
+from tinylab.model.v1.config import V1Config
 
 # Test each model with minimal config
-from m2r.model.best_block_model import BestBlockModel
-from m2r.model.chain_pool_model import ChainPoolModel
-from m2r.model.spec_router_model import SpecRouterModel
-from m2r.model.ultra_model import UltraModel
-from m2r.model.sandwich_model import SandwichModel
-from m2r.model.composition_model import CompositionModel
-from m2r.model.coconut_model import CoconutModel
-from m2r.model.lotus_model import LotusModel
-from m2r.model.rlt_model import RLTModel
-from m2r.model.codi_model import CodiModel
-from m2r.model.simcot_model import SimCoTModel
-from m2r.model.fprm_model import FPRMModel
+from tinylab.model.best_block_model import BestBlockModel
+from tinylab.model.chain_pool_model import ChainPoolModel
+from tinylab.model.spec_router_model import SpecRouterModel
+from tinylab.model.ultra_model import UltraModel
+from tinylab.model.sandwich_model import SandwichModel
+from tinylab.model.composition_model import CompositionModel
+from tinylab.model.coconut_model import CoconutModel
+from tinylab.model.lotus_model import LotusModel
+from tinylab.model.rlt_model import RLTModel
+from tinylab.model.codi_model import CodiModel
+from tinylab.model.simcot_model import SimCoTModel
+from tinylab.model.fprm_model import FPRMModel
 
 cfg = ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64)
 
@@ -180,12 +180,12 @@ Expected output: `ALL 12 MODELS INSTANTIATED OK`
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/core.py` (V2Model, HybridModel, Model)
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/coconut_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/lotus_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/rlt_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/codi_model.py`
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/model/simcot_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/core.py` (V2Model, HybridModel, Model)
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/coconut_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/lotus_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/rlt_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/codi_model.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/model/simcot_model.py`
 
 **Code (complete, copy-paste):**
 
@@ -226,36 +226,36 @@ If the class already has a method that returns logits (like `Model.forward` in c
 cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "
 import torch
-from m2r.config import ModelConfig
-from m2r.model.v1.config import V1Config
+from tinylab.config import ModelConfig
+from tinylab.model.v1.config import V1Config
 
 # Test forward on all models
 models = []
 
-from m2r.model.core import Model, V2Model, HybridModel
+from tinylab.model.core import Model, V2Model, HybridModel
 models.append(('Model', Model(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 models.append(('V2Model', V2Model(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 models.append(('HybridModel', HybridModel(ModelConfig(d_model=16, n_layers=2, layer_types=('swa', 'swa'), vocab_size=64))))
 
-from m2r.model.coconut_model import CoconutModel
+from tinylab.model.coconut_model import CoconutModel
 models.append(('CoconutModel', CoconutModel(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 
-from m2r.model.lotus_model import LotusModel
+from tinylab.model.lotus_model import LotusModel
 models.append(('LotusModel', LotusModel(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 
-from m2r.model.rlt_model import RLTModel
+from tinylab.model.rlt_model import RLTModel
 models.append(('RLTModel', RLTModel(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 
-from m2r.model.codi_model import CodiModel
+from tinylab.model.codi_model import CodiModel
 models.append(('CodiModel', CodiModel(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 
-from m2r.model.simcot_model import SimCoTModel
+from tinylab.model.simcot_model import SimCoTModel
 models.append(('SimCoTModel', SimCoTModel(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 
-from m2r.model.best_block_model import BestBlockModel
+from tinylab.model.best_block_model import BestBlockModel
 models.append(('BestBlockModel', BestBlockModel(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 
-from m2r.model.ultra_model import UltraModel
+from tinylab.model.ultra_model import UltraModel
 models.append(('UltraModel', UltraModel(ModelConfig(d_model=16, n_layers=1, layer_types=('swa',), vocab_size=64))))
 
 x = torch.randint(0, 64, (2, 8))
@@ -288,7 +288,7 @@ Expected output: `ALL MODEL FORWARD METHODS OK`
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/grid.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/bench/grid.py`
 
 **Code (complete, copy-paste):**
 
@@ -361,15 +361,15 @@ cd /home/hermes/workspace/private/tinylab/m2r
 python3 -c "
 import sys
 sys.path.insert(0, '.')
-from m2r.config import ModelConfig
-from m2r.model.v1.config import V1Config
+from tinylab.config import ModelConfig
+from tinylab.model.v1.config import V1Config
 
 # Inline the _min_cfg and _make_model functions from the patched grid.py
 # and verify they work
-exec(open('m2r/bench/grid.py').read().split('def _min_cfg')[0])
+exec(open('tinylab/bench/grid.py').read().split('def _min_cfg')[0])
 
 # Just verify the patched file imports without syntax errors
-exec(open('m2r/bench/grid.py').read())
+exec(open('tinylab/bench/grid.py').read())
 print('grid.py parses OK')
 "
 ```
@@ -390,7 +390,7 @@ print('grid.py parses OK')
 
 **Files:**
 
-- Modify `/home/hermes/workspace/private/tinylab/m2r/m2r/bench/grid.py`
+- Modify `/home/hermes/workspace/private/tinylab/tinylab/bench/grid.py`
 
 **Code (complete, copy-paste):**
 

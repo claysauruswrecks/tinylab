@@ -1,7 +1,7 @@
 # Task 1.1 Handoff: bench_all_families.py Skeleton
 
 ## What was done
-- Created `m2r/bench/suites/bench_all_families.py` at the exact path specified
+- Created `tinylab/bench/suites/bench_all_families.py` at the exact path specified
 - File written with exact code provided (1,613 bytes, 49 lines)
 - Includes: proper imports (argparse, json, time, pathlib, torch), `parse_args()`, `run()` stub, `if __name__ == "__main__"` block
 
@@ -22,7 +22,7 @@
 - **Action for next task**: install torch (`uv add torch`) before running `--help` or any actual benchmark execution
 
 ## Files created/modified
-- **Created**: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/bench_all_families.py`
+- **Created**: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/bench_all_families.py`
 - **Created**: `/Users/couchetard/openagent-workspace/private/tinylab/.hermes/plans/` (directory)
 
 ## Issues encountered

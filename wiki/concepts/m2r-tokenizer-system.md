@@ -4,7 +4,7 @@ created: 2026-09-30
 updated: 2026-09-30
 type: concept
 tags: [tokenizer, amx-bpe, unicode, byte-level, bpe, vocab, special-tokens]
-sources: [m2r/data/tokenizer.py, m2r/data/dataset.py, m2r/data/special_tokens.py]
+sources: [tinylab/data/tokenizer.py, tinylab/data/dataset.py, tinylab/data/special_tokens.py]
 confidence: high
 state: current
 ---

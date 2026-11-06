@@ -100,7 +100,7 @@ Update this table after every parent verify+commit. Do not skip rows.
 **Objective:** Rename scoring functions. No backwards compatibility.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/utils/score.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/utils/score.py`
 
 **Changes:**
 
@@ -185,7 +185,7 @@ Expected: `score.py parses OK`
 **Objective:** Rename `_five_axis` / `_six_axis` variables to `_pareto_score`. Update log messages. Rename "4-axis metrics" → "component metrics".
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/train/loop.py` (~lines 1053-1090)
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/loop.py` (~lines 1053-1090)
 
 **Changes:**
 1. `_five_axis` → `_pareto_score`
@@ -217,7 +217,7 @@ Expected: `loop.py parses OK`
 **Objective:** Update all references from `five_axis_score` / `composite_score` to new names.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/select_fastest.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/select_fastest.py`
 
 **Changes (all occurrences):**
 - Import: `from .utils.score import five_axis_score` → `from .utils.score import pareto_score`
@@ -264,7 +264,7 @@ Expected: `select_fastest.py parses OK`
 **Objective:** Clarify that "4-axis" refers to Suite 16 component metrics (tok/s, loss, L3, tps/lps), NOT the Pareto score. Rename suite name.
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/four_axis_component.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/four_axis_component.py`
 
 **Changes:**
 1. Docstring: add note "This is NOT the Pareto composite score. The Pareto score is a 6-axis geometric mean computed per-model in train/loop.py."
@@ -276,7 +276,7 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.6: Rename in suite_results.py
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/suite_results.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/suite_results.py`
 
 **Changes:**
 1. Class: `FourAxisComponentResult` → `ComponentBenchResult`
@@ -289,7 +289,7 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.7: Rename in model_variants_bench.py
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/model_variants_bench.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/model_variants_bench.py`
 
 **Changes:**
 1. Docstring: "Tests 15 model families at small dims for 4-axis component metrics" → "Tests 15 model families at small dims for component metrics"
@@ -302,12 +302,12 @@ Expected: `select_fastest.py parses OK`
 ### Task 1.8: Rename in grid.py
 
 **Files:**
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/runners/grid.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/runners/grid.py`
 
 **Changes:**
 1. Report header: "Suite 16: 4-Axis Component Benchmarks" → "Suite 16: Component Benchmarks"
 2. Suite list: "16. 4-Axis Component Benchmarks" → "16. Component Benchmarks (Suite 16)"
-3. Report files: `m2r/bench/grid_bench_report.md` and `m2r/bench/runners/grid_bench_report.md` — "4-Axis Component" → "Component Bench"
+3. Report files: `tinylab/bench/grid_bench_report.md` and `tinylab/bench/runners/grid_bench_report.md` — "4-Axis Component" → "Component Bench"
 
 ---
 
@@ -391,7 +391,7 @@ Expected: `0`
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.catalog import runner_suites
+from tinylab.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 correctness_keys = ['model_architecture', 'certification', 'bpe', 'precision_scan']
 for k in correctness_keys:
@@ -427,7 +427,7 @@ print(f'Correctness suites removed. Runner now has {len(runner)} suites')
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.catalog import runner_suites, cli_suites
+from tinylab.catalog import runner_suites, cli_suites
 runner = [s.key for s in runner_suites()]
 cli = [s.key for s in cli_suites()]
 print(f'Runner suites: {len(runner)}')
@@ -459,7 +459,7 @@ Both test model families. Suite 20 adds throughput/L3 metrics but Suite 4 alread
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.catalog import runner_suites
+from tinylab.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'model_variants_bench' not in runner, 'model_variants_bench still in runner'
 assert 'model_architecture' in runner, 'model_architecture missing from runner'
@@ -488,7 +488,7 @@ Suite 18 is a subset of train_all.py's functionality. It should not be in the ru
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.catalog import runner_suites
+from tinylab.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'training_grid' not in runner, 'training_grid still in runner'
 print('Suite 18 removed from runner (use scripts/train_all.py)')
@@ -503,7 +503,7 @@ print('Suite 18 removed from runner (use scripts/train_all.py)')
 
 **Naming clarification:** "seq_len" refers to the sequence length of the input tensor (the forward pass dimension). "Context window" refers to the maximum supported sequence length of the model architecture (e.g., 2048 tokens for standard RoPE, 8192 for YaRN RoPE). These are different: seq_len is the test input size, context window is the model's capacity.
 
-**New suite file:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/seq_len_scaling.py`
+**New suite file:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/seq_len_scaling.py`
 
 **Catalog entry:**
 ```python
@@ -525,7 +525,7 @@ SuiteSpec(
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.catalog import runner_suites
+from tinylab.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'seq_len_scaling' in runner, 'seq_len_scaling not in runner_suites'
 print('seq_len_scaling added to runner suites')
@@ -540,7 +540,7 @@ print('seq_len_scaling added to runner suites')
 
 **Naming clarification:** This suite tests **context window extension methods** — techniques that allow models to handle sequence lengths beyond their native context window. It measures the overhead of these methods, not the throughput vs input sequence length (that is Task 2.5).
 
-**New suite file:** `/Users/couchetard/openagent-workspace/private/tinylab/m2r/bench/suites/context_window_extension.py`
+**New suite file:** `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/bench/suites/context_window_extension.py`
 
 **Catalog entry:**
 ```python
@@ -562,7 +562,7 @@ SuiteSpec(
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.catalog import runner_suites
+from tinylab.catalog import runner_suites
 runner = [s.key for s in runner_suites()]
 assert 'context_window_extension' in runner, 'context_window_extension not in runner_suites'
 print('context_window_extension added to runner suites')
@@ -611,7 +611,7 @@ Note: swa_block IS tested via SlidingWindowAttention import, so the true unique 
 **Verification:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.catalog import COMPONENTS
+from tinylab.catalog import COMPONENTS
 print(f'Catalog components: {len(COMPONENTS)}')
 for c in COMPONENTS:
     print(f'  {c}')
@@ -756,7 +756,7 @@ cd /Users/couchetard/openagent-workspace/private/tinylab && grep -rn "five_axis\
 **Command:**
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab/m2r && python -c "
-from m2r.bench.utils.score import pareto_score, toksec_harmonic_mean, _six_axis_score
+from tinylab.bench.utils.score import pareto_score, toksec_harmonic_mean, _six_axis_score
 print('All score imports OK')
 "
 ```

@@ -6,7 +6,7 @@ Historical scripts (v3-v19) use the HuggingFace cache path and are
 kept for reference only. New experiments (v20+) use train_base.py.
 
 To run a historical experiment with the modern config:
-    python -m m2r.train $(python scripts/consolidated_experiments.py --run v19)
+    python -m tinylab.train $(python scripts/consolidated_experiments.py --run v19)
 
 Each line shows: experiment name -> unique flags beyond the base config.
 """

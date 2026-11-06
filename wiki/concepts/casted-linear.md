@@ -4,7 +4,7 @@ created: 2026-09-24
 updated: 2026-09-24
 type: concept
 tags: [architecture, bf16, memory-bandwidth, v1, cpu-native]
-sources: [m2r/m2r/model/v1/bottleneck_ffn.py]
+sources: [tinylab/model/v1/bottleneck_ffn.py]
 state: [CURRENT]
 ---
 

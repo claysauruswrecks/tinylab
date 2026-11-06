@@ -25,7 +25,7 @@ BASE = Path(__file__).parent.parent
 
 # Build command
 CMD = (
-    f"uv run python -m m2r.train "
+    f"uv run python -m tinylab.train "
     f"--model fastsimcot "
     f"--tokenizer-type unicode "
     f"--banned-tokens 256-16383 "

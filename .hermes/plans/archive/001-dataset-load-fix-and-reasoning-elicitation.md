@@ -46,7 +46,7 @@ class DataConfig:
     dataset_config: str = "math"  # "math" or "general_knowledge"
 ```
 
-### Task 1.2: Update TokenizedDataset (`m2r/data/dataset.py`)
+### Task 1.2: Update TokenizedDataset (`tinylab/data/dataset.py`)
 
 **Changes needed:**
 1. Update `__init__()` to accept `dataset_name` and `dataset_config` parameters
@@ -90,7 +90,7 @@ dataset = TokenizedDataset(
 
 ### Task 1.4: Update download_data.py
 
-**File:** `m2r/scripts/download_data.py`, `download_littlecurriculum()` function
+**File:** `tinylab/scripts/download_data.py`, `download_littlecurriculum()` function
 
 **Change:** Update to use `LittleCurriculum-Chat` with `math` config, and handle the new schema properly
 
@@ -124,21 +124,21 @@ Add `data_source: str = "huggingface"` to DataConfig.
 
 ## Phase 3: Build Reasoning Elicitation Pipeline
 
-### Task 3.1: Create elicitation utility (`m2r/m2r/data/elicitation.py`)
+### Task 3.1: Create elicitation utility (`tinylab/data/elicitation.py`)
 
 **ReasoningTracer class:**
 - Heuristic mode (no LLM required): Parse problem, generate template steps
 - LLM mode (future): Prompt larger model, filter by answer correctness
 
-### Task 3.2: STaR loop (`m2r/m2r/train/star_data.py`)
+### Task 3.2: STaR loop (`tinylab/train/star_data.py`)
 
 Iterative: train → generate traces → filter → retrain
 
-### Task 3.3: TPT loop (`m2r/m2r/train/tpt.py`)
+### Task 3.3: TPT loop (`tinylab/train/tpt.py`)
 
 Think-Prune-Train: generate candidates, prune by answer match, SFT on survivors
 
-### Task 3.4: GRPO (`m2r/m2r/train/grpo.py`)
+### Task 3.4: GRPO (`tinylab/train/grpo.py`)
 
 Group Relative Policy Optimization for reasoning reward
 
@@ -165,19 +165,19 @@ Group Relative Policy Optimization for reasoning reward
 - Do NOT modify core model architecture
 - Do NOT modify tokenizer implementations
 - Do NOT change training loop core
-- All new code in `m2r/m2r/data/` or `m2r/m2r/train/`
+- All new code in `tinylab/data/` or `tinylab/train/`
 - Serial subagents only
 
 ## Files Summary
 
 ### Modify:
-1. `m2r/m2r/config.py` — DataConfig additions
-2. `m2r/m2r/data/dataset.py` — dataset loading, MathCAMPS support
-3. `m2r/m2r/train.py` — pass dataset config
-4. `m2r/scripts/download_data.py` — update dataset paths
+1. `tinylab/config.py` — DataConfig additions
+2. `tinylab/data/dataset.py` — dataset loading, MathCAMPS support
+3. `tinylab/train.py` — pass dataset config
+4. `tinylab/scripts/download_data.py` — update dataset paths
 
 ### Create:
-1. `m2r/m2r/data/elicitation.py` — reasoning tracer
-2. `m2r/m2r/train/star_data.py` — STaR data generation
-3. `m2r/m2r/train/tpt.py` — Think-Prune-Train
-4. `m2r/m2r/train/grpo.py` — GRPO reasoning rewards
+1. `tinylab/data/elicitation.py` — reasoning tracer
+2. `tinylab/train/star_data.py` — STaR data generation
+3. `tinylab/train/tpt.py` — Think-Prune-Train
+4. `tinylab/train/grpo.py` — GRPO reasoning rewards

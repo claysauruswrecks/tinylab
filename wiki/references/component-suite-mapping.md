@@ -10,10 +10,10 @@ state: draft
 
 # M2R Component-to-Suite Mapping
 
-**Repository:** `/home/hermes/workspace/private/tinylab/m2r`
+**Repository:** `/home/hermes/workspace/private/tinylab/tinylab`
 **Date:** 2026-09-28
-**Models scanned:** 28 Python files in `m2r/model/` (+ `m2r/model/v1/`)
-**Suites analyzed:** 15 suites in `m2r/bench/grid.py`
+**Models scanned:** 28 Python files in `tinylab/model/` (+ `tinylab/model/v1/`)
+**Suites analyzed:** 15 suites in `tinylab/bench/grid.py`
 
 ## Summary Statistics
 
@@ -33,91 +33,91 @@ state: draft
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **Model** (v0) | `m2r/model/core.py` | 1, 4 | direct |
-| **V2Model** | `m2r/model/core.py` | 11 | direct |
-| **HybridModel** | `m2r/model/core.py` | 11 | direct |
-| **V1Model** | `m2r/model/v1/core.py` | 1, 4 | direct |
-| **Block** (v0 attention block) | `m2r/model/core.py` | 1, 4 | direct |
-| **LinearAttentionBlock** (v0) | `m2r/model/core.py` | 1, 4, 14 | direct |
+| **Model** (v0) | `tinylab/model/core.py` | 1, 4 | direct |
+| **V2Model** | `tinylab/model/core.py` | 11 | direct |
+| **HybridModel** | `tinylab/model/core.py` | 11 | direct |
+| **V1Model** | `tinylab/model/v1/core.py` | 1, 4 | direct |
+| **Block** (v0 attention block) | `tinylab/model/core.py` | 1, 4 | direct |
+| **LinearAttentionBlock** (v0) | `tinylab/model/core.py` | 1, 4, 14 | direct |
 
 ### v1 Subsystem
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **V1Config** | `m2r/model/v1/config.py` | 1, 4, 11 | direct |
-| **V1Block** | `m2r/model/v1/block.py` | 1, 4 | direct |
-| **BandedSlidingWindowAttention** | `m2r/model/v1/banded_swa.py` | 1, 4 | direct |
-| **VectorizedLinearAttention** | `m2r/model/v1/vectorized_lin.py` | 1, 4 | direct |
-| **BottleneckFFN** | `m2r/model/v1/bottleneck_ffn.py` | 1, 4 | direct |
-| **CastedLinear** | `m2r/model/v1/bottleneck_ffn.py` | 1, 4 | direct |
-| **QKNorm** | `m2r/model/v1/qk_norm.py` | 1, 4 | direct |
-| `spectral_normed_linear` | `m2r/model/v1/spectral_norm.py` | 1, 4 | indirect |
+| **V1Config** | `tinylab/model/v1/config.py` | 1, 4, 11 | direct |
+| **V1Block** | `tinylab/model/v1/block.py` | 1, 4 | direct |
+| **BandedSlidingWindowAttention** | `tinylab/model/v1/banded_swa.py` | 1, 4 | direct |
+| **VectorizedLinearAttention** | `tinylab/model/v1/vectorized_lin.py` | 1, 4 | direct |
+| **BottleneckFFN** | `tinylab/model/v1/bottleneck_ffn.py` | 1, 4 | direct |
+| **CastedLinear** | `tinylab/model/v1/bottleneck_ffn.py` | 1, 4 | direct |
+| **QKNorm** | `tinylab/model/v1/qk_norm.py` | 1, 4 | direct |
+| `spectral_normed_linear` | `tinylab/model/v1/spectral_norm.py` | 1, 4 | indirect |
 
 ### Variant Models (Suite 4: Architecture Comparison)
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **SandwichModel** | `m2r/model/sandwich_model.py` | 4 | direct |
-| **CompositionModel** | `m2r/model/composition_model.py` | 4 | direct |
-| **RLTModel** | `m2r/model/rlt_model.py` | 4 | direct |
-| **CoconutModel** | `m2r/model/coconut_model.py` | 4 | direct |
-| **LotusModel** | `m2r/model/lotus_model.py` | 4 | direct |
-| **CodiModel** | `m2r/model/codi_model.py` | 4 | direct |
-| **SimCoTModel** | `m2r/model/simcot_model.py` | 4 | direct |
-| **FPRMModel** | `m2r/model/fprm_model.py` | 4 | direct |
+| **SandwichModel** | `tinylab/model/sandwich_model.py` | 4 | direct |
+| **CompositionModel** | `tinylab/model/composition_model.py` | 4 | direct |
+| **RLTModel** | `tinylab/model/rlt_model.py` | 4 | direct |
+| **CoconutModel** | `tinylab/model/coconut_model.py` | 4 | direct |
+| **LotusModel** | `tinylab/model/lotus_model.py` | 4 | direct |
+| **CodiModel** | `tinylab/model/codi_model.py` | 4 | direct |
+| **SimCoTModel** | `tinylab/model/simcot_model.py` | 4 | direct |
+| **FPRMModel** | `tinylab/model/fprm_model.py` | 4 | direct |
 
 ### Attention Components
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **SlidingWindowAttention** (v0) | `m2r/model/swa.py` | 1, 14 | direct |
-| **LinearAttention** (v0) | `m2r/model/lin_attn.py` | 14 | direct |
-| **PoolAttention** | `m2r/model/lotus_model.py` | 4 | indirect |
+| **SlidingWindowAttention** (v0) | `tinylab/model/swa.py` | 1, 14 | direct |
+| **LinearAttention** (v0) | `tinylab/model/lin_attn.py` | 14 | direct |
+| **PoolAttention** | `tinylab/model/lotus_model.py` | 4 | indirect |
 
 ### FFN / MLP / Norm
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **RMSNorm** | `m2r/model/mlp.py` | 1, 14 | direct |
-| `ScalarRMSNorm` | `m2r/model/mlp.py` | 1, 4 | indirect |
+| **RMSNorm** | `tinylab/model/mlp.py` | 1, 14 | direct |
+| `ScalarRMSNorm` | `tinylab/model/mlp.py` | 1, 4 | indirect |
 
 ### Gating / Routing
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **MoRRouter** | `m2r/model/mor_router.py` | 4, 9, 10 | direct |
-| **MoEMLP** | `m2r/model/moe.py` | 1, 4, 9 | direct |
-| `_Gather` | `m2r/model/moe.py` | 9 | direct |
+| **MoRRouter** | `tinylab/model/mor_router.py` | 4, 9, 10 | direct |
+| **MoEMLP** | `tinylab/model/moe.py` | 1, 4, 9 | direct |
+| `_Gather` | `tinylab/model/moe.py` | 9 | direct |
 
 ### Recurrent / Loop
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **LoopBlock** | `m2r/model/loop_block.py` | 4, 10 | direct |
-| `_CoreBlockWrapper` | `m2r/model/sandwich_model.py` | 4 | direct |
+| **LoopBlock** | `tinylab/model/loop_block.py` | 4, 10 | direct |
+| `_CoreBlockWrapper` | `tinylab/model/sandwich_model.py` | 4 | direct |
 
 ### Loss / Output
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **AdaptiveSoftmaxModel** | `m2r/model/adaptive_softmax.py` | 7 | direct |
-| `AdaptiveSoftmaxHead` | `m2r/model/adaptive_softmax.py` | 7 | indirect |
+| **AdaptiveSoftmaxModel** | `tinylab/model/adaptive_softmax.py` | 7 | direct |
+| `AdaptiveSoftmaxHead` | `tinylab/model/adaptive_softmax.py` | 7 | indirect |
 
 ### Cache / State
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| **SlidingWindowCache** | `m2r/model/sliding_window_cache.py` | 4, 15 | direct |
-| **FixedPointState** | `m2r/model/fprm_model.py` | 4 | indirect |
+| **SlidingWindowCache** | `tinylab/model/sliding_window_cache.py` | 4, 15 | direct |
+| **FixedPointState** | `tinylab/model/fprm_model.py` | 4 | indirect |
 
 ### Utility Modules (No Classes)
 
 | Component | File | Suites | Coverage |
 |-----------|------|--------|----------|
-| `DepthSampler` | `m2r/model/depth_sampler.py` | — | none |
-| `RoPE functions` | `m2r/model/rope.py` | 1, 4 | indirect |
-| `iterative_supervision` | `m2r/model/iterative_supervision.py` | — | none |
-| `linear_attention` | `m2r/model/linear_attention.py` | — | none |
+| `DepthSampler` | `tinylab/model/depth_sampler.py` | — | none |
+| `RoPE functions` | `tinylab/model/rope.py` | 1, 4 | indirect |
+| `iterative_supervision` | `tinylab/model/iterative_supervision.py` | — | none |
+| `linear_attention` | `tinylab/model/linear_attention.py` | — | none |
 
 ## Gap List: Components Missing Direct Benchmarks
 

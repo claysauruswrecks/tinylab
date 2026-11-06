@@ -192,7 +192,7 @@ For each experiment, we measure:
 
 ## H5: SWA Padding Bug (Discovered Oct 26)
 
-**Claim:** The `_pad_sequence()` function in `m2r/infer.py` pads sequences with zeros to satisfy the SWA window constraint (T % 128 == 0). During autoregressive generation, this means the last position is always a zero-padded token. The `FastSimCoTModel.body()` takes `h_encoded[:, -1, :]` (last position), which is always the zero-padded token. The GRU memory therefore sees the same input at every generation step, producing identical output.
+**Claim:** The `_pad_sequence()` function in `tinylab/infer.py` pads sequences with zeros to satisfy the SWA window constraint (T % 128 == 0). During autoregressive generation, this means the last position is always a zero-padded token. The `FastSimCoTModel.body()` takes `h_encoded[:, -1, :]` (last position), which is always the zero-padded token. The GRU memory therefore sees the same input at every generation step, producing identical output.
 
 **Fix:** Pass the last real token to `_pad_sequence()` so padding uses the actual generated token instead of zeros.
 

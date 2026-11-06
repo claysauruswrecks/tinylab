@@ -23,7 +23,7 @@ Models are chat bot LLMs — they should train and run inference like regular LL
 
 ## Data Flow: Raw Dataset → Model → Snapshot
 
-### Step 1: Dataset Loading (`m2r/data/dataset.py`)
+### Step 1: Dataset Loading (`tinylab/data/dataset.py`)
 
 **Source:** `littlelearner/LittleCurriculum-Chat` config `math` (HuggingFace streaming)
 
@@ -75,7 +75,7 @@ Columns discovered: "problem" (priority over "text", "instruction")
 
 **Critical:** The loss mask uses the **first** `turn:assistant` in the sequence. Since the sequence may span multiple records, this finds the first assistant turn — which could be in the middle of a record if the previous record's EOT was not included.
 
-### Step 4: Training Loop (`m2r/train/loop.py`)
+### Step 4: Training Loop (`tinylab/train/loop.py`)
 
 **Batch extraction** (line 84-86):
 ```python
@@ -100,7 +100,7 @@ full_io_snapshot(
 )
 ```
 
-### Step 5: Snapshot Logging (`m2r/train/snapshot.py`)
+### Step 5: Snapshot Logging (`tinylab/train/snapshot.py`)
 
 **`full_io_snapshot` function** (line 276):
 
@@ -160,7 +160,7 @@ full_io_snapshot(
 
 ### Bug 4: Missing `sample_datasets.py` Script
 
-The script `m2r/scripts/sample_datasets.py` was deleted in commit `59d09fd`. Only a broken symlink `sample_dataset.py` → `sample_datasets.py` remains. This script was the **only end-to-end verification tool** for the data pipeline.
+The script `tinylab/scripts/sample_datasets.py` was deleted in commit `59d09fd`. Only a broken symlink `sample_dataset.py` → `sample_datasets.py` remains. This script was the **only end-to-end verification tool** for the data pipeline.
 
 ## The Sample Script (Restored from git)
 

@@ -25,9 +25,9 @@ Add metrics harvesting to the existing `make train-all` grid run, then use those
 Read `launch.py`, `train.py`, and the training loop to identify where metrics are available and where to inject harvesting.
 
 Key files:
-- `m2r/bench/runners/launch.py` — grid runner, orchestrates experiments
+- `tinylab/bench/runners/launch.py` — grid runner, orchestrates experiments
 - `m2r/train.py` — training loop, computes `tok_per_sec`, `loss`, `l3_mb`, `efficiency_ratio`
-- `m2r/model/factory.py` (or equivalent) — model creation, needed for param count
+- `tinylab/model/factory.py` (or equivalent) — model creation, needed for param count
 
 ### Phase 1: Metrics output from train.py
 
@@ -64,7 +64,7 @@ Implementation:
 
 ### Phase 2: Metrics aggregation in launch.py
 
-**File:** `m2r/bench/runners/launch.py`
+**File:** `tinylab/bench/runners/launch.py`
 
 After each experiment subprocess completes:
 1. Look for the metrics JSON file (same directory as W&B output, or passed as a known path)
@@ -84,13 +84,13 @@ Implementation:
 
 ### Phase 3: `bench/select_fastest.py`
 
-**File:** `m2r/bench/select_fastest.py`
+**File:** `tinylab/bench/select_fastest.py`
 
 New script that reads `bench/output/grid_metrics.jsonl` and selects the top N experiments by throughput.
 
 Usage:
 ```bash
-uv run m2r/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
+uv run tinylab/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
 ```
 
 Output is a YAML file with the selected experiments, compatible with the existing `launch.py` grid runner:
@@ -126,15 +126,15 @@ To get original parameters, `select_fastest.py` needs access to the experiment d
 New target:
 ```makefile
 train-fast:
-	@uv run m2r/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
-	@PYTHONPATH=.. uv run m2r/bench/runners/launch.py bench/output/fastest10.yaml
+	@uv run tinylab/bench/select_fastest.py --top 10 --output bench/output/fastest10.yaml
+	@PYTHONPATH=.. uv run tinylab/bench/runners/launch.py bench/output/fastest10.yaml
 ```
 
 Optional: allow overriding N via environment variable:
 ```makefile
 train-fast:
-	@uv run m2r/bench/select_fastest.py --top ${N:-10} --output bench/output/fastest${N:-10}.yaml
-	@PYTHONPATH=.. uv run m2r/bench/runners/launch.py bench/output/fastest${N:-10}.yaml
+	@uv run tinylab/bench/select_fastest.py --top ${N:-10} --output bench/output/fastest${N:-10}.yaml
+	@PYTHONPATH=.. uv run tinylab/bench/runners/launch.py bench/output/fastest${N:-10}.yaml
 ```
 
 ### Phase 5: Metrics report
@@ -142,7 +142,7 @@ train-fast:
 Optional enhancement: a summary report after `make train-all` completes:
 
 ```bash
-uv run m2r/bench/select_fastest.py --report bench/output/grid_metrics.jsonl
+uv run tinylab/bench/select_fastest.py --report bench/output/grid_metrics.jsonl
 ```
 
 Output:
@@ -162,8 +162,8 @@ Median throughput: 98234 tok/s
 ## Files to modify/create
 
 1. **`m2r/train.py`** — Add metrics JSON output at end of training loop
-2. **`m2r/bench/runners/launch.py`** — Read metrics JSON after each experiment, append to JSONL
-3. **`m2r/bench/select_fastest.py`** — New: read JSONL, select top N, write YAML
+2. **`tinylab/bench/runners/launch.py`** — Read metrics JSON after each experiment, append to JSONL
+3. **`tinylab/bench/select_fastest.py`** — New: read JSONL, select top N, write YAML
 4. **`Makefile`** — Add `train-fast` target
 5. **`bench/output/`** — New directory for metrics output
 
@@ -187,7 +187,7 @@ Median throughput: 98234 tok/s
 - Phase 2: Metrics aggregation in `launch.py` — harvests JSON after each experiment, appends to `bench/output/grid_metrics.jsonl` (deduplication via run_slug)
 - Phase 3: `bench/select_fastest.py` — reads JSONL, filters failures, sorts by throughput, picks top N, writes YAML compatible with launch.py
 - Phase 4: `make train-fast` — `make train-fast N=10` selects top 10 fastest and re-runs them
-- Phase 5: Report mode — `uv run m2r/bench/select_fastest.py --report` prints human-readable grid summary
+- Phase 5: Report mode — `uv run tinylab/bench/select_fastest.py --report` prints human-readable grid summary
 
 ## Remaining Items
 

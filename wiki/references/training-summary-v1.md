@@ -16,7 +16,7 @@ sources: [raw/references/training-summary-v1.md]---
 
 **Date:** September 23, 2026
 
-**Working Directory:** `/home/hermes/workspace/private/tinylab/m2r/`
+**Working Directory:** `/home/hermes/workspace/private/tinylab/tinylab/`
 
 ---
 
@@ -81,9 +81,9 @@ sources: [raw/references/training-summary-v1.md]---
 **Evidence:**
 - Cached tokenizer.json (17MB) exists at:
   - `/home/hermes/.cache/huggingface/hub/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
-  - `/home/hermes/workspace/private/tinylab/m2r/m2r/data/tokenizer/nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
+  - `/home/hermes/workspace/private/tinylab/tinylab/data/tokenizer/nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
 - The `ensure_tokenizer()` function uses repo ID normalization (`/` → `--`)
-- When `cache_dir` is `m2r/data/tokenizer`, the expected path is `m2r/data/tokenizer/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
+- When `cache_dir` is `tinylab/data/tokenizer`, the expected path is `tinylab/data/tokenizer/models--nvidia--NVIDIA-Nemotron-Nano-9B-v2/`
 - This path does exist with `tokenizer.json` (17MB)
 
 **Status:** FIXED — tokenizer.json was copied to the expected location. Tokenizer loads correctly.
@@ -117,17 +117,17 @@ sources: [raw/references/training-summary-v1.md]---
 
 ## Code Changes Made During Investigation
 
-### Fixed: `m2r/train.py`
-- Line 86: Added `create_dataloader` to import from `m2r.data.dataset` module
+### Fixed: `tinylab/train.py`
+- Line 86: Added `create_dataloader` to import from `tinylab.data.dataset` module
 - Line 256: Added `vocab_size` parameter to `TokenizedDataset` constructor
 - Line 316: Changed `dataset.create_dataloader(dataset)` to `create_dataloader(dataset)`
 
-### Fixed: `m2r/data/dataset.py`
+### Fixed: `tinylab/data/dataset.py`
 - Added `vocab_size` parameter to `TokenizedDataset.__init__()` (default 16384)
 - Stored as `self.model_vocab_size` to avoid shadowing tokenizer property
 - Updated `_process_batch()` to clamp token IDs: `min(id, self.model_vocab_size - 1)`
 
-### Created: `m2r/data/local/synthetic.txt`
+### Created: `tinylab/data/local/synthetic.txt`
 - 100,000 synthetic sentences (4.4 MB)
 - Simple English grammar patterns for testing
 - Needs to be tokenized and used as a fallback dataset
@@ -158,8 +158,8 @@ sources: [raw/references/training-summary-v1.md]---
 The `TokenizedDataset` class needs to support a local data source as a fallback when HF streaming fails.
 
 **Steps:**
-1. Tokenize `m2r/data/local/synthetic.txt` using the cached tokenizer
-2. Save tokenized data as `m2r/data/local/tokens.npy` (numpy array of uint16)
+1. Tokenize `tinylab/data/local/synthetic.txt` using the cached tokenizer
+2. Save tokenized data as `tinylab/data/local/tokens.npy` (numpy array of uint16)
 3. Add a `local_data_path` parameter to `TokenizedDataset` to override HF streaming
 4. When `local_data_path` is provided, load from numpy file instead of HF
 
@@ -212,15 +212,15 @@ The `TokenizedDataset` class needs to support a local data source as a fallback 
 
 | File | Change |
 |---|---|
-| `m2r/train.py` | Fixed `create_dataloader` import, added vocab_size param, improved logging |
-| `m2r/data/dataset.py` | Added model_vocab_size, token ID clamping |
-| `m2r/data/local/synthetic.txt` | Created 100K synthetic sentences |
+| `tinylab/train.py` | Fixed `create_dataloader` import, added vocab_size param, improved logging |
+| `tinylab/data/dataset.py` | Added model_vocab_size, token ID clamping |
+| `tinylab/data/local/synthetic.txt` | Created 100K synthetic sentences |
 
 ## Files Created
 
 | File | Size | Purpose |
 |---|---|---|
-| `m2r/data/local/synthetic.txt` | 4.4 MB | Synthetic training data |
+| `tinylab/data/local/synthetic.txt` | 4.4 MB | Synthetic training data |
 | `training_summary_v1.md` | This file | Training run documentation |
 
 ---

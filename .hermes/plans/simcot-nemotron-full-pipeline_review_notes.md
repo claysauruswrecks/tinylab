@@ -11,17 +11,17 @@
 
 | File | Exists | Notes |
 |------|--------|-------|
-| `m2r/train/loop.py` | ✅ | 42,485 chars, 875 lines |
-| `m2r/train/main.py` | ✅ | 16,556 chars, 347 lines |
-| `m2r/data/dataset.py` | ✅ | 29,912 chars, 679 lines |
-| `m2r/train/config.py` | ✅ | 8,174 chars, 150 lines |
-| `m2r/train/cli.py` | ✅ | 15,594 chars, 423 lines |
+| `tinylab/train/loop.py` | ✅ | 42,485 chars, 875 lines |
+| `tinylab/train/main.py` | ✅ | 16,556 chars, 347 lines |
+| `tinylab/data/dataset.py` | ✅ | 29,912 chars, 679 lines |
+| `tinylab/train/config.py` | ✅ | 8,174 chars, 150 lines |
+| `tinylab/train/cli.py` | ✅ | 15,594 chars, 423 lines |
 | `m2r/api_server.py` | ✅ | 14,761 chars, 366 lines |
-| `m2r/model/simcot_model.py` | ✅ | Referenced indirectly, 277 lines |
-| `m2r/bench/runners/launch.py` | ✅ | Referenced by runner command |
-| `m2r/bench/runners/experiment_def.py` | ✅ | ExperimentDef struct |
-| `m2r/data/nemotron_datasets.py` | ✅ | Already exists in codebase |
-| `m2r/data/special_tokens.py` | ✅ | PUA registry (62 lines) |
+| `tinylab/model/simcot_model.py` | ✅ | Referenced indirectly, 277 lines |
+| `tinylab/bench/runners/launch.py` | ✅ | Referenced by runner command |
+| `tinylab/bench/runners/experiment_def.py` | ✅ | ExperimentDef struct |
+| `tinylab/data/nemotron_datasets.py` | ✅ | Already exists in codebase |
+| `tinylab/data/special_tokens.py` | ✅ | PUA registry (62 lines) |
 
 **Verdict:** All referenced file paths exist.
 
@@ -29,29 +29,29 @@
 
 ## 2. Line Number Accuracy
 
-### SimCoT Model (`m2r/model/simcot_model.py`)
+### SimCoT Model (`tinylab/model/simcot_model.py`)
 - **Line 205:** `F.cross_entropy(logits, t)` — ✅ Confirmed. This is the exact loss function used.
 - **Line 211:** `loss = full_loss` — ✅ Confirmed alias.
 - **Line 76:** `self.readout = nn.Linear(readout_in, c.d_model, bias=False)` — ✅ Confirmed. Readout projects to `d_model`, NOT to vocab_size.
 - **Line 56:** `self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * ...)` — ✅ Confirmed.
 
-### Tied Readout (`m2r/model/core.py`)
+### Tied Readout (`tinylab/model/core.py`)
 - **Line 256:** `def tied_logits(self, hidden, chunk=512)` — ✅ Confirmed.
 - **Line 265:** `z = hidden[i : i + chunk] @ self.emb.t()` — ✅ Confirmed. This is the core issue: the output is `hidden @ emb.T` producing `[B, vocab_size]` logits, not binary targets.
 
-### Training Loop (`m2r/train/loop.py`)
+### Training Loop (`tinylab/train/loop.py`)
 - Loss calls `model.loss(idx, tgt, mask, loss_mask)` — ✅ Confirmed at lines 644-693.
 - Reasoning mode adds REINFORCE bonus to cross-entropy loss — ✅ Confirmed.
 
-### CLI (`m2r/train/cli.py`)
+### CLI (`tinylab/train/cli.py`)
 - **Line 55:** `choices=["amx_bpe", "bpe", "unicode"]` — ✅ Confirmed tokenizer choices.
 - **Line 62:** `choices=["huggingface", "mathcamps", "local", "arithmetic"]` — ✅ Confirmed data source choices.
 - **NO `--loss` flag exists** — ❌ Critical gap. Plan proposes BCE loss but no CLI flag supports it.
 
-### Config (`m2r/train/config.py`)
+### Config (`tinylab/train/config.py`)
 - No `loss_type` field in `ModelKwargs` or `assemble_model_kwargs()` — ❌ Gap.
 
-### ExperimentDef (`m2r/bench/runners/experiment_def.py`)
+### ExperimentDef (`tinylab/bench/runners/experiment_def.py`)
 - **No `loss_type` or `loss` field** — ❌ Gap. YAML experiments cannot specify loss type.
 
 ### Catalog (`m2r/catalog.py`)
@@ -120,7 +120,7 @@ This produces **logits over the full vocabulary**, not binary targets.
 - **Verdict:** **Will NOT load.** Needs `input` added to `_find_text_column()` priority list.
 
 ### Existing `nemotron_datasets.py`
-- File exists at `m2r/data/nemotron_datasets.py` (172 lines)
+- File exists at `tinylab/data/nemotron_datasets.py` (172 lines)
 - Wraps `TokenizedDataset` for each config
 - **Pretrain class** uses `dataset_name="nvidia/Nemotron-Pretraining-Specialized-v1.1"` with 4 configs ✅
 - **SFT class** references `nvidia/Nemotron-SFT-Math-v4` and `nvidia/OpenCodeReasoning` ✅
@@ -166,9 +166,9 @@ No two tasks in the plan modify the same file. The plan touches:
 ## 7. Verification Commands — **PARTIALLY WORKS**
 
 ### Commands that would work:
-- `python -c "from m2r.catalog import trainable_names; print('simcot' in trainable_names())"` ✅
-- `python -c "from m2r.data.special_tokens import SPECIAL_TOKEN_PUA; print(len(SPECIAL_TOKEN_PUA))"` ✅ (returns 18)
-- `python -c "from m2r.data.nemotron_datasets import PRETRAIN_CONFIGS; print(PRETRAIN_CONFIGS)"` ✅
+- `python -c "from tinylab.catalog import trainable_names; print('simcot' in trainable_names())"` ✅
+- `python -c "from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA; print(len(SPECIAL_TOKEN_PUA))"` ✅ (returns 18)
+- `python -c "from tinylab.data.nemotron_datasets import PRETRAIN_CONFIGS; print(PRETRAIN_CONFIGS)"` ✅
 
 ### Commands that would fail:
 - `python -m m2r.train --model simcot --loss bce` ❌ (no `--loss` flag)

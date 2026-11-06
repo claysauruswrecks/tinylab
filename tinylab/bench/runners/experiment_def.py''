@@ -1,0 +1,190 @@
+"""Typed struct for experiment definitions loaded from YAML config.
+
+Used by ``bench/runners/launch.py`` to replace bare ``dict[str, Any]``
+for experiment definitions.  All fields are optional because YAML
+experiments may only define a subset of keys.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True, slots=True)
+class ExperimentDef:
+    """A single experiment definition from an experiments YAML file.
+
+    All fields are optional (default None/empty) because YAML experiments
+    may only define a subset of keys.  Fields that are True/empty-string
+    by default are initialized to their falsy value so callers can use
+    ``if exp.coconut:`` idiomatically.
+    """
+
+    # Required
+    name: str = ""
+    model: str = ""
+
+    # Training hyperparameters
+    lr: float | None = None
+    warmup: int | None = None
+    weight_decay: float | None = None
+    grad_clip: float | None = None
+    dtype: str | None = None
+    training_mode: str | None = None
+    stepsize: float | None = None
+    stepsize_decay: float | None = None
+    decay_patience: int | None = None
+    init_std: float | None = None
+
+    # Architecture
+    d_model: int | None = None
+    n_layers: int | None = None
+    encoder_layers: int | None = None
+    decoder_layers: int | None = None
+    readout: str | None = None
+    dff: int | None = None
+    window: int | None = None
+    d_state: int | None = None
+    act: str | None = None
+    layer_types: list[str] | None = None
+    sliding_window: int | None = None
+
+    # Data
+    total_tokens: int | None = None
+    tokens_per_step: int | None = None
+    seq_len: int | None = None
+    seq_len_cap: int | None = None
+    data_source: str | None = None
+    data_file: str | None = None
+    tokenizer_type: str | None = None
+
+    # Model structure
+    prelude_layers: int | None = None
+    core_blocks: int | None = None
+    loop_r: int | None = None
+    coda_layers: int | None = None
+
+    # MoE
+    moe_routing: bool = False
+    moe_routes: int | None = None
+
+    # Coconut (v0-coconut)
+    coconut: bool = False
+    latent_tokens: int | None = None
+
+    # FPRM (v0-fprm)
+    fprm: bool = False
+    fp_thresh: float | None = None
+    max_iter: int | None = None
+
+    # Reasoning mode
+    reasoning_mode: bool = False
+    thought_min_len: int | None = None
+    thought_min_length: int | None = None
+    thought_max_len: int | None = None
+    thought_max_length: int | None = None
+    thought_temperature: float | None = None
+    thought_temp: float | None = None
+    thought_top_p: float | None = None
+    top_p: float | None = None
+    reinforce_baseline: float | None = None
+    reinforce_baseline_alpha: float | None = None
+    reinforce_advantage_clip: float | None = None
+    reinforce_lambda: float | None = None
+    reinforcement_weight: float | None = None
+
+    # Flags
+    use_checkpointing: bool = False
+    fixed_init: bool = False
+
+    # W&B
+    wandb_project: str | None = None
+    wandb_offline: bool = False
+
+    # Compile
+    compile: bool = False
+
+    # Epochs (train-top)
+    num_epochs: int | None = None
+
+    # Runtime
+    disabled: bool = False
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> ExperimentDef:
+        """Construct from a YAML-loaded dict."""
+        return cls(
+            name=d.get("name", ""),
+            model=d.get("model", ""),
+            lr=d.get("lr"),
+            warmup=d.get("warmup"),
+            weight_decay=d.get("weight_decay"),
+            grad_clip=d.get("grad_clip"),
+            dtype=d.get("dtype"),
+            training_mode=d.get("training_mode"),
+            stepsize=d.get("stepsize"),
+            stepsize_decay=d.get("stepsize_decay"),
+            decay_patience=d.get("decay_patience"),
+            init_std=d.get("init_std"),
+            d_model=d.get("d_model"),
+            n_layers=d.get("n_layers"),
+            encoder_layers=d.get("encoder_layers"),
+            decoder_layers=d.get("decoder_layers"),
+            readout=d.get("readout"),
+            dff=d.get("dff"),
+            window=d.get("window"),
+            d_state=d.get("d_state"),
+            act=d.get("act"),
+            layer_types=d.get("layer_types"),
+            sliding_window=d.get("sliding_window"),
+            total_tokens=d.get("total_tokens"),
+            tokens_per_step=d.get("tokens_per_step"),
+            seq_len=d.get("seq_len"),
+            seq_len_cap=d.get("seq_len_cap"),
+            data_source=d.get("data_source"),
+            data_file=d.get("data_file"),
+            tokenizer_type=d.get("tokenizer_type"),
+            prelude_layers=d.get("prelude_layers"),
+            core_blocks=d.get("core_blocks"),
+            loop_r=d.get("loop_r"),
+            coda_layers=d.get("coda_layers"),
+            moe_routing=bool(d.get("moe_routing", False)),
+            moe_routes=d.get("moe_routes"),
+            coconut=bool(d.get("coconut", False)),
+            latent_tokens=d.get("latent_tokens"),
+            fprm=bool(d.get("fprm", False)),
+            fp_thresh=d.get("fp_thresh"),
+            max_iter=d.get("max_iter"),
+            reasoning_mode=bool(d.get("reasoning_mode", False)),
+            thought_min_len=d.get("thought_min_len"),
+            thought_min_length=d.get("thought_min_length"),
+            thought_max_len=d.get("thought_max_len"),
+            thought_max_length=d.get("thought_max_length"),
+            thought_temperature=d.get("thought_temperature"),
+            thought_temp=d.get("thought_temp"),
+            thought_top_p=d.get("thought_top_p"),
+            top_p=d.get("top_p"),
+            reinforce_baseline=d.get("reinforce_baseline"),
+            reinforce_baseline_alpha=d.get("reinforce_baseline_alpha"),
+            reinforce_advantage_clip=d.get("reinforce_advantage_clip"),
+            reinforce_lambda=d.get("reinforce_lambda"),
+            reinforcement_weight=d.get("reinforcement_weight"),
+            use_checkpointing=bool(d.get("use_checkpointing", False)),
+            fixed_init=bool(d.get("fixed_init", False)),
+            wandb_project=d.get("wandb_project"),
+            wandb_offline=bool(d.get("wandb_offline", False)),
+            compile=bool(d.get("compile", False)),
+            num_epochs=d.get("num_epochs"),
+            disabled=bool(d.get("disabled", False)),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert back to plain dict (for YAML export or downstream use).
+
+        All fields are included except ``None`` values.  Empty lists
+        (e.g. ``layer_types=[]``) are preserved so downstream overrides
+        do not silently drop them.
+        """
+        import dataclasses
+        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self) if getattr(self, f.name) is not None}

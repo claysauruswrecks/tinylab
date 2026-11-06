@@ -4,7 +4,7 @@ created: 2026-11-01
 updated: 2026-11-01
 type: concept
 tags: [context-window, rope, position-encoding, long-context, scaling]
-sources: [m2r/model/rope.py, m2r/model/swa.py, raw/articles/outrageously-small-amx-lm-wiki-brief.md]
+sources: [tinylab/model/rope.py, tinylab/model/swa.py, raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 related: [sliding-window-attention, banded-swa, rope, m2r-architecture]
 ---
 
@@ -20,7 +20,7 @@ The M2R codebase has two mechanisms for controlling context:
 
 ### 1. Sliding Window Attention (`window`)
 
-Controls the **receptive field** — how far back each token can attend. Implemented in `m2r/model/swa.py` and `m2r/model/banded_swa.py`.
+Controls the **receptive field** — how far back each token can attend. Implemented in `tinylab/model/swa.py` and `tinylab/model/banded_swa.py`.
 
 - Values: 64, 128, 256
 - `window=64` means each position sees only 64 tokens back
@@ -29,7 +29,7 @@ Controls the **receptive field** — how far back each token can attend. Impleme
 
 ### 2. Cyclic RoPE (`rope_window`)
 
-Controls **positional encoding cycling**. Implemented in `m2r/model/rope.py`.
+Controls **positional encoding cycling**. Implemented in `tinylab/model/rope.py`.
 
 ```python
 if rope_window is not None:
@@ -42,7 +42,7 @@ if rope_window is not None:
 
 ### M2R Default Config
 
-From `m2r/config.py` and the AMX paper:
+From `tinylab/config.py` and the AMX paper:
 - `window=256` (sliding window attention)
 - `sequence_length=4096` (max training context)
 - `rope_base=10000.0` (standard RoPE)
@@ -215,8 +215,8 @@ These methods modify the attention mechanism itself.
 To implement true context extension in M2R models:
 
 1. Replace cyclic RoPE (`rope_window`) with NTK-aware scaling or YaRN
-2. The `rope()` function in `m2r/model/rope.py` would need to accept a scaling factor and apply per-dimension rescaling
-3. The SWA blocks in `m2r/model/swa.py` apply RoPE to both Q and K positions — the scaling must be applied consistently
+2. The `rope()` function in `tinylab/model/rope.py` would need to accept a scaling factor and apply per-dimension rescaling
+3. The SWA blocks in `tinylab/model/swa.py` apply RoPE to both Q and K positions — the scaling must be applied consistently
 4. Fine-tuning on long-context data is still required for best results (except for training-free methods like Dynamic NTK)
 5. The `window` parameter (sliding window attention) still controls the receptive field independently of RoPE
 
@@ -231,9 +231,9 @@ Added 2026-11-04. The `extension_mode` config field in `ModelConfig` controls wh
 
 ### Implementation
 
-- `_should_apply_yarn()` helper in `m2r/model/swa.py` routes YaRN based on mode and `torch.is_grad_enabled()`
-- `--extension-mode` CLI arg in `m2r/train/cli.py` with choices: `auto`, `training`, `inference`, `both`
-- Override in `m2r/train/config.py` with warning log
+- `_should_apply_yarn()` helper in `tinylab/model/swa.py` routes YaRN based on mode and `torch.is_grad_enabled()`
+- `--extension-mode` CLI arg in `tinylab/train/cli.py` with choices: `auto`, `training`, `inference`, `both`
+- Override in `tinylab/train/config.py` with warning log
 - 18 new tests in `TestExtensionMode` class (66 total in `test_context_window_extensions.py`)
 
 ### Research Validation

@@ -39,7 +39,7 @@
 
 ## 1. Architecture Summary
 
-SimCoT model (m2r/model/simcot_model.py):
+SimCoT model (tinylab/model/simcot_model.py):
 - d_model=256, n_layers=6 per path (12 total: 6 encoder + 6 decoder)
 - d_mem=16 (GRU memory cell)
 - window=256 (SWA), q_heads=2, d_head=32, kv_heads=1
@@ -191,15 +191,15 @@ Standard F.cross_entropy is used (not BCEWithLogits). For next-token prediction:
 ## 5. Key Files Created/Modified
 
 ### New files:
-- `m2r/bench/experiments_simcot_nemotron_pretrain.yaml` — SimCoT pretrain config
+- `tinylab/bench/experiments_simcot_nemotron_pretrain.yaml` — SimCoT pretrain config
 - `plans/simcot-nemotron-full-pipeline.md` — This file
 
 ### Modified files:
-- `m2r/config.py` — Added simcot/simv1/simcot-allswa/fastsimcot model overrides
-- `m2r/train/models.py` — `_build_simcot` uses `config.model.model("simcot")`
-- `m2r/data/nemotron_datasets.py` — Supports unicode tokenizer and vocab_size
-- `m2r/train/main.py` — Auto-detects Nemotron datasets
-- `m2r/data/__init__.py` — Removed `_sanitize` from `__all__`
+- `tinylab/config.py` — Added simcot/simv1/simcot-allswa/fastsimcot model overrides
+- `tinylab/train/models.py` — `_build_simcot` uses `config.model.model("simcot")`
+- `tinylab/data/nemotron_datasets.py` — Supports unicode tokenizer and vocab_size
+- `tinylab/train/main.py` — Auto-detects Nemotron datasets
+- `tinylab/data/__init__.py` — Removed `_sanitize` from `__all__`
 
 ---
 

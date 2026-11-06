@@ -11,29 +11,29 @@
 | File | Status |
 |------|--------|
 | `m2r/Makefile` | ✅ Exists (140 lines) |
-| `m2r/bench/suites/bench_all_families.py` | ✅ Will be created (Task 1.1) |
-| `m2r/bench/suites/bench_layers.py` | ✅ Exists (331 lines) |
-| `m2r/bench/suites/bench_v1.py` | ✅ Exists (439 lines) |
-| `m2r/bench/suites/four_axis_component.py` | ✅ Exists (415 lines) |
-| `m2r/bench/suites/__init__.py` | ✅ Exists (54 lines) |
+| `tinylab/bench/suites/bench_all_families.py` | ✅ Will be created (Task 1.1) |
+| `tinylab/bench/suites/bench_layers.py` | ✅ Exists (331 lines) |
+| `tinylab/bench/suites/bench_v1.py` | ✅ Exists (439 lines) |
+| `tinylab/bench/suites/four_axis_component.py` | ✅ Exists (415 lines) |
+| `tinylab/bench/suites/__init__.py` | ✅ Exists (54 lines) |
 | `m2r/catalog.py` | ✅ Exists (295 lines) |
 | `m2r/config.py` | ✅ Exists (ModelConfig) |
-| `m2r/model/core.py` | ✅ Exists (Model, V2Model, HybridModel) |
-| `m2r/model/v1/core.py` | ✅ Exists (V1Model) |
-| `m2r/model/v1/config.py` | ✅ Exists (V1Config) |
-| `m2r/model/swa.py` | ✅ Exists (swa_mask) |
-| `m2r/model/sandwich_model.py` | ✅ Exists (SandwichModel) |
-| `m2r/model/composition_model.py` | ✅ Exists (CompositionModel) |
-| `m2r/model/rlt_model.py` | ✅ Exists (RLTModel) |
-| `m2r/model/coconut_model.py` | ✅ Exists (CoconutModel) |
-| `m2r/model/lotus_model.py` | ✅ Exists (LotusModel) |
-| `m2r/model/codi_model.py` | ✅ Exists (CodiModel) |
-| `m2r/model/simcot_model.py` | ✅ Exists (SimCoTModel) |
-| `m2r/model/fprm_model.py` | ✅ Exists (FPRMModel) |
-| `m2r/model/best_block_model.py` | ✅ Exists (BestBlockModel) |
-| `m2r/model/chain_pool_model.py` | ✅ Exists (ChainPoolModel) |
-| `m2r/model/spec_router_model.py` | ✅ Exists (SpecRouterModel) |
-| `m2r/model/ultra_model.py` | ✅ Exists (UltraModel) |
+| `tinylab/model/core.py` | ✅ Exists (Model, V2Model, HybridModel) |
+| `tinylab/model/v1/core.py` | ✅ Exists (V1Model) |
+| `tinylab/model/v1/config.py` | ✅ Exists (V1Config) |
+| `tinylab/model/swa.py` | ✅ Exists (swa_mask) |
+| `tinylab/model/sandwich_model.py` | ✅ Exists (SandwichModel) |
+| `tinylab/model/composition_model.py` | ✅ Exists (CompositionModel) |
+| `tinylab/model/rlt_model.py` | ✅ Exists (RLTModel) |
+| `tinylab/model/coconut_model.py` | ✅ Exists (CoconutModel) |
+| `tinylab/model/lotus_model.py` | ✅ Exists (LotusModel) |
+| `tinylab/model/codi_model.py` | ✅ Exists (CodiModel) |
+| `tinylab/model/simcot_model.py` | ✅ Exists (SimCoTModel) |
+| `tinylab/model/fprm_model.py` | ✅ Exists (FPRMModel) |
+| `tinylab/model/best_block_model.py` | ✅ Exists (BestBlockModel) |
+| `tinylab/model/chain_pool_model.py` | ✅ Exists (ChainPoolModel) |
+| `tinylab/model/spec_router_model.py` | ✅ Exists (SpecRouterModel) |
+| `tinylab/model/ultra_model.py` | ✅ Exists (UltraModel) |
 | `m2r/tests/test_bench_all_families.py` | ✅ Will be created (Task 3.1) |
 
 **All referenced files exist.**
@@ -104,7 +104,7 @@ All 6 Python code blocks pass `ast.parse`:
 
 ### ARCH_BUILDERS
 - Type: `tuple[tuple[str, str], ...]` — 16 entries mapping builder keys → catalog family names
-- Plan imports it in Task 1.2 (`from m2r.catalog import MODEL_FIELDS, ARCH_BUILDERS`) but only uses `MODEL_FIELDS`
+- Plan imports it in Task 1.2 (`from tinylab.catalog import MODEL_FIELDS, ARCH_BUILDERS`) but only uses `MODEL_FIELDS`
 - **Minor finding:** `ARCH_BUILDERS` import is dead code. Should be removed or used.
 
 ### Model Classes

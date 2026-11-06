@@ -1,0 +1,311 @@
+# 10-Phase Plan: Gridable Benchmark Suite for Looping & Recurrent Components
+
+**Date:** 2026-09-24
+**Goal:** Systematically implement, train, and benchmark looped/recurrent Transformer components on CPU (4760+ tok/s target, -0.181 raw / -0.019 norm loss-drop over 30 steps baseline).
+**Constraint:** CPU-only, L3 contention protocol (serial benchmarks), uv toolchain, bf16, --wandb-offline.
+**Architecture:** All-SWA proved superior to V0's mixed Lin/SWA. Looping must be built on the all-SWA foundation.
+
+---
+
+## Baseline Reference (V0, 30 steps, synthetic data)
+
+| Variant | L | d_m | dff | W | Params | Δ Norm | Δ Loss | Throughput |
+|---------|---|-----|-----|---|--------|--------|--------|------------|
+| V0 (mix) | 6 | 256 | 640 | 256 | 7.5M | -0.0190 | -0.1810 | 4751 tok/s |
+| allswa-2l-w64 | 2 | 192 | 640 | 64 | 4.0M | -0.0180 | -0.1830 | 8876 tok/s |
+
+**Key insight:** allswa-2l-w64 is the throughput/convergence sweet spot. Looping must beat this or match it with more unrolled depth.
+
+---
+
+## Phase 1: LoopBlock — The Fundamental Looping Unit
+
+**Objective:** Implement a single reusable `LoopBlock` that wraps an existing block type (SWA) and applies it R times with input re-injection.
+
+**What to build:**
+- `tinylab/model/loop_block.py` — `LoopBlock` class
+- Constructor: `LoopBlock(inner_block, R, re_inject=True, deeploop_scale=True)`
+  - `inner_block`: a single SWA block (or any Block subclass)
+  - `R`: loop rounds (integer, randomized at training time)
+  - `re_inject`: boolean — re-inject original embedding at each loop step (mandatory, per wiki)
+  - `deeploop_scale`: boolean — apply DeepLoop residual scaling (α=(2N)^(1/2), β=(8N)^(-1/2)) for shared weights per wiki `deeploop.md`
+- Forward: `forward(x, mask, doc=None, aux=None) -> tensor`
+  - Preserve Block interface: (x, mask, doc, aux) -> tensor
+  - Cache original embedding e = prelude(x) at step 0
+  - Each loop step: `s_i = LayerNorm(e, s_{i-1})` with boundary operator (RMSNorm(h) + α*e)
+  - Return s_R (final state after R loops)
+- If `re_inject=False`: `s_i = Block(s_{i-1})` (no re-injection — for ablation)
+- If `deeploop_scale=True`: apply DeepLoop α, β scaling to residual connections
+- State tracking: collect per-loop hidden states in `aux` list for iterative supervision (Phase 4)
+
+**Why first:** This is the atomic building block. Everything else composes on top of it. It must match V0's Block interface exactly (V2 Interface Constraint).
+
+**Deliverable:** Unit tests passing, `python -m pytest tests/test_loop_block.py` green.
+
+---
+
+## Phase 2: SandwichModel — Prelude/Core/Coda Architecture
+
+**Objective:** Implement the sandwich pattern: prelude layers → looped core → coda layers.
+
+**What to build:**
+- `tinylab/model/sandwich_model.py` — `SandwichModel` class
+- Architecture: `[prelude layers]` → `[core: R repeated LoopBlocks]` → `[coda layers]`
+- Constructor: `SandwichModel(c, prelude_layers=2, core_blocks=4, R=4, coda_layers=2)`
+  - Prelude: 2 unique SWA blocks (embed tokens to latent space)
+  - Core: 4 shared SWA blocks wrapped in LoopBlock with shared weights
+  - Coda: 2 unique SWA blocks (read final state, produce logits)
+- The prelude embeds x → e; coda reads s_R → logits
+- The shared core: `s_i = core_block(e, s_{i-1})` for i=1..R
+- Re-inject e at every loop step
+- Save config to `config.py` as a new model type: `v0-looped-sandwich`
+- Add CLI routing in `train.py` → `build_model()` for `v0-looped-sandwich`
+
+**Why second:** This is the production architecture (Geiping et al. Huginn, Nanbeige, Ouro all use this pattern). It's the first thing worth benchmarking.
+
+**Deliverable:** Can train a 2+4+2 sandwich model on synthetic data. First loss numbers logged.
+
+**Grid parameters:**
+- `R ∈ {2, 4, 8, 16, 32}` — loop count (heavy-tailed log-normal-Poisson sampling at train time, per wiki)
+- `core_blocks ∈ {2, 4, 6}` — number of shared blocks
+- `prelude ∈ {1, 2}`, `coda ∈ {1, 2}` — prelude/coda depth
+
+---
+
+## Phase 3: Iterative Supervision — Loss at Every Loop Step
+
+**Objective:** Implement iterative-target supervision so depth extrapolates beyond training R.
+
+**What to build:**
+- Extend `LoopBlock.forward()` to return per-loop hidden states: `(output, [s_0, s_1, ..., s_R])`
+- Extend `SandwichModel` to compute loss at each loop step, not just final output
+- Loss function: weighted combination of per-loop losses, with weight decreasing with loop depth
+  - Weight scheme: `w_i = 1.0 / (i + 1)` or exponential decay `w_i = γ^i`
+- CLI flag: `--iterative-supervision` to enable/disable
+- Ablation: run with and without to measure impact on depth extrapolation
+
+**Why here:** The wiki is clear: "If loss is applied only after the final loop, the model learns to halt at the trained R and depth extrapolation dies." This is the single highest-leverage training detail for looping.
+
+**Deliverable:** Training run with iterative supervision shows:
+1. Loss drop at each loop step (not just final)
+2. Better extrapolation when inference R > training R
+
+**Grid parameters:**
+- `supervision ∈ {final-only, iterative-equal, iterative-decay}`
+- `γ ∈ {0.8, 0.9, 0.95}` — decay factor for iterative supervision weights
+
+---
+
+## Phase 4: Randomized Training Depth — Variable R Sampling
+
+**Objective:** Sample R from a distribution at training time so the model handles variable unroll lengths.
+
+**What to build:**
+- Training depth sampler: sample R from log-normal(μ, σ) + Poisson(λ) distribution
+- μ, σ, λ as CLI parameters: `--depth-mu`, `--depth-sigma`, `--depth-lambda`
+- Default: μ=3.0, σ=0.5, λ=5 (mean R≈20, heavy tail to 64+)
+- At inference: freeze R to a fixed value or use adaptive early-exit
+- Early-exit: implement second-order step-size criterion (per wiki: Pappone et al. arXiv:2509.23314)
+  - Compute step-size Δ_i = ||s_i - s_{i-1}|| / ||s_{i-1}||
+  - Exit when Δ_i < threshold (default 1e-4) for consecutive steps
+  - CLI flag: `--early-exit` + `--exit-threshold`
+
+**Why here:** Huginn and Ouro both use randomized depth at train time with fixed R at inference. This bridges Phase 3 (supervision) with Phase 5 (inference scaling).
+
+**Deliverable:** Model trains with variable R, tests with fixed R. Compare:
+- Model trained with R=4 vs R=[2,8]: which extrapolates better?
+
+**Grid parameters:**
+- `depth_sampler ∈ {fixed-R, log-normal+poisson, uniform}`
+- `train_R ∈ {2, 4, 8, 16, mean=32}`
+- `inference_R ∈ {2, 4, 8, 16, 32, 64}`
+- `early_exit ∈ {disabled, second-order}`
+
+---
+
+## Phase 5: Benchmark Looping vs Stacked — The Fundamental Comparison
+
+**Objective:** Systematically compare looped depth vs stacked depth at matched parameter budgets.
+
+**What to build:**
+- Benchmark harness script: `bench/looping_benchmark.py` or extend `bench/experiments.yaml`
+- Compare models at same stored parameter count:
+  - **A:** Stacked 6-layer all-SWA (V0 baseline, 7.5M params)
+  - **B:** Looped 2+4+2 sandwich with R=12 (≈24 effective depth, 4.0M params + shared weight savings)
+  - **C:** Looped 2+2+2 sandwich with R=24 (≈48 effective depth, 2.7M params)
+- Metrics per run: Δ_norm (30 steps), Δ_loss (30 steps), throughput (tok/s), params, wall time
+- Serial execution (L3 contention protocol) — one benchmark at a time
+
+**Why here:** This answers the fundamental question: "Is looping worth it at our scale?" It produces the first direct comparison table.
+
+**Deliverable:** Benchmark table comparing stacking vs looping at matched parameter budgets. Verdict on whether looping should be the default strategy.
+
+**Grid parameters (full cross-product):**
+- `depth_mode ∈ {stacked, looped}`
+- `n_layers ∈ {1, 2, 3, 6}` — unique physical layers
+- `R ∈ {2, 4, 8, 16, 32}` — loop rounds (1 for stacked)
+- `effective_depth = n_layers × R` — track this for analysis
+- `d_model ∈ {128, 192, 256}`
+- `dff ∈ {512, 640, 1024}`
+
+---
+
+## Phase 6: MoR — Mixture-of-Recursions
+
+**Objective:** Implement per-token recursion depth routing (Bae et al. arXiv:2507.10524).
+
+**What to build:**
+- Extend `LoopBlock` with a lightweight router: `MoR_Router(d_model, depth_levels=4)`
+- Router assigns each token a depth level: depth ∈ {1, 2, 4, 8}
+- Implementation: small linear head (d_model → depth_levels) + softmax
+- Routing logic: at each loop step, mask out deeper steps for tokens assigned to shallow depth
+- KV restriction: only compute attention for active tokens at deeper recursion levels
+- CLI flag: `--moe-routing` + `--moe-routes` (number of depth levels)
+- Ablation: compare MoR routing vs uniform R across all tokens
+
+**Why here:** The wiki identifies MoR as "the best documented way to spend fewer FLOPs per token inside a shared stack." It sits on a better perplexity–throughput Pareto frontier than vanilla at matched training FLOPs.
+
+**Deliverable:** MoR-enabled model. Compare throughput and loss-drop against fixed-R at same parameter count.
+
+**Grid parameters:**
+- `routing ∈ {uniform, MoR-router, MoR-router+KV-restriction}`
+- `depth_levels ∈ {2, 3, 4}`
+- `router_capacity ∈ {0.1, 0.2, 0.5}` — fraction of tokens at max depth (sparsity)
+
+---
+
+## Phase 7: Latent Token Looping (Coconut-style)
+
+**Objective:** Implement Coconut-style latent-token looping where the last hidden state is fed back as the next input embedding.
+
+**What to build:**
+- New model class: `CoconutModel` in `tinylab/model/coconut_model.py`
+- Architecture: standard Transformer body, but generate latent tokens autoregressively
+- Each latent token is a continuous thought (not forced through vocabulary bottleneck)
+- Loop over latent tokens: `[hidden_t] → [latent_1] → [latent_2] → ... → [coda → logits]`
+- Number of latent tokens as hyperparameter: `L_latent ∈ {2, 4, 8}`
+- This is a different axis than depth-looping (time-looping vs depth-looping per wiki)
+
+**Why here:** The wiki distinguishes three axes: depth-looping (Phase 1-6), latent-token looping (Coconut), and time-looping (RLT). We should benchmark all three.
+
+**Deliverable:** Coconut-style model that matches V0 loss-drop on synthetic data.
+
+**Grid parameters:**
+- `latent_tokens ∈ {2, 4, 8}`
+- `token_length ∈ {1, 4, 16}` — sequence length per latent token
+
+---
+
+## Phase 8: Boundary Operator & DeepLoop — Training Stability Sweeps
+
+**Objective:** Sweep residual scaling and boundary operator configurations for training stability.
+
+**What to build:**
+- In `LoopBlock`, make residual scaling configurable:
+  - `scaling ∈ {vanilla, deeploop-1_4, deeploop-1_2}` — α exponents
+  - `boundary_operator ∈ {none, rmsnorm+alpha, exact_anchor_invariance}`
+- Vanilla: `residual = Block(h) + h` (standard Post-LN)
+- DeepLoop-1/4: `residual = α·Block(h) + β·h` where α=(2N)^(1/4), β=(8N)^(-1/4) — copied from untied DeepNorm
+- DeepLoop-1/2: `residual = α·Block(h) + β·h` where α=(2N)^(1/2), β=(8N)^(-1/2) — correct for shared weights per wiki
+- Boundary operator: `BO(h,e) = RMSNorm(h) + α·e` applied before each core pass and before coda
+- Exact anchor invariance: Kim et al. arXiv:2607.27656 — force exact anchor invariance so shared block cannot drift input-conditioned reference
+
+**Why here:** The wiki is explicit: "In looped models with shared weights, gradients accumulate across visits, requiring different scaling exponents." DeepLoop correction (α=1/2) is the fix. This is a training-stability sweep, not a novelty sweep.
+
+**Deliverable:** Stability comparison: which scaling/boundary combination survives longest training without divergence?
+
+**Grid parameters:**
+- `scaling ∈ {vanilla, deeploop-1_4, deeploop-1_2}`
+- `boundary ∈ {none, rmsnorm+alpha, exact-anchor}`
+- `max_grad_norm ∈ {0.5, 1.0, 2.0}` — gradient clipping threshold
+
+---
+
+## Phase 9: Full Grid — Cross-Product Benchmark
+
+**Objective:** Run the complete parameter sweep across all viable configurations.
+
+**What to build:**
+- Extended `experiments.yaml` with all grid combinations from Phases 1-8
+- Each experiment entry: `{name, model_type, R, core_blocks, prelude, coda, scaling, boundary, supervision, routing, depth_sampler, inference_R, early_exit, d_model, dff, window}`
+- Automation script: `bench/run_grid.py` that:
+  1. Reads `experiments.yaml`
+  2. Launches experiments serially (L3 contention)
+  3. Collects results into a CSV report
+  4. Generates a comparison table
+- Use uv for each experiment: `uv run python -m m2r.train --model <type> --total-tokens 491520 --log-every 10`
+
+**Why here:** This is the culmination. It produces the comprehensive benchmark table that answers every question from Phases 1-8.
+
+**Deliverable:** Complete benchmark CSV + comparison table. Verdict on:
+- Which architecture wins on loss-drop
+- Which architecture wins on throughput
+- Which architecture wins on loss-drop/throughput tradeoff
+- Whether looping outperforms stacked depth
+
+---
+
+## Phase 10: Nano-Looped — Shipping the Best Recipe
+
+**Objective:** Identify and ship the highest-confidence looping recipe for production.
+
+**What to build:**
+- Based on Phase 9 results, pick the best configuration
+- Implement a minimal, production-ready model:
+  - Follow Nanbeige 4.2 pattern: fixed R=2, no router, no ACT
+  - 2-layer all-SWA + sandwich (prelude=1, core=2, coda=1)
+  - DeepLoop-1/2 scaling, boundary operator
+  - Iterative supervision with exponential decay
+  - Optimized for CPU: d_model=192 or 256, window=64 or 128
+- Final benchmark: 30 steps on synthetic data, report Δ_norm, Δ_loss, throughput vs V0 baseline
+- Write final comparison to wiki: update `m2r-architecture.md` and create `looping-results-2026.md`
+
+**Why last:** This is the production deployment. It uses everything learned from Phases 1-9.
+
+**Deliverable:** A production-ready looped model that beats or matches V0 on loss-drop while maintaining 4760+ tok/s throughput.
+
+---
+
+## Benchmark Execution Protocol
+
+All benchmarks follow these rules:
+1. **Serial execution** — one at a time, no parallelism (L3 contention protocol)
+2. **30 steps, 491,520 tokens** — matched against V0 baseline
+3. **Synthetic data** — for speed; real data for Phase 10
+4. **bf16 mixed precision** — `--bf16` flag
+5. **W&B offline** — `--wandb-offline` flag
+6. **No torch.compile** — CPU benefits are nil (proven in prior sweeps)
+7. **Results logged to /tmp/** — per-experiment log files
+
+## Success Criteria per Phase
+
+| Phase | Success Metric |
+|-------|---------------|
+| 1 | Unit tests green, Block interface matches V0 |
+| 2 | Sandwich model trains on synthetic data |
+| 3 | Iterative supervision shows intermediate loss drop |
+| 4 | Variable R training, fixed R inference works |
+| 5 | Direct comparison table: looped vs stacked |
+| 6 | MoR routing reduces per-token FLOPs |
+| 7 | Coconut model trains (different axis) |
+| 8 | DeepLoop-1/2 prevents gradient explosion |
+| 9 | Complete benchmark CSV with 20+ experiments |
+| 10 | Production model: loss-drop ≥ -0.018 AND throughput ≥ 4760 tok/s |
+
+## Wiki Cross-References
+
+All phases reference wiki pages:
+- [[looped-transformer]] — Phase 1, 2, 5
+- [[sandwich-looping]] — Phase 2, 10
+- [[input-reinjection]] — Phase 1, 2
+- [[iterative-supervision]] — Phase 3, 10
+- [[curse-of-depth]] — Phase 5 (motivation)
+- [[deeploop]] — Phase 1, 8
+- [[test-time-compute]] — Phase 4, 5
+- [[token-adaptive-recursion]] — Phase 6
+- [[huginn]] — Phase 2, 5
+- [[nanbeige]] — Phase 2, 10
+- [[ouro]] — Phase 4, 5
+- [[coconut-latent-cot]] — Phase 7
+- [[recurrent-looped-transformer]] — Phase 7 (time-looping)
+- [[m2r-architecture]] — Phase 10 (update)

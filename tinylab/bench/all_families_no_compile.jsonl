@@ -1,0 +1,16 @@
+{"family": "composition", "seq_results": {"seq_64": {"tok_s": 147726, "forward_ms": 0.433}}}
+{"family": "codi", "seq_results": {"seq_64": {"tok_s": 122383, "forward_ms": 0.523}}}
+{"family": "simcot", "seq_results": {"seq_64": {"tok_s": 114857, "forward_ms": 0.557}}}
+{"family": "v2", "seq_results": {"seq_64": {"tok_s": 105577, "forward_ms": 0.606}}}
+{"family": "hybrid", "seq_results": {"seq_64": {"tok_s": 99497, "forward_ms": 0.643}}}
+{"family": "v1", "seq_results": {"seq_64": {"tok_s": 85419, "forward_ms": 0.749}}}
+{"family": "v0", "seq_results": {"seq_64": {"tok_s": 71388, "forward_ms": 0.897}}}
+{"family": "coconut", "seq_results": {"seq_64": {"tok_s": 67894, "forward_ms": 0.943}}}
+{"family": "spec_router", "seq_results": {"seq_64": {"tok_s": 51407, "forward_ms": 1.245}}}
+{"family": "fprm", "seq_results": {"seq_64": {"tok_s": 17962, "forward_ms": 3.563}}}
+{"family": "chain_pool", "seq_results": {"seq_64": {"tok_s": 15784, "forward_ms": 4.055}}}
+{"family": "lotus", "seq_results": {"seq_64": {"tok_s": 12186, "forward_ms": 5.252}}}
+{"family": "ultra", "seq_results": {"seq_64": {"tok_s": 10747, "forward_ms": 5.955}}}
+{"family": "sandwich", "seq_results": {"seq_64": {"tok_s": 10599, "forward_ms": 6.038}}}
+{"family": "rlt", "seq_results": {"seq_64": {"tok_s": 6350, "forward_ms": 10.079}}}
+{"family": "best_block", "seq_results": {"seq_64": {"tok_s": 414, "forward_ms": 154.589}}}

@@ -6,15 +6,15 @@ Read live source under `/home/hermes/workspace/private/tinylab/m2r`. No product 
 
 | Plan path | Exists |
 |-----------|--------|
-| `m2r/m2r/model/loop_block.py` | yes |
-| `m2r/m2r/model/sandwich_model.py` | yes |
-| `m2r/m2r/train.py` | yes |
-| `m2r/m2r/bench/launch.py` | yes |
-| `m2r/bench/experiments.yaml` | yes |
-| Create: `m2r/m2r/tests/test_mor.py` | no (expected) |
-| Create: `m2r/m2r/model/mor_router.py` | no (expected) |
-| `m2r/m2r/tests/test_loop_block.py` | yes |
-| `m2r/m2r/tests/test_depth_sampler.py` | yes |
+| `tinylab/model/loop_block.py` | yes |
+| `tinylab/model/sandwich_model.py` | yes |
+| `tinylab/train.py` | yes |
+| `tinylab/bench/launch.py` | yes |
+| `tinylab/bench/experiments.yaml` | yes |
+| Create: `tinylab/tests/test_mor.py` | no (expected) |
+| Create: `tinylab/model/mor_router.py` | no (expected) |
+| `tinylab/tests/test_loop_block.py` | yes |
+| `tinylab/tests/test_depth_sampler.py` | yes |
 
 ## Line numbers vs live source
 

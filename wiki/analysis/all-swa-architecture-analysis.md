@@ -57,14 +57,14 @@ The base `Model` class with `layer_types = ("swa", ...)` is pure all-SWA:
 ### simcot-allswa
 Single-path merger of SimCoT architecture. Merges simcot's encoder/decoder into one path of SWA blocks with SimCoT-style structured memory (GRU + attention-projection readout).
 
-**Files**: `m2r/model/simcot_allswa_model.py`, registered as `simcot-allswa` model type.
+**Files**: `tinylab/model/simcot_allswa_model.py`, registered as `simcot-allswa` model type.
 
 **V36 config**: d_model=128/256, n_layers=4/6, d_mem=16/32, window=64/128/256, lr=0.0001-0.0003.
 
 ### codi-allswa
 Single-path merger of Codi architecture. Merges codi's encoder/decoder into one path of SWA blocks with Codi's discovery head (latent tokens + discovery lambda).
 
-**Files**: `m2r/model/codi_allswa_model.py`, registered as `codi-allswa` model type.
+**Files**: `tinylab/model/codi_allswa_model.py`, registered as `codi-allswa` model type.
 
 **V37 config**: d_model=128/256, n_layers=4/6, window=64/128/256, discovery_lambda=0.1/0.5, lr=0.0001-0.0003.
 
@@ -79,13 +79,13 @@ A single-path all-SWA model (fastsimcot, simcot-allswa, codi-allswa) processes e
 ## Status
 - simcot-allswa and codi-allswa model types created and registered
 - Training scripts: V36 (simcot-allswa) and V37 (codi-allswa)
-- Grid config: `m2r/bench/experiments_allswa.yaml` with 9 experiments
+- Grid config: `tinylab/bench/experiments_allswa.yaml` with 9 experiments
 - Makefile target: `make train-allswa`
 - Training not yet launched (pending user decision)
 
 ## References
-- `m2r/model/simcot_model.py` — original SimCoT (2-path)
-- `m2r/model/codi_model.py` — original Codi (2-path, 1-layer decoder)
-- `m2r/model/fast_simcot_model.py` — FastSimCoT (1-path all-SWA)
-- `m2r/model/simcot_allswa_model.py` — new simcot-allswa (1-path)
-- `m2r/model/codi_allswa_model.py` — new codi-allswa (1-path)
+- `tinylab/model/simcot_model.py` — original SimCoT (2-path)
+- `tinylab/model/codi_model.py` — original Codi (2-path, 1-layer decoder)
+- `tinylab/model/fast_simcot_model.py` — FastSimCoT (1-path all-SWA)
+- `tinylab/model/simcot_allswa_model.py` — new simcot-allswa (1-path)
+- `tinylab/model/codi_allswa_model.py` — new codi-allswa (1-path)

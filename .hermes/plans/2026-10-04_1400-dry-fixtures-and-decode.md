@@ -76,8 +76,8 @@ import torch
 
 import pytest
 
-from m2r.config import ModelConfig
-from m2r.model.swa import swa_mask
+from tinylab.config import ModelConfig
+from tinylab.model.swa import swa_mask
 
 
 @pytest.fixture
@@ -235,12 +235,12 @@ def truncate_to_first_sample(text):
 
 Replace the local `_ids_to_text_unicode` function with:
 ```python
-from m2r.train import ids_to_text_unicode as _ids_to_text_unicode
+from tinylab.train import ids_to_text_unicode as _ids_to_text_unicode
 ```
 
 Replace the local `_truncate_to_first_sample` function with:
 ```python
-from m2r.train import truncate_to_first_sample as _truncate_to_first_sample
+from tinylab.train import truncate_to_first_sample as _truncate_to_first_sample
 ```
 
 **Important:** The test file's `_ids_to_text_unicode` is a *simpler subset* — it handles PUA markers and ASCII but NOT multi-byte UTF-8 reconstruction. The real `ids_to_text_unicode` in train.py handles both. The tests only test PUA markers and ASCII content, so the real function is a strict superset and will pass all the same tests.
@@ -271,11 +271,11 @@ git commit -m "refactor: import decode functions from train.py in test_pua_decod
 **Objective:** Extract the 3 identical methods (`emb`, `flat_bias`, `tied_logits`) from 4 model classes into a shared mixin.
 
 **Files:**
-- Create: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/mixin.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/coconut_model.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/codi_model.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/lotus_model.py`
-- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/m2r/model/simcot_model.py`
+- Create: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/mixin.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/coconut_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/codi_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/lotus_model.py`
+- Modify: `/Users/couchetard/openagent-workspace/private/tinylab/tinylab/model/simcot_model.py`
 
 **Step 1: Create mixin.py**
 
@@ -345,7 +345,7 @@ Same pattern — add `TiedReadoutMixin` to bases, delete the 3 methods (lines 91
 Run:
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
-/Users/couchetard/openagent-workspace/private/tinylab/m2r/.venv/bin/python -c "from m2r.model.coconut_model import CoconutModel; from m2r.model.codi_model import CodiModel; from m2r.model.lotus_model import LotusModel; from m2r.model.simcot_model import SimcotModel; print('All imports OK')"
+/Users/couchetard/openagent-workspace/private/tinylab/m2r/.venv/bin/python -c "from tinylab.model.coconut_model import CoconutModel; from tinylab.model.codi_model import CodiModel; from tinylab.model.lotus_model import LotusModel; from tinylab.model.simcot_model import SimcotModel; print('All imports OK')"
 ```
 Expected: "All imports OK"
 
@@ -362,7 +362,7 @@ Expected: All tests pass.
 
 ```bash
 cd /Users/couchetard/openagent-workspace/private/tinylab
-git add m2r/model/mixin.py m2r/model/coconut_model.py m2r/model/codi_model.py m2r/model/lotus_model.py m2r/model/simcot_model.py
+git add tinylab/model/mixin.py tinylab/model/coconut_model.py tinylab/model/codi_model.py tinylab/model/lotus_model.py tinylab/model/simcot_model.py
 git commit -m "refactor: extract TiedReadoutMixin for emb/flat_bias/tied_logits"
 ```
 
