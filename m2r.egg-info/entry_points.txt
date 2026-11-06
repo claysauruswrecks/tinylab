@@ -1,2 +1,0 @@
-[console_scripts]
-m2r-train = tinylab.train.cli:main

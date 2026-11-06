@@ -10,8 +10,8 @@ checkpoints/
 __pycache__/
 .pytest_cache/
 .DS_Store
-tinylab/bench/output/
-tinylab/bench/runners/certification_bench_results.csv
+bench/output/
+bench/runners/certification_bench_results.csv
 .llm-wiki/
 # Python
 *.py[cod]

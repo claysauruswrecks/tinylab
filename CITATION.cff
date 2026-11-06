@@ -1,0 +1,35 @@
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-citation-files
+
+cff-version: 1.2.0
+message: "If you use this code, please cite tinylab"
+type: software
+title: "tinylab"
+abstract: >
+  Research codebase for training tiny causal language models (under 10M parameters)
+  on single-core CPU hardware, with emphasis on Apple AMX acceleration,
+  structured state-space models, and reasoning-aware training loops.
+version: 0.1.0
+license: MIT
+authors:
+  - family-names: Gang
+    given-names: 0x
+    orcid: "https://orcid.org/0000-0001-0000-0000"
+repository-code: "https://github.com/0xgang/tinylab"
+repository-artifact: "https://huggingface.co/collections/0xgang/tinylab"
+codeurls:
+  - "https://github.com/0xgang/tinylab"
+url: "https://github.com/0xgang/tinylab"
+keywords:
+  - language-models
+  - causal-language-models
+  - apple-amx
+  - linear-attention
+  - sliding-window-attention
+  - simcot
+  - fast-simcot
+  - reinforcement-learning
+  - grpo
+  - tiny-llm
+  - cpu-inference
+  - structured-ssm
+  - mixture-of-experts

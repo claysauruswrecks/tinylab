@@ -1,0 +1,4 @@
+variant,params,steps_per_second,final_loss,elapsed
+V0,7492448,0.409,5.6292,73.3
+V1,5134976,0.162,1.5172,184.6
+V1/V0 ratio,,0.40x,,
