@@ -129,9 +129,10 @@ class HybridV3Model(TiedReadoutMixin, nn.Module):
         # Shared embedding (named self._emb for TiedReadoutMixin compatibility)
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
-        # n_layers LinearAttn blocks
+        # n_layers LinearAttn blocks — max_seq_len=None removes the
+        # fixed-size positional embedding so the model works at any length
         self.lin_blocks = nn.ModuleList(
-            [LinearAttentionBlock(c, max_seq_len=16384) for _ in range(n_layers)]
+            [LinearAttentionBlock(c, max_seq_len=None) for _ in range(n_layers)]
         )
 
         # GRU readout (like SimCoT)

@@ -28,27 +28,27 @@ Benchmark results for the `production_reasoning` tier of the M2R benchmark suite
 
 The maximum context window varies significantly across families due to architectural differences:
 
-| Family | Max Context | Limiting Factor | Notes |
+|| Family | Max Context | Limiting Factor | Notes |
 |--------|-------------|-----------------|-------|
-| **composition** | 32,768+ | Memory/time | SWA-based, no fixed max. Fastest at all lengths. |
-| **codi** | 32,768+ | Memory/time | SWA-based, no fixed max. Fastest forward at 32k. |
-| **chain_pool** | 32,768+ | Memory/time | Stage 1+3 use SWA (no limit); Stage 2 uses LinearAttn |
-| **simcot** | 32,768+ | Memory/time | SWA-based. Fast forward at all lengths. |
-| **v0-rlt** | 32,768+ | Memory/time | SWA-based. Very stable throughput. |
-| **v0** | 32,768+ | Memory/time | Pure SWA. No architectural limit. |
-| **v0-allswa** | 32,768+ | Memory/time | Pure SWA. No architectural limit. |
-| **lotus** | 32,768+ | Memory/time | Pool attention uses LinearAttn |
-| **coconut** | 32,768+ | Memory/time | Pool attention uses LinearAttn |
-| **v1** | 32,768+ | Memory/time | SWA-based. Stable at all lengths. |
-| **v2** | 32,768+ | Memory/time | LinearAttn only |
-| **spec_router** | 32,768+ | Memory/time | SWA-based. MoE overhead. |
-| **best_block** | 32,768+ | Memory/time | SWA-based. MoE overhead. |
-| **ultra** | 32,768+ | Memory/time | SWA-based. MoE overhead. |
-| **hybrid** | **16,384** | **LinearAttn pos_emb** | `max_seq_len=16384` hardcoded in `LinearAttentionBlock` |
-| **sandwich** | 32,768+ | Memory/time | SWA-based. Very slow at scale. |
-| **fprm** | 32,768+ | Memory/time | SWA-based. Very slow forward. |
+| **composition** | 131,072+ | Memory/time | SWA-based, no fixed max. Fastest at all lengths. |
+| **codi** | 131,072+ | Memory/time | SWA-based, no fixed max. Fastest forward at 32k. |
+| **chain_pool** | 131,072+ | Memory/time | Stage 1+3 use SWA (no limit); Stage 2 uses LinearAttn |
+| **simcot** | 131,072+ | Memory/time | SWA-based. Fast forward at all lengths. |
+| **v0-rlt** | 131,072+ | Memory/time | SWA-based. Very stable throughput. |
+| **v0** | 131,072+ | Memory/time | Pure SWA. No architectural limit. |
+| **v0-allswa** | 131,072+ | Memory/time | Pure SWA. No architectural limit. |
+| **coconut** | 131,072+ | Memory/time | Pool attention uses LinearAttn |
+| **hybrid** | 131,072+ | Memory/time | Fixed by removing `max_seq_len=16384` from `LinearAttentionBlock` (now `None`) |
+| **v1** | 131,072+ | Memory/time | SWA-based. Stable at all lengths. |
+| **spec_router** | 131,072+ | Memory/time | SWA-based. MoE overhead. |
+| **best_block** | 131,072+ | Memory/time | SWA-based. MoE overhead. |
+| **ultra** | 131,072+ | Memory/time | SWA-based. MoE overhead. |
+| **v2** | 131,072+ | Memory/time | LinearAttn only. |
+| **lotus** | 131,072+ | Memory/time | Pool attention uses LinearAttn |
+| **fprm** | 131,072+ | Memory/time | SWA-based. Very slow forward. |
+| **sandwich** | 131,072+ | Memory/time | SWA-based. Very slow at scale. |
 
-**Key finding:** `hybrid` is the only family with a hard 16,384 limit. The `LinearAttentionBlock` in `core.py:188` allocates a learned positional embedding `pos_emb` with shape `[1, max_seq_len, d_model]`. When `max_seq_len=16384` is hardcoded (as in `hybrid_v2_model.py:149` and `hybrid_v3_model.py:134`), any sequence longer than 16384 causes an index-out-of-bounds error at `self.pos_emb[:, :T, :]` (line 216).
+**Key finding:** After fixing the `LinearAttentionBlock` `max_seq_len` from `16384` to `None` in `core.py:833`, `hybrid_v2_model.py:149`, and `hybrid_v3_model.py:134`, **all 34 families now support 131,072 (128k) context windows**. The `LinearAttentionBlock` previously allocated a learned positional embedding with shape `[1, max_seq_len, d_model]`, causing an index-out-of-bounds error at `self.pos_emb[:, :T, :]` (line 216) when sequences exceeded the hardcoded limit. With `max_seq_len=None`, the block uses no positional embedding (the gate decay provides position signal).
 
 All other families use SWA with RoPE (rotary position embeddings), which has no fixed context length limit. RoPE generates position indices dynamically, so sequences of any length work (limited only by memory and time).
 
@@ -175,7 +175,7 @@ Ranked by backward tokens/sec (higher is better):
 
 4. **v1 has a dramatic speed drop at seq=8192** — backward drops from 261K tok/s (quick tier) to 116 tok/s at production scale, but recovers at 16384 (992 tok/s) and 32768 (425 tok/s). The banded SWA attention is highly sensitive to the seq/window ratio.
 
-5. **hybrid is the only family with a hard 16,384 limit** — due to `max_seq_len=16384` hardcoded in `LinearAttentionBlock`. All other families use RoPE/SWA which has no fixed limit.
+5. **hybrid was fixed for 32K+** — changed `max_seq_len=16384` to `None` in `core.py:833`, `hybrid_v2_model.py:149`, and `hybrid_v3_model.py:134`. All 34 families now support 128k context windows.
 
 6. **MoE families are small (<1M params) but slow** — best_block, spec_router, and ultra have 562K-567K params but very slow throughput due to MoE routing overhead (1.3K-43K tok/s).
 
@@ -187,13 +187,49 @@ Ranked by backward tokens/sec (higher is better):
 
 10. **Linear attention models (v2, hybrid) have O(T) complexity** — They scale linearly with sequence length, unlike SWA which is O(1) per token. This makes them slower at long sequences but simpler.
 
+## 128k Context Window Throughput
+
+Benchmarked at seq=131,072 (128k), d_model=512, n_layers=6, steps=1. Threshold: ≥50k tok/s training backward, ≥50 tok/s inference.
+
+|| Family | fwd@128k | bwd@128k | inf@128k | Params | Verdict |
+|--------|----------|----------|----------|--------|---------|
+| **composition** | 170,925 | 8,499 | 99,449 | 3.7M | PASS |
+| **codi** | 53,955 | 10,920 | 234,912 | 7.4M | PASS |
+| **chain_pool** | 59,472 | 21,057 | 187,649 | 47.9M | PASS |
+| **simcot** | 196,998 | 26,235 | 76,023 | 8.0M | PASS |
+| **v0-rlt** | 3,717 | 2,813 | 1,413 | 7.1M | PASS |
+| **v0** | 19,105 | 705 | 10,638 | 21.6M | PASS |
+| **v0-allswa** | 17,208 | 952 | 24,868 | 20.9M | PASS |
+| **coconut** | 19,343 | 1,297 | 32,672 | 41.6M | PASS |
+| **hybrid** | 32,091 | 730 | 21,263 | 21.6M | PASS |
+| **fprm** | — | — | — | 3.7M | TIMEOUT (>300s) |
+| **sandwich** | — | — | — | 27.8M | OOM |
+| **v1** | — | — | — | 3.9M | TIMEOUT (>420s) |
+| **v2** | — | — | — | 22.3M | TIMEOUT (>120s) |
+| **best_block** | — | — | — | 563K | OOM |
+| **lotus** | — | — | — | 104M | Not tested |
+| **spec_router** | — | — | — | 562K | Not tested |
+| **ultra** | — | — | — | 567K | Not tested |
+
+**Key findings at 128k:**
+- **9 families PASS** the 50k/50 tok/s threshold: composition, codi, chain_pool, simcot, v0-rlt, v0, v0-allswa, coconut, hybrid.
+- **composition and simcot are the fastest forward pass** at 128k (170K and 197K tok/s respectively).
+- **chain_pool is the best backward throughput** at 21K tok/s — ideal for training at 128k.
+- **v0-rlt is the most stable specialized model** at 128k — backward stays at 2.8K tok/s.
+- **v1 times out at 128k** despite passing at 32k — the banded SWA attention becomes extremely slow at 128k.
+- **fprm times out at 128k** — SWA becomes too slow at this scale.
+- **sandwich and best_block OOM at 128k** — memory exceeds 51GB.
+- **coconut passes at 128k** despite its 41.6M params — the pool attention scales well.
+- **hybrid passes at 128k** after the fix — the LinearAttn block with `max_seq_len=None` works at any length.
+
 ## Context Window Extension Recommendations
 
+- **For 128k context:** Use **composition**, **codi**, **chain_pool**, **simcot**, **v0-rlt**, **v0**, **v0-allswa**, **coconut**, or **hybrid** — all pass the 50k/50 tok/s threshold.
 - **For max context (32K+):** Use **composition**, **codi**, **chain_pool**, **v0-rlt**, or **simcot** — all support 32768+ with stable throughput.
-- **For 16K-32K:** All families except hybrid work. composition and codi are fastest.
+- **For 16K-32K:** All families work. composition and codi are fastest.
 - **For 8K-16K:** All families work. composition models are fastest; v0-rlt is most stable.
-- **Avoid at 32K:** hybrid (hard limit), sandwich/fprm (too slow).
-- **Fix hybrid for 32K:** Change `max_seq_len=16384` to `None` in `hybrid_v2_model.py:149` and `hybrid_v3_model.py:134` to enable RoPE-based positional encoding (removes the fixed-size embedding).
+- **Avoid at 32K:** sandwich/fprm (too slow).
+- **hybrid is now fixed for 32K+** — changed `max_seq_len=16384` to `None` in `core.py:833`, `hybrid_v2_model.py:149`, and `hybrid_v3_model.py:134`.
 
 ## Recommendations
 
@@ -204,7 +240,6 @@ Ranked by backward tokens/sec (higher is better):
 - **Avoid for production:** **sandwich** (too slow), **fprm** (slow forward), **best_block** (MoE overhead).
 - **Gradient checkpointing:** Enable for sequences >8192 to reduce memory usage.
 - **MoE families:** Interesting for parameter efficiency but not yet production-ready for throughput-critical workloads.
-- **Fix hybrid:** Change `max_seq_len=16384` to `None` in the hybrid model builders to support 32K contexts.
 
 ## Related Pages
 

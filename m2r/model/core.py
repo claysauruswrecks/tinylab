@@ -828,9 +828,9 @@ class HybridModel(ModelMixin, nn.Module):
                 block = Block(c, "swa", moe=i in c.moe_layers)
             else:
                 # Linear attention layer: O(T) throughput
-                # Sequence length hardcoded to default (16384) since ModelConfig
-                # doesn't carry it — DataConfig.sequence_length does.
-                block = LinearAttentionBlock(c, max_seq_len=16384)
+                # max_seq_len=None removes the fixed-size positional embedding
+                # so the block works at any sequence length (decay handles position)
+                block = LinearAttentionBlock(c, max_seq_len=None)
             self.blocks.append(block)
         # Collected during forward and consumed by the loss
         self._aux: List[torch.Tensor] = []

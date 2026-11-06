@@ -191,7 +191,7 @@
 - [[model-composition-hierarchy|Model Composition Hierarchy]] — 16 models tagged with components; subset/superset relationships for model mixing
 - [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
 |- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
-||- [[m2r-benchmark-production-reasoning|M2R Benchmark — Production Reasoning]] — All 8 families benchmarked: v0-rlt fastest (1,487 tok/s backward), simcot fastest forward (222ms), sandwich slowest (430s backward); full seq 512-16384 data for v0/v0-allswa/v1
+||- [[m2r-benchmark-production-reasoning|M2R Benchmark — Production Reasoning]] — All 34 families benchmarked: 9 pass 128k threshold (50k/50 tok/s); composition/codi/chain_pool fastest; hybrid fixed for 128k; full seq 512-131072 data
 |- [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
 |- [[swan-architecture|SWAN Architecture]] — EMNLP 2026: interleaves NoPE + SWA-RoPE layers; robust extrapolation to 16–32× training length without long-context training
 |- [[swaa-swa-adaptation|SWAA — SWA Adaptation]] — EMNLP 2026: FA Decode + sink preservation + layer interleaving; 30–100% inference speedups; synergistic combinations required

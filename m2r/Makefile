@@ -119,6 +119,7 @@ help:
 	@echo "  make bench-grid-quick   Grid sweep quick (all families, d=64/128, l=1/2, seq=64..512)"
 	@echo "  make bench-grid-full    Grid sweep full (all families, d=64/128/256, l=1/2/4/6/12, seq=64..4096)"
 	@echo "  make bench-grid-production Grid sweep production (d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768)"
+	@echo "  make bench-grid-production-reasoning Grid sweep production-reasoning (d=512/1024/2048, l=1/2/6/8/12, seq=8192..65536, with YaRN)"
 	@echo "  make bench-grid-quick-parallel Parallel quick sweep (WORKERS=N)"
 	@echo "  make bench-grid-parallel   Parallel production sweep (WORKERS=N)"
 	@echo "  make bench-grid-smoke-parallel Parallel smoke test (WORKERS=N)"
@@ -445,7 +446,7 @@ bench-benchlayers:
 # Grid sweep: all families x d_model x n_layers x seq_len
 # ---------------------------------------------------------------------------
 
-.PHONY: bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production
+.PHONY: bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning
 
 bench-grid-smoke:
 	@echo "=== Grid sweep smoke: 1 family, d=64, l=1, seq=128 ==="
@@ -462,6 +463,10 @@ bench-grid-full:
 bench-grid-production:
 	@echo "=== Grid sweep production: d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production
+
+bench-grid-production-reasoning:
+	@echo "=== Grid sweep production-reasoning: d=512/1024/2048, l=1/2/6/8/12, seq=8192..65536, with YaRN extension ==="
+	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production_reasoning
 
 bench-grid: bench-grid-production
 	@echo "=== Grid sweep: alias for bench-grid-production ==="

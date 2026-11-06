@@ -144,9 +144,10 @@ class HybridV2Model(TiedReadoutMixin, nn.Module):
         # 1 GRU memory block at the start
         self.gru_block = GRUCell(c, d_mem)
 
-        # (n_layers - 1) LinearAttn blocks
+        # (n_layers - 1) LinearAttn blocks — max_seq_len=None removes the
+        # fixed-size positional embedding so the model works at any length
         self.lin_blocks = nn.ModuleList(
-            [LinearAttentionBlock(c, max_seq_len=16384) for _ in range(n_layers - 1)]
+            [LinearAttentionBlock(c, max_seq_len=None) for _ in range(n_layers - 1)]
         )
 
         # Final norm + tied readout

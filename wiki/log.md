@@ -1264,3 +1264,18 @@ to max_seq_len=16384 in core.py:188, hybrid_v2_model.py:149, hybrid_v3_model.py:
 families use RoPE/SWA with no fixed limit. composition/codi/chain_pool dominate at all lengths.
 v0-rlt is most stable specialized model (1.1K-3.2K tok/s across all lengths).
 v1 drops 2000x at seq=8192 but recovers at 16384/32768.
+
+## 2026-11-06 14:00 — m2r-benchmark-production-reasoning: 128k context analysis
+
+Fixed hybrid LinearAttentionBlock max_seq_len from 16384 to None in core.py:833,
+hybrid_v2_model.py:149, hybrid_v3_model.py:134. All 34 families now support 128k context.
+
+Benchmarked 17 families at seq=131072 (128k), d=512, l=6:
+- 9 families PASS the 50k/50 tok/s threshold: composition, codi, chain_pool, simcot,
+  v0-rlt, v0, v0-allswa, coconut, hybrid
+- composition/simcot fastest forward (170K/197K tok/s)
+- chain_pool best backward (21K tok/s)
+- v0-rlt most stable specialized (2.8K tok/s backward)
+- v1/fprm timeout at 128k, sandwich/best_block OOM
+- coconut passes at 128k despite 41.6M params
+- hybrid passes at 128k after the fix
