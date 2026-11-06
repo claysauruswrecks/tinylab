@@ -108,6 +108,22 @@ TIERS = {
         # Each mode sets yarn_factor + yarn_mode internally.
         "yarn_mode": ["baseline", "ntk_2x", "ntk_by_parts_2x"],
     },
+    "all_families": {
+        # All 34 families at production-reasoning dimensions.
+        # Single config per family: d=512, l=6, seq=[8192, 16384, 32768], w=512.
+        # No YaRN, no extension sweep — one clean baseline per family per seq_len.
+        "d_models": [512],
+        "n_layers": [6],
+        "seq_lens": [8192, 16384, 32768],
+        "windows": [512],
+        "n_steps": 3,
+        "families": None,  # all families
+        "nope_layers": [0],
+        "n_experts": [0],
+        "rope_base": [10000.0],
+        "act": ["relu2"],
+        "yarn_mode": ["baseline"],
+    },
 }
 
 # All families to benchmark (expanded from 16 to cover train-all)
