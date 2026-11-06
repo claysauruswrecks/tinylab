@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-05 | Total pages: 226
+> Updated: 2026-11-06 | Total pages: 226
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -191,7 +191,7 @@
 - [[model-composition-hierarchy|Model Composition Hierarchy]] — 16 models tagged with components; subset/superset relationships for model mixing
 - [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
 |- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
-|- [[m2r-benchmark-production-reasoning|M2R Benchmark — Production Reasoning]] — Benchmark results for production reasoning tier: v0 vs v1 throughput comparison across sequence lengths
+||- [[m2r-benchmark-production-reasoning|M2R Benchmark — Production Reasoning]] — All 8 families benchmarked: v0-rlt fastest (1,487 tok/s backward), simcot fastest forward (222ms), sandwich slowest (430s backward); full seq 512-16384 data for v0/v0-allswa/v1
 |- [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
 |- [[swan-architecture|SWAN Architecture]] — EMNLP 2026: interleaves NoPE + SWA-RoPE layers; robust extrapolation to 16–32× training length without long-context training
 |- [[swaa-swa-adaptation|SWAA — SWA Adaptation]] — EMNLP 2026: FA Decode + sink preservation + layer interleaving; 30–100% inference speedups; synergistic combinations required

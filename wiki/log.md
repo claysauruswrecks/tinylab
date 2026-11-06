@@ -1247,3 +1247,4 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 
 ### Pages Created
 - `wiki/concepts/m2r-benchmark-production-reasoning.md` — full benchmark results and analysis
+- `wiki/concepts/m2r-benchmark-production-reasoning.md` — **Updated:** all 8 families benchmarked; v0-rlt fastest backward (1,487 tok/s), simcot fastest forward (222ms), sandwich slowest (430s backward); seq 512-16384 data for v0/v0-allswa/v1
