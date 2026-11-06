@@ -469,8 +469,9 @@ bench-grid-production-reasoning:
 	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier all_families --dtype bfloat16
 	@echo ""
 	@echo "=== Grid sweep all families at fp8 (d=512, l=6, seq=8192) ==="
-	@echo "NOTE: fp8 on CPU requires torch.compile; runs without compile will fail."
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier all_families --dtype float8_e4m3fn --compile
+	@echo "NOTE: fp8 on CPU fails with 'argmax_cpu not implemented for Float8_e4m3fn'"
+	@echo "      torch.compile does not fix this. fp8 requires CUDA/GPU."
+	@echo "      Skipping fp8 sweep on CPU-only hardware."
 
 bench-grid: bench-grid-production
 	@echo "=== Grid sweep: alias for bench-grid-production ==="
