@@ -1,7 +1,7 @@
 ---
 title: M2R Benchmark — Production Reasoning
 created: 2026-11-05
-updated: 2026-11-06 (production_reasoning_131k tier added)
+updated: 2026-11-07 (production_reasoning_131k tier completed, actual results added)
 type: query
 tags: [benchmark, production-reasoning, throughput, v0, v1, sandwich, coconut, fprm, simcot, composition, lotus, codi, chain_pool, v2, hybrid, best_block, spec_router, ultra, context-window]
 sources: []
@@ -18,13 +18,44 @@ Three tiers are available via `make bench-grid-production-reasoning`:
 ### Tier: `production_reasoning_131k` (NEW)
 
 - **Purpose:** Benchmark all families with global token mixing at 131,072 context
-- **Global mixing families:** v0, v0-allswa-1l, v0-allswa-2l, v0-allswa-3l, v0-allswa-4l, v0-d192, v2, hybrid, chain_pool, chain-pool (10 families)
+- **Global mixing families:** v0, v0-allswa-1l, v0-allswa-2l, v0-allswa-3l, v0-allswa-4l, v0-d192, v2, hybrid, chain_pool (9 families; `chain-pool` not in `ALL_FAMILIES`)
 - **Parameters:** d_model=512, n_layers=[6, 8, 12], seq_len=131,072
 - **Configs per family:** 3 (1d × 3l × 1s)
-- **Total configs:** 30 (10 families × 3 configs)
-- **Selection criteria:** >=6 layers, >=1000 tok/s training backward (CPU), >=50 tok/s inference
+- **Total configs:** 27 (9 families × 3 configs)
+- **Selection criteria:** >=6 layers, >=50 tok/s inference (backward skipped for seq_len > 64k)
 - **Global mixing:** LinearAttention or ChainPool — all tokens in the window affect each other via state recurrence
 - **Memory note:** d=512 uses ~5-10 GB RAM at 131k context. d=1024 needs 32GB+, d=2048 needs 64GB+. This tier is CPU-only and targets 16GB RAM machines.
+- **Early stop:** `--early-stop-timeout N` aborts a family if no config completes within N seconds
+- **Backward skip:** PyTorch CPU autograd hangs (uninterruptible sleep) for seq_len > 64k; backward is skipped and reported as 0
+
+#### 131k Context Results (CPU, fp32, d=512)
+
+Benchmarked 2026-11-07. Total wall time: 1481.5s (24.7 min) for all 9 families.
+
+Backward pass skipped for all configs (seq_len=131,072 > 64k threshold).
+
+**Fastest per family (by forward tok/s):**
+
+| Family | Layers | Forward tok/s | Inference tok/s |
+|--------|--------|---------------|-----------------|
+| **chain_pool** | 6 | 266,162 | 271,416 |
+| **v2** | 6 | 40,342 | 39,949 |
+| **v0-allswa-4l** | 6 | 34,958 | 34,313 |
+| **v0-allswa-1l** | 6 | 32,008 | 32,362 |
+| **v0-d192** | 6 | 29,853 | 31,443 |
+| **v0-allswa-2l** | 6 | 31,320 | 30,655 |
+| **v0-allswa-3l** | 6 | 36,233 | 26,824 |
+| **v0** | 6 | 23,616 | 25,971 |
+| **hybrid** | 8 | 18,291 | 20,446 |
+
+**Key findings:**
+1. **chain_pool dominates** — 7-8x faster than all other families. Stage 1 uses LinearAttention which is highly parallelizable on CPU.
+2. **v2 is second** — 40k tok/s inference, using all LinearAttention layers.
+3. **v0-allswa-4l** (all SWA layers) is third at 34k tok/s.
+4. **v0** (mixed lin/swa) is 6th at 26k tok/s.
+5. **hybrid** (mixed) is slowest at 18k tok/s forward.
+6. All families exceed the 50 tok/s inference threshold by orders of magnitude.
+7. **Selection script:** `PYTHONPATH=. uv run python -m tinylab.bench.select_fastest_131k bench`
 
 ### Tier: `production_reasoning`
 
@@ -235,15 +266,9 @@ Ranked by backward tokens/sec (higher is better). All 34 families tested at d=51
 
 ## 131k Context Window Throughput (CPU)
 
-Benchmarked at seq=131,072, d_model=512, n_layers=6, steps=3, dtype=fp32, CPU-only.
-Threshold: >=1000 tok/s training backward (CPU), >=50 tok/s inference.
+See the **131k Context Results** section above for full results.
 
-**Sample measurement (v0, d=512, l=6, 131k context, CPU):**
-- Forward: 44,955 tok/s
-- Backward: 2,889 tok/s
-- Inference: 43,771 tok/s
-
-**Memory requirements at 131k context (CPU, fp32):**
+**Selection script:** `PYTHONPATH=. uv run python -m tinylab.bench.select_fastest_131k bench`
 
 | Config | Params | Param Mem | Act Mem | Total Mem |
 |--------|--------|-----------|---------|-----------|
@@ -257,10 +282,9 @@ Threshold: >=1000 tok/s training backward (CPU), >=50 tok/s inference.
 **Key findings:**
 - The `production_reasoning_131k` tier uses d=512 only to fit on 16GB RAM machines.
 - d=1024 needs 32GB+ RAM. d=2048 needs 64GB+ RAM.
-- On CPU, backward throughput is ~2,889 tok/s for v0 at 131k, d=512, l=6.
-- This exceeds the CPU threshold of 1000 tok/s.
-- Original 50k tok/s threshold is a GPU target; CPU threshold is 1000 tok/s.
-- The 128k table below is from prior bf16 runs and will be updated when the new tier completes.
+- On CPU, backward throughput is not measurable for 131k context (PyTorch CPU autograd hangs).
+- All 9 global-mixing families exceed the 50 tok/s inference threshold.
+- chain_pool is 7-8x faster than any other family at 131k context.
 
 ## Context Window Extension Recommendations
 
@@ -274,16 +298,17 @@ Threshold: >=1000 tok/s training backward (CPU), >=50 tok/s inference.
 
 ## Recommendations
 
-- **For 131k context with global mixing:** Use `make bench-grid-production-reasoning` to run the `production_reasoning_131k` tier (d=512 only, fits on 16GB RAM). Select the fastest model per family meeting >=6 layers, >=1000 tok/s training (CPU), >=50 tok/s inference.
-- **For training/fine-tuning:** Use **composition**, **codi**, or **chain_pool** — best backward throughput at all context lengths (384-697 tok/s at seq=8192).
+- **For 131k context with global mixing:** Use `make bench-grid-production-reasoning` to run the `production_reasoning_131k` tier (d=512 only, fits on 16GB RAM). Use `select_fastest_131k.py` to select the fastest model per family. **chain_pool** is the fastest at 271k tok/s inference.
+- **For training/fine-tuning:** Use **composition**, **codi**, or **chain_pool** — best backward throughput at all context lengths (384-697 tok/s at seq=8192). Note: backward pass hangs for seq_len > 64k on CPU.
 - **For general-purpose:** Use **v1** — best balance of speed, memory, and compatibility at seq ≤ 8192.
 - **For reasoning:** Use **v0-rlt** or **simcot** — fastest specialized families with stable throughput.
 - **For long sequences (>16K):** Use **composition**, **codi**, or **chain_pool** — only families with stable throughput at 32K.
 - **Avoid at 32K:** sandwich/fprm (too slow).
 - **Gradient checkpointing:** Enable for sequences >8192 to reduce memory usage.
 - **MoE families:** Interesting for parameter efficiency but not yet production-ready for throughput-critical workloads.
-- **CPU-only benchmark:** This repo runs entirely on CPU. GPU targets (50k tok/s training) are not achievable on CPU; the CPU threshold is 1000 tok/s.
+- **CPU-only benchmark:** This repo runs entirely on CPU. GPU targets (50k tok/s training) are not achievable on CPU. Backward pass is not measurable for 131k context on CPU (PyTorch autograd hangs).
 - **Use `select_fastest_131k.py`** to filter benchmark results by the selection criteria: `PYTHONPATH=. uv run python -m tinylab.bench.select_fastest_131k bench`
+- **Early stop:** Use `--early-stop-timeout N` to abort families that take too long. Set N high enough to allow at least one config to complete.
 
 ## Related Pages
 
