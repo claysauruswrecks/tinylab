@@ -1,12 +1,12 @@
 import os
 
 os.environ["TORCH_COMPILE_DISABLE"] = "1"
-from m2r.config import ModelConfig
-from m2r.model.core import Model, V2Model, HybridModel
-from m2r.model.spec_router_model import SpecRouterModel
-from m2r.model.ultra_model import UltraModel
-from m2r.model.chain_pool_model import ChainPoolModel
-from m2r.model.best_block_model import BestBlockModel
+from tinylab.config import ModelConfig
+from tinylab.model.core import Model, V2Model, HybridModel
+from tinylab.model.spec_router_model import SpecRouterModel
+from tinylab.model.ultra_model import UltraModel
+from tinylab.model.chain_pool_model import ChainPoolModel
+from tinylab.model.best_block_model import BestBlockModel
 
 configs = {
     "Model": (Model, ModelConfig()),

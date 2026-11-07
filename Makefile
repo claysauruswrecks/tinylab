@@ -40,7 +40,7 @@
 # Pipeline: make train-all → make train-fast → make train-top
 
 SHELL := /bin/bash
-M2R_MODULE := m2r.bench.runners
+M2R_MODULE := tinylab.bench.runners
 GRID_CONFIG := bench/experiments_grid_reduced.yaml
 RLT_CONFIG := bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
@@ -232,9 +232,9 @@ train-all-parallel:
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
 	@mkdir -p $(OUTPUT_DIR)
-	@echo "Running: $(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR)"
+	@echo "Running: $(UV_RUN) -m tinylab.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR)"
 	@echo ""
-	$(UV_RUN) -m m2r.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR) || true
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config $(GRID_CONFIG) --total-tokens $(TOTAL_TOKENS) --workers $(WORKERS) --output-dir $(OUTPUT_DIR) || true
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
 
@@ -326,7 +326,7 @@ dry-run:
 
 test-all:
 	@echo "=== M2R Test-All: unit tests only (no checkpoints) ==="
-	@PYTHONPATH=.. uv run python -m pytest tests/test_*.py scripts/test_stored_params.py --tb=short -q --color=yes
+	@PYTHONPATH=.. uv run python -m pytest tinylab/tests/test_*.py tinylab/scripts/test_stored_params.py --tb=short -q --color=yes
 
 # ---------------------------------------------------------------------------
 # Integration: checkpoint-dependent tests (integrate_ prefix)
@@ -347,13 +347,13 @@ integrate-all:
 
 test-all-parallel:
 	@echo "=== M2R Test-All Parallel: unit tests (pytest-xdist, -n auto) ==="
-	@PYTHONPATH=.. uv run python -m pytest tests/test_*.py scripts/test_stored_params.py --tb=short -q --color=yes -n auto
+	@PYTHONPATH=.. uv run python -m pytest tinylab/tests/test_*.py tinylab/scripts/test_stored_params.py --tb=short -q --color=yes -n auto
 
 .PHONY: integrate-all-parallel
 
 integrate-all-parallel:
 	@echo "=== M2R Integration-All Parallel: checkpoint tests (pytest-xdist, -n auto) ==="
-	@PYTHONPATH=.. uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes -n auto || true
+	@PYTHONPATH=.. uv run python -m pytest tinylab/tests/integrate_*.py --tb=short -q --color=yes -n auto || true
 	@echo "(Exit: skipped = checkpoints not found; this is expected without trained checkpoints)"
 
 # ---------------------------------------------------------------------------
@@ -404,43 +404,43 @@ bench-all:
 _bench-single:
 	@echo ""
 	@echo "Step 1/5: Speed benchmark (v0 vs v1)..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_speed --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
+	@$(UV_RUN) -m tinylab.bench.suites.bench_speed --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 	@echo ""
 	@echo "Step 2/5: Component latency benchmarks (all 18 catalog components)..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS) --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
+	@$(UV_RUN) -m tinylab.bench.suites.bench_layers $(SEQ_LENS_ARGS) --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 	@echo ""
 	@echo "Step 3/5: v1 benchmarks + equivalence tests..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_v1 --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
+	@$(UV_RUN) -m tinylab.bench.suites.bench_v1 --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 	@echo ""
 	@echo "Step 4/5: torch.compile impact (bench_compile)..."
 	@if [ -z "$(COMPILE_ARG)" ]; then \
-		$(UV_RUN) -m m2r.bench.suites.bench_compile --seq-lens $(SEQ_LENS) --output-dir $(OUTPUT_DIR); \
+		$(UV_RUN) -m tinylab.bench.suites.bench_compile --seq-lens $(SEQ_LENS) --output-dir $(OUTPUT_DIR); \
 	else \
 		echo "(skipped — already running with compile)"; \
 	fi
 	@echo ""
 	@echo "Step 5/5: All 16 model families..."
-	@$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS) --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
+	@$(UV_RUN) -m tinylab.bench.suites.bench_all_families --seq-len $(SEQ_LENS) --output-dir $(OUTPUT_DIR) $(COMPILE_ARG)
 
 bench-speed:
 	@echo ""
 	@echo "=== Speed benchmark: v0 vs v1 ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_speed
+	$(UV_RUN) -m tinylab.bench.suites.bench_speed
 
 bench-layers:
 	@echo ""
 	@echo "=== Layer benchmarks: v0 components ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_layers
+	$(UV_RUN) -m tinylab.bench.suites.bench_layers
 
 bench-v1:
 	@echo ""
 	@echo "=== v1 benchmarks + equivalence tests ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_v1
+	$(UV_RUN) -m tinylab.bench.suites.bench_v1
 
 bench-benchlayers:
 	@echo ""
 	@echo "=== Suite 24: all 18 catalog components + full model tok/s ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_layers $(SEQ_LENS_ARGS)
+	$(UV_RUN) -m tinylab.bench.suites.bench_layers $(SEQ_LENS_ARGS)
 
 # ---------------------------------------------------------------------------
 # Grid sweep: all families x d_model x n_layers x seq_len
@@ -450,23 +450,23 @@ bench-benchlayers:
 
 bench-grid-smoke:
 	@echo "=== Grid sweep smoke: 1 family, d=64, l=1, seq=128 ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke --families v0-allswa
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --smoke --families v0-allswa
 
 bench-grid-quick:
 	@echo "=== Grid sweep quick: all families, d=64/128, l=1/2, seq=64..512 ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier quick
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier quick
 
 bench-grid-full:
 	@echo "=== Grid sweep full: all families, d=64/128/256, l=1/2/4/6/12, seq=64..4096 ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier full
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier full
 
 bench-grid-production:
 	@echo "=== Grid sweep production: d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768 ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier production
 
 bench-grid-production-reasoning:
 	@echo "=== Grid sweep all families at bf16 (d=512, l=6, seq=8192) ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier all_families --dtype bfloat16
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier all_families --dtype bfloat16
 	@echo ""
 	@echo "=== Grid sweep all families at fp8 (d=512, l=6, seq=8192) ==="
 	@echo "NOTE: fp8 on CPU fails with 'argmax_cpu not implemented for Float8_e4m3fn'"
@@ -481,19 +481,19 @@ bench-grid: bench-grid-production
 
 bench-grid-smoke-parallel:
 	@echo "=== Grid sweep smoke (parallel): 1 family, WORKERS=$(WORKERS) ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke --families v0-allswa --workers $(WORKERS)
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --smoke --families v0-allswa --workers $(WORKERS)
 
 bench-grid-quick-parallel:
 	@echo "=== Grid sweep quick (parallel): all families, WORKERS=$(WORKERS) ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier quick --workers $(WORKERS)
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier quick --workers $(WORKERS)
 
 bench-grid-full-parallel:
 	@echo "=== Grid sweep full (parallel): all families, WORKERS=$(WORKERS) ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier full --workers $(WORKERS)
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier full --workers $(WORKERS)
 
 bench-grid-parallel:
 	@echo "=== Grid sweep production (parallel): all families, WORKERS=$(WORKERS) ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --tier production --workers $(WORKERS)
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier production --workers $(WORKERS)
 
 # ---------------------------------------------------------------------------
 # Bench-families: unified benchmark for all 16 model families
@@ -503,15 +503,15 @@ bench-grid-parallel:
 
 bench-smoke-all:
 	@echo "=== All-family benchmark (smoke): 1 seq len, 1 layer, 3 steps ==="
-	@echo "Running via: $(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke"
+	@echo "Running via: $(UV_RUN) -m tinylab.bench.suites.bench_all_families --smoke"
 	@echo ""
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --smoke
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --smoke
 
 bench-families:
 	@echo "=== All-family benchmark: all 16 families, $(SEQ_LENS) seq lengths ==="
-	@echo "Running via: $(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)"
+	@echo "Running via: $(UV_RUN) -m tinylab.bench.suites.bench_all_families --seq-len $(SEQ_LENS)"
 	@echo ""
-	$(UV_RUN) -m m2r.bench.suites.bench_all_families --seq-len $(SEQ_LENS)
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --seq-len $(SEQ_LENS)
 
 # ---------------------------------------------------------------------------
 # Train-fast: select top-N fastest experiments and re-run them at 1B tokens
@@ -527,11 +527,11 @@ train-fast:
 	@echo "Composite score = throughput_tok_s x inference_tok_s / (throughput_tok_s + inference_tok_s)"
 	@echo "(harmonic mean).  Re-running at 1B tokens on top models..."
 	@echo ""
-	@PYTHONPATH=.. uv run -m m2r.bench.select_fastest \
+	@PYTHONPATH=.. uv run -m tinylab.bench.select_fastest \
 		--input $(LATEST)/grid_metrics.jsonl \
 		--top $(N) \
 		--output $(OUTPUT_DIR)/fastest$(N).yaml
-	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m m2r.bench.runners \
+	@PYTHONUNBUFFERED=1 PYTHONPATH=.. uv run -m tinylab.bench.runners \
 		--config $(OUTPUT_DIR)/fastest$(N).yaml \
 		--total-tokens 1000000000 \
 		--wandb-project m2r-train-fast \
@@ -553,7 +553,7 @@ train-top:
 	@echo "Output directory: $(OUTPUT_DIR)"
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "Selecting best model from $(LATEST)/fastest10.yaml..."
-	@PYTHONPATH=.. uv run -m m2r.bench.gen_train_top \
+	@PYTHONPATH=.. uv run -m tinylab.bench.gen_train_top \
 		--input $(LATEST)/fastest10.yaml \
 		--output $(OUTPUT_DIR)/train_top.yaml
 	@echo ""
@@ -570,97 +570,97 @@ train-top:
 # Suite 4: Model architecture (16 families x forward/backward + component metrics)
 bench-model-architecture:
 	@echo "=== Suite 4: Model Architecture ==="
-	$(UV_RUN) -m m2r.bench.suites.model_architecture
+	$(UV_RUN) -m tinylab.bench.suites.model_architecture
 
 # Suite 5: Training methods (STaR, TPT, Quiet-STaR, GRPO, CriticFreeRL)
 bench-training-methods:
 	@echo "=== Suite 5: Training Methods ==="
-	$(UV_RUN) -m m2r.bench.suites.training_methods
+	$(UV_RUN) -m tinylab.bench.suites.training_methods
 
 # Suite 6: Optimization features (checkpointing, rope loop, bf16, depth sampling)
 bench-optimization-features:
 	@echo "=== Suite 6: Optimization Features ==="
-	$(UV_RUN) -m m2r.bench.suites.optimization_features
+	$(UV_RUN) -m tinylab.bench.suites.optimization_features
 
 # Suite 7: Loss functions (cross-entropy vs adaptive softmax)
 bench-loss-functions:
 	@echo "=== Suite 7: Loss Functions ==="
-	$(UV_RUN) -m m2r.bench.suites.loss_functions
+	$(UV_RUN) -m tinylab.bench.suites.loss_functions
 
 # Suite 8: Elicitation (trace generation, filter, retrain)
 bench-elicitation:
 	@echo "=== Suite 8: Elicitation ==="
-	$(UV_RUN) -m m2r.bench.suites.elicitation
+	$(UV_RUN) -m tinylab.bench.suites.elicitation
 
 # Suite 9: MoE routing
 bench-moe-routing:
 	@echo "=== Suite 9: MoE Routing ==="
-	$(UV_RUN) -m m2r.bench.suites.moe_routing
+	$(UV_RUN) -m tinylab.bench.suites.moe_routing
 
 # Suite 10: LoopBlock
 bench-loop-block:
 	@echo "=== Suite 10: LoopBlock ==="
-	$(UV_RUN) -m m2r.bench.suites.loop_block
+	$(UV_RUN) -m tinylab.bench.suites.loop_block
 
 # Suite 11: V2+Hybrid models
 bench-v2-model:
 	@echo "=== Suite 11: V2+Hybrid Models ==="
-	$(UV_RUN) -m m2r.bench.suites.v2_hybrid
+	$(UV_RUN) -m tinylab.bench.suites.v2_hybrid
 
 # Suite 13: Speed benchmark
 bench-speed-benchmark:
 	@echo "=== Suite 13: Speed Benchmark ==="
-	$(UV_RUN) -m m2r.bench.suites.speed_benchmark
+	$(UV_RUN) -m tinylab.bench.suites.speed_benchmark
 
 # Suite 14: Component benchmarks
 bench-component-benchmarks:
 	@echo "=== Suite 14: Component Benchmarks ==="
-	$(UV_RUN) -m m2r.bench.suites.component_benchmarks
+	$(UV_RUN) -m tinylab.bench.suites.component_benchmarks
 
 # Suite 15: Data pipeline
 bench-data-pipeline:
 	@echo "=== Suite 15: Data Pipeline ==="
-	$(UV_RUN) -m m2r.bench.suites.data_pipeline
+	$(UV_RUN) -m tinylab.bench.suites.data_pipeline
 
 # Suite 16: Component (throughput, loss, cache, TPS/LPS)
 bench-component:
 	@echo "=== Suite 16: Component ==="
-	$(UV_RUN) -m m2r.bench.suites.component
+	$(UV_RUN) -m tinylab.bench.suites.component
 
 # Suite 17: Composed models
 bench-composed-models:
 	@echo "=== Suite 17: Composed Models ==="
-	$(UV_RUN) -m m2r.bench.suites.composed_models
+	$(UV_RUN) -m tinylab.bench.suites.composed_models
 
 # Suite 19: Seq len scaling
 bench-seq-len-scaling:
 	@echo "=== Suite 19: Seq Len Scaling ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_seq_scaling
+	$(UV_RUN) -m tinylab.bench.suites.bench_seq_scaling
 
 # Suite 20: MoE routing quality
 bench-moe-routing-quality:
 	@echo "=== Suite 20: MoE Routing Quality ==="
-	$(UV_RUN) -m m2r.bench.suites.moe_routing_quality
+	$(UV_RUN) -m tinylab.bench.suites.moe_routing_quality
 
 # Suite 22: LoopBlock scaling
 bench-loop-block-scaling:
 	@echo "=== Suite 22: LoopBlock Scaling ==="
-	$(UV_RUN) -m m2r.bench.suites.loop_block_scaling
+	$(UV_RUN) -m tinylab.bench.suites.loop_block_scaling
 
 # Suite 23: Speed scaling
 bench-speed-scaling:
 	@echo "=== Suite 23: Speed Scaling ==="
-	$(UV_RUN) -m m2r.bench.suites.speed_scaling
+	$(UV_RUN) -m tinylab.bench.suites.speed_scaling
 
 # Suite 24: All components
 bench-component-bench-all:
 	@echo "=== Suite 24: All Components ==="
-	$(UV_RUN) -m m2r.bench.suites.component_bench_all
+	$(UV_RUN) -m tinylab.bench.suites.component_bench_all
 
 # Suite 25: Context window extension
 bench-context-window-extension:
 	@echo "=== Suite 25: Context Window Extension ==="
-	$(UV_RUN) -m m2r.bench.suites.context_window_extension
+	$(UV_RUN) -m tinylab.bench.suites.context_window_extension
 
 # ---------------------------------------------------------------------------
 # CLI suites — standalone scripts
@@ -668,23 +668,23 @@ bench-context-window-extension:
 
 bench-compile:
 	@echo "=== CLI torch.compile impact ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_compile --seq-lens $(SEQ_LENS)
+	$(UV_RUN) -m tinylab.bench.suites.bench_compile --seq-lens $(SEQ_LENS)
 
 bench-v1-model:
 	@echo "=== CLI v1 model (V1Model vs v0 full forward/backward) ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_v1_model
+	$(UV_RUN) -m tinylab.bench.suites.bench_v1_model
 
 bench-v1-tokenizers:
 	@echo "=== CLI v1 tokenizers (BPE vs unicode checkpoint compare) ==="
-	$(UV_RUN) -m m2r.bench.suites.bench_v1_tokenizers
+	$(UV_RUN) -m tinylab.bench.suites.bench_v1_tokenizers
 
 bench-model:
 	@echo "=== CLI model bench (composed model end-to-end) ==="
-	$(UV_RUN) -m m2r.bench.suites.model_bench
+	$(UV_RUN) -m tinylab.bench.suites.model_bench
 
 bench-variants:
 	@echo "=== CLI model variants (v0 vs v1 serial CPU compare) ==="
-	$(UV_RUN) -m m2r.bench.suites.model_variants
+	$(UV_RUN) -m tinylab.bench.suites.model_variants
 
 # ---------------------------------------------------------------------------
 # Script targets
@@ -725,7 +725,7 @@ bench-suite:
 	@if [ -z "$(SUITE)" ]; then \
 		echo "ERROR: SUITE= required. E.g. make bench-suite SUITE=model_architecture"; \
 		echo "Available suites:"; \
-		$(UV_RUN) -m m2r.catalog --list 2>/dev/null || true; \
+		$(UV_RUN) -m tinylab.catalog --list 2>/dev/null || true; \
 		exit 1; \
 	fi
-	$(UV_RUN) -m m2r.bench.suites.$(SUITE)
+	$(UV_RUN) -m tinylab.bench.suites.$(SUITE)

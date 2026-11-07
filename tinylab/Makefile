@@ -326,7 +326,7 @@ dry-run:
 
 test-all:
 	@echo "=== tinylab Test-All: unit tests only (no checkpoints) ==="
-	@uv run python -m pytest tests/test_*.py --tb=short -q --color=yes
+	@uv run python -m pytest tinylab/tests/test_*.py --tb=short -q --color=yes
 
 # ---------------------------------------------------------------------------
 # Integration: checkpoint-dependent tests (integrate_ prefix)
@@ -336,7 +336,7 @@ test-all:
 
 integrate-all:
 	@echo "=== tinylab Integration-All: checkpoint-dependent tests ==="
-	@uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes || true
+	@uv run python -m pytest tinylab/tests/integrate_*.py --tb=short -q --color=yes || true
 	@echo "(Exit: skipped = checkpoints not found; this is expected without trained checkpoints)"
 
 # ---------------------------------------------------------------------------
@@ -347,13 +347,13 @@ integrate-all:
 
 test-all-parallel:
 	@echo "=== tinylab Test-All Parallel: unit tests (pytest-xdist, -n auto) ==="
-	@uv run python -m pytest tests/test_*.py --tb=short -q --color=yes -n auto
+	@uv run python -m pytest tinylab/tests/test_*.py --tb=short -q --color=yes -n auto
 
 .PHONY: integrate-all-parallel
 
 integrate-all-parallel:
 	@echo "=== tinylab Integration-All Parallel: checkpoint tests (pytest-xdist, -n auto) ==="
-	@uv run python -m pytest tests/integrate_*.py --tb=short -q --color=yes -n auto || true
+	@uv run python -m pytest tinylab/tests/integrate_*.py --tb=short -q --color=yes -n auto || true
 	@echo "(Exit: skipped = checkpoints not found; this is expected without trained checkpoints)"
 
 # ---------------------------------------------------------------------------
