@@ -53,6 +53,7 @@ def train(args: argparse.Namespace) -> None:
     model_kwargs = assemble_model_kwargs(args, config)
 
     # Tokenizer comes from the catalog. Do not keep a second name list here.
+    print("Phase 1: Tokenizer")
     if args.model not in trainable_names():
         raise ValueError(f"Model {args.model!r} is not in the catalog. Add it to tinylab/catalog.py before training.")
     required = tokenizer_for(args.model)
@@ -72,16 +73,31 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # Model
     # ------------------------------------------------------------------
+    print("Phase 2: Model build")
     model = build_model(config, args.model, **model_kwargs)
     model = model.to(device)
     stored, trainable = count_params(model)
+    print(f"Phase 2 done: {stored:,} stored params")
 
     # ------------------------------------------------------------------
     # Experiment header
     # ------------------------------------------------------------------
-    # Create dataset first so we can estimate its size for num_epochs.
-    # Auto-detect Nemotron datasets and use appropriate wrappers.
-    if is_nemotron_pretrain(config.data.dataset_name):
+    print("Phase 3: Dataset")
+    # Local data always uses TokenizedDataset directly — skip Nemotron wrappers
+    # that trigger HF network calls regardless of --data-source override.
+    if config.data.data_source == "local" and config.data.data_file:
+        print("  Loading TokenizedDataset (local)...")
+        dataset = TokenizedDataset(
+            seq_length=config.data.sequence_length,
+            vocab_size=config.model.vocab_size,
+            tokenizer_type=args.tokenizer_type,
+            dataset_name=config.data.dataset_name,
+            dataset_config=config.data.dataset_config,
+            data_source=config.data.data_source,
+            data_file=config.data.data_file,
+        )
+        print(f"Phase 3 done: {config.data.data_source} {config.data.data_file}")
+    elif is_nemotron_pretrain(config.data.dataset_name):
         dataset = NemotronPretrainDataset(
             tokenizer_type=args.tokenizer_type,
             seq_length=config.data.sequence_length,
@@ -100,6 +116,7 @@ def train(args: argparse.Namespace) -> None:
         )
         print(f"  Data source:  Nemotron SFT (auto-detected from {config.data.dataset_name})")
     else:
+        print("  Loading TokenizedDataset...")
         dataset = TokenizedDataset(
             seq_length=config.data.sequence_length,
             vocab_size=config.model.vocab_size,
@@ -109,6 +126,7 @@ def train(args: argparse.Namespace) -> None:
             data_source=config.data.data_source,
             data_file=config.data.data_file,
         )
+        print(f"Phase 3 done: {config.data.data_source} {config.data.data_file}")
 
     # If num_epochs is set, compute total_tokens from dataset size.
     # Priority: CLI --num-epochs > config.data.num_epochs > default (1).
@@ -122,7 +140,7 @@ def train(args: argparse.Namespace) -> None:
         est_dataset_tokens = num_samples * seq_len
         total_tokens = num_epochs * est_dataset_tokens
         object.__setattr__(config.train, "total_tokens", total_tokens)
-        print(f"  num_epochs={num_epochs} → total_tokens={total_tokens:,}")
+        print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,}")
     # Compute actual tokens per step (batch_size is always 1).
     actual_tokens_per_step = config.data.sequence_length
     total_steps = config.train.total_tokens // actual_tokens_per_step
@@ -306,7 +324,7 @@ def train(args: argparse.Namespace) -> None:
         # On GPU, torch.compile adds benefit; on CPU, skip it.
         is_cpu = str(device) == "cpu"
         if is_cpu:
-            print("torch.compile: ON (using compiled_loss directly — torch.compile skipped on CPU)")
+            print("torch.compile: ON (using compiled_loss directly -- torch.compile skipped on CPU)")
         else:
             print("torch.compile: ON (mode=reduce-overhead)")
             model.enable_compile(mode="reduce-overhead")
@@ -410,4 +428,4 @@ def _wandb_login(offline: bool = False) -> None:
             import traceback
             traceback.print_exc()
     else:
-        print("WARNING: WANDB_API_KEY not found — logging disabled")
+        print("WARNING: WANDB_API_KEY not found -- logging disabled")

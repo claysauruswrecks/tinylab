@@ -134,6 +134,8 @@ class TokenizedDataset:
         num_samples: int = 8192,
         window: int = 512,
     ) -> None:
+        import sys
+        print("TokenizedDataset.__init__ START", flush=True, file=sys.stderr)
         self.tokenizer_name = tokenizer_name
         self.seq_length = seq_length
         self.pad_token_id = pad_token_id
@@ -186,6 +188,8 @@ class TokenizedDataset:
 
         # Discover text column (triggers one-row fetch from HF).
         self.text_column = self._find_text_column()
+        import sys
+        print("TokenizedDataset.__init__ END (text_column=%s)" % self.text_column, flush=True, file=sys.stderr)
 
         # Lazy-loaded streaming dataset.
         self._dataset = None  # type: Optional[Any]
