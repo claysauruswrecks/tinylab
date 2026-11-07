@@ -726,11 +726,17 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
 
     all_results: dict[str, BenchAllFamilyResult] = {}
 
+    # Early-stopping: skip a family if it takes longer than this without progress (seconds).
+    # Default: 600s (10 min). Set to 0 to disable.
+    _EARLY_STOP_TIMEOUT = config.get("early_stop_timeout", 600)
+
     for family_name in families:
+        family_start = time.time()
         try:
             overrides = {"fp_thresh": 0.01, "max_iter": 10} if family_name in ("fprm", "v0-fprm") else {}
             # Build models for each d_model/n_layers/window combo
             seq_results: dict[str, BenchSeqResult] = {}
+            configs_run = 0  # track how many configs completed
 
             for d_model in d_models:
                 for n_layers in n_layers_list:
@@ -743,6 +749,14 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                             for yarn_temp in yarn_temp_list:
                                                 for yarn_mode in yarn_mode_list:
                                                     for extension_mode in extension_mode_list:
+                                                        # Early-stop: if family has run > timeout without any results, abort
+                                                        if _EARLY_STOP_TIMEOUT > 0:
+                                                            elapsed = time.time() - family_start
+                                                            if elapsed > _EARLY_STOP_TIMEOUT and configs_run == 0:
+                                                                print(f"[bench_all_families] {family_name}: EARLY STOP — "
+                                                                      f"{elapsed:.0f}s with 0 configs completed, aborting family")
+                                                                _flush()
+                                                                break
                                                         # For families that have hardcoded window overrides (v0-allswa-2l-w128 etc.),
                                                         # skip if the window doesn't match the variant's override
                                                         cfg_overrides = {
@@ -859,6 +873,13 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                                 yarn_mode=yarn_mode,
                                                 extension_mode=extension_mode,
                                             )
+                                            configs_run += 1
+
+                                            # Progress log: print after every 2 configs so we see throughput even on slow families
+                                            if configs_run % 2 == 0:
+                                                fam_elapsed = time.time() - family_start
+                                                print(f"[bench_all_families] {family_name}: {configs_run} configs done in {fam_elapsed:.0f}s", file=sys.stderr)
+                                                _flush()
 
             all_results[family_name] = BenchAllFamilyResult(
                 family=family_name,
@@ -1199,6 +1220,9 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
             torch_dtype = _str_to_torch_dtype(dtype)
 
             seq_results = {}
+            configs_run = 0
+            _worker_timeout = cfg_dict.get("early_stop_timeout", 600)
+            fam_start = time.time()
             for d_model in d_models:
                 for n_layers in n_layers_list:
                     for window in windows:
@@ -1207,6 +1231,12 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                 for rb in rope_base_list:
                                     for act in act_list:
                                         overrides = {"fp_thresh": 0.01, "max_iter": 10} if fam in ("fprm", "v0-fprm") else {}
+                                        # Early-stop check
+                                        if _worker_timeout > 0 and configs_run == 0:
+                                            elapsed = time.time() - fam_start
+                                            if elapsed > _worker_timeout:
+                                                print(f"[bench_all_families] {fam}: EARLY STOP — {elapsed:.0f}s with 0 configs, aborting")
+                                                break
                                         model, mask = _build(fam, d_model, n_layers, {
                                             **{k: v for k, v in overrides.items() if k not in ("act",)},
                                             "window": window,
@@ -1311,6 +1341,7 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                                 window=window, nope_layers=nope_layers, n_experts=n_exp,
                                                 rope_base=rb, act=act,
                                             )
+                                            configs_run += 1
 
             return BenchAllFamilyResult(
                 family=fam, d_model=d_models[0], n_layers=n_layers_list[0],
@@ -1799,12 +1830,26 @@ if __name__ == "__main__":
         # Windows or permission issue — skip symlink
         pass
 
-    # Build per-family configs
-    family_configs = []
+    # Build per-family configs — filter for global mixing families if tier requires it
+    _GLOBAL_MIXING = {
+        "v0",
+        "v0-allswa-1l",
+        "v0-allswa-2l",
+        "v0-allswa-3l",
+        "v0-allswa-4l",
+        "v0-d192",
+        "v2",
+        "hybrid",
+        "chain_pool",
+        "chain-pool",
+    }
     families = args.families if args.families else t["families"]
     if families is None:
         families = ALL_FAMILIES
+    if t.get("global_mixing_only", False):
+        families = [f for f in families if f in _GLOBAL_MIXING]
 
+    family_configs = []
     for family_name in families:
         config = _build_family_config(args, t, family_name, use_checkpoint=args.checkpoint)
         family_configs.append((family_name, json.dumps(config), args.compile, str(run_dir)))
