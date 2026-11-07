@@ -343,6 +343,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Use gradient checkpointing for backward pass (saves ~50% activation memory, ~2x slower)",
     )
+    parser.add_argument(
+        "--early-stop-timeout",
+        type=int,
+        default=600,
+        help="Early-stop timeout in seconds. Abort a family if 0 configs completed after this time, or if no progress for this long (default: 600)",
+    )
     return parser.parse_args()
 
 
@@ -610,7 +616,13 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
         "yarn_mode_ext": yarn_mode_ext_list,
         "extension_mode_ext": extension_mode_ext_list,
         "use_checkpoint": use_checkpoint,
+        "global_mixing_only": tier.get("global_mixing_only", False),
     }
+
+
+class _EarlyStopException(Exception):
+    """Raised when early-stop timeout fires during benchmarking."""
+    pass
 
 
 def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_checkpoint: bool = False) -> dict[str, BenchAllFamilyResult]:
@@ -737,22 +749,11 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
             # Build models for each d_model/n_layers/window combo
             seq_results: dict[str, BenchSeqResult] = {}
             configs_run = 0  # track how many configs completed
+            last_progress = family_start  # track last successful config time
 
             for d_model in d_models:
-                _early_aborted = False
                 for n_layers in n_layers_list:
                     for window in windows:
-                        # Early-stop: check before building each model (expensive op)
-                        if _EARLY_STOP_TIMEOUT > 0 and configs_run == 0:
-                            elapsed = time.time() - family_start
-                            if elapsed > _EARLY_STOP_TIMEOUT:
-                                print(f"[bench_all_families] {family_name}: EARLY STOP — "
-                                      f"{elapsed:.0f}s with 0 configs completed, aborting family")
-                                _flush()
-                                _early_aborted = True
-                                break
-                        if _early_aborted:
-                            break
                         for nope_layers in nope_layers_list:
                             for n_experts in n_experts_list:
                                 for rope_base in rope_base_list:
@@ -761,6 +762,20 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                             for yarn_temp in yarn_temp_list:
                                                 for yarn_mode in yarn_mode_list:
                                                     for extension_mode in extension_mode_list:
+                                                        # Early-stop: check before every build_model call
+                                                        if _EARLY_STOP_TIMEOUT > 0:
+                                                            elapsed = time.time() - family_start
+                                                            no_progress = (configs_run == 0 and elapsed > _EARLY_STOP_TIMEOUT)
+                                                            # Stuck: total elapsed exceeds expected max per-config time
+                                                            # for all configs attempted so far + current one.
+                                                            expected_max = _EARLY_STOP_TIMEOUT * (configs_run + 1)
+                                                            stuck = (configs_run > 0 and elapsed > expected_max)
+                                                            if no_progress or stuck:
+                                                                reason = "0 configs" if no_progress else f"elapsed {elapsed:.0f}s > expected max {expected_max:.0f}s"
+                                                                print(f"[bench_all_families] {family_name}: EARLY STOP — "
+                                                                      f"{elapsed:.0f}s total, {reason}, aborting family")
+                                                                _flush()
+                                                                raise _EarlyStopException()
                                                         # For families that have hardcoded window overrides (v0-allswa-2l-w128 etc.),
                                                         # skip if the window doesn't match the variant's override
                                                         cfg_overrides = {
@@ -779,11 +794,12 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                                             "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
                                                             "v0-allswa-2l-w64", "v0-allswa-3l-w128"
                                                         )
-                                                        # Timeout guard for build_model (prevents hangs on huge contexts)
+                                                        # Timeout guard for entire config (build + measurements).
+                                                        # Prevents a single config from blocking forever.
                                                         def _timeout_handler(signum, frame):
-                                                            raise TimeoutError("build_model exceeded per-model timeout")
+                                                            raise TimeoutError("config exceeded timeout")
                                                         old_handler = signal.signal(signal.SIGALRM, _timeout_handler)
-                                                        signal.setitimer(signal.ITIMER_REAL, 600)  # 10 min per model
+                                                        signal.setitimer(signal.ITIMER_REAL, _EARLY_STOP_TIMEOUT)
                                                         try:
                                                             model, mask = build_model(
                                                                 family_name,
@@ -793,111 +809,112 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                                                     **{k: v for k, v in overrides.items() if k not in ("act",)},
                                                                 },
                                                             )
+                                                            # Cast model to target dtype for memory savings
+                                                            model = model.to(torch_dtype)
+
+                                                            # Apply torch.compile if requested
+                                                            if compile_model:
+                                                                torch.compiler.reset()
+                                                                model = torch.compile(model, mode="reduce-overhead")
+
+                                                            # Build mask for this d_model if needed (some families
+                                                            # return None; rebuild mask from the built config)
+                                                            if mask is None and family_name in (
+                                                                "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
+                                                                "v0-allswa-2l-d128", "v0-allswa-2l-d192",
+                                                                "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
+                                                                "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
+                                                                "v0-allswa-3l", "v0-allswa-3l-w128",
+                                                                "v0-allswa-4l", "v0-allswa-6l-d192",
+                                                                "v0-d192", "v0-looped-sandwich", "sandwich",
+                                                            ):
+                                                                from ...model.swa import swa_mask
+                                                                from ...config import ModelConfig
+                                                                cfg = _build_config(d_model, n_layers)
+                                                                cfg["window"] = window
+                                                                cfg["act"] = act
+                                                                mc = ModelConfig(**cfg)
+                                                                mask = swa_mask(mc, dtype=torch_dtype)
+                                                            # Also cast mask to target dtype if it was built in build_model
+                                                            elif mask is not None:
+                                                                mask = mask.to(torch_dtype)
+
+                                                            # Create fresh idx per seq_len to avoid shape carryover from backward
+                                                            for seq_len in seq_lens:
+                                                                seq_idx = torch.randint(0, vocab_size, (batch_size, seq_len))
+
+                                                                # Axis 1: Forward throughput (tok/s)
+                                                                fwd_ms, fwd_loss = _measure_forward(
+                                                                    model, seq_idx, mask, _body_with_mask, steps=n_steps,
+                                                                )
+
+                                                                # Axis 4: Inference speed (body + tied_logits)
+                                                                inf_ms = _measure_inference(
+                                                                    model, seq_idx, mask, steps=n_steps,
+                                                                )
+
+                                                                # Axis 2b: Backward throughput
+                                                                bwd_fn = _body_with_checkpoint if use_checkpoint else _body_with_mask
+                                                                bwd_ms = _measure_backward(
+                                                                    model, seq_idx, mask, bwd_fn,
+                                                                    steps=max(1, n_steps // 4),
+                                                                )
+                                                                bwd_tok_s = round(
+                                                                    (batch_size * seq_len) / (bwd_ms / 1000), 1,
+                                                                ) if bwd_ms > 0 else 0
+
+                                                                tok_s = round(
+                                                                    (batch_size * seq_len) / (fwd_ms / 1000), 1,
+                                                                ) if fwd_ms > 0 else 0
+                                                                inference_tok_s = round(
+                                                                    (batch_size * seq_len) / (inf_ms / 1000), 1,
+                                                                ) if inf_ms > 0 else 0
+                                                                lps = round(fwd_loss, 6)
+
+                                                                key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_experts}_rb{rope_base}_a{act}_yf{yarn_factor}_yt{yarn_temp}_ym{yarn_mode}_em{extension_mode}"
+                                                                if key in seq_results:
+                                                                    # Same config already recorded — skip
+                                                                    continue
+
+                                                                seq_results[key] = BenchSeqResult(
+                                                                    forward_ms=round(fwd_ms, 3),
+                                                                    tok_s=tok_s,
+                                                                    loss_step=lps,
+                                                                    l3_cache_mb=round(_estimate_l3_mb(model), 2),
+                                                                    inference_ms=round(inf_ms, 3),
+                                                                    inference_tok_s=inference_tok_s,
+                                                                    backward_ms=round(bwd_ms, 3),
+                                                                    backward_tok_s=bwd_tok_s,
+                                                                    tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
+                                                                    seq_len=seq_len,
+                                                                    d_model=d_model,
+                                                                    n_layers=n_layers,
+                                                                    window=window,
+                                                                    nope_layers=nope_layers,
+                                                                    n_experts=n_experts,
+                                                                    rope_base=rope_base,
+                                                                    act=act,
+                                                                    yarn_factor=yarn_factor,
+                                                                    yarn_temp=yarn_temp,
+                                                                    yarn_mode=yarn_mode,
+                                                                    extension_mode=extension_mode,
+                                                                )
+                                                                configs_run += 1
+                                                                last_progress = time.time()
+
+                                                                # Progress log: print after every 2 configs so we see throughput even on slow families
+                                                                if configs_run % 2 == 0:
+                                                                    fam_elapsed = time.time() - family_start
+                                                                    print(f"[bench_all_families] {family_name}: {configs_run} configs done in {fam_elapsed:.0f}s", file=sys.stderr)
+                                                                    _flush()
                                                         except TimeoutError:
-                                                            print(f"[bench_all_families] {family_name}: build_model timed out "
+                                                            print(f"[bench_all_families] {family_name}: config timed out "
                                                                   f"(d={d_model}, l={n_layers}, seq={seq_lens[0]}), skipping")
                                                             _flush()
                                                             continue
                                                         finally:
                                                             signal.setitimer(signal.ITIMER_REAL, 0)
                                                             signal.signal(signal.SIGALRM, old_handler)
-                                                        # Cast model to target dtype for memory savings
-                                                        model = model.to(torch_dtype)
-
-                                        # Apply torch.compile if requested
-                                        if compile_model:
-                                            torch.compiler.reset()
-                                            model = torch.compile(model, mode="reduce-overhead")
-
-                                        # Build mask for this d_model if needed (some families
-                                        # return None; rebuild mask from the built config)
-                                        if mask is None and family_name in (
-                                            "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
-                                            "v0-allswa-2l-d128", "v0-allswa-2l-d192",
-                                            "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
-                                            "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
-                                            "v0-allswa-3l", "v0-allswa-3l-w128",
-                                            "v0-allswa-4l", "v0-allswa-6l-d192",
-                                            "v0-d192", "v0-looped-sandwich", "sandwich",
-                                        ):
-                                            from ...model.swa import swa_mask
-                                            from ...config import ModelConfig
-                                            cfg = _build_config(d_model, n_layers)
-                                            cfg["window"] = window
-                                            cfg["act"] = act
-                                            mc = ModelConfig(**cfg)
-                                            mask = swa_mask(mc, dtype=torch_dtype)
-                                        # Also cast mask to target dtype if it was built in build_model
-                                        elif mask is not None:
-                                            mask = mask.to(torch_dtype)
-
-                                        # Create fresh idx per seq_len to avoid shape carryover from backward
-                                        for seq_len in seq_lens:
-                                            seq_idx = torch.randint(0, vocab_size, (batch_size, seq_len))
-
-                                            # Axis 1: Forward throughput (tok/s)
-                                            fwd_ms, fwd_loss = _measure_forward(
-                                                model, seq_idx, mask, _body_with_mask, steps=n_steps,
-                                            )
-
-                                            # Axis 4: Inference speed (body + tied_logits)
-                                            inf_ms = _measure_inference(
-                                                model, seq_idx, mask, steps=n_steps,
-                                            )
-
-                                            # Axis 2b: Backward throughput
-                                            bwd_fn = _body_with_checkpoint if use_checkpoint else _body_with_mask
-                                            bwd_ms = _measure_backward(
-                                                model, seq_idx, mask, bwd_fn,
-                                                steps=max(1, n_steps // 4),
-                                            )
-                                            bwd_tok_s = round(
-                                                (batch_size * seq_len) / (bwd_ms / 1000), 1,
-                                            ) if bwd_ms > 0 else 0
-
-                                            tok_s = round(
-                                                (batch_size * seq_len) / (fwd_ms / 1000), 1,
-                                            ) if fwd_ms > 0 else 0
-                                            inference_tok_s = round(
-                                                (batch_size * seq_len) / (inf_ms / 1000), 1,
-                                            ) if inf_ms > 0 else 0
-                                            lps = round(fwd_loss, 6)
-
-                                            key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_experts}_rb{rope_base}_a{act}_yf{yarn_factor}_yt{yarn_temp}_ym{yarn_mode}_em{extension_mode}"
-                                            if key in seq_results:
-                                                # Same config already recorded — skip
-                                                continue
-
-                                            seq_results[key] = BenchSeqResult(
-                                                forward_ms=round(fwd_ms, 3),
-                                                tok_s=tok_s,
-                                                loss_step=lps,
-                                                l3_cache_mb=round(_estimate_l3_mb(model), 2),
-                                                inference_ms=round(inf_ms, 3),
-                                                inference_tok_s=inference_tok_s,
-                                                backward_ms=round(bwd_ms, 3),
-                                                backward_tok_s=bwd_tok_s,
-                                                tps_lps_ratio=round(tok_s / lps, 2) if lps > 0 else 0,
-                                                seq_len=seq_len,
-                                                d_model=d_model,
-                                                n_layers=n_layers,
-                                                window=window,
-                                                nope_layers=nope_layers,
-                                                n_experts=n_experts,
-                                                rope_base=rope_base,
-                                                act=act,
-                                                yarn_factor=yarn_factor,
-                                                yarn_temp=yarn_temp,
-                                                yarn_mode=yarn_mode,
-                                                extension_mode=extension_mode,
-                                            )
-                                            configs_run += 1
-
-                                            # Progress log: print after every 2 configs so we see throughput even on slow families
-                                            if configs_run % 2 == 0:
-                                                fam_elapsed = time.time() - family_start
-                                                print(f"[bench_all_families] {family_name}: {configs_run} configs done in {fam_elapsed:.0f}s", file=sys.stderr)
-                                                _flush()
 
             all_results[family_name] = BenchAllFamilyResult(
                 family=family_name,
@@ -915,6 +932,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                 n_layers=n_layers_list[0],
                 status="error",
                 error=str(e),
+                seq_results=seq_results,
             )
             continue
 
@@ -1239,8 +1257,9 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
 
             seq_results = {}
             configs_run = 0
-            _worker_timeout = cfg_dict.get("early_stop_timeout", 600)
             fam_start = time.time()
+            last_progress = fam_start
+            _worker_timeout = cfg_dict.get("early_stop_timeout", 600)
             for d_model in d_models:
                 for n_layers in n_layers_list:
                     for window in windows:
@@ -1250,10 +1269,14 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                     for act in act_list:
                                         overrides = {"fp_thresh": 0.01, "max_iter": 10} if fam in ("fprm", "v0-fprm") else {}
                                         # Early-stop check
-                                        if _worker_timeout > 0 and configs_run == 0:
+                                        if _worker_timeout > 0:
                                             elapsed = time.time() - fam_start
-                                            if elapsed > _worker_timeout:
-                                                print(f"[bench_all_families] {fam}: EARLY STOP — {elapsed:.0f}s with 0 configs, aborting")
+                                            no_progress = (configs_run == 0 and elapsed > _worker_timeout)
+                                            stuck = (configs_run > 0 and
+                                                     (time.time() - last_progress) > _worker_timeout)
+                                            if no_progress or stuck:
+                                                reason = "0 configs" if no_progress else f"no progress for {(time.time() - last_progress):.0f}s"
+                                                print(f"[bench_all_families] {fam}: EARLY STOP — {elapsed:.0f}s total, {reason}, aborting")
                                                 break
                                         model, mask = _build(fam, d_model, n_layers, {
                                             **{k: v for k, v in overrides.items() if k not in ("act",)},
@@ -1360,6 +1383,7 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                                 rope_base=rb, act=act,
                                             )
                                             configs_run += 1
+                                            last_progress = time.time()
 
             return BenchAllFamilyResult(
                 family=fam, d_model=d_models[0], n_layers=n_layers_list[0],
@@ -1870,6 +1894,7 @@ if __name__ == "__main__":
     family_configs = []
     for family_name in families:
         config = _build_family_config(args, t, family_name, use_checkpoint=args.checkpoint)
+        config["early_stop_timeout"] = args.early_stop_timeout
         family_configs.append((family_name, json.dumps(config), args.compile, str(run_dir)))
 
     total_families = len(family_configs)
@@ -1915,7 +1940,8 @@ if __name__ == "__main__":
                 if family_result is not None:
                     all_results[family_name] = family_result
                     _write_family(family_name, family_result)
-                    print(f"[{i+1}/{total_families}] {family_name}: OK ({len(family_result.seq_results)} configs)")
+                    n_configs = len(family_result.seq_results) if family_result.seq_results else 0
+                    print(f"[{i+1}/{total_families}] {family_name}: OK ({n_configs} configs)")
                 else:
                     print(f"[{i+1}/{total_families}] {family_name}: ERROR (no result)")
             except Exception as e:
