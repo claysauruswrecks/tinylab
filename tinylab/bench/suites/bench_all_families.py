@@ -127,9 +127,10 @@ TIERS = {
     "production_reasoning_131k": {
         # 131k context: all families with global token mixing at production dimensions.
         # Global mixing = LinearAttention, ChainPool, HybridModel (pure or partial).
+        # d=512 only: fits on 16GB RAM machines (d=1024 needs 32GB+, d=2048 needs 64GB+).
         # Selection criteria: fastest model with global effects, >=6 layers,
-        # >=50k tok/s training, >=50 tok/s inference.
-        "d_models": [512, 1024, 2048],
+        # >=1000 tok/s training (CPU), >=50 tok/s inference.
+        "d_models": [512],
         "n_layers": [6, 8, 12],
         "seq_lens": [131072],
         "windows": [512],

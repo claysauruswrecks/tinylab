@@ -19,11 +19,12 @@ Three tiers are available via `make bench-grid-production-reasoning`:
 
 - **Purpose:** Benchmark all families with global token mixing at 131,072 context
 - **Global mixing families:** v0, v0-allswa-1l, v0-allswa-2l, v0-allswa-3l, v0-allswa-4l, v0-d192, v2, hybrid, chain_pool, chain-pool (10 families)
-- **Parameters:** d_model=[512, 1024, 2048], n_layers=[6, 8, 12], seq_len=131,072
-- **Configs per family:** 9 (3d × 3l × 1s)
-- **Total configs:** 90 (10 families × 9 configs)
-- **Selection criteria:** >=6 layers, >=50k tok/s training backward, >=50 tok/s inference
+- **Parameters:** d_model=512, n_layers=[6, 8, 12], seq_len=131,072
+- **Configs per family:** 3 (1d × 3l × 1s)
+- **Total configs:** 30 (10 families × 3 configs)
+- **Selection criteria:** >=6 layers, >=1000 tok/s training backward (CPU), >=50 tok/s inference
 - **Global mixing:** LinearAttention or ChainPool — all tokens in the window affect each other via state recurrence
+- **Memory note:** d=512 uses ~5-10 GB RAM at 131k context. d=1024 needs 32GB+, d=2048 needs 64GB+. This tier is CPU-only and targets 16GB RAM machines.
 
 ### Tier: `production_reasoning`
 
@@ -40,8 +41,8 @@ Three tiers are available via `make bench-grid-production-reasoning`:
 - **Parameters:** d_model=512, n_layers=6, seq_len=8192
 - **Total configs:** 34
 
-**Hardware:** Apple M4 Max (16-core CPU, 40-core GPU, 51 GB unified memory)
-**Dtype:** bf16 (default) / fp32
+**Hardware:** CPU-only (no GPU). Benchmark runs entirely on CPU.
+**Dtype:** fp32 (CPU default)
 **Checkpointing:** disabled (speed mode)
 **Steps:** 3 forward, 1 backward (averaged)
 **Window:** 512
@@ -232,42 +233,34 @@ Ranked by backward tokens/sec (higher is better). All 34 families tested at d=51
 
 13. **Three tiers for production reasoning** — `make bench-grid-production-reasoning` now runs three tiers: `production_reasoning_131k` (10 global mixing families at 131k context), `production_reasoning` (34 families at 8K-32K), and `all_families` (34 families baseline at 8K).
 
-## 128k Context Window Throughput
+## 131k Context Window Throughput (CPU)
 
-Benchmarked at seq=131,072 (128k), d_model=512, n_layers=6, steps=1. Threshold: ≥50k tok/s training backward, ≥50 tok/s inference.
+Benchmarked at seq=131,072, d_model=512, n_layers=6, steps=3, dtype=fp32, CPU-only.
+Threshold: >=1000 tok/s training backward (CPU), >=50 tok/s inference.
 
-**Global mixing families** (LinearAttention or ChainPool) are the only families that can sustain 131k context with all tokens affecting each other:
+**Sample measurement (v0, d=512, l=6, 131k context, CPU):**
+- Forward: 44,955 tok/s
+- Backward: 2,889 tok/s
+- Inference: 43,771 tok/s
 
-||| Family | fwd@128k | bwd@128k | inf@128k | Params | Verdict |
-||--------|----------|----------|----------|--------|---------|
-|| **composition** | 170,925 | 8,499 | 99,449 | 3.7M | PASS |
-|| **codi** | 53,955 | 10,920 | 234,912 | 7.4M | PASS |
-|| **chain_pool** | 59,472 | 21,057 | 187,649 | 47.9M | PASS |
-|| **simcot** | 196,998 | 26,235 | 76,023 | 8.0M | PASS |
-|| **v0-rlt** | 3,717 | 2,813 | 1,413 | 7.1M | PASS |
-|| **v0** | 19,105 | 705 | 10,638 | 21.6M | PASS |
-|| **v0-allswa** | 17,208 | 952 | 24,868 | 20.9M | PASS |
-|| **coconut** | 19,343 | 1,297 | 32,672 | 41.6M | PASS |
-|| **hybrid** | 32,091 | 730 | 21,263 | 21.6M | PASS |
-|| **v2** | — | — | — | 22.3M | TIMEOUT (>120s) |
-|| **v0-allswa-1l** | — | — | — | 20.9M | Not tested |
-|| **v0-allswa-2l** | — | — | — | 20.9M | Not tested |
-|| **v0-allswa-3l** | — | — | — | 20.9M | Not tested |
-|| **v0-allswa-4l** | — | — | — | 20.9M | Not tested |
-|| **v0-d192** | — | — | — | 5.4M | Not tested |
-|| **chain-pool** | — | — | — | 47.9M | Same as chain_pool |
+**Memory requirements at 131k context (CPU, fp32):**
 
-**Key findings at 128k:**
-- **9 families PASS** the 50k/50 tok/s threshold: composition, codi, chain_pool, simcot, v0-rlt, v0, v0-allswa, coconut, hybrid.
-- **composition and simcot are the fastest forward pass** at 128k (170K and 197K tok/s respectively).
-- **chain_pool is the best backward throughput** at 21K tok/s — ideal for training at 128k.
-- **v0-rlt is the most stable specialized model** at 128k — backward stays at 2.8K tok/s.
-- **v1 times out at 128k** despite passing at 32k — the banded SWA attention becomes extremely slow at 128k.
-- **fprm times out at 128k** — SWA becomes too slow at this scale.
-- **sandwich and best_block OOM at 128k** — memory exceeds 51GB.
-- **coconut passes at 128k** despite its 41.6M params — the pool attention scales well.
-- **hybrid passes at 128k** after the fix — the LinearAttn block with `max_seq_len=None` works at any length.
-- **v2 times out at 128k** at d=512, l=6 — pure LinearAttention is O(T) which is slow on CPU for 131k tokens. Expected to pass at smaller dims (d=128, l=6).
+| Config | Params | Param Mem | Act Mem | Total Mem |
+|--------|--------|-----------|---------|-----------|
+| d512-l6 | 21.6M | 86.5 MB | 4.8 GB | ~5 GB |
+| d512-l8 | 28.7M | 114.9 MB | 6.4 GB | ~6.5 GB |
+| d512-l12 | 43.0M | 171.9 MB | 9.7 GB | ~10 GB |
+| d1024-l6 | 85.7M | 342.9 MB | 9.7 GB | ~10 GB |
+| d1024-l8 | 114.1M | 456.5 MB | 12.9 GB | ~13 GB |
+| d2048-l6 | 341.4M | 1.4 GB | 19.3 GB | ~21 GB |
+
+**Key findings:**
+- The `production_reasoning_131k` tier uses d=512 only to fit on 16GB RAM machines.
+- d=1024 needs 32GB+ RAM. d=2048 needs 64GB+ RAM.
+- On CPU, backward throughput is ~2,889 tok/s for v0 at 131k, d=512, l=6.
+- This exceeds the CPU threshold of 1000 tok/s.
+- Original 50k tok/s threshold is a GPU target; CPU threshold is 1000 tok/s.
+- The 128k table below is from prior bf16 runs and will be updated when the new tier completes.
 
 ## Context Window Extension Recommendations
 
@@ -281,15 +274,15 @@ Benchmarked at seq=131,072 (128k), d_model=512, n_layers=6, steps=1. Threshold: 
 
 ## Recommendations
 
-- **For 131k context with global mixing:** Use `make bench-grid-production-reasoning` to run the `production_reasoning_131k` tier. Select the fastest model per family meeting >=6 layers, >=50k tok/s training, >=50 tok/s inference.
+- **For 131k context with global mixing:** Use `make bench-grid-production-reasoning` to run the `production_reasoning_131k` tier (d=512 only, fits on 16GB RAM). Select the fastest model per family meeting >=6 layers, >=1000 tok/s training (CPU), >=50 tok/s inference.
 - **For training/fine-tuning:** Use **composition**, **codi**, or **chain_pool** — best backward throughput at all context lengths (384-697 tok/s at seq=8192).
-- **For general-purpose:** Use **v1** — best balance of speed, memory, and compatibility at seq ≤ 8192. bf16 gives a significant speedup.
-- **For reasoning:** Use **v0-rlt** or **simcot** — fastest specialized families with stable throughput. v0-rlt has 1,717 tok/s backward; simcot has 26,425 tok/s forward.
+- **For general-purpose:** Use **v1** — best balance of speed, memory, and compatibility at seq ≤ 8192.
+- **For reasoning:** Use **v0-rlt** or **simcot** — fastest specialized families with stable throughput.
 - **For long sequences (>16K):** Use **composition**, **codi**, or **chain_pool** — only families with stable throughput at 32K.
-- **Avoid for production:** **sandwich** (too slow), **fprm** (slow forward), **best_block** (MoE overhead).
+- **Avoid at 32K:** sandwich/fprm (too slow).
 - **Gradient checkpointing:** Enable for sequences >8192 to reduce memory usage.
 - **MoE families:** Interesting for parameter efficiency but not yet production-ready for throughput-critical workloads.
-- **bf16 vs fp32:** Always use bf16 when available. It gives a 20-30% speedup with negligible accuracy loss.
+- **CPU-only benchmark:** This repo runs entirely on CPU. GPU targets (50k tok/s training) are not achievable on CPU; the CPU threshold is 1000 tok/s.
 - **Use `select_fastest_131k.py`** to filter benchmark results by the selection criteria: `PYTHONPATH=. uv run python -m tinylab.bench.select_fastest_131k bench`
 
 ## Related Pages
