@@ -124,6 +124,24 @@ TIERS = {
         "act": ["relu2"],
         "yarn_mode": ["baseline"],
     },
+    "production_reasoning_131k": {
+        # 131k context: all families with global token mixing at production dimensions.
+        # Global mixing = LinearAttention, ChainPool, HybridModel (pure or partial).
+        # Selection criteria: fastest model with global effects, >=6 layers,
+        # >=50k tok/s training, >=50 tok/s inference.
+        "d_models": [512, 1024, 2048],
+        "n_layers": [6, 8, 12],
+        "seq_lens": [131072],
+        "windows": [512],
+        "n_steps": 3,
+        "families": None,  # all families — filtered for global mixing in run()
+        "nope_layers": [0],
+        "n_experts": [0],
+        "rope_base": [10000.0],
+        "act": ["relu2"],
+        "yarn_mode": ["baseline"],
+        "global_mixing_only": True,
+    },
 }
 
 # All families to benchmark (expanded from 16 to cover train-all)
@@ -549,6 +567,24 @@ def _build_family_config(args: argparse.Namespace, tier: dict, family_name: str 
     if family_name is not None:
         families = [family_name]
 
+    # Filter for global mixing families if requested (production_reasoning_131k tier)
+    if tier.get("global_mixing_only", False):
+        # Families that use LinearAttention or ChainPool (global token mixing).
+        # SWA-only families cannot sustain 131k context efficiently.
+        _GLOBAL_MIXING = {
+            "v0",
+            "v0-allswa-1l",
+            "v0-allswa-2l",
+            "v0-allswa-3l",
+            "v0-allswa-4l",
+            "v0-d192",
+            "v2",
+            "hybrid",
+            "chain_pool",
+            "chain-pool",
+        }
+        families = [f for f in families if f in _GLOBAL_MIXING]
+
     return {
         "seq_lens": seq_lens,
         "d_models": d_models,
@@ -659,6 +695,21 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
     batch_size = 1
     vocab_size = 512
     families = config.get("families", ALL_FAMILIES)
+    # Filter for global mixing families if requested (production_reasoning_131k tier)
+    if config.get("global_mixing_only", False):
+        _GLOBAL_MIXING = {
+            "v0",
+            "v0-allswa-1l",
+            "v0-allswa-2l",
+            "v0-allswa-3l",
+            "v0-allswa-4l",
+            "v0-d192",
+            "v2",
+            "hybrid",
+            "chain_pool",
+            "chain-pool",
+        }
+        families = [f for f in families if f in _GLOBAL_MIXING]
     compile_model = config.get("compile", compile_model)
     use_checkpoint = config.get("use_checkpoint", use_checkpoint)
 

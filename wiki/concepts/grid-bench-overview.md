@@ -70,3 +70,4 @@ python -m tinylab.bench.runners.grid --dry-run --wall-time 30.0
 - [[factory-pattern]] — _min_cfg() unified factory
 - [[training-methods]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree
 - [[grid-bench-suites]] — full suite registry with status
+- [[m2r-benchmark-production-reasoning]] — production reasoning tiers (131k global mixing, multi-length, baseline)

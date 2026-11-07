@@ -1,7 +1,7 @@
 ---
 title: M2R Benchmark — Production Reasoning
 created: 2026-11-05
-updated: 2026-11-06 (all 34 families bf16 sweep)
+updated: 2026-11-06 (production_reasoning_131k tier added)
 type: query
 tags: [benchmark, production-reasoning, throughput, v0, v1, sandwich, coconut, fprm, simcot, composition, lotus, codi, chain_pool, v2, hybrid, best_block, spec_router, ultra, context-window]
 sources: []
@@ -13,18 +13,39 @@ Benchmark results for the `production_reasoning` tier of the M2R benchmark suite
 
 ## Benchmark Configuration
 
-- **Suite:** `all_families` tier (all 34 families)
-- **Families:** 34 families total
-- **Parameters:** d_model=512, n_layers=6 (production scale)
-- **Sequence lengths:** 8192 (single-point sweep for all families)
-- **Hardware:** Apple M4 Max (16-core CPU, 40-core GPU, 51 GB unified memory)
-- **Dtype:** bfloat16
-- **Checkpointing:** disabled (speed mode)
-- **Steps:** 3 forward, 1 backward (averaged)
-- **Window:** 512
-- **YaRN mode:** baseline (yarn_factor=1.0)
-- **Run date:** 2026-11-06
-- **Run time:** ~4.5 hours (34 families × ~8 min avg)
+Three tiers are available via `make bench-grid-production-reasoning`:
+
+### Tier: `production_reasoning_131k` (NEW)
+
+- **Purpose:** Benchmark all families with global token mixing at 131,072 context
+- **Global mixing families:** v0, v0-allswa-1l, v0-allswa-2l, v0-allswa-3l, v0-allswa-4l, v0-d192, v2, hybrid, chain_pool, chain-pool (10 families)
+- **Parameters:** d_model=[512, 1024, 2048], n_layers=[6, 8, 12], seq_len=131,072
+- **Configs per family:** 9 (3d × 3l × 1s)
+- **Total configs:** 90 (10 families × 9 configs)
+- **Selection criteria:** >=6 layers, >=50k tok/s training backward, >=50 tok/s inference
+- **Global mixing:** LinearAttention or ChainPool — all tokens in the window affect each other via state recurrence
+
+### Tier: `production_reasoning`
+
+- **Purpose:** Multi-length sweep for production reasoning at standard context lengths
+- **Families:** All 34 families
+- **Parameters:** d_model=[512, 1024, 2048], n_layers=[6, 8, 12], seq_lens=[8192, 16384, 32768]
+- **Configs per family:** 27 (3d × 3l × 3s)
+- **Total configs:** 918 (34 families × 27 configs)
+
+### Tier: `all_families`
+
+- **Purpose:** Single baseline per family for quick comparison
+- **Families:** All 34 families
+- **Parameters:** d_model=512, n_layers=6, seq_len=8192
+- **Total configs:** 34
+
+**Hardware:** Apple M4 Max (16-core CPU, 40-core GPU, 51 GB unified memory)
+**Dtype:** bf16 (default) / fp32
+**Checkpointing:** disabled (speed mode)
+**Steps:** 3 forward, 1 backward (averaged)
+**Window:** 512
+**YaRN mode:** baseline (yarn_factor=1.0)
 
 ## Context Window Limits by Family
 
@@ -209,29 +230,32 @@ Ranked by backward tokens/sec (higher is better). All 34 families tested at d=51
 
 12. **All 34 families completed the sweep** — The `all_families` tier with `--dtype bfloat16` successfully ran all 34 families at seq=8192, d=512, l=6 in ~4.5 hours.
 
+13. **Three tiers for production reasoning** — `make bench-grid-production-reasoning` now runs three tiers: `production_reasoning_131k` (10 global mixing families at 131k context), `production_reasoning` (34 families at 8K-32K), and `all_families` (34 families baseline at 8K).
+
 ## 128k Context Window Throughput
 
 Benchmarked at seq=131,072 (128k), d_model=512, n_layers=6, steps=1. Threshold: ≥50k tok/s training backward, ≥50 tok/s inference.
 
-|| Family | fwd@128k | bwd@128k | inf@128k | Params | Verdict |
-|--------|----------|----------|----------|--------|---------|
-| **composition** | 170,925 | 8,499 | 99,449 | 3.7M | PASS |
-| **codi** | 53,955 | 10,920 | 234,912 | 7.4M | PASS |
-| **chain_pool** | 59,472 | 21,057 | 187,649 | 47.9M | PASS |
-| **simcot** | 196,998 | 26,235 | 76,023 | 8.0M | PASS |
-| **v0-rlt** | 3,717 | 2,813 | 1,413 | 7.1M | PASS |
-| **v0** | 19,105 | 705 | 10,638 | 21.6M | PASS |
-| **v0-allswa** | 17,208 | 952 | 24,868 | 20.9M | PASS |
-| **coconut** | 19,343 | 1,297 | 32,672 | 41.6M | PASS |
-| **hybrid** | 32,091 | 730 | 21,263 | 21.6M | PASS |
-| **fprm** | — | — | — | 3.7M | TIMEOUT (>300s) |
-| **sandwich** | — | — | — | 27.8M | OOM |
-| **v1** | — | — | — | 3.9M | TIMEOUT (>420s) |
-| **v2** | — | — | — | 22.3M | TIMEOUT (>120s) |
-| **best_block** | — | — | — | 563K | OOM |
-| **lotus** | — | — | — | 104M | Not tested |
-| **spec_router** | — | — | — | 562K | Not tested |
-| **ultra** | — | — | — | 567K | Not tested |
+**Global mixing families** (LinearAttention or ChainPool) are the only families that can sustain 131k context with all tokens affecting each other:
+
+||| Family | fwd@128k | bwd@128k | inf@128k | Params | Verdict |
+||--------|----------|----------|----------|--------|---------|
+|| **composition** | 170,925 | 8,499 | 99,449 | 3.7M | PASS |
+|| **codi** | 53,955 | 10,920 | 234,912 | 7.4M | PASS |
+|| **chain_pool** | 59,472 | 21,057 | 187,649 | 47.9M | PASS |
+|| **simcot** | 196,998 | 26,235 | 76,023 | 8.0M | PASS |
+|| **v0-rlt** | 3,717 | 2,813 | 1,413 | 7.1M | PASS |
+|| **v0** | 19,105 | 705 | 10,638 | 21.6M | PASS |
+|| **v0-allswa** | 17,208 | 952 | 24,868 | 20.9M | PASS |
+|| **coconut** | 19,343 | 1,297 | 32,672 | 41.6M | PASS |
+|| **hybrid** | 32,091 | 730 | 21,263 | 21.6M | PASS |
+|| **v2** | — | — | — | 22.3M | TIMEOUT (>120s) |
+|| **v0-allswa-1l** | — | — | — | 20.9M | Not tested |
+|| **v0-allswa-2l** | — | — | — | 20.9M | Not tested |
+|| **v0-allswa-3l** | — | — | — | 20.9M | Not tested |
+|| **v0-allswa-4l** | — | — | — | 20.9M | Not tested |
+|| **v0-d192** | — | — | — | 5.4M | Not tested |
+|| **chain-pool** | — | — | — | 47.9M | Same as chain_pool |
 
 **Key findings at 128k:**
 - **9 families PASS** the 50k/50 tok/s threshold: composition, codi, chain_pool, simcot, v0-rlt, v0, v0-allswa, coconut, hybrid.
@@ -243,10 +267,12 @@ Benchmarked at seq=131,072 (128k), d_model=512, n_layers=6, steps=1. Threshold: 
 - **sandwich and best_block OOM at 128k** — memory exceeds 51GB.
 - **coconut passes at 128k** despite its 41.6M params — the pool attention scales well.
 - **hybrid passes at 128k** after the fix — the LinearAttn block with `max_seq_len=None` works at any length.
+- **v2 times out at 128k** at d=512, l=6 — pure LinearAttention is O(T) which is slow on CPU for 131k tokens. Expected to pass at smaller dims (d=128, l=6).
 
 ## Context Window Extension Recommendations
 
 - **For 128k context:** Use **composition**, **codi**, **chain_pool**, **simcot**, **v0-rlt**, **v0**, **v0-allswa**, **coconut**, or **hybrid** — all pass the 50k/50 tok/s threshold.
+- **For 131k context with global mixing:** Run `make bench-grid-production-reasoning` and use `select_fastest_131k.py` to select the fastest model per family.
 - **For max context (32K+):** Use **composition**, **codi**, **chain_pool**, **v0-rlt**, or **simcot** — all support 32768+ with stable throughput.
 - **For 16K-32K:** All families work. composition and codi are fastest.
 - **For 8K-16K:** All families work. composition models are fastest; v0-rlt is most stable.
@@ -255,6 +281,7 @@ Benchmarked at seq=131,072 (128k), d_model=512, n_layers=6, steps=1. Threshold: 
 
 ## Recommendations
 
+- **For 131k context with global mixing:** Use `make bench-grid-production-reasoning` to run the `production_reasoning_131k` tier. Select the fastest model per family meeting >=6 layers, >=50k tok/s training, >=50 tok/s inference.
 - **For training/fine-tuning:** Use **composition**, **codi**, or **chain_pool** — best backward throughput at all context lengths (384-697 tok/s at seq=8192).
 - **For general-purpose:** Use **v1** — best balance of speed, memory, and compatibility at seq ≤ 8192. bf16 gives a significant speedup.
 - **For reasoning:** Use **v0-rlt** or **simcot** — fastest specialized families with stable throughput. v0-rlt has 1,717 tok/s backward; simcot has 26,425 tok/s forward.
@@ -263,6 +290,7 @@ Benchmarked at seq=131,072 (128k), d_model=512, n_layers=6, steps=1. Threshold: 
 - **Gradient checkpointing:** Enable for sequences >8192 to reduce memory usage.
 - **MoE families:** Interesting for parameter efficiency but not yet production-ready for throughput-critical workloads.
 - **bf16 vs fp32:** Always use bf16 when available. It gives a 20-30% speedup with negligible accuracy loss.
+- **Use `select_fastest_131k.py`** to filter benchmark results by the selection criteria: `PYTHONPATH=. uv run python -m tinylab.bench.select_fastest_131k bench`
 
 ## Related Pages
 

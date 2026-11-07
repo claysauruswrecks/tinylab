@@ -119,7 +119,7 @@ help:
 	@echo "  make bench-grid-quick   Grid sweep quick (all families, d=64/128, l=1/2, seq=64..512)"
 	@echo "  make bench-grid-full    Grid sweep full (all families, d=64/128/256, l=1/2/4/6/12, seq=64..4096)"
 	@echo "  make bench-grid-production Grid sweep production (d=128/256/512/1024/2048/4096, l=1/2/4/6/12, seq=512..32768)"
-	@echo "  make bench-grid-production-reasoning Grid sweep production-reasoning (d=512/1024/2048, l=1/2/6/8/12, seq=8192..65536, with YaRN)"
+	@echo "  make bench-grid-production-reasoning Grid sweep production-reasoning (d=512/1024/2048, l=6/8/12, seq=8192..32768) + 131k global mixing + all_families baseline"
 	@echo "  make bench-grid-quick-parallel Parallel quick sweep (WORKERS=N)"
 	@echo "  make bench-grid-parallel   Parallel production sweep (WORKERS=N)"
 	@echo "  make bench-grid-smoke-parallel Parallel smoke test (WORKERS=N)"
@@ -465,13 +465,14 @@ bench-grid-production:
 	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier production
 
 bench-grid-production-reasoning:
-	@echo "=== Grid sweep all families at bf16 (d=512, l=6, seq=8192) ==="
-	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier all_families --dtype bfloat16
+	@echo "=== Grid sweep 131k context: global mixing families (d=512/1024/2048, l=6/8/12, seq=131072) ==="
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier production_reasoning_131k
 	@echo ""
-	@echo "=== Grid sweep all families at fp8 (d=512, l=6, seq=8192) ==="
-	@echo "NOTE: fp8 on CPU fails with 'argmax_cpu not implemented for Float8_e4m3fn'"
-	@echo "      torch.compile does not fix this. fp8 requires CUDA/GPU."
-	@echo "      Skipping fp8 sweep on CPU-only hardware."
+	@echo "=== Grid sweep production_reasoning (d=512/1024/2048, l=6/8/12, seq=8192/16384/32768) ==="
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier production_reasoning
+	@echo ""
+	@echo "=== Grid sweep all families baseline (d=512, l=6, seq=8192) ==="
+	$(UV_RUN) -m tinylab.bench.suites.bench_all_families --tier all_families
 
 bench-grid: bench-grid-production
 	@echo "=== Grid sweep: alias for bench-grid-production ==="
