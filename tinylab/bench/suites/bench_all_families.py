@@ -739,6 +739,7 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
             configs_run = 0  # track how many configs completed
 
             for d_model in d_models:
+                _early_aborted = False
                 for n_layers in n_layers_list:
                     for window in windows:
                         # Early-stop: check before building each model (expensive op)
@@ -748,7 +749,10 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                 print(f"[bench_all_families] {family_name}: EARLY STOP — "
                                       f"{elapsed:.0f}s with 0 configs completed, aborting family")
                                 _flush()
+                                _early_aborted = True
                                 break
+                        if _early_aborted:
+                            break
                         for nope_layers in nope_layers_list:
                             for n_experts in n_experts_list:
                                 for rope_base in rope_base_list:
@@ -775,14 +779,28 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                                             "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
                                                             "v0-allswa-2l-w64", "v0-allswa-3l-w128"
                                                         )
-                                                        model, mask = build_model(
-                                                            family_name,
-                                                            d_model=d_model,
-                                                            n_layers=n_layers,
-                                                            cfg_overrides=cfg_overrides if not skip_hardcoded else {
-                                                                **{k: v for k, v in overrides.items() if k not in ("act",)},
-                                                            },
-                                                        )
+                                                        # Timeout guard for build_model (prevents hangs on huge contexts)
+                                                        def _timeout_handler(signum, frame):
+                                                            raise TimeoutError("build_model exceeded per-model timeout")
+                                                        old_handler = signal.signal(signal.SIGALRM, _timeout_handler)
+                                                        signal.setitimer(signal.ITIMER_REAL, 600)  # 10 min per model
+                                                        try:
+                                                            model, mask = build_model(
+                                                                family_name,
+                                                                d_model=d_model,
+                                                                n_layers=n_layers,
+                                                                cfg_overrides=cfg_overrides if not skip_hardcoded else {
+                                                                    **{k: v for k, v in overrides.items() if k not in ("act",)},
+                                                                },
+                                                            )
+                                                        except TimeoutError:
+                                                            print(f"[bench_all_families] {family_name}: build_model timed out "
+                                                                  f"(d={d_model}, l={n_layers}, seq={seq_lens[0]}), skipping")
+                                                            _flush()
+                                                            continue
+                                                        finally:
+                                                            signal.setitimer(signal.ITIMER_REAL, 0)
+                                                            signal.signal(signal.SIGALRM, old_handler)
                                                         # Cast model to target dtype for memory savings
                                                         model = model.to(torch_dtype)
 
