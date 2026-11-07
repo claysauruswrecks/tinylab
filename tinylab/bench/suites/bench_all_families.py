@@ -741,6 +741,14 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
             for d_model in d_models:
                 for n_layers in n_layers_list:
                     for window in windows:
+                        # Early-stop: check before building each model (expensive op)
+                        if _EARLY_STOP_TIMEOUT > 0 and configs_run == 0:
+                            elapsed = time.time() - family_start
+                            if elapsed > _EARLY_STOP_TIMEOUT:
+                                print(f"[bench_all_families] {family_name}: EARLY STOP — "
+                                      f"{elapsed:.0f}s with 0 configs completed, aborting family")
+                                _flush()
+                                break
                         for nope_layers in nope_layers_list:
                             for n_experts in n_experts_list:
                                 for rope_base in rope_base_list:
@@ -749,14 +757,6 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                             for yarn_temp in yarn_temp_list:
                                                 for yarn_mode in yarn_mode_list:
                                                     for extension_mode in extension_mode_list:
-                                                        # Early-stop: if family has run > timeout without any results, abort
-                                                        if _EARLY_STOP_TIMEOUT > 0:
-                                                            elapsed = time.time() - family_start
-                                                            if elapsed > _EARLY_STOP_TIMEOUT and configs_run == 0:
-                                                                print(f"[bench_all_families] {family_name}: EARLY STOP — "
-                                                                      f"{elapsed:.0f}s with 0 configs completed, aborting family")
-                                                                _flush()
-                                                                break
                                                         # For families that have hardcoded window overrides (v0-allswa-2l-w128 etc.),
                                                         # skip if the window doesn't match the variant's override
                                                         cfg_overrides = {
