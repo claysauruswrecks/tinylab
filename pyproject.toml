@@ -60,5 +60,9 @@ include = ["tinylab*"]
 [tool.pyright]
 typeCheckingMode = "basic"
 
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+testpaths = ["tinylab/tests"]
+
 [tool.ruff]
 line-length = 120

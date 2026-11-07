@@ -324,21 +324,19 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
     # --- Component 14: YaRN RoPE (rope_with_ntk function) ---
     try:
         from ...model.rope import rope_with_ntk
-        cfg_yarn = ModelConfig(
-            d_model=d_model,
-            vocab_size=vocab_size,
-            n_layers=1,
-            layer_types=("swa",),
-            d_head=d_head,
-        )
-        # Build position tensor
-        pos = torch.arange(seq, device=device).unsqueeze(0).expand(batch, seq)
+        # rope expects [..., d] input. q_flat is [B*H, seq, d_head].
+        # pos matches the sequence dimension of x (like swa.py usage).
         q = torch.randn(batch, q_heads, seq, d_head, device=device)
         k = torch.randn(batch, kv_heads, seq, d_head, device=device)
+        q_flat = q.reshape(-1, seq, d_head)
+        k_flat = k.reshape(-1, seq, d_head)
+        pos = torch.arange(seq, device=device)  # [seq] — matches x's seq dim
         t_s = time.perf_counter()
         for _ in range(50):
-            q_out = rope_with_ntk(q, pos, base=10000.0, rope_window=None, ntk_factor=8.0)
-            k_out = rope_with_ntk(k, pos, base=10000.0, rope_window=None, ntk_factor=8.0)
+            q_out = rope_with_ntk(q_flat, pos, base=10000.0, rope_window=None, ntk_factor=8.0)
+            k_out = rope_with_ntk(k_flat, pos, base=10000.0, rope_window=None, ntk_factor=8.0)
+        q_out = q_out.reshape(batch, q_heads, seq, d_head)
+        k_out = k_out.reshape(batch, kv_heads, seq, d_head)
         fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
         suite16_results["yarn_rope_forward_ms"] = fwd_ms
         loss_yarn = F.mse_loss(q_out.mean(), torch.zeros_like(q_out.mean()))
@@ -350,13 +348,17 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
     # --- Component 14b: rope_window (cyclic RoPE) ---
     try:
         from ...model.rope import rope as rope_fn
-        pos = torch.arange(seq, device=device).unsqueeze(0).expand(batch, seq)
         q_win = torch.randn(batch, q_heads, seq, d_head, device=device)
         k_win = torch.randn(batch, kv_heads, seq, d_head, device=device)
+        q_flat = q_win.reshape(-1, seq, d_head)
+        k_flat = k_win.reshape(-1, seq, d_head)
+        pos = torch.arange(seq, device=device)  # [seq]
         t_s = time.perf_counter()
         for _ in range(50):
-            q_out = rope_fn(q_win, pos, base=10000.0, rope_window=512)
-            k_out = rope_fn(k_win, pos, base=10000.0, rope_window=512)
+            q_out = rope_fn(q_flat, pos, base=10000.0, rope_window=512)
+            k_out = rope_fn(k_flat, pos, base=10000.0, rope_window=512)
+        q_out = q_out.reshape(batch, q_heads, seq, d_head)
+        k_out = k_out.reshape(batch, kv_heads, seq, d_head)
         fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
         suite16_results["rope_window_forward_ms"] = fwd_ms
         loss_rw = F.mse_loss(q_out.mean(), torch.zeros_like(q_out.mean()))
@@ -374,14 +376,15 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
             n_layers=1,
             layer_types=("swa",),
             d_head=d_head,
+            q_heads=q_heads,
+            kv_heads=kv_heads,
         )
         nope = NoPEAttention(cfg_nope).to(device)
-        q = torch.randn(batch, q_heads, seq, d_head, device=device)
-        k = torch.randn(batch, kv_heads, seq, d_head, device=device)
-        v = torch.randn(batch, kv_heads, seq, d_head, device=device)
+        # NoPEAttention.forward takes (x, mask, doc), not (q, k, v)
+        x = torch.randn(batch, seq, d_model, device=device)
         t_s = time.perf_counter()
         for _ in range(50):
-            out = nope(q, k, v)
+            out = nope(x)
         fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
         suite16_results["nope_attention_forward_ms"] = fwd_ms
         loss_nope = F.mse_loss(out.mean(), torch.zeros_like(out.mean()))
@@ -409,11 +412,23 @@ def run(config: dict[str, Any] | None = None) -> ComponentResult:
     # --- Component 17: MoE-MLP ---
     try:
         from ...model.moe import MoEMLP
-        moe = MoEMLP(d_model=d_model, n_experts=4).to(device)
+        # MoEMLP takes a ModelConfig, not d_model + n_experts kwargs
+        cfg_moe = ModelConfig(
+            d_model=d_model,
+            vocab_size=vocab_size,
+            n_layers=1,
+            layer_types=("swa",),
+            n_experts=4,
+            k_experts=2,
+            d_ff_e=32,
+            d_ff=64,  # k_experts * d_ff_e = 64
+            route_block=4,
+        )
+        moe = MoEMLP(cfg_moe).to(device)
         x = torch.randn(batch, seq, d_model, device=device)
         t_s = time.perf_counter()
         for _ in range(50):
-            out = moe(x)
+            out, aux = moe(x)
         fwd_ms = (time.perf_counter() - t_s) / 50 * 1000
         suite16_results["moe_mlp_forward_ms"] = fwd_ms
         loss_moe = F.mse_loss(out.mean(), torch.zeros_like(out.mean()))
