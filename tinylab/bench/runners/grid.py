@@ -3,23 +3,21 @@
 
 Runs all benchmark suites in sequence:
   1. Grid bench (v0 vs v1, seq_len x batch_size grid)
-  2. Certification bench (tokenizer-agnostic training)
-  3. BPE vulnerability analysis (if BPE tokenizer available)
-  4. Model Architecture Comparison
-  5. Training Methods (TPT, STaR, Quiet-STaR, GRPO, CriticFree)
-  6. Optimization Features
-  7. Loss Functions
-  8. Elicitation Playbook
-  9. MoE / Expert Routing
-  10. LoopBlock / Deep Recursion
-  11. V2 + Hybrid Models
-  12. Precision Scan (fp32/bf16/fp16)
-  13. Speed Benchmark
-  14. Component Benchmarks
-  15. Data Pipeline
-  16. 4-Axis Component Benchmarks
-  17. Composed Models
-  18. Training Grid (20m-Token Sweep)
+  2. Model Architecture Comparison
+  3. Training Methods (TPT, STaR, Quiet-STaR, GRPO, CriticFree)
+  4. Optimization Features
+  5. Loss Functions
+  6. Elicitation Playbook
+  7. MoE / Expert Routing
+  8. LoopBlock / Deep Recursion
+  9. V2 + Hybrid Models
+  10. Precision Scan (fp32/bf16/fp16)
+  11. Speed Benchmark
+  12. Component Benchmarks
+  13. Data Pipeline
+  14. 4-Axis Component Benchmarks
+  15. Composed Models
+  16. Training Grid (20m-Token Sweep)
 
 All results logged to CSV and W&B.
 
@@ -90,32 +88,6 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
         if isinstance(results, list):
             csv_rows.extend(results)
             summary = {"rows": len(results)}
-        elif isinstance(results, dict) and "error" in results:
-            summary = {"error": results["error"]}
-
-    elif suite_key == "certification":
-        if isinstance(results, dict):
-            for tok_type, res in results.items():
-                row = {"benchmark": "certification", "tokenizer": tok_type}
-                row.update(res)
-                csv_rows.append(row)
-            summary = {"tokenizers": len(results)}
-        elif isinstance(results, dict) and "error" in results:
-            summary = {"error": results["error"]}
-
-    elif suite_key == "bpe":
-        if isinstance(results, dict) and "error" not in results:
-            csv_rows.append(
-                {
-                    "benchmark": "bpe_vulnerability",
-                    "tokenizer": "amx_bpe",
-                    "token_inflation": results.get("token_inflation"),
-                    "boundary_split_rate": results.get("boundary_vulnerability", {}).get("boundary_split_rate"),
-                    "avg_boundary_position": results.get("boundary_vulnerability", {}).get("average_boundary_position"),
-                    "vocab_collision_rate": results.get("vocabulary_collision"),
-                }
-            )
-            summary = {"status": "ok"}
         elif isinstance(results, dict) and "error" in results:
             summary = {"error": results["error"]}
 
@@ -202,7 +174,6 @@ def _format_results(suite_key: str, results: Any, suite_time: float) -> dict:
         "loop_block",
         "v2_model",
         "speed_benchmark",
-        "component_benchmarks",
         "data_pipeline",
         "component",
         "moe_routing_quality",
@@ -328,15 +299,6 @@ def run_all(
             if suite_key == "grid":
                 n_rows = formatted["summary"].get("rows", 0)
                 print(f"\nSuite complete: {n_rows} rows, {suite_time:.1f}s")
-            elif suite_key == "certification":
-                n_tok = formatted["summary"].get("tokenizers", 0)
-                print(f"\nSuite complete: {n_tok} tokenizers, {suite_time:.1f}s")
-            elif suite_key == "bpe":
-                err = formatted["summary"].get("error")
-                if err:
-                    print(f"\nSuite skipped: {err}")
-                else:
-                    print("\nSuite complete")
             elif suite_key == "model_architecture":
                 n_models = formatted["summary"].get("models", 0)
                 print(f"\nSuite complete: {n_models} models, {suite_time:.1f}s")
@@ -361,7 +323,6 @@ def run_all(
                 "v2_model",
                 "precision_scan",
                 "speed_benchmark",
-                "component_benchmarks",
                 "data_pipeline",
                 "component",
                 "moe_routing_quality",
@@ -432,13 +393,7 @@ def run_all(
             n = len(sr) if isinstance(sr, list) else 0
             print(f"{label:<28s} | {n} rows")
         elif isinstance(sr, dict):
-            if suite_key == "certification":
-                n = len(sr)
-                print(f"{label:<28s} | {n} tokenizers")
-            elif suite_key == "bpe":
-                err = "error" if "error" in sr else "ok"
-                print(f"{label:<28s} | status={err}")
-            elif suite_key == "model_architecture":
+            if suite_key == "model_architecture":
                 n = len(sr)
                 print(f"{label:<28s} | {n} models")
             elif suite_key == "training_methods":
@@ -476,11 +431,6 @@ def run_all(
             elif suite_key == "speed_benchmark":
                 status = sr.get("status", "error")
                 print(f"{label:<28s} | {status}")
-            elif suite_key == "component_benchmarks":
-                status = sr.get("status", "error")
-                swa = sr.get("swa_block_forward_ms", 0)
-                lin = sr.get("lin_block_forward_ms", 0)
-                print(f"{label:<28s} | swa={swa:.1f}ms lin={lin:.1f}ms | {status}")
             elif suite_key == "data_pipeline":
                 status = sr.get("status", "error")
                 bt = sr.get("byte_tokenizer_tokens", 0)
@@ -534,11 +484,7 @@ def _write_md_report(
         if suite_key == "grid":
             status = "ok" if isinstance(sr, list) else "error"
         elif isinstance(sr, dict):
-            if suite_key == "certification":
-                status = "ok" if "error" not in sr else "error"
-            elif suite_key == "bpe":
-                status = "ok" if "error" not in sr else "error"
-            elif suite_key == "model_architecture":
+            if suite_key == "model_architecture":
                 status = "ok" if "error" not in sr else "error"
             elif suite_key == "training_methods":
                 if "error" not in sr:
@@ -558,7 +504,6 @@ def _write_md_report(
                 "loop_block",
                 "v2_model",
                 "speed_benchmark",
-                "component_benchmarks",
                 "data_pipeline",
                 "component",
                 "moe_routing_quality",
@@ -628,43 +573,8 @@ def _write_md_report(
                 )
             lines.append("")
 
-    # --- Suite 2: Certification ---
-    lines.append("## Suite 2: Certification Benchmark (Tokenizer-Agnostic)")
-    lines.append("")
-    cert = results.get("certification", {})
-    if isinstance(cert, dict) and cert:
-        lines.append("| Tokenizer | Status | First Loss | Last Loss | Avg Loss | Training TPS | Steps |")
-        lines.append("|-----------|--------|------------|-----------|----------|--------------|-------|")
-        for tok_type in ANALYSIS_TOKENIZERS:
-            res = cert.get(tok_type, {})
-            if res:
-                lines.append(
-                    f"| {tok_type} | {res.get('status', '')} | "
-                    f"{_cell(res.get('first_loss'), '.4f')} | {_cell(res.get('last_loss'), '.4f')} | "
-                    f"{_cell(res.get('avg_loss'), '.4f')} | {_cell(res.get('training_tps'), '.0f')} | "
-                    f"{res.get('steps', '')} |"
-                )
-        lines.append("")
-
-    # --- Suite 3: BPE Vulnerability ---
-    lines.append("## Suite 3: BPE Vulnerability Analysis")
-    lines.append("")
-    bpe = results.get("bpe", {})
-    if isinstance(bpe, dict) and "error" not in bpe:
-        lines.append("| Metric | Value |")
-        lines.append("|--------|-------|")
-        lines.append(f"| Token Inflation Ratio | {bpe.get('token_inflation', ''):.4f} |")
-        bv = bpe.get("boundary_vulnerability", {})
-        lines.append(f"| Boundary Split Rate | {bv.get('boundary_split_rate', ''):.4f} |")
-        lines.append(f"| Avg Boundary Position | {bv.get('average_boundary_position', ''):.1f} bytes |")
-        lines.append(f"| Vocabulary Collision Rate | {bpe.get('vocabulary_collision', ''):.4f} |")
-        lines.append("")
-    else:
-        lines.append("*Skipped or failed.*")
-        lines.append("")
-
-    # --- Suite 4: Model Architecture ---
-    lines.append("## Suite 4: Model Architecture Comparison")
+    # --- Suite 3: Model Architecture ---
+    lines.append("## Suite 3: Model Architecture Comparison")
     lines.append("")
     ma = results.get("model_architecture", {})
     if isinstance(ma, dict) and ma:
@@ -897,24 +807,8 @@ def _write_md_report(
         lines.append(f"*Failed:* {sb.get('error', 'N/A')}")
         lines.append("")
 
-    # --- Suite 14: Component Benchmarks ---
-    lines.append("## Suite 14: Component Benchmarks")
-    lines.append("")
-    cb = results.get("component_benchmarks", {})
-    if cb.get("status") == "pass":
-        lines.append("| Component | Forward (ms) |")
-        lines.append("|-----------|-------------|")
-        lines.append(f"| SWA Block | {cb.get('swa_block_forward_ms', 0):.2f} |")
-        lines.append(f"| LinearAttention | {cb.get('lin_block_forward_ms', 0):.2f} |")
-        lines.append(f"| GLU-MLP | {cb.get('glu_mlp_forward_ms', 0):.2f} |")
-        lines.append(f"| RMSNorm | {cb.get('rmsnorm_forward_ms', 0):.2f} |")
-        lines.append("")
-    else:
-        lines.append(f"*Failed:* {cb.get('error', 'N/A')}")
-        lines.append("")
-
-    # --- Suite 15: Data Pipeline ---
-    lines.append("## Suite 15: Data Pipeline")
+    # --- Suite 14: Data Pipeline ---
+    lines.append("## Suite 14: Data Pipeline")
     lines.append("")
     dp = results.get("data_pipeline", {})
     if dp.get("status") == "pass":
@@ -928,8 +822,8 @@ def _write_md_report(
         lines.append(f"*Failed:* {dp.get('error', 'N/A')}")
         lines.append("")
 
-    # --- Suite 16: Component Benchmarks ---
-    lines.append("## Suite 16: Component Benchmarks")
+    # --- Suite 15: Component Benchmarks (4-Axis) ---
+    lines.append("## Suite 15: Component Benchmarks (4-Axis)")
     lines.append("")
     fa = results.get("component", {})
     if fa.get("status") == "pass":

@@ -303,13 +303,6 @@ SUITES: tuple[SuiteSpec, ...] = (
         "V1Model forward and backward by layer count",
     ),
     SuiteSpec(
-        "component_benchmarks",
-        "Suite 14 (Components):",
-        "component_benchmarks",
-        "runner",
-        "v0 block forward time",
-    ),
-    SuiteSpec(
         "data_pipeline",
         "Suite 15 (Data Pipeline):",
         "data_pipeline",
