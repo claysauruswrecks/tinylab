@@ -853,15 +853,21 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
                                                                     model, seq_idx, mask, steps=n_steps,
                                                                 )
 
-                                                                # Axis 2b: Backward throughput
-                                                                bwd_fn = _body_with_checkpoint if use_checkpoint else _body_with_mask
-                                                                bwd_ms = _measure_backward(
-                                                                    model, seq_idx, mask, bwd_fn,
-                                                                    steps=max(1, n_steps // 4),
-                                                                )
-                                                                bwd_tok_s = round(
-                                                                    (batch_size * seq_len) / (bwd_ms / 1000), 1,
-                                                                ) if bwd_ms > 0 else 0
+                                                                # Axis 2b: Backward throughput — skip for very long sequences
+                                                                # where backward hangs in PyTorch CPU autograd (uninterruptible sleep).
+                                                                # 131k context backward is not reliable on CPU.
+                                                                if seq_len <= 65536:
+                                                                    bwd_fn = _body_with_checkpoint if use_checkpoint else _body_with_mask
+                                                                    bwd_ms = _measure_backward(
+                                                                        model, seq_idx, mask, bwd_fn,
+                                                                        steps=max(1, n_steps // 4),
+                                                                    )
+                                                                    bwd_tok_s = round(
+                                                                        (batch_size * seq_len) / (bwd_ms / 1000), 1,
+                                                                    ) if bwd_ms > 0 else 0
+                                                                else:
+                                                                    bwd_ms = 0
+                                                                    bwd_tok_s = 0
 
                                                                 tok_s = round(
                                                                     (batch_size * seq_len) / (fwd_ms / 1000), 1,
@@ -1352,17 +1358,22 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                                                     _ = model.tied_logits(h)
                                             inf_ms = (time.perf_counter() - t0) / n_steps * 1000
 
-                                            # Backward
-                                            model.train()
-                                            t0 = time.perf_counter()
-                                            for _ in range(max(1, n_steps // 4)):
-                                                model.zero_grad()
-                                                if mask is not None:
-                                                    out = model.body(seq_idx, mask)
-                                                else:
-                                                    out = model.body(seq_idx, None)
-                                                out.sum().backward()
-                                            bwd_ms = (time.perf_counter() - t0) / max(1, n_steps // 4) * 1000
+                                            # Backward — skip for seq_len > 65536 (PyTorch CPU autograd hangs)
+                                            if seq_len <= 65536:
+                                                model.train()
+                                                t0 = time.perf_counter()
+                                                for _ in range(max(1, n_steps // 4)):
+                                                    model.zero_grad()
+                                                    if mask is not None:
+                                                        out = model.body(seq_idx, mask)
+                                                    else:
+                                                        out = model.body(seq_idx, None)
+                                                    out.sum().backward()
+                                                bwd_ms = (time.perf_counter() - t0) / max(1, n_steps // 4) * 1000
+                                                bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
+                                            else:
+                                                bwd_ms = 0
+                                                bwd_tok_s = 0
 
                                             tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
                                             inf_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
