@@ -154,6 +154,7 @@ def training_loop(session: TrainingSession) -> None:
         print("DEBUG: dataloader created", flush=True)
         batch_iter = iter(dl)
         print("DEBUG: batch_iter created", flush=True)
+        print("DEBUG: about to enter for loop", flush=True)
         for batch in batch_iter:
             print("DEBUG: got batch", flush=True)
             input_ids = batch["input_ids"].to(device)
