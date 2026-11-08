@@ -153,7 +153,9 @@ def training_loop(session: TrainingSession) -> None:
         dl = create_dataloader(dataset)
         print("DEBUG: dataloader created", flush=True)
         batch_iter = iter(dl)
+        print("DEBUG: batch_iter created", flush=True)
         for batch in batch_iter:
+            print("DEBUG: got batch", flush=True)
             input_ids = batch["input_ids"].to(device)
             labels = batch["labels"].to(device)
             loss_mask = batch.get("loss_mask", None)
@@ -211,7 +213,9 @@ def training_loop(session: TrainingSession) -> None:
                 )
 
             # Backward pass
+            print("DEBUG: step 0 - about to backward", flush=True)
             loss.backward()
+            print("DEBUG: step 0 - backward done", flush=True)
 
             # Gradient clipping
             if config.optim.grad_clip > 0:
