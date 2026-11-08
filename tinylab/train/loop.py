@@ -148,8 +148,10 @@ def training_loop(session: TrainingSession) -> None:
     snap_actual_gen: int | None = None
 
     try:
+        print("DEBUG: about to create dataloader", flush=True)
         warnings.warn("Starting training loop...")
         dl = create_dataloader(dataset)
+        print("DEBUG: dataloader created", flush=True)
         batch_iter = iter(dl)
         for batch in batch_iter:
             input_ids = batch["input_ids"].to(device)
