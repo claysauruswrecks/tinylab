@@ -134,6 +134,7 @@ def build_command(
     yarn_factor: float | None = None,
     yarn_mode: str | None = None,
     extension_mode: str | None = None,
+    wandb_offline: bool = False,
 ) -> list[str]:
     """Build the CLI command for one grid point."""
     cmd = [
@@ -165,6 +166,9 @@ def build_command(
     if wandb_project is not None:
         cmd.extend(["--wandb-project", wandb_project])
         cmd.extend(["--wandb-dir", "wandb"])
+
+    if wandb_offline:
+        cmd.append("--wandb-offline")
 
     if compile:
         cmd.extend(["--compile"])
@@ -223,6 +227,7 @@ def run_config(
     yarn_factor: float | None = None,
     yarn_mode: str | None = None,
     extension_mode: str | None = None,
+    wandb_offline: bool = False,
 ) -> dict:
     """Run one config and return results."""
     cmd = build_command(
@@ -230,6 +235,7 @@ def run_config(
         dtype, lr, warmup, wandb_project, data_file,
         compile, experiment_idx, min_tok_s,
         yarn_factor=yarn_factor, yarn_mode=yarn_mode, extension_mode=extension_mode,
+        wandb_offline=wandb_offline,
     )
 
     run_name = build_run_slug({
@@ -415,6 +421,8 @@ def main():
                         help="Quick smoke test: 100K tokens, 1 config per model")
     parser.add_argument("--output-dir", default=None,
                         help="Output directory for logs (default: tinylab/logs)")
+    parser.add_argument("--wandb-offline", action="store_true",
+                        help="Run W&B in offline mode (no network)")
     args = parser.parse_args()
 
     # Auto-generate wandb project
@@ -454,6 +462,7 @@ def main():
                 "yarn_factor": args.yarn_factor,
                 "yarn_mode": args.yarn_mode,
                 "extension_mode": args.extension_mode,
+                "wandb_offline": args.wandb_offline,
                 "output_dir": output_dir,
             })
 
