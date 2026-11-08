@@ -6,11 +6,11 @@ Usage:
 
 Inspired by `make train-all`, this targets the production reasoning benchmark
 models identified at 131k context: v2, v0-allswa-4l, hybrid, v0-allswa-3l,
-v0-allspwa-2l.  These use global token mixing (LinearAttention / SWA) that
-sustains 131,072-sequence training.
+v0-allspwa-2l, composition.  These use global token mixing (LinearAttention /
+SWA / Sandwich+MoR+DeepLoop) that sustains 131,072-sequence training.
 
 Default grid:
-  models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid
+  models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid, composition
   seq_len: 131072
   d_models: 512
   n_layers: 6, 8, 12
@@ -65,6 +65,7 @@ TRAIN_131K_MODELS = [
     "v0-allswa-3l",
     "v0-allswa-2l",
     "hybrid",
+    "composition",
 ]
 
 # Model-specific overrides (special kwargs for the train CLI)
@@ -81,6 +82,17 @@ MODEL_CONFIGS = {
     "v0-allswa-3l": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
     "v0-allswa-2l": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
     "hybrid": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
+    "composition": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
+}
+
+# Model-specific overrides (special kwargs for the train CLI)
+MODEL_OVERRIDES = {
+    "hybrid": {},  # hybrid uses layer_types=("swa", "lin") internally
+    "composition": {
+        "n_rounds": 3,
+        "n_experts": 4,
+        "depth_scale": 0.1,
+    },
 }
 
 

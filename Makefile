@@ -102,7 +102,7 @@ help:
 	@echo "  make train              Alias for train-all"
 	@echo "  make train-full         Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets"
 	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
-	@echo "  make train-131k         131k context: v2, v0-allswa, hybrid (smoke default)"
+	@echo "  make train-131k         131k context: v2, v0-allswa, hybrid, composition (smoke default)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
@@ -287,7 +287,7 @@ train-131k:
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
 	@mkdir -p $(OUTPUT_DIR)
-	@echo "Models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid"
+	@echo "Models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid, composition"
 	@echo "Seq len: 131072 (131k context)"
 	@echo "Running via: $(UV_RUN) scripts/train_131k_all.py"
 	@echo ""
