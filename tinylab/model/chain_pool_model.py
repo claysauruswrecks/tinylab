@@ -61,64 +61,94 @@ class ChainPoolBlock(nn.Module):
         mask: torch.Tensor,
         doc: torch.Tensor | None = None,
         aux: list[torch.Tensor] | None = None,
-    ) -> torch.Tensor:
-        """Forward with optional pooling.
+    ) -> tuple[torch.Tensor, int, bool, int, int, torch.Tensor | None]:
+        """Forward with optional pooling. Returns (output, output_seq_len, did_pool, pool_stride, pooled_len, pooled_doc).
 
         If sequence length >= pool_stride, pool to reduce.
         Otherwise pass through without pooling.
+
+        output_seq_len is the FINAL length (after SWA padding), not the pooled length.
+        pooled_len is the length after pooling but before SWA padding (used for doc pooling).
+        pooled_doc is the doc tensor after pooling, for passing to the next block.
         """
         B, T, d = x.shape
+        # Pool doc to match sequence length before LA_MULT padding
+        la_doc = doc
         h = self.n1(x)
 
+        # Pad to multiple of LA chunk size (C=64) for linear attention
+        C = min(self.chain_attn.CHUNK, max(1, T // 2))
+        T_la = T
+        if C > 1 and T % C != 0:
+            pad = C - (T % C)
+            h = F.pad(h, (0, 0, 0, pad))
+            x = F.pad(x, (0, 0, 0, pad))
+            T_la = T + pad
+            if la_doc is not None:
+                la_doc = F.pad(la_doc, (0, pad))
+
         # Chain attention
-        chain_out = self.chain_attn(h, None, doc)[0]  # LA returns (out, state)
+        chain_out = self.chain_attn(h, None, la_doc)[0]  # LA returns (out, state)
 
         # Pooling: average over chunks of pool_stride
+        did_pool = False
+        actual_stride = 1
+        pooled_len = T  # pre-padding length (used for doc pooling in body())
         if T >= self.pool_stride:
-            # Pad to multiple of pool_stride
-            pad = self.pool_stride - (T % self.pool_stride)
-            if pad == self.pool_stride:
-                pad = 0
-            if pad > 0:
-                chain_out = F.pad(chain_out, (0, 0, 0, pad))
-                x = F.pad(x, (0, 0, 0, pad))
-                T_padded = T + pad
-            else:
-                T_padded = T
-
-            # Reshape and pool x and chain_out to same length
-            x_pooled = x.view(B, T_padded // self.pool_stride, self.pool_stride, d)
+            # First, pool x and chain_out to pooled length (using T_la since chain_out is at T_la)
+            x_pooled = x.view(B, T_la // self.pool_stride, self.pool_stride, d)
             x_pooled = x_pooled.mean(dim=2)
-            chain_out = chain_out.view(B, T_padded // self.pool_stride, self.pool_stride, d)
+            chain_out = chain_out.view(B, T_la // self.pool_stride, self.pool_stride, d)
             chain_out = chain_out.mean(dim=2)  # average pool
 
             # Residual: pooled x + pooled chain_out
             x = x_pooled + chain_out
-            T_new = T_padded // self.pool_stride
+            pooled_len = T_la // self.pool_stride
+            did_pool = True
+            actual_stride = self.pool_stride
+            T_new = pooled_len  # default: no SWA padding (set below if needed)
         else:
             x = x + chain_out
+            pooled_len = T
             T_new = T
 
         # SWA refinement on pooled (or original) sequence
-        # Pool doc to match new sequence length for the refiner
-        if T_new != T and doc is not None:
-            doc = doc.view(B, T_new, self.pool_stride).max(dim=-1)[0]  # [B, T_new]
+        # Pool la_doc to match pooled_len before SWA
+        if did_pool and la_doc is not None:
+            la_doc = la_doc.view(-1, pooled_len, actual_stride).max(dim=-1)[0]
+        if did_pool:
             mask = None  # let refiner generate fresh mask for pooled length
-        # Pad pooled sequence to a multiple of SWA window (required by SlidingWindowAttention)
+        # Pad pooled sequence to a multiple of SWA window for processing
         W = self.refiner.c.window
-        if T_new % W != 0:
-            pad = W - (T_new % W)
-            x = F.pad(x, (0, 0, 0, pad))
-            T_new = T_new + pad
-            if doc is not None:
-                doc = F.pad(doc, (0, pad))
-        h2 = self.n2(x)
-        refine_out = self.refiner(h2, mask, doc)
+        if pooled_len % W != 0:
+            pad = W - (pooled_len % W)
+            x_swa = F.pad(x, (0, 0, 0, pad))
+            T_new = pooled_len + pad
+            if la_doc is not None:
+                la_doc = F.pad(la_doc, (0, pad))
+        else:
+            x_swa = x
+            T_new = pooled_len
+            if la_doc is not None and la_doc.size(1) % W != 0:
+                pad = W - (la_doc.size(1) % W)
+                la_doc = F.pad(la_doc, (0, pad))
+        h2 = self.n2(x_swa)
+        refine_out = self.refiner(h2, mask, la_doc)
 
         # MLP
         mlp_out = self.d(F.silu(self.g(h2)) * self.u(h2))
 
-        return x + refine_out + mlp_out
+        # Unpad SWA output to pooled length for residual
+        refine_out = refine_out[:, :pooled_len, :]
+        mlp_out = mlp_out[:, :pooled_len, :]
+
+        # Return unpooled x (without SWA padding) so next block sees correct length
+        # Also unpad la_doc to pooled_len for body()'s doc handling
+        if la_doc is not None and la_doc.dim() == 2 and la_doc.size(1) != pooled_len:
+            la_doc = la_doc[:, :pooled_len]
+        elif la_doc is not None and la_doc.dim() == 3 and la_doc.size(1) != pooled_len:
+            la_doc = la_doc[:, :pooled_len, :]
+        return x + refine_out + mlp_out, T_new, did_pool, actual_stride, pooled_len, la_doc
 
 
 class ChainPoolModel(nn.Module):
@@ -199,13 +229,7 @@ class ChainPoolModel(nn.Module):
         x = self._emb[idx]
         T_prev = x.size(1)
         for b in self.blocks:
-            x = b(x, mask, doc)
-            T_new = x.size(1)
-            # If sequence length changed, pool doc to match
-            if doc is not None and T_new != T_prev:
-                pool_stride = T_prev // T_new
-                doc = doc.view(-1, T_new, pool_stride).max(dim=-1)[0]
-            T_prev = T_new
+            x, T_new, did_pool, pool_stride, pooled_len, doc = b(x, mask, doc)
         return self.nf(x)
 
     def full_loss(
