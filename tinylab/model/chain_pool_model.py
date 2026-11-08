@@ -218,6 +218,9 @@ class ChainPoolModel(nn.Module):
             return F.cross_entropy(logits[m], t[m])
         return F.cross_entropy(logits, t)
 
+    # Alias for train.py compatibility (train.py calls model.loss(...))
+    loss = full_loss
+
     def stored_params(self) -> int:
         """Parameter count: sum of all registered parameter sizes."""
         return sum(p.numel() for p in self.parameters())

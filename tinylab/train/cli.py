@@ -475,4 +475,23 @@ def parse_args() -> argparse.Namespace:
         help="Extension mode: 'auto' (config-driven, default), 'training' (always during training), "
         "'inference' (only in torch.no_grad), or 'both' (always).",
     )
+    # Composition model args
+    p.add_argument(
+        "--n-rounds",
+        type=int,
+        default=None,
+        help="Composition: number of depth-loop rounds (default: 3). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--n-experts",
+        type=int,
+        default=None,
+        help="Composition: number of MoR experts (default: 4). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--depth-scale",
+        type=float,
+        default=None,
+        help="Composition: DeepLoop residual scale (default: 0.1). Ignored unless --model=composition.",
+    )
     return p.parse_args()

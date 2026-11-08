@@ -170,6 +170,14 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
     )
 
     model_kwargs = kwargs.to_dict()
+    # Composition model overrides
+    if args.model == "composition":
+        if args.n_rounds is not None:
+            model_kwargs["n_rounds"] = args.n_rounds
+        if args.n_experts is not None:
+            model_kwargs["n_experts"] = args.n_experts
+        if args.depth_scale is not None:
+            model_kwargs["depth_scale"] = args.depth_scale
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 
