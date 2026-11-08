@@ -44,7 +44,7 @@ FAMILIES: tuple[Family, ...] = (
     Family("simcot", "unicode"),
     Family("composition", "unicode"),
     Family("best-block", "unicode", trainable=False),
-    Family("chain-pool", "unicode", trainable=False),
+    Family("chain-pool", "unicode"),
     Family("spec-router", "unicode", trainable=False),
     Family("ultra", "unicode", trainable=False),
     Family("simv1", "unicode"),

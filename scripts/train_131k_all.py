@@ -6,7 +6,7 @@ Usage:
 
 Inspired by `make train-all`, this targets the production reasoning benchmark
 models identified at 131k context: v2, v0-allswa-4l, hybrid, v0-allspwa-2l,
-composition, chain_pool, v0, v0-allswa-1l, v0-d192.  These use global token
+composition, chain-pool, v0, v0-allswa-1l, v0-d192.  These use global token
 mixing (LinearAttention / SWA / Sandwich+MoR+DeepLoop) that sustains 131,072-
 sequence training.
 
@@ -73,7 +73,7 @@ TRAIN_131K_MODELS = [
     "v0-d192",
     "hybrid",
     "composition",
-    "chain_pool",
+    "chain-pool",
 ]
 
 # Model-specific overrides (special kwargs for the train CLI)
@@ -104,7 +104,7 @@ MODEL_CONFIGS = {
     "v0-d192": [(TRAIN_CTX, 192, nl) for nl in N_LAYERS],
     "hybrid": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
     "composition": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
-    "chain_pool": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "chain-pool": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
 }
 
 # Default: smoke test (100K tokens, 1 config per model).

@@ -303,7 +303,7 @@ def _build_hybridv3(config: Config, **kwargs) -> torch.nn.Module:
     return model  # type: ignore[no-any-return]
 
 
-@register_model("chain_pool")
+@register_model("chain-pool")
 def _build_chain_pool(config: Config, **kwargs) -> torch.nn.Module:
     n_layers = int(kwargs.get("n_layers", 6))
     model = ChainPoolModel(config.model)
