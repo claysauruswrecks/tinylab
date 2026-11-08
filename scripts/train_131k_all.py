@@ -278,10 +278,12 @@ def run_config(
     log_dir = Path(log_file).parent
     log_dir.mkdir(parents=True, exist_ok=True)
 
+    # Use shell redirection to write directly to log file — avoids
+    # Python stdout buffering issues with subprocess.PIPE + readline().
+    shell_cmd = f"{' '.join(cmd)} > '{log_file}' 2>&1"
     proc = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
+        shell_cmd,
+        shell=True,
         cwd=str(Path(__file__).resolve().parent.parent),
         env={
             **os.environ,
@@ -293,9 +295,6 @@ def run_config(
         start_new_session=True,
     )
 
-    # Write subprocess output to log file as it arrives
-    log_fh = open(log_file, "w", buffering=1)
-
     # Progress monitoring: if no log output for 5 min, assume backward pass hang
     last_output_time = time.time()
     HANG_TIMEOUT = 300  # 5 minutes without output = hang
@@ -303,29 +302,20 @@ def run_config(
     def _check_progress():
         """Check if process is making progress by reading log file size."""
         try:
-            current_size = os.path.getsize(log_file)
-            return current_size
+            return os.path.getsize(log_file)
         except OSError:
             return 0
 
-    # Read from subprocess pipe and write to log file
     prev_size = _check_progress()
     while True:
         exit_code = proc.poll()
         if exit_code is not None:
-            # Drain remaining output
-            remaining = proc.stdout.read()
-            if remaining:
-                log_fh.write(remaining.decode())
-                log_fh.flush()
             break
 
-        # Read available output
-        output = proc.stdout.readline()
-        if output:
-            log_fh.write(output.decode())
-            log_fh.flush()
-            prev_size = _check_progress()
+        # Check for hang: no new log output for HANG_TIMEOUT seconds
+        current_size = _check_progress()
+        if current_size > prev_size:
+            prev_size = current_size
             last_output_time = time.time()
         elif time.time() - last_output_time > HANG_TIMEOUT:
             print(f"\n⚠️  HANG DETECTED: no log output for {HANG_TIMEOUT}s after {time.time() - start:.0f}s")
@@ -338,7 +328,7 @@ def run_config(
             exit_code = -9
             break
 
-        time.sleep(1)
+        time.sleep(10)
 
     elapsed = time.time() - start
 

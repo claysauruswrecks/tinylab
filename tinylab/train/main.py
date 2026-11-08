@@ -313,9 +313,9 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     model_vocab_size = model.emb.shape[0]
     model_vocab_entropy = math.log(model_vocab_size)
-    print(f"Model vocab (actual): {model_vocab_size:,}")
-    print(f"Vocab entropy baseline: {model_vocab_entropy:.4f} nats (log({model_vocab_size}))")
-    print(f"Loss normalization: enabled (raw / {model_vocab_entropy:.4f})")
+    print(f"Model vocab (actual): {model_vocab_size:,}", flush=True)
+    print(f"Vocab entropy baseline: {model_vocab_entropy:.4f} nats (log({model_vocab_size}))", flush=True)
+    print(f"Loss normalization: enabled (raw / {model_vocab_entropy:.4f})", flush=True)
 
     # ------------------------------------------------------------------
     # torch.compile
