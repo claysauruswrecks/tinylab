@@ -294,6 +294,7 @@ train-131k:
 	@PYTHONUNBUFFERED=1 $(UV_RUN) scripts/train_131k_all.py \
 		--total-tokens $(TOTAL_TOKENS) \
 		--wandb-project m2r-train-131k \
+		--wandb-offline \
 		--min-tok-s 30.0 \
 		--yarn-factor 8.0 \
 		--yarn-mode ntk_by_parts \
