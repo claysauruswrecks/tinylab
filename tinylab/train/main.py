@@ -249,60 +249,63 @@ def train(args: argparse.Namespace) -> None:
         args.wandb_project = config.train.wandb_project
 
     run = None
-    for _attempt in range(3):
-        try:
+    if os.environ.get("WANDB_MODE") == "disabled":
+        print("W&B: disabled (skipping init)")
+    else:
+        for _attempt in range(3):
+            try:
+                run = wandb.init(
+                    project=args.wandb_project,
+                    name=args.wandb_run_name or run_name,
+                    config={
+                        "model_type": args.model,
+                        "stored_params": stored,
+                        "trainable_params": trainable,
+                        "d_model": config.model.d_model,
+                        "n_layers": config.model.n_layers,
+                        "loop_r": _loop_r,
+                        "effective_depth": _effective_depth,
+                        "layer_types": list(config.model.layer_types),
+                        "q_heads": config.model.q_heads,
+                        "d_head": config.model.d_head,
+                        "kv_heads": config.model.kv_heads,
+                        "window": config.model.window,
+                        "d_state": config.model.d_state,
+                        "d_ff": config.model.d_ff,
+                        "vocab_size": config.model.vocab_size,
+                        "act": config.model.act,
+                        "adaptive_softmax": config.model.adaptive_softmax,
+                        "chunks": config.model.chunks,
+                        "learning_rate": config.optim.lr,
+                        "min_lr_ratio": config.optim.min_lr_ratio,
+                        "warmup_steps": config.optim.warmup_steps,
+                        "weight_decay": config.optim.weight_decay,
+                        "beta1": config.optim.beta1,
+                        "beta2": config.optim.beta2,
+                        "grad_clip": config.optim.grad_clip,
+                        "sequence_length": config.data.sequence_length,
+                        "tokens_per_step": config.train.tokens_per_step,
+                        "total_tokens": config.train.total_tokens,
+                        "total_steps": total_steps,
+                        "num_epochs": getattr(args, "num_epochs", None),
+                        "seed": config.train.seed,
+                        "dtype": config.train.dtype,
+                        "tokenizer_type": args.tokenizer_type,
+                    },
+                    dir=args.wandb_dir,
+                    settings=wandb.Settings(),
+                )
+                break
+            except Exception as exc:
+                print(f"W&B init attempt {_attempt + 1}/3 failed: {exc}, retrying in 5s...")
+                time.sleep(5)
+        if run is None:
+            print("W&B: all init attempts failed, running offline")
             run = wandb.init(
+                mode="offline",
                 project=args.wandb_project,
                 name=args.wandb_run_name or run_name,
-                config={
-                    "model_type": args.model,
-                    "stored_params": stored,
-                    "trainable_params": trainable,
-                    "d_model": config.model.d_model,
-                    "n_layers": config.model.n_layers,
-                    "loop_r": _loop_r,
-                    "effective_depth": _effective_depth,
-                    "layer_types": list(config.model.layer_types),
-                    "q_heads": config.model.q_heads,
-                    "d_head": config.model.d_head,
-                    "kv_heads": config.model.kv_heads,
-                    "window": config.model.window,
-                    "d_state": config.model.d_state,
-                    "d_ff": config.model.d_ff,
-                    "vocab_size": config.model.vocab_size,
-                    "act": config.model.act,
-                    "adaptive_softmax": config.model.adaptive_softmax,
-                    "chunks": config.model.chunks,
-                    "learning_rate": config.optim.lr,
-                    "min_lr_ratio": config.optim.min_lr_ratio,
-                    "warmup_steps": config.optim.warmup_steps,
-                    "weight_decay": config.optim.weight_decay,
-                    "beta1": config.optim.beta1,
-                    "beta2": config.optim.beta2,
-                    "grad_clip": config.optim.grad_clip,
-                    "sequence_length": config.data.sequence_length,
-                    "tokens_per_step": config.train.tokens_per_step,
-                    "total_tokens": config.train.total_tokens,
-                    "total_steps": total_steps,
-                    "num_epochs": getattr(args, "num_epochs", None),
-                    "seed": config.train.seed,
-                    "dtype": config.train.dtype,
-                    "tokenizer_type": args.tokenizer_type,
-                },
-                dir=args.wandb_dir,
-                settings=wandb.Settings(),
             )
-            break
-        except Exception as exc:
-            print(f"W&B init attempt {_attempt + 1}/3 failed: {exc}, retrying in 5s...")
-            time.sleep(5)
-    if run is None:
-        print("W&B: all init attempts failed, running offline")
-        run = wandb.init(
-            mode="offline",
-            project=args.wandb_project,
-            name=args.wandb_run_name or run_name,
-        )
 
     # ------------------------------------------------------------------
     # Model vocab size
