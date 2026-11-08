@@ -149,9 +149,13 @@ def training_loop(session: TrainingSession) -> None:
 
     try:
         warnings.warn("Starting training loop...")
+        print("DEBUG: creating dataloader...", flush=True)
         dl = create_dataloader(dataset)
+        print("DEBUG: creating iterator...", flush=True)
         batch_iter = iter(dl)
+        print("DEBUG: starting batch loop...", flush=True)
         for batch in batch_iter:
+            print(f"DEBUG: step {step} - got batch", flush=True)
             input_ids = batch["input_ids"].to(device)
             labels = batch["labels"].to(device)
             loss_mask = batch.get("loss_mask", None)
