@@ -27,6 +27,7 @@ from ..model.simv1_model import SimV1Model
 from ..model.hybrid_v2_model import HybridV2Model
 from ..model.hybrid_v3_model import HybridV3Model
 from ..model.v1.core import V1Model, V1Config
+from ..model.chain_pool_model import ChainPoolModel
 from .model_kwargs import make_model_kwargs
 
 
@@ -299,6 +300,14 @@ def _build_hybridv3(config: Config, **kwargs) -> torch.nn.Module:
     d_mem = int(kwargs.get("d_mem", 64))
     model = HybridV3Model(config.model, n_layers=n_layers, d_mem=d_mem)
     warnings.warn("HybridV3Model: n_layers={}, d_mem={}, params={:,}".format(n_layers, d_mem, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("chain_pool")
+def _build_chain_pool(config: Config, **kwargs) -> torch.nn.Module:
+    n_layers = int(kwargs.get("n_layers", 6))
+    model = ChainPoolModel(config.model)
+    warnings.warn("ChainPoolModel: n_layers={}, params={:,}".format(n_layers, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 

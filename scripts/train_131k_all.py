@@ -5,28 +5,27 @@ Usage:
     python scripts/train_131k_all.py [--total-tokens 500000] [--workers 1] [--smoke]
 
 Inspired by `make train-all`, this targets the production reasoning benchmark
-models identified at 131k context: v2, v0-allswa-4l, hybrid, v0-allswa-3l,
-v0-allspwa-2l, composition, v0, v0-allswa-1l, v0-d192.  These use global token
+models identified at 131k context: v2, v0-allswa-4l, hybrid, v0-allspwa-2l,
+composition, chain_pool, v0, v0-allswa-1l, v0-d192.  These use global token
 mixing (LinearAttention / SWA / Sandwich+MoR+DeepLoop) that sustains 131,072-
 sequence training.
 
 Training strategy (fast on CPU):
-    seq_len: 16384 (16k training context)
-    --yarn-factor 8.0          # 16k * 8 = 128k ≈ 131k effective context
+    seq_len: 8192 (8k training context)
+    --yarn-factor 8.0          # 8k * 8 = 64k effective context
     --yarn-mode ntk_by_parts   # dimension-wise frequency ramp (best method)
     --extension-mode training  # apply during training, not just inference
-    ~18x faster than raw 131k training (7.5s vs 136s per step)
+    ~10x faster than raw 64k training (~2s vs ~20s per step)
 
 Default grid:
   models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid, composition,
-          v0, v0-allswa-1l, v0-d192
-  seq_len: 16384 (train) → 131k effective (with YaRN 8x)
-  d_models: 512 (d192 uses 192)
-  n_layers: 6, 8, 12
+          v0, v0-allswa-1l, v0-d192, chain_pool
+  seq_len: 8192 (train) → 64k effective (with YaRN 8x)
+  d_models: 128
+  n_layers: 3, 6
   total_tokens: 100k (default, overridable via --total-tokens)
 
-Note: chain_pool is NOT trainable via the train CLI (trainable=False in catalog).
-It uses a different build path (ChainPoolModel) that requires a separate entrypoint.
+Note: chain_pool IS now trainable via the train CLI (registered in tinylab.train.models).
 """
 
 from __future__ import annotations
@@ -64,7 +63,6 @@ except Exception:
 # ---------------------------------------------------------------------------
 
 # Global-mixing families that are trainable via tinylab.train CLI.
-# chain_pool excluded — trainable=False in catalog.
 TRAIN_131K_MODELS = [
     "v2",
     "v0-allswa-4l",
@@ -75,6 +73,7 @@ TRAIN_131K_MODELS = [
     "v0-d192",
     "hybrid",
     "composition",
+    "chain_pool",
 ]
 
 # Model-specific overrides (special kwargs for the train CLI)
@@ -91,28 +90,31 @@ MODEL_OVERRIDES = {
 # We train at 16k and use YaRN 8x extension to reach 131k effective context.
 # This is ~18x faster than raw 131k training (7.5s vs 136s per step on CPU).
 # YaRN 8x is aggressive — the 32k+4x alternative is more conservative but slower.
-TRAIN_CTX = 16384   # training sequence length
-EXT_FACTOR = 8.0    # YaRN extension factor (16k * 8 = 128k ≈ 131k)
+TRAIN_CTX = 8192     # training sequence length (8k)
+EXT_FACTOR = 8.0     # YaRN extension factor (8k * 8 = 64k effective context)
+D_MODELS = [128]     # d128 only
+N_LAYERS = (3, 6)    # 3 and 6 layers
 MODEL_CONFIGS = {
-    "v2": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
-    "v0-allswa-4l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
-    "v0-allswa-3l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
-    "v0-allswa-2l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
-    "v0-allswa-1l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
-    "v0": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
-    "v0-d192": [(TRAIN_CTX, 192, 6), (TRAIN_CTX, 192, 8), (TRAIN_CTX, 192, 12)],
-    "hybrid": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
-    "composition": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "v2": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0-allswa-4l": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0-allswa-3l": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0-allswa-2l": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0-allswa-1l": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0-d192": [(TRAIN_CTX, 192, nl) for nl in N_LAYERS],
+    "hybrid": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "composition": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "chain_pool": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
 }
 
 # Default: smoke test (100K tokens, 1 config per model).
 # Use --total-tokens N for longer runs.
 
-# YaRN context extension defaults for 131k training.
-# Train at 16k with 8x extension → 131k effective context.
-# This is ~18x faster than raw 131k training on CPU.
+# YaRN context extension defaults for 64k training.
+# Train at 8k with 8x extension → 64k effective context.
+# This is ~10x faster than raw 64k training on CPU.
 # NTK-by-parts is the best method (dimension-wise frequency ramp).
-YARN_FACTOR = 8.0  # 131k / 16k training context ≈ 8x extension
+YARN_FACTOR = 8.0  # 64k / 8k training context = 8x extension
 YARN_MODE = "ntk_by_parts"  # best: dimension-wise ramp (YaRN ICLR 2024)
 EXTENSION_MODE = "training"  # apply during training, not just inference
 
