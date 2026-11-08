@@ -277,11 +277,10 @@ def run_config(
     start = time.time()
     log_dir = Path(log_file).parent
     log_dir.mkdir(parents=True, exist_ok=True)
-    log_fh = open(log_file, "w", buffering=1)
 
     proc = subprocess.Popen(
         cmd,
-        stdout=log_fh,
+        stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         cwd=str(Path(__file__).resolve().parent.parent),
         env={
@@ -293,6 +292,9 @@ def run_config(
         },
         start_new_session=True,
     )
+
+    # Write subprocess output to log file as it arrives
+    log_fh = open(log_file, "w", buffering=1)
 
     # Progress monitoring: if no log output for 5 min, assume backward pass hang
     last_output_time = time.time()
@@ -306,47 +308,37 @@ def run_config(
         except OSError:
             return 0
 
+    # Read from subprocess pipe and write to log file
     prev_size = _check_progress()
+    while True:
+        exit_code = proc.poll()
+        if exit_code is not None:
+            # Drain remaining output
+            remaining = proc.stdout.read()
+            if remaining:
+                log_fh.write(remaining.decode())
+                log_fh.flush()
+            break
 
-    def _handle_sigint(signum, frame):
-        print(f"\nINTERRUPT: killing process group (pgid={proc.pid})")
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        finally:
-            log_fh.close()
-        sys.exit(1)
+        # Read available output
+        output = proc.stdout.readline()
+        if output:
+            log_fh.write(output.decode())
+            log_fh.flush()
+            prev_size = _check_progress()
+            last_output_time = time.time()
+        elif time.time() - last_output_time > HANG_TIMEOUT:
+            print(f"\n⚠️  HANG DETECTED: no log output for {HANG_TIMEOUT}s after {time.time() - start:.0f}s")
+            print(f"  Killing process group (pgid={proc.pid})")
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            exit_code = -9
+            break
 
-    old_handler = signal.signal(signal.SIGINT, _handle_sigint)
-
-    try:
-        while True:
-            exit_code = proc.poll()
-            if exit_code is not None:
-                break
-
-            # Check for hang: no new log output for HANG_TIMEOUT seconds
-            current_size = _check_progress()
-            if current_size > prev_size:
-                prev_size = current_size
-                last_output_time = time.time()
-            elif time.time() - last_output_time > HANG_TIMEOUT:
-                print(f"\n\u26a0\ufe0f  HANG DETECTED: no log output for {HANG_TIMEOUT}s after {time.time() - start:.0f}s")
-                print(f"  Killing process group (pgid={proc.pid})")
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                proc.wait()
-                exit_code = -9
-                break
-
-            time.sleep(10)
-
-    finally:
-        log_fh.close()
-        signal.signal(signal.SIGINT, old_handler)
+        time.sleep(1)
 
     elapsed = time.time() - start
 
