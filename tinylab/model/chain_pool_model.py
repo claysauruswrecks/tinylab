@@ -104,6 +104,14 @@ class ChainPoolBlock(nn.Module):
         if T_new != T and doc is not None:
             doc = doc.view(B, T_new, self.pool_stride).max(dim=-1)[0]  # [B, T_new]
             mask = None  # let refiner generate fresh mask for pooled length
+        # Pad pooled sequence to a multiple of SWA window (required by SlidingWindowAttention)
+        W = self.refiner.c.window
+        if T_new % W != 0:
+            pad = W - (T_new % W)
+            x = F.pad(x, (0, 0, 0, pad))
+            T_new = T_new + pad
+            if doc is not None:
+                doc = F.pad(doc, (0, pad))
         h2 = self.n2(x)
         refine_out = self.refiner(h2, mask, doc)
 
