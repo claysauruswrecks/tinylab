@@ -250,7 +250,8 @@ def train(args: argparse.Namespace) -> None:
 
     run = None
     if os.environ.get("WANDB_MODE") == "disabled":
-        print("W&B: disabled (skipping init)")
+        print("W&B: disabled (using noop run)", flush=True)
+        run = wandb.init(mode="disabled", project=args.wandb_project, name=args.wandb_run_name or run_name)
     else:
         for _attempt in range(3):
             try:
