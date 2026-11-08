@@ -192,6 +192,7 @@
 - [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
 |- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
 ||- [[m2r-benchmark-production-reasoning|M2R Benchmark — Production Reasoning]] — All 34 families benchmarked: 9 pass 128k threshold (50k/50 tok/s); composition/codi/chain_pool fastest; hybrid fixed for 128k; full seq 512-131072 data
+|- [[m2r-benchmark-speed-demon-131k|M2R Benchmark — Speed Demon Analysis]] — 131k context benchmark of 9 global-mixing families; chain_pool dominates at 271k tok/s; v2 fastest trainable at 40k tok/s; U-shaped throughput curve across context lengths
 |- [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
 |- [[swan-architecture|SWAN Architecture]] — EMNLP 2026: interleaves NoPE + SWA-RoPE layers; robust extrapolation to 16–32× training length without long-context training
 |- [[swaa-swa-adaptation|SWAA — SWA Adaptation]] — EMNLP 2026: FA Decode + sink preservation + layer interleaving; 30–100% inference speedups; synergistic combinations required

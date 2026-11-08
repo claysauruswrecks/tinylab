@@ -1322,3 +1322,13 @@ Updated `bench-grid-production-reasoning` target:
 - Runs `--tier all_families --dtype bfloat16` (bf16 sweep for all 34 families)
 - Removed fp8 sweep (fails on CPU)
 - Added echo noting fp8 requires CUDA/GPU
+
+## [2026-11-07] create | M2R Benchmark — Speed Demon Analysis (131k Context)
+- New raw article: `raw/articles/m2r-benchmark-speed-demon-131k.md`
+- 131k context benchmark of 9 global-mixing families at d=512, l=6
+- chain_pool dominates at 271,416 tok/s inference (7-8x faster than v2)
+- v2 is fastest TRAINABLE model at 131k (39,949 tok/s)
+- U-shaped throughput curve across context lengths (high at short, drop at 8k-16k, partial recovery at 131k)
+- Backward pass not measurable at 131k on CPU (autograd hang for all families)
+- Key difference from train-all results: this is forward-only inference benchmark, not training loss convergence
+- Added to index.md under Bench Methodology section
