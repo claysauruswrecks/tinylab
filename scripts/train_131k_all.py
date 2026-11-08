@@ -6,21 +6,27 @@ Usage:
 
 Inspired by `make train-all`, this targets the production reasoning benchmark
 models identified at 131k context: v2, v0-allswa-4l, hybrid, v0-allswa-3l,
-v0-allspwa-2l, composition.  These use global token mixing (LinearAttention /
-SWA / Sandwich+MoR+DeepLoop) that sustains 131,072-sequence training.
+v0-allspwa-2l, composition, v0, v0-allswa-1l, v0-d192.  These use global token
+mixing (LinearAttention / SWA / Sandwich+MoR+DeepLoop) that sustains 131,072-
+sequence training.
+
+Training strategy (fast on CPU):
+    seq_len: 16384 (16k training context)
+    --yarn-factor 8.0          # 16k * 8 = 128k ≈ 131k effective context
+    --yarn-mode ntk_by_parts   # dimension-wise frequency ramp (best method)
+    --extension-mode training  # apply during training, not just inference
+    ~18x faster than raw 131k training (7.5s vs 136s per step)
 
 Default grid:
-  models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid, composition
-  seq_len: 131072
-  d_models: 512
+  models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid, composition,
+          v0, v0-allswa-1l, v0-d192
+  seq_len: 16384 (train) → 131k effective (with YaRN 8x)
+  d_models: 512 (d192 uses 192)
   n_layers: 6, 8, 12
-  total_tokens: 500k (default, overridable via --total-tokens)
+  total_tokens: 100k (default, overridable via --total-tokens)
 
 Note: chain_pool is NOT trainable via the train CLI (trainable=False in catalog).
 It uses a different build path (ChainPoolModel) that requires a separate entrypoint.
-
-Default: smoke test (100K tokens, 1 config per model).
-Use --total-tokens N for longer runs.
 """
 
 from __future__ import annotations
@@ -74,32 +80,41 @@ TRAIN_131K_MODELS = [
 # Model-specific overrides (special kwargs for the train CLI)
 MODEL_OVERRIDES = {
     "hybrid": {},  # hybrid uses layer_types=("swa", "lin") internally
-}
-
-# Per-model config: (seq_len, d_model, n_layers) combos valid for 131k context
-# At 131k context, larger d_model needs more memory.  d=512 is the practical
-# ceiling for 16GB RAM machines.  We sweep 3 stack depths.
-MODEL_CONFIGS = {
-    "v2": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-    "v0-allswa-4l": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-    "v0-allswa-3l": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-    "v0-allswa-2l": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-    "v0-allswa-1l": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-    "v0": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-    "v0-d192": [(131072, 192, 6), (131072, 192, 8), (131072, 192, 12)],
-    "hybrid": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-    "composition": [(131072, 512, 6), (131072, 512, 8), (131072, 512, 12)],
-}
-
-# Model-specific overrides (special kwargs for the train CLI)
-MODEL_OVERRIDES = {
-    "hybrid": {},  # hybrid uses layer_types=("swa", "lin") internally
     "composition": {
         "n_rounds": 3,
         "n_experts": 4,
         "depth_scale": 0.1,
     },
 }
+
+# Per-model config: (seq_len, d_model, n_layers) combos.
+# We train at 16k and use YaRN 8x extension to reach 131k effective context.
+# This is ~18x faster than raw 131k training (7.5s vs 136s per step on CPU).
+# YaRN 8x is aggressive — the 32k+4x alternative is more conservative but slower.
+TRAIN_CTX = 16384   # training sequence length
+EXT_FACTOR = 8.0    # YaRN extension factor (16k * 8 = 128k ≈ 131k)
+MODEL_CONFIGS = {
+    "v2": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "v0-allswa-4l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "v0-allswa-3l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "v0-allswa-2l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "v0-allswa-1l": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "v0": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "v0-d192": [(TRAIN_CTX, 192, 6), (TRAIN_CTX, 192, 8), (TRAIN_CTX, 192, 12)],
+    "hybrid": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+    "composition": [(TRAIN_CTX, 512, 6), (TRAIN_CTX, 512, 8), (TRAIN_CTX, 512, 12)],
+}
+
+# Default: smoke test (100K tokens, 1 config per model).
+# Use --total-tokens N for longer runs.
+
+# YaRN context extension defaults for 131k training.
+# Train at 16k with 8x extension → 131k effective context.
+# This is ~18x faster than raw 131k training on CPU.
+# NTK-by-parts is the best method (dimension-wise frequency ramp).
+YARN_FACTOR = 8.0  # 131k / 16k training context ≈ 8x extension
+YARN_MODE = "ntk_by_parts"  # best: dimension-wise ramp (YaRN ICLR 2024)
+EXTENSION_MODE = "training"  # apply during training, not just inference
 
 
 def build_command(
@@ -116,6 +131,9 @@ def build_command(
     compile: bool = False,
     experiment_idx: int = 0,
     min_tok_s: float | None = None,
+    yarn_factor: float | None = None,
+    yarn_mode: str | None = None,
+    extension_mode: str | None = None,
 ) -> list[str]:
     """Build the CLI command for one grid point."""
     cmd = [
@@ -153,6 +171,14 @@ def build_command(
 
     if min_tok_s is not None:
         cmd.extend(["--min-tok-s", str(min_tok_s)])
+
+    # YaRN context extension flags
+    if yarn_factor is not None:
+        cmd.extend(["--yarn-factor", str(yarn_factor)])
+    if yarn_mode is not None:
+        cmd.extend(["--yarn-mode", yarn_mode])
+    if extension_mode is not None:
+        cmd.extend(["--extension-mode", extension_mode])
 
     # Add model-specific overrides
     overrides = MODEL_OVERRIDES.get(model, {})
@@ -194,12 +220,16 @@ def run_config(
     experiment_idx: int,
     min_tok_s: float | None = None,
     output_dir: str = "tinylab/logs",
+    yarn_factor: float | None = None,
+    yarn_mode: str | None = None,
+    extension_mode: str | None = None,
 ) -> dict:
     """Run one config and return results."""
     cmd = build_command(
         model, total_tokens, seq_len, d_model, n_layers,
         dtype, lr, warmup, wandb_project, data_file,
         compile, experiment_idx, min_tok_s,
+        yarn_factor=yarn_factor, yarn_mode=yarn_mode, extension_mode=extension_mode,
     )
 
     run_name = build_run_slug({
@@ -371,6 +401,14 @@ def main():
                         help="Enable torch.compile")
     parser.add_argument("--min-tok-s", type=float, default=None,
                         help="Stop training if throughput drops below threshold")
+    parser.add_argument("--yarn-factor", type=float, default=YARN_FACTOR,
+                        help=f"YaRN context extension factor (default: {YARN_FACTOR})")
+    parser.add_argument("--yarn-mode", type=str, default=YARN_MODE,
+                        choices=["ntk", "ntk_by_parts"],
+                        help=f"YaRN mode: ntk (simple) or ntk_by_parts (dimension-wise ramp) (default: {YARN_MODE})")
+    parser.add_argument("--extension-mode", type=str, default=EXTENSION_MODE,
+                        choices=["auto", "training", "inference", "both"],
+                        help=f"When to apply extension: auto/training/inference/both (default: {EXTENSION_MODE})")
     parser.add_argument("--skip", nargs="+", default=[],
                         help="Models to skip")
     parser.add_argument("--smoke", action="store_true",
@@ -413,6 +451,9 @@ def main():
                 "data_file": args.data_file,
                 "compile": args.compile,
                 "min_tok_s": args.min_tok_s,
+                "yarn_factor": args.yarn_factor,
+                "yarn_mode": args.yarn_mode,
+                "extension_mode": args.extension_mode,
                 "output_dir": output_dir,
             })
 

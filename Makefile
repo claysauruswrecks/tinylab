@@ -102,7 +102,7 @@ help:
 	@echo "  make train              Alias for train-all"
 	@echo "  make train-full         Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets"
 	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
-	@echo "  make train-131k         131k context: v2, v0-allswa, hybrid, composition (smoke default)"
+	@echo "  make train-131k         131k context via YaRN 8x: v2, v0-allswa, hybrid, composition (16k train → 131k eff)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
@@ -283,18 +283,21 @@ train-all-smoke:
 .PHONY: train-131k
 
 train-131k:
-	@echo "=== M2R Train-131k: 131k context, global-mixing models ==="
+	@echo "=== M2R Train-131k: 16k train + YaRN 8x → 131k effective, global-mixing models ==="
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
 	@mkdir -p $(OUTPUT_DIR)
-	@echo "Models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid, composition"
-	@echo "Seq len: 131072 (131k context)"
+	@echo "Models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, v0-allswa-1l, v0, v0-d192, hybrid, composition"
+	@echo "Seq len: 16384 (train) → 131k effective (YaRN 8x ntk_by_parts)"
 	@echo "Running via: $(UV_RUN) scripts/train_131k_all.py"
 	@echo ""
 	@PYTHONUNBUFFERED=1 $(UV_RUN) scripts/train_131k_all.py \
 		--total-tokens $(TOTAL_TOKENS) \
 		--wandb-project m2r-train-131k \
 		--min-tok-s 30.0 \
+		--yarn-factor 8.0 \
+		--yarn-mode ntk_by_parts \
+		--extension-mode training \
 		--output-dir $(OUTPUT_DIR)
 	@echo ""
 	@ln -sfn $(RUNID) bench/output/latest
