@@ -89,7 +89,7 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.bf16:
         args.dtype = "bf16"
     if args.wandb_offline:
-        os.environ["WANDB_MODE"] = "offline"
+        os.environ["WANDB_MODE"] = "disabled"
     if args.adaptive_softmax:
         object.__setattr__(config.model, "adaptive_softmax", True)
         warnings.warn(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
