@@ -9,6 +9,7 @@
 #   make train              # Alias for train-all
 #   make train-full         # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets
 #   make train-all-smoke    # 1M-token smoke test (all model types)
+#   make train-131k         # 131k context: global-mixing models (v2, v0-allswa, hybrid)
 #   make train-all-parallel # Parallel grid runner (requires WORKERS=N)
 #   make bench              # Alias for bench-quick
 #   make bench-quick        # Run the full suite of quick benchmarks
@@ -81,7 +82,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -101,6 +102,7 @@ help:
 	@echo "  make train              Alias for train-all"
 	@echo "  make train-full         Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets"
 	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
+	@echo "  make train-131k         131k context: v2, v0-allswa, hybrid (smoke default)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
@@ -266,6 +268,37 @@ train-all-smoke:
 	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG)"
 	@echo ""
 	$(UV_RUN) -m $(M2R_MODULE) --config $(GRID_CONFIG) --total-tokens 1000000
+
+# ---------------------------------------------------------------------------
+# 131k Context Training: global-mixing families (v2, v0-allswa, hybrid)
+# Inspired by make train-all but targets production reasoning benchmark models
+# at 131,072 sequence length with 512-d models and 6/8/12 layer sweeps.
+#
+# Usage:
+#   make train-131k           # smoke: 100K tokens, 1 config per model
+#   make train-131k TOKENS=1000000  # 1M tokens, 1 config per model
+#   make train-131k TOKENS=5000000 WORKERS=4  # 5M tokens, parallel
+# ---------------------------------------------------------------------------
+
+.PHONY: train-131k
+
+train-131k:
+	@echo "=== M2R Train-131k: 131k context, global-mixing models ==="
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid"
+	@echo "Seq len: 131072 (131k context)"
+	@echo "Running via: $(UV_RUN) scripts/train_131k_all.py"
+	@echo ""
+	@PYTHONUNBUFFERED=1 $(UV_RUN) scripts/train_131k_all.py \
+		--total-tokens $(TOTAL_TOKENS) \
+		--wandb-project m2r-train-131k \
+		--min-tok-s 30.0 \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
 
 # ---------------------------------------------------------------------------
 # Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets sequentially
