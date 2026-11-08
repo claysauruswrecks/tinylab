@@ -278,9 +278,9 @@ def run_config(
     log_dir = Path(log_file).parent
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    # Use shell redirection to write directly to log file — avoids
+    # Use shell redirection with stdbuf to force unbuffered output — avoids
     # Python stdout buffering issues with subprocess.PIPE + readline().
-    shell_cmd = f"{' '.join(cmd)} > '{log_file}' 2>&1"
+    shell_cmd = f"stdbuf -oL -eL {' '.join(cmd)} > '{log_file}' 2>&1"
     proc = subprocess.Popen(
         shell_cmd,
         shell=True,
