@@ -148,19 +148,12 @@ def training_loop(session: TrainingSession) -> None:
     snap_actual_gen: int | None = None
 
     try:
-        print("DEBUG: about to create dataloader", flush=True)
-        warnings.warn("Starting training loop...")
+        print("Starting training loop...", flush=True)
         dl = create_dataloader(dataset)
-        print("DEBUG: dataloader created", flush=True)
         batch_iter = iter(dl)
-        print("DEBUG: batch_iter created", flush=True)
-        print("DEBUG: about to enter for loop", flush=True)
         for batch in batch_iter:
-            print("DEBUG: got batch", flush=True)
             input_ids = batch["input_ids"].to(device)
-            print("DEBUG: input_ids to device", flush=True)
             labels = batch["labels"].to(device)
-            print("DEBUG: labels to device", flush=True)
             loss_mask = batch.get("loss_mask", None)
             if loss_mask is not None:
                 loss_mask = loss_mask.to(device)
@@ -174,9 +167,7 @@ def training_loop(session: TrainingSession) -> None:
                     loss_mask = loss_mask[:, :cap]
 
             input_ids, _ = _pad_to_fit(input_ids, model)
-            print("DEBUG: input_ids padded", flush=True)
             labels, _ = _pad_to_fit(labels, model)
-            print("DEBUG: labels padded", flush=True)
             if loss_mask is not None:
                 loss_mask, _ = _pad_to_fit(loss_mask, model)
 
@@ -218,9 +209,7 @@ def training_loop(session: TrainingSession) -> None:
                 )
 
             # Backward pass
-            print("DEBUG: step 0 - about to backward", flush=True)
             loss.backward()
-            print("DEBUG: step 0 - backward done", flush=True)
 
             # Gradient clipping
             if config.optim.grad_clip > 0:
