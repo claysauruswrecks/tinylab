@@ -163,6 +163,7 @@ def training_loop(session: TrainingSession) -> None:
                 loss_mask = loss_mask.to(device)
 
             # Apply seq_len_cap and padding
+            print(f"DEBUG: step {step} - applying cap/padding...", flush=True)
             cap = args.seq_len_cap or config.data.sequence_length
             if input_ids.shape[1] > cap:
                 input_ids = input_ids[:, :cap]
@@ -170,10 +171,15 @@ def training_loop(session: TrainingSession) -> None:
                 if loss_mask is not None:
                     loss_mask = loss_mask[:, :cap]
 
+            print(f"DEBUG: step {step} - running standard step...", flush=True)
+
             input_ids, _ = _pad_to_fit(input_ids, model)
+            print(f"DEBUG: step {step} - padded input_ids", flush=True)
             labels, _ = _pad_to_fit(labels, model)
+            print(f"DEBUG: step {step} - padded labels", flush=True)
             if loss_mask is not None:
                 loss_mask, _ = _pad_to_fit(loss_mask, model)
+                print(f"DEBUG: step {step} - padded loss_mask", flush=True)
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
@@ -197,6 +203,7 @@ def training_loop(session: TrainingSession) -> None:
                     reinforce_baseline,
                     reinforce_ema_alpha,
                 )
+                print(f"DEBUG: step {step} - reasoning step done", flush=True)
             else:
                 loss = _run_standard_step(
                     model,
@@ -211,9 +218,12 @@ def training_loop(session: TrainingSession) -> None:
                     use_cp,
                     use_amp,
                 )
+                print(f"DEBUG: step {step} - standard step done", flush=True)
 
             # Backward pass
+            print(f"DEBUG: step {step} - backward...", flush=True)
             loss.backward()
+            print(f"DEBUG: step {step} - backward done", flush=True)
 
             # Gradient clipping
             if config.optim.grad_clip > 0:
