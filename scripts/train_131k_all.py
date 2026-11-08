@@ -278,9 +278,9 @@ def run_config(
     log_dir = Path(log_file).parent
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    # Use shell redirection with stdbuf to force unbuffered output — avoids
+    # Use shell redirection to write directly to log file — avoids
     # Python stdout buffering issues with subprocess.PIPE + readline().
-    shell_cmd = f"stdbuf -oL -eL {' '.join(cmd)} > '{log_file}' 2>&1"
+    shell_cmd = f"{' '.join(cmd)} > '{log_file}' 2>&1"
     proc = subprocess.Popen(
         shell_cmd,
         shell=True,
@@ -295,9 +295,9 @@ def run_config(
         start_new_session=True,
     )
 
-    # Progress monitoring: if no log output for 5 min, assume backward pass hang
+    # Progress monitoring: if no log output for 10 min, assume backward pass hang
     last_output_time = time.time()
-    HANG_TIMEOUT = 300  # 5 minutes without output = hang
+    HANG_TIMEOUT = 600  # 10 minutes without output = hang (YaRN 8x is slow)
 
     def _check_progress():
         """Check if process is making progress by reading log file size."""
