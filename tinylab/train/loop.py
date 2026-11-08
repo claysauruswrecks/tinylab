@@ -327,13 +327,13 @@ def training_loop(session: TrainingSession) -> None:
                 )
 
             # ------------------------------------------------------------------
-            # Early stopping: throughput-based with ramp-aware threshold
+            # Early stopping: throughput-based (checks after 5 min)
             # ------------------------------------------------------------------
-            # Throughput has an initial steep ramp (first 120s), then a gentler
-            # slope over the next ~20M tokens before settling. We skip early
-            # stopping during the ramp, then check after 20M tokens.
+            # We wait 5 minutes for the throughput to stabilize, then check
+            # both training and inference tok/s. No token-count gate — a slow
+            # run at 30 tok/s would never reach 20M tokens before timing out.
             elapsed = time.time() - train_start
-            if elapsed > 120 and tokens_seen > 20_000_000:
+            if elapsed > 300:
                 train_tok_s = tokens_seen / elapsed
                 if train_tok_s < config.train.min_tok_s:
                     print(f"Early stop: training throughput {train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
