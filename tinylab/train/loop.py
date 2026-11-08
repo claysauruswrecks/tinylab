@@ -157,7 +157,9 @@ def training_loop(session: TrainingSession) -> None:
         for batch in batch_iter:
             print("DEBUG: got batch", flush=True)
             input_ids = batch["input_ids"].to(device)
+            print("DEBUG: input_ids to device", flush=True)
             labels = batch["labels"].to(device)
+            print("DEBUG: labels to device", flush=True)
             loss_mask = batch.get("loss_mask", None)
             if loss_mask is not None:
                 loss_mask = loss_mask.to(device)
@@ -171,7 +173,9 @@ def training_loop(session: TrainingSession) -> None:
                     loss_mask = loss_mask[:, :cap]
 
             input_ids, _ = _pad_to_fit(input_ids, model)
+            print("DEBUG: input_ids padded", flush=True)
             labels, _ = _pad_to_fit(labels, model)
+            print("DEBUG: labels padded", flush=True)
             if loss_mask is not None:
                 loss_mask, _ = _pad_to_fit(loss_mask, model)
 
