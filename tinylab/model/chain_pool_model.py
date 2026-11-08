@@ -35,9 +35,10 @@ class ChainPoolBlock(nn.Module):
         pool_stride: Stride for token pooling (default 4).
     """
 
-    def __init__(self, c: ModelConfig, pool_stride: int = 4) -> None:
+    def __init__(self, c: ModelConfig, pool_stride: int = 4, block_idx: int = 0) -> None:
         super().__init__()
         self.pool_stride = pool_stride
+        self.block_idx = block_idx
         self.n1 = RMSNorm(c.d_model, c.rms_eps)
         self.n2 = RMSNorm(c.d_model, c.rms_eps)
 
@@ -87,13 +88,22 @@ class ChainPoolBlock(nn.Module):
             if la_doc is not None:
                 la_doc = F.pad(la_doc, (0, pad))
 
+        # Also ensure T_la is a multiple of pool_stride for pooling
+        if self.pool_stride > 1 and T_la % self.pool_stride != 0:
+            pad = self.pool_stride - (T_la % self.pool_stride)
+            h = F.pad(h, (0, 0, 0, pad))
+            x = F.pad(x, (0, 0, 0, pad))
+            T_la = T_la + pad
+            if la_doc is not None:
+                la_doc = F.pad(la_doc, (0, pad))
+
         # Chain attention
         chain_out = self.chain_attn(h, None, la_doc)[0]  # LA returns (out, state)
 
         # Pooling: average over chunks of pool_stride
         did_pool = False
         actual_stride = 1
-        pooled_len = T  # pre-padding length (used for doc pooling in body())
+        pooled_len = T_la  # use T_la (post-LA-padding) for pooled length
         if T >= self.pool_stride:
             # First, pool x and chain_out to pooled length (using T_la since chain_out is at T_la)
             x_pooled = x.view(B, T_la // self.pool_stride, self.pool_stride, d)
@@ -109,8 +119,8 @@ class ChainPoolBlock(nn.Module):
             T_new = pooled_len  # default: no SWA padding (set below if needed)
         else:
             x = x + chain_out
-            pooled_len = T
-            T_new = T
+            pooled_len = T_la
+            T_new = T_la
 
         # SWA refinement on pooled (or original) sequence
         # Pool la_doc to match pooled_len before SWA
@@ -193,7 +203,7 @@ class ChainPoolModel(nn.Module):
 
         # Blocks: linear attention -> pool -> SWA
         self.blocks = nn.ModuleList(
-            ChainPoolBlock(c_block, pool_stride=pool_stride if use_pool else 1) for _ in range(n_layers)
+            ChainPoolBlock(c_block, pool_stride=pool_stride if use_pool else 1, block_idx=i) for i in range(n_layers)
         )
 
         # Final norm + tied readout
