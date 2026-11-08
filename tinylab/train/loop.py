@@ -149,13 +149,9 @@ def training_loop(session: TrainingSession) -> None:
 
     try:
         warnings.warn("Starting training loop...")
-        print("DEBUG: creating dataloader...", flush=True)
         dl = create_dataloader(dataset)
-        print("DEBUG: creating iterator...", flush=True)
         batch_iter = iter(dl)
-        print("DEBUG: starting batch loop...", flush=True)
         for batch in batch_iter:
-            print(f"DEBUG: step {step} - got batch", flush=True)
             input_ids = batch["input_ids"].to(device)
             labels = batch["labels"].to(device)
             loss_mask = batch.get("loss_mask", None)
@@ -163,7 +159,6 @@ def training_loop(session: TrainingSession) -> None:
                 loss_mask = loss_mask.to(device)
 
             # Apply seq_len_cap and padding
-            print(f"DEBUG: step {step} - applying cap/padding...", flush=True)
             cap = args.seq_len_cap or config.data.sequence_length
             if input_ids.shape[1] > cap:
                 input_ids = input_ids[:, :cap]
@@ -171,15 +166,10 @@ def training_loop(session: TrainingSession) -> None:
                 if loss_mask is not None:
                     loss_mask = loss_mask[:, :cap]
 
-            print(f"DEBUG: step {step} - running standard step...", flush=True)
-
             input_ids, _ = _pad_to_fit(input_ids, model)
-            print(f"DEBUG: step {step} - padded input_ids", flush=True)
             labels, _ = _pad_to_fit(labels, model)
-            print(f"DEBUG: step {step} - padded labels", flush=True)
             if loss_mask is not None:
                 loss_mask, _ = _pad_to_fit(loss_mask, model)
-                print(f"DEBUG: step {step} - padded loss_mask", flush=True)
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
@@ -203,7 +193,6 @@ def training_loop(session: TrainingSession) -> None:
                     reinforce_baseline,
                     reinforce_ema_alpha,
                 )
-                print(f"DEBUG: step {step} - reasoning step done", flush=True)
             else:
                 loss = _run_standard_step(
                     model,
@@ -218,12 +207,9 @@ def training_loop(session: TrainingSession) -> None:
                     use_cp,
                     use_amp,
                 )
-                print(f"DEBUG: step {step} - standard step done", flush=True)
 
             # Backward pass
-            print(f"DEBUG: step {step} - backward...", flush=True)
             loss.backward()
-            print(f"DEBUG: step {step} - backward done", flush=True)
 
             # Gradient clipping
             if config.optim.grad_clip > 0:
@@ -912,11 +898,12 @@ def _log_step(
         flush=True,
     )
 
-    # Model I/O snapshots
+    # Model I/O snapshots — skip first step to avoid slow inference on
+    # long sequences (YaRN extension makes 64-token generation very slow).
     snap_latency = None
     snap_tok_s = None
     snap_actual_gen = None
-    if step % effective_log_every == 0:
+    if step % effective_log_every == 0 and step > 0:
         _name = type(model).__name__
         _is_slow = any(
             _k in _name
