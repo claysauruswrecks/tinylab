@@ -72,12 +72,43 @@ TRAIN_131K_MODELS = [
 
 # Model-specific overrides (special kwargs for the train CLI)
 MODEL_OVERRIDES = {
-    "hybrid": {},  # hybrid uses layer_types=("swa", "lin") internally
+    "v2": {
+        "window": 64,
+        "tokenizer_type": "unicode",
+        "dff": 512,
+    },
+    "v0": {
+        "window": 64,
+        "tokenizer_type": "amx_bpe",
+    },
+    "v0-allswa-4l": {
+        "tokenizer_type": "amx_bpe",
+    },
+    "v0-allswa-3l": {
+        "tokenizer_type": "amx_bpe",
+    },
+    "v0-allswa-2l": {
+        "tokenizer_type": "amx_bpe",
+    },
+    "v0-allswa-1l": {
+        "tokenizer_type": "amx_bpe",
+    },
+    "v0-d192": {
+        "tokenizer_type": "amx_bpe",
+    },
+    "hybrid": {
+        "window": 64,
+        "tokenizer_type": "unicode",
+        "dff": 512,
+    },
     "composition": {
+        "window": 64,
+        "tokenizer_type": "unicode",
         "n_rounds": 3,
         "n_experts": 4,
         "depth_scale": 0.1,
     },
+    "chain-pool": {},
 }
 
 # Per-model config: (seq_len, d_model, n_layers) combos.
