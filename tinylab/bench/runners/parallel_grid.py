@@ -18,7 +18,7 @@ import signal
 import subprocess
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -196,7 +196,9 @@ def run_single_experiment(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Parallel M2R grid runner")
     parser.add_argument("--config", type=str, default="bench/experiments_grid_reduced.yaml")
-    parser.add_argument("--workers", type=int, default=4, help="Max concurrent experiments")
+    parser.add_argument("--mode", type=str, default="parallel", choices=["serial", "parallel"],
+                        help="Run mode: serial (one at a time) or parallel (N concurrent)")
+    parser.add_argument("--workers", type=int, default=4, help="Max concurrent experiments (parallel mode only)")
     parser.add_argument("--dry-run", action="store_true", default=False)
     parser.add_argument("--total-tokens", type=int, default=None)
     parser.add_argument("--throughput-sample-every", type=int, default=None, help="Sample throughput every N steps")
@@ -233,50 +235,86 @@ def main() -> None:
     default_project = experiments[0].get("wandb_project") or "m2r-gridbench"
     grid_project = f"{default_project}-{token_label}-{utc_ts}"
     print(f"Grid W&B project: {grid_project}")
+    print(f"Mode: {args.mode}, Workers: {args.workers}")
 
     if args.dry_run:
         for exp in experiments:
             print(f"\n--- {exp['name']} ---")
         return
 
-    # Run in parallel
+    # Run in parallel using threads (each thread launches a subprocess)
     results: list[dict[str, Any]] = []
     log_path = Path(args.output_dir) / "grid_run.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
+    # Clear previous log and metrics
+    if log_path.exists():
+        log_path.unlink()
+    jsonl_path = Path(args.output_dir) / "grid_metrics.jsonl"
+    if jsonl_path.exists():
+        jsonl_path.unlink()
+
     start_time = time.time()
-    with ProcessPoolExecutor(max_workers=args.workers) as executor:
-        future_to_exp = {}
+
+    def log_and_print(line: str) -> None:
+        """Write to log file and print."""
+        with open(log_path, "a") as lf:
+            lf.write(line + "\n")
+        print(line)
+
+    if args.mode == "parallel":
+        with ThreadPoolExecutor(max_workers=args.workers) as executor:
+            future_to_exp = {}
+            for i, exp in enumerate(experiments):
+                if exp.get("disabled"):
+                    log_and_print(f"[SKIPPED] {exp['name']} (disabled)")
+                    results.append({
+                        "name": exp["name"], "model": exp.get("model", "?"),
+                        "exit_code": 0, "elapsed_seconds": 0, "success": True,
+                        "metrics": None, "run_slug": exp["name"],
+                    })
+                    continue
+                future = executor.submit(
+                    run_single_experiment, exp, i, grid_project,
+                    global_data_source, global_data_file,
+                )
+                future_to_exp[future] = exp
+
+            for future in as_completed(future_to_exp):
+                exp = future_to_exp[future]
+                try:
+                    result = future.result()
+                except Exception as exc:
+                    log_and_print(f"ERROR in {exp['name']}: {exc}")
+                    result = {
+                        "name": exp["name"], "model": exp.get("model", "?"),
+                        "exit_code": 1, "elapsed_seconds": 0, "success": False,
+                        "metrics": None, "run_slug": exp["name"],
+                    }
+                results.append(result)
+                status = "PASS" if result["success"] else "FAIL"
+                elapsed_str = f"{result['elapsed_seconds']:6.1f}s"
+                log_and_print(f"Experiment {exp['name']} completed in {elapsed_str}")
+
+    elif args.mode == "serial":
         for i, exp in enumerate(experiments):
             if exp.get("disabled"):
-                print(f"[SKIPPED] {exp['name']} (disabled)")
+                log_and_print(f"[SKIPPED] {exp['name']} (disabled)")
                 results.append({
                     "name": exp["name"], "model": exp.get("model", "?"),
                     "exit_code": 0, "elapsed_seconds": 0, "success": True,
                     "metrics": None, "run_slug": exp["name"],
                 })
                 continue
-            future = executor.submit(
-                run_single_experiment, exp, i, grid_project,
-                global_data_source, global_data_file,
-            )
-            future_to_exp[future] = exp
-
-        for future in as_completed(future_to_exp):
-            exp = future_to_exp[future]
-            try:
-                result = future.result()
-            except Exception as exc:
-                print(f"ERROR in {exp['name']}: {exc}", file=sys.stderr)
-                result = {
-                    "name": exp["name"], "model": exp.get("model", "?"),
-                    "exit_code": 1, "elapsed_seconds": 0, "success": False,
-                    "metrics": None, "run_slug": exp["name"],
-                }
+            result = run_single_experiment(exp, i, grid_project,
+                                           global_data_source, global_data_file)
             results.append(result)
             status = "PASS" if result["success"] else "FAIL"
             elapsed_str = f"{result['elapsed_seconds']:6.1f}s"
-            print(f"  {exp['name']:50s} {status} ({elapsed_str})")
+            log_and_print(f"Experiment {exp['name']} {status} ({elapsed_str})")
+    else:
+        print(f"Unknown mode: {args.mode}")
+        sys.exit(1)
 
     elapsed_total = time.time() - start_time
     print(f"\nTotal time: {elapsed_total:.0f}s")
