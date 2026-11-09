@@ -1,31 +1,25 @@
 #!/usr/bin/env python3
-"""Grid sweep: train global-mixing models at 131k context length.
+"""Grid sweep: train global-mixing models matching `make train-all` config.
 
 Usage:
     python scripts/train_131k_all.py [--total-tokens 500000] [--workers 1] [--smoke]
+    python scripts/train_131k_all.py --yarn-factor 8.0 --yarn-mode ntk_by_parts
 
-Inspired by `make train-all`, this targets the production reasoning benchmark
-models identified at 131k context: v2, v0-allswa-4l, hybrid, v0-allspwa-2l,
-composition, chain-pool, v0, v0-allswa-1l, v0-d192.  These use global token
-mixing (LinearAttention / SWA / Sandwich+MoR+DeepLoop) that sustains 131,072-
-sequence training.
+Same models and config as `make train-all` (experiments_grid_reduced.yaml):
+    v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, v0-allswa-1l, v0,
+    v0-d192, hybrid, composition, chain-pool
 
-Training strategy (fast on CPU):
-    seq_len: 8192 (8k training context)
-    --yarn-factor 8.0          # 8k * 8 = 64k effective context
-    --yarn-mode ntk_by_parts   # dimension-wise frequency ramp (best method)
-    --extension-mode training  # apply during training, not just inference
-    ~10x faster than raw 64k training (~2s vs ~20s per step)
+Training strategy:
+    seq_len: 4096 (raw, matching make train-all)
+    --yarn-factor 8.0 --yarn-mode ntk_by_parts  # optional: enable context extension
 
 Default grid:
-  models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, hybrid, composition,
-          v0, v0-allswa-1l, v0-d192, chain_pool
-  seq_len: 8192 (train) → 64k effective (with YaRN 8x)
+  models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, v0-allswa-1l, v0,
+          v0-d192, hybrid, composition, chain-pool
+  seq_len: 4096 (raw, no extension by default)
   d_models: 128
   n_layers: 3, 6
   total_tokens: 100k (default, overridable via --total-tokens)
-
-Note: chain_pool IS now trainable via the train CLI (registered in tinylab.train.models).
 """
 
 from __future__ import annotations
@@ -87,13 +81,11 @@ MODEL_OVERRIDES = {
 }
 
 # Per-model config: (seq_len, d_model, n_layers) combos.
-# We train at 16k and use YaRN 8x extension to reach 131k effective context.
-# This is ~18x faster than raw 131k training (7.5s vs 136s per step on CPU).
-# YaRN 8x is aggressive — the 32k+4x alternative is more conservative but slower.
-TRAIN_CTX = 8192     # training sequence length (8k)
-EXT_FACTOR = 8.0     # YaRN extension factor (8k * 8 = 64k effective context)
-D_MODELS = [128]     # d128 only
-N_LAYERS = (3, 6)    # 3 and 6 layers
+# Match make train-all: seq_len=4096 (no context extension by default).
+# Use --yarn-factor / --yarn-mode CLI flags to enable extension.
+TRAIN_CTX = 4096
+D_MODELS = [128]
+N_LAYERS = (3, 6)
 MODEL_CONFIGS = {
     "v2": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
     "v0-allswa-4l": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
@@ -106,17 +98,6 @@ MODEL_CONFIGS = {
     "composition": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
     "chain-pool": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
 }
-
-# Default: smoke test (100K tokens, 1 config per model).
-# Use --total-tokens N for longer runs.
-
-# YaRN context extension defaults for 64k training.
-# Train at 8k with 8x extension → 64k effective context.
-# This is ~10x faster than raw 64k training on CPU.
-# NTK-by-parts is the best method (dimension-wise frequency ramp).
-YARN_FACTOR = 8.0  # 64k / 8k training context = 8x extension
-YARN_MODE = "ntk_by_parts"  # best: dimension-wise ramp (YaRN ICLR 2024)
-EXTENSION_MODE = "training"  # apply during training, not just inference
 
 
 def build_command(
@@ -273,7 +254,10 @@ def run_config(
     print(f"{'=' * 70}")
     print(f"CMD: {' '.join(cmd)}")
     print(f"LOG: {log_file}")
-    print(f"SEQ_LEN: {seq_len:,} (131k context)")
+    if yarn_factor is not None:
+        print(f"SEQ_LEN: {seq_len:,} (YaRN factor={yarn_factor}, mode={yarn_mode})")
+    else:
+        print(f"SEQ_LEN: {seq_len:,} (raw, no extension)")
     print(f"TOTAL_TOKENS: {total_tokens:,}")
 
     start = time.time()
@@ -391,14 +375,14 @@ def main():
                         help="Enable torch.compile")
     parser.add_argument("--min-tok-s", type=float, default=None,
                         help="Stop training if throughput drops below threshold")
-    parser.add_argument("--yarn-factor", type=float, default=YARN_FACTOR,
-                        help=f"YaRN context extension factor (default: {YARN_FACTOR})")
-    parser.add_argument("--yarn-mode", type=str, default=YARN_MODE,
+    parser.add_argument("--yarn-factor", type=float, default=None,
+                        help="YaRN context extension factor (default: None → no extension)")
+    parser.add_argument("--yarn-mode", type=str, default=None,
                         choices=["ntk", "ntk_by_parts"],
-                        help=f"YaRN mode: ntk (simple) or ntk_by_parts (dimension-wise ramp) (default: {YARN_MODE})")
-    parser.add_argument("--extension-mode", type=str, default=EXTENSION_MODE,
+                        help="YaRN mode: ntk (simple) or ntk_by_parts (dimension-wise ramp)")
+    parser.add_argument("--extension-mode", type=str, default=None,
                         choices=["auto", "training", "inference", "both"],
-                        help=f"When to apply extension: auto/training/inference/both (default: {EXTENSION_MODE})")
+                        help="When to apply extension: auto/training/inference/both")
     parser.add_argument("--skip", nargs="+", default=[],
                         help="Models to skip")
     parser.add_argument("--smoke", action="store_true",
@@ -415,7 +399,7 @@ def main():
         args.wandb_project = f"train-131k-{tokens_m}M" if tokens_m > 0 else f"train-131k-smoke"
 
     print(f"\n{'=' * 70}")
-    print(f"TRAIN 131K CONTEXT: {len(TRAIN_131K_MODELS)} global-mixing models")
+    print(f"TRAIN (matching make train-all): {len(TRAIN_131K_MODELS)} global-mixing models")
     print(f"Tokens per run: {args.total_tokens:,}")
     print(f"{'=' * 70}")
 
