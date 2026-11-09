@@ -32,6 +32,12 @@ def parse_args() -> argparse.Namespace:
         help="Stop training if throughput drops below this tok/s threshold (default: 50000.0)",
     )
     p.add_argument(
+        "--throughput-sample-every",
+        type=int,
+        default=None,
+        help="Sample throughput every N steps to capture ramp-over-time trajectory (None=disabled, 0=every step)",
+    )
+    p.add_argument(
         "--num-epochs",
         type=int,
         default=None,

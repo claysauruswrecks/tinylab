@@ -35,6 +35,8 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
         object.__setattr__(config.optim, "grad_clip", args.grad_clip)
     if args.min_tok_s is not None:
         object.__setattr__(config.train, "min_tok_s", args.min_tok_s)
+    if args.throughput_sample_every is not None:
+        object.__setattr__(config.train, "throughput_sample_every", args.throughput_sample_every)
     if args.total_tokens is not None:
         object.__setattr__(config.train, "total_tokens", args.total_tokens)
     if args.tokens_per_step is not None:

@@ -147,6 +147,11 @@ def training_loop(session: TrainingSession) -> None:
     snap_tok_s: float | None = None
     snap_actual_gen: int | None = None
 
+    # Throughput sampling — captures the ramp-over-time trajectory
+    # because throughput on CPU ramps over several minutes
+    throughput_samples: list[tuple[int, float, float]] = []  # (step, tok_s, elapsed_s)
+    sample_every = config.train.throughput_sample_every  # None = disabled, 0 = every step, N = every N steps
+
     try:
         print("Starting training loop...", flush=True)
         dl = create_dataloader(dataset)
@@ -346,6 +351,14 @@ def training_loop(session: TrainingSession) -> None:
             step += 1
             tokens_seen += config.train.tokens_per_step or config.data.sequence_length
 
+            # Periodic throughput sampling — captures ramp-over-time trajectory
+            if sample_every is not None and (sample_every == 0 or step % sample_every == 0):
+                elapsed = time.time() - train_start
+                train_tok_s = tokens_seen / elapsed if elapsed > 0 else 0.0
+                throughput_samples.append((step, train_tok_s, elapsed))
+                if sample_every > 0 and step % (sample_every * 5) == 0:
+                    print(f"  [SAMPLE] step={step} tok_s={train_tok_s:.1f} elapsed={elapsed:.0f}s", flush=True)
+
             if tokens_seen >= config.train.total_tokens:
                 print(f"Reached target tokens ({tokens_seen:,}). Stopping.")
                 break
@@ -460,6 +473,7 @@ def training_loop(session: TrainingSession) -> None:
         inference_latency_s=snap_latency,
         inference_tok_s=snap_tok_s,
         inference_actual_gen_count=snap_actual_gen,
+        throughput_samples=[{"step": s, "tok_s": t, "elapsed_s": e} for s, t, e in throughput_samples],
     ).to_dict()
 
     metrics_dir = Path(args.wandb_dir) if args.wandb_dir else Path("wandb-data")
