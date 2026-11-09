@@ -100,6 +100,7 @@ def build_run_slug(experiment: ExperimentDef | dict[str, Any]) -> str:
         "dtype",
         "seq_len_cap",
         "tokens_per_step",
+        "yarn_factor",
     )
 
     # Helper to get value from either ExperimentDef or dict
@@ -317,6 +318,14 @@ def build_train_args(
     # Throughput sampling
     if experiment.throughput_sample_every is not None:
         args.extend(["--throughput-sample-every", str(experiment.throughput_sample_every)])
+
+    # YaRN context extension
+    if experiment.yarn_factor is not None:
+        args.extend(["--yarn-factor", str(experiment.yarn_factor)])
+    if experiment.yarn_temp is not None:
+        args.extend(["--yarn-temp", str(experiment.yarn_temp)])
+    if experiment.yarn_mode is not None:
+        args.extend(["--yarn-mode", str(experiment.yarn_mode)])
 
     # Data / training budget (duplicate of seq_len/total_tokens check above — harmless)
     # Kept for backward compatibility with YAML experiments that only set these

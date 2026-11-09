@@ -114,6 +114,11 @@ class ExperimentDef:
     # Throughput sampling (every N steps)
     throughput_sample_every: int | None = None
 
+    # YaRN context extension
+    yarn_factor: float | None = None
+    yarn_temp: float | None = None
+    yarn_mode: str | None = None
+
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> ExperimentDef:
         """Construct from a YAML-loaded dict."""
@@ -181,6 +186,9 @@ class ExperimentDef:
             num_epochs=d.get("num_epochs"),
             disabled=bool(d.get("disabled", False)),
             throughput_sample_every=d.get("throughput_sample_every"),
+            yarn_factor=d.get("yarn_factor"),
+            yarn_temp=d.get("yarn_temp"),
+            yarn_mode=d.get("yarn_mode"),
         )
 
     def to_dict(self) -> dict[str, Any]:
