@@ -412,7 +412,7 @@ class TokenizedDataset:
         Returns:
             Formatted string ready for tokenisation.
         """
-        from .special_tokens import name_to_str
+        from tinylab.data.special_tokens import name_to_str
 
         return (
             name_to_str("turn:user")

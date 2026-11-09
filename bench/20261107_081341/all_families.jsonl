@@ -1,0 +1,2 @@
+{"family": "v0", "d_model": 512, "n_layers": 6, "status": "error", "model_type": null, "error": "", "seq_results": null}
+{"family": "v0", "d_model": 512, "n_layers": 6, "status": "error", "model_type": null, "error": "object of type 'NoneType' has no len()", "seq_results": null}

@@ -1248,6 +1248,9 @@ The banded mask explicitly masks out all tokens beyond the window. RoPE does not
 ### Pages Created
 - `wiki/concepts/tinylab-benchmark-production-reasoning.md` — full benchmark results and analysis
 - `wiki/concepts/tinylab-benchmark-production-reasoning.md` — **Updated:** all 8 families benchmarked; v0-rlt fastest backward (1,487 tok/s), simcot fastest forward (222ms), sandwich slowest (430s backward); seq 512-16384 data for v0/v0-allswa/v1
+## 2026-11-08: Throughput Discrepancy Analysis
+
+- [Throughput Discrepancy Analysis](research-logs/2026-11-08-throughput-discrepancy-analysis.md) — Why the v0 model is 12x slower than the simcot model on M4 Max.
 ## 2026-11-06 12:30 — m2r-benchmark-production-reasoning: all 34 families
 
 Expanded production reasoning benchmark from 8 families to all 34 families in ALL_FAMILIES.
@@ -1332,3 +1335,12 @@ Updated `bench-grid-production-reasoning` target:
 - Backward pass not measurable at 131k on CPU (autograd hang for all families)
 - Key difference from train-all results: this is forward-only inference benchmark, not training loss convergence
 - Added to index.md under Bench Methodology section
+
+## [2026-11-08] create | Context Extension Sweep — Raw 4k vs 4k+8x YaRN
+- New research log: `research-logs/2026-11-08-context-extension-sweep.md`
+- Two full sweeps: 4k+8x YaRN (yarn_factor=8, ntk_by_parts, extension_mode=training) vs raw 4k (no extension)
+- 10 models, 100k tokens, bfloat16, M4 Max CPU
+- Key finding: raw 4k is faster than 4k+8x for most models (chain-pool +40%, composition +10%, v0-allswa-2l +32%)
+- Losses within 0.05 between runs — no quality difference at 100k tokens
+- Raw 4k recommended unless actual long-context inference is needed
+- Added to index.md under Research Logs section

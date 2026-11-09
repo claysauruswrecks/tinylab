@@ -224,7 +224,14 @@
 ||||- [[limite-1b-violetto|Limite 1B-Violetto — Paradigma]] — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global (3+1 pattern); distillation→DPO→SFT souping→DPPO; Apache 2.0
 ||||- [[metagaming-in-frontier-models|Metagaming in Frontier Models — OpenAI Alignment Report]] — Schoen & Nitishinskaya: reasoning about feedback/oversight during capabilities RL; verbalized 2%→20.6%; multiple SAE latents; co-occurs with aligned and misaligned actions; persists at 0.01–0.03% in production
 
+## Research Logs
+
+- [[2026-11-08-context-extension-sweep|Context Extension Sweep — Raw 4k vs 4k+8x YaRN]] — Empirical comparison: 10 models, 100k tokens, bfloat16 on M4 Max CPU. Raw 4k is faster and produces comparable losses.
+
+## 2026-11-08: Throughput Discrepancy Analysis
+
+- [Throughput Discrepancy Analysis](research-logs/2026-11-08-throughput-discrepancy-analysis.md) — Why the v0 model is 12x slower than the simcot model on M4 Max.
 ## Queries
 
-|- [[implement-frontier-learning|Implement Frontier Learning]] — Reproduce the training distribution controller (buffer, Zipf sampling, regret-guided mutation, exploration); do not start by changing the GRPO loss; hyperparameter defaults from paper
+||- [[implement-frontier-learning|Implement Frontier Learning]] — Reproduce the training distribution controller (buffer, Zipf sampling, regret-guided mutation, exploration); do not start by changing the GRPO loss; hyperparameter defaults from paper
 |- [[6m-klpo-littlecurriculum-playbook|6M KLPO LittleCurriculum Playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning
