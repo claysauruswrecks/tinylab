@@ -276,9 +276,13 @@ train-all-smoke:
 # v0, v0-allswa, v1, v2, hybrid — sweeping from fastest parameters upward
 # with window, d_model, layers, seq_len, and YaRN context extension sweeps.
 #
+# Throughput ramps over several minutes on CPU. We use 10M tokens to let
+# throughput stabilize before the run ends, and sample every 10 steps to
+# capture the ramp trajectory for analysis.
+#
 # Usage:
-#   make train-production-reasoning-global          # default 500K tokens
-#   make train-production-reasoning-global TOKENS=1000000  # 1M tokens
+#   make train-production-reasoning-global          # default 10M tokens
+#   make train-production-reasoning-global TOKENS=500000   # quick test
 # ---------------------------------------------------------------------------
 
 .PHONY: train-production-reasoning-global
@@ -288,13 +292,14 @@ train-production-reasoning-global:
 	@echo "Families: codi, simcot, lotus, composition, v0, v0-allswa, v1, v2, hybrid"
 	@echo "Sweep: window=64..512, d=64..512, layers=1..3, seq=4k..16k, yarn=0/2x/4x/8x"
 	@echo "Early stop: min_tok_s=50000"
+	@echo "Throughput sample: every 10 steps (captures ramp-over-time trajectory)"
 	@echo "Dataset: LittleCurriculum-Chat math.parquet"
 	@echo "Config: bench/experiments_grid_global.yaml"
 	@echo ""
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
-	$(UV_RUN) -m $(M2R_MODULE) --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --output-dir $(OUTPUT_DIR)
+	$(UV_RUN) -m $(M2R_MODULE) --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --output-dir $(OUTPUT_DIR)
 	@echo ""
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
