@@ -18,6 +18,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w128-d64-lr1e-3
   model: codi
   d_model: 64
@@ -35,6 +36,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w256-d64-lr1e-3
   model: codi
   d_model: 64
@@ -52,6 +54,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d128-lr1e-3
   model: codi
   d_model: 128
@@ -69,6 +72,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d256-lr1e-3
   model: codi
   d_model: 256
@@ -86,6 +90,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d512-lr1e-3
   model: codi
   d_model: 512
@@ -103,6 +108,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-2l-w64-d64-lr1e-3
   model: codi
   d_model: 64
@@ -120,6 +126,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-3l-w64-d64-lr1e-3
   model: codi
   d_model: 64
@@ -137,6 +144,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d64-lr1e-3-s8192
   model: codi
   d_model: 64
@@ -154,6 +162,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d64-lr1e-3-s16384
   model: codi
   d_model: 64
@@ -171,6 +180,7 @@ experiments:
   tokenizer_type: unicode
   discovery_lambda: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d64-lr1e-3-yarn2x
   model: codi
   d_model: 64
@@ -191,6 +201,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d64-lr1e-3-yarn4x
   model: codi
   d_model: 64
@@ -211,6 +222,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-codi-1l-w64-d64-lr1e-3-yarn8x
   model: codi
   d_model: 64
@@ -231,6 +243,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d64-lr5e-4
   model: simcot
   d_model: 64
@@ -249,6 +262,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w128-d64-lr5e-4
   model: simcot
   d_model: 64
@@ -267,6 +281,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w256-d64-lr5e-4
   model: simcot
   d_model: 64
@@ -285,6 +300,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d128-lr5e-4
   model: simcot
   d_model: 128
@@ -303,6 +319,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d256-lr5e-4
   model: simcot
   d_model: 256
@@ -321,6 +338,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d512-lr5e-4
   model: simcot
   d_model: 512
@@ -339,6 +357,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-2l-w64-d64-lr5e-4
   model: simcot
   d_model: 64
@@ -357,6 +376,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-3l-w64-d64-lr5e-4
   model: simcot
   d_model: 64
@@ -375,6 +395,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d64-lr5e-4-s8192
   model: simcot
   d_model: 64
@@ -393,6 +414,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d64-lr5e-4-s16384
   model: simcot
   d_model: 64
@@ -411,6 +433,7 @@ experiments:
   d_mem: 256
   loss: bce
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d64-lr5e-4-yarn2x
   model: simcot
   d_model: 64
@@ -432,6 +455,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d64-lr5e-4-yarn4x
   model: simcot
   d_model: 64
@@ -453,6 +477,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-simcot-1l-w64-d64-lr5e-4-yarn8x
   model: simcot
   d_model: 64
@@ -474,6 +499,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d64-lr1e-3
   model: lotus
   d_model: 64
@@ -491,6 +517,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w128-d64-lr1e-3
   model: lotus
   d_model: 64
@@ -508,6 +535,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w256-d64-lr1e-3
   model: lotus
   d_model: 64
@@ -525,6 +553,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d128-lr1e-3
   model: lotus
   d_model: 128
@@ -542,6 +571,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d256-lr1e-3
   model: lotus
   d_model: 256
@@ -559,6 +589,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d512-lr1e-3
   model: lotus
   d_model: 512
@@ -576,6 +607,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-2l-w64-d64-lr1e-3
   model: lotus
   d_model: 64
@@ -593,6 +625,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-3l-w64-d64-lr1e-3
   model: lotus
   d_model: 64
@@ -610,6 +643,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d64-lr1e-3-s8192
   model: lotus
   d_model: 64
@@ -627,6 +661,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d64-lr1e-3-s16384
   model: lotus
   d_model: 64
@@ -644,6 +679,7 @@ experiments:
   tokenizer_type: unicode
   n_chains: 4
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d64-lr1e-3-yarn2x
   model: lotus
   d_model: 64
@@ -664,6 +700,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d64-lr1e-3-yarn4x
   model: lotus
   d_model: 64
@@ -684,6 +721,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-lotus-1l-w64-d64-lr1e-3-yarn8x
   model: lotus
   d_model: 64
@@ -704,6 +742,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d64-lr1e-3
   model: composition
   d_model: 64
@@ -723,6 +762,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w128-d64-lr1e-3
   model: composition
   d_model: 64
@@ -742,6 +782,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w256-d64-lr1e-3
   model: composition
   d_model: 64
@@ -761,6 +802,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d128-lr1e-3
   model: composition
   d_model: 128
@@ -780,6 +822,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d256-lr1e-3
   model: composition
   d_model: 256
@@ -799,6 +842,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d512-lr1e-3
   model: composition
   d_model: 512
@@ -818,6 +862,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-2l-w64-d64-lr1e-3
   model: composition
   d_model: 64
@@ -837,6 +882,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-3l-w64-d64-lr1e-3
   model: composition
   d_model: 64
@@ -856,6 +902,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d64-lr1e-3-s8192
   model: composition
   d_model: 64
@@ -875,6 +922,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d64-lr1e-3-s16384
   model: composition
   d_model: 64
@@ -894,6 +942,7 @@ experiments:
   n_experts: 4
   depth_scale: 0.1
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d64-lr1e-3-yarn2x
   model: composition
   d_model: 64
@@ -916,6 +965,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d64-lr1e-3-yarn4x
   model: composition
   d_model: 64
@@ -938,6 +988,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-composition-1l-w64-d64-lr1e-3-yarn8x
   model: composition
   d_model: 64
@@ -960,6 +1011,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d64-lr1e-3
   model: v0
   d_model: 64
@@ -976,6 +1028,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w128-d64-lr1e-3
   model: v0
   d_model: 64
@@ -992,6 +1045,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w256-d64-lr1e-3
   model: v0
   d_model: 64
@@ -1008,6 +1062,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d128-lr1e-3
   model: v0
   d_model: 128
@@ -1024,6 +1079,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d256-lr1e-3
   model: v0
   d_model: 256
@@ -1040,6 +1096,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d512-lr1e-3
   model: v0
   d_model: 512
@@ -1056,6 +1113,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-2l-w64-d64-lr1e-3
   model: v0
   d_model: 64
@@ -1072,6 +1130,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-3l-w64-d64-lr1e-3
   model: v0
   d_model: 64
@@ -1088,6 +1147,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d64-lr1e-3-s8192
   model: v0
   d_model: 64
@@ -1104,6 +1164,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d64-lr1e-3-s16384
   model: v0
   d_model: 64
@@ -1120,6 +1181,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d64-lr1e-3-yarn2x
   model: v0
   d_model: 64
@@ -1139,6 +1201,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d64-lr1e-3-yarn4x
   model: v0
   d_model: 64
@@ -1158,6 +1221,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v0-1l-w64-d64-lr1e-3-yarn8x
   model: v0
   d_model: 64
@@ -1177,6 +1241,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d64-lr5e-4
   model: v0-allswa
   d_model: 64
@@ -1193,6 +1258,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w128-d64-lr5e-4
   model: v0-allswa
   d_model: 64
@@ -1209,6 +1275,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w256-d64-lr5e-4
   model: v0-allswa
   d_model: 64
@@ -1225,6 +1292,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d128-lr5e-4
   model: v0-allswa
   d_model: 128
@@ -1241,6 +1309,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d256-lr5e-4
   model: v0-allswa
   d_model: 256
@@ -1257,6 +1326,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d512-lr5e-4
   model: v0-allswa
   d_model: 512
@@ -1273,6 +1343,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-2l-w64-d64-lr5e-4
   model: v0-allswa
   d_model: 64
@@ -1289,6 +1360,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-3l-w64-d64-lr5e-4
   model: v0-allswa
   d_model: 64
@@ -1305,6 +1377,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d64-lr5e-4-s8192
   model: v0-allswa
   d_model: 64
@@ -1321,6 +1394,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d64-lr5e-4-s16384
   model: v0-allswa
   d_model: 64
@@ -1337,6 +1411,7 @@ experiments:
   weight_decay: 0.1
   tokenizer_type: amx_bpe
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d64-lr5e-4-yarn2x
   model: v0-allswa
   d_model: 64
@@ -1356,6 +1431,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d64-lr5e-4-yarn4x
   model: v0-allswa
   d_model: 64
@@ -1375,6 +1451,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v0-allswa-1l-w64-d64-lr5e-4-yarn8x
   model: v0-allswa
   d_model: 64
@@ -1394,6 +1471,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d64-lr1e-3
   model: v2
   d_model: 64
@@ -1411,6 +1489,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w128-d64-lr1e-3
   model: v2
   d_model: 64
@@ -1428,6 +1507,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w256-d64-lr1e-3
   model: v2
   d_model: 64
@@ -1445,6 +1525,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d128-lr1e-3
   model: v2
   d_model: 128
@@ -1462,6 +1543,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d256-lr1e-3
   model: v2
   d_model: 256
@@ -1479,6 +1561,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d512-lr1e-3
   model: v2
   d_model: 512
@@ -1496,6 +1579,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-2l-w64-d64-lr1e-3
   model: v2
   d_model: 64
@@ -1513,6 +1597,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-3l-w64-d64-lr1e-3
   model: v2
   d_model: 64
@@ -1530,6 +1615,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d64-lr1e-3-s8192
   model: v2
   d_model: 64
@@ -1547,6 +1633,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d64-lr1e-3-s16384
   model: v2
   d_model: 64
@@ -1564,6 +1651,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d64-lr1e-3-yarn2x
   model: v2
   d_model: 64
@@ -1584,6 +1672,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d64-lr1e-3-yarn4x
   model: v2
   d_model: 64
@@ -1604,6 +1693,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v2-1l-w64-d64-lr1e-3-yarn8x
   model: v2
   d_model: 64
@@ -1624,6 +1714,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d64-lr1e-3
   model: v1
   d_model: 64
@@ -1641,6 +1732,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w128-d64-lr1e-3
   model: v1
   d_model: 64
@@ -1658,6 +1750,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w256-d64-lr1e-3
   model: v1
   d_model: 64
@@ -1675,6 +1768,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d128-lr1e-3
   model: v1
   d_model: 128
@@ -1692,6 +1786,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d256-lr1e-3
   model: v1
   d_model: 256
@@ -1709,6 +1804,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d512-lr1e-3
   model: v1
   d_model: 512
@@ -1726,6 +1822,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-2l-w64-d64-lr1e-3
   model: v1
   d_model: 64
@@ -1743,6 +1840,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-3l-w64-d64-lr1e-3
   model: v1
   d_model: 64
@@ -1760,6 +1858,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d64-lr1e-3-s8192
   model: v1
   d_model: 64
@@ -1777,6 +1876,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d64-lr1e-3-s16384
   model: v1
   d_model: 64
@@ -1794,6 +1894,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d64-lr1e-3-yarn2x
   model: v1
   d_model: 64
@@ -1814,6 +1915,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d64-lr1e-3-yarn4x
   model: v1
   d_model: 64
@@ -1834,6 +1936,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-v1-1l-w64-d64-lr1e-3-yarn8x
   model: v1
   d_model: 64
@@ -1854,6 +1957,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d64-lr1e-3
   model: hybrid
   d_model: 64
@@ -1871,6 +1975,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w128-d64-lr1e-3
   model: hybrid
   d_model: 64
@@ -1888,6 +1993,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w256-d64-lr1e-3
   model: hybrid
   d_model: 64
@@ -1905,6 +2011,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d128-lr1e-3
   model: hybrid
   d_model: 128
@@ -1922,6 +2029,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d256-lr1e-3
   model: hybrid
   d_model: 256
@@ -1939,6 +2047,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d512-lr1e-3
   model: hybrid
   d_model: 512
@@ -1956,6 +2065,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-2l-w64-d64-lr1e-3
   model: hybrid
   d_model: 64
@@ -1973,6 +2083,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-3l-w64-d64-lr1e-3
   model: hybrid
   d_model: 64
@@ -1990,6 +2101,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d64-lr1e-3-s8192
   model: hybrid
   d_model: 64
@@ -2007,6 +2119,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d64-lr1e-3-s16384
   model: hybrid
   d_model: 64
@@ -2024,6 +2137,7 @@ experiments:
   tokenizer_type: unicode
   d_ff: 512
   yarn_factor: 0.0
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d64-lr1e-3-yarn2x
   model: hybrid
   d_model: 64
@@ -2044,6 +2158,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d64-lr1e-3-yarn4x
   model: hybrid
   d_model: 64
@@ -2064,6 +2179,7 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null
 - name: grid-global-hybrid-1l-w64-d64-lr1e-3-yarn8x
   model: hybrid
   d_model: 64
@@ -2084,3 +2200,4 @@ experiments:
   yarn_temp: 1.0
   yarn_mode: ntk
   extension_mode: training
+  num_epochs: null

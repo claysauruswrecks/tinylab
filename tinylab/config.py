@@ -479,7 +479,7 @@ class DataConfig(BaseModel):
     model_config = ConfigDict(frozen=True, from_attributes=True)
     sequence_length: int = 16384
     seq_len_cap: int | None = None  # Cap sequences to max length (None = no cap)
-    num_epochs: int = 1  # Number of full passes through the dataset (1 = single pass, >1 = multi-epoch)
+    num_epochs: int | None = None  # Number of full passes through the dataset (None = use total_tokens from config)
     tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"
     dataset_name: str = "nvidia/Nemotron-Pretraining-Specialized-v1.1"
     dataset_config: str = "Nemotron-Pretraining-Formal-Logic"  # First config in round-robin pretrain pipeline
