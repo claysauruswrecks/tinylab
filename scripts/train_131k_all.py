@@ -204,7 +204,7 @@ def build_command(
         arg_name = flag.replace("_", "-")
         if isinstance(val, bool) and val:
             cmd.append(f"--{arg_name}")
-        elif isinstance(val, (int, float)):
+        elif isinstance(val, (int, float, str)):
             cmd.extend([f"--{arg_name}", str(val)])
 
     # Data source — default to 131k synthetic data
