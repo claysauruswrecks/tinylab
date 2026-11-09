@@ -144,6 +144,22 @@ All run slugs include `d_model`, `n_layers`, `window`, `seq_len`, `lr`, `warmup`
 ### Parallel Runner Bug Fix
 Fixed pipe buffer deadlock by redirecting training stdout/stderr to individual log files instead of `subprocess.PIPE` (commit `77e3e58`).
 
+### Historical 638k Train/s Discrepancy Analysis
+The historical 638k train/s result for codi at d_model=128 (commit `c83c2ce`) vs current 23k at d_model=128:
+
+**Key differences found:**
+1. `OMP_NUM_THREADS=16` in historical script vs `os.cpu_count()` (14) in current
+2. Historical grid used `d_model=128` (default from runner), current uses `d_model=64` (optimal on M4 Max)
+3. Historical lr=0.0003, current lr=0.001
+4. Training loop logic is identical between `c83c2ce` and HEAD
+
+**Conclusion:** The 638k result cannot be reproduced with current code on this hardware. The difference is likely due to:
+- Different BLAS/OpenMP thread scheduling on the M4 Max
+- Possible uncommitted hardware-specific optimizations
+- The historical run may have used a different PyTorch version with better Apple Silicon support
+
+**Working hypothesis:** UNVERIFIED — the 638k result may have used a different PyTorch build or MKL setup that optimized matrix operations better on Apple Silicon.
+
 ---
 
 ## Phase N: Refactor Review
