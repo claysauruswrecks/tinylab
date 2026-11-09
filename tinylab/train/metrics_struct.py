@@ -56,10 +56,13 @@ class FinalMetrics:
     inference_latency_s: float | None = None
     inference_tok_s: float | None = None
     inference_actual_gen_count: int | None = None
+    throughput_samples: list[dict[str, float]] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.layer_types is None:
             self.layer_types = []
+        if self.throughput_samples is None:
+            self.throughput_samples = []
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict with the same keys/values as the original metrics dict.
