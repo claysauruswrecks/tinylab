@@ -314,6 +314,10 @@ def build_train_args(
     if experiment.sliding_window is not None:
         args.extend(["--sliding-window", str(experiment.sliding_window)])
 
+    # Throughput sampling
+    if experiment.throughput_sample_every is not None:
+        args.extend(["--throughput-sample-every", str(experiment.throughput_sample_every)])
+
     # Data / training budget (duplicate of seq_len/total_tokens check above — harmless)
     # Kept for backward compatibility with YAML experiments that only set these
 

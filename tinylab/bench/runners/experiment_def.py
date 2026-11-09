@@ -111,6 +111,9 @@ class ExperimentDef:
     # Runtime
     disabled: bool = False
 
+    # Throughput sampling (every N steps)
+    throughput_sample_every: int | None = None
+
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> ExperimentDef:
         """Construct from a YAML-loaded dict."""
@@ -177,6 +180,7 @@ class ExperimentDef:
             compile=bool(d.get("compile", False)),
             num_epochs=d.get("num_epochs"),
             disabled=bool(d.get("disabled", False)),
+            throughput_sample_every=d.get("throughput_sample_every"),
         )
 
     def to_dict(self) -> dict[str, Any]:
