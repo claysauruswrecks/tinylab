@@ -25,144 +25,60 @@ from typing import Any
 
 import yaml
 
+from .experiment_def import ExperimentDef
+from .launch import build_run_slug
+
 
 def run_single_experiment(
-    exp: dict[str, Any],
+    exp: ExperimentDef | dict[str, Any],
     exp_index: int,
     wandb_project: str,
     global_data_source: str | None = None,
     global_data_file: str | None = None,
 ) -> dict[str, Any]:
     """Run a single experiment and return its result dict."""
-    name = exp.get("name", f"exp-{exp_index}")
-    model_type = exp.get("model", "unknown")
+    name = exp.get("name") if isinstance(exp, dict) else exp.name
+    model_type = exp.get("model", "unknown") if isinstance(exp, dict) else exp.model
 
-    # Build CLI args
-    args: list[str] = []
-    if exp.get("dtype"):
-        args.extend(["--dtype", str(exp["dtype"])])
-    if exp.get("use_checkpointing"):
-        args.append("--use-checkpointing")
-    if exp.get("compile"):
-        args.append("--compile")
-    if exp.get("wandb_offline"):
-        args.append("--wandb-offline")
-    if exp.get("seq_len_cap"):
-        args.extend(["--seq-len-cap", str(exp["seq_len_cap"])])
-    if exp.get("seq_len"):
-        args.extend(["--seq-len", str(exp["seq_len"])])
-    if exp.get("total_tokens"):
-        args.extend(["--total-tokens", str(exp["total_tokens"])])
-    if exp.get("tokens_per_step"):
-        args.extend(["--tokens-per-step", str(exp["tokens_per_step"])])
-    if exp.get("lr"):
-        args.extend(["--lr", str(exp["lr"])])
-    if exp.get("warmup"):
-        args.extend(["--warmup", str(exp["warmup"])])
-    if exp.get("weight_decay"):
-        args.extend(["--weight-decay", str(exp["weight_decay"])])
-    if exp.get("grad_clip"):
-        args.extend(["--grad-clip", str(exp["grad_clip"])])
-    if exp.get("tokenizer_type"):
-        args.extend(["--tokenizer-type", str(exp["tokenizer_type"])])
+    # Convert dict to ExperimentDef if needed for build_run_slug
+    if isinstance(exp, dict):
+        exp_def = ExperimentDef.from_dict(exp)
+    else:
+        exp_def = exp
 
-    args.extend(["--model", str(model_type)])
-    args.extend(["--wandb-project", wandb_project])
-    args.extend(["--wandb-dir", "wandb-data"])
+    # Build CLI args using launch.py's build_train_args for consistency
+    from .launch import build_train_args
+    cli_args = build_train_args(exp_def, wandb_project, global_data_source, global_data_file)
 
-    # Build run slug from name + key params
-    slug_parts = [name]
-    for key in ("d_model", "n_layers", "window", "dff", "seq_len", "lr"):
-        val = exp.get(key)
-        if val is not None:
-            slug_parts.append(f"{key}{val}")
-    run_slug = "-".join(slug_parts)
-    args.extend(["--wandb-run-name", run_slug])
+    # Canonical run slug (same as what the training loop writes)
+    run_slug = build_run_slug(exp_def)
 
-    # Data
-    data_source = global_data_source or exp.get("data_source") or "local"
-    args.extend(["--data-source", data_source])
-    data_file = global_data_file or exp.get("data_file")
-    if data_file:
-        args.extend(["--data-file", str(data_file)])
-
-    # Model params
-    for key in ("prelude_layers", "core_blocks", "loop_r", "coda_layers",
-                 "encoder_layers", "decoder_layers", "readout", "dff",
-                 "window", "d_state", "act", "layer_types"):
-        val = exp.get(key)
-        if val is not None:
-            if isinstance(val, list):
-                args.extend([f"--{key}", ",".join(str(v) for v in val)])
-            else:
-                args.extend([f"--{key}", str(val)])
-
-    # Coconut
-    if exp.get("coconut"):
-        args.append("--coconut")
-    if exp.get("latent_tokens"):
-        args.extend(["--latent-tokens", str(exp["latent_tokens"])])
-
-    # FPRM
-    if exp.get("fprm"):
-        args.append("--fprm")
-    for key in ("fp_thresh", "max_iter"):
-        if exp.get(key):
-            args.extend([f"--{key}", str(exp[key])])
-    for key in ("training_mode", "stepsize", "stepsize_decay", "decay_patience",
-                 "init_std"):
-        if exp.get(key) is not None:
-            args.extend([f"--{key}", str(exp[key])])
-
-    # Reasoning mode
-    if exp.get("reasoning_mode"):
-        args.append("--reasoning-mode")
-    for key in ("thought_min_len", "thought_max_len", "thought_temperature",
-                 "thought_top_p", "reinforce_baseline", "reinforce_baseline_alpha",
-                 "reinforce_advantage_clip", "reinforce_lambda", "reinforcement_weight",
-                 "thought_min_length", "thought_max_length", "top_p"):
-        val = exp.get(key)
-        if val is not None:
-            arg_key = key.replace("_", "-")
-            if "think" in key:
-                arg_key = arg_key.replace("thought", "think")
-            args.extend([f"--{arg_key}", str(val)])
-
-    # Other
-    if exp.get("moe_routing"):
-        args.append("--moe-routing")
-    if exp.get("moe_routes"):
-        args.extend(["--moe-routes", str(exp["moe_routes"])])
-    if exp.get("fixed_init"):
-        args.append("--fixed-init")
-    if exp.get("sliding_window"):
-        args.extend(["--sliding-window", str(exp["sliding_window"])])
-
-    # Throughput sampling
-    if exp.get("throughput_sample_every") is not None:
-        args.extend(["--throughput-sample-every", str(exp["throughput_sample_every"])])
-
-    full_cmd = [sys.executable, "-m", "tinylab.train", *args]
+    full_cmd = [sys.executable, "-m", "tinylab.train", *cli_args]
 
     start = time.time()
+    # Write each experiment's output to its own log file to avoid pipe buffer
+    # deadlocks when subprocesses produce large stdout/stderr output.
+    exp_log = Path("wandb-data") / f"log-{run_slug}.txt"
+    exp_log.parent.mkdir(parents=True, exist_ok=True)
     try:
-        proc = subprocess.Popen(
-            full_cmd,
-            start_new_session=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            env={
-                **os.environ,
-                "OMP_NUM_THREADS": str(os.cpu_count()),
-                "MKL_NUM_THREADS": str(os.cpu_count()),
-                "OPENBLAS_NUM_THREADS": str(os.cpu_count()),
-                "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
-                "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
-                "PYTHONUNBUFFERED": "1",
-            },
-        )
-        stdout_data, stderr_data = proc.communicate()
-        exit_code = proc.returncode
+        with open(exp_log, "w") as log_fh:
+            proc = subprocess.Popen(
+                full_cmd,
+                start_new_session=True,
+                stdout=log_fh,
+                stderr=subprocess.STDOUT,
+                env={
+                    **os.environ,
+                    "OMP_NUM_THREADS": str(os.cpu_count()),
+                    "MKL_NUM_THREADS": str(os.cpu_count()),
+                    "OPENBLAS_NUM_THREADS": str(os.cpu_count()),
+                    "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
+                    "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
+                    "PYTHONUNBUFFERED": "1",
+                },
+            )
+            stdout_data, stderr_data = proc.communicate()
+            exit_code = proc.returncode
     except Exception as exc:
         print(f"ERROR running {name}: {exc}", file=sys.stderr)
         exit_code = 1
@@ -213,13 +129,15 @@ def main() -> None:
     with open(config_path) as f:
         yaml_config = yaml.safe_load(f)
 
-    experiments = yaml_config.get("experiments", [])
+    experiments = [ExperimentDef.from_dict(e) for e in yaml_config.get("experiments", [])]
     global_data_source = yaml_config.get("data_source")
     global_data_file = yaml_config.get("data_file")
 
     if args.total_tokens:
-        for exp in experiments:
-            exp["total_tokens"] = args.total_tokens
+        experiments = [
+            ExperimentDef(**{**e.to_dict(), "total_tokens": args.total_tokens})
+            for e in experiments
+        ]
 
     if not experiments:
         print(f"ERROR: No experiments in {config_path}")
@@ -230,16 +148,16 @@ def main() -> None:
 
     # W&B project
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    actual_tokens = experiments[0].get("total_tokens") or 20_000_000
+    actual_tokens = experiments[0].total_tokens or 20_000_000
     token_label = f"{actual_tokens // 1_000_000}m" if actual_tokens >= 1_000_000 else f"{actual_tokens // 1_000}k"
-    default_project = experiments[0].get("wandb_project") or "m2r-gridbench"
+    default_project = experiments[0].wandb_project or "m2r-gridbench"
     grid_project = f"{default_project}-{token_label}-{utc_ts}"
     print(f"Grid W&B project: {grid_project}")
     print(f"Mode: {args.mode}, Workers: {args.workers}")
 
     if args.dry_run:
         for exp in experiments:
-            print(f"\n--- {exp['name']} ---")
+            print(f"\n--- {exp.name} ---")
         return
 
     # Run in parallel using threads (each thread launches a subprocess)
@@ -266,12 +184,12 @@ def main() -> None:
         with ThreadPoolExecutor(max_workers=args.workers) as executor:
             future_to_exp = {}
             for i, exp in enumerate(experiments):
-                if exp.get("disabled"):
-                    log_and_print(f"[SKIPPED] {exp['name']} (disabled)")
+                if exp.disabled:
+                    log_and_print(f"[SKIPPED] {exp.name} (disabled)")
                     results.append({
-                        "name": exp["name"], "model": exp.get("model", "?"),
+                        "name": exp.name, "model": exp.model or "?",
                         "exit_code": 0, "elapsed_seconds": 0, "success": True,
-                        "metrics": None, "run_slug": exp["name"],
+                        "metrics": None, "run_slug": exp.name,
                     })
                     continue
                 future = executor.submit(
@@ -285,25 +203,25 @@ def main() -> None:
                 try:
                     result = future.result()
                 except Exception as exc:
-                    log_and_print(f"ERROR in {exp['name']}: {exc}")
+                    log_and_print(f"ERROR in {exp.name}: {exc}")
                     result = {
-                        "name": exp["name"], "model": exp.get("model", "?"),
+                        "name": exp.name, "model": exp.model or "?",
                         "exit_code": 1, "elapsed_seconds": 0, "success": False,
-                        "metrics": None, "run_slug": exp["name"],
+                        "metrics": None, "run_slug": exp.name,
                     }
                 results.append(result)
                 status = "PASS" if result["success"] else "FAIL"
                 elapsed_str = f"{result['elapsed_seconds']:6.1f}s"
-                log_and_print(f"Experiment {exp['name']} completed in {elapsed_str}")
+                log_and_print(f"Experiment {exp.name} completed in {elapsed_str}")
 
     elif args.mode == "serial":
         for i, exp in enumerate(experiments):
-            if exp.get("disabled"):
-                log_and_print(f"[SKIPPED] {exp['name']} (disabled)")
+            if exp.disabled:
+                log_and_print(f"[SKIPPED] {exp.name} (disabled)")
                 results.append({
-                    "name": exp["name"], "model": exp.get("model", "?"),
+                    "name": exp.name, "model": exp.model or "?",
                     "exit_code": 0, "elapsed_seconds": 0, "success": True,
-                    "metrics": None, "run_slug": exp["name"],
+                    "metrics": None, "run_slug": exp.name,
                 })
                 continue
             result = run_single_experiment(exp, i, grid_project,
@@ -311,7 +229,7 @@ def main() -> None:
             results.append(result)
             status = "PASS" if result["success"] else "FAIL"
             elapsed_str = f"{result['elapsed_seconds']:6.1f}s"
-            log_and_print(f"Experiment {exp['name']} {status} ({elapsed_str})")
+            log_and_print(f"Experiment {exp.name} {status} ({elapsed_str})")
     else:
         print(f"Unknown mode: {args.mode}")
         sys.exit(1)
