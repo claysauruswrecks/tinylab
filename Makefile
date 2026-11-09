@@ -299,7 +299,7 @@ train-production-reasoning-global:
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
-	$(UV_RUN) -m $(M2R_MODULE) --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --output-dir $(OUTPUT_DIR)
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --workers 4 --output-dir $(OUTPUT_DIR)
 	@echo ""
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"

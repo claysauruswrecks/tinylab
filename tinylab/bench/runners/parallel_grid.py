@@ -138,6 +138,10 @@ def run_single_experiment(
     if exp.get("sliding_window"):
         args.extend(["--sliding-window", str(exp["sliding_window"])])
 
+    # Throughput sampling
+    if exp.get("throughput_sample_every") is not None:
+        args.extend(["--throughput-sample-every", str(exp["throughput_sample_every"])])
+
     full_cmd = [sys.executable, "-m", "tinylab.train", *args]
 
     start = time.time()
@@ -195,6 +199,8 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=4, help="Max concurrent experiments")
     parser.add_argument("--dry-run", action="store_true", default=False)
     parser.add_argument("--total-tokens", type=int, default=None)
+    parser.add_argument("--throughput-sample-every", type=int, default=None, help="Sample throughput every N steps")
+    parser.add_argument("--output-dir", type=str, default="bench/output", help="Output directory for metrics")
     args = parser.parse_args()
 
     config_path = Path(args.config)
@@ -235,7 +241,7 @@ def main() -> None:
 
     # Run in parallel
     results: list[dict[str, Any]] = []
-    log_path = Path("bench/output/grid_run.log")
+    log_path = Path(args.output_dir) / "grid_run.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
     start_time = time.time()
@@ -280,7 +286,7 @@ def main() -> None:
     print(f"\n{total_success}/{total_run} experiments succeeded")
 
     # Write grid_metrics.jsonl
-    jsonl_path = Path("bench/output/grid_metrics.jsonl")
+    jsonl_path = Path(args.output_dir) / "grid_metrics.jsonl"
     existing_keys: set[str] = set()
     if jsonl_path.exists():
         with open(jsonl_path) as f:
