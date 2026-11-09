@@ -6,16 +6,20 @@ Usage:
     python scripts/train_131k_all.py --yarn-factor 8.0 --yarn-mode ntk_by_parts
 
 Same models and config as `make train-all` (experiments_grid_reduced.yaml):
-    v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, v0-allswa-1l, v0,
-    v0-d192, hybrid, composition, chain-pool
+    Fast models (T=1 decoder, 100k+ tok/s on M4 Max):
+        simcot, codi, lotus, v0-coconut, v0-rlt
+    Legacy models (full-seq output, ~300 tok/s):
+        v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, v0-allswa-1l, v0,
+        v0-d192, hybrid, composition, chain-pool
 
 Training strategy:
     seq_len: 4096 (raw, matching make train-all)
     --yarn-factor 8.0 --yarn-mode ntk_by_parts  # optional: enable context extension
 
 Default grid:
-  models: v2, v0-allswa-4l, v0-allswa-3l, v0-allswa-2l, v0-allswa-1l, v0,
-          v0-d192, hybrid, composition, chain-pool
+  models: simcot, codi, lotus, v0-coconut, v0-rlt, v2, v0-allswa-4l,
+          v0-allswa-3l, v0-allswa-2l, v0-allswa-1l, v0, v0-d192,
+          hybrid, composition, chain-pool
   seq_len: 4096 (raw, no extension by default)
   d_models: 128
   n_layers: 3, 6
@@ -57,7 +61,14 @@ except Exception:
 # ---------------------------------------------------------------------------
 
 # Global-mixing families that are trainable via tinylab.train CLI.
+# Fast models (T=1 decoder, 100k+ tok/s on M4 Max): simcot, codi, lotus, v0-coconut, v0-rlt
+# Legacy models (full-seq output, ~300 tok/s): v2, v0-allswa-*, v0, v0-d192, hybrid, composition, chain-pool
 TRAIN_131K_MODELS = [
+    "simcot",
+    "codi",
+    "lotus",
+    "v0-coconut",
+    "v0-rlt",
     "v2",
     "v0-allswa-4l",
     "v0-allswa-3l",
@@ -72,6 +83,26 @@ TRAIN_131K_MODELS = [
 
 # Model-specific overrides (special kwargs for the train CLI)
 MODEL_OVERRIDES = {
+    # Fast models (T=1 decoder)
+    "simcot": {
+        "window": 64,
+        "tokenizer_type": "unicode",
+    },
+    "codi": {
+        "window": 64,
+        "tokenizer_type": "unicode",
+    },
+    "lotus": {
+        "window": 64,
+        "tokenizer_type": "unicode",
+    },
+    "v0-coconut": {
+        "tokenizer_type": "amx_bpe",
+    },
+    "v0-rlt": {
+        "tokenizer_type": "amx_bpe",
+    },
+    # Legacy models
     "v2": {
         "window": 64,
         "tokenizer_type": "unicode",
@@ -118,6 +149,13 @@ TRAIN_CTX = 4096
 D_MODELS = [128]
 N_LAYERS = (3, 6)
 MODEL_CONFIGS = {
+    # Fast models (T=1 decoder)
+    "simcot": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "codi": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "lotus": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0-coconut": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    "v0-rlt": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
+    # Legacy models
     "v2": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
     "v0-allswa-4l": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
     "v0-allswa-3l": [(TRAIN_CTX, dm, nl) for dm in D_MODELS for nl in N_LAYERS],
