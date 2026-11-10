@@ -17,6 +17,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,6 +27,11 @@ import yaml
 
 from .experiment_def import ExperimentDef
 from .launch import build_run_slug
+
+
+# Module-level list for signal handler to kill all child procs
+_all_procs: list[subprocess.Popen] = []
+_all_lock = threading.Lock()
 
 
 def run_single_experiment(
@@ -76,6 +82,8 @@ def run_single_experiment(
                     "PYTHONUNBUFFERED": "1",
                 },
             )
+            with _all_lock:
+                _all_procs.append(proc)
             stdout_data, stderr_data = proc.communicate()
             exit_code = proc.returncode
     except Exception as exc:
@@ -119,6 +127,30 @@ def main() -> None:
     parser.add_argument("--throughput-sample-every", type=int, default=None, help="Sample throughput every N steps")
     parser.add_argument("--output-dir", type=str, default="bench/output", help="Output directory for metrics")
     args = parser.parse_args()
+
+    # Signal handler: kill all child processes on ctrl-C
+    def signal_handler(signum, frame):
+        """Kill all child processes on SIGINT/SIGTERM."""
+        print("\n\nReceived signal, killing all child processes...", flush=True)
+        with _all_lock:
+            for proc in _all_procs:
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
+            for proc in _all_procs:
+                try:
+                    proc.wait(timeout=5)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+        print("All children killed. Exiting.", flush=True)
+        sys.exit(1)
+
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
 
     config_path = Path(args.config)
     if not config_path.exists():
@@ -173,8 +205,6 @@ def main() -> None:
 
     start_time = time.time()
 
-    import threading
-
     log_lock = threading.Lock()
 
     def log_and_print(line: str) -> None:
@@ -225,6 +255,8 @@ def main() -> None:
                     },
                 )
                 running.append((proc, wa, time.time()))
+            with _all_lock:
+                _all_procs.append(proc)
 
             # Check if we've hit the worker limit
             while len(running) >= args.workers:
