@@ -18,7 +18,6 @@ import signal
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -174,45 +173,128 @@ def main() -> None:
 
     start_time = time.time()
 
+    import threading
+
+    log_lock = threading.Lock()
+
     def log_and_print(line: str) -> None:
-        """Write to log file and print."""
-        with open(log_path, "a") as lf:
-            lf.write(line + "\n")
-        print(line)
+        """Write to log file and print (thread-safe)."""
+        with log_lock:
+            with open(log_path, "a") as lf:
+                lf.write(line + "\n")
+                lf.flush()
+        print(line, flush=True)
 
     if args.mode == "parallel":
-        with ThreadPoolExecutor(max_workers=args.workers) as executor:
-            future_to_exp = {}
-            for i, exp in enumerate(experiments):
-                if exp.disabled:
-                    log_and_print(f"[SKIPPED] {exp.name} (disabled)")
-                    results.append({
-                        "name": exp.name, "model": exp.model or "?",
-                        "exit_code": 0, "elapsed_seconds": 0, "success": True,
-                        "metrics": None, "run_slug": exp.name,
-                    })
-                    continue
-                future = executor.submit(
-                    run_single_experiment, exp, i, grid_project,
-                    global_data_source, global_data_file,
-                )
-                future_to_exp[future] = exp
+        # Simple approach: run N experiments at a time in a loop
+        # Each uses subprocess.Popen with 1 CPU thread to avoid contention
+        worker_args_list = [
+            (e.to_dict(), i, grid_project, global_data_source, global_data_file)
+            for i, e in enumerate(experiments)
+            if not e.disabled
+        ]
+        running = []  # list of (proc, wa, start_time)
+        completed = 0
 
-            for future in as_completed(future_to_exp):
-                exp = future_to_exp[future]
-                try:
-                    result = future.result()
-                except Exception as exc:
-                    log_and_print(f"ERROR in {exp.name}: {exc}")
-                    result = {
-                        "name": exp.name, "model": exp.model or "?",
-                        "exit_code": 1, "elapsed_seconds": 0, "success": False,
-                        "metrics": None, "run_slug": exp.name,
-                    }
-                results.append(result)
-                status = "PASS" if result["success"] else "FAIL"
-                elapsed_str = f"{result['elapsed_seconds']:6.1f}s"
-                log_and_print(f"Experiment {exp.name} completed in {elapsed_str}")
+        for wa in worker_args_list:
+            exp_dict, i, grid_project, global_data_source, global_data_file = wa
+            exp = ExperimentDef.from_dict(exp_dict)
+            from .launch import build_train_args
+            cli_args = build_train_args(exp, grid_project, global_data_source, global_data_file)
+            run_slug = build_run_slug(exp)
+            full_cmd = [sys.executable, "-m", "tinylab.train", *cli_args]
+            exp_log = Path("wandb-data") / f"log-{run_slug}.txt"
+            exp_log.parent.mkdir(parents=True, exist_ok=True)
+
+            # Launch subprocess with 1 CPU thread
+            with open(exp_log, "w") as log_fh:
+                proc = subprocess.Popen(
+                    full_cmd,
+                    start_new_session=True,
+                    stdout=log_fh,
+                    stderr=subprocess.STDOUT,
+                    env={
+                        **os.environ,
+                        "OMP_NUM_THREADS": "1",
+                        "MKL_NUM_THREADS": "1",
+                        "OPENBLAS_NUM_THREADS": "1",
+                        "NUMEXPR_NUM_THREADS": "1",
+                        "VECLIB_MAXIMUM_THREADS": "1",
+                        "PYTHONUNBUFFERED": "1",
+                    },
+                )
+                running.append((proc, wa, time.time()))
+
+            # Check if we've hit the worker limit
+            while len(running) >= args.workers:
+                # Poll all running processes
+                still_running = []
+                for proc, wa, start_time in running:
+                    ret = proc.poll()
+                    if ret is not None:
+                        # Process finished
+                        elapsed = time.time() - start_time
+                        exit_code = ret
+                        metrics = None
+                        if exit_code == 0:
+                            metrics_file = Path("wandb-data") / f"metrics-{run_slug}.json"
+                            if metrics_file.exists():
+                                try:
+                                    with open(metrics_file) as f:
+                                        metrics = json.load(f)
+                                    if metrics:
+                                        metrics["name"] = exp_dict.get("name", exp.name)
+                                except (json.JSONDecodeError, KeyError):
+                                    pass
+                        results.append({
+                            "name": exp_dict.get("name", exp.name),
+                            "model": exp_dict.get("model", "unknown"),
+                            "exit_code": exit_code,
+                            "elapsed_seconds": elapsed,
+                            "success": exit_code == 0,
+                            "metrics": metrics,
+                            "run_slug": run_slug,
+                        })
+                        completed += 1
+                        status = "PASS" if exit_code == 0 else "FAIL"
+                        log_and_print(f"Experiment {exp_dict.get('name', exp.name)} {status} ({elapsed:6.1f}s)")
+                    else:
+                        still_running.append((proc, wa, start_time))
+                running = still_running
+                if len(running) >= args.workers:
+                    time.sleep(0.5)
+
+        # Drain remaining processes
+        for proc, wa, start_time in running:
+            proc.wait()
+            elapsed = time.time() - start_time
+            exit_code = proc.returncode
+            exp_dict, i, grid_project, global_data_source, global_data_file = wa
+            exp = ExperimentDef.from_dict(exp_dict)
+            run_slug = build_run_slug(exp)
+            metrics = None
+            if exit_code == 0:
+                metrics_file = Path("wandb-data") / f"metrics-{run_slug}.json"
+                if metrics_file.exists():
+                    try:
+                        with open(metrics_file) as f:
+                            metrics = json.load(f)
+                        if metrics:
+                            metrics["name"] = exp_dict.get("name", exp.name)
+                    except (json.JSONDecodeError, KeyError):
+                        pass
+            results.append({
+                "name": exp_dict.get("name", exp.name),
+                "model": exp_dict.get("model", "unknown"),
+                "exit_code": exit_code,
+                "elapsed_seconds": elapsed,
+                "success": exit_code == 0,
+                "metrics": metrics,
+                "run_slug": run_slug,
+            })
+            completed += 1
+            status = "PASS" if exit_code == 0 else "FAIL"
+            log_and_print(f"Experiment {exp_dict.get('name', exp.name)} {status} ({elapsed:6.1f}s)")
 
     elif args.mode == "serial":
         for i, exp in enumerate(experiments):
