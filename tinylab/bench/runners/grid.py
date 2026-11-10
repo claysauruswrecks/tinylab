@@ -210,15 +210,16 @@ def run_all(
     wall_limit: float = 10.0,
 ) -> dict[str, Any]:
     """Run all benchmark suites and return aggregated results."""
-    # Single-core pinning for benchmarks: one thread, deterministic perf.
+    # Use all available cores for reproducibility across runs
     import torch
 
-    os.environ["OMP_NUM_THREADS"] = "1"
-    os.environ["MKL_NUM_THREADS"] = "1"
-    os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    os.environ["NUMEXPR_NUM_THREADS"] = "1"
-    torch.set_num_threads(1)
-    torch.set_num_interop_threads(1)
+    n = os.cpu_count() or 1
+    os.environ["OMP_NUM_THREADS"] = str(n)
+    os.environ["MKL_NUM_THREADS"] = str(n)
+    os.environ["OPENBLAS_NUM_THREADS"] = str(n)
+    os.environ["NUMEXPR_NUM_THREADS"] = str(n)
+    torch.set_num_threads(n)
+    torch.set_num_interop_threads(n)
 
     results: dict[str, Any] = {}
     csv_rows: list[dict[str, Any]] = []
