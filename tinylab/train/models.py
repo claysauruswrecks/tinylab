@@ -260,7 +260,12 @@ def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
 
 @register_model("composition")
 def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
-    n_rounds = int(kwargs.get("n_rounds", 3))
+    # YAML n_layers maps to n_rounds for composition model;
+    # explicit n_rounds kwarg takes priority over n_layers.
+    n_rounds_raw: int | None = kwargs.get("n_rounds")
+    if n_rounds_raw is None and config.model.n_layers is not None:
+        n_rounds_raw = config.model.n_layers
+    n_rounds = int(n_rounds_raw) if n_rounds_raw is not None else 3
     n_experts = int(kwargs.get("n_experts", 4))
     depth_scale = float(kwargs.get("depth_scale", 0.1))
     model = CompositionModel(

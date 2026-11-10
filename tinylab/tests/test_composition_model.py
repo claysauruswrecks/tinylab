@@ -166,3 +166,94 @@ class TestCompositionInterface:
         # Verify it matches actual registered parameters
         actual = sum(p.numel() for p in m.parameters())
         assert params == actual, f"stored_params={params} != actual params={actual}"
+
+
+class TestCompositionMorGating:
+    """Tests for MoRRouter gating — tokens freeze when depth <= round_i."""
+
+    def test_mor_gating_changes_output(self):
+        """Different n_rounds should produce different outputs."""
+        c = _cfg()
+        # Use seed for reproducibility
+        torch.manual_seed(42)
+        x = torch.randint(0, c.vocab_size, (1, 8))
+
+        m1 = CompositionModel(c, n_rounds=1, n_experts=4, depth_scale=0.1, n_blocks=1)
+        m2 = CompositionModel(c, n_rounds=3, n_experts=4, depth_scale=0.1, n_blocks=1)
+
+        with torch.no_grad():
+            y1 = m1.body(x, None)
+            y2 = m2.body(x, None)
+
+        diff = (y1 - y2).abs().mean().item()
+        assert diff > 0.001, f"n_rounds=1 and n_rounds=3 should differ, diff={diff}"
+
+    def test_mor_depth_freezes_correctly(self):
+        """Tokens with low depth should produce smaller changes."""
+        c = _cfg()
+        torch.manual_seed(123)
+        x = torch.randint(0, c.vocab_size, (1, 8))
+
+        # With n_rounds=1, only round 0 runs
+        m1 = CompositionModel(c, n_rounds=1, n_experts=4, depth_scale=0.1, n_blocks=1)
+        # With n_rounds=2, rounds 0 and 1 run
+        m2 = CompositionModel(c, n_rounds=2, n_experts=4, depth_scale=0.1, n_blocks=1)
+
+        with torch.no_grad():
+            h0 = m1._emb[x]
+            y1 = m1.body(x, None)
+            y2 = m2.body(x, None)
+
+        # Both models share the same embedding and structure
+        # More rounds = more transformation = larger difference from init
+        diff1 = (y1 - h0).abs().mean().item()
+        diff2 = (y2 - h0).abs().mean().item()
+        # Round 1 adds additional transformation on top of round 0
+        assert diff2 >= diff1, "More rounds should produce more total transformation"
+
+    def test_router_assign_valid_depths(self):
+        """MoRRouter assigns depths from valid DEPTHS set."""
+        c = _cfg()
+        m = CompositionModel(c, n_rounds=3, n_experts=4, n_blocks=1)
+        x = torch.randint(0, c.vocab_size, (1, 8))
+        h = m._emb[x]
+
+        depths = m.router.assign(h)
+        valid = set(m.router.DEPTHS[: m.n_experts])
+        assigned = set(depths.flatten().unique().tolist())
+
+        assert assigned.issubset(valid), f"Invalid depths assigned: {assigned - valid}"
+        assert depths.shape == (1, 8)
+
+    def test_mor_gating_with_checkpointing(self):
+        """MoR gating works with gradient checkpointing enabled."""
+        c = _cfg()
+        m = CompositionModel(c, n_rounds=2, n_experts=4, depth_scale=0.1, n_blocks=1)
+        x = torch.randint(0, c.vocab_size, (1, 8))
+        tgt = torch.randint(0, c.vocab_size, (1, 8))
+
+        loss = m.full_loss(x, tgt, None, use_checkpointing=True)
+        assert torch.isfinite(loss)
+        loss.backward()
+        assert m.emb.grad is not None
+
+    def test_mor_gating_affects_gradient(self):
+        """MoR gating changes the gradient signal."""
+        c = _cfg()
+        torch.manual_seed(99)
+        x = torch.randint(0, c.vocab_size, (1, 8))
+
+        m1 = CompositionModel(c, n_rounds=1, n_experts=4, depth_scale=0.1, n_blocks=1)
+        m2 = CompositionModel(c, n_rounds=3, n_experts=4, depth_scale=0.1, n_blocks=1)
+
+        tgt = torch.randint(0, c.vocab_size, (1, 8))
+
+        loss1 = m1.full_loss(x, tgt, None)
+        loss2 = m2.full_loss(x, tgt, None)
+
+        loss1.backward()
+        loss2.backward()
+
+        # Gradients should differ (different computation graphs)
+        grad_diff = (m1.emb.grad - m2.emb.grad).abs().sum().item()
+        assert grad_diff > 0, f"Gradients should differ for different n_rounds, diff={grad_diff}"

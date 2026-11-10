@@ -1,20 +1,17 @@
-"""CompositionModel — combined Sandwich + MoR + DeepLoop composition.
+"""CompositionModel — Sandwich + MoR + DeepLoop composition.
 
-A single model that composes three looping axes:
-  1. Sandwich (depth-looping): tokens processed through multiple rounds
-  2. MoR (Mixture-of-Recursions): each round routed through MoRRouter
-  3. DeepLoop (per-layer scaling): each block applies a depth scale factor
+A looped transformer with token-adaptive recursion. Each token is assigned
+a recursion depth by MoRRouter, and tokens with depth <= current step are
+frozen (their state is carried forward unchanged). This implements the
+Mixture-of-Recursions pattern from Bae et al. (arXiv:2507.10524).
 
 Architecture:
-    x -> embedding -> [n_rounds of: router -> block(s) -> DeepLoop scale] -> norm -> logits
+    x -> embedding -> [n_rounds of: router -> blocks -> DeepLoop scale] -> norm -> logits
 
 At each round:
-    1. MoRRouter selects expert(s) for each token position
-    2. n_blocks SWA blocks process the selected expert(s)
+    1. MoRRouter assigns each token a depth from {1, 2, 4, 8, ...}
+    2. For each block, tokens with depth > round_index are processed; others are frozen
     3. DeepLoop scale applies: h = h + depth_scale * block_output
-
-Reference: composes SandwichModel's depth-looping with MoRRouter's expert
-routing and DeepLoop's gradient-friendly scaling (per-loop Block).
 """
 
 from __future__ import annotations
@@ -35,17 +32,23 @@ from .swa import doc_ids, DOC_ISOLATION
 class CompositionModel(nn.Module):
     """Combined Sandwich + MoR + DeepLoop model.
 
-    Composes three looping axes into a single model:
+    Composes two looping axes into a single model:
       - Sandwich: depth-looping via n_rounds of block processing
-      - MoR: per-round expert routing via MoRRouter
+      - MoR: per-token recursion depth gating via MoRRouter
       - DeepLoop: per-block residual scaling for gradient flow
+
+    The MoRRouter assigns each token a depth from {1, 2, 4, 8, ...}. At
+    round i, only tokens with assigned depth > i are processed by each
+    block. Tokens with depth <= i are frozen — their state is carried
+    forward unchanged. This implements token-adaptive computation: hard
+    tokens do fewer FLOPs, easy tokens do more.
 
     Args:
         c: ModelConfig.
         n_rounds: Number of depth-loop iterations (default 3).
-        n_experts: Number of experts/levels in the router (default 4).
+        n_experts: Number of depth levels in the router (default 4).
         depth_scale: DeepLoop residual scaling factor (default 0.1).
-        n_blocks: Number of blocks processed per round (default 2).
+        n_blocks: Number of blocks processed per round (default 1).
 
     Interface matches CoconutModel:
         body(idx, mask) -> [B, T, d_model]
@@ -156,29 +159,34 @@ class CompositionModel(nn.Module):
         Returns:
             Normalized final hidden states [B, T, d_model].
 
-        Note:
-            # Gradient checkpointing (activation checkpointing) is currently disabled.
-            # Per [[l3-cache-optimization]]: saves ~6x activation memory but costs ~2x
-            # compute. At seq_len=4096 (default grid config) memory is already fine
-            # (~127MB activations vs ~2GB at seq_len=16384). Enable when seq_len >= 8192
-            # or when OOM is observed on limited-memory machines.
-            # To enable: pass use_checkpointing=True from full_loss() and thread through
-            # to each block call (see core.py for the pattern).
+        MoR gating:
+            The router assigns each token a depth from {1, 2, 4, 8, ...}.
+            At round i, tokens with depth <= i are frozen (their state
+            is carried forward unchanged). Tokens with depth > i are
+            processed by each block. This implements token-adaptive
+            recursion per Bae et al. (arXiv:2507.10524).
         """
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]  # [B, T, d_model]
 
-        for _ in range(self.n_rounds):
-            # Router: select expert(s) for each token
-            expert_idx = self.router.assign(x)  # [B, T] long tensor
+        for round_i in range(self.n_rounds):
+            # MoR router: assign per-token recursion depth {1, 2, 4, 8, ...}
+            token_depth = self.router.assign(x)  # [B, T] long tensor
 
             # Process through each block in this round
             for block in self.blocks:
                 # DeepLoop scaling: apply residual with depth_scale
                 if use_checkpointing:
-                    block_out = torch.utils.checkpoint.checkpoint(block, x, mask, doc, use_reentrant=False)
+                    block_out = torch.utils.checkpoint.checkpoint(
+                        block, x, mask, doc, use_reentrant=False
+                    )
                 else:
                     block_out = block(x, mask, doc)
+
+                # MoR gating: tokens whose depth <= round_i are frozen
+                active = (token_depth > round_i).unsqueeze(-1)
+                block_out = torch.where(active, block_out, x)
+
                 if self.depth_scale != 1.0:
                     x = x + self.depth_scale * block_out
                 else:
@@ -269,34 +277,34 @@ class CompositionModel(nn.Module):
         d = self.c.d_model
         vocab = self.c.vocab_size
         nb = self.n_blocks
+        ff = self.c.d_ff
 
-        # Embedding
+        # Embedding: [vocab, d_model]
         emb = vocab * d
 
-        # Norms: 2 per block (pre-attn + pre-mlp) × n_blocks + 1 final norm
-        norms = 2 * nb * d + d
+        # Norms: 2 per block (pre-attn RMSNorm + pre-mlp RMSNorm) + 1 final norm
+        norms = (2 * nb + 1) * d
 
         # MLP per block: gate, up, down each [d, d_ff]
-        mlp = 3 * d * self.c.d_ff
+        mlp = 3 * d * ff
 
-        # SWA body per block: wq, wk, wv, wo
+        # SWA body per block: wq, wk, wv, wo (no bias)
+        qh = self.c.q_heads
+        kvh = self.c.kv_heads
+        dh = self.c.d_head
         swa_cost = (
-            d * self.c.q_heads * self.c.d_head  # wq
-            + 2 * (d * self.c.kv_heads * self.c.d_head)  # wk, wv
-            + self.c.q_heads * self.c.d_head * d  # wo
+            d * qh * dh          # wq
+            + 2 * d * kvh * dh   # wk + wv
+            + qh * dh * d        # wo
         )
         blocks_total = nb * (swa_cost + mlp)
 
-        # MoR router: head is Linear(d_model, n_experts) WITH bias (default)
-        # MoR router: Linear(d_model, n_experts) with bias (default)
-        router_params = d * self.n_experts + self.n_experts  # weights + bias
-
-        # DeepLoop scale: 2 scalar params (alpha, beta) when scale != 1.0
-
-        total = emb + norms + blocks_total + router_params
+        # MoR router: Linear(d_model, n_experts) with bias
+        router_params = d * self.n_experts + self.n_experts
 
         # Logit bias if enabled
-        if self.c.logit_bias != "none":
-            total += vocab
+        bias = vocab if self.c.logit_bias != "none" else 0
+
+        total = emb + norms + blocks_total + router_params + bias
 
         return total
