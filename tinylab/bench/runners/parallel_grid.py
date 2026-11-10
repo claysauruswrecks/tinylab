@@ -142,8 +142,8 @@ def main() -> None:
         print(f"ERROR: No experiments in {config_path}")
         sys.exit(1)
 
-    print(f"Loaded {len(experiments)} experiment(s) from {config_path}")
-    print(f"Workers: {args.workers}")
+    print(f"Loaded {len(experiments)} experiment(s) from {config_path}", flush=True)
+    print(f"Workers: {args.workers}", flush=True)
 
     # W&B project
     utc_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
@@ -151,8 +151,8 @@ def main() -> None:
     token_label = f"{actual_tokens // 1_000_000}m" if actual_tokens >= 1_000_000 else f"{actual_tokens // 1_000}k"
     default_project = experiments[0].wandb_project or "m2r-gridbench"
     grid_project = f"{default_project}-{token_label}-{utc_ts}"
-    print(f"Grid W&B project: {grid_project}")
-    print(f"Mode: {args.mode}, Workers: {args.workers}")
+    print(f"Grid W&B project: {grid_project}", flush=True)
+    print(f"Mode: {args.mode}, Workers: {args.workers}", flush=True)
 
     if args.dry_run:
         for exp in experiments:
@@ -195,6 +195,7 @@ def main() -> None:
         ]
         running = []  # list of (proc, wa, start_time)
         completed = 0
+        log_and_print(f"Starting parallel run: {len(worker_args_list)} experiments, {args.workers} workers")
 
         for wa in worker_args_list:
             exp_dict, i, grid_project, global_data_source, global_data_file = wa
@@ -215,11 +216,11 @@ def main() -> None:
                     stderr=subprocess.STDOUT,
                     env={
                         **os.environ,
-                        "OMP_NUM_THREADS": "1",
-                        "MKL_NUM_THREADS": "1",
-                        "OPENBLAS_NUM_THREADS": "1",
-                        "NUMEXPR_NUM_THREADS": "1",
-                        "VECLIB_MAXIMUM_THREADS": "1",
+                        "OMP_NUM_THREADS": str(os.cpu_count()),
+                        "MKL_NUM_THREADS": str(os.cpu_count()),
+                        "OPENBLAS_NUM_THREADS": str(os.cpu_count()),
+                        "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
+                        "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
                         "PYTHONUNBUFFERED": "1",
                     },
                 )
