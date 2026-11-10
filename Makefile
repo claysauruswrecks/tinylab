@@ -104,8 +104,8 @@ help:
 	@echo "  make train-full         Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets"
 	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
 	@echo "  make train-131k         131k context via YaRN 8x: v2, v0-allswa, hybrid, composition (16k train → 131k eff)"
-	@echo "  make train-production-reasoning-global  All global token mixing families (serial, 25M tokens)
-  make train-production-reasoning-global-parallel  Same but with 4 parallel workers (WORKERS=N)"
+	@echo "  make train-production-reasoning-global  All global token mixing families (serial, 25M tokens)"
+	@echo "  make train-production-reasoning-global-parallel  Same but with 4 parallel workers (WORKERS=N)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
