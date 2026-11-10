@@ -83,7 +83,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -104,7 +104,8 @@ help:
 	@echo "  make train-full         Train v0-rlt-d128-l2-e1-dec1-tied-s512 on 3 datasets"
 	@echo "  make train-all-smoke    1M-token smoke test (all model types)"
 	@echo "  make train-131k         131k context via YaRN 8x: v2, v0-allswa, hybrid, composition (16k train → 131k eff)"
-	@echo "  make train-production-reasoning-global  All global token mixing families (117 configs, yarn=0/2x/4x/8x)"
+	@echo "  make train-production-reasoning-global  All global token mixing families (serial, 25M tokens)
+  make train-production-reasoning-global-parallel  Same but with 4 parallel workers (WORKERS=N)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
@@ -281,7 +282,7 @@ train-all-smoke:
 # capture the ramp trajectory for analysis.
 #
 # Usage:
-#   make train-production-reasoning-global          # default 10M tokens
+#   make train-production-reasoning-global          # serial, 25M tokens
 #   make train-production-reasoning-global TOKENS=500000   # quick test
 # ---------------------------------------------------------------------------
 
@@ -299,7 +300,34 @@ train-production-reasoning-global:
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
-	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --mode parallel --workers 4 --output-dir $(OUTPUT_DIR)
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --mode serial --output-dir $(OUTPUT_DIR)
+	@echo ""
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# Train Production Reasoning Global: parallel mode (4 workers)
+# ---------------------------------------------------------------------------
+# Usage:
+#   make train-production-reasoning-global-parallel          # parallel, 25M tokens
+#   make train-production-reasoning-global-parallel WORKERS=2  # 2 workers
+# ---------------------------------------------------------------------------
+
+.PHONY: train-production-reasoning-global-parallel
+
+train-production-reasoning-global-parallel:
+	@echo "=== M2R Train-Production-Reasoning-Global PARALLEL: all global token mixing families ==="
+	@echo "Families: codi, simcot, lotus, composition, v0, v0-allswa, v1, v2, hybrid"
+	@echo "Sweep: window=64..512, d=64..512, layers=1..3, seq=4k..16k, yarn=0/2x/4x/8x"
+	@echo "Early stop: min_tok_s=50000"
+	@echo "Throughput sample: every 10 steps (captures ramp-over-time trajectory)"
+	@echo "Dataset: LittleCurriculum-Chat math.parquet"
+	@echo "Config: bench/experiments_grid_global.yaml"
+	@echo ""
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --mode parallel --workers $(WORKERS) --output-dir $(OUTPUT_DIR)
 	@echo ""
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
