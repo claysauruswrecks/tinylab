@@ -163,6 +163,21 @@ def main() -> None:
     experiments = [ExperimentDef.from_dict(e) for e in yaml_config.get("experiments", [])]
     global_data_source = yaml_config.get("data_source")
     global_data_file = yaml_config.get("data_file")
+    global_compile = yaml_config.get("compile", False)
+    global_wandb_offline = yaml_config.get("wandb_offline", False)
+    global_wandb_project = yaml_config.get("wandb_project")
+
+    # Apply global config overrides to all experiments
+    if global_compile or global_wandb_offline or global_wandb_project:
+        experiments = [
+            ExperimentDef(**{
+                **e.to_dict(),
+                "compile": e.compile or bool(global_compile),
+                "wandb_offline": e.wandb_offline or bool(global_wandb_offline),
+                "wandb_project": global_wandb_project or e.wandb_project,
+            })
+            for e in experiments
+        ]
 
     if args.total_tokens:
         experiments = [
