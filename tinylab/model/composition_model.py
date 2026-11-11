@@ -44,8 +44,8 @@ class CompositionModel(nn.Module):
 
     Args:
         c: ModelConfig.
-        n_rounds: Number of depth-loop iterations over layers[1:] (default 1).
-        n_experts: Number of discrete depth levels in the router (default 1).
+        n_rounds: Number of depth-loop iterations over layers[1:] (default 3).
+        n_experts: Number of discrete depth levels in the router (default 3, = n_rounds).
         re_inject: Enable boundary operator re-injection (default True).
         nope_layers: Number of NoPE layers (only layer 0 can be NoPE, default 0).
 
@@ -60,8 +60,8 @@ class CompositionModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_rounds: int = 1,
-        n_experts: int = 1,      # discrete experts from {1..n_rounds}
+        n_rounds: int = 3,
+        n_experts: int = 3,      # discrete experts from {1..6}, defaults to n_rounds
         re_inject: bool = True,
         nope_layers: int = 0,
     ) -> None:
