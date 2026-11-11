@@ -260,23 +260,23 @@ def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
 
 @register_model("composition")
 def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
-    # YAML n_layers maps to n_rounds for composition model;
-    # explicit n_rounds kwarg takes priority over n_layers.
-    n_rounds_raw: int | None = kwargs.get("n_rounds")
-    if n_rounds_raw is None and config.model.n_layers is not None:
-        n_rounds_raw = config.model.n_layers
-    n_rounds = int(n_rounds_raw) if n_rounds_raw is not None else 3
-    n_experts = int(kwargs.get("n_experts", 4))
-    depth_scale = float(kwargs.get("depth_scale", 0.1))
+    n_rounds = int(kwargs.get("n_rounds", 3))
+    n_experts = int(kwargs.get("n_experts", 3))
+    re_inject = bool(kwargs.get("re_inject", True))
+    nope_layers = int(kwargs.get("nope_layers", 0))
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
         n_experts=n_experts,
-        depth_scale=depth_scale,
+        re_inject=re_inject,
+        nope_layers=nope_layers,
     )
     warnings.warn(
-        "CompositionModel: rounds={}, experts={}, scale={}, params={:,}".format(
-            n_rounds, n_experts, depth_scale, model.stored_params()
+        "CompositionModel: layers={}, rounds={}, experts={}, "
+        "re_inject={}, unrolled_depth={}, alpha={:.2f}, beta={:.3f}, "
+        "params={:,}".format(
+            config.model.n_layers, n_rounds, n_experts,
+            re_inject, model.N, model.alpha, model.beta, model.stored_params()
         )
     )
     return model  # type: ignore[no-any-return]

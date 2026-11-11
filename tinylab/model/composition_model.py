@@ -6,16 +6,19 @@ frozen (their state is carried forward unchanged). This implements the
 Mixture-of-Recursions pattern from Bae et al. (arXiv:2507.10524).
 
 Architecture:
-    x -> embedding -> [n_rounds of: router -> blocks -> DeepLoop scale] -> norm -> logits
+    x -> embedding -> layer0 (anchor) -> [n_rounds of: router + scale + looped_blocks + re-inject] -> norm -> logits
 
 At each round:
-    1. MoRRouter assigns each token a depth from {1, 2, 4, 8, ...}
-    2. For each block, tokens with depth > round_index are processed; others are frozen
-    3. DeepLoop scale applies: h = h + depth_scale * block_output
+    1. MoRRouter assigns each token a depth from {1, 2, 3, 4, 5, 6}
+    2. Scale expert assigns each token a continuous scale in [0.0, 1.0]
+    3. For each block, tokens with depth > round_index are processed; others are frozen
+    4. DeepLoop residual: x = RMSNorm(alpha * x + scale * block_out)
+    5. Re-injection: x = RMSNorm(x) + beta * layer0_output
 """
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 import torch
@@ -30,25 +33,21 @@ from .swa import doc_ids, DOC_ISOLATION
 
 
 class CompositionModel(nn.Module):
-    """Combined Sandwich + MoR + DeepLoop model.
+    """Combined Sandwich + MoR + DeepLoop model with layer 0 anchor.
 
-    Composes two looping axes into a single model:
-      - Sandwich: depth-looping via n_rounds of block processing
-      - MoR: per-token recursion depth gating via MoRRouter
-      - DeepLoop: per-block residual scaling for gradient flow
-
-    The MoRRouter assigns each token a depth from {1, 2, 4, 8, ...}. At
-    round i, only tokens with assigned depth > i are processed by each
-    block. Tokens with depth <= i are frozen — their state is carried
-    forward unchanged. This implements token-adaptive computation: hard
-    tokens do fewer FLOPs, easy tokens do more.
+    Architecture:
+      - Layer 0: fixed anchor block (never looped). Its output is cached.
+      - Layers 1..N-1: looped blocks, processed n_rounds times.
+      - MoR: per-token recursion depth gating via MoRRouter.
+      - DeepLoop: alpha = sqrt(2N) skip scaling, beta = 1/sqrt(8N) re-injection.
+      - Learned scale: per-token scale in [0.0, 1.0] modulates branch output.
 
     Args:
         c: ModelConfig.
-        n_rounds: Number of depth-loop iterations (default 3).
-        n_experts: Number of depth levels in the router (default 4).
-        depth_scale: DeepLoop residual scaling factor (default 0.1).
-        n_blocks: Number of blocks processed per round (default 1).
+        n_rounds: Number of depth-loop iterations over layers[1:] (default 3).
+        n_experts: Number of discrete depth levels in the router (default 3, = n_rounds).
+        re_inject: Enable boundary operator re-injection (default True).
+        nope_layers: Number of NoPE layers (only layer 0 can be NoPE, default 0).
 
     Interface matches CoconutModel:
         body(idx, mask) -> [B, T, d_model]
@@ -61,39 +60,50 @@ class CompositionModel(nn.Module):
     def __init__(
         self,
         c: ModelConfig,
-        n_rounds: int = 1,
-        n_experts: int = 2,
-        depth_scale: float = 1.0,
-        n_blocks: int = 1,
+        n_rounds: int = 3,
+        n_experts: int = 3,      # discrete experts from {1..6}, defaults to n_rounds
+        re_inject: bool = True,
+        nope_layers: int = 0,
     ) -> None:
         super().__init__()
         self.c = c
         self.n_rounds = n_rounds
         self.n_experts = n_experts
-        self.depth_scale = depth_scale
-        self.n_blocks = n_blocks
+        self.re_inject = re_inject
 
-        # Embedding: shared for input and tied readout
-        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
+        # Validate constraints
+        assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
+        assert c.n_layers >= 3, f"CompositionModel requires n_layers >= 3, got {c.n_layers}"
 
-        # Build layer types: NoPE layers first (if enabled), then swa.
-        nope_count = 0
-        if c.nope_layers > 0:
-            nope_count = c.nope_layers
-        effective_types: list[str] = []
-        if nope_count > 0:
-            effective_types.extend(["nope"] * nope_count)
-        base_count = n_blocks - nope_count
-        effective_types.extend(["swa"] * base_count)
-        assert len(effective_types) == n_blocks
+        # Build physical layers: layer 0 (anchor) + layers 1..N-1 (looped)
+        self.n_blocks = c.n_layers
+        nope_count = min(c.nope_layers, 1)  # Only layer 0 can be NoPE
+        effective_types = ["nope"] * nope_count + ["swa"] * (c.n_layers - nope_count)
 
-        # Blocks: each round processes through blocks of mixed NoPE/SWA
         self.blocks = nn.ModuleList(
             Block(c, k, nope_log_a=c.nope_log_a) for k in effective_types
         )
 
-        # MoR router: selects expert(s) per token per round
-        self.router = MoRRouter(c.d_model, n_levels=n_experts)
+        # Layer 0 is the anchor (never looped)
+        self.layer0 = self.blocks[0]
+        self.looped_blocks = self.blocks[1:]  # Layers 1..N-1
+
+        # DeepLoop scalars per the paper
+        # N = unrolled depth = looped_layers * n_rounds
+        self.n_looped = c.n_layers - 1
+        self.N = self.n_looped * n_rounds
+        self.alpha = math.sqrt(2 * self.N)   # skip connection scaling
+        self.beta = 1.0 / math.sqrt(8 * self.N)  # re-injection scaling
+
+        # MoR router with learned scale expert
+        self.router = MoRRouter(
+            d_model=c.d_model,
+            n_levels=n_experts,
+            scale_range=(0.0, 1.0),
+        )
+
+        # Embedding: shared for input and tied readout
+        self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
 
         # Final norm + tied readout
         self.nf = RMSNorm(c.d_model, c.rms_eps)
@@ -130,7 +140,7 @@ class CompositionModel(nn.Module):
     # ------------------------------------------------------------------ #
 
     def forward(self, idx: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-        """Thin wrapper over body → tied_logits → logits.
+        """Thin wrapper over body -> tied_logits -> logits.
 
         Args:
             idx: Token indices [B, T].
@@ -148,34 +158,42 @@ class CompositionModel(nn.Module):
         mask: torch.Tensor,
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
-        """Forward: embed -> n_rounds of routing + blocks + DeepLoop scale -> norm.
+        """Forward: embed -> layer0 (anchor) -> n_rounds of MoR + blocks + DeepLoop -> norm.
 
         Args:
             idx: Token indices [B, T].
             mask: Attention mask from swa_mask().
-            use_checkpointing: If True, use gradient checkpointing for
-                activation memory savings.
+            use_checkpointing: If True, use gradient checkpointing.
 
         Returns:
             Normalized final hidden states [B, T, d_model].
 
-        MoR gating:
-            The router assigns each token a depth from {1, 2, 4, 8, ...}.
-            At round i, tokens with depth <= i are frozen (their state
-            is carried forward unchanged). Tokens with depth > i are
-            processed by each block. This implements token-adaptive
-            recursion per Bae et al. (arXiv:2507.10524).
+        DeepLoop residual: x = RMSNorm(alpha * x + scale * block_out)
+        Re-injection: x = RMSNorm(x) + beta * layer0_output
         """
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]  # [B, T, d_model]
 
-        for round_i in range(self.n_rounds):
-            # MoR router: assign per-token recursion depth {1, 2, 4, 8, ...}
-            token_depth = self.router.assign(x)  # [B, T] long tensor
+        # Layer 0: process once, cache output as anchor
+        if use_checkpointing:
+            layer0_out = torch.utils.checkpoint.checkpoint(
+                self.layer0, x, mask, doc, use_reentrant=False
+            )
+        else:
+            layer0_out = self.layer0(x, mask, doc)
 
-            # Process through each block in this round
-            for block in self.blocks:
-                # DeepLoop scaling: apply residual with depth_scale
+        # Cache layer 0 output for re-injection
+        if self.re_inject:
+            e = layer0_out  # anchor embedding
+
+        # Get per-token scale factors from the scale expert
+        scale = self.router.get_scale(x)  # [B, T] in [0.0, 1.0]
+
+        # Looped rounds over layers 1..N-1
+        for round_i in range(self.n_rounds):
+            token_depth = self.router.assign(x)  # [B, T]
+
+            for block in self.looped_blocks:
                 if use_checkpointing:
                     block_out = torch.utils.checkpoint.checkpoint(
                         block, x, mask, doc, use_reentrant=False
@@ -183,14 +201,18 @@ class CompositionModel(nn.Module):
                 else:
                     block_out = block(x, mask, doc)
 
-                # MoR gating: tokens whose depth <= round_i are frozen
+                # MoR gating: tokens with depth <= round_i are frozen
                 active = (token_depth > round_i).unsqueeze(-1)
                 block_out = torch.where(active, block_out, x)
 
-                if self.depth_scale != 1.0:
-                    x = x + self.depth_scale * block_out
-                else:
-                    x = x + block_out
+                # DeepLoop residual: x = RMSNorm(alpha * x + scale * block_out)
+                x = x * self.alpha + scale.unsqueeze(-1) * block_out
+                x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
+
+                # Re-injection: boundary operator with beta
+                if self.re_inject:
+                    h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+                    x = h_norm + self.beta * e
 
         return self.nf(x)
 
@@ -220,12 +242,12 @@ class CompositionModel(nn.Module):
         nll = torch.nn.functional.cross_entropy(logits, t, reduction="none")
         return (nll * w).sum() / w.sum().clamp(min=1.0)
 
-    # ------------------------------------------------------------------ #
-    #  Parameter count                                                   #
-    # ------------------------------------------------------------------ #
-
     # Alias for train.py compatibility (train.py calls model.loss(...))
     loss = full_loss
+
+    # ------------------------------------------------------------------ #
+    #  Compile                                                           #
+    # ------------------------------------------------------------------ #
 
     def enable_compile(self, mode: str = "reduce-overhead") -> None:
         """Compile the forward+loss path with torch.compile.
@@ -248,9 +270,6 @@ class CompositionModel(nn.Module):
     ) -> torch.Tensor:
         """Compiled loss function for torch.compile.
 
-        Wraps full_loss logic in a method that Dynamo can trace.
-        Composition produces [B, d_model] -> [B, vocab] from last position.
-
         Args:
             idx: Token indices [1, T].
             tgt: Target indices [1, T] (only tgt[:, -1] is used).
@@ -265,18 +284,22 @@ class CompositionModel(nn.Module):
         logits = self.tied_logits(h[:, -1, :]).float()
         return F.cross_entropy(logits, t)
 
+    # ------------------------------------------------------------------ #
+    #  Parameter count                                                   #
+    # ------------------------------------------------------------------ #
+
     def stored_params(self) -> int:
         """Parameter count: embedding + blocks + router + final norm.
 
         Accounts for all registered parameters:
           - embedding: vocab_size * d_model
           - blocks: n_blocks * (swa + mlp per block)
-          - router: MoRRouter head (d_model -> n_experts)
+          - router: MoRRouter head (d_model -> n_experts + 1 scale)
           - norms: 2 per block + 1 final norm
         """
         d = self.c.d_model
         vocab = self.c.vocab_size
-        nb = self.n_blocks
+        nb = self.n_blocks  # = c.n_layers
         ff = self.c.d_ff
 
         # Embedding: [vocab, d_model]
@@ -299,12 +322,13 @@ class CompositionModel(nn.Module):
         )
         blocks_total = nb * (swa_cost + mlp)
 
-        # MoR router: Linear(d_model, n_experts) with bias
-        router_params = d * self.n_experts + self.n_experts
+        # MoR router: n_experts discrete heads + 1 scale head
+        n_router_heads = self.router.n_levels + (1 if self.router.has_scale else 0)
+        router_params = d * n_router_heads + n_router_heads
 
         # Logit bias if enabled
         bias = vocab if self.c.logit_bias != "none" else 0
 
+        # DeepLoop alpha/beta are buffers (not trainable params)
         total = emb + norms + blocks_total + router_params + bias
-
         return total

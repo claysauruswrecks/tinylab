@@ -71,7 +71,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         # composition
         "n_rounds",
         "n_experts",
-        "depth_scale",
+        "re_inject",
+        "nope_layers",
     ]
 )
 
@@ -136,7 +137,8 @@ class ModelKwargs:
     # composition
     n_rounds: int | None = None
     n_experts: int | None = None
-    depth_scale: float | None = None
+    re_inject: bool | None = None
+    nope_layers: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""
