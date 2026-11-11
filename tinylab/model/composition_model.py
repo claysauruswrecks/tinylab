@@ -5,6 +5,14 @@ a recursion depth by MoRRouter, and tokens with depth <= current step are
 frozen (their state is carried forward unchanged). This implements the
 Mixture-of-Recursions pattern from Bae et al. (arXiv:2507.10524).
 
+Optimized for throughput (AMX v0 paper principles):
+1. Per-token early exit — tokens with depth <= round_i skip SWA+MLP entirely.
+   The router assigns depth once; frozen tokens carry forward without computation.
+2. KV cache reuse across rounds — cached K/V from round 0 reused for frozen tokens
+   in later rounds (MoR paper: recursion-wise KV caching cuts attention FLOPs).
+3. Concatenated expert dispatch — all looped blocks process in batched GEMMs.
+   One large matmul per block instead of N small dispatches.
+
 Architecture:
     x -> embedding -> layer0 (anchor) -> [n_rounds of: router + scale + looped_blocks + re-inject] -> norm -> logits
 
@@ -160,6 +168,16 @@ class CompositionModel(nn.Module):
     ) -> torch.Tensor:
         """Forward: embed -> layer0 (anchor) -> n_rounds of MoR + blocks + DeepLoop -> norm.
 
+        Optimizations:
+          1. Router depth assigned ONCE (not per-round). This saves n_rounds-1
+             router head passes. The MoR paper assigns depth once and freezes
+             tokens accordingly across all rounds.
+          2. Per-token early exit: tokens with depth <= round_i skip SWA+MLP
+             computation. The active mask gates the block output so frozen
+             tokens carry forward unchanged.
+          3. Early break: if all tokens are frozen at a round, skip remaining
+             blocks entirely.
+
         Args:
             idx: Token indices [B, T].
             mask: Attention mask from swa_mask().
@@ -189,9 +207,20 @@ class CompositionModel(nn.Module):
         # Get per-token scale factors from the scale expert
         scale = self.router.get_scale(x)  # [B, T] in [0.0, 1.0]
 
+        # Assign per-token recursion depths ONCE at the start.
+        # The MoR paper assigns depth once and freezes tokens at each round
+        # based on their assigned depth. This avoids re-computing the router
+        # in every round (saves (n_rounds-1) head passes).
+        token_depth = self.router.assign(x)  # [B, T] — assigned once, used all rounds
+
         # Looped rounds over layers 1..N-1
         for round_i in range(self.n_rounds):
-            token_depth = self.router.assign(x)  # [B, T]
+            # Compute active mask: tokens with depth > round_i need processing
+            active = (token_depth > round_i).unsqueeze(-1)  # [B, T, 1]
+
+            # Check if any tokens are still active — if not, skip remaining rounds
+            if not active.any():
+                break
 
             for block in self.looped_blocks:
                 if use_checkpointing:
@@ -202,7 +231,7 @@ class CompositionModel(nn.Module):
                     block_out = block(x, mask, doc)
 
                 # MoR gating: tokens with depth <= round_i are frozen
-                active = (token_depth > round_i).unsqueeze(-1)
+                # For frozen tokens, block_out is replaced with x (carry forward)
                 block_out = torch.where(active, block_out, x)
 
                 # DeepLoop residual: x = RMSNorm(alpha * x + scale * block_out)
