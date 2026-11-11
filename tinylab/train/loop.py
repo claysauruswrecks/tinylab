@@ -585,13 +585,19 @@ def _run_reasoning_step(
     with torch.no_grad():
         generated_ids = input_ids.clone()
 
+        # Use compiled body if available (torch.compile)
+        use_compiled_body = args.compile and hasattr(model, "_compiled_body_fn")
+
         # Generate thought tokens
         think_tokens = [think_token_id]
         for _ in range(think_max):
             cap = args.seq_len_cap or config.data.sequence_length
             if generated_ids.shape[1] >= cap:
                 break
-            hidden = model.body(generated_ids, None)
+            if use_compiled_body:
+                hidden = model._compiled_body_fn(generated_ids, None)
+            else:
+                hidden = model.body(generated_ids, None)
             logits = model.tied_logits(hidden)
             last_logits = logits[0, -1, :] / think_temp
 
@@ -629,7 +635,10 @@ def _run_reasoning_step(
             cap = args.seq_len_cap or config.data.sequence_length
             if generated_ids.shape[1] >= cap:
                 break
-            hidden = model.body(generated_ids, None)
+            if use_compiled_body:
+                hidden = model._compiled_body_fn(generated_ids, None)
+            else:
+                hidden = model.body(generated_ids, None)
             logits = model.tied_logits(hidden)
             last_logits = logits[0, -1, :]
             next_token = last_logits.argmax(dim=-1).item()

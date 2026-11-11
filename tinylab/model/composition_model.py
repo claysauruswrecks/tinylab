@@ -240,6 +240,11 @@ class CompositionModel(nn.Module):
             mode=mode,
             dynamic=False,
         )
+        self._compiled_body_fn = torch.compile(
+            self.compiled_body,
+            mode=mode,
+            dynamic=False,
+        )
 
     def compiled_loss(
         self,
@@ -253,6 +258,14 @@ class CompositionModel(nn.Module):
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h[:, -1, :]).float()
         return F.cross_entropy(logits, t)
+
+    def compiled_body(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+    ) -> torch.Tensor:
+        """Compiled body for torch.compile (used in snapshot generation loop)."""
+        return self.body(idx, mask)
 
     # ------------------------------------------------------------------ #
     #  Parameter count                                                   #
