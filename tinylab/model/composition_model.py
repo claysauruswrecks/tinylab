@@ -170,11 +170,11 @@ class CompositionModel(nn.Module):
         if self.re_inject:
             e = layer0_out  # anchor embedding
 
-        # Get per-token scale factors from the scale expert
-        scale = self.router.get_scale(x)  # [B, T] in [0.0, 1.0]
-
-        # Assign per-token recursion depths ONCE at the start.
-        token_depth = self.router.assign(x)  # [B, T] — assigned once, used all rounds
+        # Get per-token scale factors and assign recursion depths in a single
+        # router head forward pass. The MoR paper computes both from one head(x)
+        # call. Previously we called get_scale() + assign() which ran head(x)
+        # twice.
+        token_depth, scale = self.router.assign_and_scale(x)  # [B, T], [B, T]
 
         # Looped rounds over layers 1..N-1
         for round_i in range(self.n_rounds):

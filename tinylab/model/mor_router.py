@@ -44,7 +44,11 @@ class MoRRouter(nn.Module):
             self.scale_idx = n_levels  # last head index (discrete heads are 0..n_levels-1)
 
     def assign(self, x: torch.Tensor) -> torch.Tensor:
-        """Return integer depths [B, T] in DEPTHS[:n_levels]."""
+        """Return integer depths [B, T] in DEPTHS[:n_levels].
+
+        Convenience method: calls head(x) internally. For efficiency when
+        both depth and scale are needed, use assign_and_scale() instead.
+        """
         logits = self.head(x)  # [B, T, n_heads]
         idx = logits[..., :self.n_levels].argmax(dim=-1)  # [B, T]
         return self.depths[idx]
@@ -52,7 +56,8 @@ class MoRRouter(nn.Module):
     def get_scale(self, x: torch.Tensor) -> torch.Tensor:
         """Return per-token scale factor [B, T] in [scale_min, scale_max].
 
-        If no scale expert is configured, returns a tensor of ones.
+        Convenience method: calls head(x) internally. For efficiency when
+        both depth and scale are needed, use assign_and_scale() instead.
         """
         if not self.has_scale:
             return torch.ones(x.shape[:2], dtype=x.dtype, device=x.device)
@@ -62,6 +67,32 @@ class MoRRouter(nn.Module):
         scale = torch.sigmoid(scale_logit)
         scale = self.scale_min + scale * (self.scale_max - self.scale_min)
         return scale
+
+    def assign_and_scale(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Compute both depth and scale in a single head forward pass.
+
+        This is the efficient path — the MoR paper computes both routing
+        decisions from one head(x) call, not two.
+
+        Args:
+            x: Tensor of shape [B, T, d_model].
+
+        Returns:
+            depths: Token depths [B, T] in DEPTHS[:n_levels].
+            scale: Per-token scale factors [B, T] in [scale_min, scale_max].
+        """
+        logits = self.head(x)  # [B, T, n_heads] — ONE pass
+        # Discrete depth: argmax over the first n_levels heads
+        idx = logits[..., :self.n_levels].argmax(dim=-1)  # [B, T]
+        depths = self.depths[idx]  # [B, T]
+        # Continuous scale: sigmoid on the scale head
+        if self.has_scale:
+            scale_logit = logits[..., self.scale_idx]  # [B, T]
+            scale = torch.sigmoid(scale_logit)
+            scale = self.scale_min + scale * (self.scale_max - self.scale_min)
+        else:
+            scale = torch.ones(x.shape[:2], dtype=x.dtype, device=x.device)
+        return depths, scale
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Compute routing weights and selected depths.
