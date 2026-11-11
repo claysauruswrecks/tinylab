@@ -460,6 +460,16 @@ Standard grid format with all 24 parameter combinations. Each run:
 - unicode tokenizer
 - Nemotron-Pretraining-Formal-Logic dataset
 
+### Task 3.1 — Wire composition params through bench pipeline
+
+The bench pipeline drops composition params because `ExperimentDef` and `build_train_args` don't know about them. Fix:
+
+1. **`ExperimentDef`** (`tinylab/bench/runners/experiment_def.py`): Add `n_rounds`, `n_experts`, `re_inject` fields + `from_dict`/`to_dict` support.
+2. **`build_train_args`** (`tinylab/bench/runners/launch.py`): Emit `--n-rounds`, `--n-experts`, `--re-inject` CLI args from experiment def.
+3. **`cli.py`**: Add `--re-inject` flag arg (already has `--n-rounds` and `--n-experts`).
+4. **`config.py`**: `assemble_model_kwargs()` passes `re_inject` to builder when `--re-inject` is set.
+5. **`Makefile`**: Point `train-production-reasoning-global` and `train-production-reasoning-global-parallel` targets to `experiments_grid_global_new.yaml`.
+
 ### Task 3.2 — Implement early stopping in bench runner
 
 **File:** `tinylab/bench/runners/parallel_grid.py` (or the serial runner used)
