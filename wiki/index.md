@@ -232,6 +232,7 @@
 
 ## Research Logs
 
+- [[2026-11-11-composition-16k-sweep|Composition Model — 16k Context Sweep]] — 144 experiments across 4 seq_len × 4 window × 4 depth × 3 size. Depth resilience confirmed. l1 d128 w128 best overall (640k train, 102 infer, loss 0.22).
 - [[2026-11-08-context-extension-sweep|Context Extension Sweep — Raw 4k vs 4k+8x YaRN]] — Empirical comparison: 10 models, 100k tokens, bfloat16 on M4 Max CPU. Raw 4k is faster and produces comparable losses.
 
 ## 2026-11-08: Throughput Discrepancy Analysis
