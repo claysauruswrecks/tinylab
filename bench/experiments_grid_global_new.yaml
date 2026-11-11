@@ -7,7 +7,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -30,7 +30,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -53,7 +53,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -76,7 +76,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -99,7 +99,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -122,7 +122,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -145,7 +145,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -168,7 +168,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -191,7 +191,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -214,7 +214,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -237,7 +237,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -260,7 +260,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -283,7 +283,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -306,7 +306,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -329,7 +329,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -352,7 +352,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -375,7 +375,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -398,7 +398,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -421,7 +421,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -444,7 +444,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -467,7 +467,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -490,7 +490,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -513,7 +513,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -536,7 +536,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -559,7 +559,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -582,7 +582,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -605,7 +605,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -628,7 +628,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -651,7 +651,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -674,7 +674,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -697,7 +697,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -720,7 +720,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -743,7 +743,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -766,7 +766,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -789,7 +789,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -812,7 +812,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -835,7 +835,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -858,7 +858,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -881,7 +881,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -904,7 +904,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -927,7 +927,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -950,7 +950,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -973,7 +973,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -996,7 +996,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1019,7 +1019,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1042,7 +1042,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1065,7 +1065,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1088,7 +1088,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1111,7 +1111,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1134,7 +1134,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1157,7 +1157,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1180,7 +1180,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1203,7 +1203,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1226,7 +1226,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1249,7 +1249,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1272,7 +1272,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1295,7 +1295,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1318,7 +1318,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1341,7 +1341,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1364,7 +1364,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1387,7 +1387,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1410,7 +1410,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1433,7 +1433,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1456,7 +1456,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1479,7 +1479,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1502,7 +1502,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1525,7 +1525,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1548,7 +1548,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1571,7 +1571,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1594,7 +1594,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1617,7 +1617,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1640,7 +1640,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1663,7 +1663,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1686,7 +1686,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1709,7 +1709,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1732,7 +1732,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1755,7 +1755,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1778,7 +1778,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1801,7 +1801,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1824,7 +1824,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1847,7 +1847,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1870,7 +1870,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1893,7 +1893,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1916,7 +1916,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1939,7 +1939,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1962,7 +1962,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -1985,7 +1985,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2008,7 +2008,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2031,7 +2031,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2054,7 +2054,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2077,7 +2077,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2100,7 +2100,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2123,7 +2123,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2146,7 +2146,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2169,7 +2169,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2192,7 +2192,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2215,7 +2215,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2238,7 +2238,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2261,7 +2261,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2284,7 +2284,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2307,7 +2307,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2330,7 +2330,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2353,7 +2353,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2376,7 +2376,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2399,7 +2399,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2422,7 +2422,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2445,7 +2445,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
@@ -2468,7 +2468,7 @@ experiments:
   data_source: local
   total_tokens: 25000000
   tokens_per_step: 16384
-  dtype: bf16
+  dtype: fp32
   grad_clip: 1.0
   weight_decay: 0.1
   tokenizer_type: unicode
