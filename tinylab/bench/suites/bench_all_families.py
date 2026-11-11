@@ -671,21 +671,25 @@ def run(config: dict[str, Any] | None = None, compile_model: bool = False, use_c
         yarn_mode_list = [yarn_mode_list]
 
     # Resolve production_reasoning yarn_mode aliases into concrete (factor, mode) pairs.
-    # This collapses 4 axes (factor × temp × mode × extension_mode) into one axis.
+    # This collapses 4 axes (factor x temp x mode x extension_mode) into one axis.
     _yarn_mode_resolution = {
         "baseline": (1.0, "ntk"),
         "ntk_2x": (2.0, "ntk"),
         "ntk_by_parts_2x": (2.0, "ntk_by_parts"),
     }
-    resolved_yarn = []
-    for ym in yarn_mode_list:
-        if ym in _yarn_mode_resolution:
-            resolved_yarn.append(_yarn_mode_resolution[ym])
-        else:
-            # Backward compat: if a raw (factor, mode) tuple or string is passed, keep it
-            resolved_yarn.append((1.0, ym))
-    yarn_factor_list = [float(r[0]) for r in resolved_yarn]
-    yarn_mode_list = [r[1] for r in resolved_yarn]
+    # Only re-resolve when yarn_mode_list contains alias keys (not explicit values).
+    # When user passes --yarn-factor explicitly, those values must be preserved.
+    has_alias = any(ym in _yarn_mode_resolution for ym in yarn_mode_list)
+    if has_alias:
+        resolved_yarn = []
+        for ym in yarn_mode_list:
+            if ym in _yarn_mode_resolution:
+                resolved_yarn.append(_yarn_mode_resolution[ym])
+            else:
+                # Backward compat: if a raw (factor, mode) tuple or string is passed, keep it
+                resolved_yarn.append((1.0, ym))
+        yarn_factor_list = [float(r[0]) for r in resolved_yarn]
+        yarn_mode_list = [r[1] for r in resolved_yarn]
     extension_mode_list = config.get("extension_mode", ["auto"])
     if isinstance(extension_mode_list, str):
         extension_mode_list = [extension_mode_list]
@@ -1266,6 +1270,18 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
             fam_start = time.time()
             last_progress = fam_start
             _worker_timeout = cfg_dict.get("early_stop_timeout", 600)
+
+            # Extract yarn sweep lists from config
+            yarn_factor_list = cfg_dict.get("yarn_factor", [1.0])
+            if isinstance(yarn_factor_list, (int, float)):
+                yarn_factor_list = [float(yarn_factor_list)]
+            yarn_temp_list = cfg_dict.get("yarn_temp", [1.0])
+            if isinstance(yarn_temp_list, (int, float)):
+                yarn_temp_list = [float(yarn_temp_list)]
+            yarn_mode_list = cfg_dict.get("yarn_mode", ["ntk"])
+            if isinstance(yarn_mode_list, str):
+                yarn_mode_list = [yarn_mode_list]
+
             for d_model in d_models:
                 for n_layers in n_layers_list:
                     for window in windows:
@@ -1273,128 +1289,137 @@ def _run_single_family(args_list: list) -> dict[str, Any]:
                             for n_exp in n_experts_list:
                                 for rb in rope_base_list:
                                     for act in act_list:
-                                        overrides = {"fp_thresh": 0.01, "max_iter": 10} if fam in ("fprm", "v0-fprm") else {}
-                                        # Early-stop check
-                                        if _worker_timeout > 0:
-                                            elapsed = time.time() - fam_start
-                                            no_progress = (configs_run == 0 and elapsed > _worker_timeout)
-                                            stuck = (configs_run > 0 and
-                                                     (time.time() - last_progress) > _worker_timeout)
-                                            if no_progress or stuck:
-                                                reason = "0 configs" if no_progress else f"no progress for {(time.time() - last_progress):.0f}s"
-                                                print(f"[bench_all_families] {fam}: EARLY STOP — {elapsed:.0f}s total, {reason}, aborting")
-                                                break
-                                        model, mask = _build(fam, d_model, n_layers, {
-                                            **{k: v for k, v in overrides.items() if k not in ("act",)},
-                                            "window": window,
-                                            "nope_layers": nope_layers,
-                                            "n_experts": n_exp,
-                                            "rope_base": rb,
-                                            "act": act,
-                                        } if fam not in (
-                                            "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
-                                            "v0-allswa-2l-w64", "v0-allswa-3l-w128"
-                                        ) else {k: v for k, v in overrides.items() if k not in ("act",)})
-                                        # Cast model to target dtype for memory savings
-                                        model = model.to(torch_dtype)
-                                        # Also cast mask to target dtype if it was built in _build
-                                        if mask is not None:
-                                            mask = mask.to(torch_dtype)
-
-                                        if do_compile:
-                                            torch.compiler.reset()
-                                            model = torch.compile(model, mode="reduce-overhead")
-
-                                        if mask is None and fam in (
-                                            "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
-                                            "v0-allswa-2l-d128", "v0-allswa-2l-d192",
-                                            "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
-                                            "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
-                                            "v0-allswa-3l", "v0-allswa-3l-w128",
-                                            "v0-allswa-4l", "v0-allswa-6l-d192",
-                                            "v0-d192", "v0-looped-sandwich", "sandwich",
-                                        ):
-                                            cfg_base = {
-                                                "d_model": d_model, "n_layers": n_layers,
-                                                "d_ff": max(d_model * 4, 256),
-                                                "q_heads": max(1, d_model // 64),
-                                                "kv_heads": 1, "vocab_size": 512,
-                                                "readout": "tied", "act": act, "window": window,
-                                            }
-                                            mc = M2RModelConfig(**cfg_base)
-                                            mask = swa_mask(mc, dtype=torch_dtype)
-
-                                        # Create fresh idx per seq_len to avoid shape carryover from backward
-                                        for seq_len in seq_lens:
-                                            seq_idx = torch.randint(0, vocab_size, (batch_size, seq_len))
-
-                                            # Forward
-                                            model.eval()
-                                            t0 = time.perf_counter()
-                                            out = None
-                                            for _ in range(n_steps):
-                                                if mask is not None:
-                                                    out = model.body(seq_idx, mask)
-                                                else:
-                                                    out = model.body(seq_idx, None)
-                                            fwd_ms = (time.perf_counter() - t0) / n_steps * 1000
-                                            fwd_loss = 0.0
-                                            if isinstance(out, torch.Tensor) and out.numel() > 0:
-                                                out_mean = out.float().mean()
-                                                if out_mean.is_floating_point():
-                                                    fwd_loss = torch.nn.functional.mse_loss(
-                                                        out_mean, torch.zeros((), device=out.device, dtype=out.dtype),
-                                                    ).item()
-                                                else:
-                                                    fwd_loss = 0.0
-                                            else:
-                                                fwd_loss = 0.0
-
-                                            # Inference
-                                            t0 = time.perf_counter()
-                                            for _ in range(n_steps):
-                                                with torch.no_grad():
-                                                    h = model.body(seq_idx, mask) if mask is not None else model.body(seq_idx, None)
-                                                    _ = model.tied_logits(h)
-                                            inf_ms = (time.perf_counter() - t0) / n_steps * 1000
-
-                                            # Backward — skip for seq_len > 65536 (PyTorch CPU autograd hangs)
-                                            if seq_len <= 65536:
-                                                model.train()
-                                                t0 = time.perf_counter()
-                                                for _ in range(max(1, n_steps // 4)):
-                                                    model.zero_grad()
+                                        for yarn_factor in yarn_factor_list:
+                                            for yarn_temp in yarn_temp_list:
+                                                for yarn_mode in yarn_mode_list:
+                                                    overrides = {"fp_thresh": 0.01, "max_iter": 10} if fam in ("fprm", "v0-fprm") else {}
+                                                    # Early-stop check
+                                                    if _worker_timeout > 0:
+                                                        elapsed = time.time() - fam_start
+                                                        no_progress = (configs_run == 0 and elapsed > _worker_timeout)
+                                                        stuck = (configs_run > 0 and
+                                                                 (time.time() - last_progress) > _worker_timeout)
+                                                        if no_progress or stuck:
+                                                            reason = "0 configs" if no_progress else f"no progress for {(time.time() - last_progress):.0f}s"
+                                                            print(f"[bench_all_families] {fam}: EARLY STOP — {elapsed:.0f}s total, {reason}, aborting")
+                                                            break
+                                                    model, mask = _build(fam, d_model, n_layers, {
+                                                        **{k: v for k, v in overrides.items() if k not in ("act",)},
+                                                        "window": window,
+                                                        "nope_layers": nope_layers,
+                                                        "n_experts": n_exp,
+                                                        "rope_base": rb,
+                                                        "act": act,
+                                                        "yarn_factor": yarn_factor,
+                                                        "yarn_temp": yarn_temp,
+                                                        "yarn_mode": yarn_mode,
+                                                    } if fam not in (
+                                                        "v0-allswa-2l-w128", "v0-allswa-2l-w128-f1024",
+                                                        "v0-allswa-2l-w64", "v0-allswa-3l-w128"
+                                                    ) else {k: v for k, v in overrides.items() if k not in ("act",)})
+                                                    # Cast model to target dtype for memory savings
+                                                    model = model.to(torch_dtype)
+                                                    # Also cast mask to target dtype if it was built in _build
                                                     if mask is not None:
-                                                        out = model.body(seq_idx, mask)
-                                                    else:
-                                                        out = model.body(seq_idx, None)
-                                                    out.sum().backward()
-                                                bwd_ms = (time.perf_counter() - t0) / max(1, n_steps // 4) * 1000
-                                                bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
-                                            else:
-                                                bwd_ms = 0
-                                                bwd_tok_s = 0
+                                                        mask = mask.to(torch_dtype)
 
-                                            tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
-                                            inf_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
-                                            bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
-                                            l3 = round(sum(p.numel() * p.element_size() for p in model.parameters()) * 3 / 1e6, 2)
+                                                    if do_compile:
+                                                        torch.compiler.reset()
+                                                        model = torch.compile(model, mode="reduce-overhead")
 
-                                            key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_exp}_rb{rb}_a{act}"
-                                            if key in seq_results:
-                                                continue
+                                                    if mask is None and fam in (
+                                                        "v0", "v0-allswa", "v0-allswa-1l", "v0-allswa-2l",
+                                                        "v0-allswa-2l-d128", "v0-allswa-2l-d192",
+                                                        "v0-allswa-2l-f1024", "v0-allswa-2l-w128",
+                                                        "v0-allswa-2l-w128-f1024", "v0-allswa-2l-w64",
+                                                        "v0-allswa-3l", "v0-allswa-3l-w128",
+                                                        "v0-allswa-4l", "v0-allswa-6l-d192",
+                                                        "v0-d192", "v0-looped-sandwich", "sandwich",
+                                                    ):
+                                                        cfg_base = {
+                                                            "d_model": d_model, "n_layers": n_layers,
+                                                            "d_ff": max(d_model * 4, 256),
+                                                            "q_heads": max(1, d_model // 64),
+                                                            "kv_heads": 1, "vocab_size": 512,
+                                                            "readout": "tied", "act": act, "window": window,
+                                                        }
+                                                        mc = M2RModelConfig(**cfg_base)
+                                                        mask = swa_mask(mc, dtype=torch_dtype)
 
-                                            seq_results[key] = BenchSeqResult(
-                                                forward_ms=round(fwd_ms, 3), tok_s=tok_s, loss_step=round(fwd_loss, 6),
-                                                l3_cache_mb=l3, inference_ms=round(inf_ms, 3), inference_tok_s=inf_tok_s,
-                                                backward_ms=round(bwd_ms, 3), backward_tok_s=bwd_tok_s,
-                                                tps_lps_ratio=round(tok_s / round(fwd_loss, 6), 2) if round(fwd_loss, 6) > 0 else 0,
-                                                seq_len=seq_len, d_model=d_model, n_layers=n_layers,
-                                                window=window, nope_layers=nope_layers, n_experts=n_exp,
-                                                rope_base=rb, act=act,
-                                            )
-                                            configs_run += 1
-                                            last_progress = time.time()
+                                                    # Create fresh idx per seq_len to avoid shape carryover from backward
+                                                    for seq_len in seq_lens:
+                                                        seq_idx = torch.randint(0, vocab_size, (batch_size, seq_len))
+
+                                                        # Forward
+                                                        model.eval()
+                                                        t0 = time.perf_counter()
+                                                        out = None
+                                                        for _ in range(n_steps):
+                                                            if mask is not None:
+                                                                out = model.body(seq_idx, mask)
+                                                            else:
+                                                                out = model.body(seq_idx, None)
+                                                        fwd_ms = (time.perf_counter() - t0) / n_steps * 1000
+                                                        fwd_loss = 0.0
+                                                        if isinstance(out, torch.Tensor) and out.numel() > 0:
+                                                            out_mean = out.float().mean()
+                                                            if out_mean.is_floating_point():
+                                                                fwd_loss = torch.nn.functional.mse_loss(
+                                                                    out_mean, torch.zeros((), device=out.device, dtype=out.dtype),
+                                                                ).item()
+                                                            else:
+                                                                fwd_loss = 0.0
+                                                        else:
+                                                            fwd_loss = 0.0
+
+                                                        # Inference
+                                                        t0 = time.perf_counter()
+                                                        for _ in range(n_steps):
+                                                            with torch.no_grad():
+                                                                h = model.body(seq_idx, mask) if mask is not None else model.body(seq_idx, None)
+                                                                _ = model.tied_logits(h)
+                                                        inf_ms = (time.perf_counter() - t0) / n_steps * 1000
+
+                                                        # Backward — skip for seq_len > 65536 (PyTorch CPU autograd hangs)
+                                                        if seq_len <= 65536:
+                                                            model.train()
+                                                            t0 = time.perf_counter()
+                                                            for _ in range(max(1, n_steps // 4)):
+                                                                model.zero_grad()
+                                                                if mask is not None:
+                                                                    out = model.body(seq_idx, mask)
+                                                                else:
+                                                                    out = model.body(seq_idx, None)
+                                                                out.sum().backward()
+                                                            bwd_ms = (time.perf_counter() - t0) / max(1, n_steps // 4) * 1000
+                                                            bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
+                                                        else:
+                                                            bwd_ms = 0
+                                                            bwd_tok_s = 0
+
+                                                        tok_s = round((batch_size * seq_len) / (fwd_ms / 1000), 1) if fwd_ms > 0 else 0
+                                                        inf_tok_s = round((batch_size * seq_len) / (inf_ms / 1000), 1) if inf_ms > 0 else 0
+                                                        bwd_tok_s = round((batch_size * seq_len) / (bwd_ms / 1000), 1) if bwd_ms > 0 else 0
+                                                        l3 = round(sum(p.numel() * p.element_size() for p in model.parameters()) * 3 / 1e6, 2)
+
+                                                        key = f"seq_{seq_len}_d{d_model}_l{n_layers}_w{window}_nl{nope_layers}_ne{n_exp}_rb{rb}_a{act}_yf{yarn_factor}_yt{yarn_temp}_ym{yarn_mode}"
+                                                        if key in seq_results:
+                                                            continue
+
+                                                        seq_results[key] = BenchSeqResult(
+                                                            forward_ms=round(fwd_ms, 3), tok_s=tok_s, loss_step=round(fwd_loss, 6),
+                                                            l3_cache_mb=l3, inference_ms=round(inf_ms, 3), inference_tok_s=inf_tok_s,
+                                                            backward_ms=round(bwd_ms, 3), backward_tok_s=bwd_tok_s,
+                                                            tps_lps_ratio=round(tok_s / round(fwd_loss, 6), 2) if round(fwd_loss, 6) > 0 else 0,
+                                                            seq_len=seq_len, d_model=d_model, n_layers=n_layers,
+                                                            window=window, nope_layers=nope_layers, n_experts=n_exp,
+                                                            rope_base=rb, act=act,
+                                                            yarn_factor=yarn_factor,
+                                                            yarn_temp=yarn_temp,
+                                                            yarn_mode=yarn_mode,
+                                                        )
+                                                        configs_run += 1
+                                                        last_progress = time.time()
 
             return BenchAllFamilyResult(
                 family=fam, d_model=d_models[0], n_layers=n_layers_list[0],
