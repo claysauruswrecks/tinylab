@@ -294,5 +294,5 @@ Implementation:
 
 ## See Also
 
-- [[swa-architecture-reasoning-research]] — SWA-specific research on reasoning and collapse
-- [[gru-sequence-loss-collapse-analysis]] — FastSimCoT-specific collapse analysis
+- Swa Architecture Reasoning Research — SWA-specific research on reasoning and collapse
+- Gru Sequence Loss Collapse Analysis — FastSimCoT-specific collapse analysis

@@ -99,7 +99,7 @@ See the companion document: `m2r-mode-collapse-experiment-design.md`
 
 - [[m2r-mode-collapse-experiment-design]] — Experiment design to confirm hypotheses
 - [[amx-reasoning-v1-instruct]] — AMX model card and architecture
-- [[outrageously-small-amx-lm]] — AMX paper analysis
+- AMX paper analysis (no wiki page exists for outrageously-small-amx-lm)
 - [[coconut-latent-cot]] — Coconut latent-CoT architecture
 - [[tiny-lm-reasoning]] — Tiny LM reasoning constraints
 - [[reasoning-architecture-research-plan]] — Full research plan for reasoning architecture

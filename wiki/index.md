@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-06 | Total pages: 227
+> Updated: 2026-11-10 | Total pages: 290
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -52,8 +52,9 @@
 ||- [[bottleneck-ffn|Bottleneck FFN]] — Replaces dense GLU-MLP with bottleneck architecture (d_model → d_model/2 → d_model); ~4.2x parameter reduction
 ||- [[sliding-window-vs-linear-attention|Sliding-Window vs Linear Attention]] — Static sink+window mask (SWA(64,4)) recovers 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory, no weight updates
 ||- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
-|- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
-|- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
+||- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
+||- [[gated-deltanet-2|Gated DeltaNet-2]] — Decoupled erase/write gates in delta-rule linear attention; recurrent+SWA hybrid; NVIDIA 2026
+||- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
 |- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking
 |- [[logit-bias|LogitBias]] — Optional unigram vocabulary bias added to logits before softmax; corrects for frequency imbalance on rare tokens
 |- [[qk-norm|QK Normalization]] — Query/key normalization after projection, before SDPA dot product; stabilizes attention gradients
@@ -122,8 +123,9 @@
 - [[m2r-training-empirics|M2R Training Empirics]] — Empirical patterns: convergence curves, dataset saturation, speed vs quality trade-offs
 - [[m2r-grid-search-analysis|M2R Grid Search Analysis]] — 242 experiments across 28 architecture families; dataset metrics (79,543 sequences, 4,096 tokens); top 10 by loss (v0-rlt dominates at 9.53, v0-coconut fastest at 84k tok/s); 5-epoch training plan
 - [[mathcamps|MathCAMPS Eval Suite]] — Grade-stratified synthetic math + strong candidate for elicitation methods (answer-only traces)
-- [[nemotron-datasets|NVIDIA Nemotron Datasets]] — **Nemotron-CC** (~6.3T, incl. 1.9T synthetic) — English language pretraining
-|- [[mc-kl|Monte Carlo KL]] — KL estimator for KLPO, token vs sequence routes
+|- [[nemotron-datasets|NVIDIA Nemotron Datasets]] — **Nemotron-CC** (~6.3T, incl. 1.9T synthetic) — English language pretraining
+||- [[mini-cpm-sala|MiniCPM-SALA]] — 9B hybrid: 75% linear attention + 25% sparse attention; transformer-to-hybrid paradigm; 1M token context
+||- [[mc-kl|Monte Carlo KL]] — KL estimator for KLPO, token vs sequence routes
 - [[quiet-star|Quiet-STaR]] — Learnable thought tokens; REINFORCE on thoughts that help next-token prediction
 |- [[recursive-reasoning|Recursive Reasoning Models]] — FPRM, TRM, HRM on puzzle tasks; adaptive halting
 |- [[recursive-self-improvement|Recursive Self-Improvement]] — AI systems improving their own capabilities through iterative self-modification, self-training, or self-enhancement loops
@@ -134,8 +136,9 @@
 |- [[context-window-extension|Context Window Extension Methods]] — Survey of 15+ methods: PI, NTK-Aware, Dynamic NTK, YaRN, LongRoPE, LongRoPE2, CLiNE, Infini-Transformer, LongLoRA, Cascading KV Cache, ALiBi, CLex; comparison table and rankings
 |- [[context-extension-analysis|Context Extension — Research Analysis for M2R]] — Deep analysis of why cyclic `rope_window` is not extension, M2R's structural advantage (linear attention is already length-agnostic), and a novel hybrid proposal: different RoPE scaling per layer type
 |- [[banded-swa-context-extension|Banded SWA and Context Extension]] — Banded SWA is a kernel optimization, not an architectural change; same RoPE bottleneck; per-model extension strategies for codi/simcot/composition/v0; recommended upgrade path: NTK-Aware → banded SWA → YaRN
-|- [[sparse-rl-updates|Sparse RL Updates]] — RL updates applied to only a subset of parameters; reduces compute, improves stability, BF16 rounding interactions
-||- [[synth-training|SYNTH Training — Fully Synthetic Single-Stage LLM Training]] — PleIAs: 58.7k encyclopedic seeds → 80B synthetic tokens; stenographic reasoning traces; 10–140× fewer tokens vs web baselines; abstention calibration at ~300M
+||- [[sparse-rl-updates|Sparse RL Updates]] — RL updates applied to only a subset of parameters; reduces compute, improves stability, BF16 rounding interactions
+||- [[simplified-sparse-attention-gist-tokens|Simplified Sparse Attention via Gist Tokens (SSA)]] — No-arch-changes sparse attention via interleaved gist tokens; selective chunk unfolding; log-linear decoding
+|||- [[synth-training|SYNTH Training — Fully Synthetic Single-Stage LLM Training]] — PleIAs: 58.7k encyclopedic seeds → 80B synthetic tokens; stenographic reasoning traces; 10–140× fewer tokens vs web baselines; abstention calibration at ~300M
 - [[special-token-categories|Special Token Categories for Reasoning]] — High-value token types: reasoning boundary, verification, tool calls, planning, uncertainty
 - [[structure-over-scale|Structure Over Scale]] — Same "CPU is the cluster" bet
 - [[self-play-pretraining|Self-Play Pretraining with Zero Data]] — Randomly initialized transformers co-evolve on synthetic UTM programs; power-law transfer to natural modalities without ever seeing natural data
@@ -203,18 +206,21 @@
 |- [[large-window-laziness|Large Window Laziness]] — EMNLP 2026: larger SWA windows delay retrieval head formation in full-attention layers; efficient attention is an optimization prior
 |- [[pi-attention|pi-Attention — Periodic Sparse Transformers]] — Ring-local + periodic skips at stride π; O(kL + π log L) receptive field; 8.3% lower perplexity than RingAttention
 |- [[rattention|RATTENTION — Minimal SWA with Residual Linear Attention]] — SWA w=512 + residual linear for out-of-window tokens; matches full attention at 3B/12B scales
-|- [[scout-segment-compression|SCOUT — Segment Compression for Transformers]] — Compresses tokens into checkpoint summaries; sub-quadratic; matches full-attention at 400M/1.3B with 10× compute savings
+||- [[scout-segment-compression|SCOUT — Segment Compression for Transformers]] — Compresses tokens into checkpoint summaries; sub-quadratic; matches full-attention at 400M/1.3B with 10× compute savings
+||- [[intra-interleaved-sparse-attention|INTRA — Interleaved Non-contiguous Token spaRse Attention]] — Scatter/Gather relay groups with CQS-compatible kernels; 1.53× FLUX.1-dev, 3.6–8.4× over MoBA; two-layer graph-theoretic reachability
 
 ## Comparisons
 
-||- [[frontier-learning-vs-curriculum-baselines|Frontier Learning vs Curriculum Baselines]] — Frontier learning expands support via mutation+exploration; fixed-pool methods only reweight; PLR is closest prior art; verdict: use frontier learning if task has a parameter vector, AdaRFT/CoDaPO if static set
-||- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
+||- [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — Companion experiments: architecture efficiency vs. data curation precision; design rule for data mixes
+|||- [[frontier-learning-vs-curriculum-baselines|Frontier Learning vs Curriculum Baselines]] — Frontier learning expands support via mutation+exploration; fixed-pool methods only reweight; PLR is closest prior art; verdict: use frontier learning if task has a parameter vector, AdaRFT/CoDaPO if static set
+|||- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
 
 ## Raw Articles
 
 ||- [[corpusmap-entity-centric-navigation|CorpusMap — Entity-Centric Navigation for Agentic Document Search]] — Precomputes cross-document entity links as source-grounded Entity Pages; +6.4–11.7 pts quality, 34–57% fewer tokens; beats raw search, LLM Wiki, Corpus2Skill; GLiNER/GLinker non-LLM path viable
-||- [[token-cues-eliciting-reasoning-base-models|Token Cues for Eliciting Reasoning in Base Models]] — 1–2 token openings recover most RL accuracy gain; causal data edits (Okay→Chicken); KL peaks at first 1–2 tokens; safety side effects on refusal
-||- [[sliding-window-beats-linear-attention|Sliding-Window Beats Linear Attention]] — Static sink+window mask (SWA(64,4)) matches 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory
+|||- [[token-cues-eliciting-reasoning-base-models|Token Cues for Eliciting Reasoning in Base Models]] — 1–2 token openings recover most RL accuracy gain; causal data edits (Okay→Chicken); KL peaks at first 1–2 tokens; safety side effects on refusal
+|||- [[sliding-window-beats-linear-attention|Sliding-Window Beats Linear Attention]] — Static sink+window mask (SWA(64,4)) matches 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory
+|||- [[intra-interleaved-sparse-attention|INTRA — Interleaved Non-contiguous Token spaRse Attention]] — Scatter/Gather relay groups with CQS-compatible FlashAttention kernels; 1.53× FLUX.1-dev, 3.6–8.4× over MoBA; two-layer graph-theoretic reachability between any token pair
 |||- [[m2r-train-all-results|M2R Train-All Results]] — 222 runs analyzed via W&B API; 52 runs with training ≥ 50k and inference ≥ 50 tok/s; codi (1l, w64) fastest at 639k train / 355 infer; 28 architecture families; V2 pure linear attention model analyzed; context extension strategy for pipeline (NTK-Aware → banded SWA → YaRN)
 ||- [[faro-2026-frontier-learning|Frontier Learning — Training LLM Reasoners at the Edge of Capability]] — Open-ended GRPO: procedural generator levels scored by regret; priority sampling + mutation + exploration keeps training on the informative frontier; 5 tasks, 3 model families
 ||- [[reasoning-with-neural-cellular-automata|Reasoning with Neural Cellular Automata]] — Etcheverry et al.: async 3×3 grid cells for multi-step visual reasoning; spatial/time/trial scaling at test time; Maze-OOD 100% at 201×201; ARC-AGI-1 60.3% Pass@64

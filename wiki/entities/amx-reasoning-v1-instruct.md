@@ -12,7 +12,7 @@ state: draft
 # amx-reasoning-v1-instruct
 
 ## Overview
-A ~3.3M active-parameter causal LM checkpoint released by [[greg-diamos]] in September 2026. Trained end-to-end on one Intel AMX core, showing early emergence of basic reasoning and usable passage-grounded QA after ~5.4B tokens. See [[diamos-vs-littlelearner]] for a side-by-side with the LittleLearner program. The training code is in [[greg-tiny-moe-reasoning]].
+A ~3.3M active-parameter causal LM checkpoint released by [[greg-diamos]] in September 2026. Trained end-to-end on one Intel AMX core, showing early emergence of basic reasoning and usable passage-grounded QA after ~5.4B tokens. See [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] for a side-by-side with the LittleLearner program. The training code is in [[greg-tiny-moe-reasoning]].
 
 ## Model Card
 - **Repo:** amx-reasoning-v1-instruct on [Hugging Face](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) (Apache-2.0)
@@ -61,7 +61,7 @@ Vocab mask (800 banned token IDs) lifts EM 15.3→18.2, F1 19.6→23.2.
 The model **retrieves and compares but does not calculate**. DROP miss example: "How many years did Manipur raid the Upper Chindwin region?" → model outputs `4` vs reference `46`. Dates present in passage, subtraction not performed.
 
 ## Pre-Training Failures (Invisible in Loss Curve)
-The pretrained model collapsed into an absorbing state within ~5 free-running tokens (entropy 0.0005). Four failures were found only by looking at something other than loss — none visible in the loss curve. See [[outrageously-small-blog-post]] for full details.
+The pretrained model collapsed into an absorbing state within ~5 free-running tokens (entropy 0.0005). Four failures were found only by looking at something other than loss — none visible in the loss curve. See the Diamos blog post for full details (no wiki page exists).
 
 1. **128 experts collapsed into one function** — RMSNorm participation ratio = 1.0/384 for every MoE layer. Router input constant, all experts saw same rank-one input. Permutation ablation (random reassign experts, watch loss not move) catches this in minutes.
 2. **Zero-initialized expert insertion not function-preserving under top-k** — inserted row still participates in ranking, displaces k-th ranked expert. Fix: grow by splitting (duplicate, jitter router rows, clone optimizer state).

@@ -23,4 +23,3 @@ Do not imitate 5B LittleLearner context 4096 or 64k vocab.
 
 - [[6m-klpo-littlecurriculum-playbook]] — 6M KLPO LittleCurriculum playbook
 - [[critic-free-single-rollout-rl]] — Critic-free single-rollout RL methods
-- [[tiny-lm-reasoning]] — Tiny LM reasoning

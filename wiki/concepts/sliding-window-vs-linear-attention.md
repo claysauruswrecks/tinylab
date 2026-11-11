@@ -3,9 +3,9 @@ title: Sliding-Window Attention vs Linear Attention
 created: 2026-10-06
 updated: 2026-11-01
 type: concept
-tags: [swa, linear-attention, attention-sinks, streaming-llm, kv-cache, long-context, zero-training, jolicoeur-martineau, emnlp-2026, swaa, l2a, switch-attention, lo-go]
-sources: [raw/articles/sliding-window-beats-linear-attention.md, raw/articles/swaa-swa-adaptation.md, raw/articles/l2a-conditional-memory-access.md, raw/articles/switch-attention.md, raw/articles/lo-go-token-level-local-global.md, raw/articles/hybrid-architectures-analysis-2026.md]
-related: [linear-attention, banded-swa, fast-weight-programmers-and-linear-transformers, streaming-llm, longformer, lolcats, qrwkv6, context-language-models, test-time-compute, kv-cache-reuse, swan-architecture, large-window-laziness, native-hybrid-attention, rattention, pi-attention, scout-segment-compression]
+tags: [swa, linear-attention, attention-sinks, streaming-llm, kv-cache, long-context, zero-training, jolicoeur-martineau, emnlp-2026, swaa, l2a, switch-attention, lo-go, gated-delta, mini-cpm-sala, simplified-sparse-attention]
+sources: [raw/articles/sliding-window-beats-linear-attention.md, raw/articles/swaa-swa-adaptation.md, raw/articles/l2a-conditional-memory-access.md, raw/articles/switch-attention.md, raw/articles/lo-go-token-level-local-global.md, raw/articles/hybrid-architectures-analysis-2026.md, raw/articles/gated-deltanet-2.md, raw/articles/mini-cpm-sala.md, raw/articles/simplified-sparse-attention-gist-tokens.md]
+related: [linear-attention, banded-swa, fast-weight-programmers-and-linear-transformers, streaming-llm, longformer, lolcats, qrwkv6, context-language-models, test-time-compute, kv-cache-reuse, swan-architecture, large-window-laziness, native-hybrid-attention, rattention, pi-attention, scout-segment-compression, gated-deltanet-2, mini-cpm-sala, simplified-sparse-attention-gist-tokens]
 ---
 # Sliding-Window Attention vs Linear Attention
 

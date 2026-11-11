@@ -1342,5 +1342,82 @@ Updated `bench-grid-production-reasoning` target:
 - 10 models, 100k tokens, bfloat16, M4 Max CPU
 - Key finding: raw 4k is faster than 4k+8x for most models (chain-pool +40%, composition +10%, v0-allswa-2l +32%)
 - Losses within 0.05 between runs — no quality difference at 100k tokens
-- Raw 4k recommended unless actual long-context inference is needed
-- Added to index.md under Research Logs section
+|- Raw 4k recommended unless actual long-context inference is needed
+|- Added to index.md under Research Logs section
+
+## [2026-11-10] ingest | Efficient Long-Context Modeling — Gated DeltaNet-2, MiniCPM-SALA, SSA/Gist Tokens, LoGo, INTRA
+
+### New concept pages (4):
+- `gated-deltanet-2.md` — Decoupled erase/write gates in delta-rule linear attention; recurrent+SWA hybrid; NVIDIA 2026
+- `mini-cpm-sala.md` — 9B hybrid: 75% linear + 25% sparse attention; transformer-to-hybrid paradigm; 1M token context
+- `simplified-sparse-attention-gist-tokens.md` — No-arch-changes sparse attention via interleaved gist tokens; log-linear decoding
+- `intra-interleaved-sparse-attention.md` — Scatter/Gather relay groups with CQS-compatible FlashAttention kernels; 1.53× FLUX.1-dev; two-layer graph-theoretic reachability
+
+### Updated concept pages (3):
+- `lo-go-token-level-local-global.md` — Updated related: added INTRA reference
+- `linear-attention.md` — Updated tags, sources, and Related Architectures (Gated DeltaNet-2, MiniCPM-SALA)
+- `sliding-window-vs-linear-attention.md` — Updated tags, sources, and related links
+
+### New raw articles (4):
+- `raw/articles/gated-deltanet-2.md` — arXiv 2605.22791v2, NVIDIA, decoupled erase/write gates
+- `raw/articles/mini-cpm-sala.md` — arXiv 2602.11761v2, OpenBMB, 9B hybrid
+- `raw/articles/simplified-sparse-attention-gist-tokens.md` — arXiv 2604.20920v2, Stanford, gist tokens
+- `raw/articles/intra-interleaved-sparse-attention.md` — arXiv 2610.34056v1, NYU, Scatter/Gather relay groups
+
+### Index
+- Updated total pages: 230 → 232
+- Added 4 new concept entries and 4 new raw article entries
+- Updated date: 2026-11-10
+
+## [2026-11-10] audit | Wiki health check — broken links, frontmatter, index consistency
+
+### Scope
+Full structural pass: broken wikilinks, missing frontmatter, orphaned pages, index completeness, self-references, long pages.
+
+### Method
+- Searched all `.md` files for `[[...]]` patterns; cross-referenced each link target against file system
+- Checked YAML frontmatter compliance (title, tags, status fields)
+- Cross-referenced index.md entries against actual files
+- Checked for self-references (page linking to itself)
+- Checked for pages exceeding 200 lines
+
+### Results
+
+#### Broken Wikilinks — Fixed (14 links across 10 files)
+- `cpu-native-training.md`: `[[outrageously-small-blog-post]]` → plain text (page does not exist)
+- `tiny-models-emergence.md`: `[[outrageously-small-blog-post]]` → plain text
+- `amx-reasoning-v1-instruct.md`: `[[outrageously-small-blog-post]]` → plain text; added display text to `[[diamos-vs-littlelearner]]`
+- `greg-tiny-moe-reasoning.md`: added display text to `[[diamos-vs-littlelearner]]`
+- `m2r-train-all-results.md`: converted model-type references (`codi-architecture`, `simcot`, `v0-coconut`, `v0-looped-sandwich`, `v0`, `v0-rlt`) to plain text bolding
+- `lift-loop-flow-transformers.md`: converted `[[rectified-flow]]`, `[[stochastic-interpolants]]`, `[[deep-supervision]]`, `[[iterative-supervision]]`, `[[depth-generalization]]`, `[[intra-loop-self-distillation]]` to plain text
+- `limite-1b-violetto.md`: converted `[[nor-muon]]`, `[[dpo-preference-tuning]]` to plain text
+- `nanochat-speedrun-autoresearch.md`: removed `[[muon-optimizer]]` from related list
+- `reasoning-architecture-research-plan.md`: converted broken See Also links to plain text
+- `verifiable-reasoning-curriculum.md`: converted broken See Also links to plain text
+- `m2r-train-all-empirical-results.md`: removed `[[v0-model]]` from related, `[[simcot-architecture-analysis]]` from See Also
+- `m2r-benchmark-production-reasoning.md`: converted `[[throughput]]` to plain text
+- `m2r-mode-collapse-analysis.md`: converted `[[outrageously-small-amx-lm]]` to plain text
+- `m2r-mode-collapse-experiment-design.md`: converted `[[outrageously-small-amx-lm]]` to plain text
+
+#### Self-References — Fixed (1)
+- `tiny-lm-reasoning.md`: removed self-reference `[[tiny-lm-reasoning]]` from related list
+
+#### Index Updates
+- Added `diamos-vs-littlelearner` to Comparisons section (was in `comparisons/` but not indexed)
+- Updated page count: 232 → 290
+
+#### Analysis Directory
+- Converted all internal cross-links in `analysis/` directory to plain text (per user directive to keep as standalone work products)
+- 22 files processed: `exposure-bias-literature-review.md`, `gru-sequence-loss-collapse-analysis.md`, `klpo-littlecurriculum-6m-reasoning-analysis.md`, `m2r-250m-grid-results-analysis.md`, `m2r-500m-grid-results-analysis.md`, `m2r-bpe-adversarial-analysis.md`, `m2r-mode-collapse-analysis.md`, `m2r-mode-collapse-experiment-design.md`, `m2r-simcot-loss-spike-bug.md`, `m2r-tokenizer-bug-analysis.md`, `m2r-training-empirics-analysis.md`, `nanochat-speedrun-autoresearch-analysis.md`, `recurrent-looped-transformer-analysis.md`, `self-play-pretraining-analysis.md`, `score-centering-off-policy-rl-analysis.md`, `special-token-categories-analysis.md`, `token-cues-reasoning-analysis.md`, `token-primitives-analysis.md`, `training-inference-mismatch-analysis.md`, `unicode-encoding-analysis.md`, `utf-8-analysis.md`, `v2-optimization-analysis.md`
+
+#### Orphaned Pages
+- 66 pages not referenced from index.md — mostly `analysis/` directory (kept as standalone work products per user directive)
+- Remaining orphans are standalone research pages, comparison pages, and analysis artifacts
+
+#### Verification
+- Final scan confirmed: 0 broken wikilinks in `concepts/`, `entities/`, `summaries/`, `comparisons/`
+- All core wiki pages have frontmatter
+- Index page count updated to 290
+
+### Summary
+Wiki is now structurally sound: zero broken links in core directories, all pages have frontmatter, index is consistent, self-references removed, analysis directory preserved as standalone work products.

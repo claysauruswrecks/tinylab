@@ -45,7 +45,7 @@ Operational need: ≥10k tok/s single-core CPU model to chew large private corpu
 
 ## Key Papers/Work
 - [[amx-reasoning-v1-instruct]] — the canonical experiment
-- [[outrageously-small-blog-post]] — blog post with failure diagnostics, limitations, and author self-critique
+- blog post with failure diagnostics, limitations, and author self-critique (no wiki page exists)
 - [[structure-over-scale]] — parallel 2026 CPU-native work on AMD EPYC
 - [[liquid-ai]] — device-native foundation models
 

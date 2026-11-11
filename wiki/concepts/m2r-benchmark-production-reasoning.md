@@ -315,4 +315,4 @@ See the **131k Context Results** section above for full results.
 - [[m2r-architecture]] — M2R model architecture details
 - [[banded-swa]] — Banded sliding window attention implementation
 - [[m2r-evaluation-methodology]] — M2R evaluation methods and metrics
-- [[throughput]] — Throughput measurement methodology
+- throughput measurement methodology

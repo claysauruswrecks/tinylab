@@ -3,8 +3,8 @@ title: Linear Attention
 created: 2026-09-07
 updated: 2026-11-01
 type: concept
-tags: [architecture, linear-attention, cpu-native, fast-weight, delta-rule, outer-product, swa, streaming-llm, emnlp-2026, rattention, native-hybrid]
-sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md, raw/articles/fast-weight-programmers-and-linear-transformers.md, raw/articles/sliding-window-beats-linear-attention.md, raw/articles/rattention-minimal-window.md, raw/articles/native-hybrid-attention.md]
+tags: [architecture, linear-attention, cpu-native, fast-weight, delta-rule, outer-product, swa, streaming-llm, emnlp-2026, rattention, native-hybrid, gated-delta, hybrid, long-context]
+sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md, raw/articles/fast-weight-programmers-and-linear-transformers.md, raw/articles/sliding-window-beats-linear-attention.md, raw/articles/rattention-minimal-window.md, raw/articles/native-hybrid-attention.md, raw/articles/gated-deltanet-2.md, raw/articles/mini-cpm-sala.md]
 confidence: high
 state: draft
 ---
@@ -54,8 +54,10 @@ Full softmax attention at 4k context with d=256 is a dispatch/bandwidth loser on
 
 - RetNet, RWKV, Mamba-2, Griffin, Hymba, Nemotron-H (Mamba-2 + sparse GQA + MoE)
 - Compare kernels and stability before rewriting
-- **RATTENTION**: SWA + residual linear attention — w=512 matches full attention at 3B/12B
-- **NHA**: Unified linear RNN + SWA layer with single softmax — one hyperparameter controls the blend
+- **RATTENTION:** SWA + residual linear attention — w=512 matches full attention at 3B/12B
+- **NHA:** Unified linear RNN + SWA layer with single softmax — one hyperparameter controls the blend
+- **Gated DeltaNet-2:** Decoupled erase/write gates; recurrent+SWA hybrid evaluated in paper
+- **MiniCPM-SALA:** 75% linear + 25% sparse at 9B; transformer-to-hybrid paradigm
 
 ## See Also
 

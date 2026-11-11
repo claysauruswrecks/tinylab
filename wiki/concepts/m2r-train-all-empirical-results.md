@@ -5,7 +5,7 @@ updated: 2026-11-01
 type: summary
 tags: [throughput, empirical, m2r, swa, codi, simcot, v2, linear-attention, cpu-native, torch-compile]
 sources: [summaries/tinylab-train-all-results.md]
-related: [sliding-window-attention, codi-architecture, simcot-architecture, v2-model, v0-model, torch-compile, composition-architecture, lotus-architecture]
+related: [sliding-window-attention, codi-architecture, simcot-architecture, v2-model, torch-compile, composition-architecture, lotus-architecture]
 ---
 
 # M2R Train-All Empirical Throughput Results (2026-10-31)
@@ -20,7 +20,6 @@ See also:
 - [[sliding-window-attention]] — SWA mechanism details
 - [[v2-model]] — V2Model (pure linear attention) architecture
 - [[models]] — CODI model details
-- [[simcot-architecture-analysis]] — SimCoT model details
 
 ## Executive Summary
 

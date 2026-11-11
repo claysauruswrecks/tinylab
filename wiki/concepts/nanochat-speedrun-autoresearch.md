@@ -5,7 +5,7 @@ updated: 2026-10-06
 type: concept
 tags: [speedrun, autoresearch, agent-research, training-optimization, depth-dial, proxy-transfer, climbmix, modded-nanogpt]
 sources: [raw/articles/nanochat-time-to-gpt2-autoresearch.md]
-related: [autoresearch, modded-nanogpt, llm-c, banded-swa, qk-norm, fp8-training, muon-optimizer, context-language-models, test-time-compute]
+related: [autoresearch, modded-nanogpt, llm-c, banded-swa, qk-norm, fp8-training, context-language-models, test-time-compute]
 ---
 # Nanochat Speedrun and Autoresearch
 
@@ -73,8 +73,8 @@ nanochat is Karpathy's minimal full-stack ChatGPT clone: tokenizer, pretraining,
 
 ## Architectural ingredients (inherited or survived search)
 
-|- Flash Attention 3 with window for alternating/banded patterns → see [[banded-swa]]
-|- Muon optimizer (tried to delete in favor of AdamW, could not) → see [[muon-optimizer]]
+| Flash Attention 3 with window for alternating/banded patterns → see [[banded-swa]]
+| Muon optimizer (tried to delete in favor of AdamW, could not) — Muon is a standard optimizer in this stack
 - Residual/skip pathways gated by learnable scalars
 - Value embeddings with regularization
 - fp8 linear layers via torchao, tensorwise scaling

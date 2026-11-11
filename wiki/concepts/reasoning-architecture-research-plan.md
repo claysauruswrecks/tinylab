@@ -461,18 +461,17 @@ The architecture has a credible reasoning advantage if it shows:
 
 ## See Also
 
-- [[verifiable-reasoning-curriculum]] — curriculum design and dataset selection
-- [[open-r1-math-220k]] — public CoT transfer dataset
-- [[open-thoughts-114k]] — cross-domain reasoning SFT dataset
-- [[contamination-control]] — benchmark decontamination protocols
-- [[lighteval]] — Hugging Face evaluation framework
-- [[bbh]] — BIG-Bench Hard benchmark suite
-- [[musr]] — Multi-step soft reasoning benchmark
-- [[arc-ag]] — Abstraction and Reasoning Corpus
-- [[gsm8k]] — Grade-school math benchmark
-- [[math-500]] — Advanced math benchmark
-- [[gpqa]] — Graduate-level science QA
-- [[synthetic-data]] — Synthetic data generation principles
-- [[architecture-search-methodology]] — Two-tier bench→compose workflow
-- [[training-methods]] — Supervised fine-tuning, CoT, RL methods
--  — Benchmark decontamination protocols
+- verifiable-reasoning-curriculum — curriculum design and dataset selection
+- open-r1-math-220k — public CoT transfer dataset
+- open-thoughts-114k — cross-domain reasoning SFT dataset
+- Benchmark decontamination protocols
+- Lighteval — Hugging Face evaluation framework (used in Phase 6)
+- BBH — BIG-Bench Hard benchmark suite
+- MuSR — Multi-step soft reasoning benchmark
+- ARC-AGI — Abstraction and Reasoning Corpus
+- GSM8K — Grade-school math benchmark
+- MATH-500 — Advanced math benchmark
+- GPQA — Graduate-level science QA
+- Synthetic data generation principles
+- architecture-search-methodology — Two-tier bench→compose workflow
+- training-methods — Supervised fine-tuning, CoT, RL methods

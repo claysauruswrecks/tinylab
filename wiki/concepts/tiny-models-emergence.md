@@ -63,7 +63,7 @@ The author acknowledges several gaps:
 - "10k tok/s on CPU" is a design target derived from roofline, not a benchmark result
 
 ## See Also
-- [[outrageously-small-blog-post]] — blog post with failure diagnostics and limitations
+- blog post with failure diagnostics and limitations (no wiki page exists)
 - [[induction-heads]] — ICL circuits literature
 - [[data-curation-as-distillation]] — why 2026 data differs from 2018
 - [[amx-reasoning-v1-instruct]] — the model showing this emergence

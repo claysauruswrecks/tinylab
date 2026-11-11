@@ -185,11 +185,11 @@ The public-data setup should have explicit prohibitions:
 
 ## See Also
 
-- [[training-methods]] — supervised fine-tuning, CoT, RL methods
-- [[open-r1-math-220k]] — public CoT transfer dataset
-- [[open-thoughts-114k]] — cross-domain reasoning SFT dataset
-- [[contamination-control]] — benchmark decontamination protocols
-- [[synthetic-data]] — synthetic data generation principles
-- [[evaluation-battery]] — evaluation framework and benchmarks
-- [[lighteval]] — Hugging Face evaluation framework
-- [[architecture-search-methodology]] — two-tier bench→compose workflow
+- training-methods — supervised fine-tuning, CoT, RL methods
+- open-r1-math-220k — public CoT transfer dataset
+- open-thoughts-114k — cross-domain reasoning SFT dataset
+- Benchmark decontamination protocols
+- Synthetic data generation principles
+- evaluation-battery — evaluation framework and benchmarks
+- Lighteval — Hugging Face evaluation framework (used in evaluation)
+- architecture-search-methodology — two-tier bench→compose workflow

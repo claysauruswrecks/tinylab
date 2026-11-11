@@ -159,11 +159,11 @@ We have **5 competing hypotheses** for why autoregressive generation fails. Each
 
 ### Hypothesis Status (Updated to Oct 28, Post-Literature Review)
 
-1. **H1 (GRU sequence training) is INCONCLUSIVE.** V33 (GRU seq loss) achieved val loss 2.19, V34 achieved 1.32, V35 achieved 0.82 — all significant improvements. BUT autoregressive inference still collapses in ALL cases. Literature review (Oct 28) identifies this as the **exposure bias problem**: teacher forcing trains the GRU on ground truth tokens, but inference uses self-generated tokens, causing hidden state distribution shift. Scheduled sampling (10%→50%) was too conservative — the GRU still sees ground truth 50% of the time. See [[exposure-bias-literature-review]].
+1. **H1 (GRU sequence training) is INCONCLUSIVE.** V33 (GRU seq loss) achieved val loss 2.19, V34 achieved 1.32, V35 achieved 0.82 — all significant improvements. BUT autoregressive inference still collapses in ALL cases. Literature review (Oct 28) identifies this as the **exposure bias problem**: teacher forcing trains the GRU on ground truth tokens, but inference uses self-generated tokens, causing hidden state distribution shift. Scheduled sampling (10%→50%) was too conservative — the GRU still sees ground truth 50% of the time. See Exposure Bias Literature Review.
 2. **H2 (KV caching) is N/A.** KV caching is an inference optimization, not a behavioral fix.
 3. **H3 (Larger capacity) is PARTIALLY TRUE.** d_model=512 with Unicode tokenizer achieves first non-zero ICL accuracy (0.020), but larger capacity alone does not fix collapse. d_model=512 with BPE (V17) performed worse than d_model=256. Larger capacity helps ONLY with correct tokenizer.
 4. **H4 (Autoregressive training) is INFEASIBLE** as a full solution (too slow for 16384 sequences), but **free-running training with short sequences** (from "Flipped Classroom" literature) is a viable V36 candidate.
-5. **H5 (Curriculum learning) is PROMISING.** Literature suggests starting with 0% teacher forcing and increasing it (opposite of Bengio's approach). See [[exposure-bias-literature-review]].
+5. **H5 (Curriculum learning) is PROMISING.** Literature suggests starting with 0% teacher forcing and increasing it (opposite of Bengio's approach). See Exposure Bias Literature Review.
 6. **H6 (Tokenizer mismatch) is CONFIRMED.** This was the root cause for V5-V23. Fixed in V32+ with Unicode tokenizer + PUA-safe.
 7. **H7 (GRU memory bug) is FALSE.** Bug was already fixed in code before V33.
 8. **H8 (Loss function) is PARTIALLY TRUE.** BCE was not the primary issue; sequence-level training is critical. But sequence-level training alone is insufficient due to exposure bias. |
@@ -182,13 +182,13 @@ For each experiment, we measure:
 
 ## See Also
 
-- [[m2r-mode-collapse-analysis]] — Root cause analysis
-- [[m2r-mode-collapse-experiment-design]] — Original experiment design
-- [[m2r-architecture]] — Model architecture definitions
-- [[training-inference-mismatch]] — Training vs inference gap
-- [[inference-quality-assessment]] — How to measure generation quality
-- [[fastsimcot-collapse-experiment-results]] — Detailed results
-- [[exposure-bias-literature-review]] — Literature review on exposure bias and collapse mitigation strategies
+- M2R Mode Collapse Analysis — Root cause analysis
+- M2R Mode Collapse Experiment Design — Original experiment design
+- M2R Architecture — Model architecture definitions
+- Training Inference Mismatch — Training vs inference gap
+- Inference Quality Assessment — How to measure generation quality
+- Fastsimcot Collapse Experiment Results — Detailed results
+- Exposure Bias Literature Review — Literature review on exposure bias and collapse mitigation strategies
 
 ## H5: SWA Padding Bug (Discovered Oct 26)
 
@@ -237,7 +237,7 @@ For each experiment, we measure:
 
 ### See Also
 
-- [[swa-architecture-reasoning-research]] — Full SWA-specific research review
-- [[exposure-bias-literature-review]] — Exposure bias and GRU collapse literature
-- [[gru-sequence-loss-collapse-analysis]] — FastSimCoT-specific collapse analysis
-- [[all-swa-architecture-analysis]] — simcot/codi architecture comparison and all-SWA variants
+- Swa Architecture Reasoning Research — Full SWA-specific research review
+- Exposure Bias Literature Review — Exposure bias and GRU collapse literature
+- Gru Sequence Loss Collapse Analysis — FastSimCoT-specific collapse analysis
+- All Swa Architecture Analysis — simcot/codi architecture comparison and all-SWA variants

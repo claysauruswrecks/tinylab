@@ -5,13 +5,13 @@ updated: 2026-10-06
 type: concept
 tags: [math-reasoning, sample-efficiency, nor-muon, exclusive-self-attention, mudd, hybrid-attention, partial-rope, dpso, checkpoint-souping]
 sources: [raw/articles/limite-1b-violetto.md]
-related: [exclusive-self-attention, mudd-former, nor-muon, hybrid-attention, partial-rope, checkpoint-souping, dpo-preference-tuning, modded-nanogpt, fp8-training, swiglu-mlp]
+related: [exclusive-self-attention, mudd-former, nor-muon, hybrid-attention, partial-rope, checkpoint-souping, modded-nanogpt, fp8-training, swiglu-mlp]
 ---
 # Limite 1B-Violetto — Sample-Efficient Math Reasoning Transformer
 
 Limite 1B-Violetto is a 1B-parameter dense decoder-only Transformer released by Paradigma (October 2026) under Apache 2.0. Targets high sample-efficiency mathematical reasoning: pretrained from scratch on 237B math-centric tokens, reaching 94.01% on AIME 2026 and 74.25% on BeyondAIME at 1.71 × 10²¹ FLOPs (pretraining + distillation + SFT; RL excluded).
 
-Intentionally only lightly instruction-tuned for single-turn mathematical solving and as a fast parallel component inside larger systems, not as a general assistant. Uses [[nor-muon]] (orthogonalized momentum + neuron-wise normalization) for pretraining and [[dpo-preference-tuning]] in post-training.
+Intentionally only lightly instruction-tuned for single-turn mathematical solving and as a fast parallel component inside larger systems, not as a general assistant. Uses NorMuon (orthogonalized momentum + neuron-wise normalization) for pretraining and DPO preference tuning in post-training.
 
 ## Architecture
 

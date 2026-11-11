@@ -74,18 +74,18 @@ The experiment sweeps 28+ model families across multiple hyperparameter configur
 ## Key Findings
 
 ### Fastest Training: CODI
-- [[codi-architecture]] architecture dominates throughput. Single-layer codi with w64 window achieves **638k tok/s** training throughput and **355 tok/s** inference — the fastest of any model tested.
+- **codi** architecture dominates throughput. Single-layer codi with w64 window achieves **638k tok/s** training throughput and **355 tok/s** inference — the fastest of any model tested.
 - Learning rate has minimal impact on throughput for codi (636k-638k across lr1e-4, lr3e-4, lr5e-4, lr1e-3), but affects loss.
 - Best loss among high-throughput models: 1.3546 (codi 1l w64, lr3e-4).
 - codi maintains high throughput even at 2-4 layers. 4-layer codi still hits 154k tok/s training.
 
 ### Best Inference: CODI + Simcot
-- [[simcot]] is the second-fastest architecture for both training and inference.
+- **simcot** is the second-fastest architecture for both training and inference.
 - Single-layer simcot with w64 window: 533-534k tok/s train, 343 tok/s inference across all learning rates.
 - Inference gap between w64 and w128 windows is smaller for simcot than codi.
 
 ### Coconut: Fast but High Loss
-- [[v0-coconut]] variants achieve 280-380k tok/s training but have **~9-10 loss** after only 60 steps.
+- **v0-coconut** variants achieve 280-380k tok/s training but have **~9-10 loss** after only 60 steps.
 - These ran fewer steps (60 vs 2000), so loss is not directly comparable.
 - Latent token count (2/4/8) has minimal impact on throughput or loss.
 - d_model size affects throughput: d128=382k, d192=257k, d256=237k, d512=185k.
@@ -96,7 +96,7 @@ The experiment sweeps 28+ model families across multiple hyperparameter configur
 - Layer count has no effect on loss (1l through 12l all = 1.8225).
 
 ### Looped Architectures: Slow
-- [[v0-looped-sandwich]] variants are the slowest group, max ~98k tok/s training.
+- **v0-looped-sandwich** variants are the slowest group, max ~98k tok/s training.
 - Highest parameter count variants (12 layers) are among the slowest.
 - Loss is consistently ~9.71 across all configurations.
 
@@ -319,14 +319,14 @@ All 222 runs finished. No runs in progress.
 
 ## Notes
 
-- [[codi-architecture]] and [[simcot]] are the clear winners for throughput-focused experiments.
+- **codi** and **simcot** are the clear winners for throughput-focused experiments.
 - Window size (64 vs 128 vs 256) has the largest throughput impact for single-layer models.
 - model `composition` architecture has the most stable loss across configurations (~1.8225 flatline).
-- [[v0-coconut]] variants have unusually high loss (~9-10) — likely a different loss function or early termination.
-- [[v0-looped-sandwich]] is the slowest architecture family, suggesting overhead from looping mechanism.
+- **v0-coconut** variants have unusually high loss (~9-10) — likely a different loss function or early termination.
+- **v0-looped-sandwich** is the slowest architecture family, suggesting overhead from looping mechanism.
 - Learning rate has minimal impact on throughput but significant impact on loss (especially for simcot: lr1e-4 = 1.50 loss, lr1e-3 = 2.54 loss).
-- [[v0]] models achieve surprisingly low loss (0.2636) but very low throughput (~40k train, 21 infer).
-- [[v0-rlt]] has fast training (139-155k) but extremely low inference (~2 tok/s) — likely because readout is factorized, not tied.
+- **v0** models achieve surprisingly low loss (0.2636) but very low throughput (~40k train, 21 infer).
+- **v0-rlt** has fast training (139-155k) but extremely low inference (~2 tok/s) — likely because readout is factorized, not tied.
 
 ## Known Wiki Conflicts
 

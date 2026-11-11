@@ -171,6 +171,6 @@ The hypothesis is invalidated if:
 
 - [[m2r-mode-collapse-analysis]] — Root cause analysis
 - [[amx-reasoning-v1-instruct]] — AMX model card
-- [[outrageously-small-amx-lm]] — AMX paper analysis
+- AMX paper analysis (no wiki page exists for outrageously-small-amx-lm)
 - [[tiny-lm-reasoning]] — Tiny LM reasoning constraints
 - [[reasoning-architecture-research-plan]] — Full research plan

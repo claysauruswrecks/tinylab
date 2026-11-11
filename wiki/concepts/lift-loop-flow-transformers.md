@@ -55,14 +55,14 @@ Key design choice: targets are **fractional corrections** (1-s)b + s u*, not ful
 
 ### Flow matching backbone
 
-LiFT operates on the [[flow-matching]] framework (Lipman et al., ICLR 2023) with a [[diffusion-transformer|DiT]] backbone (Peebles & Xie, ICCV 2023). The velocity-field objective L_FM(θ) = E[||v_θ(x,t) - u*||²] is standard; LiFT changes what happens inside each velocity network call. Flow matching is closely related to [[rectified-flow]] (iterative trajectory straightening) and [[stochastic-interpolants]] (general transport plans).
+LiFT operates on the [[flow-matching]] framework (Lipman et al., ICLR 2023) with a [[diffusion-transformer|DiT]] backbone (Peebles & Xie, ICCV 2023). The velocity-field objective L_FM(θ) = E[||v_θ(x,t) - u*||²] is standard; LiFT changes what happens inside each velocity network call. Flow matching is closely related to rectified flow (iterative trajectory straightening); stochastic interpolants is a related general transport framework.
 
 ### Looping strategies compared
 
 || Method | Supervision | Teacher | Depth extrapolation |
 ||--------|-------------|---------|---------------------|
 || **LiFT** | Fractional path (1-s)b + s u* | None (self-anchor) | Yes (2→16 loops) |
-|| **ELT** (Goyal et al.) | Full target via [[intra-loop-self-distillation|ILSD]] | Detached full-depth teacher | Limited (image) |
+|| **ELT** (Goyal et al.) | Full target via intra-loop self-distillation (ILSD) | Detached full-depth teacher | Limited (image) |
 || **Looped-DiT** (Chng et al.) | Full u* at every depth | None | Limited (spatial detail erodes) |
 || **Universal Transformer** (Dehghani et al.) | Full target | None | Yes (algorithmic tasks) |
 
@@ -70,7 +70,7 @@ LiFT positions itself between ELT (no teacher-student distillation, continuous d
 
 ### Deep supervision variants
 
-Naive [[deep-supervision]] asks every loop to predict the same target u*, which works but degrades past training depth. [[iterative-supervision]] supervises every loop step but with identical targets. LiFT's trajectory supervision is a third option: each loop gets a **different fractional target** (1-s)b + s u*, enabling [[depth-generalization]] without a teacher.
+Naive deep supervision asks every loop to predict the same target u*, which works but degrades past training depth. Iterative supervision supervises every loop step but with identical targets. LiFT's trajectory supervision is a third option: each loop gets a different fractional target (1-s)b + s u*, enabling depth generalization without a teacher.
 
 ### Relation to language looped transformers
 

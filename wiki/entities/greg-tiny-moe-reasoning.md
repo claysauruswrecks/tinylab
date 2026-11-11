@@ -25,4 +25,4 @@ If reproducing the MoE pretrain (E=128, ~3.65M active), the training code is in 
 - [[m2r-architecture]] — the model family
 -  — the shipped instruct checkpoint (dense, no MoE)
 - [[littlelearner-project]] — the LittleLearner companion experiment
-- [[diamos-vs-littlelearner]] — side-by-side comparison with LittleLearner
+- [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — side-by-side comparison with LittleLearner

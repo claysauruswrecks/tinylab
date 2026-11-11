@@ -64,9 +64,9 @@ This is the **exposure bias problem** (also called "teacher forcing gap"):
 |------------------------|---------------|--------------------|--------|
 | 0% (V33) | 100% | 0% | GRU never sees errors |
 | 10%→50% (V34-V35) | 100%→50% | 0%→50% | Partial exposure, but 50% GT still dominates. V35 val loss 0.82 but still collapses. |
-| 0%→100% (V36?) | 100%→0% | 0%→100% | Full exposure at end of training. See [[exposure-bias-literature-review]]. |
-| Imitation loss (V36?) | 100%→100% | 0%→0% | Teacher-forced and self-generated modes produce same hidden states. See [[exposure-bias-literature-review]]. |
-| Professor forcing (V36?) | 100%→100% | 0%→0% | Adversarial training to match hidden state distributions. See [[exposure-bias-literature-review]]. |
+| 0%→100% (V36?) | 100%→0% | 0%→100% | Full exposure at end of training. See Exposure Bias Literature Review. |
+| Imitation loss (V36?) | 100%→100% | 0%→0% | Teacher-forced and self-generated modes produce same hidden states. See Exposure Bias Literature Review. |
+| Professor forcing (V36?) | 100%→100% | 0%→0% | Adversarial training to match hidden state distributions. See Exposure Bias Literature Review. |
 | 0%→0% (hypothetical) | 0% | 100% | Full exposure, but training unstable |
 
 The 50% ceiling in V34-V35 means the GRU still sees ground truth half the time. This creates a **mixture distribution** that the GRU cannot handle during inference (where it only sees predictions).
@@ -112,10 +112,10 @@ Investigate alternative memory mechanisms (e.g., different recurrent architectur
 
 **Priority order (updated 2026-10-28 after literature review):**
 
-1. **Imitation loss (from DYSI, Lin & Joty 2023):** Add MSE loss between GRU hidden states from teacher-forced vs. self-generated modes. See [[exposure-bias-literature-review]].
-2. **Full free-running training (from "Flipped Classroom"):** Start with 0% teacher forcing, increase over time. See [[exposure-bias-literature-review]].
-3. **Professor forcing (Goyal et al. 2016):** Add discriminator to match hidden state distributions. See [[exposure-bias-literature-review]].
-4. **Inference-time state-space damping:** Detect and prevent GRU hidden state convergence to low-dimensional subspace. See [[exposure-bias-literature-review]].
+1. **Imitation loss (from DYSI, Lin & Joty 2023):** Add MSE loss between GRU hidden states from teacher-forced vs. self-generated modes. See Exposure Bias Literature Review.
+2. **Full free-running training (from "Flipped Classroom"):** Start with 0% teacher forcing, increase over time. See Exposure Bias Literature Review.
+3. **Professor forcing (Goyal et al. 2016):** Add discriminator to match hidden state distributions. See Exposure Bias Literature Review.
+4. **Inference-time state-space damping:** Detect and prevent GRU hidden state convergence to low-dimensional subspace. See Exposure Bias Literature Review.
 5. **Architectural changes:** Alternative memory mechanisms (last resort).
 
 ### Key Literature Insights
@@ -128,7 +128,7 @@ Investigate alternative memory mechanisms (e.g., different recurrent architectur
 
 ## See Also
 
-- [[fastsimcot-collapse-experiment-suite]] — Full experiment catalog
-- [[fastsimcot-collapse-experiment-results]] — Detailed results
-- [[training-inference-mismatch]] — Training vs inference gap
-- [[exposure-bias-literature-review]] — Exposure bias in sequence models
+- Fastsimcot Collapse Experiment Suite — Full experiment catalog
+- Fastsimcot Collapse Experiment Results — Detailed results
+- Training Inference Mismatch — Training vs inference gap
+- Exposure Bias Literature Review — Exposure bias in sequence models
