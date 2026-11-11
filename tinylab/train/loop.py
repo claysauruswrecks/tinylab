@@ -338,14 +338,14 @@ def training_loop(session: TrainingSession) -> None:
                 )
 
             # ------------------------------------------------------------------
-            # Early stopping: throughput-based (checks after 5 min)
-            # ------------------------------------------------------------------
-            # We wait 5 minutes for the throughput to stabilize, then check
-            # both training and inference tok/s. No token-count gate — a slow
-            # run at 30 tok/s would never reach 20M tokens before timing out.
+            # Early stopping: throughput-based (checks after 5 min of training)
+            # We wait 5 minutes of effective training time for the throughput
+            # to stabilize, then check both training and inference tok/s.
+            # No token-count gate — a slow run at 30 tok/s would never reach
+            # 20M tokens before timing out.
             elapsed = time.time() - train_start
             effective_elapsed = elapsed - snapshot_elapsed_total
-            if elapsed > 300:
+            if effective_elapsed > 300:
                 train_tok_s = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
                 if train_tok_s < config.train.min_tok_s:
                     print(f"Early stop: training throughput {train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
