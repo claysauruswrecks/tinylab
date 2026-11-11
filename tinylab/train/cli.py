@@ -500,4 +500,10 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Composition: DeepLoop residual scale (default: 0.1). Ignored unless --model=composition.",
     )
+    p.add_argument(
+        "--re-inject",
+        action="store_true",
+        default=False,
+        help="Composition: Enable input re-injection via beta. Ignored unless --model=composition.",
+    )
     return p.parse_args()

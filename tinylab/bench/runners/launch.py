@@ -327,6 +327,14 @@ def build_train_args(
     if experiment.yarn_mode is not None:
         args.extend(["--yarn-mode", str(experiment.yarn_mode)])
 
+    # Composition model args
+    if experiment.n_rounds is not None:
+        args.extend(["--n-rounds", str(experiment.n_rounds)])
+    if experiment.n_experts is not None:
+        args.extend(["--n-experts", str(experiment.n_experts)])
+    if experiment.re_inject:
+        args.append("--re-inject")
+
     # Data / training budget (duplicate of seq_len/total_tokens check above — harmless)
     # Kept for backward compatibility with YAML experiments that only set these
 

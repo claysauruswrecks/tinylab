@@ -180,6 +180,8 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["n_experts"] = args.n_experts
         if args.depth_scale is not None:
             model_kwargs["depth_scale"] = args.depth_scale
+        if args.re_inject:
+            model_kwargs["re_inject"] = True
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

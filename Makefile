@@ -295,12 +295,12 @@ train-production-reasoning-global:
 	@echo "Early stop: min_tok_s=50000"
 	@echo "Throughput sample: every 10 steps (captures ramp-over-time trajectory)"
 	@echo "Dataset: LittleCurriculum-Chat math.parquet"
-	@echo "Config: bench/experiments_grid_global.yaml"
+	@echo "Config: bench/experiments_grid_global_new.yaml"
 	@echo ""
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
-	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --mode serial --output-dir $(OUTPUT_DIR)
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global_new.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --mode serial --output-dir $(OUTPUT_DIR)
 	@echo ""
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
@@ -322,12 +322,12 @@ train-production-reasoning-global-parallel:
 	@echo "Early stop: min_tok_s=50000"
 	@echo "Throughput sample: every 10 steps (captures ramp-over-time trajectory)"
 	@echo "Dataset: LittleCurriculum-Chat math.parquet"
-	@echo "Config: bench/experiments_grid_global.yaml"
+	@echo "Config: bench/experiments_grid_global_new.yaml"
 	@echo ""
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
-	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --mode parallel --workers $(WORKERS) --output-dir $(OUTPUT_DIR)
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_global_new.yaml --total-tokens $(TOTAL_TOKENS) --throughput-sample-every 10 --mode parallel --workers $(WORKERS) --output-dir $(OUTPUT_DIR)
 	@echo ""
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
