@@ -193,9 +193,6 @@ class CompositionModel(nn.Module):
                 else:
                     block_out = block(x, mask, doc)
 
-                # MoR gating: frozen tokens carry forward unchanged
-                block_out = torch.where(active, block_out, x)
-
                 # DeepLoop residual: x = RMSNorm(alpha * x + scale * block_out)
                 x = x * self.alpha + scale.unsqueeze(-1) * block_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
