@@ -642,9 +642,8 @@ def _safe_forward(model: nn.Module, seq_len: int = 32) -> tuple[float, float]:
     idx = torch.randint(0, model.c.vocab_size, (B, T), device=device)
     tgt = torch.randint(0, model.c.vocab_size, (B, T), device=device)
 
-    # Build causal mask
-    mask = torch.tril(torch.ones(T, T, device=device, dtype=torch.bool))
-    mask = mask.unsqueeze(0)
+    # Build SWA mask (the model's attention module uses chunked SWA, not full causal)
+    mask = None  # swa_mask will be built inside SlidingWindowAttention
 
     # Warmup
     try:
@@ -669,63 +668,75 @@ def _safe_forward(model: nn.Module, seq_len: int = 32) -> tuple[float, float]:
     return (end - start) * 1000, loss.item()
 
 
-def run_ablation_bench() -> list[dict[str, Any]]:
+def run_ablation_bench(seq_len: int = 16384) -> list[dict[str, Any]]:
     """Run composition ablation benchmark and return results."""
-    # Use same config as model_bench for fair comparison
-    cfg = ModelConfig(d_model=64, n_layers=3, vocab_size=128)
+    # Sweep the same grid parameters as the production config
+    # composition: window=64..512, d=64..512, layers=1..3
+    configs: list[tuple[str, ModelConfig]] = [
+        ("w64-d64-l3", ModelConfig(d_model=64, n_layers=3, d_ff=128, vocab_size=128, q_heads=4, kv_heads=1, d_head=16, window=64)),
+        ("w128-d128-l3", ModelConfig(d_model=128, n_layers=3, d_ff=256, vocab_size=128, q_heads=4, kv_heads=1, d_head=32, window=128)),
+        ("w256-d256-l3", ModelConfig(d_model=256, n_layers=3, d_ff=512, vocab_size=128, q_heads=4, kv_heads=1, d_head=64, window=256)),
+        ("w512-d512-l3", ModelConfig(d_model=512, n_layers=3, d_ff=1024, vocab_size=128, q_heads=8, kv_heads=1, d_head=64, window=512)),
+    ]
 
-    models: list[tuple[str, nn.Module]] = [
-        # V1: old simple design
-        ("composition_v1", CompositionV1(cfg, n_rounds=1, n_experts=2, depth_scale=1.0, n_blocks=1)),
-
-        # V2: current full design
-        ("composition_v2", CompositionV2(cfg, n_rounds=3, n_experts=3)),
-
-        # V2 ablations
-        ("composition_v2_noround", CompositionV2NoRound(cfg, n_rounds=1, n_experts=1)),
-        ("composition_v2_noreinject", CompositionV2NoReinject(cfg, n_rounds=3, n_experts=3)),
-        ("composition_v2_noscale", CompositionV2NoScale(cfg, n_rounds=3, n_experts=3)),
-        ("composition_v2_noanchor", CompositionV2NoAnchor(cfg, n_rounds=3, n_experts=3)),
+    model_classes: list[tuple[str, type]] = [
+        ("v1", CompositionV1),
+        ("v2", CompositionV2),
+        ("v2_noround", CompositionV2NoRound),
+        ("v2_noreinject", CompositionV2NoReinject),
+        ("v2_noscale", CompositionV2NoScale),
+        ("v2_noanchor", CompositionV2NoAnchor),
     ]
 
     results: list[dict[str, Any]] = []
-    for name, model in models:
-        fwd_ms, loss = _safe_forward(model, seq_len=32)
-        n_params = model.stored_params()
 
-        # Count forward passes per step
-        if name.startswith("composition_v1"):
-            fwd_passes = model.n_rounds * model.n_blocks
-        elif name == "composition_v2":
-            fwd_passes = 1 + model.n_looped * model.n_rounds  # anchor + looped
-        elif name == "composition_v2_noround":
-            fwd_passes = 1 + model.n_looped * model.n_rounds
-        elif name == "composition_v2_noreinject":
-            fwd_passes = 1 + model.n_looped * model.n_rounds
-        elif name == "composition_v2_noscale":
-            fwd_passes = 1 + model.n_looped * model.n_rounds
-        elif name == "composition_v2_noanchor":
-            fwd_passes = model.n_looped * model.n_rounds  # no anchor
-        else:
-            fwd_passes = -1
+    for cfg_name, cfg in configs:
+        for model_name, ModelCls in model_classes:
+            # Build instance with appropriate params
+            if model_name == "v1":
+                model = ModelCls(cfg, n_rounds=1, n_experts=2, depth_scale=1.0, n_blocks=min(cfg.n_layers, 2))
+            elif model_name == "v2":
+                model = ModelCls(cfg, n_rounds=3, n_experts=3)
+            elif model_name == "v2_noround":
+                model = ModelCls(cfg, n_rounds=1, n_experts=1)
+            else:
+                model = ModelCls(cfg, n_rounds=3, n_experts=3)
 
-        row = {
-            "model": name,
-            "n_params": n_params,
-            "forward_ms": round(fwd_ms, 3),
-            "loss": round(loss, 6),
-            "fwd_passes_per_step": fwd_passes,
-            "n_rounds": model.n_rounds,
-        }
-        results.append(row)
-        print(f"{name:35s} params={n_params:>8d}  fwd={fwd_ms:>8.1f}ms  loss={loss:.6f}  passes={fwd_passes}")
+            fwd_ms, loss = _safe_forward(model, seq_len=seq_len)
+            n_params = model.stored_params()
+
+            # Count forward passes per step
+            if model_name == "v1":
+                fwd_passes = model.n_rounds * model.n_blocks
+            elif model_name == "v2_noanchor":
+                fwd_passes = cfg.n_layers * model.n_rounds  # all blocks looped, no anchor
+            else:
+                n_looped = max(cfg.n_layers - 1, 1)
+                fwd_passes = 1 + n_looped * model.n_rounds  # anchor + looped
+
+            row = {
+                "config": cfg_name,
+                "model": model_name,
+                "d_model": cfg.d_model,
+                "n_layers": cfg.n_layers,
+                "window": cfg.window,
+                "n_params": n_params,
+                "forward_ms": round(fwd_ms, 3),
+                "loss": round(loss, 6),
+                "fwd_passes_per_step": fwd_passes,
+                "n_rounds": model.n_rounds,
+                "seq_len": seq_len,
+            }
+            results.append(row)
+            print(f"{cfg_name:12s} {model_name:16s} d={cfg.d_model:>4d} l={cfg.n_layers}  "
+                  f"params={n_params:>8d}  fwd={fwd_ms:>10.1f}ms  loss={loss:.6f}  passes={fwd_passes}")
 
     return results
 
 
 def write_csv(results: list[dict[str, Any]]) -> None:
     """Write results to CSV."""
-    fieldnames = ["model", "n_params", "forward_ms", "loss", "fwd_passes_per_step", "n_rounds"]
+    fieldnames = ["config", "model", "d_model", "n_layers", "window", "n_params", "forward_ms", "loss", "fwd_passes_per_step", "n_rounds", "seq_len"]
     with open(CSV_PATH, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -737,13 +748,15 @@ def write_csv(results: list[dict[str, Any]]) -> None:
 if __name__ == "__main__":
     import math  # needed for V2 classes
 
+    seq_len = int(os.environ.get("SEQ_LEN", "16384"))
     print("=== Composition Ablation Benchmark ===")
+    print(f"Sequence length: {seq_len}")
     print(f"Devices: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'}")
     torch.set_num_threads(os.cpu_count() or 1)
     print(f"Threads: {os.cpu_count()}")
     print()
 
-    results = run_ablation_bench()
+    results = run_ablation_bench(seq_len)
     write_csv(results)
 
     print("\nDone.")
