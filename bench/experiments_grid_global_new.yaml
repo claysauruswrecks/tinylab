@@ -1,7 +1,7 @@
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
 data_source: local
 experiments:
-- name: grid-global-composition-l3-r1-w64-d128-s16k
+- name: grid-global-composition-l3-r1-w64-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -24,7 +24,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w64-d256-s16k
+- name: grid-global-composition-l3-r1-w64-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -47,7 +47,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w128-d128-s16k
+- name: grid-global-composition-l3-r1-w128-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -70,7 +70,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w128-d256-s16k
+- name: grid-global-composition-l3-r1-w128-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -93,7 +93,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w64-d128-s16k
+- name: grid-global-composition-l3-r1-w256-d128-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 128
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r1-w256-d256-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 256
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r3-w64-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -116,7 +162,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w64-d256-s16k
+- name: grid-global-composition-l3-r3-w64-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -139,7 +185,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w128-d128-s16k
+- name: grid-global-composition-l3-r3-w128-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -162,7 +208,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w128-d256-s16k
+- name: grid-global-composition-l3-r3-w128-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -185,7 +231,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w64-d128-s16k
+- name: grid-global-composition-l3-r3-w256-d128-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 128
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r3-w256-d256-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 256
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r6-w64-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -208,7 +300,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w64-d256-s16k
+- name: grid-global-composition-l3-r6-w64-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -231,7 +323,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w128-d128-s16k
+- name: grid-global-composition-l3-r6-w128-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -254,7 +346,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w128-d256-s16k
+- name: grid-global-composition-l3-r6-w128-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -277,7 +369,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w64-d128-s16k
+- name: grid-global-composition-l3-r6-w256-d128-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 128
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r6-w256-d256-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 256
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r1-w64-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -300,7 +438,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w64-d256-s16k
+- name: grid-global-composition-l6-r1-w64-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -323,7 +461,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w128-d128-s16k
+- name: grid-global-composition-l6-r1-w128-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -346,7 +484,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w128-d256-s16k
+- name: grid-global-composition-l6-r1-w128-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -369,7 +507,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w64-d128-s16k
+- name: grid-global-composition-l6-r1-w256-d128-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 128
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r1-w256-d256-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 256
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r3-w64-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -392,7 +576,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w64-d256-s16k
+- name: grid-global-composition-l6-r3-w64-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -415,7 +599,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w128-d128-s16k
+- name: grid-global-composition-l6-r3-w128-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -438,7 +622,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w128-d256-s16k
+- name: grid-global-composition-l6-r3-w128-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -461,7 +645,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w64-d128-s16k
+- name: grid-global-composition-l6-r3-w256-d128-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 128
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r3-w256-d256-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 256
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r6-w64-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -484,7 +714,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w64-d256-s16k
+- name: grid-global-composition-l6-r6-w64-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -507,7 +737,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w128-d128-s16k
+- name: grid-global-composition-l6-r6-w128-d128-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -530,7 +760,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w128-d256-s16k
+- name: grid-global-composition-l6-r6-w128-d256-s16384
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -553,7 +783,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w64-d128-s32k
+- name: grid-global-composition-l6-r6-w256-d128-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 128
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r6-w256-d256-s16384
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 256
+  seq_len: 16384
+  seq_len_cap: 16384
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r1-w64-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -576,7 +852,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w64-d256-s32k
+- name: grid-global-composition-l3-r1-w64-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -599,7 +875,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w128-d128-s32k
+- name: grid-global-composition-l3-r1-w128-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -622,7 +898,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w128-d256-s32k
+- name: grid-global-composition-l3-r1-w128-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -645,7 +921,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w64-d128-s32k
+- name: grid-global-composition-l3-r1-w256-d128-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 128
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r1-w256-d256-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 256
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r3-w64-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -668,7 +990,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w64-d256-s32k
+- name: grid-global-composition-l3-r3-w64-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -691,7 +1013,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w128-d128-s32k
+- name: grid-global-composition-l3-r3-w128-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -714,7 +1036,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w128-d256-s32k
+- name: grid-global-composition-l3-r3-w128-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -737,7 +1059,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w64-d128-s32k
+- name: grid-global-composition-l3-r3-w256-d128-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 128
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r3-w256-d256-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 256
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r6-w64-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -760,7 +1128,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w64-d256-s32k
+- name: grid-global-composition-l3-r6-w64-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -783,7 +1151,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w128-d128-s32k
+- name: grid-global-composition-l3-r6-w128-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -806,7 +1174,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w128-d256-s32k
+- name: grid-global-composition-l3-r6-w128-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -829,7 +1197,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w64-d128-s32k
+- name: grid-global-composition-l3-r6-w256-d128-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 128
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r6-w256-d256-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 256
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r1-w64-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -852,7 +1266,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w64-d256-s32k
+- name: grid-global-composition-l6-r1-w64-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -875,7 +1289,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w128-d128-s32k
+- name: grid-global-composition-l6-r1-w128-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -898,7 +1312,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w128-d256-s32k
+- name: grid-global-composition-l6-r1-w128-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -921,7 +1335,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w64-d128-s32k
+- name: grid-global-composition-l6-r1-w256-d128-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 128
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r1-w256-d256-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 256
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r3-w64-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -944,7 +1404,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w64-d256-s32k
+- name: grid-global-composition-l6-r3-w64-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -967,7 +1427,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w128-d128-s32k
+- name: grid-global-composition-l6-r3-w128-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -990,7 +1450,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w128-d256-s32k
+- name: grid-global-composition-l6-r3-w128-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1013,7 +1473,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w64-d128-s32k
+- name: grid-global-composition-l6-r3-w256-d128-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 128
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r3-w256-d256-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 256
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r6-w64-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1036,7 +1542,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w64-d256-s32k
+- name: grid-global-composition-l6-r6-w64-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1059,7 +1565,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w128-d128-s32k
+- name: grid-global-composition-l6-r6-w128-d128-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1082,7 +1588,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w128-d256-s32k
+- name: grid-global-composition-l6-r6-w128-d256-s32768
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1105,7 +1611,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w64-d128-s64k
+- name: grid-global-composition-l6-r6-w256-d128-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 128
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r6-w256-d256-s32768
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 256
+  seq_len: 32768
+  seq_len_cap: 32768
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r1-w64-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1128,7 +1680,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w64-d256-s64k
+- name: grid-global-composition-l3-r1-w64-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1151,7 +1703,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w128-d128-s64k
+- name: grid-global-composition-l3-r1-w128-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1174,7 +1726,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r1-w128-d256-s64k
+- name: grid-global-composition-l3-r1-w128-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1197,7 +1749,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w64-d128-s64k
+- name: grid-global-composition-l3-r1-w256-d128-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 128
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r1-w256-d256-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 256
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r3-w64-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1220,7 +1818,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w64-d256-s64k
+- name: grid-global-composition-l3-r3-w64-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1243,7 +1841,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w128-d128-s64k
+- name: grid-global-composition-l3-r3-w128-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1266,7 +1864,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r3-w128-d256-s64k
+- name: grid-global-composition-l3-r3-w128-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1289,7 +1887,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w64-d128-s64k
+- name: grid-global-composition-l3-r3-w256-d128-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 128
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r3-w256-d256-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 256
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r6-w64-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1312,7 +1956,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w64-d256-s64k
+- name: grid-global-composition-l3-r6-w64-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1335,7 +1979,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w128-d128-s64k
+- name: grid-global-composition-l3-r6-w128-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1358,7 +2002,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l3-r6-w128-d256-s64k
+- name: grid-global-composition-l3-r6-w128-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1381,7 +2025,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w64-d128-s64k
+- name: grid-global-composition-l3-r6-w256-d128-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 128
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l3-r6-w256-d256-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 3
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 256
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r1-w64-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1404,7 +2094,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w64-d256-s64k
+- name: grid-global-composition-l6-r1-w64-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1427,7 +2117,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w128-d128-s64k
+- name: grid-global-composition-l6-r1-w128-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1450,7 +2140,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r1-w128-d256-s64k
+- name: grid-global-composition-l6-r1-w128-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1473,7 +2163,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w64-d128-s64k
+- name: grid-global-composition-l6-r1-w256-d128-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 128
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r1-w256-d256-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 1
+  n_experts: 1
+  window: 256
+  d_model: 256
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r3-w64-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1496,7 +2232,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w64-d256-s64k
+- name: grid-global-composition-l6-r3-w64-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1519,7 +2255,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w128-d128-s64k
+- name: grid-global-composition-l6-r3-w128-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1542,7 +2278,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r3-w128-d256-s64k
+- name: grid-global-composition-l6-r3-w128-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1565,7 +2301,53 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w64-d128-s64k
+- name: grid-global-composition-l6-r3-w256-d128-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 128
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r3-w256-d256-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  d_model: 256
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r6-w64-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1588,7 +2370,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w64-d256-s64k
+- name: grid-global-composition-l6-r6-w64-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1611,7 +2393,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w128-d128-s64k
+- name: grid-global-composition-l6-r6-w128-d128-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1634,7 +2416,7 @@ experiments:
   yarn_factor: 0.0
   throughput_sample_every: 10
   re_inject: true
-- name: grid-global-composition-l6-r6-w128-d256-s64k
+- name: grid-global-composition-l6-r6-w128-d256-s65536
   data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
   data_source: local
   total_tokens: 25000000
@@ -1649,6 +2431,52 @@ experiments:
   n_rounds: 6
   n_experts: 6
   window: 128
+  d_model: 256
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r6-w256-d128-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 6
+  n_experts: 6
+  window: 256
+  d_model: 128
+  seq_len: 65536
+  seq_len_cap: 65536
+  lr: 0.001
+  warmup: 2000
+  yarn_factor: 0.0
+  throughput_sample_every: 10
+  re_inject: true
+- name: grid-global-composition-l6-r6-w256-d256-s65536
+  data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  data_source: local
+  total_tokens: 25000000
+  tokens_per_step: 16384
+  dtype: bf16
+  grad_clip: 1.0
+  weight_decay: 0.1
+  tokenizer_type: unicode
+  num_epochs: null
+  model: composition
+  n_layers: 6
+  n_rounds: 6
+  n_experts: 6
+  window: 256
   d_model: 256
   seq_len: 65536
   seq_len_cap: 65536
