@@ -146,6 +146,9 @@ def training_loop(session: TrainingSession) -> None:
     snap_latency: float | None = None
     snap_tok_s: float | None = None
     snap_actual_gen: int | None = None
+    # Cumulative wall time spent on snapshot inference — deducted from
+    # throughput calculations so reported tok/s reflects training only.
+    snapshot_elapsed_total: float = 0.0
 
     # Throughput sampling — captures the ramp-over-time trajectory
     # because throughput on CPU ramps over several minutes
@@ -277,6 +280,7 @@ def training_loop(session: TrainingSession) -> None:
                     reasoning_log_every,
                     stored,
                     grad_overlap,
+                    snapshot_elapsed_total,
                 )
                 # Propagate snapshot data to loop scope so it survives
                 # when validation never runs (short grid runs).
@@ -286,13 +290,15 @@ def training_loop(session: TrainingSession) -> None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
                         snap_actual_gen = _snap_gen
+                        snapshot_elapsed_total += _snap_lat
 
             # Validation + ICL probes
             if step > 0 and step % config.train.val_every == 0:
                 if step_metrics is None:
                     # Compute step metrics if not already logged
                     elapsed = time.time() - train_start
-                    tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0.0
+                    effective_elapsed = elapsed - snapshot_elapsed_total
+                    tok_per_sec = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
                     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
                     efficiency_ratio = 0.0
                     alpha = 0.0
@@ -338,8 +344,9 @@ def training_loop(session: TrainingSession) -> None:
             # both training and inference tok/s. No token-count gate — a slow
             # run at 30 tok/s would never reach 20M tokens before timing out.
             elapsed = time.time() - train_start
+            effective_elapsed = elapsed - snapshot_elapsed_total
             if elapsed > 300:
-                train_tok_s = tokens_seen / elapsed
+                train_tok_s = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
                 if train_tok_s < config.train.min_tok_s:
                     print(f"Early stop: training throughput {train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
                     break
@@ -351,10 +358,12 @@ def training_loop(session: TrainingSession) -> None:
             step += 1
             tokens_seen += config.train.tokens_per_step or config.data.sequence_length
 
-            # Periodic throughput sampling — captures ramp-over-time trajectory
+            # Periodic throughput sampling — captures ramp-over-time trajectory.
+            # Deduct snapshot wall time so tok/s reflects training only.
             if sample_every is not None and (sample_every == 0 or step % sample_every == 0):
                 elapsed = time.time() - train_start
-                train_tok_s = tokens_seen / elapsed if elapsed > 0 else 0.0
+                effective_elapsed = elapsed - snapshot_elapsed_total
+                train_tok_s = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
                 throughput_samples.append((step, train_tok_s, elapsed))
                 if sample_every > 0 and step % (sample_every * 5) == 0:
                     print(f"  [SAMPLE] step={step} tok_s={train_tok_s:.1f} elapsed={elapsed:.0f}s", flush=True)
@@ -418,7 +427,8 @@ def training_loop(session: TrainingSession) -> None:
     # Metrics JSON
     # ------------------------------------------------------------------
     elapsed_total = time.time() - train_start
-    tok_per_sec = tokens_seen / elapsed_total if elapsed_total > 0 else 0.0
+    effective_elapsed = elapsed_total - snapshot_elapsed_total
+    tok_per_sec = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
     _loss_val = 0.0
     try:
         _loss_val = loss.item()
@@ -849,6 +859,7 @@ def _log_step(
     reasoning_log_every,
     stored,
     grad_overlap,
+    snapshot_elapsed_total: float = 0.0,
 ) -> tuple[float, float, float, float, float | None, float | None, int | None]:
     """Log per-step metrics to W&B and console.
 
@@ -858,7 +869,8 @@ def _log_step(
     from .scheduler import compute_alpha
 
     elapsed = time.time() - train_start
-    tok_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
+    effective_elapsed = elapsed - snapshot_elapsed_total
+    tok_per_sec = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0
 
     # Per-step gradient stats
     grad_norm = 0.0
