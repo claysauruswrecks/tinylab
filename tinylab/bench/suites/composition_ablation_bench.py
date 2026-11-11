@@ -624,12 +624,15 @@ class CompositionV2NoRound(CompositionV2Base):
 #  Benchmark runner                                                       #
 # ====================================================================== #
 
-def _safe_forward(model: nn.Module, seq_len: int = 32) -> tuple[float, float]:
+def _safe_forward(model: nn.Module, seq_len: int = 32,
+                  mode: str = "off") -> tuple[float, float]:
     """Run a single forward pass and measure time.
 
     Args:
         model: Model instance.
         seq_len: Sequence length for dummy input.
+        mode: "off" = full_loss, "compiled" = compiled_loss method (chunked),
+              "torch_compile" = torch.compile(full_loss).
 
     Returns:
         (forward_time_ms, loss) tuple.
@@ -639,29 +642,46 @@ def _safe_forward(model: nn.Module, seq_len: int = 32) -> tuple[float, float]:
     model.eval()
 
     B, T = 1, seq_len
+    torch.manual_seed(42)
     idx = torch.randint(0, model.c.vocab_size, (B, T), device=device)
     tgt = torch.randint(0, model.c.vocab_size, (B, T), device=device)
 
     # Build SWA mask (the model's attention module uses chunked SWA, not full causal)
-    mask = None  # swa_mask will be built inside SlidingWindowAttention
+    mask = None
 
-    # Warmup
+    if mode == "compiled":
+        if hasattr(model, "compiled_loss"):
+            loss_fn = model.compiled_loss
+        else:
+            loss_fn = model.full_loss
+    elif mode == "torch_compile":
+        if hasattr(model, "enable_compile"):
+            model.enable_compile("reduce-overhead")
+            loss_fn = model._compiled_loss_fn
+        else:
+            loss_fn = model.full_loss
+    else:
+        loss_fn = model.full_loss
+
+    # Warmup (2 passes for torch_compile to stabilize)
     try:
-        with torch.no_grad():
-            _ = model.full_loss(idx, tgt, mask)
+        for _ in range(2):
+            with torch.no_grad():
+                _ = loss_fn(idx, tgt, mask)
     except TypeError:
-        with torch.no_grad():
-            _ = model.full_loss(idx, tgt, mask, use_checkpointing=False)
+        for _ in range(2):
+            with torch.no_grad():
+                _ = loss_fn(idx, tgt, mask, use_checkpointing=False)
     torch.cuda.synchronize() if torch.cuda.is_available() else None
 
     # Measure
     start = time.perf_counter()
     try:
         with torch.no_grad():
-            loss = model.full_loss(idx, tgt, mask)
+            loss = loss_fn(idx, tgt, mask)
     except TypeError:
         with torch.no_grad():
-            loss = model.full_loss(idx, tgt, mask, use_checkpointing=False)
+            loss = loss_fn(idx, tgt, mask, use_checkpointing=False)
     torch.cuda.synchronize() if torch.cuda.is_available() else None
     end = time.perf_counter()
 
@@ -702,41 +722,45 @@ def run_ablation_bench(seq_len: int = 16384) -> list[dict[str, Any]]:
             else:
                 model = ModelCls(cfg, n_rounds=3, n_experts=3)
 
-            fwd_ms, loss = _safe_forward(model, seq_len=seq_len)
-            n_params = model.stored_params()
+            # Run with all three compile modes
+            for mode in ["off", "compiled", "torch_compile"]:
+                fwd_ms, loss = _safe_forward(model, seq_len=seq_len, mode=mode)
+                n_params = model.stored_params()
 
-            # Count forward passes per step
-            if model_name == "v1":
-                fwd_passes = model.n_rounds * model.n_blocks
-            elif model_name == "v2_noanchor":
-                fwd_passes = cfg.n_layers * model.n_rounds  # all blocks looped, no anchor
-            else:
-                n_looped = max(cfg.n_layers - 1, 1)
-                fwd_passes = 1 + n_looped * model.n_rounds  # anchor + looped
+                # Count forward passes per step
+                if model_name == "v1":
+                    fwd_passes = model.n_rounds * model.n_blocks
+                elif model_name == "v2_noanchor":
+                    fwd_passes = cfg.n_layers * model.n_rounds
+                else:
+                    n_looped = max(cfg.n_layers - 1, 1)
+                    fwd_passes = 1 + n_looped * model.n_rounds
 
-            row = {
-                "config": cfg_name,
-                "model": model_name,
-                "d_model": cfg.d_model,
-                "n_layers": cfg.n_layers,
-                "window": cfg.window,
-                "n_params": n_params,
-                "forward_ms": round(fwd_ms, 3),
-                "loss": round(loss, 6),
-                "fwd_passes_per_step": fwd_passes,
-                "n_rounds": model.n_rounds,
-                "seq_len": seq_len,
-            }
-            results.append(row)
-            print(f"{cfg_name:12s} {model_name:16s} d={cfg.d_model:>4d} l={cfg.n_layers}  "
-                  f"params={n_params:>8d}  fwd={fwd_ms:>10.1f}ms  loss={loss:.6f}  passes={fwd_passes}")
+                row = {
+                    "config": cfg_name,
+                    "model": model_name,
+                    "compile": mode,
+                    "d_model": cfg.d_model,
+                    "n_layers": cfg.n_layers,
+                    "window": cfg.window,
+                    "n_params": n_params,
+                    "forward_ms": round(fwd_ms, 3),
+                    "loss": round(loss, 6),
+                    "fwd_passes_per_step": fwd_passes,
+                    "n_rounds": model.n_rounds,
+                    "seq_len": seq_len,
+                }
+                results.append(row)
+                print(f"{cfg_name:12s} {model_name:16s} compile={mode:14s}  "
+                      f"d={cfg.d_model:>4d} l={cfg.n_layers}  "
+                      f"params={n_params:>8d}  fwd={fwd_ms:>10.1f}ms  loss={loss:.6f}  passes={fwd_passes}")
 
     return results
 
 
 def write_csv(results: list[dict[str, Any]]) -> None:
     """Write results to CSV."""
-    fieldnames = ["config", "model", "d_model", "n_layers", "window", "n_params", "forward_ms", "loss", "fwd_passes_per_step", "n_rounds", "seq_len"]
+    fieldnames = ["config", "model", "compile", "d_model", "n_layers", "window", "n_params", "forward_ms", "loss", "fwd_passes_per_step", "n_rounds", "seq_len"]
     with open(CSV_PATH, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
