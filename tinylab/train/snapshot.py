@@ -478,10 +478,10 @@ def full_io_snapshot(
                 # Get token IDs from PUA registry (never AMX vendor).
                 from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-                think_token_id = SPECIAL_TOKEN_PUA["think"] - 0xF0000
-                think_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
-                answer_token_id = SPECIAL_TOKEN_PUA["answer"] - 0xF0000
-                answer_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
+                think_start_id = SPECIAL_TOKEN_PUA["reasoning:start"] - 0xF0000
+                think_end_id = SPECIAL_TOKEN_PUA["reasoning:end"] - 0xF0000
+                answer_start_id = SPECIAL_TOKEN_PUA["answer:start"] - 0xF0000
+                answer_end_id = SPECIAL_TOKEN_PUA["answer:end"] - 0xF0000
 
                 in_thought = True
                 for _ in range(min(max_new_tokens, 128)):
@@ -513,10 +513,10 @@ def full_io_snapshot(
                         else:
                             top_p_probs = top_p_probs / total
                             next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
-                        if next_token.item() == think_end_token_id:
+                        if next_token.item() == think_end_id:
                             in_thought = False
                             next_token = torch.tensor(
-                                [[answer_token_id]],
+                                [[answer_start_id]],
                                 dtype=torch.long,
                                 device=generated.device,
                             )
@@ -526,7 +526,7 @@ def full_io_snapshot(
                         next_token = next_logits.argmax(dim=-1, keepdim=True)
                         if eos_id > 0 and next_token.item() == eos_id:
                             break
-                        if answer_end_token_id > 0 and next_token.item() == answer_end_token_id:
+                        if answer_end_id > 0 and next_token.item() == answer_end_id:
                             break
 
                     generated = torch.cat([generated, next_token], dim=1)
@@ -585,10 +585,10 @@ def full_io_snapshot(
                     # Get token IDs from PUA registry (never AMX vendor).
                     from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-                    think_token_id = SPECIAL_TOKEN_PUA["think"] - 0xF0000
-                    think_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
-                    answer_token_id = SPECIAL_TOKEN_PUA["answer"] - 0xF0000
-                    answer_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
+                    think_start_id = SPECIAL_TOKEN_PUA["reasoning:start"] - 0xF0000
+                    think_end_id = SPECIAL_TOKEN_PUA["reasoning:end"] - 0xF0000
+                    answer_start_id = SPECIAL_TOKEN_PUA["answer:start"] - 0xF0000
+                    answer_end_id = SPECIAL_TOKEN_PUA["answer:end"] - 0xF0000
 
                     in_thought = True
                     if in_thought:
@@ -605,10 +605,10 @@ def full_io_snapshot(
                         else:
                             top_p_probs = top_p_probs / total
                             next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
-                        if next_token.item() == think_end_token_id:
+                        if next_token.item() == think_end_id:
                             in_thought = False
                             next_token = torch.tensor(
-                                [[answer_token_id]],
+                                [[answer_start_id]],
                                 dtype=torch.long,
                                 device=generated.device,
                             )
@@ -620,7 +620,7 @@ def full_io_snapshot(
                         next_token = l.argmax(dim=-1, keepdim=True)
                         if eos_id > 0 and next_token.item() == eos_id:
                             break
-                        if answer_end_token_id > 0 and next_token.item() == answer_end_token_id:
+                        if answer_end_id > 0 and next_token.item() == answer_end_id:
                             break
                         generated = torch.cat([generated, next_token], dim=1)
                         actual_gen_count += 1
@@ -808,8 +808,8 @@ def full_io_snapshot(
         snapshot_gen = gen_response if gen_response else ""
 
     if reasoning_mode and snapshot_gen:
-        think_marker = "<|atom:tinylab:v0:think|>"
-        answer_marker = "<|atom:tinylab:v0:answer|>"
+        think_marker = "<|atom:tinylab:v0:reasoning:start|>"
+        answer_marker = "<|atom:tinylab:v0:answer:start|>"
         if think_marker in snapshot_gen:
             parts = snapshot_gen.split(think_marker, 1)
             before = parts[0]

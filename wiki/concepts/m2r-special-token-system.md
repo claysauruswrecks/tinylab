@@ -30,10 +30,8 @@ M2R reserves 15 special tokens (IDs 0–14) in the vocabulary for reasoning, dia
 | 8 | `<|scx:v1:final:start|>` | Start of final answer |
 | 9 | `<|scx:v1:final:end|>` | End of final answer |
 | 10 | `<|scx:v1:eot|>` | End of turn |
-| 11 | `<|atom:tinylab:v0:think|>` | Quiet-STaR-Lite think token |
-| 12 | `<|atom:tinylab:v0:eot|>` | Quiet-STaR-Lite end-think (reuses EOT) |
-| 13 | `<|atom:tinylab:v0:answer|>` | Quiet-STaR-Lite answer token |
-| 14 | `<|atom:tinylab:v0:eot|>` | Quiet-STaR-Lite end-answer (reuses EOT) |
+| 11 | `<|atom:tinylab:v0:think|>` | Quiet-STaR-Lite think token (deprecated, use reasoning:start) |
+| 12 | `<|atom:tinylab:v0:answer|>` | Quiet-STaR-Lite answer token (deprecated, use answer:start) |
 
 ## History
 

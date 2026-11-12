@@ -526,7 +526,7 @@ def _run_reasoning_step(
 ) -> torch.Tensor:
     """Execute one Quiet-STaR-Lite reasoning step."""
 
-    # Build thought+answer sequence
+    # Build thought+answer sequence using paired start/end markers
     think_min = args.think_min_len
     think_max = args.think_max_len
     think_temp = args.think_temperature
@@ -534,22 +534,21 @@ def _run_reasoning_step(
 
     tokenizer = None
 
-    # Get think/end/answer token IDs from PUA registry (never AMX vendor).
+    # Get token IDs from PUA registry (never AMX vendor).
     from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-    think_token_id = SPECIAL_TOKEN_PUA["think"] - 0xF0000
-    answer_token_id = SPECIAL_TOKEN_PUA["answer"] - 0xF0000
-    # No /think or /answer tokens — use eot for both end markers
-    think_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
-    answer_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
+    think_start_id = SPECIAL_TOKEN_PUA["reasoning:start"] - 0xF0000
+    think_end_id = SPECIAL_TOKEN_PUA["reasoning:end"] - 0xF0000
+    answer_start_id = SPECIAL_TOKEN_PUA["answer:start"] - 0xF0000
+    answer_end_id = SPECIAL_TOKEN_PUA["answer:end"] - 0xF0000
 
     if any(
         x is None
         for x in [
-            think_token_id,
-            think_end_token_id,
-            answer_token_id,
-            answer_end_token_id,
+            think_start_id,
+            think_end_id,
+            answer_start_id,
+            answer_end_id,
         ]
     ):
         # Reasoning tokens not found in tokenizer. Fall back to standard
@@ -580,7 +579,7 @@ def _run_reasoning_step(
         use_compiled_body = args.compile and hasattr(model, "_compiled_body_fn")
 
         # Generate thought tokens
-        think_tokens = [think_token_id]
+        think_tokens = [think_start_id]
         for _ in range(think_max):
             cap = args.seq_len_cap or config.data.sequence_length
             if generated_ids.shape[1] >= cap:
@@ -608,7 +607,7 @@ def _run_reasoning_step(
             next_token = torch.multinomial(top_p_probs, 1).item()
             think_tokens.append(next_token)
 
-            if next_token == think_end_token_id:
+            if next_token == think_end_id:
                 break
             if len(think_tokens) >= think_max:
                 break
@@ -617,7 +616,7 @@ def _run_reasoning_step(
         generated_ids = torch.cat([generated_ids, think_tensor], dim=1)
 
         # Append answer token
-        answer_start = torch.tensor([[answer_token_id]], dtype=torch.long, device=device)
+        answer_start = torch.tensor([[answer_start_id]], dtype=torch.long, device=device)
         generated_ids = torch.cat([generated_ids, answer_start], dim=1)
 
         # Generate answer tokens
@@ -633,7 +632,7 @@ def _run_reasoning_step(
             logits = model.tied_logits(hidden)
             last_logits = logits[0, -1, :]
             next_token = last_logits.argmax(dim=-1).item()
-            if next_token == answer_end_token_id:
+            if next_token == answer_end_id:
                 break
 
             next_tok_tensor = torch.tensor([[next_token]], dtype=torch.long, device=device)
@@ -643,7 +642,7 @@ def _run_reasoning_step(
                 break
 
         # Append answer-end token
-        answer_end_tensor = torch.tensor([[answer_end_token_id]], dtype=torch.long, device=device)
+        answer_end_tensor = torch.tensor([[answer_end_id]], dtype=torch.long, device=device)
         generated_ids = torch.cat([generated_ids, answer_end_tensor], dim=1)
 
         # Apply seq_len_cap

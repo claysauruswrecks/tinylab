@@ -36,6 +36,9 @@ SPECIAL_TOKEN_PUA: dict[str, int] = {
     # Quiet-STaR-Lite reasoning tokens
     "think": 0xF000B,
     "answer": 0xF000C,
+    # Reserved for future use
+    "answer:start": 0xF000D,
+    "answer:end": 0xF000E,
 }
 
 #: Mapping from PUA code point -> symbolic name (reverse lookup).
