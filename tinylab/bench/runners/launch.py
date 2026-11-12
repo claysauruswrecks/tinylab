@@ -101,6 +101,8 @@ def build_run_slug(experiment: ExperimentDef | dict[str, Any]) -> str:
         "seq_len_cap",
         "tokens_per_step",
         "yarn_factor",
+        "n_rounds",
+        "n_experts",
     )
 
     # Helper to get value from either ExperimentDef or dict
