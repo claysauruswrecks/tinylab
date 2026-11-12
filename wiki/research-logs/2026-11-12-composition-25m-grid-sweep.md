@@ -184,6 +184,50 @@ l=6 achieves lower best loss but higher mean loss (inflated by 22 divergent runs
 
 All 108 experiments have `n_experts == n_rounds`. No mismatches in the grid.
 
+## Inference Throughput (tok/s)
+
+88 of 108 runs have inference metrics logged. 20 runs (all r=6 + some r=3 at high seq/d_model) have no inference data.
+
+### Top 5 by Training Throughput per Seq Length
+
+**Seq 16,384:**
+1. 99,038 train / 30.7 infer — l=3 r=1 w=128 d=128, loss=2.325
+2. 93,155 train / 24.8 infer — l=3 r=1 w=256 d=128, loss=1.629
+3. 88,127 train / 20.4 infer — l=3 r=1 w=64 d=256, loss=3.340
+4. 81,016 train / 24.5 infer — l=3 r=1 w=128 d=256, loss=1.510
+5. 78,942 train / 21.7 infer — l=3 r=1 w=256 d=256, loss=0.594
+
+**Seq 32,768:**
+1. 71,321 train / 37.3 infer — l=3 r=1 w=64 d=128, loss=5.891
+2. 57,310 train / 30.8 infer — l=3 r=1 w=128 d=128, loss=4.506
+3. 54,148 train / 12.1 infer — l=3 r=1 w=256 d=128, loss=4.086
+4. 46,564 train / 25.0 infer — l=3 r=1 w=64 d=256, loss=1.674
+5. 43,591 train / 21.3 infer — l=3 r=1 w=128 d=256, loss=4.999
+
+**Seq 65,536:**
+1. 38,592 train / 18.1 infer — l=3 r=1 w=64 d=128, loss=3.227
+2. 33,617 train / 18.0 infer — l=3 r=1 w=128 d=128, loss=5.394
+3. 31,322 train / 14.2 infer — l=3 r=1 w=256 d=128, loss=5.343
+4. 25,921 train / 15.7 infer — l=3 r=1 w=64 d=256, loss=4.860
+5. 23,961 train / 13.3 infer — l=3 r=1 w=128 d=256, loss=5.775
+
+### Inference tok/s Summary
+
+| Factor | Mean Infer (tok/s) | Range |
+|--------|-------------------|-------|
+| Seq 16k | 13.9 | 3.3–30.7 |
+| Seq 32k | 13.8 | 5.3–37.3 |
+| Seq 65k | 10.9 | 5.3–18.1 |
+| l=3 | 14.9 | 5.3–37.3 |
+| l=6 | 10.7 | 3.3–26.8 |
+| r=1 | 18.0 | 7.4–37.3 |
+| r=3 | 11.1 | 3.8–26.8 |
+| r=6 | 7.7 | 3.3–12.3 |
+
+Inference throughput is strongly correlated with training throughput (Pearson r = 0.840). Higher training throughput generally means higher inference throughput, but the relationship is config-dependent. r=1 configs consistently achieve the best inference performance (mean 18.0 tok/s), while r=6 configs are ~2.3x slower (mean 7.7 tok/s).
+
+Inference tok/s is much lower than training tok/s (3–37 vs 5k–99k) because inference runs single-step generation with KV cache, while training processes full batches with parallel attention.
+
 ## Recommended Configurations
 
 ### For Production (train ≥50k, infer ≥50, loss ≤2.0)
