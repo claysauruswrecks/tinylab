@@ -1421,3 +1421,23 @@ Full structural pass: broken wikilinks, missing frontmatter, orphaned pages, ind
 
 ### Summary
 Wiki is now structurally sound: zero broken links in core directories, all pages have frontmatter, index is consistent, self-references removed, analysis directory preserved as standalone work products.
+
+
+## [2026-11-12] create | Composition 25M Token Grid Sweep
+- research-logs/2026-11-12-composition-25m-grid-sweep.md — 108 experiments: window × d_model × rounds × layers × seq_len
+- Round-1 dominates: loss 4.99, throughput 39,769 tok/s (std dev 24,915)
+- Best config: l=6 r=1 w=256 d=128 s=16384 (loss=0.281 at 38,859 tok/s)
+- Fastest: l=3 r=1 w=128 d=128 s=16384 (99,038 tok/s)
+- 22 runs diverge (r=6/r=3 d=256 high-seq, loss >10, throughput still measured)
+- Pareto frontier: loss-throughput correlation r=-0.666
+- Window choice is secondary (Round-1 only analysis: loss 4.79-5.39 across all windows)
+- index.md updated: total pages 291
+## [2026-11-12] update | Composition 25M Grid Sweep — Review fixes
+- Added std dev columns to round/seq_len/window tables
+- Fixed seq_len N counts: 36/30/22 (not 36/36/36)
+- Added round-1-only window analysis (excluded r=3/r=6 which masked window effect)
+- Added Pareto frontier with Pearson correlation (r=-0.666)
+- Fixed fastest config: l=3 r=1 w=128 d=128 (99k), not w=256
+- Fixed l=3 vs l=6 nuance: l=3 faster, but l=6 achieves lower best loss
+- Fixed divergence: 22 runs, not 20; pattern is r=6/r=3 d=256 not l=6 r=6
+- Replaced "diverges" with "degrades" for d=256 at long seq
