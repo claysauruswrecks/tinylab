@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-10 | Total pages: 290
+> Updated: 2026-11-12 | Total pages: 293
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -132,9 +132,10 @@
 |- [[roofline|Roofline Analysis]] — Sustains: ~2,231 GF/s bf16 matrix multiply
 |- [[sampled-softmax|Sampled Softmax]] — 16k BPE + sampled softmax + ban list is a pile of hacks
 |- [[score-centering|Score Centering]] — Additive correction for RL drift under training-inference mismatch
-|- [[sliding-window-attention|Sliding Window Attention]] — Window size: 256 tokens
-|- [[context-window-extension|Context Window Extension Methods]] — Survey of 15+ methods: PI, NTK-Aware, Dynamic NTK, YaRN, LongRoPE, LongRoPE2, CLiNE, Infini-Transformer, LongLoRA, Cascading KV Cache, ALiBi, CLex; comparison table and rankings
-|- [[context-extension-analysis|Context Extension — Research Analysis for M2R]] — Deep analysis of why cyclic `rope_window` is not extension, M2R's structural advantage (linear attention is already length-agnostic), and a novel hybrid proposal: different RoPE scaling per layer type
+- [[sliding-window-attention|Sliding Window Attention]] — Window size: 256 tokens
+- [[context-window-extension|Context Window Extension Methods]] — Survey of 15+ methods: PI, NTK-Aware, Dynamic NTK, YaRN, LongRoPE, LongRoPE2, CLiNE, Infini-Transformer, LongLoRA, Cascading KV Cache, ALiBi, CLex; comparison table and rankings
+- [[sequence-length-scheduling|Sequence Length Scheduling in LLM Training]] — VSL (Cerebras 29% FLOPs savings), Seq Len Warmup (8–40× batch/LR gains), ProLong two-stage (64K→512K), Length Curriculum + YaRN; practical recommendations for 16K→64K pretrain
+- [[context-extension-analysis|Context Extension — Research Analysis for M2R]] — Deep analysis of why cyclic `rope_window` is not extension, M2R's structural advantage (linear attention is already length-agnostic), and a novel hybrid proposal: different RoPE scaling per layer type
 |- [[banded-swa-context-extension|Banded SWA and Context Extension]] — Banded SWA is a kernel optimization, not an architectural change; same RoPE bottleneck; per-model extension strategies for codi/simcot/composition/v0; recommended upgrade path: NTK-Aware → banded SWA → YaRN
 ||- [[sparse-rl-updates|Sparse RL Updates]] — RL updates applied to only a subset of parameters; reduces compute, improves stability, BF16 rounding interactions
 ||- [[simplified-sparse-attention-gist-tokens|Simplified Sparse Attention via Gist Tokens (SSA)]] — No-arch-changes sparse attention via interleaved gist tokens; selective chunk unfolding; log-linear decoding
@@ -232,7 +233,8 @@
 
 ## Research Logs
 
-- [[2026-11-11-composition-16k-sweep|Composition Model — 16k Context Sweep]] — 144 experiments across 4 seq_len × 4 window × 4 depth × 3 size. Depth resilience confirmed. l1 d128 w128 best overall (640k train, 102 infer, loss 0.22).
+|- [[2026-11-11-composition-16k-sweep|Composition Model — 16k Context Sweep]] — 144 experiments across 4 seq_len × 4 window × 4 depth × 3 size. Depth resilience confirmed. l1 d128 w128 best overall (640k train, 102 infer, loss 0.22).
+|- [[2026-11-12-composition-25m-grid-sweep|Composition Model — 25M Token Grid Sweep]] — 108 experiments: window × d_model × rounds × layers × seq_len. Round-1 dominates. Best: l=6 r=1 w=256 d=128 s=16384 (loss=0.281 at 38,859 tok/s). Fastest: l=3 r=1 w=128 d=128 s=16384 (99k tok/s).
 - [[2026-11-08-context-extension-sweep|Context Extension Sweep — Raw 4k vs 4k+8x YaRN]] — Empirical comparison: 10 models, 100k tokens, bfloat16 on M4 Max CPU. Raw 4k is faster and produces comparable losses.
 
 ## 2026-11-08: Throughput Discrepancy Analysis

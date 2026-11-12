@@ -1461,3 +1461,14 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - Pearson correlation train/infer: r=0.840
 - 20 runs have no inference data (all r=6 + some r=3 high-seq/d_model)
 - index.md updated: total pages 292
+## [2026-11-12] update | MAX metrics and ramp analysis for composition grid sweep
+- Updated all throughput values in composition grid sweep wiki to MAX across steps (not last step)
+- Added ramp analysis: training throughput ramp <1% max vs last; inference throughput ramp 0.7–5.4% mean (up to 115% max)
+- Added Round-3 Top 5 per seq length with inference tok/s
+- index.md updated: total pages 292
+## [2026-11-12] create | Sequence Length Scheduling in LLM Training
+- New concept page: `concepts/sequence-length-scheduling.md` — comprehensive survey of 7 methods: VSL (Cerebras 29% FLOPs savings), Sequence Length Warmup (NeurIPS 2022, 8–40× batch/LR gains), Length Curriculum + Randomized YaRN (2025), ProLong two-stage (Princeton 64K→512K with RoPE base reset), CLEX proportional scaling, Dataset Decomposition, and AMX fixed-length approach
+- Practical recommendations for 16K→64K pretrain strategy
+- Trade-off table comparing compute savings, stability, and complexity per method
+- Cross-references to context-window-extension, recurrent-looped-transformer, exposure-bias-literature-review, kaplan-hoffmann-scaling
+- index.md updated: total pages 293
