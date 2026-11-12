@@ -101,30 +101,30 @@ The Pareto frontier shows that l=3 r=1 configs with w=128/256 d=128/256 form the
 - l=3 r=1 w=128 d=128 s=16384 — 99,038 tok/s, loss=2.325
 - l=3 r=1 w=256 d=128 s=16384 — 93,155 tok/s, loss=1.629
 
-### 8. Round-3 Top 5 by Sequence Length
+### 8. Round-3 Top 5 by Sequence Length (MAX metrics)
 
 **Seq 16,384:**
-1. 40,807 tok/s — l=3 w=64 d=128, loss=0.573
-2. 36,603 tok/s — l=3 w=128 d=128, loss=3.226
-3. 33,874 tok/s — l=3 w=256 d=128, loss=3.251
-4. 32,822 tok/s — l=3 w=64 d=256, loss=0.566
-5. 29,076 tok/s — l=3 w=128 d=256, loss=0.646
+1. 40,908 train / 26.8 infer — l=3 w=64 d=128, loss=0.573
+2. 36,970 train / 21.2 infer — l=3 w=128 d=128, loss=3.226
+3. 34,252 train / 14.0 infer — l=3 w=256 d=128, loss=3.251
+4. 32,822 train / 19.0 infer — l=3 w=64 d=256, loss=0.566
+5. 29,076 train / 13.6 infer — l=3 w=128 d=256, loss=0.646
 
 **Seq 32,768:**
-1. 22,792 tok/s — l=3 w=64 d=128, loss=8.485
-2. 19,910 tok/s — l=3 w=128 d=128, loss=8.511
-3. 18,759 tok/s — l=3 w=256 d=128, loss=8.548
-4. 15,383 tok/s — l=3 w=64 d=256, loss=6.579
-5. 15,160 tok/s — l=3 w=128 d=256, loss=6.334
+1. 22,792 train / 14.2 infer — l=3 w=64 d=128, loss=8.485
+2. 19,910 train / 15.3 infer — l=3 w=128 d=128, loss=8.511
+3. 18,759 train / 11.0 infer — l=3 w=256 d=128, loss=8.548
+4. 15,383 train / 18.6 infer — l=3 w=64 d=256, loss=6.579
+5. 15,160 train / 14.7 infer — l=3 w=128 d=256, loss=6.334
 
 **Seq 65,536:**
-1. 12,981 tok/s — l=3 w=64 d=128, loss=9.663
-2. 11,332 tok/s — l=3 w=128 d=128, loss=9.594
-3. 10,466 tok/s — l=3 w=256 d=128, loss=9.518
-4. 9,177 tok/s — l=3 w=64 d=256, loss=12.027
-5. 8,156 tok/s — l=3 w=128 d=256, loss=11.864
+1. 12,981 train / 13.0 infer — l=3 w=64 d=128, loss=9.663
+2. 11,332 train / 11.1 infer — l=3 w=128 d=128, loss=9.594
+3. 10,466 train / 8.7 infer — l=3 w=256 d=128, loss=9.518
+4. 9,177 train / 10.1 infer — l=3 w=64 d=256, loss=12.027
+5. 8,156 train / 9.1 infer — l=3 w=128 d=256, loss=11.864
 
-Round-3 models are ~2.4x slower than round-1 at 16k seq. d=128 with small windows converges best (loss 0.5-0.6 at 16k), while d=256 diverges at longer sequences (loss 12+ at 65k).
+Round-3 models are ~2.4x slower than round-1 at 16k seq. d=128 with small windows converges best (loss 0.5-0.6 at 16k), while d=256 degrades at longer sequences (loss 12+ at 65k).
 
 ### 9. Divergence in High-Loss Configs
 
@@ -191,25 +191,27 @@ All 108 experiments have `n_experts == n_rounds`. No mismatches in the grid.
 ### Top 5 by Training Throughput per Seq Length
 
 **Seq 16,384:**
-1. 99,038 train / 30.7 infer — l=3 r=1 w=128 d=128, loss=2.325
+1. 100,301 train / 30.7 infer — l=3 r=1 w=128 d=128, loss=2.325
 2. 93,155 train / 24.8 infer — l=3 r=1 w=256 d=128, loss=1.629
 3. 88,127 train / 20.4 infer — l=3 r=1 w=64 d=256, loss=3.340
-4. 81,016 train / 24.5 infer — l=3 r=1 w=128 d=256, loss=1.510
-5. 78,942 train / 21.7 infer — l=3 r=1 w=256 d=256, loss=0.594
+4. 82,021 train / 24.5 infer — l=3 r=1 w=128 d=256, loss=1.510
+5. 80,098 train / 21.7 infer — l=3 r=1 w=256 d=256, loss=0.594
 
 **Seq 32,768:**
 1. 71,321 train / 37.3 infer — l=3 r=1 w=64 d=128, loss=5.891
 2. 57,310 train / 30.8 infer — l=3 r=1 w=128 d=128, loss=4.506
-3. 54,148 train / 12.1 infer — l=3 r=1 w=256 d=128, loss=4.086
-4. 46,564 train / 25.0 infer — l=3 r=1 w=64 d=256, loss=1.674
-5. 43,591 train / 21.3 infer — l=3 r=1 w=128 d=256, loss=4.999
+3. 56,853 train / 12.1 infer — l=3 r=1 w=256 d=128, loss=4.086
+4. 46,666 train / 25.0 infer — l=3 r=1 w=64 d=256, loss=1.674
+5. 44,385 train / 21.3 infer — l=3 r=1 w=128 d=256, loss=4.999
 
 **Seq 65,536:**
-1. 38,592 train / 18.1 infer — l=3 r=1 w=64 d=128, loss=3.227
-2. 33,617 train / 18.0 infer — l=3 r=1 w=128 d=128, loss=5.394
-3. 31,322 train / 14.2 infer — l=3 r=1 w=256 d=128, loss=5.343
+1. 39,081 train / 18.1 infer — l=3 r=1 w=64 d=128, loss=3.227
+2. 34,143 train / 18.0 infer — l=3 r=1 w=128 d=128, loss=5.394
+3. 31,882 train / 14.2 infer — l=3 r=1 w=256 d=128, loss=5.343
 4. 25,921 train / 15.7 infer — l=3 r=1 w=64 d=256, loss=4.860
 5. 23,961 train / 13.3 infer — l=3 r=1 w=128 d=256, loss=5.775
+
+All values are MAX across all training steps (not last step). Training throughput ramp is minimal (mean <1% max vs last). Inference throughput ramp is larger (mean 0.7-5.4%, max up to 115%) due to startup overhead in KV-cache warmup.
 
 ### Inference tok/s Summary
 
