@@ -475,27 +475,13 @@ def full_io_snapshot(
                             swa_window = ch
 
             if reasoning_mode:
-                think_token_id = getattr(tokenizer, "think_token_id", None)
-                think_end_token_id = getattr(tokenizer, "think_end_token_id", None)
-                answer_token_id = getattr(tokenizer, "answer_token_id", None)
-                answer_end_token_id = getattr(tokenizer, "answer_end_token_id", None)
+                # Get token IDs from PUA registry (never AMX vendor).
+                from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-                if think_token_id is None and hasattr(tokenizer, "token_to_id"):
-                    think_token_id = tokenizer.token_to_id("<|scx:v1:think|>")
-                    think_end_token_id = tokenizer.token_to_id("<|scx:v1:/think|>")
-                    answer_token_id = tokenizer.token_to_id("<|scx:v1:answer|>")
-                    answer_end_token_id = tokenizer.token_to_id("<|scx:v1:/answer|>")
-                elif think_token_id is None and hasattr(tokenizer, "convert_token_to_id"):
-                    think_token_id = tokenizer.convert_token_to_id("<|scx:v1:think|>")
-                    think_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/think|>")
-                    answer_token_id = tokenizer.convert_token_to_id("<|scx:v1:answer|>")
-                    answer_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/answer|>")
-
-                if think_token_id is None:
-                    think_token_id = 11
-                    think_end_token_id = 12
-                    answer_token_id = 13
-                    answer_end_token_id = 14
+                think_token_id = SPECIAL_TOKEN_PUA["think"] - 0xF0000
+                think_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
+                answer_token_id = SPECIAL_TOKEN_PUA["answer"] - 0xF0000
+                answer_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
 
                 in_thought = True
                 for _ in range(min(max_new_tokens, 128)):
@@ -596,25 +582,13 @@ def full_io_snapshot(
                 l = model.tied_logits(h)
 
                 if reasoning_mode:
-                    think_token_id = getattr(tokenizer, "think_token_id", None)
-                    think_end_token_id = getattr(tokenizer, "think_end_token_id", None)
-                    answer_token_id = getattr(tokenizer, "answer_token_id", None)
-                    answer_end_token_id = getattr(tokenizer, "answer_end_token_id", None)
-                    if think_token_id is None and hasattr(tokenizer, "token_to_id"):
-                        think_token_id = tokenizer.token_to_id("<|scx:v1:think|>")
-                        think_end_token_id = tokenizer.token_to_id("<|scx:v1:/think|>")
-                        answer_token_id = tokenizer.token_to_id("<|scx:v1:answer|>")
-                        answer_end_token_id = tokenizer.token_to_id("<|scx:v1:/answer|>")
-                    elif think_token_id is None and hasattr(tokenizer, "convert_token_to_id"):
-                        think_token_id = tokenizer.convert_token_to_id("<|scx:v1:think|>")
-                        think_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/think|>")
-                        answer_token_id = tokenizer.convert_token_to_id("<|scx:v1:answer|>")
-                        answer_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/answer|>")
-                    if think_token_id is None:
-                        think_token_id = 11
-                        think_end_token_id = 12
-                        answer_token_id = 13
-                        answer_end_token_id = 14
+                    # Get token IDs from PUA registry (never AMX vendor).
+                    from ..data.special_tokens import SPECIAL_TOKEN_PUA
+
+                    think_token_id = SPECIAL_TOKEN_PUA["think"] - 0xF0000
+                    think_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
+                    answer_token_id = SPECIAL_TOKEN_PUA["answer"] - 0xF0000
+                    answer_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
 
                     in_thought = True
                     if in_thought:
@@ -836,9 +810,6 @@ def full_io_snapshot(
     if reasoning_mode and snapshot_gen:
         think_marker = "<|atom:tinylab:v0:think|>"
         answer_marker = "<|atom:tinylab:v0:answer|>"
-        if tokenizer_type == "amx_bpe":
-            think_marker = "<|scx:v1:think|>"
-            answer_marker = "<|scx:v1:answer|>"
         if think_marker in snapshot_gen:
             parts = snapshot_gen.split(think_marker, 1)
             before = parts[0]

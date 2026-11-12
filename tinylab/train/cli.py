@@ -366,7 +366,7 @@ def parse_args() -> argparse.Namespace:
         "--reasoning-mode",
         action="store_true",
         default=False,
-        help="Enable Quiet-STaR-Lite: generate <|scx:v1:think|>thought<|scx:v1:/think|><|scx:v1:answer|>answer<|scx:v1:/answer|> sequences and apply REINFORCE advantage upweighting for thoughts that improve answer likelihood.",
+        help="Enable Quiet-STaR-Lite: generate <|atom:tinylab:v0:think|>thought<|atom:tinylab:v0:eot|><|atom:tinylab:v0:answer|>answer<|atom:tinylab:v0:eot|> sequences and apply REINFORCE advantage upweighting for thoughts that improve answer likelihood.",
     )
     p.add_argument(
         "--think-min-len",

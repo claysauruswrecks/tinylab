@@ -44,9 +44,7 @@ Principles for designing collision-resistant special tokens for LLM reasoning pr
 <|atom:tinylab:v0:final:end|>          → U+F0009
 <|atom:tinylab:v0:eot|>                → U+F000A
 <|atom:tinylab:v0:think|>              → U+F000B
-<|atom:tinylab:v0:/think|>             → U+F000C
-<|atom:tinylab:v0:answer|>             → U+F000D
-<|atom:tinylab:v0:/answer|>            → U+F000E
+<|atom:tinylab:v0:answer|>             → U+F000C
 ```
 
 Design rationale:

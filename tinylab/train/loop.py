@@ -534,30 +534,14 @@ def _run_reasoning_step(
 
     tokenizer = None
 
-    # Get think/end/answer token IDs
-    if hasattr(tk_cache, "get") and tk_cache.get("tokenizer"):
-        tokenizer = tk_cache["tokenizer"]
-    else:
-        # Fallback: create a minimal unicode tokenizer
-        from ..data.tokenizer import UnicodeTokenizer
+    # Get think/end/answer token IDs from PUA registry (never AMX vendor).
+    from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-        tokenizer = UnicodeTokenizer()
-
-    if hasattr(tokenizer, "token_to_id"):
-        think_token_id = tokenizer.token_to_id("<|scx:v1:think|>")
-        think_end_token_id = tokenizer.token_to_id("<|scx:v1:/think|>")
-        answer_token_id = tokenizer.token_to_id("<|scx:v1:answer|>")
-        answer_end_token_id = tokenizer.token_to_id("<|scx:v1:/answer|>")
-    elif hasattr(tokenizer, "convert_token_to_id"):
-        think_token_id = tokenizer.convert_token_to_id("<|scx:v1:think|>")
-        think_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/think|>")
-        answer_token_id = tokenizer.convert_token_to_id("<|scx:v1:answer|>")
-        answer_end_token_id = tokenizer.convert_token_to_id("<|scx:v1:/answer|>")
-    else:
-        think_token_id = 11
-        think_end_token_id = 12
-        answer_token_id = 13
-        answer_end_token_id = 14
+    think_token_id = SPECIAL_TOKEN_PUA["think"] - 0xF0000
+    answer_token_id = SPECIAL_TOKEN_PUA["answer"] - 0xF0000
+    # No /think or /answer tokens — use eot for both end markers
+    think_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
+    answer_end_token_id = SPECIAL_TOKEN_PUA["eot"] - 0xF0000
 
     if any(
         x is None
