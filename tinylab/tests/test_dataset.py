@@ -298,7 +298,7 @@ def test_dataset_special_token_handling():
 
     tok = UnicodeTokenizer(vocab_size=16384)
     # Encode a string containing turn:assistant PUA
-    ta_str = chr(SPECIAL_TOKEN_PUA["turn:assistant"])
+    ta_str = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"])
     result = tok([ta_str + "hello"])
     ids = result["input_ids"][0]
     # Should contain the 4 PUA bytes

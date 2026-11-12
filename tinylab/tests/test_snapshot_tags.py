@@ -190,38 +190,41 @@ class TestPartialThoughtNoAnswer:
         # test the tagging logic directly by constructing a snapshot string
         # that simulates what the tagging code would produce.
 
-        # Simulate the tagging logic: text with think marker, no answer marker
-        think_marker = "<|atom:tinylab:v0:think|>"
-        answer_marker = "<|atom:tinylab:v0:answer|>"
+        # Simulate the tagging logic: text with reasoning marker, no answer marker
+        reasoning_marker = "<|atom:tinylab:v0:reasoning:start|>"
+        answer_marker = "<|atom:tinylab:v0:answer:start|>"
+        reasoning_end = "<|atom:tinylab:v0:reasoning:end|>"
+        answer_end = "<|atom:tinylab:v0:answer:end|>"
 
-        # Case 1: think + answer markers present
-        text_with_both = "some text" + think_marker + "thought content" + answer_marker + "answer content"
-        parts = text_with_both.split(think_marker, 1)
+        # Case 1: reasoning + answer markers present
+        text_with_both = "some text" + reasoning_marker + "thought content" + reasoning_end + answer_marker + "answer content" + answer_end
+        parts = text_with_both.split(reasoning_marker, 1)
         before = parts[0]
-        after_think = parts[1]
-        assert answer_marker in after_think
-        thought_text, answer_text = after_think.split(answer_marker, 1)
+        after_reasoning = parts[1]
+        assert answer_marker in after_reasoning
+        thought_text, rest = after_reasoning.split(reasoning_end, 1)
+        answer_text, _ = rest.split(answer_marker, 1)
         result = before + "[THOUGHT]\n" + thought_text + "\n\n[ANSWER]\n" + answer_text
         assert "[THOUGHT]" in result
         assert "[ANSWER]" in result
         assert thought_text in result
         assert answer_text in result
 
-        # Case 2: think marker present, no answer marker
-        text_thought_only = "some text" + think_marker + "thought content"
-        parts = text_thought_only.split(think_marker, 1)
+        # Case 2: reasoning marker present, no answer marker
+        text_thought_only = "some text" + reasoning_marker + "thought content"
+        parts = text_thought_only.split(reasoning_marker, 1)
         before = parts[0]
-        after_think = parts[1]
-        assert answer_marker not in after_think
-        result = before + "[THOUGHT]\n" + after_think
+        after_reasoning = parts[1]
+        assert answer_marker not in after_reasoning
+        result = before + "[THOUGHT]\n" + after_reasoning
         assert "[THOUGHT]" in result
         assert "[ANSWER]" not in result
         assert "thought content" in result
 
-        # Case 3: no think marker — text unchanged
+        # Case 3: no reasoning marker — text unchanged
         text_no_markers = "just regular text"
-        assert think_marker not in text_no_markers
-        # The tagging code skips when think_marker is not found
+        assert reasoning_marker not in text_no_markers
+        # The tagging code skips when reasoning_marker is not found
         result = text_no_markers  # unchanged
         assert result == text_no_markers
 

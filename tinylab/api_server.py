@@ -204,11 +204,11 @@ class M2RChatModel:
             else:
                 # Default (v0, v1, etc.): use v0 turn markers
                 if role == "user":
-                    prompt += f"<|atom:tinylab:v0:turn:user|>\n{content}"
+                    prompt += f"<|atom:tinylab:v0:turn:user:start|>\n{content}"
                 elif role == "assistant":
-                    prompt += f"<|atom:tinylab:v0:turn:assistant|>\n{content}"
+                    prompt += f"<|atom:tinylab:v0:turn:assistant:start|>\n{content}"
                 elif role == "system":
-                    prompt += f"<|atom:tinylab:v0:turn:user|>\n{content}"
+                    prompt += f"<|atom:tinylab:v0:turn:user:start|>\n{content}"
 
         # Tokenize
         tokens = torch.tensor(self._encode(prompt), dtype=torch.long, device=self.device)

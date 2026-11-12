@@ -415,20 +415,20 @@ class TokenizedDataset:
         from tinylab.data.special_tokens import name_to_str
 
         return (
-            name_to_str("turn:user")
+            name_to_str("turn:user:start")
             + "\n"
             + f"{problem}\n"
-            + name_to_str("turn:assistant")
+            + name_to_str("turn:assistant:start")
             + "\n"
             + name_to_str("reasoning:start")
             + "\n"
             + f"{solution}\n"
             + name_to_str("reasoning:end")
             + "\n"
-            + name_to_str("final:start")
+            + name_to_str("answer:start")
             + "\n"
             + f"{answer}\n"
-            + name_to_str("final:end")
+            + name_to_str("answer:end")
             + "\n"
             + name_to_str("eot")
         )
@@ -549,7 +549,7 @@ class TokenizedDataset:
 
                     from ..train.snapshot import ids_to_text_amx
                     text = ids_to_text_amx(seq, amx_tok)
-                    assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
+                    assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
                     marker_pos = text.find(assistant_marker)
                     if marker_pos >= 0:
                         # Binary search: find token count up to marker

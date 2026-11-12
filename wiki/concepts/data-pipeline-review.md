@@ -47,15 +47,15 @@ Columns discovered: "problem" (priority over "text", "instruction")
 - For LC-style rows: calls `_format_lc_row(problem, answer, solution)` (line 448-454)
 - `_format_lc_row` (line 389): produces:
   ```
-  <|atom:tinylab:v0:turn:user|>
+  <|atom:tinylab:v0:turn:user:start|>
   {problem text}
-  <|atom:tinylab:v0:turn:assistant|>
+  <|atom:tinylab:v0:turn:assistant:start|>
   <|atom:tinylab:v0:reasoning:start|>
   {solution text}
   <|atom:tinylab:v0:reasoning:end|>
-  <|atom:tinylab:v0:final:start|>
+  <|atom:tinylab:v0:answer:start|>
   {answer text}
-  <|atom:tinylab:v0:final:end|>
+  <|atom:tinylab:v0:answer:end|>
   <|atom:tinylab:v0:eot|>
   ```
 - Tokenizes the formatted text with `self.tokenizer()` (line 471)

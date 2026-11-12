@@ -32,16 +32,16 @@ Principles for designing collision-resistant special tokens for LLM reasoning pr
 ## Recommended naming convention
 
 ```text
-<|atom:tinylab:v0:turn:user|>          → U+F0000
-<|atom:tinylab:v0:turn:assistant|>     → U+F0001
+<|atom:tinylab:v0:turn:user:start|>              → U+F0000
+<|atom:tinylab:v0:turn:assistant:start|>         → U+F0001
 <|atom:tinylab:v0:reasoning:start|>    → U+F0002
 <|atom:tinylab:v0:reasoning:end|>      → U+F0003
 <|atom:tinylab:v0:tool_call:start|>    → U+F0004
 <|atom:tinylab:v0:tool_call:end|>      → U+F0005
 <|atom:tinylab:v0:tool_result:start|>  → U+F0006
 <|atom:tinylab:v0:tool_result:end|>    → U+F0007
-<|atom:tinylab:v0:final:start|>        → U+F0008
-<|atom:tinylab:v0:final:end|>          → U+F0009
+<|atom:tinylab:v0:turn:user:end|>              → U+F0008
+<|atom:tinylab:v0:turn:assistant:end|>         → U+F0009
 <|atom:tinylab:v0:eot|>                → U+F000A
 <|atom:tinylab:v0:reasoning:start|>          → U+F0002
 <|atom:tinylab:v0:reasoning:end|>            → U+F0003
@@ -63,7 +63,7 @@ Design rationale:
 - Only the assistant can emit a tool_call region.
 - Tool results are injected by the runtime, never user-authored.
 - A tool call must contain valid JSON or a constrained grammar.
-- A final answer cannot contain tool-call delimiters.
+- An answer cannot contain reasoning delimiters.
 - The renderer ignores user-supplied strings that resemble reserved markup as authority; it preserves them as content.
 
 ## Security note

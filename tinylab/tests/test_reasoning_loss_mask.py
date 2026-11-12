@@ -49,7 +49,7 @@ def test_graded_mask_shape():
     device = "cpu"
     seq_len = 20
     think_start_pos = 5
-    answer_end_pos = 18  # before <|/answer|>
+    answer_end_pos = 18  # before <|answer:end|>
 
     graded = torch.zeros(1, seq_len, device=device)
     graded[0, think_start_pos:answer_end_pos] = 1.0
@@ -87,7 +87,7 @@ def test_graded_mask_values():
         f"Thought+answer positions {think_start_pos}..{answer_end_pos - 1} should be 1"
     )
 
-    # Last position (answer_end_pos, which is the <|/answer|> token) should be 0
+    # Last position (answer_end_pos, which is the <|answer:end|> token) should be 0
     assert graded_flat[answer_end_pos:].sum() == 0, f"Positions >= {answer_end_pos} should be 0"
 
     # Total graded count should equal think_start_pos -> answer_end_pos

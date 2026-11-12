@@ -23,12 +23,12 @@ class TestSpecialTokenRegistry:
         """All expected special tokens have PUA mappings."""
         from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA
 
-        assert "turn:user" in SPECIAL_TOKEN_PUA
-        assert "turn:assistant" in SPECIAL_TOKEN_PUA
+        assert "turn:user:start" in SPECIAL_TOKEN_PUA
+        assert "turn:assistant:start" in SPECIAL_TOKEN_PUA
         assert "reasoning:start" in SPECIAL_TOKEN_PUA
         assert "reasoning:end" in SPECIAL_TOKEN_PUA
-        assert "final:start" in SPECIAL_TOKEN_PUA
-        assert "final:end" in SPECIAL_TOKEN_PUA
+        assert "answer:start" in SPECIAL_TOKEN_PUA
+        assert "answer:end" in SPECIAL_TOKEN_PUA
 
     def test_pua_code_points_in_spua_range(self):
         """All PUA code points are in SPUA-A block (U+F0000+)."""
@@ -64,14 +64,14 @@ class TestPUAFunctions:
         """name_to_pua returns correct code point."""
         from tinylab.data.special_tokens import name_to_pua
 
-        assert name_to_pua("turn:user") == 0xF0000
+        assert name_to_pua("turn:user:start") == 0xF0000
         assert name_to_pua("reasoning:end") == 0xF0003
 
     def test_name_to_str(self):
         """name_to_str converts name to Unicode character."""
         from tinylab.data.special_tokens import name_to_str
 
-        ch = name_to_str("turn:user")
+        ch = name_to_str("turn:user:start")
         assert ch == chr(0xF0000)
 
     def test_all_names_have_str(self):

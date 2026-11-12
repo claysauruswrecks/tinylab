@@ -19,19 +19,19 @@ M2R reserves 15 special tokens (IDs 0–14) in the vocabulary for reasoning, dia
 
 | ID | Token | Purpose |
 |----|-------|---------|
-| 0 | `<|scx:v1:turn:user|>` | User turn delimiter |
-| 1 | `<|scx:v1:turn:assistant|>` | Assistant turn delimiter |
-| 2 | `<|scx:v1:reasoning:start|>` | Start of reasoning chain |
-| 3 | `<|scx:v1:reasoning:end|>` | End of reasoning chain |
-| 4 | `<|scx:v1:tool_call:start|>` | Start of tool call |
-| 5 | `<|scx:v1:tool_call:end|>` | End of tool call |
-| 6 | `<|scx:v1:tool_result:start|>` | Start of tool result |
-| 7 | `<|scx:v1:tool_result:end|>` | End of tool result |
-| 8 | `<|scx:v1:final:start|>` | Start of final answer |
-| 9 | `<|scx:v1:final:end|>` | End of final answer |
-| 10 | `<|scx:v1:eot|>` | End of turn |
-| 11 | `<|atom:tinylab:v0:think|>` | Quiet-STaR-Lite think token (deprecated, use reasoning:start) |
-| 12 | `<|atom:tinylab:v0:answer|>` | Quiet-STaR-Lite answer token (deprecated, use answer:start) |
+| 0 | `<|atom:tinylab:v0:turn:user:start|>` | User turn start |
+| 1 | `<|atom:tinylab:v0:turn:assistant:start|>` | Assistant turn start |
+| 2 | `<|atom:tinylab:v0:reasoning:start|>` | Start of reasoning chain |
+| 3 | `<|atom:tinylab:v0:reasoning:end|>` | End of reasoning chain |
+| 4 | `<|atom:tinylab:v0:tool_call:start|>` | Start of tool call |
+| 5 | `<|atom:tinylab:v0:tool_call:end|>` | End of tool call |
+| 6 | `<|atom:tinylab:v0:tool_result:start|>` | Start of tool result |
+| 7 | `<|atom:tinylab:v0:tool_result:end|>` | End of tool result |
+| 8 | `<|atom:tinylab:v0:turn:user:end|>` | User turn end |
+| 9 | `<|atom:tinylab:v0:turn:assistant:end|>` | Assistant turn end |
+| 10 | `<|atom:tinylab:v0:eot|>` | End of turn |
+| 13 | `<|atom:tinylab:v0:answer:start|>` | Answer block start |
+| 14 | `<|atom:tinylab:v0:answer:end|>` | Answer block end |
 
 ## History
 

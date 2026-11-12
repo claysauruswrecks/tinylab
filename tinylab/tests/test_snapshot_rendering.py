@@ -111,7 +111,7 @@ def test_snapshot_target_is_not_empty(batch, snapshot_output):
         target_text = target_part
 
     # Target should contain PUA markers (reasoning/final tokens)
-    assert "reasoning:start" in target_text or "final:start" in target_text, (
+    assert "reasoning:start" in target_text or "answer:start" in target_text, (
         f"TARGET should contain assistant reasoning tokens, got: {target_text[:200]}"
     )
 
@@ -189,7 +189,7 @@ def test_snapshot_splits_at_last_turn_assistant(dataset, batch):
     response = target_text[last_assistant_idx + len(assistant_marker) :]
     assert len(response) > 0, "Target response after last turn:assistant is empty"
     # Should contain reasoning or final tokens
-    assert "reasoning:start" in response or "final:start" in response or len(response.strip()) > 0
+    assert "reasoning:start" in response or "answer:start" in response or len(response.strip()) > 0
 
 
 def test_snapshot_no_truncation_of_target_response(dataset, batch):

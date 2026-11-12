@@ -18,8 +18,10 @@ from __future__ import annotations
 #: Each code point encodes as 4 UTF-8 bytes -> 4 token IDs.
 SPECIAL_TOKEN_PUA: dict[str, int] = {
     # Turn boundaries
-    "turn:user": 0xF0000,
-    "turn:assistant": 0xF0001,
+    "turn:user:start": 0xF0000,
+    "turn:user:end": 0xF0008,
+    "turn:assistant:start": 0xF0001,
+    "turn:assistant:end": 0xF0009,
     # Reasoning block
     "reasoning:start": 0xF0002,
     "reasoning:end": 0xF0003,
@@ -28,17 +30,11 @@ SPECIAL_TOKEN_PUA: dict[str, int] = {
     "tool_call:end": 0xF0005,
     "tool_result:start": 0xF0006,
     "tool_result:end": 0xF0007,
-    # Final answer block
-    "final:start": 0xF0008,
-    "final:end": 0xF0009,
-    # End-of-turn
-    "eot": 0xF000A,
-    # Quiet-STaR-Lite reasoning tokens
-    "think": 0xF000B,
-    "answer": 0xF000C,
-    # Reserved for future use
+    # Answer block
     "answer:start": 0xF000D,
     "answer:end": 0xF000E,
+    # End-of-turn
+    "eot": 0xF000A,
 }
 
 #: Mapping from PUA code point -> symbolic name (reverse lookup).

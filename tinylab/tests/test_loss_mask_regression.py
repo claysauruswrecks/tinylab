@@ -13,7 +13,7 @@ from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA
 
 def test_pua_last_byte_is_129():
     """U+F0001 (turn:assistant) encodes to UTF-8 bytes ending in 129, not 1."""
-    pua = SPECIAL_TOKEN_PUA["turn:assistant"]
+    pua = SPECIAL_TOKEN_PUA["turn:assistant:start"]
     assert pua == 0xF0001, f"Expected U+F0001, got U+{pua:05X}"
     utf8_bytes = chr(pua).encode("utf-8")
     assert list(utf8_bytes) == [243, 176, 128, 129], f"Expected [243, 176, 128, 129], got {list(utf8_bytes)}"

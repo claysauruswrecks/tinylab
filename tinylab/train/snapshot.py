@@ -139,11 +139,11 @@ def truncate_to_first_sample(text):
     the second turn:user marker (or end of text if no second marker).
     If no turn:user marker exists, returns the first 500 chars.
     """
-    if "<|atom:tinylab:v0:turn:user|>" not in text:
+    if "<|atom:tinylab:v0:turn:user:start|>" not in text:
         return text[:500]
-    first_pos = text.index("<|atom:tinylab:v0:turn:user|>")
-    after_first = text[first_pos + len("<|atom:tinylab:v0:turn:user|>") :]
-    second_pos = after_first.find("<|atom:tinylab:v0:turn:user|>")
+    first_pos = text.index("<|atom:tinylab:v0:turn:user:start|>")
+    after_first = text[first_pos + len("<|atom:tinylab:v0:turn:user:start|>") :]
+    second_pos = after_first.find("<|atom:tinylab:v0:turn:user:start|>")
     if second_pos >= 0:
         truncated = after_first[:second_pos]
     else:
@@ -388,7 +388,7 @@ def full_io_snapshot(
                 break
     elif tokenizer_type == "amx_bpe" and amx_tok is not None:
         # Text-based detection: decode progressively to find assistant marker
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
         lo, hi = 0, len(input_list)
         while lo < hi:
             mid = (lo + hi) // 2
@@ -728,7 +728,7 @@ def full_io_snapshot(
     input_sliced, input_text, input_valid = truncate_to_single_record(input_ids, tokenizer_type)
 
     def split_prompt_and_response_first(text, tokenizer_type):
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
         idx = text.find(assistant_marker)
         if idx < 0:
             return text, ""
@@ -740,7 +740,7 @@ def full_io_snapshot(
         Uses the first occurrence (not last) to match the record boundary
         established by truncate_to_single_record.
         """
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
         idx = text.find(assistant_marker)
         if idx < 0:
             return ""
@@ -755,7 +755,7 @@ def full_io_snapshot(
         Works for both amx_bpe and other tokenizer types because
         ids_to_text_amx now replaces PUA characters with visible markers.
         """
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
         idx = text.find(assistant_marker)
         if idx < 0:
             return text, ""

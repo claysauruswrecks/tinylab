@@ -73,17 +73,17 @@ def load_tokenizer(tokenizer_type: str) -> object:
 def build_prompt(token: str, tokenizer_type: str, tokenizer: object) -> torch.Tensor:
     """Build a prompt tensor from user text."""
     if tokenizer_type == "amx_bpe":
-        # Encode with turn:user marker
-        text = f"<|atom:tinylab:v0:turn:user|>{token}<|atom:tinylab:v0:turn:assistant|>"
+        # Encode with turn:user:start marker
+        text = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
         enc = tokenizer.encode(text)
         return torch.tensor([enc.ids], dtype=torch.long)
     elif tokenizer_type == "unicode":
         # For unicode, we encode characters as byte values + 11 offset
-        chars = f"<|atom:tinylab:v0:turn:user|>{token}<|atom:tinylab:v0:turn:assistant|>"
+        chars = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
         ids = [ord(c) + 11 for c in chars]
         return torch.tensor([ids], dtype=torch.long)
     else:
-        text = f"<|atom:tinylab:v0:turn:user|>{token}<|atom:tinylab:v0:turn:assistant|>"
+        text = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
         enc = tokenizer.encode(text)
         # transformers AutoTokenizer returns list; tokenizers.Tokenizer returns TokenizerOutput
         if isinstance(enc, list):
