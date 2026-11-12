@@ -52,7 +52,7 @@ UV_RUN := PYTHONPATH=.. uv run
 #   make train-all TOTAL_TOKENS=100000   # 100k tokens (~30s per model)
 #   make train-all TOTAL_TOKENS=1000000  # 1M tokens (~5m per model)
 #   make train-all TOTAL_TOKENS=500000   # 500k tokens (default, ~2.5m per model)
-TOTAL_TOKENS ?= 500000
+TOTAL_TOKENS ?= 25000000
 
 # Override top-N for train-fast (default 10)
 N ?= 10
