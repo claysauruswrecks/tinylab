@@ -1449,3 +1449,15 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - Documented throughput impact: l=6 is 2.3× slower than l=3
 - Documented loss impact: l=6 achieves lower best loss (0.281 vs 0.594)
 - Confirmed n_experts==n_rounds in all 108 experiments (no mismatches)
+## [2026-11-12] update | Inference throughput analysis for composition grid sweep
+- Added "Inference Throughput (tok/s)" section to composition grid sweep wiki
+- Pulled inference_tok_s and inference_actual_gen_tok_s from W&B for 88 of 108 runs
+- Listed top 5 by training throughput per seq length with inference tok/s
+- Seq 16k top: 99,038 train / 30.7 infer (l=3 r=1 w=128 d=128)
+- Seq 32k top: 71,321 train / 37.3 infer (l=3 r=1 w=64 d=128)
+- Seq 65k top: 38,592 train / 18.1 infer (l=3 r=1 w=64 d=128)
+- Inference summary: r=1 mean 18.0 tok/s, r=3 mean 11.1, r=6 mean 7.7
+- l=3 mean 14.9, l=6 mean 10.7
+- Pearson correlation train/infer: r=0.840
+- 20 runs have no inference data (all r=6 + some r=3 high-seq/d_model)
+- index.md updated: total pages 292
