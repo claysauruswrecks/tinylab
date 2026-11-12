@@ -155,6 +155,10 @@ def training_loop(session: TrainingSession) -> None:
     throughput_samples: list[tuple[int, float, float]] = []  # (step, tok_s, elapsed_s)
     sample_every = config.train.throughput_sample_every  # None = disabled, 0 = every step, N = every N steps
 
+    # Running max throughput tracking for early stopping
+    max_train_tok_s: float = 0.0
+    max_infer_tok_s: float = 0.0
+
     try:
         print("Starting training loop...", flush=True)
         dl = create_dataloader(dataset)
@@ -339,20 +343,23 @@ def training_loop(session: TrainingSession) -> None:
 
             # ------------------------------------------------------------------
             # Early stopping: throughput-based (checks after 5 min of training)
-            # We wait 5 minutes of effective training time for the throughput
-            # to stabilize, then check the max of training and inference tok/s.
-            # This avoids killing runs that pass the threshold at most points
-            # but dip right before evaluation.
+            # Track the max (peak) throughput seen so far for both training
+            # and inference. Stop if either peak is below threshold.
             elapsed = time.time() - train_start
             effective_elapsed = elapsed - snapshot_elapsed_total
             if effective_elapsed > 300:
                 train_tok_s = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
-                # Take max of training and inference throughput
-                max_tok_s = train_tok_s
+                # Update running max for training throughput
+                max_train_tok_s = max(max_train_tok_s, train_tok_s)
+                # Update running max for inference throughput
                 if snap_tok_s is not None:
-                    max_tok_s = max(max_tok_s, snap_tok_s)
-                if max_tok_s < config.train.min_tok_s:
-                    print(f"Early stop: max throughput {max_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s (train={train_tok_s:.1f}, infer={snap_tok_s or 'N/A'})")
+                    max_infer_tok_s = max(max_infer_tok_s, snap_tok_s)
+                # Stop if either peak throughput is below threshold
+                if max_train_tok_s < config.train.min_tok_s:
+                    print(f"Early stop: max training throughput {max_train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
+                    break
+                if max_infer_tok_s > 0 and max_infer_tok_s < 30.0:
+                    print(f"Early stop: max inference throughput {max_infer_tok_s:.1f} tok/s < min 30.0 tok/s")
                     break
 
             step += 1
