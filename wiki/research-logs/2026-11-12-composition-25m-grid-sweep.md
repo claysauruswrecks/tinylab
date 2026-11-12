@@ -141,6 +141,49 @@ Round-3 models are ~2.4x slower than round-1 at 16k seq. d=128 with small window
 3. **22 runs with loss >10** — r=6 and r=3 high-sequence configs with d=256. Throughput still measured but loss is high.
 4. **n_rounds and n_experts not in wandb config** — These are model kwargs, not config fields. They appear only in the run name parsed from experiment YAML.
 
+## Architecture: n_layers vs n_rounds
+
+### Parameter Roles
+
+- **`n_layers`**: Number of physical SWA blocks. Layer 0 is a fixed anchor (processed once). Layers 1..N-1 are looped blocks (re-used in the depth loop).
+- **`n_rounds`**: Number of times the looped blocks are re-processed. Does not add parameters — same physical blocks, more forward passes.
+- **`N` (unrolled depth)**: `(n_layers - 1) × n_rounds`. Total block forward passes per token.
+
+### Grid Sweep Structure
+
+The grid sweeps 2 (layers) × 3 (rounds) × 3 (window) × 2 (d_model) × 3 (seq_len) = **108 experiments**:
+
+| n_layers | Physical blocks | Loop blocks | N per round | N at r=1 | N at r=3 | N at r=6 |
+|----------|----------------|-------------|-------------|----------|----------|----------|
+| 3 | 3 (1 anchor + 2 looped) | 2 | 2 | 2 | 6 | 12 |
+| 6 | 6 (1 anchor + 5 looped) | 5 | 5 | 5 | 15 | 30 |
+
+### Flow: YAML → Model
+
+1. `experiments_grid_global_new.yaml` sets `n_layers: 3` or `6` per experiment.
+2. `models.py` (`_build_composition`): `n_layers` comes from `config.model.n_layers` (not from kwargs).
+3. `composition_model.py`: `self.n_blocks = c.n_layers`, `self.looped_blocks = self.blocks[1:]`, `self.N = (n_layers-1) × n_rounds`.
+
+### Throughput Impact
+
+l=6 has ~2.3× more physical blocks than l=3, which directly reduces throughput:
+
+| Layers | Mean Throughput (r=1) | Mean Throughput (r=3) | Mean Throughput (r=6) |
+|--------|----------------------|----------------------|----------------------|
+| 3 | 55,396 tok/s | 16,800 tok/s | 10,800 tok/s |
+| 6 | 24,142 tok/s | 9,200 tok/s | 6,500 tok/s |
+
+### Loss Impact
+
+l=6 achieves lower best loss but higher mean loss (inflated by 22 divergent runs):
+
+- l=3 best loss (r=1): 0.594
+- l=6 best loss (r=1): 0.281
+
+### n_experts = n_rounds
+
+All 108 experiments have `n_experts == n_rounds`. No mismatches in the grid.
+
 ## Recommended Configurations
 
 ### For Production (train ≥50k, infer ≥50, loss ≤2.0)
