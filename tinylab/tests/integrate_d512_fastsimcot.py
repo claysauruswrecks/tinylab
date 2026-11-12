@@ -64,7 +64,7 @@ def test_d512_fastsimcot(mode, pytestconfig):
     model.eval()
 
     tokenizer = UnicodeTokenizer(vocab_size=16384)
-    text = '<|atom:m2rlab:v0:turn:user|>What is 2 + 2?<|atom:m2rlab:v0:turn:assistant|>'
+    text = '<|atom:tinylab:v0:turn:user|>What is 2 + 2?<|atom:tinylab:v0:turn:assistant|>'
     prompt_ids = torch.tensor([tokenizer.encode(text)], dtype=torch.long)
 
     if mode == 'body_top5':
@@ -233,7 +233,7 @@ def _test_bpe(model, tokenizer, prompt_ids, verify):
     from tinylab.infer import generate
     from tinylab.train.snapshot import ids_to_text_amx
 
-    text = '<|atom:m2rlab:v0:turn:user|>What is 2 + 2?<|atom:m2rlab:v0:turn:assistant|>'
+    text = '<|atom:tinylab:v0:turn:user|>What is 2 + 2?<|atom:tinylab:v0:turn:assistant|>'
     enc = tok.encode(text)
     prompt_ids_bpe = torch.tensor([enc], dtype=torch.long)
     print(f'Prompt tokens: {len(enc)}')

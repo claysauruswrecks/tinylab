@@ -47,16 +47,16 @@ Columns discovered: "problem" (priority over "text", "instruction")
 - For LC-style rows: calls `_format_lc_row(problem, answer, solution)` (line 448-454)
 - `_format_lc_row` (line 389): produces:
   ```
-  <|atom:m2rlab:v0:turn:user|>
+  <|atom:tinylab:v0:turn:user|>
   {problem text}
-  <|atom:m2rlab:v0:turn:assistant|>
-  <|atom:m2rlab:v0:reasoning:start|>
+  <|atom:tinylab:v0:turn:assistant|>
+  <|atom:tinylab:v0:reasoning:start|>
   {solution text}
-  <|atom:m2rlab:v0:reasoning:end|>
-  <|atom:m2rlab:v0:final:start|>
+  <|atom:tinylab:v0:reasoning:end|>
+  <|atom:tinylab:v0:final:start|>
   {answer text}
-  <|atom:m2rlab:v0:final:end|>
-  <|atom:m2rlab:v0:eot|>
+  <|atom:tinylab:v0:final:end|>
+  <|atom:tinylab:v0:eot|>
   ```
 - Tokenizes the formatted text with `self.tokenizer()` (line 471)
 - Appends token IDs to `self._buffer` (line 479)

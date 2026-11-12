@@ -5,9 +5,9 @@ the SPUA-A block (U+F0000–U+FFFFD).  UTF-8 encodes these as 4 bytes,
 so the UnicodeTokenizer's byte encoder handles them naturally — no
 fixed-ID reservation needed.
 
-Naming convention: ``atom:m2rlab:v0:category:name``
+Naming convention: ``atom:tinylab:v0:category:name``
 - ``atom`` — delimiter envelope (matches the ``<| ... |>`` syntax)
-- ``m2rlab`` — project namespace (collision-resistant prefix)
+- ``tinylab`` — project namespace (collision-resistant prefix)
 - ``v0`` — protocol version (increment for breaking changes)
 - ASCII only, survives JSON/YAML/HTTP/terminals/databases
 """

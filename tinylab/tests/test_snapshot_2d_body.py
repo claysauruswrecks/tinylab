@@ -172,7 +172,7 @@ class Test2DBodyPromptSlicing:
 
         # The snapshot must contain the PUA marker in the input section,
         # confirming the marker was detected.
-        assert "atom:m2rlab:v0" in snapshot, (
+        assert "atom:tinylab:v0" in snapshot, (
             f"turn:assistant marker not found in snapshot. Snapshot (first 300 chars): {snapshot[:300]}"
         )
 
@@ -204,7 +204,7 @@ class Test2DBodyPromptSlicing:
             tokenizer_type="unicode",
         )
 
-        assert "atom:m2rlab:v0" in snapshot
+        assert "atom:tinylab:v0" in snapshot
         assert "[PREDICTION]" in snapshot
 
     def test_2d_body_generation_does_not_repeat_full_input(self):
@@ -275,7 +275,7 @@ class TestNon2DBodyUnchanged:
             tokenizer_type="unicode",
         )
 
-        assert "atom:m2rlab:v0" in snapshot
+        assert "atom:tinylab:v0" in snapshot
         assert "[INPUT]" in snapshot
         assert "[TARGET]" in snapshot
         assert "[PREDICTION]" in snapshot

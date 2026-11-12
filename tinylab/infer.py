@@ -74,16 +74,16 @@ def build_prompt(token: str, tokenizer_type: str, tokenizer: object) -> torch.Te
     """Build a prompt tensor from user text."""
     if tokenizer_type == "amx_bpe":
         # Encode with turn:user marker
-        text = f"<|atom:m2rlab:v0:turn:user|>{token}<|atom:m2rlab:v0:turn:assistant|>"
+        text = f"<|atom:tinylab:v0:turn:user|>{token}<|atom:tinylab:v0:turn:assistant|>"
         enc = tokenizer.encode(text)
         return torch.tensor([enc.ids], dtype=torch.long)
     elif tokenizer_type == "unicode":
         # For unicode, we encode characters as byte values + 11 offset
-        chars = f"<|atom:m2rlab:v0:turn:user|>{token}<|atom:m2rlab:v0:turn:assistant|>"
+        chars = f"<|atom:tinylab:v0:turn:user|>{token}<|atom:tinylab:v0:turn:assistant|>"
         ids = [ord(c) + 11 for c in chars]
         return torch.tensor([ids], dtype=torch.long)
     else:
-        text = f"<|atom:m2rlab:v0:turn:user|>{token}<|atom:m2rlab:v0:turn:assistant|>"
+        text = f"<|atom:tinylab:v0:turn:user|>{token}<|atom:tinylab:v0:turn:assistant|>"
         enc = tokenizer.encode(text)
         # transformers AutoTokenizer returns list; tokenizers.Tokenizer returns TokenizerOutput
         if isinstance(enc, list):

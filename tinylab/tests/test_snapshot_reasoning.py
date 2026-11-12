@@ -135,8 +135,8 @@ class TestSnapshotGreedyDefault:
         )
         # The generated text should not contain the special reasoning markers
         # (they use PUA encoding in unicode tokenizer, not these IDs)
-        assert "<|atom:m2rlab:v0:think|>" not in snapshot
-        assert "<|atom:m2rlab:v0:/think|>" not in snapshot
+        assert "<|atom:tinylab:v0:think|>" not in snapshot
+        assert "<|atom:tinylab:v0:/think|>" not in snapshot
 
 
 # ---------------------------------------------------------------------------

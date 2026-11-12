@@ -191,7 +191,7 @@ class TestUnicodeSnapshot:
         )
         # The model is untrained so predictions won't reproduce the PUA sequence.
         # Check that the PUA marker appears in the decoded input/target.
-        assert "atom:m2rlab:v0" in snapshot, f"PUA marker not found in snapshot: {snapshot[:200]}"
+        assert "atom:tinylab:v0" in snapshot, f"PUA marker not found in snapshot: {snapshot[:200]}"
 
     def test_unicode_high_token_ids_visible(self):
         """Token IDs >= 256 are visible, not silently dropped."""

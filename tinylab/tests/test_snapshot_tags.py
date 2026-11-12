@@ -191,8 +191,8 @@ class TestPartialThoughtNoAnswer:
         # that simulates what the tagging code would produce.
 
         # Simulate the tagging logic: text with think marker, no answer marker
-        think_marker = "<|atom:m2rlab:v0:think|>"
-        answer_marker = "<|atom:m2rlab:v0:answer|>"
+        think_marker = "<|atom:tinylab:v0:think|>"
+        answer_marker = "<|atom:tinylab:v0:answer|>"
 
         # Case 1: think + answer markers present
         text_with_both = "some text" + think_marker + "thought content" + answer_marker + "answer content"

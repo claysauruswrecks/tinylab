@@ -274,7 +274,7 @@ def test_ids_to_text_unicode_special_tokens():
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant"]).encode("utf-8")
     ids = torch.tensor(list(turn_assistant_pua))
     text = ids_to_text_unicode(ids)
-    assert "<|atom:m2rlab:v0:turn:assistant|>" in text, f"Expected PUA marker in text, got: '{text}'"
+    assert "<|atom:tinylab:v0:turn:assistant|>" in text, f"Expected PUA marker in text, got: '{text}'"
 
 
 def test_ids_to_text_unicode_multi_byte_utf8():

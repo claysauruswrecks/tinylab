@@ -22,7 +22,7 @@ def _build_pua_map():
     pua_to_name: dict[int, str] = {}
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
         fourth_byte = pua_code - 0xF0000
-        pua_to_name[fourth_byte] = f"<|atom:m2rlab:v0:{name}|>"
+        pua_to_name[fourth_byte] = f"<|atom:tinylab:v0:{name}|>"
     return pua_to_name
 
 
@@ -107,7 +107,7 @@ def ids_to_text_amx(ids, amx_tok):
     are un-decodable), so no generated token is silently dropped.
 
     PUA characters are replaced with their corresponding visible
-    markers (e.g. <|atom:m2rlab:v0:turn:user|>) so the output can
+    markers (e.g. <|atom:tinylab:v0:turn:user|>) so the output can
     be processed by marker-based split/truncate logic.
     """
     if amx_tok is None:
@@ -127,7 +127,7 @@ def ids_to_text_amx(ids, amx_tok):
     from ..data.special_tokens import SPECIAL_TOKEN_PUA
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
         pua_char = chr(pua_code)
-        marker = "<|atom:m2rlab:v0:{name}|>".format(name=name)
+        marker = "<|atom:tinylab:v0:{name}|>".format(name=name)
         text = text.replace(pua_char, marker)
     return text
 
@@ -139,11 +139,11 @@ def truncate_to_first_sample(text):
     the second turn:user marker (or end of text if no second marker).
     If no turn:user marker exists, returns the first 500 chars.
     """
-    if "<|atom:m2rlab:v0:turn:user|>" not in text:
+    if "<|atom:tinylab:v0:turn:user|>" not in text:
         return text[:500]
-    first_pos = text.index("<|atom:m2rlab:v0:turn:user|>")
-    after_first = text[first_pos + len("<|atom:m2rlab:v0:turn:user|>") :]
-    second_pos = after_first.find("<|atom:m2rlab:v0:turn:user|>")
+    first_pos = text.index("<|atom:tinylab:v0:turn:user|>")
+    after_first = text[first_pos + len("<|atom:tinylab:v0:turn:user|>") :]
+    second_pos = after_first.find("<|atom:tinylab:v0:turn:user|>")
     if second_pos >= 0:
         truncated = after_first[:second_pos]
     else:
@@ -388,7 +388,7 @@ def full_io_snapshot(
                 break
     elif tokenizer_type == "amx_bpe" and amx_tok is not None:
         # Text-based detection: decode progressively to find assistant marker
-        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
         lo, hi = 0, len(input_list)
         while lo < hi:
             mid = (lo + hi) // 2
@@ -700,9 +700,9 @@ def full_io_snapshot(
             # For amx_bpe, use text-based EOT marker detection.
             # The AMX tokenizer decodes PUA token IDs to actual PUA
             # characters (U+F0000+), which ids_to_text_amx replaces
-            # with visible markers like <|atom:m2rlab:v0:eot|>.
+            # with visible markers like <|atom:tinylab:v0:eot|>.
             if amx_tok is not None:
-                eot_marker = "<|atom:m2rlab:v0:eot|>"
+                eot_marker = "<|atom:tinylab:v0:eot|>"
                 lo, hi = 0, len(raw_ids)
                 eot_token_count = None
                 while lo < hi:
@@ -754,7 +754,7 @@ def full_io_snapshot(
     input_sliced, input_text, input_valid = truncate_to_single_record(input_ids, tokenizer_type)
 
     def split_prompt_and_response_first(text, tokenizer_type):
-        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)
         if idx < 0:
             return text, ""
@@ -766,7 +766,7 @@ def full_io_snapshot(
         Uses the first occurrence (not last) to match the record boundary
         established by truncate_to_single_record.
         """
-        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)
         if idx < 0:
             return ""
@@ -781,7 +781,7 @@ def full_io_snapshot(
         Works for both amx_bpe and other tokenizer types because
         ids_to_text_amx now replaces PUA characters with visible markers.
         """
-        assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+        assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
         idx = text.find(assistant_marker)
         if idx < 0:
             return text, ""
@@ -834,8 +834,8 @@ def full_io_snapshot(
         snapshot_gen = gen_response if gen_response else ""
 
     if reasoning_mode and snapshot_gen:
-        think_marker = "<|atom:m2rlab:v0:think|>"
-        answer_marker = "<|atom:m2rlab:v0:answer|>"
+        think_marker = "<|atom:tinylab:v0:think|>"
+        answer_marker = "<|atom:tinylab:v0:answer|>"
         if tokenizer_type == "amx_bpe":
             think_marker = "<|scx:v1:think|>"
             answer_marker = "<|scx:v1:answer|>"
@@ -851,7 +851,7 @@ def full_io_snapshot(
 
     if generated is not None and tokenizer_type != "amx_bpe":
         full_gen_text = ids_to_text_unicode(generated[0])
-        eot_marker = "<|atom:m2rlab:v0:eot|>"
+        eot_marker = "<|atom:tinylab:v0:eot|>"
         eot_pos = full_gen_text.find(eot_marker)
         if eot_pos >= 0:
             gen_before_eot = full_gen_text[: eot_pos + len(eot_marker)]

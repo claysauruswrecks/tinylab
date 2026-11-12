@@ -154,7 +154,7 @@ class TestFullIOSnapshot:
             fourth_byte = pua_code - 0xF0000
             pua_seq = [0xF3, 0xB0, 0x80, fourth_byte]
             text = ids_to_text_unicode(pua_seq)
-            assert f"atom:m2rlab:v0:{name}" in text
+            assert f"atom:tinylab:v0:{name}" in text
 
     def test_snapshot_text_contains_ascii(self):
         """ids_to_text_unicode correctly decodes ASCII token IDs."""
@@ -174,7 +174,7 @@ class TestFullIOSnapshot:
         text = ids_to_text_unicode([ord("a")] + pua_seq + [ord("b")])
         assert "a" in text
         assert "b" in text
-        assert "atom:m2rlab:v0" in text
+        assert "atom:tinylab:v0" in text
 
     def test_snapshot_truncation(self):
         """Snapshot truncates to first sample boundary."""

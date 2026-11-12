@@ -549,7 +549,7 @@ class TokenizedDataset:
 
                     from ..train.snapshot import ids_to_text_amx
                     text = ids_to_text_amx(seq, amx_tok)
-                    assistant_marker = "<|atom:m2rlab:v0:turn:assistant|>"
+                    assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
                     marker_pos = text.find(assistant_marker)
                     if marker_pos >= 0:
                         # Binary search: find token count up to marker

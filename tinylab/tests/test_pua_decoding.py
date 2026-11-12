@@ -84,19 +84,19 @@ class TestPUADecoding:
     def test_pua_turn_user_decoded(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
-        assert "<|atom:m2rlab:v0:turn:user|>" in text
+        assert "<|atom:tinylab:v0:turn:user|>" in text
         assert "\uf0000" not in text
 
     def test_pua_turn_assistant_decoded(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
-        assert "<|atom:m2rlab:v0:turn:assistant|>" in text
+        assert "<|atom:tinylab:v0:turn:assistant|>" in text
         assert "\uf0001" not in text
 
     def test_pua_reasoning_start_decoded(self):
         tokens = _build_pua_token_list()
         text = _ids_to_text_unicode(tokens, show_special=True)
-        assert "<|atom:m2rlab:v0:reasoning:start|>" in text
+        assert "<|atom:tinylab:v0:reasoning:start|>" in text
         assert "\uf0002" not in text
 
     def test_content_preserved(self):
@@ -117,17 +117,17 @@ class TestPUADecoding:
         # Fourth byte = 0x80 (offset 0, turn:user)
         tokens_0 = [0xF3, 0xB0, 0x80, 0x80]
         text_0 = _ids_to_text_unicode(tokens_0, show_special=True)
-        assert "<|atom:m2rlab:v0:turn:user|>" in text_0
+        assert "<|atom:tinylab:v0:turn:user|>" in text_0
 
         # Fourth byte = 0x81 (offset 1, turn:assistant)
         tokens_1 = [0xF3, 0xB0, 0x80, 0x81]
         text_1 = _ids_to_text_unicode(tokens_1, show_special=True)
-        assert "<|atom:m2rlab:v0:turn:assistant|>" in text_1
+        assert "<|atom:tinylab:v0:turn:assistant|>" in text_1
 
     def test_pad_tokens_skipped(self):
         tokens = [0xF3, 0xB0, 0x80, 0x00, 0, 0, 0, 0, 0]
         text = _ids_to_text_unicode(tokens, show_special=True)
-        assert "<|atom:m2rlab:v0:turn:user|>" in text
+        assert "<|atom:tinylab:v0:turn:user|>" in text
         assert "\x00" not in text
 
 

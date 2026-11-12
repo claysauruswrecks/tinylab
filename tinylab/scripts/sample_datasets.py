@@ -142,10 +142,10 @@ def find_turn_assistant_pos(ids, tokenizer_type="unicode"):
     """Find the position of the first turn:assistant marker in token IDs.
 
     For unicode tokenizer: searches for the 4-byte PUA sequence [243, 176, 128, 129]
-    (0xF3, 0xB0, 0x80, 0x81) that encodes <|atom:m2rlab:v0:assistant|>.
+    (0xF3, 0xB0, 0x80, 0x81) that encodes <|atom:tinylab:v0:assistant|>.
 
     For amx_bpe tokenizer: decodes a window of token IDs using the AMX BPE
-    tokenizer and searches for the text marker <|atom:m2rlab:v0:assistant|>.
+    tokenizer and searches for the text marker <|atom:tinylab:v0:assistant|>.
     Returns an approximate token position.
 
     Returns the index after the PUA marker (unicode) or approximate position (amx_bpe).
@@ -153,14 +153,14 @@ def find_turn_assistant_pos(ids, tokenizer_type="unicode"):
     if tokenizer_type == "amx_bpe":
         try:
             from transformers import AutoTokenizer
-            amx_tok = AutoTokenizer.from_pretrained("m2rlab/amx-v1-16k-bpe")
+            amx_tok = AutoTokenizer.from_pretrained("tinylab/amx-v1-16k-bpe")
             window = 512
             mid = len(ids) // 2
             start = max(0, mid - window // 2)
             end = min(len(ids), mid + window // 2)
             window_ids = ids[start:end]
             window_text = amx_tok.decode(window_ids)
-            marker = "<|atom:m2rlab:v0:assistant|>"
+            marker = "<|atom:tinylab:v0:assistant|>"
             marker_pos = window_text.find(marker)
             if marker_pos >= 0:
                 marker_text_before = window_text[:marker_pos]
@@ -290,7 +290,7 @@ def main():
     for name, pua in SPECIAL_TOKEN_PUA.items():
         utf8_bytes = chr(pua).encode("utf-8")
         hex_str = " ".join(f"{b:02X}" for b in utf8_bytes)
-        readable_marker = f"<|atom:m2rlab:v0:{name}|>"
+        readable_marker = f"<|atom:tinylab:v0:{name}|>"
         print(f"    {name:20s} → U+{pua:05X} ({hex_str}) → {readable_marker}")
 
     # Load LC math from local parquet (no HF streaming)

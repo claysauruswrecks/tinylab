@@ -196,19 +196,19 @@ class M2RChatModel:
             if self.model_type == "simcot":
                 # SimCoT uses simcot-specific turn markers
                 if role == "user":
-                    prompt += f"<|atom:m2rlab:simcot:turn:user|>\n{content}"
+                    prompt += f"<|atom:tinylab:simcot:turn:user|>\n{content}"
                 elif role == "assistant":
-                    prompt += f"<|atom:m2rlab:simcot:turn:assistant|>\n{content}"
+                    prompt += f"<|atom:tinylab:simcot:turn:assistant|>\n{content}"
                 elif role == "system":
-                    prompt += f"<|atom:m2rlab:simcot:turn:user|>\n{content}"
+                    prompt += f"<|atom:tinylab:simcot:turn:user|>\n{content}"
             else:
                 # Default (v0, v1, etc.): use v0 turn markers
                 if role == "user":
-                    prompt += f"<|atom:m2rlab:v0:turn:user|>\n{content}"
+                    prompt += f"<|atom:tinylab:v0:turn:user|>\n{content}"
                 elif role == "assistant":
-                    prompt += f"<|atom:m2rlab:v0:turn:assistant|>\n{content}"
+                    prompt += f"<|atom:tinylab:v0:turn:assistant|>\n{content}"
                 elif role == "system":
-                    prompt += f"<|atom:m2rlab:v0:turn:user|>\n{content}"
+                    prompt += f"<|atom:tinylab:v0:turn:user|>\n{content}"
 
         # Tokenize
         tokens = torch.tensor(self._encode(prompt), dtype=torch.long, device=self.device)
