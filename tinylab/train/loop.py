@@ -351,8 +351,8 @@ def training_loop(session: TrainingSession) -> None:
                     print(f"Early stop: training throughput {train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
                     break
                 # Also check inference throughput from last snapshot
-                if snap_tok_s is not None and snap_tok_s < 40.0:
-                    print(f"Early stop: inference throughput {snap_tok_s:.1f} tok/s < min 40.0 tok/s")
+                if snap_tok_s is not None and snap_tok_s < 30.0:
+                    print(f"Early stop: inference throughput {snap_tok_s:.1f} tok/s < min 30.0 tok/s")
                     break
 
             step += 1
