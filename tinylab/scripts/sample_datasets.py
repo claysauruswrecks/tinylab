@@ -61,7 +61,7 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
         lengths.append(("problem", len(problem)))
 
         if "solution" in row and "answer" in row:
-            formatted = name_to_str("turn:user:start") + "\n" + problem + "\n" + name_to_str("turn:assistant:start") + "\n" + name_to_str("reasoning:start") + "\n" + row["solution"] + "\n" + name_to_str("reasoning:end") + "\n" + name_to_str("answer:start") + "\n" + row["answer"] + "\n" + name_to_str("answer:end") + "\n" + name_to_str("eot")
+            formatted = name_to_str("turn:user:start") + "\n" + problem + "\n" + name_to_str("turn:assistant:start") + "\n" + name_to_str("reasoning:start") + "\n" + row["solution"] + "\n" + name_to_str("reasoning:end") + "\n" + name_to_str("answer:start") + "\n" + row["answer"] + "\n" + name_to_str("answer:end") + "\n" + name_to_str("turn:assistant:end")
             lengths.append(("full", len(formatted)))
 
     if lengths:
@@ -125,7 +125,7 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
         # Show full formatted version with PUA delimiters (no truncation)
         if "solution" in row and "answer" in row:
             # Inline format_for_training — matches dataset.py._format_lc_row
-            formatted = name_to_str("turn:user:start") + "\n" + problem + "\n" + name_to_str("turn:assistant:start") + "\n" + name_to_str("reasoning:start") + "\n" + row["solution"] + "\n" + name_to_str("reasoning:end") + "\n" + name_to_str("answer:start") + "\n" + row["answer"] + "\n" + name_to_str("answer:end") + "\n" + name_to_str("eot")
+            formatted = name_to_str("turn:user:start") + "\n" + problem + "\n" + name_to_str("turn:assistant:start") + "\n" + name_to_str("reasoning:start") + "\n" + row["solution"] + "\n" + name_to_str("reasoning:end") + "\n" + name_to_str("answer:start") + "\n" + row["answer"] + "\n" + name_to_str("answer:end") + "\n" + name_to_str("turn:assistant:end")
             ids = tokenizer.encode(formatted)
             print(f"\n  -> Full training format (problem + solution + answer + PUA delimiters):")
             print(f"     Total chars: {len(formatted)}")

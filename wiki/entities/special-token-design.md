@@ -34,17 +34,14 @@ Principles for designing collision-resistant special tokens for LLM reasoning pr
 ```text
 <|atom:tinylab:v0:turn:user:start|>              → U+F0000
 <|atom:tinylab:v0:turn:assistant:start|>         → U+F0001
-<|atom:tinylab:v0:reasoning:start|>    → U+F0002
-<|atom:tinylab:v0:reasoning:end|>      → U+F0003
-<|atom:tinylab:v0:tool_call:start|>    → U+F0004
-<|atom:tinylab:v0:tool_call:end|>      → U+F0005
-<|atom:tinylab:v0:tool_result:start|>  → U+F0006
-<|atom:tinylab:v0:tool_result:end|>    → U+F0007
-<|atom:tinylab:v0:turn:user:end|>              → U+F0008
-<|atom:tinylab:v0:turn:assistant:end|>         → U+F0009
-<|atom:tinylab:v0:eot|>                → U+F000A
 <|atom:tinylab:v0:reasoning:start|>          → U+F0002
 <|atom:tinylab:v0:reasoning:end|>            → U+F0003
+<|atom:tinylab:v0:tool_call:start|>            → U+F0004
+<|atom:tinylab:v0:tool_call:end|>              → U+F0005
+<|atom:tinylab:v0:tool_result:start|>          → U+F0006
+<|atom:tinylab:v0:tool_result:end|>            → U+F0007
+<|atom:tinylab:v0:turn:user:end|>              → U+F0008
+<|atom:tinylab:v0:turn:assistant:end|>         → U+F0009
 <|atom:tinylab:v0:answer:start|>             → U+F000D
 <|atom:tinylab:v0:answer:end|>               → U+F000E
 ```
@@ -56,10 +53,11 @@ Design rationale:
 - Each code point is a PUA character (U+F0000+), encoded as 4 UTF-8 bytes
 - The UnicodeTokenizer byte-encodes everything naturally — no fixed-ID reservation
 - ASCII-only symbolic names for the mapping table (survives JSON/YAML/HTTP)
+- `turn:assistant:end` serves as the record boundary marker (replaces the former `eot`)
 
 ## Rules for a protocol
 
-- A turn has exactly one EOT token.
+- A turn has exactly one end marker (`turn:user:end` or `turn:assistant:end`).
 - Only the assistant can emit a tool_call region.
 - Tool results are injected by the runtime, never user-authored.
 - A tool call must contain valid JSON or a constrained grammar.

@@ -430,7 +430,7 @@ class TokenizedDataset:
             + f"{answer}\n"
             + name_to_str("answer:end")
             + "\n"
-            + name_to_str("eot")
+            + name_to_str("turn:assistant:end")
         )
 
     def _process_batch(self, batch_texts: list[str]) -> Iterator[torch.Tensor]:

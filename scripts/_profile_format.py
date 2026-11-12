@@ -17,7 +17,7 @@ def format_lc_row_with_import(problem, answer, solution):
         + name_to_str("answer:start") + "\n"
         + f"{answer}\n"
         + name_to_str("answer:end") + "\n"
-        + name_to_str("eot")
+        + name_to_str("turn:assistant:end")
     )
 
 # Load a sample row

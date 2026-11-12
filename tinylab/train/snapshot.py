@@ -671,36 +671,36 @@ def full_io_snapshot(
         raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], "tolist") else list(input_ids_tensor[0])
 
         if tokenizer_type == "amx_bpe":
-            # For amx_bpe, use text-based EOT marker detection.
+            # For amx_bpe, use text-based turn:assistant:end marker detection.
             # The AMX tokenizer decodes PUA token IDs to actual PUA
             # characters (U+F0000+), which ids_to_text_amx replaces
-            # with visible markers like <|atom:tinylab:v0:eot|>.
+            # with visible markers like <|atom:tinylab:v0:turn:assistant:end|>.
             if amx_tok is not None:
-                eot_marker = "<|atom:tinylab:v0:eot|>"
+                end_marker = "<|atom:tinylab:v0:turn:assistant:end|>"
                 lo, hi = 0, len(raw_ids)
-                eot_token_count = None
+                end_token_count = None
                 while lo < hi:
                     mid = (lo + hi) // 2
                     chunk = raw_ids[:mid]
                     decoded_chunk = ids_to_text_amx(torch.tensor(chunk), amx_tok)
-                    if eot_marker in decoded_chunk:
-                        eot_token_count = mid
+                    if end_marker in decoded_chunk:
+                        end_token_count = mid
                         hi = mid
                     else:
                         lo = mid + 1
-                if eot_token_count is not None:
-                    sliced = raw_ids[:eot_token_count]
-                    first_eot_idx = True
+                if end_token_count is not None:
+                    sliced = raw_ids[:end_token_count]
+                    first_end_idx = True
                 else:
                     sliced = raw_ids[:min(2048, len(raw_ids))]
-                    first_eot_idx = False
+                    first_end_idx = False
                 decoded = ids_to_text_amx(torch.tensor(sliced), amx_tok)
             else:
                 warnings.warn("AMX tokenizer unavailable in truncate_to_single_record")
                 sliced = raw_ids[: min(2048, len(raw_ids))]
                 decoded = ids_to_text_unicode(sliced)
-                first_eot_idx = False
-            return sliced, decoded, first_eot_idx
+                first_end_idx = False
+            return sliced, decoded, first_end_idx
         else:
             # For unicode tokenizer, use turn:assistant position to find
             # the record boundary. This matches dataset.py.create_training_batch
@@ -822,16 +822,16 @@ def full_io_snapshot(
 
     if generated is not None and tokenizer_type != "amx_bpe":
         full_gen_text = ids_to_text_unicode(generated[0])
-        eot_marker = "<|atom:tinylab:v0:eot|>"
+        eot_marker = "<|atom:tinylab:v0:turn:assistant:end|>"
         eot_pos = full_gen_text.find(eot_marker)
         if eot_pos >= 0:
             gen_before_eot = full_gen_text[: eot_pos + len(eot_marker)]
             gen_after_eot = full_gen_text[eot_pos + len(eot_marker) :]
-            gen_display = f"  [before_eot]\n  {gen_before_eot}"
+            gen_display = f"  [before_end]\n  {gen_before_eot}"
             if gen_after_eot.strip():
-                gen_display += f"\n\n  [after_eot] ({len(gen_after_eot.strip())} chars)\n  {gen_after_eot}"
+                gen_display += f"\n\n  [after_end] ({len(gen_after_eot.strip())} chars)\n  {gen_after_eot}"
         else:
-            gen_display = f"  [no_eot_seen]\n  {full_gen_text}"
+            gen_display = f"  [no_end_seen]\n  {full_gen_text}"
     elif generated is not None and tokenizer_type == "amx_bpe":
         gen_display = f"  [amx_bpe generation]\n  {ids_to_text_amx(generated[0], amx_tok) if amx_tok else '[generation unavailable]'}"
     else:

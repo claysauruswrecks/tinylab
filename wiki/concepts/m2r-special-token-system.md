@@ -13,7 +13,7 @@ state: current
 
 ## Overview
 
-M2R reserves 15 special tokens (IDs 0–14) in the vocabulary for reasoning, dialogue, and control purposes. All 15 tokens use the `scx:v1` namespace for consistency.
+M2R reserves 13 special tokens (IDs 0–12) in the vocabulary for reasoning, dialogue, and control purposes. All 13 tokens use the `atom:tinylab:v0` namespace for consistency.
 
 ## Token Inventory
 
@@ -28,8 +28,7 @@ M2R reserves 15 special tokens (IDs 0–14) in the vocabulary for reasoning, dia
 | 6 | `<|atom:tinylab:v0:tool_result:start|>` | Start of tool result |
 | 7 | `<|atom:tinylab:v0:tool_result:end|>` | End of tool result |
 | 8 | `<|atom:tinylab:v0:turn:user:end|>` | User turn end |
-| 9 | `<|atom:tinylab:v0:turn:assistant:end|>` | Assistant turn end |
-| 10 | `<|atom:tinylab:v0:eot|>` | End of turn |
+| 9 | `<|atom:tinylab:v0:turn:assistant:end|>` | Assistant turn end (also record boundary) |
 | 13 | `<|atom:tinylab:v0:answer:start|>` | Answer block start |
 | 14 | `<|atom:tinylab:v0:answer:end|>` | Answer block end |
 

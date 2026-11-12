@@ -33,8 +33,6 @@ SPECIAL_TOKEN_PUA: dict[str, int] = {
     # Answer block
     "answer:start": 0xF000D,
     "answer:end": 0xF000E,
-    # End-of-turn
-    "eot": 0xF000A,
 }
 
 #: Mapping from PUA code point -> symbolic name (reverse lookup).
