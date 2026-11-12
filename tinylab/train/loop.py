@@ -790,22 +790,11 @@ def _run_standard_step(
         loss_fn = model._compiled_loss_fn
         return loss_fn(idx, tgt, None)
 
-    # On CPU, compiled_loss (chunked) is faster than torch.compile(compiled_loss)
-    # for large contexts (131k). But for smaller contexts, torch.compile wins.
-    # Profiling (16k seq): torch.compile=28ms vs compiled_loss=46ms for d=64 r=3.
-    # Use torch.compile for composition models on CPU; use compiled_loss for others.
-    use_compiled = args.compile and (hasattr(model, "_compiled_loss_fn") or hasattr(model, "compiled_loss"))
-    device_type = getattr(args, "device", "cpu") or "cpu"
-    is_cpu = device_type == "cpu"
-    if use_compiled and is_cpu:
-        # Check if model has torch.compile support (has _compiled_loss_fn)
-        if hasattr(model, "_compiled_loss_fn"):
-            # Composition model: use torch.compile
-            pass  # use _compiled_next_token_loss as-is
-        else:
-            # No torch.compile available: fall back to chunked compiled_loss
-            def _compiled_next_token_loss():
-                return model.compiled_loss(idx, tgt, None)
+    # compiled_loss chunks the vocab projection at 512 tokens.
+    # enable_compile() in main.py wraps it with torch.compile so the full
+    # forward+backward graph runs compiled. use_compiled is True when
+    # --compile is set and the model has _compiled_loss_fn.
+    use_compiled = args.compile and hasattr(model, "_compiled_loss_fn")
 
     if use_amp:
         with torch.autocast(device_type="cpu", dtype=amp_dtype):

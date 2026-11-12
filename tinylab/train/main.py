@@ -321,16 +321,13 @@ def train(args: argparse.Namespace) -> None:
     # torch.compile
     # ------------------------------------------------------------------
     if args.compile:
-        # On CPU, compiled_loss (chunked) is faster than compiled_loss alone
-        # and gives 7.7x speedup over naive tied_logits+CE.
-        # torch.compile(mode=reduce-overhead) adds autograd caching and
-        # kernel fusion on top — we test it to see if it helps or hurts.
-        # The compiled_loss method already chunks the vocab projection at 512 tokens.
-        is_cpu = str(device) == "cpu"
-        if is_cpu:
-            print("torch.compile: ON (mode=reduce-overhead, CPU)")
-        else:
-            print("torch.compile: ON (mode=reduce-overhead)")
+        # compiled_loss chunks the vocab projection at 512 tokens,
+        # giving ~7.7x speedup over naive tied_logits+CE.
+        # enable_compile() wraps compiled_loss with torch.compile so
+        # both forward and backward run inside a single compiled graph.
+        # Warmup uses 256-token context, so compilation overhead is small
+        # (seconds, not minutes) regardless of training context size.
+        print("torch.compile: ON (mode=reduce-overhead)")
         model.enable_compile(mode="reduce-overhead")
         warmup_input = torch.randint(
             0,
