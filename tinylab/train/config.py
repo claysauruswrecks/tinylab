@@ -90,6 +90,8 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
         warnings.warn(f"layer_types override: {config.model.layer_types}")
     if args.bf16:
         args.dtype = "bf16"
+    if args.dtype is not None:
+        object.__setattr__(config.train, "dtype", args.dtype)
     if args.wandb_offline:
         os.environ["WANDB_MODE"] = "disabled"
     if args.adaptive_softmax:
