@@ -34,6 +34,7 @@ dependencies = [
     "numpy>=2.4.6",
     "pytest>=9.1.1",
     "hf>=1.33.0",
+    "pydantic>=2.14.1",
 ]
 
 [project.optional-dependencies]
