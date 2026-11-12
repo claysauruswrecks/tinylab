@@ -1441,3 +1441,11 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - Fixed l=3 vs l=6 nuance: l=3 faster, but l=6 achieves lower best loss
 - Fixed divergence: 22 runs, not 20; pattern is r=6/r=3 d=256 not l=6 r=6
 - Replaced "diverges" with "degrades" for d=256 at long seq
+## [2026-11-12] update | n_layers vs n_rounds architecture analysis
+- Added "Architecture: n_layers vs n_rounds" section to composition grid sweep wiki
+- Documented parameter roles: n_layers=physical blocks, n_rounds=loop iterations, N=(n_layers-1)*n_rounds
+- Documented grid structure: 2×3×3×2×3=108 experiments
+- Documented YAML→model flow: config.model.n_layers (not kwargs)
+- Documented throughput impact: l=6 is 2.3× slower than l=3
+- Documented loss impact: l=6 achieves lower best loss (0.281 vs 0.594)
+- Confirmed n_experts==n_rounds in all 108 experiments (no mismatches)
