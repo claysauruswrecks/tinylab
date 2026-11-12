@@ -338,21 +338,21 @@ def training_loop(session: TrainingSession) -> None:
                 )
 
             # ------------------------------------------------------------------
-            # Early stopping: throughput-based (checks after 10 min of training)
-            # We wait 10 minutes of effective training time for the throughput
-            # to stabilize, then check both training and inference tok/s.
-            # No token-count gate — a slow run at 30 tok/s would never reach
-            # 20M tokens before timing out.
+            # Early stopping: throughput-based (checks after 5 min of training)
+            # We wait 5 minutes of effective training time for the throughput
+            # to stabilize, then check the max of training and inference tok/s.
+            # This avoids killing runs that pass the threshold at most points
+            # but dip right before evaluation.
             elapsed = time.time() - train_start
             effective_elapsed = elapsed - snapshot_elapsed_total
-            if effective_elapsed > 600:
+            if effective_elapsed > 300:
                 train_tok_s = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
-                if train_tok_s < config.train.min_tok_s:
-                    print(f"Early stop: training throughput {train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
-                    break
-                # Also check inference throughput from last snapshot
-                if snap_tok_s is not None and snap_tok_s < 30.0:
-                    print(f"Early stop: inference throughput {snap_tok_s:.1f} tok/s < min 30.0 tok/s")
+                # Take max of training and inference throughput
+                max_tok_s = train_tok_s
+                if snap_tok_s is not None:
+                    max_tok_s = max(max_tok_s, snap_tok_s)
+                if max_tok_s < config.train.min_tok_s:
+                    print(f"Early stop: max throughput {max_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s (train={train_tok_s:.1f}, infer={snap_tok_s or 'N/A'})")
                     break
 
             step += 1
