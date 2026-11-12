@@ -206,7 +206,7 @@ def build_train_args(
     # Local W&B output dir — keep cwd clean
     args.extend(["--wandb-dir", "wandb-data"])
     # Descriptive run slug: model + all sweep params (ensures unique W&B run names)
-    args.extend(["--wandb-run-name", build_run_slug(experiment)])
+    args.extend(["--wandb-run-name", experiment.name])
 
     # Data overrides (optional)
     # Top-level config defaults, then experiment-level override
