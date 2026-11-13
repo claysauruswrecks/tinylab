@@ -467,24 +467,24 @@ class TokenizedDataset:
         from tinylab.data.special_tokens import name_to_str
 
         return (
-            name_to_str("turn:user:start")
+            name_to_str("<|atom:tinylab:v0:turn:user:start|>")
             + "\n"
             + f"{problem}\n"
-            + name_to_str("turn:user:end")
+            + name_to_str("<|atom:tinylab:v0:turn:user:end|>")
             + "\n"
-            + name_to_str("turn:assistant:start")
+            + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>")
             + "\n"
-            + name_to_str("reasoning:start")
+            + name_to_str("<|atom:tinylab:v0:reasoning:start|>")
             + "\n"
             + f"{solution}\n"
-            + name_to_str("reasoning:end")
+            + name_to_str("<|atom:tinylab:v0:reasoning:end|>")
             + "\n"
-            + name_to_str("answer:start")
+            + name_to_str("<|atom:tinylab:v0:answer:start|>")
             + "\n"
             + f"{answer}\n"
-            + name_to_str("answer:end")
+            + name_to_str("<|atom:tinylab:v0:answer:end|>")
             + "\n"
-            + name_to_str("turn:assistant:end")
+            + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
         )
 
     def _format_messages(self, messages: list[dict]) -> str:
@@ -511,35 +511,35 @@ class TokenizedDataset:
             content = msg.get("content", "")
 
             if role == "user":
-                parts.append(name_to_str("turn:user:start"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:user:start|>"))
                 parts.append("\n")
                 parts.append(content)
                 parts.append("\n")
-                parts.append(name_to_str("turn:user:end"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:user:end|>"))
                 parts.append("\n")
 
             elif role == "assistant":
-                parts.append(name_to_str("turn:assistant:start"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:start|>"))
                 parts.append("\n")
 
                 # reasoning_content (preferred) or content as fallback
                 reasoning = msg.get("reasoning_content") or content
-                parts.append(name_to_str("reasoning:start"))
+                parts.append(name_to_str("<|atom:tinylab:v0:reasoning:start|>"))
                 parts.append("\n")
                 parts.append(reasoning)
                 parts.append("\n")
-                parts.append(name_to_str("reasoning:end"))
+                parts.append(name_to_str("<|atom:tinylab:v0:reasoning:end|>"))
                 parts.append("\n")
 
                 # answer block (use content)
-                parts.append(name_to_str("answer:start"))
+                parts.append(name_to_str("<|atom:tinylab:v0:answer:start|>"))
                 parts.append("\n")
                 parts.append(content)
                 parts.append("\n")
-                parts.append(name_to_str("answer:end"))
+                parts.append(name_to_str("<|atom:tinylab:v0:answer:end|>"))
                 parts.append("\n")
 
-                parts.append(name_to_str("turn:assistant:end"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:end|>"))
                 parts.append("\n")
 
             # Skip other roles (system, tool, etc.) for now

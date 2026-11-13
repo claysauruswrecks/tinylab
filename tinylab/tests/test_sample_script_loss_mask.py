@@ -116,8 +116,8 @@ def test_pua_special_token_names():
 def test_find_turn_assistant_pos_basic():
     """find_turn_assistant_pos returns the index after the PUA marker."""
     # Build a simple sequence: [turn:user PUA(4 bytes), 'hello'(5 bytes), turn:assistant PUA(4 bytes)]
-    turn_user_pua = chr(SPECIAL_TOKEN_PUA["turn:user:start"]).encode("utf-8")
-    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"]).encode("utf-8")
+    turn_user_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:user:start|>"]).encode("utf-8")
+    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]).encode("utf-8")
 
     ids = list(turn_user_pua) + [ord("h"), ord("e"), ord("l"), ord("l"), ord("o")]
     ids.extend(list(turn_assistant_pua))
@@ -137,7 +137,7 @@ def test_find_turn_assistant_pos_none():
 
 def test_find_turn_assistant_pos_at_start():
     """find_turn_assistant_pos handles turn:assistant at position 0."""
-    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"]).encode("utf-8")
+    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]).encode("utf-8")
     ids = list(turn_assistant_pua) + [ord("a"), ord("n"), ord("s")]
     pos = find_turn_assistant_pos(ids)
     assert pos is not None
@@ -151,8 +151,8 @@ def test_find_turn_assistant_pos_at_start():
 
 def test_build_loss_mask_basic():
     """build_loss_mask masks everything before turn:assistant (inclusive)."""
-    turn_user_pua = chr(SPECIAL_TOKEN_PUA["turn:user:start"]).encode("utf-8")
-    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"]).encode("utf-8")
+    turn_user_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:user:start|>"]).encode("utf-8")
+    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]).encode("utf-8")
 
     ids = list(turn_user_pua) + [ord("h"), ord("e"), ord("l"), ord("l"), ord("o")]
     ids.extend(list(turn_assistant_pua))
@@ -171,9 +171,9 @@ def test_build_loss_mask_basic():
 
 def test_build_loss_mask_with_reasoning_start():
     """build_loss_mask masks only up to turn:assistant; reasoning delimiters are graded."""
-    turn_user_pua = chr(SPECIAL_TOKEN_PUA["turn:user:start"]).encode("utf-8")
-    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"]).encode("utf-8")
-    reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["reasoning:start"]).encode("utf-8")
+    turn_user_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:user:start|>"]).encode("utf-8")
+    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]).encode("utf-8")
+    reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"]).encode("utf-8")
 
     ids = list(turn_user_pua) + [ord("h"), ord("e"), ord("l")]
     ids.extend(list(turn_assistant_pua))
@@ -227,7 +227,7 @@ def test_build_loss_mask_no_turn_assistant():
 
 def test_build_loss_mask_multiple_turn_assistant():
     """When multiple turn:assistant exist, only the first is used."""
-    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"]).encode("utf-8")
+    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]).encode("utf-8")
     ids = list(turn_assistant_pua) + [ord("a"), ord("n"), ord("s")]
     ids.extend(list(turn_assistant_pua))  # second turn:assistant
     ids.extend([ord("w"), ord("o")])
@@ -271,7 +271,7 @@ def test_ids_to_text_unicode_skip_pad():
 
 def test_ids_to_text_unicode_special_tokens():
     """ids_to_text_unicode renders PUA tokens as markers."""
-    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"]).encode("utf-8")
+    turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]).encode("utf-8")
     ids = torch.tensor(list(turn_assistant_pua))
     text = ids_to_text_unicode(ids)
     assert "<|atom:tinylab:v0:turn:assistant:start|>" in text, f"Expected PUA marker in text, got: '{text}'"

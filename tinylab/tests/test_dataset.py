@@ -322,7 +322,7 @@ def test_dataset_special_token_handling():
 
     tok = UnicodeTokenizer(vocab_size=16384)
     # Encode a string containing turn:assistant PUA
-    ta_str = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"])
+    ta_str = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"])
     result = tok([ta_str + "hello"])
     ids = result["input_ids"][0]
     # Should contain the 4 PUA bytes
@@ -351,7 +351,7 @@ def test_create_training_batch_loss_mask_unicode_with_marker():
         window=256,
     )
     # Build a sequence that contains the turn:assistant PUA marker
-    ta_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"])
+    ta_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"])
     text = f"some prefix text{ta_pua}reasoning content here"
     encoded = ds.tokenizer([text])
     ids = encoded["input_ids"][0]

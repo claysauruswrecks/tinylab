@@ -18,14 +18,14 @@ from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA, SPECIAL_TOKEN_NAMES
 
 # Markers actually used by _format_lc_row (8 markers)
 _FORMAT_LC_MARKERS = [
-    "turn:user:start",
-    "turn:user:end",
-    "turn:assistant:start",
-    "reasoning:start",
-    "reasoning:end",
-    "answer:start",
-    "answer:end",
-    "turn:assistant:end",
+    "<|atom:tinylab:v0:turn:user:start|>",
+    "<|atom:tinylab:v0:turn:user:end|>",
+    "<|atom:tinylab:v0:turn:assistant:start|>",
+    "<|atom:tinylab:v0:reasoning:start|>",
+    "<|atom:tinylab:v0:reasoning:end|>",
+    "<|atom:tinylab:v0:answer:start|>",
+    "<|atom:tinylab:v0:answer:end|>",
+    "<|atom:tinylab:v0:turn:assistant:end|>",
 ]
 
 # Markers defined but NOT used by _format_lc_row
@@ -89,8 +89,8 @@ class TestFormatLCRow:
         """Newlines separate each section marker from its content."""
         ds = self._make_ds()
         result = ds._format_lc_row("Q", "A", "S")
-        ta_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"])
-        reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["reasoning:start"])
+        ta_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"])
+        reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"])
         ta_pos = result.index(ta_pua)
         rs_pos = result.index(reasoning_start_pua)
         between = result[ta_pos + 1 : rs_pos]

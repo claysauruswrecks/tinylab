@@ -8,16 +8,16 @@ def format_lc_row_with_import(problem, answer, solution):
     """Simulates _format_lc_row which imports name_to_str every call"""
     from tinylab.data.special_tokens import name_to_str
     return (
-        name_to_str("turn:user:start") + "\n"
+        name_to_str("<|atom:tinylab:v0:turn:user:start|>") + "\n"
         + f"{problem}\n"
-        + name_to_str("turn:assistant:start") + "\n"
-        + name_to_str("reasoning:start") + "\n"
+        + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") + "\n"
+        + name_to_str("<|atom:tinylab:v0:reasoning:start|>") + "\n"
         + f"{solution}\n"
-        + name_to_str("reasoning:end") + "\n"
-        + name_to_str("answer:start") + "\n"
+        + name_to_str("<|atom:tinylab:v0:reasoning:end|>") + "\n"
+        + name_to_str("<|atom:tinylab:v0:answer:start|>") + "\n"
         + f"{answer}\n"
-        + name_to_str("answer:end") + "\n"
-        + name_to_str("turn:assistant:end")
+        + name_to_str("<|atom:tinylab:v0:answer:end|>") + "\n"
+        + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
     )
 
 # Load a sample row

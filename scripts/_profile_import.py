@@ -10,7 +10,7 @@ def name_to_str(name):
 
 t0 = time.time()
 for _ in range(100):
-    result = name_to_str("turn:user:start")
+    result = name_to_str("<|atom:tinylab:v0:turn:user:start|>")
 t1 = time.time()
 print(f"100 name_to_str calls (with import each time): {(t1 - t0) * 1000:.1f}ms")
 

@@ -13,7 +13,7 @@ from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA
 
 def test_pua_last_byte_is_129():
     """U+F0001 (turn:assistant) encodes to UTF-8 bytes ending in 129, not 1."""
-    pua = SPECIAL_TOKEN_PUA["turn:assistant:start"]
+    pua = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]
     assert pua == 0xF0001, f"Expected U+F0001, got U+{pua:05X}"
     utf8_bytes = chr(pua).encode("utf-8")
     assert list(utf8_bytes) == [243, 176, 128, 129], f"Expected [243, 176, 128, 129], got {list(utf8_bytes)}"
@@ -30,8 +30,9 @@ def test_loss_mask_unicode_tokenizer_masks_before_assistant():
         num_samples=1,
         window=20,
     )
-    # Inject PUA bytes directly: [0, 1, 243, 176, 128, 129, 5, 6, 7, 8]
-    seq = torch.tensor([0, 1, 243, 176, 128, 129, 5, 6, 7, 8], dtype=torch.long)
+    # Inject PUA bytes directly: [0, 1, 243, 176, 128, 129, 130, 131, 132, 133]
+    # Use PUA-safe bytes (128-142, 176, 243) after the marker so they are graded.
+    seq = torch.tensor([0, 1, 243, 176, 128, 129, 130, 131, 132, 133], dtype=torch.long)
     batch = ds.create_training_batch(seq)
     mask = batch["loss_mask"][0].tolist()
 

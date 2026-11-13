@@ -16,13 +16,13 @@ import torch
 
 
 def _build_pua_map():
-    """Return {fourth_byte: marker} for PUA special tokens."""
-    from ..data.special_tokens import SPECIAL_TOKEN_PUA
+    """Return {fourth_byte: canonical_display_name} for PUA special tokens."""
+    from ..data.special_tokens import PUA_TO_NAME
 
     pua_to_name: dict[int, str] = {}
-    for name, pua_code in SPECIAL_TOKEN_PUA.items():
+    for pua_code, canonical_name in PUA_TO_NAME.items():
         fourth_byte = pua_code - 0xF0000
-        pua_to_name[fourth_byte] = f"<|atom:tinylab:v0:{name}|>"
+        pua_to_name[fourth_byte] = canonical_name
     return pua_to_name
 
 
@@ -123,12 +123,11 @@ def ids_to_text_amx(ids, amx_tok):
             else:
                 parts.append(f"[{tok_id}]")
         text = "".join(parts)
-    # Replace PUA characters with visible markers
-    from ..data.special_tokens import SPECIAL_TOKEN_PUA
-    for name, pua_code in SPECIAL_TOKEN_PUA.items():
+    # Replace PUA characters with their canonical display markers.
+    from ..data.special_tokens import SPECIAL_TOKEN_PUA, PUA_TO_NAME
+    for pua_code, canonical_name in PUA_TO_NAME.items():
         pua_char = chr(pua_code)
-        marker = "<|atom:tinylab:v0:{name}|>".format(name=name)
-        text = text.replace(pua_char, marker)
+        text = text.replace(pua_char, canonical_name)
     return text
 
 
@@ -478,10 +477,10 @@ def full_io_snapshot(
                 # Get token IDs from PUA registry (never AMX vendor).
                 from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-                think_start_id = SPECIAL_TOKEN_PUA["reasoning:start"] - 0xF0000
-                think_end_id = SPECIAL_TOKEN_PUA["reasoning:end"] - 0xF0000
-                answer_start_id = SPECIAL_TOKEN_PUA["answer:start"] - 0xF0000
-                answer_end_id = SPECIAL_TOKEN_PUA["answer:end"] - 0xF0000
+                think_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"] - 0xF0000
+                think_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:end|>"] - 0xF0000
+                answer_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:start|>"] - 0xF0000
+                answer_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:end|>"] - 0xF0000
 
                 in_thought = True
                 for _ in range(min(max_new_tokens, 128)):
@@ -585,10 +584,10 @@ def full_io_snapshot(
                     # Get token IDs from PUA registry (never AMX vendor).
                     from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-                    think_start_id = SPECIAL_TOKEN_PUA["reasoning:start"] - 0xF0000
-                    think_end_id = SPECIAL_TOKEN_PUA["reasoning:end"] - 0xF0000
-                    answer_start_id = SPECIAL_TOKEN_PUA["answer:start"] - 0xF0000
-                    answer_end_id = SPECIAL_TOKEN_PUA["answer:end"] - 0xF0000
+                    think_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"] - 0xF0000
+                    think_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:end|>"] - 0xF0000
+                    answer_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:start|>"] - 0xF0000
+                    answer_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:end|>"] - 0xF0000
 
                     in_thought = True
                     if in_thought:

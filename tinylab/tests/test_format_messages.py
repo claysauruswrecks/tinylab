@@ -63,14 +63,14 @@ class TestFormatMessages:
         result = ds._format_messages(messages)
 
         # Should contain all PUA markers in order
-        assert name_to_str("turn:user:start") in result
-        assert name_to_str("turn:user:end") in result
-        assert name_to_str("turn:assistant:start") in result
-        assert name_to_str("reasoning:start") in result
-        assert name_to_str("reasoning:end") in result
-        assert name_to_str("answer:start") in result
-        assert name_to_str("answer:end") in result
-        assert name_to_str("turn:assistant:end") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:user:start|>") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:user:end|>") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") in result
+        assert name_to_str("<|atom:tinylab:v0:reasoning:start|>") in result
+        assert name_to_str("<|atom:tinylab:v0:reasoning:end|>") in result
+        assert name_to_str("<|atom:tinylab:v0:answer:start|>") in result
+        assert name_to_str("<|atom:tinylab:v0:answer:end|>") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:assistant:end|>") in result
 
         # Should contain the user content
         assert "What is 2+2?" in result
@@ -113,14 +113,14 @@ class TestFormatMessages:
         result = ds._format_messages(messages)
 
         # Should have 2 complete turn:user blocks
-        user_start_count = result.count(name_to_str("turn:user:start"))
-        user_end_count = result.count(name_to_str("turn:user:end"))
+        user_start_count = result.count(name_to_str("<|atom:tinylab:v0:turn:user:start|>"))
+        user_end_count = result.count(name_to_str("<|atom:tinylab:v0:turn:user:end|>"))
         assert user_start_count == 2
         assert user_end_count == 2
 
         # Should have 2 complete turn:assistant blocks
-        assistant_start_count = result.count(name_to_str("turn:assistant:start"))
-        assistant_end_count = result.count(name_to_str("turn:assistant:end"))
+        assistant_start_count = result.count(name_to_str("<|atom:tinylab:v0:turn:assistant:start|>"))
+        assistant_end_count = result.count(name_to_str("<|atom:tinylab:v0:turn:assistant:end|>"))
         assert assistant_start_count == 2
         assert assistant_end_count == 2
 
@@ -141,14 +141,14 @@ class TestFormatMessages:
 
         positions = []
         for marker in [
-            "turn:user:start",
-            "turn:user:end",
-            "turn:assistant:start",
-            "reasoning:start",
-            "reasoning:end",
-            "answer:start",
-            "answer:end",
-            "turn:assistant:end",
+            "<|atom:tinylab:v0:turn:user:start|>",
+            "<|atom:tinylab:v0:turn:user:end|>",
+            "<|atom:tinylab:v0:turn:assistant:start|>",
+            "<|atom:tinylab:v0:reasoning:start|>",
+            "<|atom:tinylab:v0:reasoning:end|>",
+            "<|atom:tinylab:v0:answer:start|>",
+            "<|atom:tinylab:v0:answer:end|>",
+            "<|atom:tinylab:v0:turn:assistant:end|>",
         ]:
             pos = result.find(name_to_str(marker))
             assert pos >= 0, f"Marker {marker} not found"
