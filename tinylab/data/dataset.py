@@ -401,7 +401,7 @@ class TokenizedDataset:
         training loop should control termination (e.g. via ``total_tokens``
         or step count).
         """
-        token_buffer: list[str] = []
+        token_buffer: list[Any] = []
         batch_size = 8
 
         while True:
@@ -413,6 +413,9 @@ class TokenizedDataset:
             for item in stream:
                 if isinstance(item, dict) and "problem" in item and "solution" in item:
                     # Pass full dict for LC-style structured rows so _process_batch can format with special tokens
+                    token_buffer.append(item)
+                elif isinstance(item, dict) and "messages" in item:
+                    # Pass full dict for messages-based datasets so _process_batch can format with multi-turn support
                     token_buffer.append(item)
                 elif isinstance(item, dict):
                     token_buffer.append(item[self.text_column])
@@ -484,6 +487,65 @@ class TokenizedDataset:
             + name_to_str("turn:assistant:end")
         )
 
+    def _format_messages(self, messages: list[dict]) -> str:
+        """Format a list of chat messages with PUA special-token characters.
+
+        Extracts reasoning_content, tool_calls, and content from each
+        turn.  For assistant messages, reasoning_content goes inside
+        reasoning:start/end markers.  If reasoning_content is missing,
+        the assistant content is used for both reasoning and answer.
+
+        Args:
+            messages: List of dicts with 'role', 'content', and optional
+                      'reasoning_content', 'tool_calls', 'name', 'tool_call_id'.
+
+        Returns:
+            Formatted string ready for tokenisation.
+        """
+        from tinylab.data.special_tokens import name_to_str
+
+        parts: list[str] = []
+
+        for msg in messages:
+            role = msg.get("role", "")
+            content = msg.get("content", "")
+
+            if role == "user":
+                parts.append(name_to_str("turn:user:start"))
+                parts.append("\n")
+                parts.append(content)
+                parts.append("\n")
+                parts.append(name_to_str("turn:user:end"))
+                parts.append("\n")
+
+            elif role == "assistant":
+                parts.append(name_to_str("turn:assistant:start"))
+                parts.append("\n")
+
+                # reasoning_content (preferred) or content as fallback
+                reasoning = msg.get("reasoning_content") or content
+                parts.append(name_to_str("reasoning:start"))
+                parts.append("\n")
+                parts.append(reasoning)
+                parts.append("\n")
+                parts.append(name_to_str("reasoning:end"))
+                parts.append("\n")
+
+                # answer block (use content)
+                parts.append(name_to_str("answer:start"))
+                parts.append("\n")
+                parts.append(content)
+                parts.append("\n")
+                parts.append(name_to_str("answer:end"))
+                parts.append("\n")
+
+                parts.append(name_to_str("turn:assistant:end"))
+                parts.append("\n")
+
+            # Skip other roles (system, tool, etc.) for now
+
+        return "".join(parts)
+
     def _process_batch(self, batch_texts: list[str]) -> Iterator[torch.Tensor]:
         """Batch-tokenise *batch_texts* and yield full-length sequences.
 
@@ -519,14 +581,10 @@ class TokenizedDataset:
             elif isinstance(item, dict) and "text" in item:
                 texts_to_tokenize.append(item["text"])
             elif isinstance(item, dict):
-                # Extract from first user message in chat format
+                # Extract and format messages (multi-turn with reasoning)
                 messages = item.get("messages", [])
                 if messages:
-                    user_msg = next((m for m in messages if m.get("role") == "user"), None)
-                    if user_msg and "content" in user_msg:
-                        texts_to_tokenize.append(user_msg["content"])
-                    else:
-                        texts_to_tokenize.append(str(item))
+                    texts_to_tokenize.append(self._format_messages(messages))
                 else:
                     texts_to_tokenize.append(str(item))
             else:

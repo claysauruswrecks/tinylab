@@ -345,6 +345,24 @@ def main():
             print(f"    Human-readable:")
             print(f"      {readable}")
 
+        # Step 1b: Show messages-based formatting (multi-turn with reasoning)
+        print(f"\n--- Step 1b: Messages-based formatting (multi-turn, reasoning_content) ---")
+        for i in range(3):
+            row = ds.dataset["train"][i]
+            if "messages" in row:
+                messages = row["messages"]
+                formatted = ds._format_messages(messages)
+                ids = tokenizer.encode(formatted)
+                readable = ids_to_text_unicode(torch.tensor(ids, dtype=torch.long))
+
+                print(f"\n  Messages Sample {i+1}:")
+                print(f"    Messages count: {len(messages)}")
+                print(f"    Formatted length: {len(formatted)} chars, {len(ids)} tokens")
+                print(f"    Human-readable:")
+                print(f"      {readable}")
+            else:
+                print(f"\n  Messages Sample {i+1}: no 'messages' column")
+
         # Step 2: Show streamed sequences with full training batch
         print(f"\n--- Step 2: Streamed sequences → Training batch ---")
         dl_iter = iter(ds)
