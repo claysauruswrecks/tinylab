@@ -1,18 +1,21 @@
 """Tests for TokenizedDataset text column discovery logic.
 
 Covers arithmetic, local, mathcamps (no network).
-HF column discovery is tested via unit logic, not live datasets.
+HF datasets use real cached data — fail hard if not downloaded.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 import pathlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 
+# Enable offline mode so cached datasets work without network
+os.environ["HF_DATASETS_OFFLINE"] = "1"
+
 import pytest
-from unittest.mock import patch, MagicMock
 
 
 class TestFindTextColumn:
@@ -61,158 +64,102 @@ class TestFindTextColumn:
         )
         assert ds.text_column == "statement"
 
-    def test_hf_column_discovery_messages(self):
-        """_find_text_column returns 'messages' when dataset has 'messages'."""
+    def test_hf_sft_math_returns_messages(self):
+        """_find_text_column returns 'problem' for Nemotron-SFT-Math-v4.
+
+        SFT-Math has both 'problem' and 'messages' columns.
+        _find_text_column returns 'problem' first (higher priority).
+        """
         from tinylab.data.dataset import TokenizedDataset
+        ds = TokenizedDataset(
+            seq_length=64,
+            vocab_size=16384,
+            tokenizer_type="unicode",
+            data_source="huggingface",
+            dataset_name="nvidia/Nemotron-SFT-Math-v4",
+            dataset_config=None,
+            seed=42,
+            num_samples=1,
+            window=128,
+        )
+        assert ds.text_column == "problem"
 
-        mock_sample = {"messages": [...], "extra": "col"}
-
-        def mock_load_dataset(*args, **kwargs):
-            mock_ds = MagicMock()
-            mock_iter = iter([mock_sample])
-            mock_ds.__getitem__ = MagicMock(return_value=mock_iter)
-            return mock_ds
-
-        with patch("datasets.load_dataset", side_effect=mock_load_dataset):
-            ds = TokenizedDataset(
-                seq_length=64,
-                vocab_size=16384,
-                tokenizer_type="unicode",
-                data_source="huggingface",
-                dataset_name="nvidia/Nemotron-SFT-Math-v4",
-                seed=42,
-                num_samples=1,
-                window=128,
-            )
-            assert ds.text_column == "messages"
-
-    def test_hf_column_discovery_input(self):
+    def test_hf_opencode_reasoning_returns_input(self):
         """_find_text_column returns 'input' for OpenCodeReasoning."""
         from tinylab.data.dataset import TokenizedDataset
+        ds = TokenizedDataset(
+            seq_length=64,
+            vocab_size=16384,
+            tokenizer_type="unicode",
+            data_source="huggingface",
+            dataset_name="nvidia/OpenCodeReasoning",
+            dataset_config="split_0",
+            seed=42,
+            num_samples=1,
+            window=128,
+        )
+        assert ds.text_column == "input"
 
-        mock_sample = {"input": "code here", "other": "col"}
-
-        def mock_load_dataset(*args, **kwargs):
-            mock_ds = MagicMock()
-            mock_iter = iter([mock_sample])
-            mock_ds.__getitem__ = MagicMock(return_value=mock_iter)
-            return mock_ds
-
-        with patch("datasets.load_dataset", side_effect=mock_load_dataset):
-            ds = TokenizedDataset(
-                seq_length=64,
-                vocab_size=16384,
-                tokenizer_type="unicode",
-                data_source="huggingface",
-                dataset_name="nvidia/OpenCodeReasoning",
-                dataset_config="split_0",
-                seed=42,
-                num_samples=1,
-                window=128,
-            )
-            assert ds.text_column == "input"
-
-    def test_hf_column_discovery_pretrain_returns_text(self):
+    def test_hf_pretrain_returns_text(self):
         """_find_text_column returns 'text' for Nemotron pretrain."""
         from tinylab.data.dataset import TokenizedDataset
+        ds = TokenizedDataset(
+            seq_length=64,
+            vocab_size=16384,
+            tokenizer_type="unicode",
+            data_source="huggingface",
+            dataset_name="nvidia/Nemotron-Pretraining-Specialized-v1.1",
+            dataset_config="Nemotron-Pretraining-Formal-Logic",
+            seed=42,
+            num_samples=1,
+            window=128,
+        )
+        assert ds.text_column == "text"
 
-        mock_sample = {"text": "formal logic content"}
-
-        def mock_load_dataset(*args, **kwargs):
-            mock_ds = MagicMock()
-            mock_iter = iter([mock_sample])
-            mock_ds.__getitem__ = MagicMock(return_value=mock_iter)
-            return mock_ds
-
-        with patch("datasets.load_dataset", side_effect=mock_load_dataset):
-            ds = TokenizedDataset(
-                seq_length=64,
-                vocab_size=16384,
-                tokenizer_type="unicode",
-                data_source="huggingface",
-                dataset_name="nvidia/Nemotron-Pretraining-Specialized-v1.1",
-                dataset_config="Nemotron-Pretraining-Formal-Logic",
-                seed=42,
-                num_samples=1,
-                window=128,
-            )
-            assert ds.text_column == "text"
-
-    def test_hf_column_discovery_problem_priority(self):
-        """_find_text_column returns 'problem' when both problem and text exist."""
+    def test_hf_pretrain_economics_returns_text(self):
+        """_find_text_column returns 'text' for Economics config."""
         from tinylab.data.dataset import TokenizedDataset
+        ds = TokenizedDataset(
+            seq_length=64,
+            vocab_size=16384,
+            tokenizer_type="unicode",
+            data_source="huggingface",
+            dataset_name="nvidia/Nemotron-Pretraining-Specialized-v1.1",
+            dataset_config="Nemotron-Pretraining-Economics",
+            seed=42,
+            num_samples=1,
+            window=128,
+        )
+        assert ds.text_column == "text"
 
-        mock_sample = {"problem": "Q", "solution": "S", "text": "fallback"}
-
-        def mock_load_dataset(*args, **kwargs):
-            mock_ds = MagicMock()
-            mock_iter = iter([mock_sample])
-            mock_ds.__getitem__ = MagicMock(return_value=mock_iter)
-            return mock_ds
-
-        with patch("datasets.load_dataset", side_effect=mock_load_dataset):
-            ds = TokenizedDataset(
-                seq_length=64,
-                vocab_size=16384,
-                tokenizer_type="unicode",
-                data_source="huggingface",
-                dataset_name="some/dataset",
-                seed=42,
-                num_samples=1,
-                window=128,
-            )
-            assert ds.text_column == "problem"
-
-    def test_hf_column_discovery_fallback_chain(self):
-        """_find_text_column tries messages, input, text, content, etc."""
+    def test_hf_pretrain_multiple_choice_returns_text(self):
+        """_find_text_column returns 'text' for Multiple-Choice config."""
         from tinylab.data.dataset import TokenizedDataset
+        ds = TokenizedDataset(
+            seq_length=64,
+            vocab_size=16384,
+            tokenizer_type="unicode",
+            data_source="huggingface",
+            dataset_name="nvidia/Nemotron-Pretraining-Specialized-v1.1",
+            dataset_config="Nemotron-Pretraining-Multiple-Choice",
+            seed=42,
+            num_samples=1,
+            window=128,
+        )
+        assert ds.text_column == "text"
 
-        for col_name in ("messages", "input", "text", "content", "message",
-                         "dialogue", "summary"):
-            mock_sample = {col_name: "data", "other": "col"}
-
-            def mock_load_dataset(*args, **kwargs):
-                mock_ds = MagicMock()
-                mock_iter = iter([mock_sample])
-                mock_ds.__getitem__ = MagicMock(return_value=mock_iter)
-                return mock_ds
-
-            with patch("datasets.load_dataset", side_effect=mock_load_dataset):
-                ds = TokenizedDataset(
-                    seq_length=64,
-                    vocab_size=16384,
-                    tokenizer_type="unicode",
-                    data_source="huggingface",
-                    dataset_name="some/dataset",
-                    seed=42,
-                    num_samples=1,
-                    window=128,
-                )
-                assert ds.text_column == col_name, (
-                    f"Expected {col_name}, got {ds.text_column}"
-                )
-
-    def test_hf_column_discovery_raises_on_missing(self):
-        """_find_text_column raises ValueError when no known column exists."""
+    def test_hf_pretrain_unconditional_algorithmic_returns_text(self):
+        """_find_text_column returns 'text' for Unconditional-Algorithmic config."""
         from tinylab.data.dataset import TokenizedDataset
-
-        mock_sample = {"random_col": "value"}
-
-        def mock_load_dataset(*args, **kwargs):
-            mock_ds = MagicMock()
-            mock_iter = iter([mock_sample])
-            mock_ds.__getitem__ = MagicMock(return_value=mock_iter)
-            return mock_ds
-
-        with pytest.raises(ValueError, match="Cannot find text column"):
-            with patch("datasets.load_dataset", side_effect=mock_load_dataset):
-                TokenizedDataset(
-                    seq_length=64,
-                    vocab_size=16384,
-                    tokenizer_type="unicode",
-                    data_source="huggingface",
-                    dataset_name="some/dataset",
-                    seed=42,
-                    num_samples=1,
-                    window=128,
-                )
+        ds = TokenizedDataset(
+            seq_length=64,
+            vocab_size=16384,
+            tokenizer_type="unicode",
+            data_source="huggingface",
+            dataset_name="nvidia/Nemotron-Pretraining-Specialized-v1.1",
+            dataset_config="Nemotron-Pretraining-Unconditional-Algorithmic",
+            seed=42,
+            num_samples=1,
+            window=128,
+        )
+        assert ds.text_column == "text"

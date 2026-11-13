@@ -127,7 +127,7 @@ class TokenizedDataset:
         vocab_size: int = 16384,
         tokenizer_type: str = "unicode",
         dataset_name: str = "nvidia/Nemotron-Pretraining-Specialized-v1.1",
-        dataset_config: str = "Nemotron-Pretraining-Formal-Logic",
+        dataset_config: Optional[str] = "Nemotron-Pretraining-Formal-Logic",
         data_source: str = "huggingface",
         data_file: str = "",
         seed: int = 0,
@@ -269,7 +269,16 @@ class TokenizedDataset:
             self.dataset_config if self.dataset_config else None,
             streaming=True,
         )
-        sample = next(iter(dataset["train"]))
+
+        # Use the first available split (not hardcoded "train")
+        splits = list(dataset.keys())
+        if not splits:
+            raise ValueError(
+                f"Dataset {self.dataset_name!r} has no splits."
+            )
+        # Prefer "train" if available, otherwise use first split
+        split_name = "train" if "train" in splits else splits[0]
+        sample = next(iter(dataset[split_name]))
         cols = list(sample.keys())
 
         # Config-aware priority
@@ -378,7 +387,11 @@ class TokenizedDataset:
         batch_size = 8
 
         while True:
-            stream = self.dataset["train"]
+            stream = self.dataset
+            # Use the first available split (not hardcoded "train")
+            splits = list(stream.keys())
+            split_name = "train" if "train" in splits else splits[0]
+            stream = stream[split_name]
             for item in stream:
                 if isinstance(item, dict) and "problem" in item and "solution" in item and "answer" in item:
                     # Pass full dict for LC-style structured rows so _process_batch can format with special tokens
