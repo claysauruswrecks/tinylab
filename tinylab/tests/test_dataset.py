@@ -306,3 +306,66 @@ def test_dataset_special_token_handling():
     assert 176 in ids
     assert 128 in ids
     assert 129 in ids
+
+
+# ------------------------------------------------------------------
+# Loss mask tests with PUA markers in encoded text
+# ------------------------------------------------------------------
+
+
+def test_create_training_batch_loss_mask_unicode_with_marker():
+    """Loss mask zeros before turn:assistant PUA marker for unicode tokenizer."""
+    from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA
+
+    ds = TokenizedDataset(
+        seq_length=128,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=42,
+        num_samples=1,
+        window=256,
+    )
+    # Build a sequence that contains the turn:assistant PUA marker
+    ta_pua = chr(SPECIAL_TOKEN_PUA["turn:assistant:start"])
+    text = f"some prefix text{ta_pua}reasoning content here"
+    encoded = ds.tokenizer([text])
+    ids = encoded["input_ids"][0]
+    seq = torch.tensor(ids[:128] + [0] * (128 - len(ids[:128])), dtype=torch.long)
+    batch = ds.create_training_batch(seq)
+    assert "loss_mask" in batch
+    mask = batch["loss_mask"][0]
+    assert mask.sum() < len(mask), "Some positions should be masked"
+
+
+def test_create_training_batch_loss_mask_unicode_no_marker():
+    """Loss mask is all ones when no PUA marker found."""
+    ds = TokenizedDataset(
+        seq_length=64,
+        vocab_size=16384,
+        tokenizer_type="unicode",
+        data_source="arithmetic",
+        seed=42,
+        num_samples=1,
+        window=128,
+    )
+    seq = torch.randint(0, 16384, (64,))
+    batch = ds.create_training_batch(seq)
+    assert (batch["loss_mask"] == 1).all(), "All positions should be graded when no marker"
+
+
+def test_create_training_batch_loss_mask_byte_only():
+    """Byte-only tokenizer uses full sequence (no marker detection)."""
+    ds = TokenizedDataset(
+        seq_length=64,
+        vocab_size=16384,
+        tokenizer_type="byte_only",
+        data_source="arithmetic",
+        seed=42,
+        num_samples=1,
+        window=128,
+    )
+    seq = torch.randint(0, 256, (64,))
+    batch = ds.create_training_batch(seq)
+    # Byte-only has vocab_size=256, so no marker detection branch
+    assert (batch["loss_mask"] == 1).all()
