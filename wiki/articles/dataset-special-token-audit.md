@@ -22,9 +22,9 @@ COMMIT `ee02dc1` — `create_training_batch` now masks positions where the targe
 
 Deferred until tool-use training. Markers kept in `special_tokens.py` as reserved for future use.
 
-### Priority 6: Multi-turn conversation support (deferred)
+### Priority 6: ✅ Multi-turn conversation support
 
-Deferred. Would require extracting all turns from `messages` lists and formatting with PUA markers.
+COMMIT `3ed6a50` — Added `_format_messages()` method. Extracts `reasoning_content` into reasoning:start/end block. Falls back to assistant content if no reasoning_content. Handles multi-turn conversations. Strips metadata fields (name, tool_call_id).
 
 ### Priority 7: Cache AMX tokenizer (deferred)
 
@@ -37,7 +37,7 @@ Deferred — AMX BPE not currently used in training.
 | SFT-Math loses reasoning context | HIGH | ✅ Fixed — Explicit mapping in `ee02dc1` |
 | Missing turn:user:end marker | MEDIUM | ✅ Fixed — Added to LC format in `ee02dc1` |
 | LC-format detection too narrow | MEDIUM | ✅ Fixed — Answer is optional in `ee02dc1` |
-| Multi-turn truncation | HIGH | Deferred — See issue #6 |
+| Multi-turn truncation | HIGH | ✅ Fixed — _format_messages in `3ed6a50` |
 | AMX tokenizer reloaded every batch | MEDIUM | Deferred — Not used in training |
 | Training-inference ban mismatch | MEDIUM | ✅ Fixed — PUA ban in `create_training_batch` |
 | Dead PUA markers in registry | LOW | Deferred — Reserved for tool-use training |
@@ -46,3 +46,4 @@ Deferred — AMX BPE not currently used in training.
 ## 9. COMMIT HISTORY
 
 - `ee02dc1` — Fix data pipeline: explicit column mapping, LC format, PUA ban. Replaced dynamic column detection with explicit mapping. Added `turn:user:end` marker. Made `answer` optional in LC format. Applied PUA-safe ban during training.
+- `3ed6a50` — Add multi-turn conversation support. Added `_format_messages()` method. Extracts `reasoning_content` into reasoning:start/end block. Handles multi-turn conversations. Strips metadata fields.
