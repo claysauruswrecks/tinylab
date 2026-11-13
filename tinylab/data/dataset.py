@@ -249,8 +249,35 @@ class TokenizedDataset:
 
     # -- internal helpers -----------------------------------------------------
 
+    # Explicit text column mapping per dataset — no dynamic detection.
+    # Columns are static per dataset; this mapping replaces the old
+    # _find_text_column heuristic that chose 'problem' over 'messages'
+    # for SFT datasets (losing reasoning context).
+    _TEXT_COLUMN_MAP: dict[tuple[str, Optional[str]], str] = {
+        # Pretrain configs — all use 'text' column
+        ("nvidia/Nemotron-Pretraining-Specialized-v1.1",
+         "Nemotron-Pretraining-Formal-Logic"): "text",
+        ("nvidia/Nemotron-Pretraining-Specialized-v1.1",
+         "Nemotron-Pretraining-Economics"): "text",
+        ("nvidia/Nemotron-Pretraining-Specialized-v1.1",
+         "Nemotron-Pretraining-Multiple-Choice"): "text",
+        ("nvidia/Nemotron-Pretraining-Specialized-v1.1",
+         "Nemotron-Pretraining-Unconditional-Algorithmic"): "text",
+        # SFT datasets — use 'messages' for full conversation trace
+        ("nvidia/Nemotron-SFT-Math-v4", None): "messages",
+        ("nvidia/Nemotron-SFT-Math", None): "messages",
+        # Code reasoning — use 'input' column
+        ("nvidia/OpenCodeReasoning", "split_0"): "input",
+        ("nvidia/OpenCodeReasoning-v1", "split_0"): "input",
+    }
+
     def _find_text_column(self) -> str:
-        """Return the name of the text column in the dataset."""
+        """Return the text column for this dataset configuration.
+
+        Checks fast-path data sources first (arithmetic, local, mathcamps).
+        Then looks up an explicit mapping for known HuggingFace datasets.
+        Falls back to dynamic column discovery for unknown datasets.
+        """
         # Fast-path: data sources that don't need HF datasets import
         if self.data_source == "arithmetic":
             return "text"
@@ -261,40 +288,31 @@ class TokenizedDataset:
         if self.data_source == "mathcamps":
             return "statement"
 
+        # Explicit text column mapping for known HuggingFace datasets
+        key = (self.dataset_name, self.dataset_config)
+        if key in self._TEXT_COLUMN_MAP:
+            return self._TEXT_COLUMN_MAP[key]
+
+        # Fallback: dynamic discovery for unknown datasets
         from datasets import load_dataset
 
-        # HuggingFace streaming — discover config-aware columns
         dataset = load_dataset(
             self.dataset_name,
             self.dataset_config if self.dataset_config else None,
             streaming=True,
         )
 
-        # Use the first available split (not hardcoded "train")
         splits = list(dataset.keys())
         if not splits:
             raise ValueError(
                 f"Dataset {self.dataset_name!r} has no splits."
             )
-        # Prefer "train" if available, otherwise use first split
         split_name = "train" if "train" in splits else splits[0]
         sample = next(iter(dataset[split_name]))
         cols = list(sample.keys())
 
-        # Config-aware priority
-        if self.data_source == "huggingface":
-            if "problem" in sample:
-                return "problem"
-            if "instruction" in sample:
-                return "instruction"
-
-        # Nemotron-SFT-Math-v4 uses 'messages'; OpenCodeReasoning uses 'input'
-        for col in ("messages", "input"):
-            if col in sample:
-                return col
-
-        # Generic fallbacks
-        for col in ("text", "content", "message", "dialogue", "summary"):
+        for col in ("messages", "problem", "instruction", "input",
+                     "text", "content", "message", "dialogue", "summary"):
             if col in sample:
                 return col
 
@@ -393,7 +411,7 @@ class TokenizedDataset:
             split_name = "train" if "train" in splits else splits[0]
             stream = stream[split_name]
             for item in stream:
-                if isinstance(item, dict) and "problem" in item and "solution" in item and "answer" in item:
+                if isinstance(item, dict) and "problem" in item and "solution" in item:
                     # Pass full dict for LC-style structured rows so _process_batch can format with special tokens
                     token_buffer.append(item)
                 elif isinstance(item, dict):
@@ -409,7 +427,25 @@ class TokenizedDataset:
                 yield from self._process_batch(token_buffer)
                 token_buffer = []
 
-    # -- formatting helpers ---------------------------------------------------
+    # PUA-safe ban set — tokens that must never be predicted during training.
+    # Matches the inference ban in fast_simcot_model.py: all bytes EXCEPT
+    # the PUA-safe set are banned (128-142, 176, 243 are PUA-safe).
+    _PUA_SAFE_BYTES: frozenset[int] = frozenset(
+        {128, 129, 130, 131, 132, 133, 134, 135, 136, 137,
+         138, 139, 140, 141, 142, 176, 243}
+    )
+
+    @staticmethod
+    def _pua_safe_banned_tokens(vocab_size: int) -> set[int]:
+        """Return token IDs that should never be predicted during training.
+
+        For the unicode tokenizer every byte 0-255 is a token ID.  We ban
+        all bytes except the PUA-safe set so the model learns not to
+        produce non-PUA bytes that would be blocked at inference time.
+        Token IDs >= 256 are not banned (they are multi-byte tokens).
+        """
+        limit = min(vocab_size, 256)
+        return {i for i in range(limit) if i not in TokenizedDataset._PUA_SAFE_BYTES}
 
     def _format_lc_row(self, problem: str, answer: str, solution: str) -> str:
         """Format a structured LC row with PUA special-token characters.
@@ -431,6 +467,8 @@ class TokenizedDataset:
             name_to_str("turn:user:start")
             + "\n"
             + f"{problem}\n"
+            + name_to_str("turn:user:end")
+            + "\n"
             + name_to_str("turn:assistant:start")
             + "\n"
             + name_to_str("reasoning:start")
@@ -464,7 +502,6 @@ class TokenizedDataset:
             isinstance(batch_texts[0], dict)
             and "problem" in batch_texts[0]
             and "solution" in batch_texts[0]
-            and "answer" in batch_texts[0]
         )
 
         # Extract text from messages list if needed
@@ -594,6 +631,20 @@ class TokenizedDataset:
             if not found:
                 # No turn:assistant found — train on full sequence
                 loss_mask = torch.ones_like(batch, dtype=batch.dtype)
+
+        # Apply PUA-safe ban during training — matches inference ban.
+        # Prevents the model from learning to predict bytes that would be
+        # blocked at inference time (fast_simcot_model.py).
+        # Masks positions where the target token value is a banned byte.
+        if self._tokenizer_type == "unicode" and self.model_vocab_size > 256:
+            banned = self._pua_safe_banned_tokens(self.model_vocab_size)
+            if banned:
+                # labels == input_ids (shifted target). Mask positions where
+                # the label token value is in the banned set.
+                for pos in range(loss_mask.shape[-1]):
+                    label_val = batch[0, pos].item()
+                    if label_val in banned:
+                        loss_mask[0, pos] = 0
 
         return {
             "input_ids": batch.clone(),

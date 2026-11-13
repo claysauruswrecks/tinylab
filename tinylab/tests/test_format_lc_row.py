@@ -1,6 +1,6 @@
 """Tests for TokenizedDataset._format_lc_row output.
 
-Covers PUA marker presence (7 used markers), order, content preservation,
+Covers PUA marker presence (8 used markers), order, content preservation,
 newlines, and guards against accidental inclusion of unused markers.
 """
 
@@ -16,9 +16,10 @@ import pytest
 from tinylab.data.special_tokens import SPECIAL_TOKEN_PUA, SPECIAL_TOKEN_NAMES
 
 
-# Markers actually used by _format_lc_row (7 markers)
+# Markers actually used by _format_lc_row (8 markers)
 _FORMAT_LC_MARKERS = [
     "turn:user:start",
+    "turn:user:end",
     "turn:assistant:start",
     "reasoning:start",
     "reasoning:end",

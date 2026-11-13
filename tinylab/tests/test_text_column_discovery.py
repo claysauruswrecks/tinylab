@@ -65,10 +65,11 @@ class TestFindTextColumn:
         assert ds.text_column == "statement"
 
     def test_hf_sft_math_returns_messages(self):
-        """_find_text_column returns 'problem' for Nemotron-SFT-Math-v4.
+        """_find_text_column returns 'messages' for Nemotron-SFT-Math-v4.
 
         SFT-Math has both 'problem' and 'messages' columns.
-        _find_text_column returns 'problem' first (higher priority).
+        Our explicit mapping returns 'messages' for SFT datasets so the
+        model sees the full conversation with reasoning trace.
         """
         from tinylab.data.dataset import TokenizedDataset
         ds = TokenizedDataset(
@@ -82,7 +83,7 @@ class TestFindTextColumn:
             num_samples=1,
             window=128,
         )
-        assert ds.text_column == "problem"
+        assert ds.text_column == "messages"
 
     def test_hf_opencode_reasoning_returns_input(self):
         """_find_text_column returns 'input' for OpenCodeReasoning."""
