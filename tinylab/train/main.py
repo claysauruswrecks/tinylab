@@ -88,16 +88,17 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
 
     # Train overrides
     exp_train = exp.get("train", {})
-    for key in ("total_tokens", "lr", "warmup_steps", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every"):
+    for key in ("total_tokens", "lr", "warmup_steps", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every", "min_tok_s"):
         if key in exp_train and getattr(args, {
             "total_tokens": "total_tokens",
             "lr": "lr",
             "warmup_steps": "warmup",
             "weight_decay": "weight_decay",
             "grad_clip": "grad_clip",
+            "min_tok_s": "min_tok_s",
         }.get(key, key), None) is None:
             val = exp_train[key]
-            cli_key = {"total_tokens": "total_tokens", "lr": "lr", "warmup_steps": "warmup", "weight_decay": "weight_decay", "grad_clip": "grad_clip", "seed": "seed", "log_every": "log_every", "ckpt_every": None, "val_every": None}.get(key)
+            cli_key = {"total_tokens": "total_tokens", "lr": "lr", "warmup_steps": "warmup", "weight_decay": "weight_decay", "grad_clip": "grad_clip", "seed": "seed", "log_every": "log_every", "ckpt_every": None, "val_every": None, "min_tok_s": "min_tok_s"}.get(key)
             if cli_key and cli_key in ("log_every", "ckpt_every", "val_every"):
                 # These are handled via apply_cli_overrides if CLI sets them
                 continue
@@ -113,6 +114,8 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
                 object.__setattr__(config.optim, "weight_decay", val)
             elif key == "grad_clip":
                 object.__setattr__(config.optim, "grad_clip", val)
+            elif key == "min_tok_s":
+                object.__setattr__(config.train, "min_tok_s", val)
 
     # Data overrides
     exp_data = exp.get("data", {})

@@ -34,6 +34,7 @@ train:
   ckpt_every: 1000
   val_every: 500
   compile: true
+  min_tok_s: 0  # disable throughput-based early stopping (CPU training)
 
 data:
   sequence_length: 16384
