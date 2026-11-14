@@ -354,13 +354,14 @@ def training_loop(session: TrainingSession) -> None:
                 # Update running max for inference throughput
                 if snap_tok_s is not None:
                     max_infer_tok_s = max(max_infer_tok_s, snap_tok_s)
-                # Stop if either peak throughput is below threshold
+                # Stop if peak training throughput is below threshold
                 if max_train_tok_s < config.train.min_tok_s:
                     print(f"Early stop: max training throughput {max_train_tok_s:.1f} tok/s < min {config.train.min_tok_s:.1f} tok/s")
                     break
-                if max_infer_tok_s > 0 and max_infer_tok_s < 30.0:
-                    print(f"Early stop: max inference throughput {max_infer_tok_s:.1f} tok/s < min 30.0 tok/s")
-                    break
+                # NOTE: inference throughput early stopping removed —
+                # on CPU inference snapshots are inherently slow (~0.3 tok/s)
+                # and should not cause early exit. Only training throughput
+                # matters for detecting a genuine performance regression.
 
             step += 1
             tokens_seen += config.train.tokens_per_step or config.data.sequence_length

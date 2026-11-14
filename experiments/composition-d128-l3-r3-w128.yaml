@@ -21,7 +21,7 @@ model:
 
 train:
   total_tokens: 8_589_934_592  # 8B tokens (1 epoch pretrain)
-  tokens_per_step: 16384
+  tokens_per_step: 65536
   lr: 0.003
   warmup_steps: 200
   weight_decay: 0.1
@@ -37,7 +37,7 @@ train:
   min_tok_s: 0  # disable throughput-based early stopping (CPU training)
 
 data:
-  sequence_length: 16384
+  sequence_length: 65536
   data_source: local
   tokenizer: unicode
 

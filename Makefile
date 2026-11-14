@@ -856,6 +856,6 @@ train-composition-pretrain:
 		--config experiments/composition-d128-l3-r3-w128.yaml \
 		--compile \
 		--data-source huggingface \
-		--wandb-project m2r-composition-pretrain
+		--wandb-project m2r-composition-pretrain-65536-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition pretrain pipeline complete ==="
