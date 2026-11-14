@@ -506,4 +506,18 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help="Composition: Enable input re-injection via beta. Ignored unless --model=composition.",
     )
+    # YAML experiment config (staged pipeline)
+    p.add_argument(
+        "--config",
+        type=str,
+        default=None,
+        help="Path to YAML experiment config with model/train/data/pipeline sections. Overrides CLI args for matching fields.",
+    )
+    # Checkpoint resume
+    p.add_argument(
+        "--resume-from",
+        type=str,
+        default=None,
+        help="Path to checkpoint .pt file to resume training from (loads model state, optimizer state, step counter).",
+    )
     return p.parse_args()

@@ -13,9 +13,11 @@ import os
 import random
 import time
 from datetime import datetime
+from pathlib import Path
 
 import torch
 import wandb
+import yaml
 
 from .config import Config
 from ..catalog import tokenizer_for, trainable_names
@@ -34,7 +36,153 @@ from .session import TrainingSession
 from ..bench.runners.launch import build_run_slug
 
 
+def _load_experiment_config(path: str) -> dict:
+    """Load a YAML experiment config file.
+
+    Expected structure:
+        model: {type, d_model, n_layers, n_rounds, n_experts, window, ...}
+        train: {total_tokens, lr, warmup_steps, ...}
+        data: {sequence_length, data_source, tokenizer, ...}
+        pipeline: [{name, dataset, total_tokens, lr, warmup_steps, weight_decay, ...}, ...]
+
+    Returns the raw dict.
+    """
+    data = yaml.safe_load(Path(path).read_text())
+    for section in ("model", "train", "data"):
+        if section not in data:
+            raise ValueError(f"YAML config missing required section: '{section}'")
+    return data
+
+
+def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict) -> None:
+    """Apply YAML experiment config overrides to the Config object.
+
+    Only sets fields that are not already overridden by CLI args.
+    """
+    # Model overrides
+    if args.model == "composition":
+        exp_model = exp.get("model", {})
+        for key in ("d_model", "n_layers", "window", "d_state", "d_ff", "act", "readout"):
+            if key in exp_model and getattr(args, f"d_model" if key == "d_model" else key, None) is None:
+                val = exp_model[key]
+                if key == "d_model":
+                    object.__setattr__(config.model, "d_model", val)
+                elif key == "n_layers":
+                    object.__setattr__(config.model, "n_layers", val)
+                elif key == "window":
+                    object.__setattr__(config.model, "window", val)
+                elif key == "d_state":
+                    object.__setattr__(config.model, "d_state", val)
+                elif key == "d_ff":
+                    object.__setattr__(config.model, "d_ff", val)
+                    object.__setattr__(config.model, "d_ff_override", val)
+                elif key == "act":
+                    object.__setattr__(config.model, "act", val)
+                elif key == "readout":
+                    object.__setattr__(config.model, "readout", val)
+        # Composition-specific args
+        if args.n_rounds is None and "n_rounds" in exp_model:
+            args.n_rounds = exp_model["n_rounds"]
+        if args.n_experts is None and "n_experts" in exp_model:
+            args.n_experts = exp_model["n_experts"]
+
+    # Train overrides
+    exp_train = exp.get("train", {})
+    for key in ("total_tokens", "lr", "warmup_steps", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every"):
+        if key in exp_train and getattr(args, {
+            "total_tokens": "total_tokens",
+            "lr": "lr",
+            "warmup_steps": "warmup",
+            "weight_decay": "weight_decay",
+            "grad_clip": "grad_clip",
+        }.get(key, key), None) is None:
+            val = exp_train[key]
+            cli_key = {"total_tokens": "total_tokens", "lr": "lr", "warmup_steps": "warmup", "weight_decay": "weight_decay", "grad_clip": "grad_clip", "seed": "seed", "log_every": "log_every", "ckpt_every": None, "val_every": None}.get(key)
+            if cli_key and cli_key in ("log_every", "ckpt_every", "val_every"):
+                # These are handled via apply_cli_overrides if CLI sets them
+                continue
+            if key == "total_tokens":
+                object.__setattr__(config.train, "total_tokens", val)
+            elif key == "seed":
+                object.__setattr__(config.train, "seed", val)
+            elif key == "lr":
+                object.__setattr__(config.optim, "lr", val)
+            elif key == "warmup_steps":
+                object.__setattr__(config.optim, "warmup_steps", val)
+            elif key == "weight_decay":
+                object.__setattr__(config.optim, "weight_decay", val)
+            elif key == "grad_clip":
+                object.__setattr__(config.optim, "grad_clip", val)
+
+    # Data overrides
+    exp_data = exp.get("data", {})
+    if args.seq_len is None and "sequence_length" in exp_data:
+        object.__setattr__(config.data, "sequence_length", exp_data["sequence_length"])
+    if args.data_source is None and "data_source" in exp_data:
+        object.__setattr__(config.data, "data_source", exp_data["data_source"])
+
+
+def _resume_checkpoint(args: argparse.Namespace, config: Config, model, optimizer, scheduler, step_offset: int = 0) -> tuple:
+    """Load a checkpoint and return (step, tokens_seen, best_val_loss).
+
+    Returns the step counter and tokens seen so far from the checkpoint.
+    If resume fails (file not found or incompatible), returns (0, 0, inf).
+    """
+    ckpt_path = Path(args.resume_from)
+    if not ckpt_path.exists():
+        print(f"WARNING: Resume checkpoint not found: {ckpt_path}")
+        return (0, 0, float("inf"))
+
+    print(f"Resuming from checkpoint: {ckpt_path}")
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+
+    # Load model state
+    model.load_state_dict(ckpt["model_state"])
+    print(f"  Model state loaded")
+
+    # Load optimizer state
+    optimizer.load_state_dict(ckpt["optimizer_state"])
+    print(f"  Optimizer state loaded")
+
+    # Load config from checkpoint (verify compatibility)
+    ckpt_config = ckpt.get("config", {})
+    if ckpt_config:
+        ckpt_model = ckpt_config.get("model", {})
+        if ckpt_model.get("d_model") != config.model.d_model:
+            print(f"  WARNING: d_model mismatch (ckpt={ckpt_model.get('d_model')}, current={config.model.d_model})")
+        if ckpt_model.get("n_layers") != config.model.n_layers:
+            print(f"  WARNING: n_layers mismatch (ckpt={ckpt_model.get('n_layers')}, current={config.model.n_layers})")
+
+    # Load training state
+    step = ckpt.get("step", 0) + step_offset
+    tokens_seen = ckpt.get("tokens_seen", 0)
+    best_val_loss = ckpt.get("best_val_loss", float("inf"))
+
+    # Update scheduler to continue from checkpoint step
+    scheduler.total_steps = config.train.total_tokens // (config.data.sequence_length or 16384)
+    scheduler.warmup_steps = config.optim.warmup_steps
+    scheduler.base_lr = config.optim.lr
+
+    print(f"  Resumed at step {step}, tokens_seen={tokens_seen:,}, best_val_loss={best_val_loss:.4f}")
+    return (step, tokens_seen, best_val_loss)
+
+
 def train(args: argparse.Namespace) -> None:
+    """Single-stage or YAML-driven multi-stage training entrypoint.
+
+    If ``--config`` is set, loads the YAML experiment config, iterates over
+    the ``pipeline`` section, and runs each stage sequentially (resuming
+    checkpoints between stages).
+
+    Otherwise runs a single training stage using CLI args + defaults.
+    """
+    # ------------------------------------------------------------------
+    # YAML experiment config → multi-stage pipeline
+    # ------------------------------------------------------------------
+    if args.config is not None:
+        _train_pipeline(args)
+        return
+
     _wandb_login(offline=args.wandb_offline)
 
     # ------------------------------------------------------------------
@@ -408,6 +556,351 @@ def train(args: argparse.Namespace) -> None:
             use_cp=use_cp,
             ckpt_slug=ckpt_slug,
             run_name=run_name,
+            model_kwargs=model_kwargs,
+            model_vocab_entropy=model_vocab_entropy,
+            train_start=train_start,
+        )
+    )
+
+
+def _train_pipeline(args: argparse.Namespace) -> None:
+    """Run a YAML experiment config's pipeline stages sequentially.
+
+    Each pipeline stage gets its own W&B run, its own dataset, and resumes
+    from the previous stage's checkpoint.
+    """
+    import copy as copy_mod
+
+    exp = _load_experiment_config(args.config)
+    pipeline = exp.get("pipeline", [])
+    if not pipeline:
+        raise ValueError(f"YAML config '{args.config}' has no 'pipeline' section")
+
+    config = Config()
+    base_ckpt_dir = args.ckpt_dir if args.ckpt_dir else "checkpoints"
+    ckpt_dir = Path(base_ckpt_dir)
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+
+    # Track the latest checkpoint path for resume
+    latest_ckpt = None
+    overall_start = time.time()
+
+    for stage_idx, stage in enumerate(pipeline):
+        stage_name = stage.get("name", f"stage-{stage_idx}")
+        dataset_key = stage.get("dataset", "")
+
+        print("\n" + "=" * 80)
+        print(f"  STAGE {stage_idx + 1}/{len(pipeline)}: {stage_name}")
+        print(f"  Dataset: {dataset_key}")
+        print("=" * 80)
+
+        # Build a copy of args for this stage
+        stage_args = copy_mod.copy(args)
+        stage_config = Config()
+
+        # Apply base YAML config (model/train/data sections)
+        _apply_experiment_config(stage_args, stage_config, exp)
+
+        # Apply stage-specific overrides
+        if "total_tokens" in stage:
+            object.__setattr__(stage_config.train, "total_tokens", stage["total_tokens"])
+        if "lr" in stage:
+            object.__setattr__(stage_config.optim, "lr", stage["lr"])
+        if "warmup_steps" in stage:
+            object.__setattr__(stage_config.optim, "warmup_steps", stage["warmup_steps"])
+        if "weight_decay" in stage:
+            object.__setattr__(stage_config.optim, "weight_decay", stage["weight_decay"])
+
+        # Map dataset key to HF dataset name + config
+        dataset_map = {
+            "nemotron-pretrain-formal-logic": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Formal-Logic"),
+            "nemotron-pretrain-economics": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Economics"),
+            "nemotron-pretrain-multiple-choice": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Multiple-Choice"),
+            "nemotron-pretrain-unconditional-algorithmic": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Unconditional-Algorithmic"),
+            "nemotron-sft-math-v4": ("nvidia/Nemotron-SFT-Math-v4", None),
+            "nemotron-sft-math-v4-opencode": ("nvidia/OpenCodeReasoning", None),
+        }
+        if dataset_key in dataset_map:
+            hf_name, hf_config = dataset_map[dataset_key]
+            object.__setattr__(stage_config.data, "data_source", "huggingface")
+            object.__setattr__(stage_config.data, "dataset_name", hf_name)
+            if hf_config:
+                object.__setattr__(stage_config.data, "dataset_config", hf_config)
+
+        # Set W&B run name for this stage
+        utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
+        stage_args.wandb_run_name = f"{stage_name}_{utc_ts}"
+        if args.wandb_project:
+            stage_args.wandb_project = args.wandb_project
+
+        # Set resume checkpoint for stages after the first
+        if latest_ckpt is not None:
+            stage_args.resume_from = str(latest_ckpt)
+
+        # Execute this stage
+        _train_stage(stage_args, stage_config)
+
+        # Find the latest checkpoint for the next stage
+        ckpt_files = sorted(ckpt_dir.glob(f"ckpt_composition__*__step*.pt"), key=lambda p: p.stat().st_mtime)
+        final_ckpt = ckpt_dir / f"final_composition__*.pt"
+        final_ckpts = sorted(ckpt_dir.glob("final_composition__*.pt"), key=lambda p: p.stat().st_mtime)
+        if final_ckpts:
+            latest_ckpt = final_ckpts[-1]
+        elif ckpt_files:
+            latest_ckpt = ckpt_files[-1]
+        else:
+            # Fallback: look for any recent .pt in checkpoints
+            all_ckpts = sorted(ckpt_dir.glob("*.pt"), key=lambda p: p.stat().st_mtime)
+            if all_ckpts:
+                latest_ckpt = all_ckpts[-1]
+
+        print(f"\n  Stage {stage_name} complete. Checkpoint: {latest_ckpt}")
+
+    total_elapsed = time.time() - overall_start
+    print("\n" + "=" * 80)
+    print(f"  PIPELINE COMPLETE — {len(pipeline)} stages in {total_elapsed:.0f}s")
+    print(f"  Final checkpoint: {latest_ckpt}")
+    print("=" * 80)
+
+
+def _train_stage(args: argparse.Namespace, config: Config) -> None:
+    """Execute a single training stage (one pipeline step).
+
+    This is the core training logic extracted from train() so it can be
+    called per-stage from _train_pipeline().
+    """
+    _wandb_login(offline=args.wandb_offline)
+
+    model_kwargs = assemble_model_kwargs(args, config)
+
+    # Tokenizer
+    print("Phase 1: Tokenizer")
+    if args.model not in trainable_names():
+        raise ValueError(f"Model {args.model!r} is not in the catalog.")
+    required = tokenizer_for(args.model)
+    if args.tokenizer_type is None:
+        args.tokenizer_type = required
+    elif args.tokenizer_type != required:
+        raise ValueError(f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}.")
+
+    torch.manual_seed(config.train.seed)
+    random.seed(config.train.seed)
+    device = torch.device("cpu")
+
+    # Model
+    print("Phase 2: Model build")
+    model = build_model(config, args.model, **model_kwargs)
+    model = model.to(device)
+    stored, trainable = count_params(model)
+    print(f"Phase 2 done: {stored:,} stored params")
+
+    # Resume checkpoint (load model/optimizer state before dataset load)
+    if args.resume_from is not None:
+        _resume_checkpoint(args, config, model, None, None, step_offset=0)
+
+    # Dataset
+    print("Phase 3: Dataset")
+    if config.data.data_source == "local" and config.data.data_file:
+        dataset = TokenizedDataset(
+            seq_length=config.data.sequence_length,
+            vocab_size=config.model.vocab_size,
+            tokenizer_type=args.tokenizer_type,
+            dataset_name=config.data.dataset_name,
+            dataset_config=config.data.dataset_config,
+            data_source=config.data.data_source,
+            data_file=config.data.data_file,
+        )
+    elif is_nemotron_pretrain(config.data.dataset_name):
+        dataset = NemotronPretrainDataset(
+            tokenizer_type=args.tokenizer_type,
+            seq_length=config.data.sequence_length,
+            cache_dir=None,
+            seed=config.train.seed,
+            vocab_size=config.model.vocab_size,
+        )
+    elif is_nemotron_sft(config.data.dataset_name):
+        dataset = NemotronSFTDataset(
+            tokenizer_type=args.tokenizer_type,
+            seq_length=config.data.sequence_length,
+            cache_dir=None,
+            seed=config.train.seed,
+            vocab_size=config.model.vocab_size,
+        )
+    else:
+        dataset = TokenizedDataset(
+            seq_length=config.data.sequence_length,
+            vocab_size=config.model.vocab_size,
+            tokenizer_type=args.tokenizer_type,
+            dataset_name=config.data.dataset_name,
+            dataset_config=config.data.dataset_config,
+            data_source=config.data.data_source,
+            data_file=config.data.data_file,
+        )
+
+    # Compute steps
+    num_epochs = getattr(args, "num_epochs", None)
+    if num_epochs is None:
+        num_epochs = config.data.num_epochs
+    if num_epochs is not None and num_epochs > 0:
+        num_samples = dataset.num_samples
+        seq_len = config.data.sequence_length
+        est_dataset_tokens = num_samples * seq_len
+        total_tokens = num_epochs * est_dataset_tokens
+        object.__setattr__(config.train, "total_tokens", total_tokens)
+    actual_tokens_per_step = config.data.sequence_length
+    total_steps = config.train.total_tokens // actual_tokens_per_step
+    effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
+
+    # Print header
+    print("\n" + "=" * 80)
+    run_label = args.wandb_run_name or args.model
+    print(f"  EXPERIMENT: {run_label}")
+    print(f"  Model:      {args.model}  (stored={stored:,} | trainable={trainable:,})")
+    print(f"  Data:       {config.data.data_source}")
+    print(f"  Dataset:    {config.data.dataset_name} (config={config.data.dataset_config})")
+    print(f"  Tokenizer:  {args.tokenizer_type} (vocab={dataset.tokenizer.vocab_size:,})")
+    print(f"  Seq len:    {config.data.sequence_length:,}")
+    print(f"  Tokens/step: {actual_tokens_per_step:,}")
+    print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
+    print(f"  Log every:   {effective_log_every} steps")
+    print(f"  Seed:        {config.train.seed}")
+    use_amp = args.dtype is not None and args.dtype != "fp32"
+    use_cp = args.use_checkpointing
+    amp_dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16
+    if use_amp:
+        model = model.to(amp_dtype)
+        print(f"  Mixed precision: {args.dtype}")
+    if use_cp:
+        print("  Gradient checkpointing: ON")
+    print("=" * 80)
+
+    # Make all parameters trainable
+    for p in model.parameters():
+        p.requires_grad = True
+
+    # Optimizer
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=config.optim.lr,
+        weight_decay=config.optim.weight_decay,
+        betas=(config.optim.beta1, config.optim.beta2),
+    )
+
+    # Resume: load optimizer state if available
+    if args.resume_from is not None:
+        ckpt_path = Path(args.resume_from)
+        if ckpt_path.exists():
+            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+            if "optimizer_state" in ckpt:
+                optimizer.load_state_dict(ckpt["optimizer_state"])
+                print(f"  Optimizer state resumed from {ckpt_path}")
+
+    # LR scheduler
+    scheduler = CosineWarmupScheduler(
+        warmup_steps=config.optim.warmup_steps,
+        total_steps=total_steps,
+        base_lr=config.optim.lr,
+    )
+
+    # W&B
+    utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
+    slug_dict = {
+        "model": args.model,
+        "d_model": config.model.d_model,
+        "n_layers": config.model.n_layers,
+        "seq_len": config.data.sequence_length,
+        "lr": args.lr,
+        "total_tokens": config.train.total_tokens,
+        "window": config.model.window if hasattr(config.model, "window") else None,
+        "dff": config.model.dff if hasattr(config.model, "dff") else None,
+    }
+    slug = build_run_slug(slug_dict) + f"_{utc_ts}"
+
+    tok_tag_abbrev = {"amx_bpe": "bpe", "unicode": "uni"}.get(args.tokenizer_type, args.tokenizer_type)
+    lr_tag = f"lr{args.lr:g}" if args.lr else f"lr{config.optim.lr:g}"
+    lr_tag = lr_tag.replace(".", "p")
+    ckpt_slug = f"{args.model}__d{config.model.d_model}__{config.model.n_layers}l{config.model.d_model}__{lr_tag}__{tok_tag_abbrev}__{config.data.sequence_length}__{utc_ts}"
+
+    if args.wandb_project is None:
+        args.wandb_project = config.train.wandb_project
+
+    run = None
+    if os.environ.get("WANDB_MODE") == "disabled":
+        run = wandb.init(mode="disabled", project=args.wandb_project, name=args.wandb_run_name or slug)
+    else:
+        for _attempt in range(3):
+            try:
+                run = wandb.init(
+                    project=args.wandb_project,
+                    name=args.wandb_run_name or slug,
+                    config={
+                        "model_type": args.model,
+                        "stored_params": stored,
+                        "d_model": config.model.d_model,
+                        "n_layers": config.model.n_layers,
+                        "window": config.model.window,
+                        "learning_rate": config.optim.lr,
+                        "total_tokens": config.train.total_tokens,
+                        "seed": config.train.seed,
+                        "dtype": config.train.dtype,
+                        "tokenizer_type": args.tokenizer_type,
+                    },
+                    dir=args.wandb_dir,
+                    settings=wandb.Settings(),
+                )
+                break
+            except Exception as exc:
+                print(f"W&B init attempt {_attempt + 1}/3 failed: {exc}, retrying...")
+                time.sleep(5)
+        if run is None:
+            run = wandb.init(mode="offline", project=args.wandb_project, name=args.wandb_run_name or slug)
+
+    # Vocab
+    model_vocab_size = model.emb.shape[0]
+    model_vocab_entropy = math.log(model_vocab_size)
+    print(f"Model vocab (actual): {model_vocab_size:,}")
+    print(f"Loss normalization: enabled (raw / {model_vocab_entropy:.4f})")
+
+    # torch.compile
+    if args.compile:
+        print("torch.compile: ON (mode=reduce-overhead)")
+        model.enable_compile(mode="reduce-overhead")
+        warmup_input = torch.randint(0, model_vocab_size, (1, 256), device=device)
+        warmup_target = torch.randint(0, model_vocab_size, (1, 256), device=device)
+        with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+            loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
+            loss.backward()
+        print("torch.compile warmup: done")
+    else:
+        print("torch.compile: OFF")
+
+    # Reasoning mode (skip for pipeline stages)
+    reasoning_mode = False
+
+    train_start = time.time()
+
+    training_loop(
+        TrainingSession(
+            model=model,
+            optimizer=optimizer,
+            scheduler=scheduler,
+            dataset=dataset,
+            config=config,
+            args=args,
+            device=device,
+            run=run,
+            stored=stored,
+            trainable=trainable,
+            total_steps=total_steps,
+            effective_log_every=effective_log_every,
+            reasoning_mode=reasoning_mode,
+            reasoning_log_every=effective_log_every,
+            reinforce_baseline_value=None,
+            reinforce_ema_alpha=0.99,
+            amp_dtype=amp_dtype if use_amp else None,
+            use_cp=use_cp,
+            ckpt_slug=ckpt_slug,
+            run_name=slug,
             model_kwargs=model_kwargs,
             model_vocab_entropy=model_vocab_entropy,
             train_start=train_start,
