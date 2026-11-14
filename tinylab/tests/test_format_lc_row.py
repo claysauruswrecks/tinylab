@@ -21,10 +21,10 @@ _FORMAT_LC_MARKERS = [
     "<|atom:tinylab:v0:turn:user:start|>",
     "<|atom:tinylab:v0:turn:user:end|>",
     "<|atom:tinylab:v0:turn:assistant:start|>",
-    "<|atom:tinylab:v0:reasoning:start|>",
-    "<|atom:tinylab:v0:reasoning:end|>",
-    "<|atom:tinylab:v0:answer:start|>",
-    "<|atom:tinylab:v0:answer:end|>",
+    "<|atom:tinylab:v0:turn:assistant:reasoning:start|>",
+    "<|atom:tinylab:v0:turn:assistant:reasoning:end|>",
+    "<|atom:tinylab:v0:turn:assistant:answer:start|>",
+    "<|atom:tinylab:v0:turn:assistant:answer:end|>",
     "<|atom:tinylab:v0:turn:assistant:end|>",
 ]
 
@@ -90,7 +90,7 @@ class TestFormatLCRow:
         ds = self._make_ds()
         result = ds._format_lc_row("Q", "A", "S")
         ta_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"])
-        reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"])
+        reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:start|>"])
         ta_pos = result.index(ta_pua)
         rs_pos = result.index(reasoning_start_pua)
         between = result[ta_pos + 1 : rs_pos]

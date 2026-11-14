@@ -11,12 +11,12 @@ def format_lc_row_with_import(problem, answer, solution):
         name_to_str("<|atom:tinylab:v0:turn:user:start|>") + "\n"
         + f"{problem}\n"
         + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") + "\n"
-        + name_to_str("<|atom:tinylab:v0:reasoning:start|>") + "\n"
+        + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:start|>") + "\n"
         + f"{solution}\n"
-        + name_to_str("<|atom:tinylab:v0:reasoning:end|>") + "\n"
-        + name_to_str("<|atom:tinylab:v0:answer:start|>") + "\n"
+        + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:end|>") + "\n"
+        + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:start|>") + "\n"
         + f"{answer}\n"
-        + name_to_str("<|atom:tinylab:v0:answer:end|>") + "\n"
+        + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:end|>") + "\n"
         + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
     )
 

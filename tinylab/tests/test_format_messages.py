@@ -66,10 +66,10 @@ class TestFormatMessages:
         assert name_to_str("<|atom:tinylab:v0:turn:user:start|>") in result
         assert name_to_str("<|atom:tinylab:v0:turn:user:end|>") in result
         assert name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") in result
-        assert name_to_str("<|atom:tinylab:v0:reasoning:start|>") in result
-        assert name_to_str("<|atom:tinylab:v0:reasoning:end|>") in result
-        assert name_to_str("<|atom:tinylab:v0:answer:start|>") in result
-        assert name_to_str("<|atom:tinylab:v0:answer:end|>") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:start|>") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:end|>") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:assistant:answer:start|>") in result
+        assert name_to_str("<|atom:tinylab:v0:turn:assistant:answer:end|>") in result
         assert name_to_str("<|atom:tinylab:v0:turn:assistant:end|>") in result
 
         # Should contain the user content
@@ -144,10 +144,10 @@ class TestFormatMessages:
             "<|atom:tinylab:v0:turn:user:start|>",
             "<|atom:tinylab:v0:turn:user:end|>",
             "<|atom:tinylab:v0:turn:assistant:start|>",
-            "<|atom:tinylab:v0:reasoning:start|>",
-            "<|atom:tinylab:v0:reasoning:end|>",
-            "<|atom:tinylab:v0:answer:start|>",
-            "<|atom:tinylab:v0:answer:end|>",
+            "<|atom:tinylab:v0:turn:assistant:reasoning:start|>",
+            "<|atom:tinylab:v0:turn:assistant:reasoning:end|>",
+            "<|atom:tinylab:v0:turn:assistant:answer:start|>",
+            "<|atom:tinylab:v0:turn:assistant:answer:end|>",
             "<|atom:tinylab:v0:turn:assistant:end|>",
         ]:
             pos = result.find(name_to_str(marker))

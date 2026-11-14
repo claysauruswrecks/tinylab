@@ -191,10 +191,10 @@ class TestPartialThoughtNoAnswer:
         # that simulates what the tagging code would produce.
 
         # Simulate the tagging logic: text with reasoning marker, no answer marker
-        reasoning_marker = "<|atom:tinylab:v0:reasoning:start|>"
-        answer_marker = "<|atom:tinylab:v0:answer:start|>"
-        reasoning_end = "<|atom:tinylab:v0:reasoning:end|>"
-        answer_end = "<|atom:tinylab:v0:answer:end|>"
+        reasoning_marker = "<|atom:tinylab:v0:turn:assistant:reasoning:start|>"
+        answer_marker = "<|atom:tinylab:v0:turn:assistant:answer:start|>"
+        reasoning_end = "<|atom:tinylab:v0:turn:assistant:reasoning:end|>"
+        answer_end = "<|atom:tinylab:v0:turn:assistant:answer:end|>"
 
         # Case 1: reasoning + answer markers present
         text_with_both = "some text" + reasoning_marker + "thought content" + reasoning_end + answer_marker + "answer content" + answer_end

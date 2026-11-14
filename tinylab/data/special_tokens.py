@@ -23,17 +23,23 @@ SPECIAL_TOKEN_PUA: dict[str, int] = {
     "<|atom:tinylab:v0:turn:user:end|>": 0xF0008,
     "<|atom:tinylab:v0:turn:assistant:start|>": 0xF0001,
     "<|atom:tinylab:v0:turn:assistant:end|>": 0xF0009,
-    # Reasoning block
-    "<|atom:tinylab:v0:reasoning:start|>": 0xF0002,
-    "<|atom:tinylab:v0:reasoning:end|>": 0xF0003,
+    # Assistant reasoning block
+    "<|atom:tinylab:v0:turn:assistant:reasoning:start|>": 0xF0002,
+    "<|atom:tinylab:v0:turn:assistant:reasoning:end|>": 0xF0003,
     # Tool call block (reserved for future)
     "<|atom:tinylab:v0:tool_call:start|>": 0xF0004,
     "<|atom:tinylab:v0:tool_call:end|>": 0xF0005,
     "<|atom:tinylab:v0:tool_result:start|>": 0xF0006,
     "<|atom:tinylab:v0:tool_result:end|>": 0xF0007,
-    # Answer block
-    "<|atom:tinylab:v0:answer:start|>": 0xF000D,
-    "<|atom:tinylab:v0:answer:end|>": 0xF000E,
+    # User reasoning block (collaborative sessions)
+    "<|atom:tinylab:v0:turn:user:reasoning:start|>": 0xF000A,
+    "<|atom:tinylab:v0:turn:user:reasoning:end|>": 0xF000B,
+    # User tool call block (collaborative sessions)
+    "<|atom:tinylab:v0:turn:user:tool_call:start|>": 0xF000C,
+    "<|atom:tinylab:v0:turn:user:tool_call:end|>": 0xF000F,
+    # Assistant answer block
+    "<|atom:tinylab:v0:turn:assistant:answer:start|>": 0xF000D,
+    "<|atom:tinylab:v0:turn:assistant:answer:end|>": 0xF000E,
 }
 
 #: Mapping from PUA code point -> canonical display name (reverse lookup).

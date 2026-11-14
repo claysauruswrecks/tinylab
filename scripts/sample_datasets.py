@@ -61,7 +61,7 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
         lengths.append(("problem", len(problem)))
 
         if "solution" in row and "answer" in row:
-            formatted = name_to_str("<|atom:tinylab:v0:turn:user:start|>") + "\n" + problem + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") + "\n" + name_to_str("<|atom:tinylab:v0:reasoning:start|>") + "\n" + row["solution"] + "\n" + name_to_str("<|atom:tinylab:v0:reasoning:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:answer:start|>") + "\n" + row["answer"] + "\n" + name_to_str("<|atom:tinylab:v0:answer:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
+            formatted = name_to_str("<|atom:tinylab:v0:turn:user:start|>") + "\n" + problem + "\n" + name_to_str("<|atom:tinylab:v0:turn:user:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:start|>") + "\n" + row["solution"] + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:start|>") + "\n" + row["answer"] + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
             lengths.append(("full", len(formatted)))
 
     if lengths:
@@ -125,7 +125,7 @@ def sample_dataset(name, data_files, tokenizer, limit=3):
         # Show full formatted version with PUA delimiters (no truncation)
         if "solution" in row and "answer" in row:
             # Inline format_for_training — matches dataset.py._format_lc_row
-            formatted = name_to_str("<|atom:tinylab:v0:turn:user:start|>") + "\n" + problem + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") + "\n" + name_to_str("<|atom:tinylab:v0:reasoning:start|>") + "\n" + row["solution"] + "\n" + name_to_str("<|atom:tinylab:v0:reasoning:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:answer:start|>") + "\n" + row["answer"] + "\n" + name_to_str("<|atom:tinylab:v0:answer:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
+            formatted = name_to_str("<|atom:tinylab:v0:turn:user:start|>") + "\n" + problem + "\n" + name_to_str("<|atom:tinylab:v0:turn:user:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:start|>") + "\n" + row["solution"] + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:start|>") + "\n" + row["answer"] + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:end|>") + "\n" + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
             ids = tokenizer.encode(formatted)
             print(f"\n  -> Full training format (problem + solution + answer + PUA delimiters):")
             print(f"     Total chars: {len(formatted)}")

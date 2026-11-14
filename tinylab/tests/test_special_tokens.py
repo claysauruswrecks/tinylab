@@ -25,10 +25,14 @@ class TestSpecialTokenRegistry:
 
         assert "<|atom:tinylab:v0:turn:user:start|>" in SPECIAL_TOKEN_PUA
         assert "<|atom:tinylab:v0:turn:assistant:start|>" in SPECIAL_TOKEN_PUA
-        assert "<|atom:tinylab:v0:reasoning:start|>" in SPECIAL_TOKEN_PUA
-        assert "<|atom:tinylab:v0:reasoning:end|>" in SPECIAL_TOKEN_PUA
-        assert "<|atom:tinylab:v0:answer:start|>" in SPECIAL_TOKEN_PUA
-        assert "<|atom:tinylab:v0:answer:end|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:assistant:reasoning:start|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:assistant:reasoning:end|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:assistant:answer:start|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:assistant:answer:end|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:user:reasoning:start|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:user:reasoning:end|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:user:tool_call:start|>" in SPECIAL_TOKEN_PUA
+        assert "<|atom:tinylab:v0:turn:user:tool_call:end|>" in SPECIAL_TOKEN_PUA
 
     def test_pua_code_points_in_spua_range(self):
         """All PUA code points are in SPUA-A block (U+F0000+)."""
@@ -65,7 +69,7 @@ class TestPUAFunctions:
         from tinylab.data.special_tokens import name_to_pua
 
         assert name_to_pua("<|atom:tinylab:v0:turn:user:start|>") == 0xF0000
-        assert name_to_pua("<|atom:tinylab:v0:reasoning:end|>") == 0xF0003
+        assert name_to_pua("<|atom:tinylab:v0:turn:assistant:reasoning:end|>") == 0xF0003
 
     def test_name_to_str(self):
         """name_to_str converts name to Unicode character."""

@@ -474,15 +474,15 @@ class TokenizedDataset:
             + "\n"
             + name_to_str("<|atom:tinylab:v0:turn:assistant:start|>")
             + "\n"
-            + name_to_str("<|atom:tinylab:v0:reasoning:start|>")
+            + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:start|>")
             + "\n"
             + f"{solution}\n"
-            + name_to_str("<|atom:tinylab:v0:reasoning:end|>")
+            + name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:end|>")
             + "\n"
-            + name_to_str("<|atom:tinylab:v0:answer:start|>")
+            + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:start|>")
             + "\n"
             + f"{answer}\n"
-            + name_to_str("<|atom:tinylab:v0:answer:end|>")
+            + name_to_str("<|atom:tinylab:v0:turn:assistant:answer:end|>")
             + "\n"
             + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
         )
@@ -524,19 +524,19 @@ class TokenizedDataset:
 
                 # reasoning_content (preferred) or content as fallback
                 reasoning = msg.get("reasoning_content") or content
-                parts.append(name_to_str("<|atom:tinylab:v0:reasoning:start|>"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:start|>"))
                 parts.append("\n")
                 parts.append(reasoning)
                 parts.append("\n")
-                parts.append(name_to_str("<|atom:tinylab:v0:reasoning:end|>"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:end|>"))
                 parts.append("\n")
 
                 # answer block (use content)
-                parts.append(name_to_str("<|atom:tinylab:v0:answer:start|>"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:answer:start|>"))
                 parts.append("\n")
                 parts.append(content)
                 parts.append("\n")
-                parts.append(name_to_str("<|atom:tinylab:v0:answer:end|>"))
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:answer:end|>"))
                 parts.append("\n")
 
                 parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:end|>"))

@@ -477,10 +477,10 @@ def full_io_snapshot(
                 # Get token IDs from PUA registry (never AMX vendor).
                 from ..data.special_tokens import SPECIAL_TOKEN_PUA
 
-                think_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"] - 0xF0000
-                think_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:end|>"] - 0xF0000
-                answer_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:start|>"] - 0xF0000
-                answer_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:end|>"] - 0xF0000
+                think_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:start|>"] - 0xF0000
+                think_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:end|>"] - 0xF0000
+                answer_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:answer:start|>"] - 0xF0000
+                answer_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:answer:end|>"] - 0xF0000
 
                 in_thought = True
                 for _ in range(min(max_new_tokens, 128)):
@@ -807,8 +807,8 @@ def full_io_snapshot(
         snapshot_gen = gen_response if gen_response else ""
 
     if reasoning_mode and snapshot_gen:
-        think_marker = "<|atom:tinylab:v0:reasoning:start|>"
-        answer_marker = "<|atom:tinylab:v0:answer:start|>"
+        think_marker = "<|atom:tinylab:v0:turn:assistant:reasoning:start|>"
+        answer_marker = "<|atom:tinylab:v0:turn:assistant:answer:start|>"
         if think_marker in snapshot_gen:
             parts = snapshot_gen.split(think_marker, 1)
             before = parts[0]

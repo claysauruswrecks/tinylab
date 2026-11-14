@@ -173,7 +173,7 @@ def test_build_loss_mask_with_reasoning_start():
     """build_loss_mask masks only up to turn:assistant; reasoning delimiters are graded."""
     turn_user_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:user:start|>"]).encode("utf-8")
     turn_assistant_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:start|>"]).encode("utf-8")
-    reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"]).encode("utf-8")
+    reasoning_start_pua = chr(SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:start|>"]).encode("utf-8")
 
     ids = list(turn_user_pua) + [ord("h"), ord("e"), ord("l")]
     ids.extend(list(turn_assistant_pua))
