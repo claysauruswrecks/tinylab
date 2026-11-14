@@ -694,9 +694,18 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     stored, trainable = count_params(model)
     print(f"Phase 2 done: {stored:,} stored params")
 
-    # Resume checkpoint (load model/optimizer state before dataset load)
+    # Resume: load model state from checkpoint if available
     if args.resume_from is not None:
-        _resume_checkpoint(args, config, model, None, None, step_offset=0)
+        ckpt_path = Path(args.resume_from)
+        if ckpt_path.exists():
+            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+            if "model_state" in ckpt:
+                model.load_state_dict(ckpt["model_state"])
+                print(f"  Model state resumed from {ckpt_path}")
+            else:
+                print(f"  WARNING: checkpoint {ckpt_path} has no model_state")
+        else:
+            print(f"  WARNING: resume checkpoint not found: {ckpt_path}")
 
     # Dataset
     print("Phase 3: Dataset")
