@@ -23,11 +23,11 @@
 
 | Phase | Status | Commit |
 |-------|--------|--------|
-| 0 Plan review | pending | |
-| 1.1 Verify catalog wiring | pending | |
-| 1.2 Verify CLI args wiring | pending | |
-| 1.3 Add YAML experiment config | pending | |
-| 1.4 Smoke test — build and train | pending | |
+| 0 Plan review | DONE | 6574c49 |
+| 1.1 Verify catalog wiring | DONE | 6574c49 |
+| 1.2 Verify CLI args wiring | DONE | 6574c49 |
+| 1.3 Add YAML experiment config | DONE | 6574c49 |
+| 1.4 Smoke test — build and train | DONE | 6574c49 |
 | 2.1 Run pretrain: Formal-Logic (2.1B tokens) | pending | |
 | 2.2 Run pretrain: Economics (2.1B tokens) | pending | |
 | 2.3 Run pretrain: Multiple-Choice (2.1B tokens) | pending | |
