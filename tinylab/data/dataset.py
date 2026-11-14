@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Streaming dataset loader for M2R training.
 
 Downloads the Nemotron-Nano-9B tokenizer and streams the
@@ -6,19 +8,27 @@ sequences of configurable length.
 
 Usage::
 
-    from m2r.data.dataset import create_dataset, create_dataloader
+from m2r.data.dataset import create_dataset, create_dataloader
 
-    ds = create_dataset()                 # streaming dataset
-    dl = create_dataloader(ds)             # yields {"input_ids", "labels"}
+ds = create_dataset()                 # streaming dataset
+dl = create_dataloader(ds)             # yields {"input_ids", "labels"}
 
-    for batch in dl:
-        loss = model(batch["input_ids"], batch["labels"])
-        ...
+for batch in dl:
+    loss = model(batch["input_ids"], batch["labels"])
+    ...
 
 All defaults come from m2r.config.DataConfig / TrainConfig.
 """
 
-from __future__ import annotations
+# Inline thinking tags — matches NVIDIA Model-Optimizer format
+# ---------------------------------------------------------------------------
+# The inline mode wraps reasoning_content between these tags and prepends
+# to content.  These are the exact tags used by NVIDIA's
+# prepare_messages_for_chat_template for reasoning_content="inline".
+INLINE_THINKING_OPEN = "<" + chr(0x3093) + chr(0x3068) + chr(0x3093) + "king>"
+INLINE_THINKING_CLOSE = "/" + chr(0x3093) + chr(0x3068) + chr(0x3093) + "king>"
+
+
 
 import warnings
 from collections.abc import Iterator
@@ -248,6 +258,26 @@ class TokenizedDataset:
         return _AmxBpeWrapper()
 
     # -- internal helpers -----------------------------------------------------
+
+    def _resolve_config_key(self) -> str | None:
+        """Map this dataset's params to a YAML config key.
+
+        Uses the datasets_config module to resolve from HF dataset name
+        (and optional dataset_config) to a short config key like
+        'nemotron-sft-math-v4'.
+
+        Returns:
+            Config key string, or None if no mapping found.
+        """
+        from .datasets_config import resolve_dataset_key
+
+        # Build the composite name for lookup
+        if self.dataset_config:
+            name = self.dataset_name + "/" + self.dataset_config
+        else:
+            name = self.dataset_name
+
+        return resolve_dataset_key(name)
 
     # Explicit text column mapping per dataset — no dynamic detection.
     # Columns are static per dataset; this mapping replaces the old
@@ -487,24 +517,106 @@ class TokenizedDataset:
             + name_to_str("<|atom:tinylab:v0:turn:assistant:end|>")
         )
 
-    def _format_messages(self, messages: list[dict]) -> str:
+    @staticmethod
+    def _parse_reasoning_trace(content: str, delimiters: list[dict[str, str]] | None = None) -> tuple[str, str]:
+        """Parse embedded reasoning trace from assistant content.
+
+        Detects reasoning delimiters and splits content into
+        (reasoning_text, answer_text).  Returns (content, "") if no
+        delimiter is found or no delimiters are configured.
+
+        Delimiters are checked in priority order (first match wins).
+        Each delimiter is a dict with 'start' and 'end' keys.
+
+        Args:
+            content: Raw assistant content string.
+            delimiters: Ordered list of {start, end} patterns.
+                        If None, uses built-in default patterns.
+
+        Returns:
+            (reasoning_text, answer_text) tuple.
+        """
+        if not content:
+            return ("", "")
+
+        # Use default patterns if none provided
+        if delimiters is None:
+            delimiters = [
+                {"start": "````thinking````", "end": "````/thinking````"},
+                {"start": "", "end": ""},
+                {"start": "```", "end": "```"},
+                {"start": "<thought>", "end": "</thought>"},
+            ]
+
+        for delim in delimiters:
+            start = delim.get("start", "")
+            end = delim.get("end", "")
+
+            if not start and not end:
+                # Empty delimiter — DeepSeek R1 style
+                THINK_START = '<think<\n</think>'
+                THINK_END = '</think>'
+                THINK_END = "</think>"
+                if THINK_START in content and THINK_END in content:
+                    reasoning = content.split(THINK_START)[1].split(THINK_END)[0].strip()
+                    answer = content.split(THINK_END)[1].strip()
+                    if reasoning and answer:
+                        return (reasoning, answer)
+                continue
+
+            if start and end:
+                parts = content.split(start)
+                if len(parts) >= 2:
+                    inner = parts[1].split(end)
+                    if len(inner) >= 2:
+                        reasoning = inner[0].strip()
+                        answer = inner[1].strip()
+                        if reasoning and answer:
+                            return (reasoning, answer)
+
+        # No delimiter found — content is not a reasoning trace
+        return (content, "")
+
+    def _format_messages(self, messages: list[dict], reasoning_config: dict | None = None) -> str:
         """Format a list of chat messages with PUA special-token characters.
 
-        Extracts reasoning_content, tool_calls, and content from each
-        turn.  For assistant messages, reasoning_content goes inside
-        reasoning:start/end markers.  If reasoning_content is missing,
-        the assistant content is used for both reasoning and answer.
+        Uses NVIDIA Model-Optimizer's ``prepare_messages_for_chat_template``
+        for reasoning_content handling (native / inline / strip) and
+        tool_call argument normalization.  Then wraps everything in our
+        PUA special-token structure for loss masking during training.
+
+        The reasoning_mode from the YAML config controls how
+        reasoning_content is handled:
+
+        - native (default): pass reasoning_content through unchanged
+        - inline: wrap in thinking tags and prepend to content
+        - strip: discard reasoning_content entirely
+        - parse: if reasoning_content is missing, parse embedded delimiters
+
+        Tool calls on assistant messages are extracted and wrapped in
+        ``<|atom:tinylab:v0:tool_call:start|>`` / ``:end|>`` markers.
 
         Args:
             messages: List of dicts with 'role', 'content', and optional
                       'reasoning_content', 'tool_calls', 'name', 'tool_call_id'.
+            reasoning_config: Optional dict with keys: reasoning_mode,
+                              delimiters.  If reasoning_mode is "parse" and
+                              reasoning_content is missing, content is parsed
+                              for embedded reasoning delimiters.
 
         Returns:
             Formatted string ready for tokenisation.
         """
+        import json
+
         from tinylab.data.special_tokens import name_to_str
 
         parts: list[str] = []
+        reasoning_mode = "native"
+        delimiters = None
+        if reasoning_config:
+            reasoning_mode = reasoning_config.get("reasoning_mode", "native")
+            delimiters = reasoning_config.get("delimiters")
 
         for msg in messages:
             role = msg.get("role", "")
@@ -522,19 +634,113 @@ class TokenizedDataset:
                 parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:start|>"))
                 parts.append("\n")
 
-                # reasoning_content (preferred) or content as fallback
-                reasoning = msg.get("reasoning_content") or content
+                # --- reasoning handling via NVIDIA Model-Optimizer ---
+                reasoning_content = msg.get("reasoning_content")
+                reasoning_text = ""
+                answer_text = content
+
+                if reasoning_mode == "parse":
+                    # Parse mode: try reasoning_content first, fall back to delimiters
+                    if reasoning_content:
+                        reasoning_text = reasoning_content
+                    elif delimiters:
+                        parsed_r, parsed_a = self._parse_reasoning_trace(content, delimiters)
+                        if parsed_r and parsed_a:
+                            reasoning_text = parsed_r
+                            answer_text = parsed_a
+                        else:
+                            reasoning_text = content
+                    else:
+                        reasoning_text = content
+
+                else:
+                    # Use NVIDIA Model-Optimizer for strip/inline/native
+                    try:
+                        from modelopt.torch.utils import prepare_messages_for_chat_template
+
+                        if reasoning_content is not None:
+                            prepared = prepare_messages_for_chat_template(
+                                [msg],
+                                reasoning_content=reasoning_mode,
+                                normalize_tool_calls=True,
+                            )
+                            processed_msg = prepared[0]
+                            if reasoning_mode == "inline":
+                                # inline mode: content has "THINK_OPEN\nreasoning\nTHINK_CLOSE\nanswer"
+                                processed_content = processed_msg.get("content", "")
+                                # Split on the inline closing tag to get reasoning and answer
+                                close_with_newline = INLINE_THINKING_CLOSE + "\n"
+                                idx = processed_content.find(close_with_newline)
+                                if idx >= 0:
+                                    reasoning_text = processed_content[len(INLINE_THINKING_OPEN + "\n"):idx]
+                                    answer_text = processed_content[idx + len(close_with_newline):]
+                                else:
+                                    # Fallback: no close tag found, treat entire content as answer
+                                    reasoning_text = ""
+                                    answer_text = processed_content
+                            elif reasoning_mode == "native":
+                                reasoning_text = processed_msg.get("reasoning_content", "")
+                                answer_text = processed_msg.get("content", "")
+                            else:  # strip
+                                reasoning_text = content
+                                answer_text = content
+                        else:
+                            pass
+                    except Exception:
+                        # Fallback to our own logic if modelopt import fails
+                        if reasoning_mode == "inline" and reasoning_content:
+                            reasoning_text = (
+                                INLINE_THINKING_OPEN
+                                + "\n"
+                                + reasoning_content
+                                + "\n"
+                                + INLINE_THINKING_CLOSE
+                                + "\n"
+                                + content
+                            )
+                        else:
+                            reasoning_text = reasoning_content or content
+
+                # Write reasoning block
                 parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:start|>"))
                 parts.append("\n")
-                parts.append(reasoning)
+                parts.append(reasoning_text)
                 parts.append("\n")
                 parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:reasoning:end|>"))
                 parts.append("\n")
 
-                # answer block (use content)
+                # --- tool calls ---
+                tool_calls = msg.get("tool_calls")
+                if tool_calls and isinstance(tool_calls, list):
+                    parts.append(name_to_str("<|atom:tinylab:v0:tool_call:start|>"))
+                    parts.append("\n")
+                    for tc in tool_calls:
+                        if isinstance(tc, dict):
+                            tc_id = tc.get("id", "")
+                            func = tc.get("function", {})
+                            if isinstance(func, dict):
+                                fn_name = func.get("name", "")
+                                fn_args = func.get("arguments", "")
+                                # Normalize: json-string args -> dict
+                                if isinstance(fn_args, str):
+                                    try:
+                                        fn_args = json.loads(fn_args)
+                                    except (json.JSONDecodeError, TypeError):
+                                        pass
+                                parts.append(f"function: {fn_name}")
+                                parts.append("\narguments: ")
+                                parts.append(json.dumps(fn_args, ensure_ascii=False))
+                                parts.append("\n")
+                            if tc_id:
+                                parts.append(f"tool_call_id: {tc_id}")
+                                parts.append("\n")
+                    parts.append(name_to_str("<|atom:tinylab:v0:tool_call:end|>"))
+                    parts.append("\n")
+
+                # Write answer block
                 parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:answer:start|>"))
                 parts.append("\n")
-                parts.append(content)
+                parts.append(answer_text)
                 parts.append("\n")
                 parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:answer:end|>"))
                 parts.append("\n")
@@ -542,7 +748,27 @@ class TokenizedDataset:
                 parts.append(name_to_str("<|atom:tinylab:v0:turn:assistant:end|>"))
                 parts.append("\n")
 
-            # Skip other roles (system, tool, etc.) for now
+            elif role == "tool":
+                # Tool response — wrap in PUA tool_result markers
+                tool_call_id = msg.get("tool_call_id", "")
+                tool_content = msg.get("content", "")
+                parts.append(name_to_str("<|atom:tinylab:v0:tool_result:start|>"))
+                parts.append("\n")
+                if tool_call_id:
+                    parts.append(f"tool_call_id: {tool_call_id}\n")
+                parts.append(tool_content)
+                parts.append("\n")
+                parts.append(name_to_str("<|atom:tinylab:v0:tool_result:end|>"))
+                parts.append("\n")
+
+            elif role == "system":
+                # System prompt — prepend to first user message or add at top
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:user:start|>"))
+                parts.append("\n")
+                parts.append(content)
+                parts.append("\n")
+                parts.append(name_to_str("<|atom:tinylab:v0:turn:user:end|>"))
+                parts.append("\n")
 
         return "".join(parts)
 
@@ -584,7 +810,20 @@ class TokenizedDataset:
                 # Extract and format messages (multi-turn with reasoning)
                 messages = item.get("messages", [])
                 if messages:
-                    texts_to_tokenize.append(self._format_messages(messages))
+                    # Resolve YAML config for this dataset
+                    config_key = self._resolve_config_key()
+                    reasoning_config = None
+                    if config_key:
+                        from .datasets_config import get_dataset_config
+                        cfg = get_dataset_config(config_key)
+                        if cfg:
+                            reasoning_config = {
+                                "reasoning_mode": cfg.get("reasoning_mode", "native"),
+                                "delimiters": cfg.get("reasoning", {}).get("delimiters"),
+                            }
+                    texts_to_tokenize.append(
+                        self._format_messages(messages, reasoning_config)
+                    )
                 else:
                     texts_to_tokenize.append(str(item))
             else:

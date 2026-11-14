@@ -1,0 +1,84 @@
+# Dataset configuration for tinylab data pipeline.
+#
+# Each dataset entry declares:
+#   - source: HuggingFace dataset name (or "local", "arithmetic")
+#   - dataset_config: HF dataset config if applicable
+#   - column: column name for content
+#   - format: "multi-turn" (has messages), "structured" (has named fields), "raw" (full sequence)
+#   - reasoning_mode: how to handle reasoning_content in assistant messages
+#       - "native": pass reasoning_content through (default; requires tokenizer support)
+#       - "inline": wrap in ````thinking```` tags and prepend to content
+#       - "strip": discard reasoning_content entirely
+#       - "parse": if reasoning_content is missing, parse embedded delimiters from content
+#   - reasoning: (optional, used with "parse" mode)
+#       - delimiters: ordered list of {start, end} patterns to try
+
+datasets:
+  nemotron-sft-math-v4:
+    source: nvidia/Nemotron-SFT-Math-v4
+    column: messages
+    format: multi-turn
+    reasoning_mode: parse
+    reasoning:
+      delimiters:
+        - start: "````thinking````"
+          end: "````/thinking````"
+        - start: ""
+          end: ""
+        - start: "```"
+          end: "```"
+        - start: "<thought>"
+          end: "</thought>"
+
+  nemotron-sft-math-v4-opencode:
+    source: nvidia/OpenCodeReasoning
+    dataset_config: split_0
+    column: input
+    format: structured
+    reasoning_mode: native
+
+  open-r1-math-220k:
+    source: open-r1/OpenR1-Math-220k
+    column: messages
+    format: multi-turn
+    reasoning_mode: parse
+    reasoning:
+      delimiters:
+        - start: ""
+          end: ""
+
+  nemotron-pretrain-formal-logic:
+    source: nvidia/Nemotron-Pretraining-Specialized-v1.1
+    dataset_config: Nemotron-Pretraining-Formal-Logic
+    column: text
+    format: raw
+
+  nemotron-pretrain-economics:
+    source: nvidia/Nemotron-Pretraining-Specialized-v1.1
+    dataset_config: Nemotron-Pretraining-Economics
+    column: text
+    format: raw
+
+  nemotron-pretrain-multiple-choice:
+    source: nvidia/Nemotron-Pretraining-Specialized-v1.1
+    dataset_config: Nemotron-Pretraining-Multiple-Choice
+    column: text
+    format: raw
+
+  nemotron-pretrain-unconditional-algorithmic:
+    source: nvidia/Nemotron-Pretraining-Specialized-v1.1
+    dataset_config: Nemotron-Pretraining-Unconditional-Algorithmic
+    column: text
+    format: raw
+
+  local:
+    source: local
+    column: content
+    format: multi-turn
+    reasoning_mode: native
+
+  arithmetic:
+    source: arithmetic
+    column: problem
+    format: structured
+    reasoning_mode: native
