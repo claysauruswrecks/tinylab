@@ -854,7 +854,6 @@ train-composition-pretrain:
 	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d128-l3-r3-w128.yaml \
-		--dtype bf16 \
 		--compile \
 		--data-source huggingface \
 		--wandb-project m2r-composition-pretrain
