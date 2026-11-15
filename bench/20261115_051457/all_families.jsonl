@@ -1,0 +1,1 @@
+{"family": "composition", "d_model": 64, "n_layers": 1, "status": "error", "model_type": null, "error": "CompositionModel requires n_layers >= 3, got 1", "seq_results": {}}

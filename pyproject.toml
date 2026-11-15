@@ -35,6 +35,7 @@ dependencies = [
     "pytest>=9.1.1",
     "hf>=1.33.0",
     "pydantic>=2.14.1",
+    "nvidia-modelopt>=0.48.0",
 ]
 
 [project.optional-dependencies]
