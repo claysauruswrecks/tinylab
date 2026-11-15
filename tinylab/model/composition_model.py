@@ -37,7 +37,8 @@ class CompositionModel(nn.Module):
       - Layer 0: fixed anchor block (never looped). Its output is cached.
       - Layers 1..N-1: looped blocks, processed n_rounds times.
       - MoR: per-token recursion depth gating via MoRRouter.
-      - DeepLoop: alpha = sqrt(2N) skip scaling, beta = 1/sqrt(8N) re-injection.
+      - DeepLoop: alpha = sqrt(2N) skip scaling (fixed)
+      - Q Labs boundary: learnable re-injection α (init = 1/sqrt(8N))
       - Learned scale: per-token scale in [0.0, 1.0] modulates branch output.
 
     Args:
@@ -90,8 +91,16 @@ class CompositionModel(nn.Module):
         # N = unrolled depth = looped_layers * n_rounds
         self.n_looped = c.n_layers - 1
         self.N = self.n_looped * n_rounds
-        self.alpha = math.sqrt(2 * self.N)   # skip connection scaling
-        self.beta = 1.0 / math.sqrt(8 * self.N)  # re-injection scaling
+        self.alpha = math.sqrt(2 * self.N)   # skip connection scaling (fixed)
+
+        # Q Labs boundary operator: learnable re-injection scale α
+        # Initialized from β = 1/sqrt(8N) as a sensible starting point.
+        # The boundary operator BO(h,e) = RMSNorm(h) + αe improves the
+        # scaling exponent (Chen et al., arXiv:2609.19107).
+        init_alpha = 1.0 / math.sqrt(8 * self.N)  # β from DeepLoop
+        self.alpha_reinject = nn.Parameter(
+            torch.tensor(init_alpha, dtype=torch.get_default_dtype())
+        )
 
         # MoR router with learned scale expert
         self.router = MoRRouter(
@@ -197,10 +206,10 @@ class CompositionModel(nn.Module):
                 x = x * self.alpha + scale.unsqueeze(-1) * block_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
 
-                # Re-injection: boundary operator with beta
+                # Re-injection: Q Labs boundary operator BO(h,e) = RMSNorm(h) + αe
                 if self.re_inject:
                     h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                    x = h_norm + self.beta * e
+                    x = h_norm + self.alpha_reinject * e
 
         return self.nf(x)
 

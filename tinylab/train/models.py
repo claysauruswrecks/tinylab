@@ -273,10 +273,10 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
-        "re_inject={}, unrolled_depth={}, alpha={:.2f}, beta={:.3f}, "
+        "re_inject={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
         "params={:,}".format(
             config.model.n_layers, n_rounds, n_experts,
-            re_inject, model.N, model.alpha, model.beta, model.stored_params()
+            re_inject, model.N, model.alpha, float(model.alpha_reinject), model.stored_params()
         )
     )
     return model  # type: ignore[no-any-return]
