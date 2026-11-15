@@ -874,7 +874,7 @@ bench-suite:
 
 train-composition-pretrain:
 	@echo "=== Composition Model Pretrain: d128 l3 r3 w128 ==="
-	@echo "Pipeline: 4 pretrain → 2 SFT stages (~8.5B tokens total)"
+	@echo "Pipeline: 4 pretrain → 2 SFT stages (~8.5B tokens) at seq_len=8192"
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d128-l3-r3-w128.yaml"
 	@echo ""

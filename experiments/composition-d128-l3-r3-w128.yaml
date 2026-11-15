@@ -37,7 +37,7 @@ train:
   min_tok_s: 0  # disable throughput-based early stopping (CPU training)
 
 data:
-  sequence_length: 65536
+  sequence_length: 8192
   data_source: local
   tokenizer: unicode
 
