@@ -301,4 +301,6 @@ class CompositionModel(nn.Module):
         router_params = d * n_router_heads + n_router_heads
 
         bias = vocab if self.c.logit_bias != "none" else 0
-        return emb + norms + blocks_total + router_params + bias
+        # Q Labs boundary: 1 learnable re-injection scale parameter
+        boundary = 1 if self.re_inject else 0
+        return emb + norms + blocks_total + router_params + bias + boundary
