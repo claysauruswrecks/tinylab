@@ -100,7 +100,84 @@ From the previous 25M sweep wiki log, 16k throughput was 40,908 tok/s (w=64 d=12
 
 The 16k numbers are consistent (~3-4% difference, within measurement noise).
 
+## Loss Results (5M Tokens)
+
+Loss data was extracted from local `wandb-data/metrics-grid-short-*.json` files (30 files, all successful).
+
+| Seq | w=64 d=128 | w=64 d=256 | w=128 d=128 | w=128 d=256 | w=256 d=128 | w=256 d=256 |
+|-----|-----------|-----------|-----------|-----------|-----------|-----------|
+| 1,024 | 1.5227 (9,976) | 2.7521 (11,666) | **0.9535** (12,907) | 1.5526 (15,017) | 2.6035 (17,299) | 2.1085 (15,369) |
+| 2,048 | **1.1969** (29,401) | 2.3766 (24,041) | 2.3095 (27,947) | 2.1420 (23,469) | 1.3859 (25,971) | 1.6333 (22,856) |
+| 4,096 | 2.2836 (39,732) | 2.8413 (30,933) | **1.7435** (34,238) | 2.6862 (26,925) | 2.3274 (31,815) | 2.8282 (26,141) |
+| 8,192 | 7.8197 (41,152) | 8.3891 (25,827) | 8.1415 (22,609) | **4.7755** (15,477) | 8.3887 (28,048) | 9.0190 (26,149) |
+| 16,384 | 5.2001 (39,082) | 3.6648 (30,773) | 5.1323 (34,175) | 3.5290 (27,612) | 5.1349 (31,891) | **3.3824** (26,108) |
+
+Bold = best loss per sequence length.
+
+### Best Loss Per Sequence Length
+
+| Seq | Best Config | Loss | Throughput |
+|-----|-----------|------|-----------|
+| 1,024 | d=128, w=128 | 0.9535 | 12,907 tok/s |
+| 2,048 | d=128, w=64 | 1.1969 | 29,401 tok/s |
+| 4,096 | d=128, w=128 | 1.7435 | 34,238 tok/s |
+| 8,192 | d=256, w=128 | 4.7755 | 15,477 tok/s |
+| 16,384 | d=256, w=256 | 3.3824 | 26,108 tok/s |
+
+**Overall best: d=128, w=128, seq=1024 (loss=0.9535)** — the shortest sequence with medium window.
+
+### Key Observations
+
+1. **Loss degrades sharply at s≥8192** — The best loss at 8k (4.78) is 5× worse than at 1k (0.95). At 16k it partially recovers (3.38) but still 3.5× worse than 1k. This suggests the model is undertrained per effective epoch at longer sequences.
+
+2. **d=128 w=128 dominates at short sequences** — At 1k and 4k, d=128 with medium window (128) wins. This is the configuration with the most unique depth for the parameter budget.
+
+3. **d=256 wins at long sequences** — At 8k and 16k, d=256 configurations win. The larger model has more capacity to absorb the sparser training signal from fewer gradient updates per epoch.
+
+4. **Small window (64) wins at 2k** — At 2048, the smallest window (64) gives the best loss, suggesting the model benefits from more diverse receptive fields at this intermediate length.
+
+5. **Throughput-loss tradeoff** — The throughput-best config (s=8192, w=64, d=128, 41k tok/s) has loss 7.82 — far worse than the quality-best config (s=1024, w=128, d=128, 12.9k tok/s, loss 0.95). For production training, quality should be prioritized.
+
+## Recommended Config for Full 25M Training
+
+**Best quality: l=3, r=3, w=128, d=128, s=1024**
+
+- Loss: 0.9535 (best in grid)
+- Throughput: 12,907 tok/s
+- Steps for 25M: ~24,414 (vs 3,052 at 16k)
+- 8× more gradient updates = more stable convergence
+- Best loss by a wide margin
+
+**Best throughput: l=3, r=3, w=64, d=128, s=8192**
+
+- Throughput: ~41,372 tok/s (105% of 16k baseline)
+- Wall time for 25M: ~16 minutes per stage
+- But loss: 7.82 — far too high for useful training
+
+**Compromise: l=3, r=3, w=64, d=128, s=2048**
+
+- Loss: 1.1969 (second best overall, only 25% worse than best)
+- Throughput: 29,401 tok/s (2.3× faster than s=1024)
+- Wall time for 25M: ~10 minutes per stage
+- Steps for 25M: ~12,210
+
+## Comparison to Previous Sweep (25M, 16k/32k/64k)
+
+From the previous 25M sweep wiki log, 16k throughput was 40,908 tok/s (w=64 d=128). This new sweep confirms that number and extends the curve:
+
+| Seq | This Sweep | Previous Sweep (16k ref) |
+|-----|-----------|-------------------------|
+| 1,024 | 9,977 | — |
+| 2,048 | 29,545 | — |
+| 4,096 | 39,986 | — |
+| 8,192 | 41,372 | — |
+| **16,384** | **39,267** | **40,908** |
+| 32,768 | — | 22,792 |
+| 65,536 | — | 12,981 |
+
+The 16k numbers are consistent (~3-4% difference, within measurement noise).
+
 ## Anomalies & Issues
 
-1. **Loss data not captured** — W&B project `m2r-gridbench-5m-20261114_222944` does not contain `train_loss` in run history. Only `throughput_tok_s` was logged. The `--throughput-sample-every 10` flag was used but loss logging may require a different config.
-2. **s=8192 w=128/d=256 outlier** — throughput is anomalously low (15,636 tok/s) compared to other 8k configs. Possible W&B sampling artifact (early termination or warmup included in average).
+1. **s=8192 w=128/d=256 outlier** — throughput is anomalously low (15,636 tok/s) compared to other 8k configs. Possible W&B sampling artifact (early termination or warmup included in average).
+2. **Loss degradation at s≥8192** — Losses at 8k and 16k are 3–9× worse than at 1k–4k despite the same 5M token budget. This is likely due to fewer gradient updates per epoch (306 steps at 16k vs 4,883 at 1k), meaning the model sees each example far fewer times. For a fixed token budget, shorter sequences give more effective epochs.
