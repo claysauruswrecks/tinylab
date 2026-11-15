@@ -259,7 +259,8 @@ class CompositionV2Base(nn.Module):
         self.n_looped = c.n_layers - 1
         self.N = self.n_looped * n_rounds
         self.alpha = math.sqrt(2 * self.N)
-        self.beta = 1.0 / math.sqrt(8 * self.N)
+        # Q Labs boundary operator: learnable re-injection scale
+        self.alpha_reinject = nn.Parameter(torch.tensor(1.0 / math.sqrt(8 * self.N)))
 
         # MoR router with learned scale expert
         self.router = MoRRouter(
@@ -355,7 +356,9 @@ class CompositionV2Base(nn.Module):
         router_params = d * n_router_heads + n_router_heads
 
         bias = vocab if self.c.logit_bias != "none" else 0
-        return emb + norms + blocks_total + router_params + bias
+        # Q Labs boundary: 1 learnable re-injection scale parameter
+        boundary = 1 if self.re_inject else 0
+        return emb + norms + blocks_total + router_params + bias + boundary
 
 
 class CompositionV2(CompositionV2Base):
@@ -402,7 +405,7 @@ class CompositionV2(CompositionV2Base):
                 # Re-injection
                 if self.re_inject:
                     h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                    x = h_norm + self.beta * e
+                    x = h_norm + self.alpha_reinject * e
 
         return self.nf(x)
 
@@ -509,7 +512,7 @@ class CompositionV2NoScale(CompositionV2Base):
 
                 if self.re_inject:
                     h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                    x = h_norm + self.beta * e
+                    x = h_norm + self.alpha_reinject * e
 
         return self.nf(x)
 
@@ -615,7 +618,7 @@ class CompositionV2NoRound(CompositionV2Base):
 
                 if self.re_inject:
                     h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                    x = h_norm + self.beta * e
+                    x = h_norm + self.alpha_reinject * e
 
         return self.nf(x)
 
