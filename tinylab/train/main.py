@@ -669,19 +669,26 @@ def _train_pipeline(args: argparse.Namespace) -> None:
         if "weight_decay" in stage:
             object.__setattr__(stage_config.optim, "weight_decay", stage["weight_decay"])
 
-        # Resolve dataset from datasets.yaml via get_dataset_config
-        resolved = get_dataset_config(dataset_key)
-        if resolved is not None:
-            object.__setattr__(stage_config.data, "data_source", "huggingface")
-            object.__setattr__(stage_config.data, "dataset_name", resolved["source"])
-            if resolved.get("dataset_config"):
-                object.__setattr__(stage_config.data, "dataset_config", resolved["dataset_config"])
-            print(f"  Resolved: {dataset_key} -> {resolved['source']} (config={resolved.get('dataset_config', 'N/A')})")
-        else:
-            raise ValueError(
-                f"Unknown dataset key {dataset_key!r} in pipeline stage "
-                f"'{stage_name}'. Check spelling against tinylab/data/datasets.yaml."
-            )
+        # Check for stage-level 'datasets:' → MixedDataset (stage overrides)
+        stage_datasets_yaml = stage.get("datasets")
+        if stage_datasets_yaml:
+            # Use MixedDataset for this stage
+            stage_config.data.datasets = _parse_datasets_section(stage_datasets_yaml)
+            print(f"  Stage-level 'datasets:': {len(stage_config.data.datasets)} datasets → MixedDataset")
+        elif dataset_key:
+            # Single dataset resolution from datasets.yaml via get_dataset_config
+            resolved = get_dataset_config(dataset_key)
+            if resolved is not None:
+                object.__setattr__(stage_config.data, "data_source", "huggingface")
+                object.__setattr__(stage_config.data, "dataset_name", resolved["source"])
+                if resolved.get("dataset_config"):
+                    object.__setattr__(stage_config.data, "dataset_config", resolved["dataset_config"])
+                print(f"  Resolved: {dataset_key} -> {resolved['source']} (config={resolved.get('dataset_config', 'N/A')})")
+            else:
+                raise ValueError(
+                    f"Unknown dataset key {dataset_key!r} in pipeline stage "
+                    f"'{stage_name}'. Check spelling against tinylab/data/datasets.yaml."
+                )
 
         # Set W&B run name for this stage
         utc_ts = datetime.now().strftime("%Y%m%d_%H%M")

@@ -1,5 +1,6 @@
 # Experiment: CompositionModel d256 l3 r3 w128
-# Pretrain on Nemotron-Specialized-v1.1, then SFT on math + code
+# One pipeline stage per dataset section. Each stage gets its own W&B run.
+# Tokens per dataset: set on each stage.
 
 model:
   type: composition
@@ -20,8 +21,6 @@ model:
   act: relu2
 
 train:
-  total_tokens: 8_589_934_592  # 8B tokens (1 epoch pretrain)
-  tokens_per_step: 65536
   lr: 0.003
   warmup_steps: 200
   weight_decay: 0.1
@@ -41,38 +40,39 @@ data:
   data_source: huggingface
   tokenizer: unicode
 
-# Staged pipeline: run in order
+# One pipeline stage per dataset. Each stage trains for its own token count.
+# All stages share the same W&B project but get separate runs.
 pipeline:
   - name: pretrain-formal-logic
     dataset: nemotron-pretrain-formal-logic
-    total_tokens: 2_147_483_648  # ~2.1B
+    total_tokens: 100_000_000
     lr: 0.003
 
   - name: pretrain-economics
     dataset: nemotron-pretrain-economics
-    total_tokens: 2_147_483_648
+    total_tokens: 100_000_000
     lr: 0.003
 
   - name: pretrain-multiple-choice
     dataset: nemotron-pretrain-multiple-choice
-    total_tokens: 2_147_483_648
+    total_tokens: 100_000_000
     lr: 0.003
 
   - name: pretrain-algorithmic
     dataset: nemotron-pretrain-unconditional-algorithmic
-    total_tokens: 2_147_483_648
+    total_tokens: 100_000_000
     lr: 0.003
 
   - name: sft-math
     dataset: nemotron-sft-math-v4
-    total_tokens: 268_435_456  # 250M
+    total_tokens: 100_000_000
     lr: 0.0001
     warmup_steps: 100
     weight_decay: 0.0
 
   - name: sft-code
     dataset: nemotron-sft-math-v4-opencode
-    total_tokens: 268_435_456  # 250M
+    total_tokens: 100_000_000
     lr: 0.0001
     warmup_steps: 100
     weight_decay: 0.0

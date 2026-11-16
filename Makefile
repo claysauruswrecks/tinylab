@@ -874,7 +874,7 @@ bench-suite:
 
 train-composition-pretrain:
 	@echo "=== Composition Model Pretrain: d256 l3 r3 w128 ==="
-	@echo "Pipeline: 4 pretrain → 2 SFT stages (~8.5B tokens) at seq_len=8192"
+	@echo "Pipeline: 4 pretrain (100M tokens each) + 2 SFT (100M tokens each) at seq_len=8192"
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128.yaml"
 	@echo ""
@@ -883,6 +883,6 @@ train-composition-pretrain:
 		--config experiments/composition-d256-l3-r3-w128.yaml \
 		--compile \
 		--data-source huggingface \
-		--wandb-project m2r-composition-pretrain-65536-$(shell date -u +%Y%m%dT%H%M%SZ)
+		--wandb-project m2r-composition-pretrain-8192-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition pretrain pipeline complete ==="
