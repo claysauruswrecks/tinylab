@@ -432,12 +432,15 @@ class TokenizedDataset:
         training loop should control termination (e.g. via ``total_tokens``
         or step count).
 
-        Each epoch re-shuffles the stream to prevent data repetition.
+        Each epoch re-shuffles the stream with a deterministic seed
+        ``(self.seed + epoch)`` so every epoch gets a different permutation
+        that is still fully reproducible from the same base seed.
         """
         import random
 
         token_buffer: list[Any] = []
         batch_size = 8
+        epoch = 0
 
         while True:
             stream = self.dataset
@@ -445,7 +448,11 @@ class TokenizedDataset:
             split_name = "train" if "train" in splits else splits[0]
             stream = stream[split_name]
             items = list(stream)
+            # Deterministic per-epoch shuffle: same seed + epoch number
+            # gives reproducible shuffling while varying across epochs.
+            random.seed(self.seed + epoch)
             random.shuffle(items)
+            epoch += 1
             for item in items:
                 if isinstance(item, dict) and "problem" in item and "solution" in item:
                     token_buffer.append(item)
