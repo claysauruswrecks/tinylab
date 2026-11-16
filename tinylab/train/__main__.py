@@ -9,6 +9,13 @@ Usage::
 
 from __future__ import annotations
 
+import warnings
+
+# Suppress macOS + Python 3.14 multiprocessing semaphore leak warnings
+# from the datasets library streaming workers. The leak is benign —
+# it only appears on process exit and does not affect training.
+warnings.filterwarnings("ignore", "resource_tracker.*leaked semaphore")
+
 
 from .cli import parse_args
 from .main import train

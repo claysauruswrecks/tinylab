@@ -915,11 +915,11 @@ train-composition-vsl-ramp:
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-ramp.yaml"
 	@echo ""
-	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+	$(UV_RUN) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-ramp.yaml \
-		--compile \
 		--data-source huggingface \
+		--compile \
 		--wandb-project m2r-composition-vsl-ramp-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition VSL ramp pipeline complete ==="

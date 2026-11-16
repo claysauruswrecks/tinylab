@@ -635,7 +635,7 @@ def _train_pipeline(args: argparse.Namespace) -> None:
 
     # Parse top-level 'datasets:' section → MixedDataset (Issue 0.6/0.14)
     datasets_yaml = exp.get("datasets")
-    config.data.datasets = _parse_datasets_section(datasets_yaml)
+    object.__setattr__(config.data, "datasets", _parse_datasets_section(datasets_yaml))
     if config.data.datasets:
         print(f"  Top-level 'datasets:' section: {len(config.data.datasets)} datasets → MixedDataset")
 

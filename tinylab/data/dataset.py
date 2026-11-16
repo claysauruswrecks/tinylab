@@ -402,7 +402,6 @@ class TokenizedDataset:
                     self.dataset_name,
                     self.dataset_config if self.dataset_config else None,
                     streaming=True,
-                    shuffle=True,
                 )
         return self._dataset
 
