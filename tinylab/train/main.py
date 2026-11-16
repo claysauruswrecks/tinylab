@@ -255,8 +255,9 @@ def train(args: argparse.Namespace) -> None:
             cache_dir=None,
             seed=config.train.seed,
             vocab_size=config.model.vocab_size,
+            dataset_config=config.data.dataset_config,
         )
-        print(f"  Data source:  Nemotron Pretrain (auto-detected from {config.data.dataset_name})")
+        print(f"  Data source:  Nemotron Pretrain (config={config.data.dataset_config})")
     elif is_nemotron_sft(config.data.dataset_name):
         dataset = NemotronSFTDataset(
             tokenizer_type=args.tokenizer_type,
@@ -729,7 +730,9 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
             cache_dir=None,
             seed=config.train.seed,
             vocab_size=config.model.vocab_size,
+            dataset_config=config.data.dataset_config,
         )
+        print(f"  Data source:  Nemotron Pretrain (config={config.data.dataset_config})")
     elif is_nemotron_sft(config.data.dataset_name):
         dataset = NemotronSFTDataset(
             tokenizer_type=args.tokenizer_type,

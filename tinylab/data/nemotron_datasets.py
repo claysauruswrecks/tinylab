@@ -14,6 +14,7 @@ SFT:
 
 from __future__ import annotations
 
+import random
 from pathlib import Path
 from typing import Optional
 
@@ -60,10 +61,12 @@ def is_nemotron_sft(dataset_name: str) -> bool:
 
 
 class NemotronPretrainDataset:
-    """Pretrain dataset from all 4 Nemotron-Specialized configs.
+    """Pretrain dataset from Nemotron-Specialized configs.
 
-    Wraps TokenizedDataset instances for each config. Yields sequences
-    in round-robin order through configs to avoid dominating by row count.
+    When ``dataset_config`` is given, loads only that config (stage-isolated
+    training).  When ``dataset_config`` is ``None``, loads all 4 configs and
+    yields in round-robin order to mix data sources.
+
     Uses streaming — no data loaded into RAM.
     """
 
@@ -74,13 +77,27 @@ class NemotronPretrainDataset:
         cache_dir: Optional[Path] = None,
         seed: int = 42,
         vocab_size: int = 16384,
+        dataset_config: Optional[str] = None,
     ) -> None:
         self.seq_length = seq_length
         self.seed = seed
         self.tokenizer_type = tokenizer_type
         self.vocab_size = vocab_size
+        self.dataset_config = dataset_config
+
+        # Select which configs to load
+        if dataset_config is not None:
+            configs = [c for c in PRETRAIN_CONFIGS if c == dataset_config]
+            if not configs:
+                raise ValueError(
+                    f"Unknown dataset_config {dataset_config!r}. "
+                    f"Valid options: {PRETRAIN_CONFIGS}"
+                )
+        else:
+            configs = PRETRAIN_CONFIGS
+
         self._datasets = []
-        for cfg in PRETRAIN_CONFIGS:
+        for cfg in configs:
             ds = TokenizedDataset(
                 tokenizer_type=tokenizer_type,
                 seq_length=seq_length,
@@ -94,10 +111,17 @@ class NemotronPretrainDataset:
             self._datasets.append(ds)
 
     def __iter__(self):
+        rng = random.Random(self.seed)
         while True:
-            for ds in self._datasets:
-                for seq in ds:
+            if len(self._datasets) == 1:
+                # Single config: iterate through it repeatedly
+                for seq in self._datasets[0]:
                     yield seq
+            else:
+                # Multiple configs: round-robin pick one dataset per batch
+                for ds in self._datasets:
+                    for seq in ds:
+                        yield seq
 
     def create_training_batch(self, seq: torch.Tensor):
         return self._datasets[0].create_training_batch(seq)
