@@ -285,6 +285,7 @@ def training_loop(session: TrainingSession) -> None:
                     stored,
                     grad_overlap,
                     snapshot_elapsed_total,
+                    run=run,
                 )
                 # Propagate snapshot data to loop scope so it survives
                 # when validation never runs (short grid runs).
@@ -421,7 +422,7 @@ def training_loop(session: TrainingSession) -> None:
     # ------------------------------------------------------------------
     # W&B: log inference metrics from last snapshot
     # ------------------------------------------------------------------
-    if snap_latency is not None:
+    if snap_latency is not None and run is not None:
         snap_actual_gen_tok_s = (snap_actual_gen / snap_latency) if (snap_actual_gen and snap_latency > 0) else None
         wandb.log(
             {
@@ -863,6 +864,7 @@ def _log_step(
     stored,
     grad_overlap,
     snapshot_elapsed_total: float = 0.0,
+    run=None,
 ) -> tuple[float, float, float, float, float | None, float | None, int | None]:
     """Log per-step metrics to W&B and console.
 
@@ -892,29 +894,30 @@ def _log_step(
     loss_history.append((tokens_seen, loss_val))
     alpha = compute_alpha(loss_history, window=50)
 
-    wandb.log(
-        {
-            "loss": loss_val,
-            "normalized_loss": normalized_loss,
-            "lr": lr,
-            "tokens_seen": tokens_seen,
-            "step": step,
-            "throughput_tok_s": tok_per_sec,
-            "grad_norm": grad_norm,
-            "grad_overlap": grad_overlap,
-            "elapsed_s": elapsed,
-            "alpha": alpha,
-            "l3_mb": l3_mb,
-            "efficiency_ratio": efficiency_ratio,
-            # Pareto metrics (logged every step)
-            "pareto_throughput": tok_per_sec,
-            "pareto_intelligence": 1.0 / max(loss_val, 1e-10),
-            "pareto_memory_efficiency": 1.0 / max(l3_mb, 1e-10),
-            "pareto_compute_efficiency": 1.0 / max(stored, 1),
-            "pareto_tps_lps": efficiency_ratio,
-        },
-        step=step,
-    )
+    if run is not None:
+        wandb.log(
+            {
+                "loss": loss_val,
+                "normalized_loss": normalized_loss,
+                "lr": lr,
+                "tokens_seen": tokens_seen,
+                "step": step,
+                "throughput_tok_s": tok_per_sec,
+                "grad_norm": grad_norm,
+                "grad_overlap": grad_overlap,
+                "elapsed_s": elapsed,
+                "alpha": alpha,
+                "l3_mb": l3_mb,
+                "efficiency_ratio": efficiency_ratio,
+                # Pareto metrics (logged every step)
+                "pareto_throughput": tok_per_sec,
+                "pareto_intelligence": 1.0 / max(loss_val, 1e-10),
+                "pareto_memory_efficiency": 1.0 / max(l3_mb, 1e-10),
+                "pareto_compute_efficiency": 1.0 / max(stored, 1),
+                "pareto_tps_lps": efficiency_ratio,
+            },
+            step=step,
+        )
 
     print(
         f"Step {step:>8d} | "
@@ -1037,11 +1040,13 @@ def _run_validation(
         config.train.val_tokens,
         device,
     )
-    wandb.log({"val_loss": val_loss}, step=step)
+    if run is not None:
+        wandb.log({"val_loss": val_loss}, step=step)
     print(f"  Val loss: {val_loss:.4f} (best: {best_val_loss:.4f})")
 
     icl_results = icl_probes(model, config, device)
-    wandb.log(icl_results, step=step)
+    if run is not None:
+        wandb.log(icl_results, step=step)
     acc = icl_results["icl_accuracy"]
     sacc = icl_results["icl_sum_accuracy"]
     print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
@@ -1112,27 +1117,28 @@ def _run_validation(
     except Exception:
         _pareto = 0.0
 
-    wandb.log(
-        {
-            "throughput_tok_s": tok_per_sec,
-            "loss": loss.item(),
-            "l3_mb": l3_mb,
-            "efficiency_ratio": efficiency_ratio,
-            "inference_latency_s": snap_latency,
-            "inference_tok_s": snap_tok_s,
-            "inference_actual_gen_count": snap_actual_gen,
-            "inference_actual_gen_tok_s": _sagen_tok_s,
-            "pareto_score": _pareto,
-            "pareto_throughput": _train_tok_s,
-            "pareto_inference": _infer_tok_s,
-            "pareto_intelligence": 1.0 / max(_train_loss, 1e-10),
-            "pareto_memory_efficiency": 1.0 / max(_l3, 1e-10),
-            "pareto_compute_efficiency": 1.0 / max(_params, 1),
-            "pareto_tps_lps": 1.0 / max(_tps_lps, 1e-10),
-            "alpha": alpha,
-        },
-        step=step,
-    )
+    if run is not None:
+        wandb.log(
+            {
+                "throughput_tok_s": tok_per_sec,
+                "loss": loss.item(),
+                "l3_mb": l3_mb,
+                "efficiency_ratio": efficiency_ratio,
+                "inference_latency_s": snap_latency,
+                "inference_tok_s": snap_tok_s,
+                "inference_actual_gen_count": snap_actual_gen,
+                "inference_actual_gen_tok_s": _sagen_tok_s,
+                "pareto_score": _pareto,
+                "pareto_throughput": _train_tok_s,
+                "pareto_inference": _infer_tok_s,
+                "pareto_intelligence": 1.0 / max(_train_loss, 1e-10),
+                "pareto_memory_efficiency": 1.0 / max(_l3, 1e-10),
+                "pareto_compute_efficiency": 1.0 / max(_params, 1),
+                "pareto_tps_lps": 1.0 / max(_tps_lps, 1e-10),
+                "alpha": alpha,
+            },
+            step=step,
+        )
     if snap_latency:
         print(
             f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)"
