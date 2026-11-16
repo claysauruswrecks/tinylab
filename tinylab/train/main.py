@@ -20,6 +20,7 @@ import wandb
 import yaml
 
 from .config import Config
+from ..config import DatasetEntry
 from ..catalog import tokenizer_for, trainable_names
 from ..data.dataset import TokenizedDataset
 from ..data.nemotron_datasets import (
@@ -45,6 +46,7 @@ def _load_experiment_config(path: str) -> dict:
         model: {type, d_model, n_layers, n_rounds, n_experts, window, ...}
         train: {total_tokens, lr, warmup_steps, ...}
         data: {sequence_length, data_source, tokenizer, ...}
+        datasets: [{key, tokens, mix}, ...]  # optional, enables MixedDataset
         pipeline: [{name, dataset, total_tokens, lr, warmup_steps, weight_decay, ...}, ...]
 
     Returns the raw dict.
@@ -54,6 +56,41 @@ def _load_experiment_config(path: str) -> dict:
         if section not in data:
             raise ValueError(f"YAML config missing required section: '{section}'")
     return data
+
+
+def _parse_datasets_section(datasets_yaml: list[dict] | None) -> list:
+    """Parse a top-level 'datasets:' section into DatasetEntry objects.
+
+    Each entry in the YAML must have a 'key' matching a dataset in
+    datasets.yaml.  'tokens' and 'mix' are optional (defaults: 0, 1.0).
+
+    Returns a list of DatasetEntry instances, or an empty list if the
+    section is missing or empty.  Raises ValueError for unknown keys.
+    """
+    if not datasets_yaml:
+        return []
+
+    from ..data.datasets_config import get_dataset_config as _get_cfg
+
+    entries: list = []
+    for raw in datasets_yaml:
+        key = raw.get("key", "")
+        if not key:
+            raise ValueError("datasets entry missing required 'key' field")
+        resolved = _get_cfg(key)
+        if resolved is None:
+            raise ValueError(
+                f"Unknown dataset key {key!r} in top-level 'datasets:' section. "
+                f"Check spelling against tinylab/data/datasets.yaml."
+            )
+        entries.append(
+            DatasetEntry(
+                key=key,
+                tokens=raw.get("tokens", 0),
+                mix=raw.get("mix", 1.0),
+            )
+        )
+    return entries
 
 
 def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict) -> None:
@@ -595,6 +632,12 @@ def _train_pipeline(args: argparse.Namespace) -> None:
     base_ckpt_dir = args.ckpt_dir if args.ckpt_dir else "checkpoints"
     ckpt_dir = Path(base_ckpt_dir)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
+
+    # Parse top-level 'datasets:' section → MixedDataset (Issue 0.6/0.14)
+    datasets_yaml = exp.get("datasets")
+    config.data.datasets = _parse_datasets_section(datasets_yaml)
+    if config.data.datasets:
+        print(f"  Top-level 'datasets:' section: {len(config.data.datasets)} datasets → MixedDataset")
 
     # Track the latest checkpoint path for resume
     latest_ckpt = None
