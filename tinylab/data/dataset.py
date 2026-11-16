@@ -431,22 +431,25 @@ class TokenizedDataset:
         the generator is suitable for long-running training loops.  The
         training loop should control termination (e.g. via ``total_tokens``
         or step count).
+
+        Each epoch re-shuffles the stream to prevent data repetition.
         """
+        import random
+
         token_buffer: list[Any] = []
         batch_size = 8
 
         while True:
             stream = self.dataset
-            # Use the first available split (not hardcoded "train")
             splits = list(stream.keys())
             split_name = "train" if "train" in splits else splits[0]
             stream = stream[split_name]
-            for item in stream:
+            items = list(stream)
+            random.shuffle(items)
+            for item in items:
                 if isinstance(item, dict) and "problem" in item and "solution" in item:
-                    # Pass full dict for LC-style structured rows so _process_batch can format with special tokens
                     token_buffer.append(item)
                 elif isinstance(item, dict) and "messages" in item:
-                    # Pass full dict for messages-based datasets so _process_batch can format with multi-turn support
                     token_buffer.append(item)
                 elif isinstance(item, dict):
                     token_buffer.append(item[self.text_column])
