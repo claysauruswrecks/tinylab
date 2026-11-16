@@ -83,7 +83,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-vsl-ramp bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -108,6 +108,7 @@ help:
 	@echo "  make train-production-reasoning-global-parallel  Same but with 4 parallel workers (WORKERS=N)"
 	@echo "  make train-production-reasoning-global-short  Short-seq grid: composition d128 l3 r3 at 1k/2k/4k/8k/16k (serial)"
 	@echo "  make train-composition-pretrain                  Staged pretrain: composition d128 l3 r3 w128 (6 stages, ~8.5B tokens)"
+	@echo "  make train-composition-vsl-ramp                  VSL ramp: 18 stages, 8k→16k→32k→64k, 4 datasets per level (630M tokens)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
@@ -886,3 +887,39 @@ train-composition-pretrain:
 		--wandb-project m2r-composition-pretrain-8192-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition pretrain pipeline complete ==="
+
+# ---------------------------------------------------------------------------
+# Composition Model VSL Ramp: d256 l3 r3 w128, 18 stages
+#
+# 4-phase sequence-length ramp across 4 pretrain datasets:
+#   Phase 1 (stages 1-4):   seq_len=8k   × 25M tokens each = 100M
+#   Phase 2 (stages 5-8):   seq_len=16k  × 25M tokens each = 100M
+#   Phase 3 (stages 9-12):  seq_len=32k  × 25M tokens each = 100M
+#   Phase 4 (stages 13-16): seq_len=64k  × 25M tokens each = 100M
+#   SFT Stage 17: 100M math tokens at 64k
+#   SFT Stage 18: 100M code tokens at 64k
+# Total: 630M tokens
+#
+# Each stage resumes from the previous checkpoint.
+# Uses HF_DATASETS_OFFLINE=1 for cached data, W&B online for tracking.
+#
+# Usage:
+#   make train-composition-vsl-ramp
+# ---------------------------------------------------------------------------
+
+.PHONY: train-composition-vsl-ramp
+
+train-composition-vsl-ramp:
+	@echo "=== Composition Model VSL Ramp: d256 l3 r3 w128 ==="
+	@echo "Pipeline: 16 pretrain (25M tokens each, seq 8k→16k→32k→64k) + 2 SFT (100M each at 64k)"
+	@echo "Dataset: Nemotron (HF cached), W&B online"
+	@echo "Config: experiments/composition-d256-l3-r3-w128-ramp.yaml"
+	@echo ""
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+		--model composition \
+		--config experiments/composition-d256-l3-r3-w128-ramp.yaml \
+		--compile \
+		--data-source huggingface \
+		--wandb-project m2r-composition-vsl-ramp-$(shell date -u +%Y%m%dT%H%M%SZ)
+	@echo ""
+	@echo "=== Composition VSL ramp pipeline complete ==="

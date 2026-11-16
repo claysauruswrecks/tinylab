@@ -1,0 +1,146 @@
+# Composition model — 4-phase VSL ramp (8k → 16k → 32k → 64k)
+# Pretrain: 25M tokens per dataset at each seq_len level
+# SFT: 100M tokens math + 100M tokens code at 64k
+
+model:
+  type: v0-looped-sandwich
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  d_ff_override: 128
+  act: swiglu
+  readout: tied
+
+train:
+  total_tokens: 2097152000   # 2B total (10 pretrain × 25M + 2 SFT × 100M)
+  lr: 0.003
+  warmup_steps: 200
+  weight_decay: 0.1
+  grad_clip: 1.0
+  seed: 42
+  log_every: 100
+  ckpt_every: 1000
+  val_every: 1000
+  wandb_project: m2r
+
+data:
+  data_source: huggingface
+  tokenizer: amx_bpe
+  sequence_length: 8192
+
+pipeline:
+  # ===== Phase 1: 8k foundation (25M × 4 = 100M tokens) =====
+  - name: pretrain-formal-logic-8k
+    dataset: Nemotron-Pretraining-Formal-Logic
+    total_tokens: 26214400      # 25M tokens
+    lr: 0.003
+    sequence_length: 8192
+
+  - name: pretrain-economics-8k
+    dataset: Nemotron-Pretraining-Economics
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 8192
+
+  - name: pretrain-multiple-choice-8k
+    dataset: Nemotron-Pretraining-Multiple-Choice
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 8192
+
+  - name: pretrain-algorithmic-8k
+    dataset: Nemotron-Pretraining-Unconditional-Algorithmic
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 8192
+
+  # ===== Phase 2: 16k expansion (25M × 4 = 100M tokens) =====
+  - name: pretrain-formal-logic-16k
+    dataset: Nemotron-Pretraining-Formal-Logic
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 16384
+
+  - name: pretrain-economics-16k
+    dataset: Nemotron-Pretraining-Economics
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 16384
+
+  - name: pretrain-multiple-choice-16k
+    dataset: Nemotron-Pretraining-Multiple-Choice
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 16384
+
+  - name: pretrain-algorithmic-16k
+    dataset: Nemotron-Pretraining-Unconditional-Algorithmic
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 16384
+
+  # ===== Phase 3: 32k stretch (25M × 4 = 100M tokens) =====
+  - name: pretrain-formal-logic-32k
+    dataset: Nemotron-Pretraining-Formal-Logic
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 32768
+
+  - name: pretrain-economics-32k
+    dataset: Nemotron-Pretraining-Economics
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 32768
+
+  - name: pretrain-multiple-choice-32k
+    dataset: Nemotron-Pretraining-Multiple-Choice
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 32768
+
+  - name: pretrain-algorithmic-32k
+    dataset: Nemotron-Pretraining-Unconditional-Algorithmic
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 32768
+
+  # ===== Phase 4: 64k full context (25M × 4 = 100M tokens) =====
+  - name: pretrain-formal-logic-64k
+    dataset: Nemotron-Pretraining-Formal-Logic
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 65536
+
+  - name: pretrain-economics-64k
+    dataset: Nemotron-Pretraining-Economics
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 65536
+
+  - name: pretrain-multiple-choice-64k
+    dataset: Nemotron-Pretraining-Multiple-Choice
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 65536
+
+  - name: pretrain-algorithmic-64k
+    dataset: Nemotron-Pretraining-Unconditional-Algorithmic
+    total_tokens: 26214400
+    lr: 0.003
+    sequence_length: 65536
+
+  # ===== SFT Stage 5: Math (100M tokens at 64k) =====
+  - name: sft-math
+    dataset: Nemotron-SFT-Math-v4
+    total_tokens: 104857600      # 100M tokens
+    lr: 0.0001
+    warmup_steps: 1000
+    sequence_length: 65536
+
+  # ===== SFT Stage 6: Code (100M tokens at 64k) =====
+  - name: sft-code
+    dataset: OpenCodeReasoning
+    total_tokens: 104857600      # 100M tokens
+    lr: 0.0001
+    warmup_steps: 1000
+    sequence_length: 65536

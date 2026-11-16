@@ -668,6 +668,8 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             object.__setattr__(stage_config.optim, "warmup_steps", stage["warmup_steps"])
         if "weight_decay" in stage:
             object.__setattr__(stage_config.optim, "weight_decay", stage["weight_decay"])
+        if "sequence_length" in stage:
+            object.__setattr__(stage_config.data, "sequence_length", stage["sequence_length"])
 
         # Check for stage-level 'datasets:' → MixedDataset (stage overrides)
         stage_datasets_yaml = stage.get("datasets")
