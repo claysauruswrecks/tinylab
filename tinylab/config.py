@@ -473,6 +473,28 @@ class ModelConfig(BaseModel):
 
 
 @dataclass(init=False)
+class DatasetEntry(BaseModel):
+    """One dataset in a multi-dataset pipeline.
+
+    Parameters:
+        key: Short name matching a key in datasets.yaml (e.g. "nemotron-sft-math-v4").
+        tokens: Token budget for this dataset in the stage (overrides stage total_tokens).
+        mix: Intra-epoch mixing ratio (default 1.0 = equal with other datasets).
+             When multiple datasets share the stage, each dataset's share is
+             mix / sum(all mix). Set mix=0 to disable.
+        weight_decay: Optional per-dataset weight decay override.
+        lr: Optional per-dataset learning rate override.
+    """
+
+    model_config = ConfigDict(frozen=True, from_attributes=True)
+    key: str = "nemotron-pretrain-formal-logic"
+    tokens: int = 0  # 0 = use stage total_tokens divided equally
+    mix: float = 1.0
+    weight_decay: float | None = None
+    lr: float | None = None
+
+
+@dataclass(init=False)
 class DataConfig(BaseModel):
     """Data loading configuration."""
 
@@ -486,6 +508,8 @@ class DataConfig(BaseModel):
     data_source: str = "huggingface"  # "huggingface", "mathcamps", "local"
     # Legacy: "littlelearner/LittleCurriculum-Chat" (disabled by default, use --dataset-name to enable)
     data_file: str = ""  # local parquet path when data_source="local"
+    # New: multi-dataset pipeline support
+    datasets: list[DatasetEntry] = field(default_factory=list)
 
 
 @dataclass(init=False)

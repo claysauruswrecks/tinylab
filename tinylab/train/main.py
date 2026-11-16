@@ -28,6 +28,8 @@ from ..data.nemotron_datasets import (
     is_nemotron_pretrain,
     is_nemotron_sft,
 )
+from ..data.datasets_config import get_dataset_config
+from ..data.mixed_dataset import MixedDataset
 from .config import assemble_model_kwargs, apply_cli_overrides
 from .models import build_model, count_params
 from .scheduler import CosineWarmupScheduler
@@ -615,21 +617,16 @@ def _train_pipeline(args: argparse.Namespace) -> None:
         if "weight_decay" in stage:
             object.__setattr__(stage_config.optim, "weight_decay", stage["weight_decay"])
 
-        # Map dataset key to HF dataset name + config
-        dataset_map = {
-            "nemotron-pretrain-formal-logic": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Formal-Logic"),
-            "nemotron-pretrain-economics": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Economics"),
-            "nemotron-pretrain-multiple-choice": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Multiple-Choice"),
-            "nemotron-pretrain-unconditional-algorithmic": ("nvidia/Nemotron-Pretraining-Specialized-v1.1", "Nemotron-Pretraining-Unconditional-Algorithmic"),
-            "nemotron-sft-math-v4": ("nvidia/Nemotron-SFT-Math-v4", None),
-            "nemotron-sft-math-v4-opencode": ("nvidia/OpenCodeReasoning", None),
-        }
-        if dataset_key in dataset_map:
-            hf_name, hf_config = dataset_map[dataset_key]
+        # Resolve dataset from datasets.yaml via get_dataset_config
+        resolved = get_dataset_config(dataset_key)
+        if resolved is not None:
             object.__setattr__(stage_config.data, "data_source", "huggingface")
-            object.__setattr__(stage_config.data, "dataset_name", hf_name)
-            if hf_config:
-                object.__setattr__(stage_config.data, "dataset_config", hf_config)
+            object.__setattr__(stage_config.data, "dataset_name", resolved["source"])
+            if resolved.get("dataset_config"):
+                object.__setattr__(stage_config.data, "dataset_config", resolved["dataset_config"])
+            print(f"  Resolved: {dataset_key} -> {resolved['source']} (config={resolved.get('dataset_config', 'N/A')})")
+        else:
+            print(f"  WARNING: Unknown dataset key {dataset_key!r}, using defaults")
 
         # Set W&B run name for this stage
         utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
@@ -713,7 +710,21 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
 
     # Dataset
     print("Phase 3: Dataset")
-    if config.data.data_source == "local" and config.data.data_file:
+    # Multi-dataset mode: use MixedDataset when config.data.datasets is populated
+    if config.data.datasets:
+        entries = config.data.datasets
+        print(f"  MixedDataset: {len(entries)} datasets")
+        for entry in entries:
+            print(f"    - {entry.key} (tokens={entry.tokens}, mix={entry.mix})")
+        dataset = MixedDataset(
+            entries=entries,
+            seed=config.train.seed,
+            seq_length=config.data.sequence_length,
+            tokenizer_type=args.tokenizer_type,
+            vocab_size=config.model.vocab_size,
+        )
+        print(f"  Data source:  MixedDataset ({len(entries)} datasets)")
+    elif config.data.data_source == "local" and config.data.data_file:
         dataset = TokenizedDataset(
             seq_length=config.data.sequence_length,
             vocab_size=config.model.vocab_size,

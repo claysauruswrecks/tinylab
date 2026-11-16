@@ -13,7 +13,6 @@ from typing import Any
 import torch
 
 from ..config import Config
-from ..data.dataset import TokenizedDataset
 
 
 @dataclass(frozen=True)
@@ -29,7 +28,7 @@ class TrainingSession:
     model: torch.nn.Module
     optimizer: torch.optim.Optimizer
     scheduler: Any
-    dataset: TokenizedDataset
+    dataset: Any  # TokenizedDataset | NemotronPretrainDataset | NemotronSFTDataset | MixedDataset
     config: Config
     args: Any
     device: torch.device

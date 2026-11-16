@@ -873,14 +873,14 @@ bench-suite:
 .PHONY: train-composition-pretrain
 
 train-composition-pretrain:
-	@echo "=== Composition Model Pretrain: d128 l3 r3 w128 ==="
+	@echo "=== Composition Model Pretrain: d256 l3 r3 w128 ==="
 	@echo "Pipeline: 4 pretrain → 2 SFT stages (~8.5B tokens) at seq_len=8192"
 	@echo "Dataset: Nemotron (HF cached), W&B online"
-	@echo "Config: experiments/composition-d128-l3-r3-w128.yaml"
+	@echo "Config: experiments/composition-d256-l3-r3-w128.yaml"
 	@echo ""
 	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
 		--model composition \
-		--config experiments/composition-d128-l3-r3-w128.yaml \
+		--config experiments/composition-d256-l3-r3-w128.yaml \
 		--compile \
 		--data-source huggingface \
 		--wandb-project m2r-composition-pretrain-65536-$(shell date -u +%Y%m%dT%H%M%SZ)

@@ -1,15 +1,15 @@
-# Experiment: CompositionModel d128 l3 r3 w128
+# Experiment: CompositionModel d256 l3 r3 w128
 # Pretrain on Nemotron-Specialized-v1.1, then SFT on math + code
 
 model:
   type: composition
-  d_model: 128
+  d_model: 256
   n_layers: 3
   n_rounds: 3
   n_experts: 3
   window: 128
   q_heads: 2
-  d_head: 64
+  d_head: 128
   kv_heads: 1
   d_state: 32
   d_ff: 512
@@ -38,7 +38,7 @@ train:
 
 data:
   sequence_length: 8192
-  data_source: local
+  data_source: huggingface
   tokenizer: unicode
 
 # Staged pipeline: run in order
