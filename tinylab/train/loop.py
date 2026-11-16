@@ -391,6 +391,13 @@ def training_loop(session: TrainingSession) -> None:
         )
         traceback.print_exc()
         raise
+    finally:
+        # Always finish W&B run so logs are flushed, even on exception.
+        if run is not None:
+            try:
+                run.finish()
+            except Exception:
+                pass
 
     # ------------------------------------------------------------------
     # Final checkpoint
@@ -429,7 +436,7 @@ def training_loop(session: TrainingSession) -> None:
             flush=True,
         )
 
-    run.finish()
+    # run.finish() is now handled in the finally block above to avoid double-call.
 
     # ------------------------------------------------------------------
     # Metrics JSON

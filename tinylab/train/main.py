@@ -91,33 +91,42 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
     # Train overrides
     exp_train = exp.get("train", {})
     for key in ("total_tokens", "lr", "warmup_steps", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every", "min_tok_s"):
-        if key in exp_train and getattr(args, {
-            "total_tokens": "total_tokens",
-            "lr": "lr",
-            "warmup_steps": "warmup",
-            "weight_decay": "weight_decay",
-            "grad_clip": "grad_clip",
-            "min_tok_s": "min_tok_s",
-        }.get(key, key), None) is None:
-            val = exp_train[key]
-            cli_key = {"total_tokens": "total_tokens", "lr": "lr", "warmup_steps": "warmup", "weight_decay": "weight_decay", "grad_clip": "grad_clip", "seed": "seed", "log_every": "log_every", "ckpt_every": None, "val_every": None, "min_tok_s": "min_tok_s"}.get(key)
-            if cli_key and cli_key in ("log_every", "ckpt_every", "val_every"):
-                # These are handled via apply_cli_overrides if CLI sets them
-                continue
-            if key == "total_tokens":
-                object.__setattr__(config.train, "total_tokens", val)
-            elif key == "seed":
-                object.__setattr__(config.train, "seed", val)
-            elif key == "lr":
-                object.__setattr__(config.optim, "lr", val)
-            elif key == "warmup_steps":
-                object.__setattr__(config.optim, "warmup_steps", val)
-            elif key == "weight_decay":
-                object.__setattr__(config.optim, "weight_decay", val)
-            elif key == "grad_clip":
-                object.__setattr__(config.optim, "grad_clip", val)
-            elif key == "min_tok_s":
-                object.__setattr__(config.train, "min_tok_s", val)
+        if key not in exp_train:
+            continue
+        val = exp_train[key]
+        # Only apply if not overridden by CLI
+        if key == "total_tokens" and args.total_tokens is not None:
+            continue
+        if key == "lr" and args.lr is not None:
+            continue
+        if key == "warmup_steps" and args.warmup is not None:
+            continue
+        if key == "weight_decay" and args.weight_decay is not None:
+            continue
+        if key == "grad_clip" and args.grad_clip is not None:
+            continue
+        if key == "min_tok_s" and args.min_tok_s is not None:
+            continue
+        if key == "seed":
+            object.__setattr__(config.train, "seed", val)
+        elif key == "lr":
+            object.__setattr__(config.optim, "lr", val)
+        elif key == "warmup_steps":
+            object.__setattr__(config.optim, "warmup_steps", val)
+        elif key == "weight_decay":
+            object.__setattr__(config.optim, "weight_decay", val)
+        elif key == "grad_clip":
+            object.__setattr__(config.optim, "grad_clip", val)
+        elif key == "total_tokens":
+            object.__setattr__(config.train, "total_tokens", val)
+        elif key == "min_tok_s":
+            object.__setattr__(config.train, "min_tok_s", val)
+        elif key == "log_every":
+            object.__setattr__(config.train, "log_every", val)
+        elif key == "ckpt_every":
+            object.__setattr__(config.train, "ckpt_every", val)
+        elif key == "val_every":
+            object.__setattr__(config.train, "val_every", val)
 
     # Data overrides
     exp_data = exp.get("data", {})
@@ -626,7 +635,10 @@ def _train_pipeline(args: argparse.Namespace) -> None:
                 object.__setattr__(stage_config.data, "dataset_config", resolved["dataset_config"])
             print(f"  Resolved: {dataset_key} -> {resolved['source']} (config={resolved.get('dataset_config', 'N/A')})")
         else:
-            print(f"  WARNING: Unknown dataset key {dataset_key!r}, using defaults")
+            raise ValueError(
+                f"Unknown dataset key {dataset_key!r} in pipeline stage "
+                f"'{stage_name}'. Check spelling against tinylab/data/datasets.yaml."
+            )
 
         # Set W&B run name for this stage
         utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
@@ -642,7 +654,7 @@ def _train_pipeline(args: argparse.Namespace) -> None:
         _train_stage(stage_args, stage_config)
 
         # Find the latest checkpoint for the next stage
-        ckpt_files = sorted(ckpt_dir.glob(f"ckpt_composition__*__step*.pt"), key=lambda p: p.stat().st_mtime)
+        ckpt_files = sorted(ckpt_dir.glob("ckpt_composition__*.pt"), key=lambda p: p.stat().st_mtime)
         final_ckpt = ckpt_dir / f"final_composition__*.pt"
         final_ckpts = sorted(ckpt_dir.glob("final_composition__*.pt"), key=lambda p: p.stat().st_mtime)
         if final_ckpts:
@@ -805,6 +817,10 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         p.requires_grad = True
 
     # Optimizer
+    if config.optim.lr <= 0:
+        raise ValueError(f"Learning rate must be positive, got {config.optim.lr}")
+    if config.optim.warmup_steps < 0:
+        raise ValueError(f"Warmup steps must be non-negative, got {config.optim.warmup_steps}")
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=config.optim.lr,
@@ -822,6 +838,10 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
                 print(f"  Optimizer state resumed from {ckpt_path}")
 
     # LR scheduler
+    if config.train.total_tokens <= 0:
+        raise ValueError(f"Total tokens must be positive, got {config.train.total_tokens}")
+    if total_steps <= 0:
+        raise ValueError(f"Total steps must be positive, got {total_steps} (total_tokens={config.train.total_tokens}, seq_len={config.data.sequence_length})")
     scheduler = CosineWarmupScheduler(
         warmup_steps=config.optim.warmup_steps,
         total_steps=total_steps,

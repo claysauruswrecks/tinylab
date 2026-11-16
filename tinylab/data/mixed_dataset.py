@@ -25,10 +25,11 @@ def _build_dataset(entry: DatasetEntry, **kwargs) -> NemotronPretrainDataset | N
 
     resolved = get_dataset_config(entry.key)
     if resolved is None:
-        # Fallback: assume pretrain with key as dataset_config
-        dataset_config = entry.key
-    else:
-        dataset_config = resolved.get("dataset_config", entry.key)
+        raise ValueError(
+            f"Unknown dataset key {entry.key!r} in DatasetEntry. "
+            f"Check spelling against tinylab/data/datasets.yaml."
+        )
+    dataset_config = resolved.get("dataset_config", entry.key)
 
     if entry.key.startswith("nemotron-sft-"):
         # SFT datasets do not accept dataset_config
