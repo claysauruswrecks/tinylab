@@ -266,6 +266,7 @@ def training_loop(session: TrainingSession) -> None:
                 step_metrics = _log_step(
                     step,
                     tokens_seen,
+                    resume_tokens_seen,
                     loss,
                     lr,
                     grad_norm_sq,
@@ -387,6 +388,35 @@ def training_loop(session: TrainingSession) -> None:
             # tokens_added = tokens_seen - resume_tokens_seen.
             tokens_added = tokens_seen - resume_tokens_seen
             if tokens_added >= config.train.total_tokens:
+                # Log the final step before exiting so W&B has complete data.
+                if step % effective_log_every != 0:
+                    _log_step(
+                        step,
+                        tokens_seen,
+                        resume_tokens_seen,
+                        loss,
+                        lr,
+                        grad_norm_sq,
+                        has_grad,
+                        config,
+                        model,
+                        device,
+                        args,
+                        amp_dtype,
+                        effective_log_every,
+                        train_start,
+                        model_vocab_entropy,
+                        loss_history,
+                        tk_cache,
+                        input_ids,
+                        labels,
+                        reasoning_mode,
+                        reasoning_log_every,
+                        stored,
+                        grad_overlap,
+                        snapshot_elapsed_total,
+                        run=run,
+                    )
                 print(f"Reached target tokens ({tokens_added:,} added / {tokens_seen:,} total). Stopping.")
                 break
 
@@ -859,6 +889,7 @@ def _run_standard_step(
 def _log_step(
     step,
     tokens_seen,
+    resume_tokens_seen,
     loss,
     lr,
     grad_norm_sq,
