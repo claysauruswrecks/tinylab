@@ -305,7 +305,8 @@ def training_loop(session: TrainingSession) -> None:
                     # Compute step metrics if not already logged
                     elapsed = time.time() - train_start
                     effective_elapsed = elapsed - snapshot_elapsed_total
-                    tok_per_sec = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
+                    tokens_added = tokens_seen - resume_tokens_seen
+                    tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
                     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
                     efficiency_ratio = 0.0
                     alpha = 0.0
@@ -351,7 +352,8 @@ def training_loop(session: TrainingSession) -> None:
             elapsed = time.time() - train_start
             effective_elapsed = elapsed - snapshot_elapsed_total
             if effective_elapsed > 300:
-                train_tok_s = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
+                tokens_added = tokens_seen - resume_tokens_seen
+                train_tok_s = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
                 # Update running max for training throughput
                 max_train_tok_s = max(max_train_tok_s, train_tok_s)
                 # Update running max for inference throughput
@@ -374,7 +376,8 @@ def training_loop(session: TrainingSession) -> None:
             if sample_every is not None and (sample_every == 0 or step % sample_every == 0):
                 elapsed = time.time() - train_start
                 effective_elapsed = elapsed - snapshot_elapsed_total
-                train_tok_s = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
+                tokens_added = tokens_seen - resume_tokens_seen
+                train_tok_s = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
                 throughput_samples.append((step, train_tok_s, elapsed))
                 if sample_every > 0 and step % (sample_every * 5) == 0:
                     print(f"  [SAMPLE] step={step} tok_s={train_tok_s:.1f} elapsed={elapsed:.0f}s", flush=True)
@@ -456,7 +459,8 @@ def training_loop(session: TrainingSession) -> None:
     # ------------------------------------------------------------------
     elapsed_total = time.time() - train_start
     effective_elapsed = elapsed_total - snapshot_elapsed_total
-    tok_per_sec = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0.0
+    tokens_added = tokens_seen - resume_tokens_seen
+    tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
     _loss_val = 0.0
     try:
         _loss_val = loss.item()
@@ -887,7 +891,8 @@ def _log_step(
 
     elapsed = time.time() - train_start
     effective_elapsed = elapsed - snapshot_elapsed_total
-    tok_per_sec = tokens_seen / effective_elapsed if effective_elapsed > 0 else 0
+    tokens_added = tokens_seen - resume_tokens_seen
+    tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0
 
     # Per-step gradient stats
     grad_norm = 0.0
