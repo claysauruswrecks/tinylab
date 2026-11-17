@@ -324,6 +324,11 @@ class TokenizedDataset:
             return self._TEXT_COLUMN_MAP[key]
 
         # Fallback: dynamic discovery for unknown datasets
+        if self._is_offline():
+            # In offline mode, can't call load_dataset for unknown datasets.
+            # Use a reasonable default column name.
+            return "text"
+
         from datasets import load_dataset
 
         dataset = load_dataset(
@@ -397,6 +402,9 @@ class TokenizedDataset:
                     df = pd.read_parquet(self.data_file)
                     hf_ds = Dataset.from_pandas(df)
                 self._dataset = {"train": hf_ds}
+            elif self._is_nemotron_dataset() and self._is_offline():
+                # Load from cached parquet files in HF hub (offline mode).
+                self._dataset = self._load_cached_parquet()
             else:
                 self._dataset = load_dataset(
                     self.dataset_name,
@@ -404,6 +412,116 @@ class TokenizedDataset:
                     streaming=True,
                 )
         return self._dataset
+
+    def _is_nemotron_dataset(self) -> bool:
+        """Check if this is a known Nemotron dataset that has cached parquet files."""
+        hf_names = {
+            "nvidia/Nemotron-Pretraining-Specialized-v1.1",
+            "nvidia/Nemotron-Pretraining-Specialized",
+            "nvidia/Nemotron-SFT-Math-v4",
+            "nvidia/Nemotron-SFT-Math",
+            "nvidia/OpenCodeReasoning",
+            "nvidia/OpenCodeReasoning-v1",
+        }
+        return self.dataset_name in hf_names
+
+    def _is_offline(self) -> bool:
+        """Check if HF_DATASETS_OFFLINE is set."""
+        import os
+        return os.environ.get("HF_DATASETS_OFFLINE") == "1"
+
+    def _load_cached_parquet(self) -> dict:
+        """Load Nemotron dataset from cached parquet files in HF hub.
+
+        Uses streaming parquet loading (memory efficient) instead of
+        loading all files into memory at once via pandas.
+
+        Handles three cache layouts:
+        1. Pretrain: snapshots/<hash>/<ConfigName>/part_*.parquet
+        2. SFT Math: snapshots/<hash>/data/train-*.parquet
+        3. OpenCodeReasoning: snapshots/<hash>/<split>/train-*.parquet
+        """
+        import os
+        from datasets import load_dataset
+
+        cache_dir = os.environ.get(
+            "HF_HOME", os.path.expanduser("~/.cache/huggingface")
+        )
+        repo_slug = "datasets--" + self.dataset_name.replace("/", "--")
+        snapshots_dir = os.path.join(cache_dir, "hub", repo_slug, "snapshots")
+
+        if not os.path.isdir(snapshots_dir):
+            raise FileNotFoundError(
+                f"Cached parquet files not found for {self.dataset_name!r} "
+                f"(config={self.dataset_config!r}). Run with internet access "
+                f"once to download, or set HF_DATASETS_OFFLINE=0."
+            )
+
+        # Find the snapshot directory (there should be only one)
+        snapshot_dirs = [
+            d
+            for d in os.listdir(snapshots_dir)
+            if os.path.isdir(os.path.join(snapshots_dir, d))
+        ]
+        if not snapshot_dirs:
+            raise FileNotFoundError(
+                f"No snapshot found in {snapshots_dir}"
+            )
+        snapshot_dir = os.path.join(snapshots_dir, snapshot_dirs[0])
+
+        # Try to find parquet files in three layouts:
+        # 1. snapshots/<hash>/<config_slug>/train-*.parquet or part_*.parquet
+        # 2. snapshots/<hash>/data/train-*.parquet (SFT datasets with no config)
+        # 3. snapshots/<hash>/ (top-level split dirs)
+        parquet_files = []
+
+        # Layout 1: config/split-named directory
+        config_dir = os.path.join(snapshot_dir, self.dataset_config or "default")
+        if os.path.isdir(config_dir):
+            parquet_files = sorted(
+                f
+                for f in os.listdir(config_dir)
+                if f.endswith(".parquet")
+            )
+            if parquet_files:
+                parquet_files = [os.path.join(config_dir, f) for f in parquet_files]
+
+        # Layout 2: data/ subdirectory (SFT datasets)
+        if not parquet_files:
+            data_dir = os.path.join(snapshot_dir, "data")
+            if os.path.isdir(data_dir):
+                parquet_files = sorted(
+                    f
+                    for f in os.listdir(data_dir)
+                    if f.endswith(".parquet")
+                )
+                parquet_files = [os.path.join(data_dir, f) for f in parquet_files]
+
+        # Layout 3: top-level parquet files (unlikely but safe fallback)
+        if not parquet_files:
+            parquet_files = sorted(
+                f
+                for f in os.listdir(snapshot_dir)
+                if f.endswith(".parquet")
+            )
+            parquet_files = [os.path.join(snapshot_dir, f) for f in parquet_files]
+
+        if not parquet_files:
+            contents = os.listdir(snapshot_dir)
+            raise FileNotFoundError(
+                f"No parquet files found in snapshot. "
+                f"Snapshot: {snapshot_dir}. Contents: {contents}"
+            )
+
+        # Use streaming parquet loading — memory efficient
+        return {
+            "train": load_dataset(
+                "parquet",
+                data_files=parquet_files,
+                split="train",
+                streaming=True,
+            )
+        }
 
     @property
     def pad_id(self) -> int:
@@ -438,21 +556,37 @@ class TokenizedDataset:
         import random
 
         token_buffer: list[Any] = []
-        batch_size = 8
+        batch_size = 1024  # large batches amortize tokenizer overhead
         epoch = 0
+
+        # Determine which columns to load.
+        # Only 'text' is needed for most datasets.
+        # For datasets that use 'problem'/'solution'/'answer' or 'messages',
+        # we need those columns too.
+        needed_columns = [self.text_column]
+        if self.text_column == "text":
+            # Check if this is a structured dataset that needs extra columns
+            if hasattr(self, "_needs_lc_format") and self._needs_lc_format:
+                needed_columns = ["problem", "solution", "answer", "text"]
+            elif hasattr(self, "_needs_messages") and self._needs_messages:
+                needed_columns = ["messages", "text"]
 
         while True:
             stream = self.dataset
             splits = list(stream.keys())
             split_name = "train" if "train" in splits else splits[0]
             stream = stream[split_name]
-            items = list(stream)
-            # Deterministic per-epoch shuffle: same seed + epoch number
-            # gives reproducible shuffling while varying across epochs.
-            random.seed(self.seed + epoch)
-            random.shuffle(items)
+
+            # Prune columns at load time to avoid loading unused data.
+            if hasattr(stream, "select_columns"):
+                stream = stream.select_columns(needed_columns)
+
+            # Deterministic per-epoch shuffle using IterableDataset's
+            # built-in shuffle (memory efficient, no full materialization).
+            stream = stream.shuffle(seed=self.seed + epoch, buffer_size=10_000)
             epoch += 1
-            for item in items:
+
+            for item in stream:
                 if isinstance(item, dict) and "problem" in item and "solution" in item:
                     token_buffer.append(item)
                 elif isinstance(item, dict) and "messages" in item:
