@@ -422,16 +422,22 @@ def training_loop(session: TrainingSession) -> None:
     # ------------------------------------------------------------------
     # W&B: log inference metrics from last snapshot
     # ------------------------------------------------------------------
-    if snap_latency is not None and run is not None:
+    if snap_latency is not None:
         snap_actual_gen_tok_s = (snap_actual_gen / snap_latency) if (snap_actual_gen and snap_latency > 0) else None
-        wandb.log(
-            {
-                "inference_latency_s": snap_latency,
-                "inference_tok_s": snap_tok_s,
-                "inference_actual_gen_count": snap_actual_gen,
-                "inference_actual_gen_tok_s": snap_actual_gen_tok_s,
-            }
-        )
+        if run is not None:
+            try:
+                wandb.log(
+                    {
+                        "inference_latency_s": snap_latency,
+                        "inference_tok_s": snap_tok_s,
+                        "inference_actual_gen_count": snap_actual_gen,
+                        "inference_actual_gen_tok_s": snap_actual_gen_tok_s,
+                    }
+                )
+            except Exception:
+                # wandb.log() may fail if run was already finished or
+                # wandb init failed. Skip gracefully.
+                pass
         print(
             f"\n  Inference (from snapshot): {snap_latency}s ({snap_tok_s:.1f} tok/s requested, {snap_actual_gen or 0} tokens actually generated)",
             flush=True,
