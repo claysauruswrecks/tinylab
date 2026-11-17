@@ -22,7 +22,7 @@ train:
   ckpt_every: 1000
   val_every: 1000
   wandb_project: m2r
-  min_tok_s: 10000.0
+  min_tok_s: 0  # disable throughput-based early stopping (CPU training)
 
 data:
   data_source: huggingface
