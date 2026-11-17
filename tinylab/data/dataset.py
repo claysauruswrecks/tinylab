@@ -559,17 +559,11 @@ class TokenizedDataset:
         batch_size = 1024  # large batches amortize tokenizer overhead
         epoch = 0
 
-        # Determine which columns to load.
-        # Only 'text' is needed for most datasets.
-        # For datasets that use 'problem'/'solution'/'answer' or 'messages',
-        # we need those columns too.
+        # Column pruning: only load columns we actually use.
+        # 'text' is sufficient for Nemotron pretrain datasets.
+        # For structured datasets (problem/solution/answer or messages) we'd
+        # need those columns — but for now just load text_column.
         needed_columns = [self.text_column]
-        if self.text_column == "text":
-            # Check if this is a structured dataset that needs extra columns
-            if hasattr(self, "_needs_lc_format") and self._needs_lc_format:
-                needed_columns = ["problem", "solution", "answer", "text"]
-            elif hasattr(self, "_needs_messages") and self._needs_messages:
-                needed_columns = ["messages", "text"]
 
         while True:
             stream = self.dataset
