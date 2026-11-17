@@ -9,7 +9,15 @@ Usage::
 
 from __future__ import annotations
 
+import os
 import warnings
+
+# Maximize CPU utilization: use all cores for OMP/MKL/PyTorch
+os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("MKL_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
+os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 
 # Suppress macOS + Python 3.14 multiprocessing semaphore leak warnings
 # from the datasets library streaming workers. The leak is benign —
