@@ -241,9 +241,10 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     config = Config()
 
-    # Maximize CPU utilization for training
-    torch.set_num_threads(os.cpu_count())
-    torch.set_num_interop_threads(os.cpu_count())
+    # Maximize CPU utilization for training (only if not already set)
+    if torch.get_num_threads() < os.cpu_count():
+        torch.set_num_threads(os.cpu_count())
+        torch.set_num_interop_threads(os.cpu_count())
 
     # ------------------------------------------------------------------
     # CLI overrides (apply after Config() is built)
@@ -756,9 +757,10 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     random.seed(config.train.seed)
     device = torch.device("cpu")
 
-    # Maximize CPU utilization for training
-    torch.set_num_threads(os.cpu_count())
-    torch.set_num_interop_threads(os.cpu_count())
+    # Maximize CPU utilization for training (only if not already set)
+    if torch.get_num_threads() < os.cpu_count():
+        torch.set_num_threads(os.cpu_count())
+        torch.set_num_interop_threads(os.cpu_count())
 
     # Model
     print("Phase 2: Model build")
