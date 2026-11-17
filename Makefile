@@ -892,15 +892,16 @@ train-composition-pretrain:
 # Composition Model VSL Ramp: d256 l3 r3 w128, 18 stages
 #
 # 4-phase sequence-length ramp across 4 pretrain datasets:
-#   Phase 1 (stages 1-4):   seq_len=8k   × 25M tokens each = 100M
-#   Phase 2 (stages 5-8):   seq_len=16k  × 25M tokens each = 100M
-#   Phase 3 (stages 9-12):  seq_len=32k  × 25M tokens each = 100M
-#   Phase 4 (stages 13-16): seq_len=64k  × 25M tokens each = 100M
-#   SFT Stage 17: 100M math tokens at 64k
-#   SFT Stage 18: 100M code tokens at 64k
-# Total: 630M tokens
+#   Phase 1 (stages 1-4):   seq_len=8k   × 2.5M tokens each = 10M
+#   Phase 2 (stages 5-8):   seq_len=16k  × 2.5M tokens each = 10M
+#   Phase 3 (stages 9-12):  seq_len=32k  × 2.5M tokens each = 10M
+#   Phase 4 (stages 13-16): seq_len=64k  × 2.5M tokens each = 10M
+#   SFT Stage 17: 10M math tokens at 64k
+#   SFT Stage 18: 10M code tokens at 64k
+# Total: 60M tokens (smoke test)
 #
 # Each stage resumes from the previous checkpoint.
+# Unique seed per stage for data variety (different shuffled slice per revisit).
 # Uses HF_DATASETS_OFFLINE=1 for cached data, W&B online for tracking.
 #
 # Usage:
@@ -911,7 +912,7 @@ train-composition-pretrain:
 
 train-composition-vsl-ramp:
 	@echo "=== Composition Model VSL Ramp: d256 l3 r3 w128 ==="
-	@echo "Pipeline: 16 pretrain (25M tokens each, seq 8k→16k→32k→64k) + 2 SFT (100M each at 64k)"
+	@echo "Pipeline: 16 pretrain (2.5M tokens each, seq 8k→16k→32k→64k) + 2 SFT (10M each at 64k)"
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-ramp.yaml"
 	@echo ""
