@@ -1004,7 +1004,12 @@ class TokenizedDataset:
             yield torch.tensor(seq, dtype=torch.long)
 
     def __len__(self) -> Optional[int]:
-        """Length is unknown for a streaming dataset — return ``None``."""
+        """Length is unknown for a streaming dataset — return ``None``.
+
+        PyTorch DataLoader uses this to decide between map-style and
+        iterable-style loading.  Returning ``None`` tells DataLoader to
+        use the iterable path (``__iter__``).
+        """
         return None
 
     # -- convenience ----------------------------------------------------------
@@ -1151,45 +1156,4 @@ def create_dataloader(
     return _batch_stream()
 
 
-def create_torch_dataloader(
-    dataset: TokenizedDataset,
-    batch_size: int = 1,
-    collate_fn: Any = None,
-    num_workers: int = 0,
-) -> DataLoader:
-    """Create a real ``torch.utils.data.DataLoader``.
 
-    The standard ``DataLoader`` requires a concrete ``__len__``, which
-    streaming datasets cannot provide.  This helper monkey-patches
-    ``__len__`` to return a large sentinel so the default sampler
-    works.
-
-    Args:
-        dataset: A :class:`TokenizedDataset` instance.
-        batch_size: Ignored (always 1 for streaming).
-        collate_fn: Optional custom collate.
-        num_workers: Passed to ``DataLoader``.
-
-    Returns:
-        A ``torch.utils.data.DataLoader`` yielding batches.
-    """
-    # Patch __len__ so the sampler doesn't choke on None.
-    original_len = dataset.__len__
-    dataset.__len__ = lambda: 10_000_000  # type: ignore[attr-defined]
-
-    if collate_fn is None:
-        collate_fn = lambda batch: dataset.create_training_batch(batch[0])
-
-    loader = DataLoader(
-        dataset,
-        batch_size=1,
-        collate_fn=collate_fn,
-        num_workers=num_workers,
-        pin_memory=False,
-        shuffle=False,
-    )
-
-    # Restore original __len__ after creating the loader.
-    dataset.__len__ = original_len  # type: ignore[attr-defined]
-
-    return loader
