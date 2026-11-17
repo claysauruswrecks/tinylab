@@ -239,6 +239,92 @@ No code changes needed in main.py. The wiki guidance on "reset LR schedule at st
 
 ---
 
+## Phase 2.5: Final Code Review & Bug Hunt (2026-11-17)
+
+### Task 2.5.1: Config option review
+
+**Objective:** Review every config option in the YAML against the code path.
+
+**Findings:**
+
+1. **`model:` section** — All fields map correctly to `Config.model`. `rope_base: 10000.0` is fixed across all phases. This is acceptable for the smoke test.
+
+2. **`train:` section** — `lr: 0.001` and `weight_decay: 0.1` are under `train:`, but `_apply_experiment_config` correctly maps them to `config.optim.lr` and `config.optim.weight_decay`. `warmup_pct: 0.05` maps to `config.train.warmup_pct`. All correct.
+
+3. **`data:` section** — `sequence_length: 8192` is the base. Each stage overrides it. Correct.
+
+4. **Pipeline `lr`** — Each stage sets `lr: 0.001` (same as base). No change needed. SFT stages override with `lr: 0.0001`. Correct.
+
+5. **Pipeline `seed`** — **BUG FOUND AND FIXED.** Stage-level `seed` values (52, 62, 72, ...) were in the YAML but `_train_pipeline` never read them. All 18 stages used `config.train.seed = 42`. Fixed by adding `if "seed" in stage:` override in `_train_pipeline` (main.py line 687-688).
+
+6. **Pipeline `warmup_pct`** — Pretrain stages inherit `warmup_pct: 0.05` from top-level `train:`. SFT stages set their own `warmup_pct: 0.05`. The `_train_stage` function converts `warmup_pct` to `warmup_steps` dynamically (line 882: `int(pct * total_steps)`). Verified values:
+   - 8k stages: 320 steps, 5% = 16 warmup steps
+   - 16k stages: 160 steps, 5% = 8 warmup steps
+   - 32k stages: 80 steps, 5% = 4 warmup steps
+   - 64k stages: 40 steps, 5% = 2 warmup steps
+   - SFT stages: 160 steps, 5% = 8 warmup steps
+
+7. **Pipeline `weight_decay`** — Pretrain stages inherit `0.1` from top-level. SFT stages override with `0.01`. Correct.
+
+8. **Pipeline `total_tokens`** — Each stage sets its own. Verified: 2,621,440 (pretrain) and 10,485,760 (SFT). Grand total: 62,914,560 tokens.
+
+9. **SFT dataset key** — Stage 17 uses `nemotron-sft-math-v4`, stage 18 uses `nemotron-sft-math-v4-opencode`. Both resolve correctly via `get_dataset_config`.
+
+### Task 2.5.2: Code path trace — all critical paths
+
+**Dataset resolution path:**
+- `_train_pipeline` reads `stage["dataset"]` → calls `get_dataset_config(key)` → sets `data_source`, `dataset_name`, `dataset_config`
+- `_train_stage` checks `is_nemotron_pretrain(dataset_name)` or `is_nemotron_sft(dataset_name)` → creates appropriate dataset class with `seed=config.train.seed`
+- **Result:** Dataset resolution works correctly after seed fix.
+
+**Optimizer state path:**
+- Checkpoint loaded at line 788-803 (model_state + training state)
+- Fresh AdamW optimizer created at line 917-922
+- Optimizer state loaded from checkpoint at line 928-930
+- **Result:** Works correctly. Checkpoint is read twice (once for model, once for optimizer) — minor inefficiency but not a correctness bug.
+
+**LR scheduler path:**
+- Fresh `CosineWarmupScheduler` created at line 940-944 with `warmup_steps` (computed from `warmup_pct`), `total_steps`, `base_lr`
+- **Result:** Correctly resets every stage.
+
+**Training loop stop condition:**
+- `tokens_added = tokens_seen - resume_tokens_seen` (cumulative minus prior stages)
+- Stop when `tokens_added >= config.train.total_tokens`
+- **Result:** Correctly limits each stage to its token budget.
+
+**Checkpoint resume path:**
+- `_train_pipeline` finds latest checkpoint via glob after each stage (line 723-735)
+- Sets `stage_args.resume_from` for next stage (line 717-718)
+- `_train_stage` loads checkpoint if `args.resume_from` exists
+- **Result:** Works correctly. Checkpoint slugs include timestamp, so each stage gets a unique filename.
+
+### Task 2.5.3: Bugs found and fixed
+
+| Bug | Severity | Fix |
+|-----|----------|-----|
+| Stage-level `seed` ignored in `_train_pipeline` | CRITICAL | Added `if "seed" in stage:` override (main.py:687-688) |
+| Checkpoint read twice per resume | LOW | Noted but not fixed — minor inefficiency |
+
+**No other bugs found.** All other code paths verified correct.
+
+### Task 2.5.4: Edge cases checked
+
+1. **`total_steps = 0` check:** `_train_stage` line 938-939 raises ValueError if `total_steps <= 0`. For our smallest stage (64k pretrain): 2,621,440 / 65,536 = 40 steps. Not zero. Safe.
+
+2. **`warmup_steps >= total_steps`:** For 64k pretrain: warmup = 2, total = 40. warmup_pct = 5%. Safe.
+
+3. **`grad_clip` default:** Top-level `grad_clip: 1.0`. Used in optimizer creation. Safe.
+
+4. **`min_tok_s: 0`:** Disables throughput-based early stopping. Safe for CPU training.
+
+5. **`dtype: fp32`:** No AMP. Safe.
+
+6. **`torch.compile: ON` (Makefile):** Model uses `compiled_loss` which chunks vocab projection. Warmup runs with actual sequence length. Safe.
+
+7. **`reasoning_mode: False`:** Pipeline stages always disable reasoning mode (line 1021 in `_train_stage`). Safe.
+
+---
+
 ## Phase 3: Verify
 
 ### Task 3.0: Verify YAML syntax and Makefile target
