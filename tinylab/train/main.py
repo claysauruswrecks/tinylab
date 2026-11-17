@@ -913,12 +913,6 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         total_steps=total_steps,
         base_lr=config.optim.lr,
     )
-    # If resuming, adjust the scheduler's internal state to the resumed step
-    # so LR is computed correctly from the checkpoint position
-    if resume_step > 0:
-        scheduler.warmup_steps = config.optim.warmup_steps
-        scheduler.total_steps = total_steps
-        scheduler.base_lr = config.optim.lr
 
     # W&B
     utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
