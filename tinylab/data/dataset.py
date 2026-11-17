@@ -552,6 +552,10 @@ class TokenizedDataset:
         Each epoch re-shuffles the stream with a deterministic seed
         ``(self.seed + epoch)`` so every epoch gets a different permutation
         that is still fully reproducible from the same base seed.
+
+        Uses HuggingFace IterableDataset's built-in shuffle + set_epoch
+        pattern for memory-efficient, reproducible per-epoch shuffling.
+        See: https://huggingface.co/docs/datasets/stream
         """
         import random
 
@@ -571,13 +575,21 @@ class TokenizedDataset:
             split_name = "train" if "train" in splits else splits[0]
             stream = stream[split_name]
 
-            # Deterministic per-epoch shuffle using IterableDataset's
-            # built-in shuffle (memory efficient, no full materialization).
-            stream = stream.shuffle(seed=self.seed + epoch, buffer_size=10_000)
+            # Apply shuffle ONCE with a fixed seed.  Per-epoch reseeding
+            # is handled by set_epoch(), which updates the effective seed
+            # to (shuffle_seed + epoch).  This follows the HF-recommended
+            # pattern: https://huggingface.co/docs/datasets/stream
+            stream = stream.shuffle(seed=self.seed, buffer_size=10_000)
 
             # Prune columns after shuffle to avoid loading unused data.
             if hasattr(stream, "select_columns"):
                 stream = stream.select_columns(needed_columns)
+
+            # Tell the dataset which epoch we're on.  The effective seed
+            # becomes self.seed + epoch, giving each epoch a different
+            # deterministic permutation.
+            if hasattr(stream, "set_epoch"):
+                stream.set_epoch(epoch)
             epoch += 1
 
             for item in stream:
