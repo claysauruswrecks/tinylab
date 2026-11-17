@@ -379,8 +379,12 @@ def training_loop(session: TrainingSession) -> None:
                 if sample_every > 0 and step % (sample_every * 5) == 0:
                     print(f"  [SAMPLE] step={step} tok_s={train_tok_s:.1f} elapsed={elapsed:.0f}s", flush=True)
 
-            if tokens_seen >= config.train.total_tokens:
-                print(f"Reached target tokens ({tokens_seen:,}). Stopping.")
+            # Compare tokens added in this stage against the stage target.
+            # tokens_seen includes resume_tokens_seen from prior stages, so
+            # tokens_added = tokens_seen - resume_tokens_seen.
+            tokens_added = tokens_seen - resume_tokens_seen
+            if tokens_added >= config.train.total_tokens:
+                print(f"Reached target tokens ({tokens_added:,} added / {tokens_seen:,} total). Stopping.")
                 break
 
     except KeyboardInterrupt:
