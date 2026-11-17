@@ -108,7 +108,7 @@ help:
 	@echo "  make train-production-reasoning-global-parallel  Same but with 4 parallel workers (WORKERS=N)"
 	@echo "  make train-production-reasoning-global-short  Short-seq grid: composition d128 l3 r3 at 1k/2k/4k/8k/16k (serial)"
 	@echo "  make train-composition-pretrain                  Staged pretrain: composition d128 l3 r3 w128 (6 stages, ~8.5B tokens)"
-	@echo "  make train-composition-vsl-ramp                  VSL ramp: 18 stages, 8k→16k→32k→64k, 4 datasets per level (630M tokens)"
+	@echo "  make train-composition-vsl-ramp                  VSL ramp: 18 stages, 8k→16k→32k→64k, 4 datasets per level (600M tokens)"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
@@ -915,7 +915,7 @@ train-composition-vsl-ramp:
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-ramp.yaml"
 	@echo ""
-	$(UV_RUN) python -m tinylab.train \
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-ramp.yaml \
 		--data-source huggingface \

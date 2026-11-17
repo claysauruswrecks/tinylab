@@ -127,7 +127,7 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
 
     # Train overrides
     exp_train = exp.get("train", {})
-    for key in ("total_tokens", "lr", "warmup_steps", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every", "min_tok_s"):
+    for key in ("total_tokens", "lr", "warmup_steps", "warmup_pct", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every", "min_tok_s"):
         if key not in exp_train:
             continue
         val = exp_train[key]
@@ -137,6 +137,8 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
         if key == "lr" and args.lr is not None:
             continue
         if key == "warmup_steps" and args.warmup is not None:
+            continue
+        if key == "warmup_pct" and getattr(args, "warmup_pct", None) is not None:
             continue
         if key == "weight_decay" and args.weight_decay is not None:
             continue
@@ -150,6 +152,8 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.optim, "lr", val)
         elif key == "warmup_steps":
             object.__setattr__(config.optim, "warmup_steps", val)
+        elif key == "warmup_pct":
+            object.__setattr__(config.train, "warmup_pct", val)
         elif key == "weight_decay":
             object.__setattr__(config.optim, "weight_decay", val)
         elif key == "grad_clip":
@@ -530,26 +534,27 @@ def train(args: argparse.Namespace) -> None:
         # giving ~7.7x speedup over naive tied_logits+CE.
         # enable_compile() wraps compiled_loss with torch.compile so
         # both forward and backward run inside a single compiled graph.
-        # Warmup uses 256-token context, so compilation overhead is small
-        # (seconds, not minutes) regardless of training context size.
+        # Warmup uses the actual training sequence length so the graph
+        # is valid for the full context size.
         print("torch.compile: ON (mode=reduce-overhead)")
         model.enable_compile(mode="reduce-overhead")
+        warmup_seq = int(config.data.sequence_length)
         warmup_input = torch.randint(
             0,
             model_vocab_size,
-            (1, 256),
+            (1, warmup_seq),
             device=device,
         )
         warmup_target = torch.randint(
             0,
             model_vocab_size,
-            (1, 256),
+            (1, warmup_seq),
             device=device,
         )
         with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
-        print("torch.compile warmup: done")
+        print(f"torch.compile warmup: done (seq_len={warmup_seq})")
     else:
         print("torch.compile: OFF")
 
@@ -671,6 +676,11 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             object.__setattr__(stage_config.optim, "lr", stage["lr"])
         if "warmup_steps" in stage:
             object.__setattr__(stage_config.optim, "warmup_steps", stage["warmup_steps"])
+            object.__setattr__(stage_config.train, "_warmup_explicit", True)
+        if "warmup_pct" in stage:
+            pct = stage["warmup_pct"]
+            # total_steps not known yet; defer to _train_stage
+            object.__setattr__(stage_config.train, "_warmup_pct_stage", pct)
         if "weight_decay" in stage:
             object.__setattr__(stage_config.optim, "weight_decay", stage["weight_decay"])
         if "sequence_length" in stage:
@@ -863,6 +873,15 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     total_steps = config.train.total_tokens // actual_tokens_per_step
     effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
 
+    # Convert warmup_pct → warmup_steps if percentage-based warmup is set
+    # Only apply if warmup_steps was not already set by a stage-level override
+    warmup_explicit = getattr(config.train, "_warmup_explicit", False)
+    if not warmup_explicit:
+        pct = getattr(config.train, "_warmup_pct_stage", None) or getattr(config.train, "warmup_pct", None)
+        if pct is not None:
+            object.__setattr__(config.optim, "warmup_steps", int(pct * total_steps))
+            print(f"  Warmup: {pct*100:.0f}% of {total_steps:,} steps = {config.optim.warmup_steps:,} steps")
+
     # Print header
     print("\n" + "=" * 80)
     run_label = args.wandb_run_name or args.model
@@ -987,12 +1006,14 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     if args.compile:
         print("torch.compile: ON (mode=reduce-overhead)")
         model.enable_compile(mode="reduce-overhead")
-        warmup_input = torch.randint(0, model_vocab_size, (1, 256), device=device)
-        warmup_target = torch.randint(0, model_vocab_size, (1, 256), device=device)
+        # Use the actual sequence length for this stage, not fixed 256
+        warmup_seq = int(config.data.sequence_length)
+        warmup_input = torch.randint(0, model_vocab_size, (1, warmup_seq), device=device)
+        warmup_target = torch.randint(0, model_vocab_size, (1, warmup_seq), device=device)
         with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
-        print("torch.compile warmup: done")
+        print(f"torch.compile warmup: done (seq_len={warmup_seq})")
     else:
         print("torch.compile: OFF")
 

@@ -545,6 +545,7 @@ class TrainConfig(BaseModel):
     ckpt_every: int = 1000
     val_every: int = 500
     val_tokens: int = 1_048_576
+    warmup_pct: float | None = None  # percentage-based warmup (overrides warmup_steps when set)
     wandb_project: str = "m2r"  # W&B project name (can be overridden via CLI)
     loss: str = "factorized"  # factorized, sampled, full
     full_positions: int = 4096
