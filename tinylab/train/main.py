@@ -759,7 +759,10 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     stored, trainable = count_params(model)
     print(f"Phase 2 done: {stored:,} stored params")
 
-    # Resume: load model state from checkpoint if available
+    # Resume: load model state, optimizer state, and training state from checkpoint if available
+    resume_step = 0
+    resume_tokens_seen = 0
+    resume_best_val_loss = float("inf")
     if args.resume_from is not None:
         ckpt_path = Path(args.resume_from)
         if ckpt_path.exists():
@@ -769,6 +772,15 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
                 print(f"  Model state resumed from {ckpt_path}")
             else:
                 print(f"  WARNING: checkpoint {ckpt_path} has no model_state")
+            if "optimizer_state" in ckpt:
+                print(f"  Checkpoint contains optimizer_state (loaded below)")
+            else:
+                print(f"  WARNING: checkpoint {ckpt_path} has no optimizer_state")
+            # Extract training state for logging and scheduler alignment
+            resume_step = ckpt.get("step", 0)
+            resume_tokens_seen = ckpt.get("tokens_seen", 0)
+            resume_best_val_loss = ckpt.get("best_val_loss", float("inf"))
+            print(f"  Checkpoint training state: step={resume_step}, tokens_seen={resume_tokens_seen:,}, best_val_loss={resume_best_val_loss:.4f}")
         else:
             print(f"  WARNING: resume checkpoint not found: {ckpt_path}")
 
@@ -888,6 +900,8 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
             if "optimizer_state" in ckpt:
                 optimizer.load_state_dict(ckpt["optimizer_state"])
                 print(f"  Optimizer state resumed from {ckpt_path}")
+            else:
+                print(f"  WARNING: optimizer_state not in checkpoint, starting fresh")
 
     # LR scheduler
     if config.train.total_tokens <= 0:
@@ -899,6 +913,12 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         total_steps=total_steps,
         base_lr=config.optim.lr,
     )
+    # If resuming, adjust the scheduler's internal state to the resumed step
+    # so LR is computed correctly from the checkpoint position
+    if resume_step > 0:
+        scheduler.warmup_steps = config.optim.warmup_steps
+        scheduler.total_steps = total_steps
+        scheduler.base_lr = config.optim.lr
 
     # W&B
     utc_ts = datetime.now().strftime("%Y%m%d_%H%M")
@@ -1002,6 +1022,8 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
             model_kwargs=model_kwargs,
             model_vocab_entropy=model_vocab_entropy,
             train_start=train_start,
+            resume_step=resume_step,
+            resume_tokens_seen=resume_tokens_seen,
         )
     )
 

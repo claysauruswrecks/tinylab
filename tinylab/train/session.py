@@ -59,6 +59,10 @@ class TrainingSession:
     model_vocab_entropy: float
     train_start: float
 
+    # Resume state (for multi-stage pipeline)
+    resume_step: int = 0
+    resume_tokens_seen: int = 0
+
     @property
     def use_amp(self) -> bool:
         """True when mixed precision is enabled."""

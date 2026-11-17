@@ -128,13 +128,15 @@ def training_loop(session: TrainingSession) -> None:
     model_kwargs = session.model_kwargs
     model_vocab_entropy = session.model_vocab_entropy
     train_start = session.train_start
+    resume_step = session.resume_step
+    resume_tokens_seen = session.resume_tokens_seen
 
     # REINFORCE baseline: mutable container for EMA tracking across batches
     reinforce_baseline = [reinforce_baseline_value or model_vocab_entropy]
 
     best_val_loss = float("inf")
-    step = 0
-    tokens_seen = 0
+    step = resume_step
+    tokens_seen = resume_tokens_seen
     batch_size = 1
 
     tk_cache: dict[str, Any] = {}
