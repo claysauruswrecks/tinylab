@@ -571,13 +571,13 @@ class TokenizedDataset:
             split_name = "train" if "train" in splits else splits[0]
             stream = stream[split_name]
 
-            # Prune columns at load time to avoid loading unused data.
-            if hasattr(stream, "select_columns"):
-                stream = stream.select_columns(needed_columns)
-
             # Deterministic per-epoch shuffle using IterableDataset's
             # built-in shuffle (memory efficient, no full materialization).
             stream = stream.shuffle(seed=self.seed + epoch, buffer_size=10_000)
+
+            # Prune columns after shuffle to avoid loading unused data.
+            if hasattr(stream, "select_columns"):
+                stream = stream.select_columns(needed_columns)
             epoch += 1
 
             for item in stream:
