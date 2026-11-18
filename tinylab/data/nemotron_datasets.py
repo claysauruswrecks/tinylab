@@ -52,6 +52,7 @@ _NEMOTRON_SFT_ALIASES = {
     "nvidia/Nemotron-RL-math-OpenMathReasoning",
     "nvidia/Nemotron-RL-math-stack_overflow",
     "nvidia/Nemotron-RL-math-advanced_calculations",
+    "nvidia/Nemotron-Math-HumanReasoning",
 }
 
 

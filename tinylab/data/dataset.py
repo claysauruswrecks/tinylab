@@ -311,6 +311,8 @@ class TokenizedDataset:
         ("nvidia/Nemotron-RL-math-stack_overflow", None): "question",
         # Advanced calculations — parquet with prompt/ground_truth
         ("nvidia/Nemotron-RL-math-advanced_calculations", None): "prompt",
+        # Human reasoning — structured problem/solution (SFT)
+        ("nvidia/Nemotron-Math-HumanReasoning", None): "problem",
     }
 
     def _find_text_column(self) -> str:
@@ -439,6 +441,7 @@ class TokenizedDataset:
             "nvidia/Nemotron-RL-math-OpenMathReasoning",
             "nvidia/Nemotron-RL-math-stack_overflow",
             "nvidia/Nemotron-RL-math-advanced_calculations",
+            "nvidia/Nemotron-Math-HumanReasoning",
         }
         return self.dataset_name in hf_names
 
@@ -604,6 +607,10 @@ class TokenizedDataset:
             needed_columns = ["question", "expected_answer"]
         elif self.dataset_name == "nvidia/Nemotron-RL-math-advanced_calculations":
             needed_columns = ["prompt", "ground_truth"]
+
+        # Human reasoning needs problem + solution for SFT conversion.
+        elif self.dataset_name == "nvidia/Nemotron-Math-HumanReasoning":
+            needed_columns = ["problem", "solution"]
 
         while True:
             stream = self.dataset
@@ -1097,6 +1104,27 @@ class TokenizedDataset:
                 messages = [
                     {"role": "user", "content": item["prompt"]},
                     {"role": "assistant", "content": item["ground_truth"]},
+                ]
+                texts_to_tokenize.append(
+                    self._format_messages(messages, reasoning_config)
+                )
+            elif isinstance(item, dict) and "problem" in item and "solution" in item:
+                # Human reasoning dataset: problem + solution.
+                # The solution column is a full human-written reasoning trace
+                # (no delimiters). We use it directly as the assistant response.
+                config_key = self._resolve_config_key()
+                reasoning_config = None
+                if config_key:
+                    from .datasets_config import get_dataset_config
+                    cfg = get_dataset_config(config_key)
+                    if cfg:
+                        reasoning_config = {
+                            "reasoning_mode": cfg.get("reasoning_mode", "native"),
+                            "delimiters": cfg.get("reasoning", {}).get("delimiters"),
+                        }
+                messages = [
+                    {"role": "user", "content": item["problem"]},
+                    {"role": "assistant", "content": item["solution"]},
                 ]
                 texts_to_tokenize.append(
                     self._format_messages(messages, reasoning_config)

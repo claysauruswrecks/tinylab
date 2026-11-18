@@ -71,8 +71,18 @@ datasets:
     format: structured
     reasoning_mode: native
 
+  # Nemotron-Math-HumanReasoning: human-written Olympiad math solutions
+  # Columns: problem (user prompt), solution (full reasoning trace),
+  #           expected_answer (ground truth), solution_type (quality tier)
+  # 250 rows total: 50 per tier (human_stage1-4, qwq_32b_preview)
+  # License: cc-by-nc-4.0 (non-commercial)
+  nemotron-math-human-reasoning:
+    source: nvidia/Nemotron-Math-HumanReasoning
+    column: problem
+    format: structured
+    reasoning_mode: native
+
   open-r1-math-220k:
-    source: open-r1/OpenR1-Math-220k
     column: messages
     format: multi-turn
     reasoning_mode: parse
