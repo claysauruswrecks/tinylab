@@ -32,6 +32,7 @@ PRETRAIN_CONFIGS = [
     "Nemotron-Pretraining-Economics",
     "Nemotron-Pretraining-Multiple-Choice",
     "Nemotron-Pretraining-Unconditional-Algorithmic",
+    "Nemotron-Pretraining-Code-Concepts",
 ]
 
 HF_PRETRAIN_NAME = "nvidia/Nemotron-Pretraining-Specialized-v1.1"
