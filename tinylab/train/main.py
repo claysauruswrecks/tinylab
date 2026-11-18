@@ -687,6 +687,8 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             object.__setattr__(stage_config.data, "sequence_length", stage["sequence_length"])
         if "seed" in stage:
             object.__setattr__(stage_config.train, "seed", stage["seed"])
+        if "num_epochs" in stage:
+            object.__setattr__(stage_config.data, "num_epochs", stage["num_epochs"])
 
         # Check for stage-level 'datasets:' → MixedDataset (stage overrides)
         stage_datasets_yaml = stage.get("datasets")
