@@ -53,7 +53,7 @@ class FinalMetrics:
     data_file: str = ""
     dataset_name: str = ""
     dataset_config: str = ""
-    inference_latency_s: float | None = None
+    inference_pp_latency: float | None = None
     inference_tok_s: float | None = None
     inference_actual_gen_count: int | None = None
     throughput_samples: list[dict[str, float]] = None  # type: ignore[assignment]

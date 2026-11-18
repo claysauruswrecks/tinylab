@@ -220,7 +220,8 @@ def next_token_snapshot(
     tokenizer_cache: Optional[dict] = None,
     *,
     top_k: int = 5,
-) -> str:
+    return_latency: bool = False,
+) -> str | tuple[str, float]:
     """Fast snapshot: single forward pass with next-token prediction.
 
     Uses the exact same align_next_token + model.loss path as the
@@ -241,9 +242,10 @@ def next_token_snapshot(
         tokenizer_type: 'unicode', 'amx_bpe', or 'bpe'.
         tokenizer_cache: Optional shared cache dict.
         top_k: Number of top predictions to show.
+        return_latency: If True, also return (text, prompt_processing_latency_s).
 
     Returns:
-        Formatted snapshot string.
+        Formatted snapshot string, or tuple with prompt processing latency.
     """
     input_ids = input_ids.to(device)
     target_ids = target_ids.to(device)
@@ -257,12 +259,14 @@ def next_token_snapshot(
         None,
         last_position_only=scores_last_position(model),
     )
-    loss = model.loss(idx, tgt, None, loss_mask=graded)
 
-    # Run forward to get logits for top-k predictions
+    # Measure prompt processing latency (body forward + logits + loss)
+    fwd_start = time.time()
+    loss = model.loss(idx, tgt, None, loss_mask=graded)
     with torch.no_grad():
         hidden = model.body(idx, None)
         logits = model.tied_logits(hidden)
+    prompt_latency = time.time() - fwd_start
 
     # Decode input and target text
     if tokenizer_type == "amx_bpe":
@@ -348,6 +352,8 @@ def next_token_snapshot(
     ])
 
     model.train()
+    if return_latency:
+        return "\n".join(lines), round(prompt_latency, 4)
     return "\n".join(lines)
 
 
@@ -577,7 +583,7 @@ def full_io_snapshot(
     think_temp: float = 0.7,
     think_top_p: float = 0.95,
     return_latency: bool = False,
-) -> str | tuple[str, float, float, int]:
+) -> str | tuple[str, float, float, float, int]:
     """Full I/O snapshot (legacy API).
 
     Uses next_token_snapshot for the core metrics and appends
@@ -599,21 +605,34 @@ def full_io_snapshot(
         reasoning_mode: If True, use reasoning-mode generation.
         think_temp: Temperature for thought tokens.
         think_top_p: Top-p threshold for thought tokens.
-        return_latency: If True, return (text, elapsed_s, tok_s, gen_count).
+        return_latency: If True, return
+            (text, prompt_latency_s, gen_elapsed, gen_tok_s, gen_count).
 
     Returns:
-        Formatted snapshot string, or tuple with latency info.
+        Formatted snapshot string, or tuple with timing info.
     """
-    # Always run the fast next-token snapshot
-    result = next_token_snapshot(
-        model,
-        input_ids,
-        target_ids,
-        tokenizer,
-        device=device,
-        tokenizer_type=tokenizer_type,
-        tokenizer_cache=tokenizer_cache,
-    )
+    # Always run the fast next-token snapshot (measure prompt processing latency)
+    if return_latency:
+        result, prompt_latency = next_token_snapshot(
+            model,
+            input_ids,
+            target_ids,
+            tokenizer,
+            device=device,
+            tokenizer_type=tokenizer_type,
+            tokenizer_cache=tokenizer_cache,
+            return_latency=True,
+        )
+    else:
+        result = next_token_snapshot(
+            model,
+            input_ids,
+            target_ids,
+            tokenizer,
+            device=device,
+            tokenizer_type=tokenizer_type,
+            tokenizer_cache=tokenizer_cache,
+        )
 
     # Optionally append autoregressive generation
     if max_new_tokens is not None and max_new_tokens > 0:
@@ -632,14 +651,15 @@ def full_io_snapshot(
         )
         if return_latency and isinstance(gen_result, tuple):
             gen_text, gen_elapsed, gen_tok_s, gen_count = gen_result
-            return result + "\n\n" + gen_text, gen_elapsed, gen_tok_s, gen_count
+            return result + "\n\n" + gen_text, prompt_latency, gen_elapsed, gen_tok_s, gen_count
         elif isinstance(gen_result, tuple):
-            return result + "\n\n" + gen_result[0], gen_result[1], gen_result[2], gen_result[3]
+            gen_text, gen_elapsed, gen_tok_s, gen_count = gen_result
+            return result + "\n\n" + gen_text, round(prompt_latency, 4), gen_elapsed, gen_tok_s, gen_count
         else:
             return result + "\n\n" + gen_result
 
     if return_latency:
-        return result, 0.0, 0.0, 0
+        return result, round(prompt_latency, 4), 0.0, 0.0, 0
 
     return result
 

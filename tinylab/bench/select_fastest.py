@@ -180,7 +180,7 @@ def write_yaml(entries: list[GridMetricRow], output_path: str) -> None:
             "num_epochs",
             "throughput_tok_s",
             "inference_tok_s",
-            "inference_latency_s",
+            "inference_pp_latency",
             "loss",
             "params",
             "trainable_params",

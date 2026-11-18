@@ -293,7 +293,7 @@ def training_loop(session: TrainingSession) -> None:
                 # Propagate snapshot data to loop scope so it survives
                 # when validation never runs (short grid runs).
                 if step_metrics is not None:
-                    _, _, _, _, _snap_lat, _snap_tok, _snap_gen = step_metrics
+                    _, _, _, _, _snap_lat, _snap_tok, _, _snap_gen = step_metrics
                     if _snap_lat is not None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
@@ -312,7 +312,7 @@ def training_loop(session: TrainingSession) -> None:
                     efficiency_ratio = 0.0
                     alpha = 0.0
                 else:
-                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _snap_lat, _snap_tok, _snap_gen = step_metrics
+                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _snap_lat, _snap_tok, _, _snap_gen = step_metrics
                     if _snap_lat is not None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
@@ -467,7 +467,7 @@ def training_loop(session: TrainingSession) -> None:
             try:
                 wandb.log(
                     {
-                        "inference_latency_s": snap_latency,
+                        "inference_pp_latency": snap_latency,
                         "inference_tok_s": snap_tok_s,
                         "inference_actual_gen_count": snap_actual_gen,
                         "inference_actual_gen_tok_s": snap_actual_gen_tok_s,
@@ -542,7 +542,7 @@ def training_loop(session: TrainingSession) -> None:
         data_file=config.data.data_file,
         dataset_name=config.data.dataset_name,
         dataset_config=config.data.dataset_config,
-        inference_latency_s=snap_latency,
+        inference_pp_latency=snap_latency,
         inference_tok_s=snap_tok_s,
         inference_actual_gen_count=snap_actual_gen,
         throughput_samples=[{"step": s, "tok_s": t, "elapsed_s": e} for s, t, e in throughput_samples],
@@ -912,11 +912,11 @@ def _log_step(
     grad_overlap,
     snapshot_elapsed_total: float = 0.0,
     run=None,
-) -> tuple[float, float, float, float, float | None, float | None, int | None]:
+) -> tuple[float, float, float, float, float, float, float, int]:
     """Log per-step metrics to W&B and console.
 
-    Returns (tok_per_sec, l3_mb, efficiency_ratio, alpha, snap_latency,
-    snap_tok_s, snap_actual_gen).
+    Returns (tok_per_sec, l3_mb, efficiency_ratio, alpha,
+    prompt_latency_s, gen_elapsed, gen_tok_s, gen_count).
     """
     from .scheduler import compute_alpha
 
@@ -1015,9 +1015,9 @@ def _log_step(
         )
         if isinstance(_snap_result, tuple):
             snap_latency, snap_tok_s, snap_actual_gen = (
-                _snap_result[1],
-                _snap_result[2],
-                _snap_result[3],
+                _snap_result[1],  # prompt_latency (now called snap_latency for compat)
+                _snap_result[3],  # gen_tok_s
+                _snap_result[4],  # gen_count
             )
         else:
             snap_latency = None
@@ -1043,8 +1043,9 @@ def _log_step(
         l3_mb,
         efficiency_ratio,
         alpha,
-        snap_latency,
-        snap_tok_s,
+        snap_latency,  # prompt_latency_s
+        snap_tok_s,    # gen_tok_s
+        0.0,           # gen_elapsed (not needed separately)
         snap_actual_gen,
     )
 
@@ -1133,7 +1134,7 @@ def _run_validation(
             return_latency=True,
         )
         if isinstance(_wb_snap, tuple):
-            _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[2], _wb_snap[3]
+            _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[3], _wb_snap[4]
             snap_latency = _slat
             snap_tok_s = _stoks
             snap_actual_gen = _sagen
@@ -1172,7 +1173,7 @@ def _run_validation(
                 "loss": loss.item(),
                 "l3_mb": l3_mb,
                 "efficiency_ratio": efficiency_ratio,
-                "inference_latency_s": snap_latency,
+                "inference_pp_latency": snap_latency,
                 "inference_tok_s": snap_tok_s,
                 "inference_actual_gen_count": snap_actual_gen,
                 "inference_actual_gen_tok_s": _sagen_tok_s,

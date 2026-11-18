@@ -83,7 +83,7 @@ class GridMetricRow:
     dataset_config: str = ""
 
     # Inference
-    inference_latency_s: float | None = None
+    inference_pp_latency: float | None = None
     inference_tok_s: float | None = None
     inference_actual_gen_count: int | None = None
 
@@ -131,7 +131,7 @@ class GridMetricRow:
             data_file=d.get("data_file", ""),
             dataset_name=d.get("dataset_name", ""),
             dataset_config=d.get("dataset_config", ""),
-            inference_latency_s=d.get("inference_latency_s"),
+            inference_pp_latency=d.get("inference_pp_latency"),
             inference_tok_s=d.get("inference_tok_s"),
             inference_actual_gen_count=d.get("inference_actual_gen_count"),
         )
