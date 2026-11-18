@@ -19,21 +19,55 @@ datasets:
     column: messages
     format: multi-turn
     reasoning_mode: parse
-    reasoning:
-      delimiters:
-        - start: "````thinking````"
-          end: "````/thinking````"
-        - start: ""
-          end: ""
-        - start: "```"
-          end: "```"
-        - start: "<thought>"
-          end: "</thought>"
 
   nemotron-sft-math-v4-opencode:
     source: nvidia/OpenCodeReasoning
     dataset_config: split_0
     column: input
+    format: structured
+    reasoning_mode: parse
+    reasoning:
+      delimiters:
+        - start: "</think>"
+          end: "</think>"
+
+  # Nemotron-Math-Proofs-v2: proof-generation, verification, meta-verification
+  # Has reasoning_content in assistant messages (DeepSeek-V4 traces)
+  nemotron-math-proofs-v2:
+    source: nvidia/Nemotron-Math-Proofs-v2
+    column: messages
+    format: multi-turn
+    reasoning_mode: parse
+
+  # Nemotron-Math-Proofs-v3-RL: RLVR proof prompts (single-turn user)
+  # No reasoning_content — convert to SFT using problem + expected_answer
+  nemotron-math-proofs-v3-rl:
+    source: nvidia/Nemotron-Math-Proofs-v3-RL
+    column: problem
+    format: structured
+    reasoning_mode: native
+
+  # Nemotron-RL-math-OpenMathReasoning: RLVR math Q&A
+  # No reasoning_content — convert to SFT using question + expected_answer
+  nemotron-rl-math-open-math-reasoning:
+    source: nvidia/Nemotron-RL-math-OpenMathReasoning
+    column: question
+    format: structured
+    reasoning_mode: native
+
+  # Nemotron-RL-math-stack_overflow: RLVR math Q&A from StackOverflow
+  # No reasoning_content — convert to SFT using question + expected_answer
+  nemotron-rl-math-stack-overflow:
+    source: nvidia/Nemotron-RL-math-stack_overflow
+    column: question
+    format: structured
+    reasoning_mode: native
+
+  # Nemotron-RL-math-advanced_calculations: RLVR multi-step calculator
+  # Parquet format with prompt/ground_truth — convert to SFT
+  nemotron-rl-math-advanced-calculations:
+    source: nvidia/Nemotron-RL-math-advanced_calculations
+    column: prompt
     format: structured
     reasoning_mode: native
 
@@ -68,6 +102,12 @@ datasets:
   nemotron-pretrain-unconditional-algorithmic:
     source: nvidia/Nemotron-Pretraining-Specialized-v1.1
     dataset_config: Nemotron-Pretraining-Unconditional-Algorithmic
+    column: text
+    format: raw
+
+  nemotron-pretrain-code-concepts:
+    source: nvidia/Nemotron-Pretraining-Specialized-v1.1
+    dataset_config: Nemotron-Pretraining-Code-Concepts
     column: text
     format: raw
 

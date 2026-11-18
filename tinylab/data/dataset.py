@@ -30,6 +30,7 @@ INLINE_THINKING_CLOSE = "/" + chr(0x3093) + chr(0x3068) + chr(0x3093) + "king>"
 
 
 
+
 import warnings
 from collections.abc import Iterator
 from pathlib import Path
@@ -296,9 +297,20 @@ class TokenizedDataset:
         # SFT datasets — use 'messages' for full conversation trace
         ("nvidia/Nemotron-SFT-Math-v4", None): "messages",
         ("nvidia/Nemotron-SFT-Math", None): "messages",
-        # Code reasoning — use 'input' column
+        # Code reasoning — structured input/output format, converted to messages
         ("nvidia/OpenCodeReasoning", "split_0"): "input",
         ("nvidia/OpenCodeReasoning-v1", "split_0"): "input",
+        # Pretrain — all use 'text' column
+        ("nvidia/Nemotron-Pretraining-Specialized-v1.1",
+         "Nemotron-Pretraining-Code-Concepts"): "text",
+        # Math Proofs v2 — multi-turn messages with reasoning_content
+        ("nvidia/Nemotron-Math-Proofs-v2", None): "messages",
+        # RL datasets — structured problem/expected_answer (SFT conversion)
+        ("nvidia/Nemotron-Math-Proofs-v3-RL", None): "problem",
+        ("nvidia/Nemotron-RL-math-OpenMathReasoning", None): "question",
+        ("nvidia/Nemotron-RL-math-stack_overflow", None): "question",
+        # Advanced calculations — parquet with prompt/ground_truth
+        ("nvidia/Nemotron-RL-math-advanced_calculations", None): "prompt",
     }
 
     def _find_text_column(self) -> str:
@@ -422,6 +434,11 @@ class TokenizedDataset:
             "nvidia/Nemotron-SFT-Math",
             "nvidia/OpenCodeReasoning",
             "nvidia/OpenCodeReasoning-v1",
+            "nvidia/Nemotron-Math-Proofs-v2",
+            "nvidia/Nemotron-Math-Proofs-v3-RL",
+            "nvidia/Nemotron-RL-math-OpenMathReasoning",
+            "nvidia/Nemotron-RL-math-stack_overflow",
+            "nvidia/Nemotron-RL-math-advanced_calculations",
         }
         return self.dataset_name in hf_names
 
@@ -569,6 +586,25 @@ class TokenizedDataset:
         # need those columns — but for now just load text_column.
         needed_columns = [self.text_column]
 
+        # OpenCodeReasoning needs both input and output to build messages.
+        if (self.dataset_name == "nvidia/OpenCodeReasoning"
+                and self.dataset_config == "split_0"):
+            needed_columns = ["input", "output"]
+        elif (self.dataset_name == "nvidia/OpenCodeReasoning-v1"
+              and self.dataset_config == "split_0"):
+            needed_columns = ["input", "output", "index", "dataset", "split"]
+
+        # RL datasets need the answer column for SFT conversion.
+        elif self.dataset_name == "nvidia/Nemotron-Math-Proofs-v3-RL":
+            needed_columns = ["problem", "expected_answer"]
+        elif self.dataset_name in (
+            "nvidia/Nemotron-RL-math-OpenMathReasoning",
+            "nvidia/Nemotron-RL-math-stack_overflow",
+        ):
+            needed_columns = ["question", "expected_answer"]
+        elif self.dataset_name == "nvidia/Nemotron-RL-math-advanced_calculations":
+            needed_columns = ["prompt", "ground_truth"]
+
         while True:
             stream = self.dataset
             splits = list(stream.keys())
@@ -692,8 +728,10 @@ class TokenizedDataset:
         # Use default patterns if none provided
         if delimiters is None:
             delimiters = [
+                {"start": "</think>", "end": "</think>"},
+                {"start": "</think>", "end": "</think>"},
+                {"start": "</think>", "end": "</think>"},
                 {"start": "````thinking````", "end": "````/thinking````"},
-                {"start": "", "end": ""},
                 {"start": "```", "end": "```"},
                 {"start": "<thought>", "end": "</thought>"},
             ]
@@ -703,15 +741,8 @@ class TokenizedDataset:
             end = delim.get("end", "")
 
             if not start and not end:
-                # Empty delimiter — DeepSeek R1 style
-                THINK_START = '<think<\n</think>'
-                THINK_END = '</think>'
-                THINK_END = "</think>"
-                if THINK_START in content and THINK_END in content:
-                    reasoning = content.split(THINK_START)[1].split(THINK_END)[0].strip()
-                    answer = content.split(THINK_END)[1].strip()
-                    if reasoning and answer:
-                        return (reasoning, answer)
+                # Empty delimiter — DeepSeek R1 style.
+                # Skipped since we now use explicit delimiters above.
                 continue
 
             if start and end:
@@ -832,10 +863,38 @@ class TokenizedDataset:
                                 reasoning_text = processed_msg.get("reasoning_content", "")
                                 answer_text = processed_msg.get("content", "")
                             else:  # strip
-                                reasoning_text = content
+                                # strip mode: discard reasoning_content, use only content
+                                reasoning_text = ""
                                 answer_text = content
                         else:
-                            pass
+                            # reasoning_content is None/null — apply reasoning_mode directly
+                            if reasoning_mode == "strip":
+                                # Strip mode with no reasoning_content field:
+                                # Try to parse embedded delimiters (OpenCodeReasoning uses ASCII backtick-think-end-backtick delimiters).
+                                # If delimiters found, use parsed answer; otherwise
+                                # treat the entire content as the answer.
+                                if delimiters:
+                                    parsed_r, parsed_a = self._parse_reasoning_trace(content, delimiters)
+                                    if parsed_r and parsed_a:
+                                        reasoning_text = ""  # strip: discard reasoning
+                                        answer_text = parsed_a
+                                    else:
+                                        reasoning_text = ""
+                                        answer_text = content
+                                else:
+                                    reasoning_text = ""
+                                    answer_text = content
+                            elif reasoning_mode == "inline":
+                                # Nothing to inline; treat content as answer
+                                reasoning_text = ""
+                                answer_text = content
+                            elif reasoning_mode == "native":
+                                # Native with no reasoning_content: just content as answer
+                                reasoning_text = ""
+                                answer_text = content
+                            else:  # parse — shouldn't reach here, but be safe
+                                reasoning_text = content
+                                answer_text = ""
                     except Exception:
                         # Fallback to our own logic if modelopt import fails
                         if reasoning_mode == "inline" and reasoning_content:
@@ -956,6 +1015,92 @@ class TokenizedDataset:
                 )
             elif isinstance(item, dict) and "text" in item:
                 texts_to_tokenize.append(item["text"])
+            elif isinstance(item, dict) and "input" in item and "output" in item:
+                # OpenCodeReasoning: convert input/output to messages format.
+                # The output contains R1's full response (reasoning + code).
+                # We convert to a single-turn assistant message so it gets
+                # wrapped in the full PUA token structure.
+                config_key = self._resolve_config_key()
+                reasoning_config = None
+                if config_key:
+                    from .datasets_config import get_dataset_config
+                    cfg = get_dataset_config(config_key)
+                    if cfg:
+                        reasoning_config = {
+                            "reasoning_mode": cfg.get("reasoning_mode", "native"),
+                            "delimiters": cfg.get("reasoning", {}).get("delimiters"),
+                        }
+                # Build a single-turn messages list from input/output
+                messages = [
+                    {"role": "user", "content": item["input"]},
+                    {"role": "assistant", "content": item["output"]},
+                ]
+                texts_to_tokenize.append(
+                    self._format_messages(messages, reasoning_config)
+                )
+            elif isinstance(item, dict) and "problem" in item and "expected_answer" in item:
+                # RL datasets (proofs-v3-rl, etc.): problem + expected_answer.
+                # Convert to single-turn user/assistant messages.
+                # These are RLVR prompts — the expected_answer is the ground
+                # truth final answer (no reasoning trace). We use it as the
+                # assistant response for SFT training.
+                config_key = self._resolve_config_key()
+                reasoning_config = None
+                if config_key:
+                    from .datasets_config import get_dataset_config
+                    cfg = get_dataset_config(config_key)
+                    if cfg:
+                        reasoning_config = {
+                            "reasoning_mode": cfg.get("reasoning_mode", "native"),
+                            "delimiters": cfg.get("reasoning", {}).get("delimiters"),
+                        }
+                messages = [
+                    {"role": "user", "content": item["problem"]},
+                    {"role": "assistant", "content": item["expected_answer"]},
+                ]
+                texts_to_tokenize.append(
+                    self._format_messages(messages, reasoning_config)
+                )
+            elif isinstance(item, dict) and "question" in item and "expected_answer" in item:
+                # RL datasets (OpenMathReasoning, stack_overflow):
+                # question + expected_answer. Convert to SFT format.
+                config_key = self._resolve_config_key()
+                reasoning_config = None
+                if config_key:
+                    from .datasets_config import get_dataset_config
+                    cfg = get_dataset_config(config_key)
+                    if cfg:
+                        reasoning_config = {
+                            "reasoning_mode": cfg.get("reasoning_mode", "native"),
+                            "delimiters": cfg.get("reasoning", {}).get("delimiters"),
+                        }
+                messages = [
+                    {"role": "user", "content": item["question"]},
+                    {"role": "assistant", "content": item["expected_answer"]},
+                ]
+                texts_to_tokenize.append(
+                    self._format_messages(messages, reasoning_config)
+                )
+            elif isinstance(item, dict) and "prompt" in item and "ground_truth" in item:
+                # Advanced calculations (parquet): prompt + ground_truth.
+                # Convert to SFT format.
+                config_key = self._resolve_config_key()
+                reasoning_config = None
+                if config_key:
+                    from .datasets_config import get_dataset_config
+                    cfg = get_dataset_config(config_key)
+                    if cfg:
+                        reasoning_config = {
+                            "reasoning_mode": cfg.get("reasoning_mode", "native"),
+                            "delimiters": cfg.get("reasoning", {}).get("delimiters"),
+                        }
+                messages = [
+                    {"role": "user", "content": item["prompt"]},
+                    {"role": "assistant", "content": item["ground_truth"]},
+                ]
+                texts_to_tokenize.append(
+                    self._format_messages(messages, reasoning_config)
+                )
             elif isinstance(item, dict):
                 # Extract and format messages (multi-turn with reasoning)
                 messages = item.get("messages", [])
@@ -1154,6 +1299,4 @@ def create_dataloader(
             yield collate_fn([seq])
 
     return _batch_stream()
-
-
 

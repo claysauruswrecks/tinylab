@@ -63,6 +63,11 @@ pipeline:
     total_tokens: 100_000_000
     lr: 0.003
 
+  - name: pretrain-code-concepts
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 100_000_000
+    lr: 0.003
+
   - name: sft-math
     dataset: nemotron-sft-math-v4
     total_tokens: 100_000_000
@@ -73,6 +78,41 @@ pipeline:
   - name: sft-code
     dataset: nemotron-sft-math-v4-opencode
     total_tokens: 100_000_000
+    lr: 0.0001
+    warmup_steps: 100
+    weight_decay: 0.0
+
+  - name: sft-math-proofs-v2
+    dataset: nemotron-math-proofs-v2
+    total_tokens: 100_000_000
+    lr: 0.0001
+    warmup_steps: 100
+    weight_decay: 0.0
+
+  - name: sft-rl-open-math-reasoning
+    dataset: nemotron-rl-math-open-math-reasoning
+    total_tokens: 50_000_000
+    lr: 0.0001
+    warmup_steps: 100
+    weight_decay: 0.0
+
+  - name: sft-rl-stack-overflow
+    dataset: nemotron-rl-math-stack-overflow
+    total_tokens: 100_000_000
+    lr: 0.0001
+    warmup_steps: 100
+    weight_decay: 0.0
+
+  - name: sft-rl-proofs-v3
+    dataset: nemotron-math-proofs-v3-rl
+    total_tokens: 5_000_000
+    lr: 0.0001
+    warmup_steps: 100
+    weight_decay: 0.0
+
+  - name: sft-rl-advanced-calc
+    dataset: nemotron-rl-math-advanced-calculations
+    total_tokens: 1_000_000
     lr: 0.0001
     warmup_steps: 100
     weight_decay: 0.0

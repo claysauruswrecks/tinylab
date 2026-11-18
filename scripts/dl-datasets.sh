@@ -10,4 +10,5 @@ hf download --repo-type dataset nvidia/Nemotron-Math-Proofs-v2
 hf download --repo-type dataset nvidia/Nemotron-Math-Proofs-v3-RL
 hf download --repo-type dataset nvidia/Nemotron-SFT-Math-v4
 hf download --repo-type dataset nvidia/OpenCodeReasoning
+hf download --repo-type dataset nvidia/Nemotron-Math-HumanReasoning
 
