@@ -127,7 +127,14 @@ def parse_args() -> argparse.Namespace:
         "--compile",
         action="store_true",
         default=False,
-        help="Enable torch.compile (mode=reduce-overhead) for the model forward pass.",
+        help="Enable torch.compile for the model forward pass.",
+    )
+    p.add_argument(
+        "--compile-mode",
+        type=str,
+        default="reduce-overhead",
+        choices=["default", "reduce-overhead", "max-autotune"],
+        help="torch.compile mode when --compile is set. 'reduce-overhead' (default) minimizes kernel launch overhead. 'max-autotune' runs autotuning at startup for peak performance. 'default' uses PyTorch defaults.",
     )
     p.add_argument(
         "--dff",

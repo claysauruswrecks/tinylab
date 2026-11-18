@@ -169,6 +169,13 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
         elif key == "val_every":
             object.__setattr__(config.train, "val_every", val)
 
+    # Compile overrides
+    exp_compile = exp.get("compile", {})
+    if "mode" in exp_compile and args.compile:
+        mode = exp_compile["mode"]
+        if mode in ("default", "reduce-overhead", "max-autotune"):
+            args.compile_mode = mode
+
     # Data overrides
     exp_data = exp.get("data", {})
     if args.seq_len is None and "sequence_length" in exp_data:
@@ -536,8 +543,9 @@ def train(args: argparse.Namespace) -> None:
         # both forward and backward run inside a single compiled graph.
         # Warmup uses the actual training sequence length so the graph
         # is valid for the full context size.
-        print("torch.compile: ON (mode=reduce-overhead)")
-        model.enable_compile(mode="reduce-overhead")
+        compile_mode = getattr(args, "compile_mode", "reduce-overhead")
+        print(f"torch.compile: ON (mode={compile_mode})")
+        model.enable_compile(mode=compile_mode)
         warmup_seq = int(config.data.sequence_length)
         warmup_input = torch.randint(
             0,
@@ -1008,8 +1016,9 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
 
     # torch.compile
     if args.compile:
-        print("torch.compile: ON (mode=reduce-overhead)")
-        model.enable_compile(mode="reduce-overhead")
+        compile_mode = getattr(args, "compile_mode", "reduce-overhead")
+        print(f"torch.compile: ON (mode={compile_mode})")
+        model.enable_compile(mode=compile_mode)
         # Use the actual sequence length for this stage, not fixed 256
         warmup_seq = int(config.data.sequence_length)
         warmup_input = torch.randint(0, model_vocab_size, (1, warmup_seq), device=device)

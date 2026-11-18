@@ -32,6 +32,8 @@ data:
   sequence_length: 8192
   data_source: huggingface
   tokenizer: unicode
+compile:
+  mode: max-autotune  # torch.compile mode: default | reduce-overhead | max-autotune
 pipeline:
 - name: pretrain-formal-logic-8k
   dataset: nemotron-pretrain-formal-logic

@@ -32,13 +32,15 @@ train:
   log_every: 100
   ckpt_every: 1000
   val_every: 500
-  compile: true
   min_tok_s: 0  # disable throughput-based early stopping (CPU training)
 
 data:
   sequence_length: 8192
   data_source: huggingface
   tokenizer: unicode
+
+compile:
+  mode: reduce-overhead  # torch.compile mode: default | reduce-overhead | max-autotune
 
 # One pipeline stage per dataset. Each stage trains for its own token count.
 # All stages share the same W&B project but get separate runs.
