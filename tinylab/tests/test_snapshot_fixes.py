@@ -89,10 +89,12 @@ class TestTruncateToFirstSample:
 
     def test_two_records(self):
         """Two records: returns content between first and second turn:user."""
-        text = "Question 1\n<|atom:tinylab:v0:turn:user|>\nFirst question\n<|atom:tinylab:v0:turn:user|>\nSecond question"
+        text = "Question 1\n<|atom:tinylab:v0:turn:user:start|>\nFirst question\n<|atom:tinylab:v0:turn:user:start|>\nSecond question"
         result = truncate_to_first_sample(text)
         assert "First question" in result
         assert "Second question" not in result
+        # Leading marker should be preserved
+        assert "<|atom:tinylab:v0:turn:user:start|>" in result
 
     def test_no_marker(self):
         """No turn:user marker: returns first 500 chars."""

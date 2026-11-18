@@ -154,7 +154,7 @@ class TestFullIOSnapshot:
             fourth_byte = pua_code - 0xF0000
             pua_seq = [0xF3, 0xB0, 0x80, fourth_byte]
             text = ids_to_text_unicode(pua_seq)
-            assert f"atom:tinylab:v0:{name}" in text
+            assert name in text  # name is already the full marker string
 
     def test_snapshot_text_contains_ascii(self):
         """ids_to_text_unicode correctly decodes ASCII token IDs."""

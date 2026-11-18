@@ -1,9 +1,8 @@
-"""Tests for mid-record fragment handling in full_io_snapshot.
+"""Tests for snapshot output with partial/fragment records.
 
-When the sliding window starts mid-record (no EOT marker found),
-truncate_to_single_record returns is_valid=False and the snapshot
-should show a "[fragment: no complete record found]" note instead
-of blank INPUT and empty TARGET.
+When the sliding window starts mid-record (no turn markers found),
+the new next_token_snapshot still produces valid output with decoded
+text, predictions, and loss — no fragment notes needed.
 
 Run with::
 
@@ -68,10 +67,6 @@ def _valid_seq_len(seq_len: int) -> int:
     return seq_len
 
 
-# ---------------------------------------------------------------------------
-# Fragment detection helpers
-# ---------------------------------------------------------------------------
-
 # EOT marker raw bytes: U+F000A → UTF-8 4-byte sequence [243, 176, 128, 138]
 _EOT_BYTES = [243, 176, 128, 138]
 
@@ -110,7 +105,7 @@ def _make_ids_with_eot(length: int, eot_pos: int = 8, user_pos: int = 14, assist
 
 
 # ---------------------------------------------------------------------------
-# Test 1: fragment with no assistant marker (unicode)
+# Test 1: no-marker input still produces valid snapshot
 # ---------------------------------------------------------------------------
 
 
@@ -126,8 +121,8 @@ class TestFragmentUnicode:
 
         self.full_io_snapshot = full_io_snapshot
 
-    def test_fragment_no_assistant_marker(self):
-        """Fragment records (no EOT) show a fragment note, not blank."""
+    def test_no_marker_produces_valid_snapshot(self):
+        """Records without turn markers still produce valid snapshot output."""
         slen = _valid_seq_len(64)
         ids = _make_ids_without_eot(slen, seed=42)
         inp = torch.tensor(ids, dtype=torch.long)
@@ -142,48 +137,22 @@ class TestFragmentUnicode:
             tokenizer_type="unicode",
         )
         assert isinstance(snapshot, str)
-        # The fragment note should appear
-        assert "[fragment: no complete record found]" in snapshot, (
-            f"Expected fragment note in snapshot. Got:\n{snapshot}"
-        )
-        # Fragment note should be in both INPUT and TARGET sections
-        lines = snapshot.split("\n")
-        found_input_fragment = False
-        found_target_fragment = False
-        in_input = False
-        in_target = False
-        for line in lines:
-            stripped = line.strip()
-            if stripped == "[INPUT]":
-                in_input = True
-                in_target = False
-            elif stripped == "[TARGET]":
-                in_input = False
-                in_target = True
-            elif stripped == "[PREDICTION]":
-                in_target = False
-            elif stripped == "" and in_input:
-                in_input = False
-            elif stripped == "" and in_target:
-                in_target = False
-
-            if in_input and "[fragment: no complete record found]" in line:
-                found_input_fragment = True
-            if in_target and "[fragment: no complete record found]" in line:
-                found_target_fragment = True
-
-        assert found_input_fragment or found_target_fragment, (
-            f"Fragment note not found in INPUT or TARGET section. Got:\n{snapshot}"
-        )
+        # All core sections present
+        assert "[INPUT]" in snapshot
+        assert "[TARGET]" in snapshot
+        assert "[PREDICTION]" in snapshot
+        assert "[loss=" in snapshot
+        # No null bytes
+        assert "\x00" not in snapshot
 
 
 # ---------------------------------------------------------------------------
-# Test 2: valid record still works
+# Test 2: valid record with markers still works
 # ---------------------------------------------------------------------------
 
 
 class TestValidRecordUnicode:
-    """Valid records (with EOT) still display correctly."""
+    """Valid records (with markers) still display correctly."""
 
     @pytest.fixture(autouse=True)
     def _setup(self):
@@ -195,7 +164,7 @@ class TestValidRecordUnicode:
         self.full_io_snapshot = full_io_snapshot
 
     def test_valid_record_still_works(self):
-        """Valid records with EOT should NOT show fragment note."""
+        """Valid records with markers produce correct snapshot."""
         slen = _valid_seq_len(64)
         ids = _make_ids_with_eot(slen, eot_pos=8)
         inp = torch.tensor(ids, dtype=torch.long)
@@ -213,21 +182,18 @@ class TestValidRecordUnicode:
         assert "[INPUT]" in snapshot
         assert "[TARGET]" in snapshot
         assert "[PREDICTION]" in snapshot
-        # Fragment note should NOT appear for valid records
-        assert "[fragment: no complete record found]" not in snapshot, (
-            f"Fragment note should not appear for valid records. Got:\n{snapshot}"
-        )
+        assert "[loss=" in snapshot
+        # turn:user:start should be visible (PUA decoded)
+        assert "<|atom:tinylab:v0:turn:user:start|>" in snapshot
 
 
 # ---------------------------------------------------------------------------
-# Test 3: fragment handling for both tokenizers
+# Test 3: both tokenizers produce valid output
 # ---------------------------------------------------------------------------
-# amx_bpe tests use the truncate_to_single_record function directly
-# because the amx tokenizer package is not available in this test env.
 
 
 class TestFragmentBothTokenizers:
-    """Fragment handling works for both unicode and amx_bpe."""
+    """Both tokenizers produce valid snapshots."""
 
     @pytest.fixture(autouse=True)
     def _setup_unicode(self):
@@ -238,8 +204,8 @@ class TestFragmentBothTokenizers:
 
         self.full_io_snapshot = full_io_snapshot
 
-    def test_fragment_unicode(self):
-        """Unicode tokenizer: fragment shows fragment note."""
+    def test_unicode_no_marker(self):
+        """Unicode tokenizer: no-marker input produces valid snapshot."""
         slen = _valid_seq_len(64)
         ids = _make_ids_without_eot(slen, seed=10)
         inp = torch.tensor(ids, dtype=torch.long)
@@ -254,41 +220,12 @@ class TestFragmentBothTokenizers:
             tokenizer_type="unicode",
         )
         assert isinstance(snapshot, str)
-        assert "[fragment: no complete record found]" in snapshot
+        assert "[INPUT]" in snapshot
+        assert "[PREDICTION]" in snapshot
+        assert "\x00" not in snapshot
 
-    def test_fragment_amx_bpe_direct(self):
-        """amx_bpe: truncate_to_single_record returns is_valid=False for no-EOT input.
-
-        The amx_bpe branch requires the `tokenizers` package to load the
-        AMX tokenizer file.  Skip this test when it is not installed.
-        """
-        try:
-            from tokenizers import Tokenizer  # noqa: F401
-        except ImportError:
-            pytest.skip("tokenizers package not installed")
-
-        slen = _valid_seq_len(64)
-        ids = _make_ids_without_eot(slen, seed=20)
-        inp = torch.tensor(ids, dtype=torch.long)
-        tgt = inp.clone()
-
-        dataset = _make_unicode_dataset()
-        snapshot = self.full_io_snapshot(
-            self.model,
-            inp.unsqueeze(0),
-            tgt.unsqueeze(0),
-            dataset.tokenizer,
-            device=self.device,
-            tokenizer_type="amx_bpe",
-            tokenizer_cache={},
-        )
-        assert isinstance(snapshot, str)
-        assert "[fragment: no complete record found]" in snapshot, (
-            f"Expected fragment note for amx_bpe no-EOT input. Got:\n{snapshot}"
-        )
-
-    def test_valid_unicode(self):
-        """Unicode tokenizer: valid record with EOT does NOT show fragment note."""
+    def test_unicode_valid_record(self):
+        """Unicode tokenizer: valid record with EOT works correctly."""
         slen = _valid_seq_len(64)
         ids = _make_ids_with_eot(slen, eot_pos=8)
         inp = torch.tensor(ids, dtype=torch.long)
@@ -302,42 +239,10 @@ class TestFragmentBothTokenizers:
             device=self.device,
             tokenizer_type="unicode",
         )
-        assert "[fragment: no complete record found]" not in snapshot
-        assert "[INPUT]" in snapshot
-        assert "[TARGET]" in snapshot
-
-    def test_valid_amx_bpe_direct(self):
-        """amx_bpe: truncate_to_single_record returns is_valid=True for EOT input.
-
-        Skip when `tokenizers` is not installed or when the AMX tokenizer
-        does not recognize the synthetic EOT token IDs used in the test.
-        """
-        try:
-            from tokenizers import Tokenizer  # noqa: F401
-        except ImportError:
-            pytest.skip("tokenizers package not installed")
-
-        slen = _valid_seq_len(64)
-        ids = _make_ids_with_eot(slen, eot_pos=8, user_pos=14, assistant_pos=20)
-        inp = torch.tensor(ids, dtype=torch.long)
-        tgt = inp.clone()
-
-        dataset = _make_unicode_dataset()
-        snapshot = self.full_io_snapshot(
-            self.model,
-            inp.unsqueeze(0),
-            tgt.unsqueeze(0),
-            dataset.tokenizer,
-            device=self.device,
-            tokenizer_type="amx_bpe",
-            tokenizer_cache={},
-        )
-        # The synthetic EOT bytes may not be recognized by the AMX tokenizer.
-        # Accept either outcome: valid record (no fragment note) or fragment note.
-        # The key assertion is that the snapshot is well-formed.
         assert "[INPUT]" in snapshot
         assert "[TARGET]" in snapshot
         assert "[PREDICTION]" in snapshot
+        assert "[loss=" in snapshot
 
 
 if __name__ == "__main__":

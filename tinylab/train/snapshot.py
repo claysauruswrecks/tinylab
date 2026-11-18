@@ -1,24 +1,39 @@
 """Snapshot and decode helpers for M2R training.
 
-Contains functions for decoding token IDs to text (UTF-8 byte encoding
-and AMX BPE), sampling top-k predictions, and generating full I/O
-snapshots (input/target/prediction with special tokens visible).
+Two focused functions replace the old monolithic full_io_snapshot():
+
+- next_token_snapshot(): fast, single forward pass. Shows the input,
+  target, model's top-5 next-token predictions with logprobs, and the
+  training loss for the current batch. This is the primary snapshot used
+  during training (every effective_log_every steps).
+
+- autoregressive_snapshot(): slow, generation loop. Greedily decodes
+  new tokens from the prompt and appends them to the output. Useful
+  for interactive debugging and validation.
+
+Both functions reuse the same code paths as the training loop
+(align_next_token, model.loss, model.tied_logits) so logged metrics
+match what the optimizer sees.
 """
 
 from __future__ import annotations
 
 import time
-import warnings
 from pathlib import Path
 from typing import Optional
 
 import torch
 
+from ..data.special_tokens import SPECIAL_TOKEN_PUA, PUA_TO_NAME
+
+
+# ---------------------------------------------------------------------------
+# Decoding helpers (unchanged from old implementation)
+# ---------------------------------------------------------------------------
+
 
 def _build_pua_map():
     """Return {fourth_byte: canonical_display_name} for PUA special tokens."""
-    from ..data.special_tokens import PUA_TO_NAME
-
     pua_to_name: dict[int, str] = {}
     for pua_code, canonical_name in PUA_TO_NAME.items():
         fourth_byte = pua_code - 0xF0000
@@ -61,17 +76,11 @@ def ids_to_text_unicode(ids, show_special=True):
                 i += 4
                 continue
             else:
-                # PUA prefix matched but offset not in dict - fall through to byte decode
                 pass
-        # Pad token: skip null bytes (not part of PUA sequence)
         elif tid_list[i] == 0:
             i += 1
             continue
         else:
-            # Collect a run of bytes and try to decode as UTF-8.
-            # Collect ASCII bytes (>= 128 excluded) into the same
-            # buffer so that multi-byte UTF-8 sequences stay in
-            # the correct position relative to surrounding ASCII.
             byte_run = []
             while i < n:
                 if tid_list[i] == 0:
@@ -107,8 +116,8 @@ def ids_to_text_amx(ids, amx_tok):
     are un-decodable), so no generated token is silently dropped.
 
     PUA characters are replaced with their corresponding visible
-    markers (e.g. <|atom:tinylab:v0:turn:user|>) so the output can
-    be processed by marker-based split/truncate logic.
+    markers so the output can be processed by marker-based
+    split/truncate logic.
     """
     if amx_tok is None:
         return "[no amx tokenizer]"
@@ -124,7 +133,6 @@ def ids_to_text_amx(ids, amx_tok):
                 parts.append(f"[{tok_id}]")
         text = "".join(parts)
     # Replace PUA characters with their canonical display markers.
-    from ..data.special_tokens import SPECIAL_TOKEN_PUA, PUA_TO_NAME
     for pua_code, canonical_name in PUA_TO_NAME.items():
         pua_char = chr(pua_code)
         text = text.replace(pua_char, canonical_name)
@@ -134,20 +142,511 @@ def ids_to_text_amx(ids, amx_tok):
 def truncate_to_first_sample(text):
     """Truncate to content between first two turn:user markers.
 
-    Returns the content after the first turn:user marker and before
-    the second turn:user marker (or end of text if no second marker).
-    If no turn:user marker exists, returns the first 500 chars.
+    If the text starts with a turn:user marker, the marker itself is
+    kept so PUA-decoded special tokens remain visible in snapshots.
     """
-    if "<|atom:tinylab:v0:turn:user:start|>" not in text:
+    marker = "<|atom:tinylab:v0:turn:user:start|>"
+    if marker not in text:
         return text[:500]
-    first_pos = text.index("<|atom:tinylab:v0:turn:user:start|>")
-    after_first = text[first_pos + len("<|atom:tinylab:v0:turn:user:start|>") :]
-    second_pos = after_first.find("<|atom:tinylab:v0:turn:user:start|>")
+    first_pos = text.index(marker)
+    after_first = text[first_pos + len(marker):]
+    second_pos = after_first.find(marker)
     if second_pos >= 0:
         truncated = after_first[:second_pos]
     else:
         truncated = after_first
-    return truncated
+    # Keep the leading marker so PUA markers are visible
+    return marker + truncated[:490]
+
+
+# ---------------------------------------------------------------------------
+# SWA padding helper (reused from infer.py)
+# ---------------------------------------------------------------------------
+
+
+def _get_swa_window(model):
+    """Extract SWA window size from model config, or None."""
+    cfg = getattr(model, "c", None)
+    if cfg is None:
+        return None
+    lt = getattr(cfg, "layer_types", None)
+    if lt is not None:
+        has_swa = any("swa" in t for t in lt)
+        if has_swa:
+            w = getattr(cfg, "window", None)
+            if w is not None:
+                return w
+    w = getattr(cfg, "window", None)
+    if w is not None:
+        return w
+    ch = getattr(cfg, "chunk_size", None)
+    if ch is not None:
+        return ch
+    return None
+
+
+def _pad_sequence(seq, swa_window):
+    """Pad sequence to satisfy SWA window and linear attention chunk constraints."""
+    T = seq.shape[1]
+    while True:
+        C = min(64, max(1, T // 2))
+        if T % C != 0:
+            pad = C - (T % C)
+            pad_ids = torch.zeros((1, pad), dtype=seq.dtype, device=seq.device)
+            seq = torch.cat([seq, pad_ids], dim=1)
+            T = seq.shape[1]
+            continue
+        if swa_window is not None and T % swa_window != 0:
+            pad = swa_window - (T % swa_window)
+            pad_ids = torch.zeros((1, pad), dtype=seq.dtype, device=seq.device)
+            seq = torch.cat([seq, pad_ids], dim=1)
+            T = seq.shape[1]
+            continue
+        return seq
+
+
+# ---------------------------------------------------------------------------
+# next_token_snapshot: fast, single forward pass
+# ---------------------------------------------------------------------------
+
+
+def next_token_snapshot(
+    model: torch.nn.Module,
+    input_ids: torch.Tensor,
+    target_ids: torch.Tensor,
+    tokenizer,
+    device: str | torch.device = "cpu",
+    tokenizer_type: str = "unicode",
+    tokenizer_cache: Optional[dict] = None,
+    *,
+    top_k: int = 5,
+) -> str:
+    """Fast snapshot: single forward pass with next-token prediction.
+
+    Uses the exact same align_next_token + model.loss path as the
+    training loop. Shows:
+
+      - INPUT: decoded prompt (first 500 chars)
+      - TARGET: decoded target text (first 500 chars)
+      - PREDICTION: top-k token predictions with logprobs for the
+        last position (or all positions for non-last-position models)
+      - LOSS: cross-entropy on the target tokens
+
+    Args:
+        model: The M2R model.
+        input_ids: Input tokens [1, seq_len].
+        target_ids: Target tokens [1, seq_len].
+        tokenizer: Tokenizer for decoding (unused for unicode type).
+        device: Device to run inference on.
+        tokenizer_type: 'unicode', 'amx_bpe', or 'bpe'.
+        tokenizer_cache: Optional shared cache dict.
+        top_k: Number of top predictions to show.
+
+    Returns:
+        Formatted snapshot string.
+    """
+    input_ids = input_ids.to(device)
+    target_ids = target_ids.to(device)
+    model.eval()
+
+    from ..training.next_token import align_next_token, scores_last_position
+
+    idx, tgt, graded = align_next_token(
+        input_ids,
+        target_ids,
+        None,
+        last_position_only=scores_last_position(model),
+    )
+    loss = model.loss(idx, tgt, None, loss_mask=graded)
+
+    # Run forward to get logits for top-k predictions
+    with torch.no_grad():
+        hidden = model.body(idx, None)
+        logits = model.tied_logits(hidden)
+
+    # Decode input and target text
+    if tokenizer_type == "amx_bpe":
+        if tokenizer_cache is None:
+            tokenizer_cache = {}
+        if "amx_bpe" not in tokenizer_cache:
+            try:
+                from tokenizers import Tokenizer
+            except ImportError as e:
+                raise ImportError(
+                    "AMX BPE tokenizer requires the 'tokenizers' package. "
+                    "Install it with: pip install tokenizers"
+                ) from e
+            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
+        amx_tok = tokenizer_cache["amx_bpe"]
+        input_text = ids_to_text_amx(input_ids[0], amx_tok)
+        target_text = ids_to_text_amx(target_ids[0], amx_tok)
+    else:
+        input_text = ids_to_text_unicode(input_ids[0])
+        target_text = ids_to_text_unicode(target_ids[0])
+
+    # Truncate to first sample record
+    input_display = truncate_to_first_sample(input_text)
+    target_display = truncate_to_first_sample(target_text)
+
+    # Build top-k predictions
+    is_2d = logits.ndim == 2
+    seq_len = input_ids.shape[1]
+
+    if is_2d:
+        # 2D-body model: score only last position
+        positions = [0]
+        logits_pos = logits  # [B, V]
+    else:
+        # 3D model: score all positions
+        positions = list(range(seq_len))
+        logits_pos = logits.squeeze(0)  # [T, V]
+
+    pred_lines = []
+    for pos in positions:
+        pos_logits = logits_pos[pos]  # [V]
+        logprobs = torch.log_softmax(pos_logits, dim=-1)
+        topk_vals, topk_ids = torch.topk(logprobs, min(top_k, len(logprobs)))
+
+        token_strs = []
+        for tok_id, tok_val in zip(topk_ids.tolist(), topk_vals.tolist()):
+            if tokenizer_type == "amx_bpe":
+                tok_str = amx_tok.decode([tok_id])
+            elif tokenizer_type == "bpe":
+                tok_str = tokenizer.convert_ids_to_tokens([tok_id])[0]
+            else:
+                # unicode/byte mode
+                if 32 <= tok_id <= 126:
+                    tok_str = chr(tok_id)
+                else:
+                    tok_str = f"\\x{tok_id:02x}"
+
+            token_strs.append(f"{tok_str}({tok_val:.3f})")
+
+        pred_lines.append(f"  [pos {pos}] → {' '.join(token_strs)}")
+
+    # Assemble output
+    lines = [
+        "  [INPUT]",
+        f"  {input_display}",
+        "",
+        "  [TARGET]",
+        f"  {target_display}",
+        "",
+        "  [PREDICTION]",
+    ]
+    if len(pred_lines) <= 10:
+        lines.extend(pred_lines)
+    else:
+        lines.extend(pred_lines[:5])
+        lines.append(f"  ... ({seq_len} positions total)")
+        lines.extend(pred_lines[-3:])
+    lines.extend([
+        "",
+        f"  [loss={loss.item():.4f}]",
+        f"  [input_tokens={input_ids.shape[1]} | target_tokens={target_ids.shape[1]}]",
+    ])
+
+    model.train()
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# autoregressive_snapshot: generation loop
+# ---------------------------------------------------------------------------
+
+
+def autoregressive_snapshot(
+    model: torch.nn.Module,
+    prompt_ids: torch.Tensor,
+    tokenizer,
+    device: str | torch.device = "cpu",
+    tokenizer_type: str = "unicode",
+    tokenizer_cache: Optional[dict] = None,
+    *,
+    max_new_tokens: int = 32,
+    reasoning_mode: bool = False,
+    think_temp: float = 0.7,
+    think_top_p: float = 0.95,
+    return_latency: bool = False,
+) -> str | tuple[str, float, float, int]:
+    """Generate tokens autoregressively and return I/O snapshot.
+
+    Reuses the fast generate() code from infer.py: SWA padding,
+    2D/3D model detection, and greedy/sample decoding.
+
+    Args:
+        model: The M2R model.
+        prompt_ids: Input tokens [1, seq_len].
+        tokenizer: Tokenizer for decoding.
+        device: Device to run inference on.
+        tokenizer_type: 'unicode', 'amx_bpe', or 'bpe'.
+        tokenizer_cache: Optional shared cache dict.
+        max_new_tokens: Maximum tokens to generate.
+        reasoning_mode: If True, use top-p sampling for thought tokens
+            and greedy for answer tokens.
+        think_temp: Temperature for thought-token sampling.
+        think_top_p: Top-p threshold for thought-token sampling.
+        return_latency: If True, also return (elapsed_s, tok_s, gen_count).
+
+    Returns:
+        Formatted snapshot string, or tuple with latency info.
+    """
+    prompt_ids = prompt_ids.to(device)
+    model.eval()
+
+    swa_window = _get_swa_window(model)
+
+    # Detect 2D-body model
+    test_input = prompt_ids[:, : min(64, prompt_ids.shape[1])]
+    with torch.no_grad():
+        test_out = model.body(_pad_sequence(test_input, swa_window), None)
+    is_2d_body = test_out.ndim == 2
+
+    # Get EOS token
+    eos_id = getattr(tokenizer, "eos_token_id", None)
+    if eos_id is None:
+        eos_id = 0
+
+    # Get AMX tokenizer if needed
+    amx_tok = None
+    if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
+        if "amx_bpe" not in tokenizer_cache:
+            try:
+                from tokenizers import Tokenizer
+            except ImportError as e:
+                raise ImportError(
+                    "AMX BPE tokenizer requires the 'tokenizers' package. "
+                    "Install it with: pip install tokenizers"
+                ) from e
+            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
+            tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
+        amx_tok = tokenizer_cache.get("amx_bpe")
+
+    # Generate tokens
+    generated = prompt_ids.clone()
+    gen_start = time.time()
+    actual_gen_count = 0
+
+    if is_2d_body:
+        for _ in range(max_new_tokens):
+            with torch.no_grad():
+                h = model.body(_pad_sequence(generated, swa_window), None)
+                l = model.tied_logits(h)
+            next_token = l.argmax(dim=-1, keepdim=True)
+            if eos_id > 0 and next_token.item() == eos_id:
+                break
+            generated = torch.cat([generated, next_token], dim=1)
+            actual_gen_count += 1
+    else:
+        if reasoning_mode:
+            # Get token IDs from PUA registry (never AMX vendor).
+            think_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:start|>"] - 0xF0000
+            think_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:end|>"] - 0xF0000
+            answer_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:answer:start|>"] - 0xF0000
+            answer_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:answer:end|>"] - 0xF0000
+
+            in_thought = True
+            for _ in range(min(max_new_tokens, 128)):
+                with torch.no_grad():
+                    h = model.body(_pad_sequence(generated, swa_window), None)
+                    l = model.tied_logits(h)
+                    next_logits = l[:, -1, :]
+
+                if in_thought:
+                    last_logits = next_logits.squeeze(0) / think_temp
+                    probs = torch.softmax(last_logits, dim=-1)
+                    sorted_probs, sorted_indices = torch.sort(probs, descending=True)
+                    cum_probs = torch.cumsum(sorted_probs, dim=-1)
+                    cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
+                    top_p_indices = sorted_indices[: cutoff_idx + 1]
+                    top_p_probs = probs[top_p_indices]
+                    total = top_p_probs.sum()
+                    if total < 1e-12:
+                        next_token = torch.multinomial(probs, 1).unsqueeze(0)
+                    else:
+                        top_p_probs = top_p_probs / total
+                        next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
+                    if next_token.item() == think_end_id:
+                        in_thought = False
+                        next_token = torch.tensor(
+                            [[answer_start_id]],
+                            dtype=torch.long,
+                            device=generated.device,
+                        )
+                        generated = torch.cat([generated, next_token], dim=1)
+                        continue
+                else:
+                    next_token = next_logits.argmax(dim=-1, keepdim=True)
+                    if eos_id > 0 and next_token.item() == eos_id:
+                        break
+                    if answer_end_id > 0 and next_token.item() == answer_end_id:
+                        break
+
+                generated = torch.cat([generated, next_token], dim=1)
+                actual_gen_count += 1
+                if actual_gen_count >= max_new_tokens:
+                    break
+        else:
+            for _ in range(max_new_tokens):
+                with torch.no_grad():
+                    h = model.body(_pad_sequence(generated, swa_window), None)
+                    l = model.tied_logits(h)
+                    next_logits = l[:, -1, :]
+                next_token = next_logits.argmax(dim=-1, keepdim=True)
+                if eos_id > 0 and next_token.item() == eos_id:
+                    break
+                generated = torch.cat([generated, next_token], dim=1)
+                actual_gen_count += 1
+                if actual_gen_count >= max_new_tokens:
+                    break
+
+    elapsed = time.time() - gen_start
+    tok_s = actual_gen_count / elapsed if elapsed > 0 else 0.0
+
+    # Decode texts
+    if tokenizer_type == "amx_bpe":
+        input_text = ids_to_text_amx(prompt_ids[0], amx_tok) if amx_tok else "[no amx tok]"
+        gen_text = ids_to_text_amx(generated[0], amx_tok) if amx_tok else "[no amx tok]"
+    else:
+        input_text = ids_to_text_unicode(prompt_ids[0])
+        gen_text = ids_to_text_unicode(generated[0])
+
+    # Split prompt/response
+    assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
+    idx = gen_text.find(assistant_marker)
+    if idx < 0:
+        gen_prompt, gen_response = gen_text, ""
+    else:
+        gen_prompt = gen_text[:idx]
+        gen_response = gen_text[idx + len(assistant_marker):]
+
+    # Format output
+    lines = [
+        "  [INPUT]",
+        f"  {truncate_to_first_sample(gen_prompt)}",
+        "",
+        "  [GENERATION]",
+    ]
+    if gen_response:
+        lines.append(f"  {gen_response[-500:]}")
+    else:
+        lines.append("  [no response generated]")
+    lines.extend([
+        "",
+        f"  [generated={actual_gen_count} tokens in {elapsed:.2f}s ({tok_s:.1f} tok/s)]",
+    ])
+
+    # Reasoning mode formatting
+    if reasoning_mode and gen_response:
+        think_marker = "<|atom:tinylab:v0:turn:assistant:reasoning:start|>"
+        answer_marker = "<|atom:tinylab:v0:turn:assistant:answer:start|>"
+        if think_marker in gen_response:
+            parts = gen_response.split(think_marker, 1)
+            after_think = parts[1]
+            if answer_marker in after_think:
+                thought_text, answer_text = after_think.split(answer_marker, 1)
+                gen_response = parts[0] + "[THOUGHT]\n" + thought_text + "\n\n[ANSWER]\n" + answer_text
+                lines[3] = "  [GENERATION (reasoning mode)]"
+                lines[4] = f"  {gen_response[-500:]}"
+
+    result = "\n".join(lines)
+
+    model.train()
+    if return_latency:
+        return result, round(elapsed, 3), round(tok_s, 1), actual_gen_count
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Backward compatibility: full_io_snapshot (delegates to new functions)
+# ---------------------------------------------------------------------------
+
+
+def full_io_snapshot(
+    model: torch.nn.Module,
+    input_ids: torch.Tensor,
+    target_ids: torch.Tensor,
+    tokenizer,
+    device: str | torch.device = "cpu",
+    max_new_tokens: int | None = None,
+    tokenizer_type: str = "unicode",
+    tokenizer_cache: Optional[dict] = None,
+    *,
+    reasoning_mode: bool = False,
+    think_temp: float = 0.7,
+    think_top_p: float = 0.95,
+    return_latency: bool = False,
+) -> str | tuple[str, float, float, int]:
+    """Full I/O snapshot (legacy API).
+
+    Uses next_token_snapshot for the core metrics and appends
+    autoregressive generation if max_new_tokens is set.
+
+    This function exists for backward compatibility with the training
+    loop's _log_step and _run_validation callers. New code should
+    prefer next_token_snapshot or autoregressive_snapshot directly.
+
+    Args:
+        model: The M2R model.
+        input_ids: Input tokens [1, seq_len].
+        target_ids: Target tokens [1, seq_len].
+        tokenizer: Tokenizer for decoding.
+        device: Device to run inference on.
+        max_new_tokens: Maximum new tokens to generate (None = no generation).
+        tokenizer_type: 'unicode', 'amx_bpe', or 'bpe'.
+        tokenizer_cache: Optional shared cache dict.
+        reasoning_mode: If True, use reasoning-mode generation.
+        think_temp: Temperature for thought tokens.
+        think_top_p: Top-p threshold for thought tokens.
+        return_latency: If True, return (text, elapsed_s, tok_s, gen_count).
+
+    Returns:
+        Formatted snapshot string, or tuple with latency info.
+    """
+    # Always run the fast next-token snapshot
+    result = next_token_snapshot(
+        model,
+        input_ids,
+        target_ids,
+        tokenizer,
+        device=device,
+        tokenizer_type=tokenizer_type,
+        tokenizer_cache=tokenizer_cache,
+    )
+
+    # Optionally append autoregressive generation
+    if max_new_tokens is not None and max_new_tokens > 0:
+        gen_result = autoregressive_snapshot(
+            model,
+            input_ids,
+            tokenizer,
+            device=device,
+            tokenizer_type=tokenizer_type,
+            tokenizer_cache=tokenizer_cache,
+            max_new_tokens=max_new_tokens,
+            reasoning_mode=reasoning_mode,
+            think_temp=think_temp,
+            think_top_p=think_top_p,
+            return_latency=return_latency,
+        )
+        if return_latency and isinstance(gen_result, tuple):
+            gen_text, gen_elapsed, gen_tok_s, gen_count = gen_result
+            return result + "\n\n" + gen_text, gen_elapsed, gen_tok_s, gen_count
+        elif isinstance(gen_result, tuple):
+            return result + "\n\n" + gen_result[0], gen_result[1], gen_result[2], gen_result[3]
+        else:
+            return result + "\n\n" + gen_result
+
+    if return_latency:
+        return result, 0.0, 0.0, 0
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# top_k_samples (unchanged from old implementation)
+# ---------------------------------------------------------------------------
 
 
 def top_k_samples(
@@ -161,7 +660,7 @@ def top_k_samples(
 ) -> list[str]:
     """Sample top-k predictions from the model at a given step.
 
-    Uses the model's tied_logits() → softmax → topk, then decodes
+    Uses the model's tied_logits() -> softmax -> topk, then decodes
     token ids back to text for inspection.
 
     Args:
@@ -179,7 +678,7 @@ def top_k_samples(
     if tokenizer_cache is None:
         tokenizer_cache = {}
 
-    # Build a reverse lookup: special_token_string → set of candidate IDs
+    # Build a reverse lookup: special_token_string -> set of candidate IDs
     special_id_candidates: dict[str, set[int]] = {}
     if tokenizer_type == "unicode" and special_tokens:
         for i, st in enumerate(special_tokens):
@@ -290,570 +789,21 @@ def top_k_samples(
         pred = topk_ids[0].item()
         pred_token = topk_strs[0].split("(")[0] if topk_strs else "?"
 
-        samples.append(f"[pos {pos}] → {pred_token} | top-k: {' '.join(topk_strs)}")
+        samples.append(f"[pos {pos}] -> {pred_token} | top-k: {' '.join(topk_strs)}")
 
     return samples
 
 
-def full_io_snapshot(
-    model: torch.nn.Module,
-    input_ids: torch.Tensor,
-    target_ids: torch.Tensor,
-    tokenizer,
-    device: str | torch.device = "cpu",
-    max_new_tokens: int | None = None,
-    tokenizer_type: str = "unicode",
-    tokenizer_cache: Optional[dict] = None,
-    *,
-    reasoning_mode: bool = False,
-    think_temp: float = 0.7,
-    think_top_p: float = 0.95,
-    return_latency: bool = False,
-) -> str | tuple[str, float, float]:
-    """Generate a full I/O snapshot: greedy decode of the prompt + next tokens, with special tokens visible.
+# ---------------------------------------------------------------------------
+# Module exports
+# ---------------------------------------------------------------------------
 
-    When reasoning_mode=False (default): greedy argmax decoding for all tokens.
-    When reasoning_mode=True: top-p sampling for thought tokens, greedy for answers.
-
-    Shows:
-      - Input: the prompt tokens decoded (special tokens visible)
-      - Target: the target tokens decoded (for comparison)
-      - Prediction: model output decoded (special tokens visible)
-      - Loss: cross-entropy on the target tokens
-
-    Args:
-        model: The model to run inference on.
-        input_ids: Input tokens (1, seq_len).
-        target_ids: Target tokens (1, seq_len).
-        tokenizer: Tokenizer for decoding.
-        device: Device to run inference on.
-        max_new_tokens: Maximum new tokens to generate.
-        reasoning_mode: If True, use top-p sampling for thought tokens
-            and greedy decoding for answer tokens (matching training-loop
-            reasoning-mode generation).
-        think_temp: Temperature for thought-token sampling (default 0.7).
-        think_top_p: Top-p threshold for thought-token sampling (default 0.95).
-
-    Returns:
-        Formatted snapshot string.
-    """
-    input_ids = input_ids.to(device)
-    target_ids = target_ids.to(device)
-    model.eval()
-
-    if max_new_tokens is None:
-        max_new_tokens = input_ids.shape[1]
-
-    pad_id = getattr(tokenizer, "pad_token_id", None)
-    eos_id = getattr(tokenizer, "eos_token_id", None)
-    if pad_id is None:
-        pad_id = 0
-    if eos_id is None:
-        eos_id = 0
-
-    # Lazy-load AMX tokenizer for snapshots (needed for amx_bpe assistant_pos search)
-    amx_tok = None
-    if tokenizer_type == "amx_bpe" and tokenizer_cache is not None:
-        if "amx_bpe" not in tokenizer_cache:
-            try:
-                from tokenizers import Tokenizer
-            except ImportError as e:
-                raise ImportError(
-                    "AMX BPE tokenizer requires the 'tokenizers' package. "
-                    "Install it with: pip install tokenizers"
-                ) from e
-
-            amx_path = Path(__file__).parents[1] / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
-            tokenizer_cache["amx_bpe"] = Tokenizer.from_file(str(amx_path))
-        amx_tok = tokenizer_cache.get("amx_bpe")
-
-    # Find the turn:assistant position in the input.
-    # For unicode: byte-pattern search [0xF3, 0xB0, 0x80, 0x81]
-    # For amx_bpe: text-based detection (AMX produces BPE token IDs, not byte sequences)
-    assistant_pos = None
-    input_list = input_ids[0].tolist() if hasattr(input_ids[0], "tolist") else list(input_ids[0])
-
-    if tokenizer_type == "unicode":
-        from ..data.special_tokens import SPECIAL_TOKEN_PUA
-
-        for i in range(len(input_list) - 3):
-            if (
-                input_list[i] == 0xF3
-                and input_list[i + 1] == 0xB0
-                and input_list[i + 2] == 0x80
-                and input_list[i + 3] == 0x81
-            ):
-                assistant_pos = i + 4
-                break
-    elif tokenizer_type == "amx_bpe" and amx_tok is not None:
-        # Text-based detection: decode progressively to find assistant marker
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
-        lo, hi = 0, len(input_list)
-        while lo < hi:
-            mid = (lo + hi) // 2
-            chunk_text = ids_to_text_amx(input_ids[0, :mid], amx_tok)
-            if assistant_marker in chunk_text:
-                hi = mid
-            else:
-                lo = mid + 1
-        if lo < len(input_list):
-            chunk_text = ids_to_text_amx(input_ids[0, :lo], amx_tok)
-            if assistant_marker in chunk_text:
-                assistant_pos = lo
-
-    with torch.no_grad():
-        model_name = type(model).__name__
-        is_2d_body = any(
-            name in model_name
-            for name in [
-                "RLTModel",
-                "CoconutModel",
-                "LotusModel",
-                "CodiModel",
-                "SimCoTModel",
-            ]
-        )
-
-        _gen_start = time.time()
-        if is_2d_body:
-            _gen_tokens = max_new_tokens or 32
-        else:
-            _gen_tokens = max_new_tokens or min(16, input_ids.shape[1])
-
-        if is_2d_body:
-            hidden = model.body(input_ids, None)
-            logits = model.tied_logits(hidden)
-            from ..training.next_token import align_next_token
-
-            idx, tgt, graded = align_next_token(
-                input_ids,
-                target_ids,
-                None,
-                last_position_only=True,
-            )
-            loss = model.loss(idx, tgt, None, loss_mask=graded)
-            shift_logits = logits.unsqueeze(1)
-        else:
-            hidden = model.body(input_ids, None)
-            logits = model.tied_logits(hidden)
-            from ..training.next_token import align_next_token, scores_last_position
-
-            idx, tgt, graded = align_next_token(
-                input_ids,
-                target_ids,
-                None,
-                last_position_only=scores_last_position(model),
-            )
-            loss = model.loss(idx, tgt, None, loss_mask=graded)
-
-        generated = None
-        actual_gen_count = 0
-        if assistant_pos is not None:
-            prompt_ids = input_ids[:, :assistant_pos]
-        else:
-            prompt_ids = input_ids
-        generated = prompt_ids.clone()
-
-        if not is_2d_body:
-            actual_gen_count = 0
-            swa_window = None
-            cfg = getattr(model, "c", None)
-            if cfg is not None:
-                lt = getattr(cfg, "layer_types", None)
-                if lt is not None:
-                    has_swa = any("swa" in t for t in lt)
-                    if has_swa:
-                        swa_window = getattr(cfg, "window", 256)
-                if swa_window is None:
-                    w = getattr(cfg, "window", None)
-                    if w is not None:
-                        swa_window = w
-                    else:
-                        ch = getattr(cfg, "chunk_size", None)
-                        if ch is not None:
-                            swa_window = ch
-
-            if reasoning_mode:
-                # Get token IDs from PUA registry (never AMX vendor).
-                from ..data.special_tokens import SPECIAL_TOKEN_PUA
-
-                think_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:start|>"] - 0xF0000
-                think_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:reasoning:end|>"] - 0xF0000
-                answer_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:answer:start|>"] - 0xF0000
-                answer_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:turn:assistant:answer:end|>"] - 0xF0000
-
-                in_thought = True
-                for _ in range(min(max_new_tokens, 128)):
-                    if swa_window is not None:
-                        T = generated.shape[1]
-                        if T % swa_window != 0:
-                            pad = swa_window - (T % swa_window)
-                            pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
-                            generated = torch.cat([generated, pad_ids], dim=1)
-
-                    h = model.body(generated, None)
-                    l = model.tied_logits(h)
-                    if l.ndim == 2:
-                        next_logits = l
-                    else:
-                        next_logits = l[:, -1, :]
-
-                    if in_thought:
-                        last_logits = next_logits.squeeze(0) / think_temp
-                        probs = torch.softmax(last_logits, dim=-1)
-                        sorted_probs, sorted_indices = torch.sort(probs, descending=True)
-                        cum_probs = torch.cumsum(sorted_probs, dim=-1)
-                        cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
-                        top_p_indices = sorted_indices[: cutoff_idx + 1]
-                        top_p_probs = probs[top_p_indices]
-                        total = top_p_probs.sum()
-                        if total < 1e-12:
-                            next_token = torch.multinomial(probs, 1).unsqueeze(0)
-                        else:
-                            top_p_probs = top_p_probs / total
-                            next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
-                        if next_token.item() == think_end_id:
-                            in_thought = False
-                            next_token = torch.tensor(
-                                [[answer_start_id]],
-                                dtype=torch.long,
-                                device=generated.device,
-                            )
-                            generated = torch.cat([generated, next_token], dim=1)
-                            continue
-                    else:
-                        next_token = next_logits.argmax(dim=-1, keepdim=True)
-                        if eos_id > 0 and next_token.item() == eos_id:
-                            break
-                        if answer_end_id > 0 and next_token.item() == answer_end_id:
-                            break
-
-                    generated = torch.cat([generated, next_token], dim=1)
-                    actual_gen_count += 1
-                    if actual_gen_count >= max_new_tokens:
-                        break
-            else:
-                for _ in range(min(max_new_tokens, 128)):
-                    if swa_window is not None:
-                        T = generated.shape[1]
-                        if T % swa_window != 0:
-                            pad = swa_window - (T % swa_window)
-                            pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
-                            generated = torch.cat([generated, pad_ids], dim=1)
-
-                    h = model.body(generated, None)
-                    l = model.tied_logits(h)
-                    if l.ndim == 2:
-                        next_logits = l
-                    else:
-                        next_logits = l[:, -1, :]
-                    next_token = next_logits.argmax(dim=-1, keepdim=True)
-                    if eos_id > 0 and next_token.item() == eos_id:
-                        break
-                    generated = torch.cat([generated, next_token], dim=1)
-                    actual_gen_count += 1
-                    if actual_gen_count >= max_new_tokens:
-                        break
-        else:
-            if assistant_pos is not None:
-                prompt_ids = input_ids[:, :assistant_pos]
-            else:
-                prompt_ids = input_ids
-            generated = prompt_ids.clone()
-            swa_window = None
-            cfg = getattr(model, "c", None)
-            if cfg is not None:
-                w = getattr(cfg, "window", None)
-                if w is not None:
-                    swa_window = w
-                if swa_window is None:
-                    ch = getattr(cfg, "chunk_size", None)
-                    if ch is not None:
-                        swa_window = ch
-            for _ in range(min(max_new_tokens, 128)):
-                if swa_window is not None:
-                    T = generated.shape[1]
-                    if T % swa_window != 0:
-                        pad = swa_window - (T % swa_window)
-                        pad_ids = torch.zeros((1, pad), dtype=generated.dtype, device=generated.device)
-                        generated = torch.cat([generated, pad_ids], dim=1)
-                h = model.body(generated, None)
-                l = model.tied_logits(h)
-
-                if reasoning_mode:
-                    # Get token IDs from PUA registry (never AMX vendor).
-                    from ..data.special_tokens import SPECIAL_TOKEN_PUA
-
-                    think_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:start|>"] - 0xF0000
-                    think_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:reasoning:end|>"] - 0xF0000
-                    answer_start_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:start|>"] - 0xF0000
-                    answer_end_id = SPECIAL_TOKEN_PUA["<|atom:tinylab:v0:answer:end|>"] - 0xF0000
-
-                    in_thought = True
-                    if in_thought:
-                        last_logits = l.squeeze(0) / think_temp
-                        probs = torch.softmax(last_logits, dim=-1)
-                        sorted_probs, sorted_indices = torch.sort(probs, descending=True)
-                        cum_probs = torch.cumsum(sorted_probs, dim=-1)
-                        cutoff_idx = torch.searchsorted(cum_probs, think_top_p, right=True)
-                        top_p_indices = sorted_indices[: cutoff_idx + 1]
-                        top_p_probs = probs[top_p_indices]
-                        total = top_p_probs.sum()
-                        if total < 1e-12:
-                            next_token = torch.multinomial(probs, 1).unsqueeze(0)
-                        else:
-                            top_p_probs = top_p_probs / total
-                            next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
-                        if next_token.item() == think_end_id:
-                            in_thought = False
-                            next_token = torch.tensor(
-                                [[answer_start_id]],
-                                dtype=torch.long,
-                                device=generated.device,
-                            )
-                        generated = torch.cat([generated, next_token], dim=1)
-                        actual_gen_count += 1
-                        if actual_gen_count >= max_new_tokens:
-                            break
-                    else:
-                        next_token = l.argmax(dim=-1, keepdim=True)
-                        if eos_id > 0 and next_token.item() == eos_id:
-                            break
-                        if answer_end_id > 0 and next_token.item() == answer_end_id:
-                            break
-                        generated = torch.cat([generated, next_token], dim=1)
-                        actual_gen_count += 1
-                        if actual_gen_count >= max_new_tokens:
-                            break
-                else:
-                    next_token = l.argmax(dim=-1, keepdim=True)
-                    if eos_id > 0 and next_token.item() == eos_id:
-                        break
-                    generated = torch.cat([generated, next_token], dim=1)
-                    actual_gen_count += 1
-                    if actual_gen_count >= max_new_tokens:
-                        break
-
-    if tokenizer_type == "amx_bpe":
-        input_text = ids_to_text_amx(input_ids[0], amx_tok)
-        target_text = ids_to_text_amx(target_ids[0], amx_tok)
-        gen_text = ids_to_text_amx(generated[0], amx_tok) if generated is not None else "[2D-body: no generation]"
-    else:
-        input_text = ids_to_text_unicode(input_ids[0])
-        target_text = ids_to_text_unicode(target_ids[0])
-        gen_text = ids_to_text_unicode(generated[0]) if generated is not None else "[2D-body: no generation]"
-
-    def find_turn_assistant_pos(ids):
-        """Find the position of the first turn:assistant PUA sequence.
-
-        Returns the index after the 4-byte PUA marker, or None if not found.
-        Uses the same byte pattern as dataset.py.create_training_batch.
-        """
-        for i in range(len(ids) - 3):
-            if (ids[i] == 243 and ids[i + 1] == 176 and
-                    ids[i + 2] == 128 and ids[i + 3] == 129):
-                return i + 4
-        return None
-
-    def find_turn_user_pos(ids):
-        """Find the position of the first turn:user PUA sequence.
-
-        Returns the index after the 4-byte PUA marker, or None if not found.
-        """
-        for i in range(len(ids) - 3):
-            if (ids[i] == 243 and ids[i + 1] == 176 and
-                    ids[i + 2] == 128 and ids[i + 3] == 128):
-                return i + 4
-        return None
-
-    def truncate_to_single_record(input_ids_tensor, tokenizer_type):
-        raw_ids = input_ids_tensor[0].tolist() if hasattr(input_ids_tensor[0], "tolist") else list(input_ids_tensor[0])
-
-        if tokenizer_type == "amx_bpe":
-            # For amx_bpe, use text-based turn:assistant:end marker detection.
-            # The AMX tokenizer decodes PUA token IDs to actual PUA
-            # characters (U+F0000+), which ids_to_text_amx replaces
-            # with visible markers like <|atom:tinylab:v0:turn:assistant:end|>.
-            if amx_tok is not None:
-                end_marker = "<|atom:tinylab:v0:turn:assistant:end|>"
-                lo, hi = 0, len(raw_ids)
-                end_token_count = None
-                while lo < hi:
-                    mid = (lo + hi) // 2
-                    chunk = raw_ids[:mid]
-                    decoded_chunk = ids_to_text_amx(torch.tensor(chunk), amx_tok)
-                    if end_marker in decoded_chunk:
-                        end_token_count = mid
-                        hi = mid
-                    else:
-                        lo = mid + 1
-                if end_token_count is not None:
-                    sliced = raw_ids[:end_token_count]
-                    first_end_idx = True
-                else:
-                    sliced = raw_ids[:min(2048, len(raw_ids))]
-                    first_end_idx = False
-                decoded = ids_to_text_amx(torch.tensor(sliced), amx_tok)
-            else:
-                warnings.warn("AMX tokenizer unavailable in truncate_to_single_record")
-                sliced = raw_ids[: min(2048, len(raw_ids))]
-                decoded = ids_to_text_unicode(sliced)
-                first_end_idx = False
-            return sliced, decoded, first_end_idx
-        else:
-            # For unicode tokenizer, use turn:assistant position to find
-            # the record boundary. This matches dataset.py.create_training_batch
-            # which also searches for the turn:assistant PUA marker.
-            ta_pos = find_turn_assistant_pos(raw_ids)
-            tu_pos = find_turn_user_pos(raw_ids)
-
-            if ta_pos is not None:
-                # Use content from turn:user to end of sequence
-                # (includes the full prompt + expected response context)
-                if tu_pos is not None:
-                    sliced = raw_ids[tu_pos:]  # start from turn:user
-                    input_valid = True
-                else:
-                    sliced = raw_ids[:2000]
-                    input_valid = False
-            else:
-                # No turn:assistant found — no clean record boundary
-                sliced = raw_ids[:2000]
-                input_valid = False
-
-            decoded = ids_to_text_unicode(sliced)
-            return sliced, decoded, input_valid
-
-    input_sliced, input_text, input_valid = truncate_to_single_record(input_ids, tokenizer_type)
-
-    def split_prompt_and_response_first(text, tokenizer_type):
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
-        idx = text.find(assistant_marker)
-        if idx < 0:
-            return text, ""
-        return text[:idx], text[idx + len(assistant_marker) :]
-
-    def split_target_from_input(text, tokenizer_type):
-        """Extract target text after the first turn:assistant marker.
-
-        Uses the first occurrence (not last) to match the record boundary
-        established by truncate_to_single_record.
-        """
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
-        idx = text.find(assistant_marker)
-        if idx < 0:
-            return ""
-        return text[idx + len(assistant_marker) :]
-
-    def split_prompt_and_response(text, tokenizer_type):
-        """Split text into prompt and response at turn:assistant marker.
-
-        Uses find (first occurrence) to match truncate_to_single_record
-        which also uses the first turn:assistant as the record boundary.
-
-        Works for both amx_bpe and other tokenizer types because
-        ids_to_text_amx now replaces PUA characters with visible markers.
-        """
-        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
-        idx = text.find(assistant_marker)
-        if idx < 0:
-            return text, ""
-        prompt = text[:idx]
-        response = text[idx + len(assistant_marker) :]
-        return prompt, response
-
-    gen_prompt, gen_response = split_prompt_and_response(gen_text, tokenizer_type)
-
-    fragment_note = "[fragment: no complete record found]"
-
-    if tokenizer_type == "amx_bpe":
-        if not input_valid:
-            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-            snapshot_input = input_text + chr(10) + fragment_note
-            snapshot_target = split_target_from_input(input_text, tokenizer_type)
-        else:
-            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-            snapshot_input = truncate_to_first_sample(input_prompt) if input_prompt else ""
-            snapshot_target = split_target_from_input(input_text, tokenizer_type)
-            snapshot_target = snapshot_target[:2000] if snapshot_target else ""
-        if gen_response:
-            snapshot_gen = gen_response[-500:]
-        elif generated is not None:
-            prompt_len = len(input_ids[0])
-            gen_ids = generated[0][prompt_len:].tolist()
-            if gen_ids and amx_tok is not None:
-                gen_text_decoded = ids_to_text_amx(torch.tensor(gen_ids), amx_tok)
-                snapshot_gen = gen_text_decoded[-500:] if gen_text_decoded else ""
-                if not snapshot_gen.strip():
-                    snapshot_gen = " ".join(f"[{tid}]" for tid in gen_ids[:50])
-                    if len(gen_ids) > 50:
-                        snapshot_gen += f" ... ({len(gen_ids)} total tokens)"
-            else:
-                snapshot_gen = " ".join(f"[{tid}]" for tid in gen_ids[:50])
-                if len(gen_ids) > 50:
-                    snapshot_gen += f" ... ({len(gen_ids)} total tokens)"
-        else:
-            snapshot_gen = ""
-    else:
-        if not input_valid:
-            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-            snapshot_input = input_text + chr(10) + fragment_note
-            snapshot_target = split_target_from_input(input_text, tokenizer_type)
-        else:
-            input_prompt, _ = split_prompt_and_response_first(input_text, tokenizer_type)
-            snapshot_input = input_prompt if input_prompt else ""
-            snapshot_target = split_target_from_input(input_text, tokenizer_type)
-            snapshot_target = snapshot_target if snapshot_target else ""
-        snapshot_gen = gen_response if gen_response else ""
-
-    if reasoning_mode and snapshot_gen:
-        think_marker = "<|atom:tinylab:v0:turn:assistant:reasoning:start|>"
-        answer_marker = "<|atom:tinylab:v0:turn:assistant:answer:start|>"
-        if think_marker in snapshot_gen:
-            parts = snapshot_gen.split(think_marker, 1)
-            before = parts[0]
-            after_think = parts[1]
-            if answer_marker in after_think:
-                thought_text, answer_text = after_think.split(answer_marker, 1)
-                snapshot_gen = before + "[THOUGHT]\n" + thought_text + "\n\n[ANSWER]\n" + answer_text
-            else:
-                snapshot_gen = before + "[THOUGHT]\n" + after_think
-
-    if generated is not None and tokenizer_type != "amx_bpe":
-        full_gen_text = ids_to_text_unicode(generated[0])
-        eot_marker = "<|atom:tinylab:v0:turn:assistant:end|>"
-        eot_pos = full_gen_text.find(eot_marker)
-        if eot_pos >= 0:
-            gen_before_eot = full_gen_text[: eot_pos + len(eot_marker)]
-            gen_after_eot = full_gen_text[eot_pos + len(eot_marker) :]
-            gen_display = f"  [before_end]\n  {gen_before_eot}"
-            if gen_after_eot.strip():
-                gen_display += f"\n\n  [after_end] ({len(gen_after_eot.strip())} chars)\n  {gen_after_eot}"
-        else:
-            gen_display = f"  [no_end_seen]\n  {full_gen_text}"
-    elif generated is not None and tokenizer_type == "amx_bpe":
-        gen_display = f"  [amx_bpe generation]\n  {ids_to_text_amx(generated[0], amx_tok) if amx_tok else '[generation unavailable]'}"
-    else:
-        gen_display = "  [2D-body model: no generation]"
-
-    lines = [
-        "  [INPUT]",
-        f"  {snapshot_input}",
-        "",
-        "  [TARGET]",
-        f"  {snapshot_target}",
-        "",
-        "  [PREDICTION]",
-        f"  {snapshot_gen}",
-        "",
-        f"  [loss={loss.item():.4f}]",
-        "",
-        f"  [total_input_tokens={len(input_ids[0])} | total_target_tokens={len(target_ids[0])} | total_generated_tokens={actual_gen_count if generated is not None else 0} | prompt_length_tokens={len(prompt_ids[0])} | newly_generated_tokens={actual_gen_count if generated is not None else 0}]",
-    ]
-    _gen_elapsed = time.time() - _gen_start
-    _gen_tok_s = _gen_tokens / _gen_elapsed if _gen_elapsed > 0 else 0.0
-    _actual_gen_count = actual_gen_count
-    result = "\n".join(lines)
-    if return_latency:
-        return result, round(_gen_elapsed, 3), round(_gen_tok_s, 1), _actual_gen_count
-    return result
+__all__ = [
+    "ids_to_text_unicode",
+    "ids_to_text_amx",
+    "next_token_snapshot",
+    "autoregressive_snapshot",
+    "full_io_snapshot",
+    "top_k_samples",
+    "truncate_to_first_sample",
+]

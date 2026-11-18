@@ -138,7 +138,7 @@ def test_snapshot_splits_at_last_turn_assistant(dataset, batch):
     pua_to_name = {}
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
         fourth_byte = pua_code - 0xF0000
-        pua_to_name[fourth_byte] = f"<|atom:tinylab:v0:{name}|>"
+        pua_to_name[fourth_byte] = name  # Use canonical name directly
 
     # Reconstruct text to find the last turn:assistant
     def decode(ids):
@@ -179,7 +179,7 @@ def test_snapshot_splits_at_last_turn_assistant(dataset, batch):
         return "".join(parts)
 
     target_text = decode(labels)
-    assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
+    assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
 
     # Find the last turn:assistant
     last_assistant_idx = target_text.rfind(assistant_marker)
@@ -200,7 +200,7 @@ def test_snapshot_no_truncation_of_target_response(dataset, batch):
     pua_to_name = {}
     for name, pua_code in SPECIAL_TOKEN_PUA.items():
         fourth_byte = pua_code - 0xF0000
-        pua_to_name[fourth_byte] = f"<|atom:tinylab:v0:{name}|>"
+        pua_to_name[fourth_byte] = name  # Use canonical name directly
 
     def decode(ids):
         tid_list = [int(x) for x in ids]
@@ -240,7 +240,7 @@ def test_snapshot_no_truncation_of_target_response(dataset, batch):
         return "".join(parts)
 
     target_text = decode(parts)
-    assistant_marker = "<|atom:tinylab:v0:turn:assistant|>"
+    assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
     last_idx = target_text.rfind(assistant_marker)
     response = target_text[last_idx + len(assistant_marker) :]
 
@@ -271,4 +271,4 @@ def test_snapshot_has_sections(snapshot_output):
     assert "[TARGET]" in snapshot_output
     assert "[PREDICTION]" in snapshot_output
     assert "[loss=" in snapshot_output
-    assert "[total_input_tokens=" in snapshot_output
+    assert "[input_tokens=" in snapshot_output
