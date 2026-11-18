@@ -236,16 +236,7 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
 
-  # ===== SFT Stage 10: RL Proofs v3 (5M tokens at 64k) =====
-  - name: sft-rl-proofs-v3
-    dataset: nemotron-math-proofs-v3-rl
-    total_tokens: 5242880        # 5M tokens (limited dataset)
-    lr: 0.0001
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 65536
-
-  # ===== SFT Stage 11: RL Advanced Calculations (1M tokens at 64k) =====
+  # ===== SFT Stage 10: RL Advanced Calculations (1M tokens at 64k) =====
   - name: sft-rl-advanced-calc
     dataset: nemotron-rl-math-advanced-calculations
     total_tokens: 1048576        # 1M tokens (limited dataset)

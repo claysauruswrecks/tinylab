@@ -25,8 +25,8 @@ All defaults come from m2r.config.DataConfig / TrainConfig.
 # The inline mode wraps reasoning_content between these tags and prepends
 # to content.  These are the exact tags used by NVIDIA's
 # prepare_messages_for_chat_template for reasoning_content="inline".
-INLINE_THINKING_OPEN = "<" + chr(0x3093) + chr(0x3068) + chr(0x3093) + "king>"
-INLINE_THINKING_CLOSE = "/" + chr(0x3093) + chr(0x3068) + chr(0x3093) + "king>"
+INLINE_THINKING_OPEN = "<thinking>"
+INLINE_THINKING_CLOSE = "</thinking>"
 
 
 
@@ -306,7 +306,7 @@ class TokenizedDataset:
         # Math Proofs v2 — multi-turn messages with reasoning_content
         ("nvidia/Nemotron-Math-Proofs-v2", None): "messages",
         # RL datasets — structured problem/expected_answer (SFT conversion)
-        ("nvidia/Nemotron-Math-Proofs-v3-RL", None): "problem",
+        # NOTE: proofs-v3-rl removed — no response/answer field
         ("nvidia/Nemotron-RL-math-OpenMathReasoning", None): "question",
         ("nvidia/Nemotron-RL-math-stack_overflow", None): "question",
         # Advanced calculations — parquet with prompt/ground_truth
@@ -437,7 +437,7 @@ class TokenizedDataset:
             "nvidia/OpenCodeReasoning",
             "nvidia/OpenCodeReasoning-v1",
             "nvidia/Nemotron-Math-Proofs-v2",
-            "nvidia/Nemotron-Math-Proofs-v3-RL",
+            # nemotron-math-proofs-v3-rl removed: no response/answer field
             "nvidia/Nemotron-RL-math-OpenMathReasoning",
             "nvidia/Nemotron-RL-math-stack_overflow",
             "nvidia/Nemotron-RL-math-advanced_calculations",
@@ -598,9 +598,8 @@ class TokenizedDataset:
             needed_columns = ["input", "output", "index", "dataset", "split"]
 
         # RL datasets need the answer column for SFT conversion.
-        elif self.dataset_name == "nvidia/Nemotron-Math-Proofs-v3-RL":
-            needed_columns = ["problem", "expected_answer"]
-        elif self.dataset_name in (
+        # NOTE: proofs-v3-rl removed — no response/answer field
+        if self.dataset_name in (
             "nvidia/Nemotron-RL-math-OpenMathReasoning",
             "nvidia/Nemotron-RL-math-stack_overflow",
         ):
@@ -616,17 +615,23 @@ class TokenizedDataset:
             stream = self.dataset
             splits = list(stream.keys())
             split_name = "train" if "train" in splits else splits[0]
-            stream = stream[split_name]
+            split_data = stream[split_name]
 
-            # Apply shuffle ONCE with a fixed seed.  Per-epoch reseeding
-            # is handled by set_epoch(), which updates the effective seed
-            # to (shuffle_seed + epoch).  This follows the HF-recommended
-            # pattern: https://huggingface.co/docs/datasets/stream
-            stream = stream.shuffle(seed=self.seed, buffer_size=10_000)
+            # Apply shuffle only for HF Dataset objects (not plain lists).
+            # HF datasets 5.x removed buffer_size; use seed only.
+            if hasattr(split_data, "shuffle"):
+                split_data = split_data.shuffle(seed=self.seed)
+
+            stream = split_data
 
             # Prune columns after shuffle to avoid loading unused data.
+            # Only select columns that actually exist in the dataset
+            # (local parquet files may have different columns than expected).
             if hasattr(stream, "select_columns"):
-                stream = stream.select_columns(needed_columns)
+                available = set(stream.column_names) if hasattr(stream, "column_names") else set()
+                cols_to_select = [c for c in needed_columns if c in available]
+                if cols_to_select:
+                    stream = stream.select_columns(cols_to_select)
 
             # Tell the dataset which epoch we're on.  The effective seed
             # becomes self.seed + epoch, giving each epoch a different
@@ -735,9 +740,8 @@ class TokenizedDataset:
         # Use default patterns if none provided
         if delimiters is None:
             delimiters = [
-                {"start": "</think>", "end": "</think>"},
-                {"start": "</think>", "end": "</think>"},
-                {"start": "</think>", "end": "</think>"},
+                {"start": "<think>", "end": "</think>"},
+                {"start": "<thinking>", "end": "</thinking>"},
                 {"start": "````thinking````", "end": "````/thinking````"},
                 {"start": "```", "end": "```"},
                 {"start": "<thought>", "end": "</thought>"},
@@ -1089,8 +1093,10 @@ class TokenizedDataset:
                     self._format_messages(messages, reasoning_config)
                 )
             elif isinstance(item, dict) and "prompt" in item and "ground_truth" in item:
-                # Advanced calculations (parquet): prompt + ground_truth.
-                # Convert to SFT format.
+                # Advanced calculations (parquet): prompt + expanded_completion
+                # (reasoning) + simplified_values (answer).
+                # expanded_completion is a list like ['cos(radians=3.0)', '0.14112']
+                # representing tool call steps and final result.
                 config_key = self._resolve_config_key()
                 reasoning_config = None
                 if config_key:
@@ -1101,6 +1107,20 @@ class TokenizedDataset:
                             "reasoning_mode": cfg.get("reasoning_mode", "native"),
                             "delimiters": cfg.get("reasoning", {}).get("delimiters"),
                         }
+                        # Check for column_reasoning/column_answer overrides
+                        reasoning_col = cfg.get("column_reasoning", "expanded_completion")
+                        answer_col = cfg.get("column_answer", "ground_truth")
+                        if reasoning_col in item and answer_col in item:
+                            reasoning_text = str(item[reasoning_col])
+                            answer_text = str(item[answer_col])
+                            messages = [
+                                {"role": "user", "content": item["prompt"]},
+                                {"role": "assistant", "content": answer_text, "reasoning_content": reasoning_text},
+                            ]
+                            texts_to_tokenize.append(
+                                self._format_messages(messages, reasoning_config)
+                            )
+                            continue
                 messages = [
                     {"role": "user", "content": item["prompt"]},
                     {"role": "assistant", "content": item["ground_truth"]},
@@ -1111,7 +1131,8 @@ class TokenizedDataset:
             elif isinstance(item, dict) and "problem" in item and "solution" in item:
                 # Human reasoning dataset: problem + solution.
                 # The solution column is a full human-written reasoning trace
-                # (no delimiters). We use it directly as the assistant response.
+                # with "**Final Answer**" as the delimiter between reasoning
+                # and answer. Split at this delimiter.
                 config_key = self._resolve_config_key()
                 reasoning_config = None
                 if config_key:
@@ -1122,6 +1143,21 @@ class TokenizedDataset:
                             "reasoning_mode": cfg.get("reasoning_mode", "native"),
                             "delimiters": cfg.get("reasoning", {}).get("delimiters"),
                         }
+                        # Check for column_answer_delimiter override
+                        delim = cfg.get("column_answer_delimiter")
+                        if delim and delim in item["solution"]:
+                            parts = item["solution"].split(delim, 1)
+                            reasoning_text = parts[0].strip()
+                            answer_text = parts[1].strip()
+                            messages = [
+                                {"role": "user", "content": item["problem"]},
+                                {"role": "assistant", "content": answer_text, "reasoning_content": reasoning_text},
+                            ]
+                            texts_to_tokenize.append(
+                                self._format_messages(messages, reasoning_config)
+                            )
+                            continue
+                # Fallback: no delimiter found, use full solution as answer
                 messages = [
                     {"role": "user", "content": item["problem"]},
                     {"role": "assistant", "content": item["solution"]},

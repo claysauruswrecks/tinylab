@@ -1,95 +1,55 @@
 # Dataset configuration for tinylab data pipeline.
-#
-# Each dataset entry declares:
-#   - source: HuggingFace dataset name (or "local", "arithmetic")
-#   - dataset_config: HF dataset config if applicable
-#   - column: column name for content
-#   - format: "multi-turn" (has messages), "structured" (has named fields), "raw" (full sequence)
-#   - reasoning_mode: how to handle reasoning_content in assistant messages
-#       - "native": pass reasoning_content through (default; requires tokenizer support)
-#       - "inline": wrap in ````thinking```` tags and prepend to content
-#       - "strip": discard reasoning_content entirely
-#       - "parse": if reasoning_content is missing, parse embedded delimiters from content
-#   - reasoning: (optional, used with "parse" mode)
-#       - delimiters: ordered list of {start, end} patterns to try
 
 datasets:
   nemotron-sft-math-v4:
     source: nvidia/Nemotron-SFT-Math-v4
     column: messages
     format: multi-turn
-    reasoning_mode: parse
+    reasoning_mode: native
 
   nemotron-sft-math-v4-opencode:
     source: nvidia/OpenCodeReasoning
     dataset_config: split_0
-    column: input
+    column: output
     format: structured
     reasoning_mode: parse
     reasoning:
       delimiters:
-        - start: "</think>"
+        - start: "<think>"
           end: "</think>"
 
-  # Nemotron-Math-Proofs-v2: proof-generation, verification, meta-verification
-  # Has reasoning_content in assistant messages (DeepSeek-V4 traces)
   nemotron-math-proofs-v2:
     source: nvidia/Nemotron-Math-Proofs-v2
     column: messages
     format: multi-turn
-    reasoning_mode: parse
-
-  # Nemotron-Math-Proofs-v3-RL: RLVR proof prompts (single-turn user)
-  # No reasoning_content — convert to SFT using problem + expected_answer
-  nemotron-math-proofs-v3-rl:
-    source: nvidia/Nemotron-Math-Proofs-v3-RL
-    column: problem
-    format: structured
     reasoning_mode: native
 
-  # Nemotron-RL-math-OpenMathReasoning: RLVR math Q&A
-  # No reasoning_content — convert to SFT using question + expected_answer
   nemotron-rl-math-open-math-reasoning:
     source: nvidia/Nemotron-RL-math-OpenMathReasoning
     column: question
     format: structured
     reasoning_mode: native
 
-  # Nemotron-RL-math-stack_overflow: RLVR math Q&A from StackOverflow
-  # No reasoning_content — convert to SFT using question + expected_answer
   nemotron-rl-math-stack-overflow:
     source: nvidia/Nemotron-RL-math-stack_overflow
     column: question
     format: structured
     reasoning_mode: native
 
-  # Nemotron-RL-math-advanced_calculations: RLVR multi-step calculator
-  # Parquet format with prompt/ground_truth — convert to SFT
   nemotron-rl-math-advanced-calculations:
     source: nvidia/Nemotron-RL-math-advanced_calculations
     column: prompt
+    column_reasoning: expanded_completion
+    column_answer: simplified_values
     format: structured
     reasoning_mode: native
 
-  # Nemotron-Math-HumanReasoning: human-written Olympiad math solutions
-  # Columns: problem (user prompt), solution (full reasoning trace),
-  #           expected_answer (ground truth), solution_type (quality tier)
-  # 250 rows total: 50 per tier (human_stage1-4, qwq_32b_preview)
-  # License: cc-by-nc-4.0 (non-commercial)
   nemotron-math-human-reasoning:
     source: nvidia/Nemotron-Math-HumanReasoning
     column: problem
+    column_answer_delimiter: "**Final Answer**"
     format: structured
     reasoning_mode: native
-
-  open-r1-math-220k:
-    column: messages
-    format: multi-turn
-    reasoning_mode: parse
-    reasoning:
-      delimiters:
-        - start: ""
-          end: ""
 
   nemotron-pretrain-formal-logic:
     source: nvidia/Nemotron-Pretraining-Specialized-v1.1

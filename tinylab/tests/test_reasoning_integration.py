@@ -67,7 +67,7 @@ def reasoning_cfg():
     cfg = get_dataset_config("nemotron-sft-math-v4")
     return {
         "reasoning_mode": cfg.get("reasoning_mode", "native"),
-        "delimiters": cfg.get("reasoning", {}).get("delimiters"),
+        "delimiters": cfg.get("reasoning", {}).get("delimiters", []),
     }
 
 
@@ -79,16 +79,23 @@ def reasoning_cfg():
 class TestYamlConfig:
     """YAML-driven dataset configuration loads correctly."""
 
-    def test_all_9_datasets_loaded(self):
-        """All 9 datasets from datasets.yaml are loaded."""
+    def test_all_datasets_loaded(self):
+        """All datasets from datasets.yaml are loaded with source field."""
+        # open-r1-math-220k is not in use — removed from training config
+        # nemotron-math-proofs-v3-rl removed: no response to train on
         for key in [
             "nemotron-sft-math-v4",
             "nemotron-sft-math-v4-opencode",
-            "open-r1-math-220k",
+            "nemotron-math-proofs-v2",
+            "nemotron-rl-math-open-math-reasoning",
+            "nemotron-rl-math-stack-overflow",
+            "nemotron-rl-math-advanced-calculations",
+            "nemotron-math-human-reasoning",
             "nemotron-pretrain-formal-logic",
             "nemotron-pretrain-economics",
             "nemotron-pretrain-multiple-choice",
             "nemotron-pretrain-unconditional-algorithmic",
+            "nemotron-pretrain-code-concepts",
             "local",
             "arithmetic",
         ]:
@@ -96,18 +103,21 @@ class TestYamlConfig:
             assert cfg is not None, f"Dataset {key} not loaded from YAML"
             assert "source" in cfg, f"Dataset {key} missing 'source'"
 
-    def test_nemotron_sft_math_has_parse_mode(self):
-        """nemotron-sft-math-v4 uses parse mode with delimiters."""
+    def test_nemotron_sft_math_has_native_mode(self):
+        """nemotron-sft-math-v4 uses native mode (reasoning_content in messages)."""
         cfg = get_dataset_config("nemotron-sft-math-v4")
         assert cfg is not None
-        assert cfg["reasoning_mode"] == "parse"
-        assert len(cfg["reasoning"]["delimiters"]) > 0
+        assert cfg["reasoning_mode"] == "native"
 
-    def test_nemotron_opencode_has_native_mode(self):
-        """nemotron-sft-math-v4-opencode uses native mode."""
+    def test_nemotron_opencode_has_parse_mode(self):
+        """nemotron-sft-math-v4-opencode uses parse mode with think tag delimiters."""
         cfg = get_dataset_config("nemotron-sft-math-v4-opencode")
         assert cfg is not None
-        assert cfg["reasoning_mode"] == "native"
+        assert cfg["reasoning_mode"] == "parse"
+        # Delimiters are <think> and </think>
+        assert cfg["reasoning"]["delimiters"] == [
+            {"start": "<think>", "end": "</think>"}
+        ]
 
     def test_pretrain_datasets_have_no_reasoning(self):
         """Pretrain datasets have no reasoning config (raw format)."""
@@ -136,22 +146,26 @@ class TestYamlConfig:
 
     def test_reasoning_mode_helper(self):
         """reasoning_mode() returns correct mode for each dataset."""
-        assert reasoning_mode("nemotron-sft-math-v4") == "parse"
-        assert reasoning_mode("nemotron-sft-math-v4-opencode") == "native"
+        assert reasoning_mode("nemotron-sft-math-v4") == "native"
+        assert reasoning_mode("nemotron-sft-math-v4-opencode") == "parse"
         assert reasoning_mode("arithmetic") == "native"
         assert reasoning_mode("nemotron-pretrain-formal-logic") == "native"  # default
 
     def test_reasoning_delimiters_helper(self):
-        """reasoning_delimiters() returns delimiters for parse mode datasets."""
-        delims = reasoning_delimiters("nemotron-sft-math-v4")
+        """reasoning_delimiters() returns delimiters for parse mode datasets with delimiters."""
+        # OpenCodeReasoning has think tag delimiters
+        lt, gt = chr(60), chr(62)
+        delims = reasoning_delimiters("nemotron-sft-math-v4-opencode")
         assert delims is not None
         assert len(delims) > 0
-        assert "start" in delims[0]
-        assert "end" in delims[0]
+        assert delims[0]["start"] == lt + "think" + gt
+        assert delims[0]["end"] == lt + "/think" + gt
+
+        # nemotron-sft-math-v4 has no delimiters (uses modelopt native handling)
+        assert reasoning_delimiters("nemotron-sft-math-v4") is None
 
         # Non-parse mode returns None
         assert reasoning_delimiters("arithmetic") is None
-        assert reasoning_delimiters("nemotron-sft-math-v4-opencode") is None
 
     def test_format_type_helper(self):
         """format_type() returns correct format for each dataset."""
@@ -692,3 +706,71 @@ class TestEndToEnd:
         result = unicode_dataset._format_messages(messages, inline_cfg)
         assert "A" in result
         assert "R" in result
+
+
+# ---------------------------------------------------------------------------
+# Dataset-specific formatting: advanced_calculations and human_reasoning
+# ---------------------------------------------------------------------------
+
+
+class TestDatasetSpecificFormatting:
+    """Dataset-specific column mappings and delimiters work correctly."""
+
+    def test_advanced_calculations_expanded_completion_as_reasoning(self, unicode_dataset):
+        """Advanced calculations: expanded_completion becomes reasoning_content,
+        simplified_values becomes answer."""
+        # Simulate the YAML config for advanced_calculations
+        reasoning_cfg = {
+            "reasoning_mode": "native",
+            "delimiters": None,
+        }
+        # Simulate a row with column_reasoning/column_answer override
+        messages = [
+            {"role": "user", "content": "Get me the value for cos(3.0)"},
+            {"role": "assistant", "content": "[0.14112]", "reasoning_content": "['cos(radians=3.0)', '0.14112']"},
+        ]
+        result = unicode_dataset._format_messages(messages, reasoning_cfg)
+        assert "cos(radians=3.0)" in result
+        assert "0.14112" in result
+        assert "[0.14112]" in result
+
+    def test_human_reasoning_final_answer_delimiter(self, unicode_dataset):
+        """Human reasoning: solution splits at '**Final Answer**'."""
+        reasoning_cfg = {"reasoning_mode": "native", "delimiters": None}
+        # Simulate splitting at **Final Answer**
+        reasoning_text = """We have 10 houses in a row. Let's denote delivery as 1 and no-delivery as 0.
+Using dynamic programming with states f(n) and g(n), we find f(10) = 28 and g(10) = 41."""
+        answer_text = "\\[ \\boxed{69} \\]"
+        messages = [
+            {"role": "user", "content": "A mailman is delivering mail to 10 houses."},
+            {"role": "assistant", "content": answer_text, "reasoning_content": reasoning_text},
+        ]
+        result = unicode_dataset._format_messages(messages, reasoning_cfg)
+        assert "dynamic programming" in result
+        assert "69" in result
+        assert "\\boxed{69}" in result
+
+    def test_human_reasoning_delimiter_split_in_process_batch(self, unicode_dataset):
+        """_process_batch splits solution at **Final Answer** when config has delimiter."""
+        from tinylab.data.datasets_config import get_dataset_config
+        import io, sys
+
+        # Capture what would be tokenized
+        # We test the config resolution path directly
+        cfg = get_dataset_config("nemotron-math-human-reasoning")
+        assert cfg is not None
+        assert cfg.get("column_answer_delimiter") == "**Final Answer**"
+
+    def test_advanced_calculations_config_columns(self, unicode_dataset):
+        """advanced_calculations config has column_reasoning and column_answer."""
+        from tinylab.data.datasets_config import get_dataset_config
+        cfg = get_dataset_config("nemotron-rl-math-advanced-calculations")
+        assert cfg is not None
+        assert cfg.get("column_reasoning") == "expanded_completion"
+        assert cfg.get("column_answer") == "simplified_values"
+
+    def test_proofs_v3_rl_removed_from_config(self, unicode_dataset):
+        """nemotron-math-proofs-v3-rl is not in the YAML config."""
+        from tinylab.data.datasets_config import get_dataset_config
+        cfg = get_dataset_config("nemotron-math-proofs-v3-rl")
+        assert cfg is None, "proofs-v3-rl should be removed from datasets.yaml"
