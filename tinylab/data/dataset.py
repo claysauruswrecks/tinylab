@@ -742,8 +742,9 @@ class TokenizedDataset:
             delimiters = [
                 {"start": "<think>", "end": "</think>"},
                 {"start": "<thinking>", "end": "</thinking>"},
+                {"start": "<reasoning>", "end": "</reasoning>"},
+                {"start": "[REASONING]", "end": "[/REASONING]"},
                 {"start": "````thinking````", "end": "````/thinking````"},
-                {"start": "```", "end": "```"},
                 {"start": "<thought>", "end": "</thought>"},
             ]
 
