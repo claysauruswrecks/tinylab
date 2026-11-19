@@ -44,6 +44,8 @@ def parse_args() -> argparse.Namespace:
         help="Number of full passes through the dataset. Overrides --total-tokens when set (used by train-top).",
     )
     p.add_argument("--tokens-per-step", type=int, default=None)
+    p.add_argument("--batch-size", type=int, default=None,
+                   help="Number of sequences per training step (default: 1)")
     p.add_argument("--wandb-project", type=str, default=None)
     p.add_argument("--wandb-run-name", type=str, default=None)
     p.add_argument("--wandb-entity", type=str, default=None)

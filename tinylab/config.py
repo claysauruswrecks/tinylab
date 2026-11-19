@@ -481,6 +481,7 @@ class DataConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, from_attributes=True)
     sequence_length: int = 16384
+    batch_size: int = 1  # Number of sequences per training step (1 = single-sequence streaming)
     seq_len_cap: int | None = None  # Cap sequences to max length (None = no cap)
     num_epochs: int | None = None  # Number of full passes through the dataset (None = use total_tokens from config)
     tokenizer: str = "nvidia/NVIDIA-Nemotron-Nano-9B-v2"

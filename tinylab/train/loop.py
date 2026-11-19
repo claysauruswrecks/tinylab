@@ -137,7 +137,7 @@ def training_loop(session: TrainingSession) -> None:
     best_val_loss = float("inf")
     step = resume_step
     tokens_seen = resume_tokens_seen
-    batch_size = 1
+    batch_size = config.data.batch_size
 
     tk_cache: dict[str, Any] = {}
     loss_history: list[tuple[int, float]] = []
@@ -163,7 +163,7 @@ def training_loop(session: TrainingSession) -> None:
 
     try:
         print("Starting training loop...", flush=True)
-        dl = create_dataloader(dataset)
+        dl = create_dataloader(dataset, batch_size=batch_size)
         batch_iter = iter(dl)
         for batch in batch_iter:
             input_ids = batch["input_ids"].to(device)
@@ -370,7 +370,7 @@ def training_loop(session: TrainingSession) -> None:
                 # matters for detecting a genuine performance regression.
 
             step += 1
-            tokens_seen += config.train.tokens_per_step or config.data.sequence_length
+            tokens_seen += batch_size * config.data.sequence_length
 
             # Periodic throughput sampling — captures ramp-over-time trajectory.
             # Deduct snapshot wall time so tok/s reflects training only.

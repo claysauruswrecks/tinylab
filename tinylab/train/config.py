@@ -41,6 +41,8 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
         object.__setattr__(config.train, "total_tokens", args.total_tokens)
     if args.tokens_per_step is not None:
         object.__setattr__(config.train, "tokens_per_step", args.tokens_per_step)
+    if args.batch_size is not None:
+        object.__setattr__(config.data, "batch_size", args.batch_size)
     if args.wandb_project is not None:
         object.__setattr__(config.train, "wandb_project", args.wandb_project)
     if args.wandb_entity is not None:

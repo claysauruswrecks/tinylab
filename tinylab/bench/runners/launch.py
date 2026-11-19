@@ -187,6 +187,9 @@ def build_train_args(
     if experiment.tokens_per_step is not None:
         args.extend(["--tokens-per-step", str(experiment.tokens_per_step)])
 
+    if experiment.batch_size is not None:
+        args.extend(["--batch-size", str(experiment.batch_size)])
+
     if experiment.lr is not None:
         args.extend(["--lr", str(experiment.lr)])
 

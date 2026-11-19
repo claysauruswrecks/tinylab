@@ -1337,31 +1337,95 @@ def create_dataloader(
 ) -> Iterator[Dict[str, torch.Tensor]]:
     """Create an iterator that yields training-ready batches.
 
-    Because the dataset is infinite-streaming, ``batch_size`` is always 1
-    (each yielded sample is a single sequence).  The wrapper is provided
-    for compatibility with the existing training-loop interface, but in
-    practice the training loop can iterate directly over the dataset and
-    call ``dataset.create_training_batch(seq)`` itself.
+    The dataset streams sequences one at a time.  When ``batch_size > 1``
+    the loader collects ``batch_size`` consecutive sequences, collates
+    them into ``[batch_size, seq_length]`` tensors, and yields each
+    batch.  This enables true multi-sequence training on top of the
+    infinite-streaming dataset.
 
     Args:
         dataset: A :class:`TokenizedDataset` instance.
-        batch_size: Ignored (always 1 for streaming).
+        batch_size: Number of sequences per batch.  1 = single-sequence
+                    streaming (the legacy default).
         collate_fn: Optional custom collate.  Defaults to wrapping each
-                    sequence with ``create_training_batch``.
+                    sequence with ``dataset.create_training_batch(seq)``.
         num_workers: Ignored (single-threaded streaming).
 
     Yields:
-        Dict with keys ``input_ids`` and ``labels``, each ``[1, seq_length]``.
+        Dict with keys ``input_ids``, ``labels`` (and optionally
+        ``loss_mask``), each shaped ``[batch_size, seq_length]``.
 
     Returns:
         An ``Iterator[Dict[str, torch.Tensor]]``.
     """
-    if collate_fn is None:
-        collate_fn = lambda seq: dataset.create_training_batch(seq[0])
+    def _collate_single(seq: torch.Tensor) -> Dict[str, torch.Tensor]:
+        """Collate one sequence into [1, seq_length] batch."""
+        return dataset.create_training_batch(seq)
 
-    def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
-        for seq in dataset:
-            yield collate_fn([seq])
+    def _collate_batch(seqs: list[torch.Tensor]) -> Dict[str, torch.Tensor]:
+        """Collate multiple sequences into [batch_size, seq_length] batch."""
+        stacked_input = torch.stack(seqs)
+        stacked_labels = torch.stack(seqs)
+        batch: Dict[str, torch.Tensor] = {
+            "input_ids": stacked_input,
+            "labels": stacked_labels,
+        }
+        # For unicode tokenizer, mask out everything before the first
+        # turn:assistant PUA sequence.
+        if hasattr(dataset.tokenizer, "vocab_size") and dataset.tokenizer.vocab_size > 256:
+            loss_mask = torch.ones_like(stacked_input, dtype=stacked_input.dtype)
+            for b in range(stacked_input.shape[0]):
+                ids = stacked_input[b]
+                found = False
 
-    return _batch_stream()
+                if getattr(dataset, "_tokenizer_type", None) == "amx_bpe":
+                    try:
+                        from tokenizers import Tokenizer
+                        amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
+                        amx_tok = Tokenizer.from_file(str(amx_path))
+                        from ..train.snapshot import ids_to_text_amx
+                        text = ids_to_text_amx(ids, amx_tok)
+                        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
+                        marker_pos = text.find(assistant_marker)
+                        if marker_pos >= 0:
+                            lo, hi = 0, len(ids)
+                            while lo < hi:
+                                mid = (lo + hi) // 2
+                                t = ids_to_text_amx(ids[:mid], amx_tok)
+                                if t.find(assistant_marker) >= 0:
+                                    hi = mid
+                                else:
+                                    lo = mid + 1
+                            loss_mask[b, :lo] = 0
+                            found = True
+                    except Exception:
+                        pass
+
+                if not found:
+                    for j in range(len(ids)):
+                        if ids[j] in dataset._pua_safe_banned_tokens(dataset.vocab_size):
+                            loss_mask[b, :j] = 0
+                            found = True
+                            break
+            batch["loss_mask"] = loss_mask
+        return batch
+
+    if batch_size <= 1:
+        # Legacy single-sequence streaming
+        if collate_fn is None:
+            collate_fn = _collate_single
+        def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
+            for seq in dataset:
+                yield collate_fn(seq)
+        return _batch_stream()
+    else:
+        # Multi-sequence batching
+        def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
+            buffer: list[torch.Tensor] = []
+            for seq in dataset:
+                buffer.append(seq)
+                if len(buffer) == batch_size:
+                    yield _collate_batch(buffer)
+                    buffer = []
+        return _batch_stream()
 

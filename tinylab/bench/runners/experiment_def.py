@@ -53,6 +53,7 @@ class ExperimentDef:
     # Data
     total_tokens: int | None = None
     tokens_per_step: int | None = None
+    batch_size: int | None = None
     seq_len: int | None = None
     seq_len_cap: int | None = None
     data_source: str | None = None
@@ -159,6 +160,7 @@ class ExperimentDef:
             sliding_window=d.get("sliding_window"),
             total_tokens=d.get("total_tokens"),
             tokens_per_step=d.get("tokens_per_step"),
+            batch_size=d.get("batch_size"),
             seq_len=d.get("seq_len"),
             seq_len_cap=d.get("seq_len_cap"),
             data_source=d.get("data_source"),

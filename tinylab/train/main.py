@@ -364,8 +364,8 @@ def train(args: argparse.Namespace) -> None:
         total_tokens = num_epochs * est_dataset_tokens
         object.__setattr__(config.train, "total_tokens", total_tokens)
         print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,}")
-    # Compute actual tokens per step (batch_size is always 1).
-    actual_tokens_per_step = config.data.sequence_length
+    # Compute actual tokens per step (batch_size × seq_length).
+    actual_tokens_per_step = config.data.batch_size * config.data.sequence_length
     total_steps = config.train.total_tokens // actual_tokens_per_step
     effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
 
@@ -379,7 +379,7 @@ def train(args: argparse.Namespace) -> None:
     print(f"  Dataset:    {config.data.dataset_name} (config={config.data.dataset_config})")
     print(f"  Tokenizer:  {args.tokenizer_type} (vocab={dataset.tokenizer.vocab_size:,})")
     print(f"  Seq len:    {config.data.sequence_length:,}")
-    print(f"  Tokens/step: {actual_tokens_per_step:,} (batch_size=1 x seq_len)")
+    print(f"  Tokens/step: {actual_tokens_per_step:,} (batch_size={config.data.batch_size} x seq_len={config.data.sequence_length:,})")
     print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
     print(
         f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps"
@@ -700,6 +700,8 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             object.__setattr__(stage_config.optim, "weight_decay", stage["weight_decay"])
         if "sequence_length" in stage:
             object.__setattr__(stage_config.data, "sequence_length", stage["sequence_length"])
+        if "batch_size" in stage:
+            object.__setattr__(stage_config.data, "batch_size", stage["batch_size"])
         if "seed" in stage:
             object.__setattr__(stage_config.train, "seed", stage["seed"])
         if "num_epochs" in stage:

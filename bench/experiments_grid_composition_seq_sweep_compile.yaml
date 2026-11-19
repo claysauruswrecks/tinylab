@@ -15,7 +15,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s4096
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 4096
+    batch_size: 4096
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -41,7 +41,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s8192
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 8192
+    batch_size: 8192
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -67,7 +67,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s16384
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 16384
+    batch_size: 16384
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -93,7 +93,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s32768
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 32768
+    batch_size: 32768
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -119,7 +119,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s65536
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 65536
+    batch_size: 65536
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -145,7 +145,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s131072
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 131072
+    batch_size: 131072
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
