@@ -125,6 +125,11 @@ class ExperimentDef:
     n_experts: int | None = None
     re_inject: bool = False
 
+    # Attention config (GQA/MQA)
+    d_head: int | None = None
+    kv_heads: int | None = None
+    q_heads: int | None = None
+
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> ExperimentDef:
         """Construct from a YAML-loaded dict."""
@@ -199,6 +204,9 @@ class ExperimentDef:
             n_rounds=d.get("n_rounds"),
             n_experts=d.get("n_experts"),
             re_inject=bool(d.get("re_inject", False)),
+            d_head=d.get("d_head"),
+            kv_heads=d.get("kv_heads"),
+            q_heads=d.get("q_heads"),
         )
 
     def to_dict(self) -> dict[str, Any]:

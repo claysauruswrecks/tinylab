@@ -513,6 +513,25 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help="Composition: Enable input re-injection via beta. Ignored unless --model=composition.",
     )
+    # Attention config (GQA/MQA)
+    p.add_argument(
+        "--d-head",
+        type=int,
+        default=None,
+        help="Override d_head (head dimension). Defaults to config value.",
+    )
+    p.add_argument(
+        "--kv-heads",
+        type=int,
+        default=None,
+        help="Override kv_heads (number of KV heads for GQA/MQA). Defaults to config value.",
+    )
+    p.add_argument(
+        "--q-heads",
+        type=int,
+        default=None,
+        help="Override q_heads (number of query heads). Defaults to config value.",
+    )
     # YAML experiment config (staged pipeline)
     p.add_argument(
         "--config",

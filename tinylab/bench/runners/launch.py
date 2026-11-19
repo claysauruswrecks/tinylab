@@ -339,6 +339,14 @@ def build_train_args(
     if experiment.re_inject:
         args.append("--re-inject")
 
+    # Attention config (GQA/MQA)
+    if experiment.d_head is not None:
+        args.extend(["--d-head", str(experiment.d_head)])
+    if experiment.kv_heads is not None:
+        args.extend(["--kv-heads", str(experiment.kv_heads)])
+    if experiment.q_heads is not None:
+        args.extend(["--q-heads", str(experiment.q_heads)])
+
     # Data / training budget (duplicate of seq_len/total_tokens check above — harmless)
     # Kept for backward compatibility with YAML experiments that only set these
 

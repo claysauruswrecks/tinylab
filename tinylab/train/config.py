@@ -119,6 +119,15 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
         warnings.warn(f"Extension mode: {args.extension_mode}")
     if args.loss is not None:
         warnings.warn(f"Loss type: {args.loss}")
+    if args.d_head is not None:
+        object.__setattr__(config.model, "d_head", args.d_head)
+        warnings.warn(f"d_head override: {args.d_head}")
+    if args.kv_heads is not None:
+        object.__setattr__(config.model, "kv_heads", args.kv_heads)
+        warnings.warn(f"kv_heads override: {args.kv_heads}")
+    if args.q_heads is not None:
+        object.__setattr__(config.model, "q_heads", args.q_heads)
+        warnings.warn(f"q_heads override: {args.q_heads}")
 
 
 def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
