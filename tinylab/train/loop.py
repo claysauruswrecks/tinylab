@@ -293,12 +293,12 @@ def training_loop(session: TrainingSession) -> None:
                 # Propagate snapshot data to loop scope so it survives
                 # when validation never runs (short grid runs).
                 if step_metrics is not None:
-                    _, _, _, _, _snap_lat, _snap_tok, _, _snap_gen = step_metrics
+                    _, _, _, _, _snap_lat, _snap_tok, _snap_gen_elapsed, _snap_gen = step_metrics
                     if _snap_lat is not None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
                         snap_actual_gen = _snap_gen
-                        snapshot_elapsed_total += _snap_lat
+                        snapshot_elapsed_total += _snap_lat + (_snap_gen_elapsed or 0)
 
             # Validation + ICL probes
             if step > 0 and step % config.train.val_every == 0:
@@ -468,9 +468,9 @@ def training_loop(session: TrainingSession) -> None:
                 wandb.log(
                     {
                         "inference_pp_latency": snap_latency,
-                        "inference_tok_s": snap_tok_s,
+                        "inference_pp_tok_s": 1.0 / snap_latency if snap_latency and snap_latency > 0 else None,
+                        "inference_gen_tok_s": snap_tok_s,
                         "inference_actual_gen_count": snap_actual_gen,
-                        "inference_actual_gen_tok_s": snap_actual_gen_tok_s,
                     }
                 )
             except Exception:
@@ -1101,49 +1101,43 @@ def _run_validation(
     print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
 
     # Inference metrics to W&B
-    _sagen_tok_s = None
-    if snap_tok_s is not None and snap_tok_s > 0:
-        _sagen_tok_s = snap_tok_s
+    _is_slow = any(
+        _k in type(model).__name__
+        for _k in [
+            "RLTModel",
+            "CoconutModel",
+            "FPRMModel",
+            "LotusModel",
+            "CodiModel",
+            "SimCoTModel",
+            "CompositionModel",
+            "SandwichModel",
+        ]
+    )
+    _wbtoks = 16 if _is_slow else 64
+    _wb_snap = full_io_snapshot(
+        model,
+        input_ids,
+        labels,
+        tk_cache.get("tokenizer") if tk_cache else None,
+        device=device,
+        max_new_tokens=_wbtoks,
+        tokenizer_type=args.tokenizer_type,
+        tokenizer_cache=tk_cache,
+        reasoning_mode=False,
+        think_temp=getattr(args, "think_temperature", 0.7),
+        think_top_p=getattr(args, "think_top_p", 0.95),
+        return_latency=True,
+    )
+    if isinstance(_wb_snap, tuple):
+        _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[3], _wb_snap[4]
+        snap_latency = _slat
+        snap_tok_s = _stoks
+        snap_actual_gen = _sagen
     else:
-        _is_slow = any(
-            _k in type(model).__name__
-            for _k in [
-                "RLTModel",
-                "CoconutModel",
-                "FPRMModel",
-                "LotusModel",
-                "CodiModel",
-                "SimCoTModel",
-                "CompositionModel",
-                "SandwichModel",
-            ]
-        )
-        _wbtoks = 16 if _is_slow else 64
-        _wb_snap = full_io_snapshot(
-            model,
-            input_ids,
-            labels,
-            tk_cache.get("tokenizer") if tk_cache else None,
-            device=device,
-            max_new_tokens=_wbtoks,
-            tokenizer_type=args.tokenizer_type,
-            tokenizer_cache=tk_cache,
-            reasoning_mode=False,
-            think_temp=getattr(args, "think_temperature", 0.7),
-            think_top_p=getattr(args, "think_top_p", 0.95),
-            return_latency=True,
-        )
-        if isinstance(_wb_snap, tuple):
-            _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[3], _wb_snap[4]
-            snap_latency = _slat
-            snap_tok_s = _stoks
-            snap_actual_gen = _sagen
-        else:
-            snap_latency = None
-            snap_tok_s = None
-            snap_actual_gen = None
-        if snap_tok_s is not None and snap_tok_s > 0:
-            _sagen_tok_s = snap_tok_s
+        snap_latency = None
+        snap_tok_s = None
+        snap_actual_gen = None
 
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1
@@ -1174,9 +1168,9 @@ def _run_validation(
                 "l3_mb": l3_mb,
                 "efficiency_ratio": efficiency_ratio,
                 "inference_pp_latency": snap_latency,
-                "inference_tok_s": snap_tok_s,
+                "inference_pp_tok_s": 1.0 / snap_latency if snap_latency and snap_latency > 0 else None,
+                "inference_gen_tok_s": snap_tok_s,
                 "inference_actual_gen_count": snap_actual_gen,
-                "inference_actual_gen_tok_s": _sagen_tok_s,
                 "pareto_score": _pareto,
                 "pareto_throughput": _train_tok_s,
                 "pareto_inference": _infer_tok_s,
@@ -1190,7 +1184,7 @@ def _run_validation(
         )
     if snap_latency:
         print(
-            f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen, {_sagen_tok_s:.1f} actual tok/s)"
+            f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen)"
         )
         print(f"  Pareto score: {_pareto:.4f}")
 
