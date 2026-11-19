@@ -914,7 +914,7 @@ train-composition-pretrain:
 
 train-composition-ramp:
 	@echo "=== Composition Model Ramp: d256 l3 r3 w128 ==="
-	@echo "Pipeline: 20 pretrain stages (100M tokens each, seq 8k→16k→32k→64k) + 7 SFT reasoning stages"
+	@echo "Pipeline: 25 pretrain stages (50M tokens each, seq 8k→16k→32k→64k→128k) + 7 SFT reasoning stages (100M tokens each) = ~2.04B total"
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-ramp.yaml"
 	@echo ""

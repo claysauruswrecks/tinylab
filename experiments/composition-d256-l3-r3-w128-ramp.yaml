@@ -1,8 +1,8 @@
-# CompositionModel — 4-phase VSL ramp (8k → 16k → 32k → 64k)
+# CompositionModel — 5-phase VSL ramp (8k → 16k → 32k → 64k → 128k)
 # Pretrain: 50M tokens per dataset at each seq_len level
 # SFT/Reasoning: reasoning datasets trained after pretrain, sorted by tokens
-# Total: 20 pretrain × 50M + 7 SFT stages = ~1.35B tokens
-# Each pretrain dataset used at all 4 seq_lens; unique seed per stage for data variety
+# Total: 25 pretrain × 50M + 7 SFT × 100M = ~2.04B tokens
+# Each pretrain dataset used at all 5 seq_lens; unique seed per stage for data variety
 # SFT stages use total_tokens for large datasets, num_epochs for tiny datasets
 
 compile:
@@ -223,7 +223,7 @@ pipeline:
     sequence_length: 131072
     batch_size: 4
   - name: pretrain-algorithmic-128k
-    dataset: nemotron-pretrain-algorithmic
+    dataset: nemotron-pretrain-unconditional-algorithmic
     total_tokens: 52428800
     lr: 0.001
     seed: 282
@@ -242,6 +242,7 @@ pipeline:
     dataset: nemotron-rl-math-open-math-reasoning
     total_tokens: 104857600      # 100M tokens
     lr: 0.0001
+    seed: 302
     warmup_pct: 0.05
     weight_decay: 0.01
     sequence_length: 65536
@@ -252,6 +253,7 @@ pipeline:
     dataset: nemotron-rl-math-stack-overflow
     total_tokens: 104857600      # 100M tokens
     lr: 0.0001
+    seed: 312
     warmup_pct: 0.05
     weight_decay: 0.01
     sequence_length: 65536
@@ -262,6 +264,7 @@ pipeline:
     dataset: nemotron-sft-math-v4-opencode
     total_tokens: 104857600      # 100M tokens
     lr: 0.0001
+    seed: 322
     warmup_pct: 0.05
     weight_decay: 0.01
     sequence_length: 65536
@@ -273,6 +276,7 @@ pipeline:
     dataset: nemotron-rl-math-advanced-calculations
     total_tokens: 104857600      # 100M tokens
     lr: 0.0001
+    seed: 332
     warmup_pct: 0.05
     weight_decay: 0.01
     sequence_length: 65536
@@ -283,6 +287,7 @@ pipeline:
     dataset: nemotron-sft-math-v4
     total_tokens: 104857600      # 100M tokens
     lr: 0.0001
+    seed: 342
     warmup_pct: 0.05
     weight_decay: 0.01
     sequence_length: 65536
@@ -293,6 +298,7 @@ pipeline:
     dataset: nemotron-math-proofs-v2
     total_tokens: 104857600      # 100M tokens
     lr: 0.0001
+    seed: 352
     warmup_pct: 0.05
     weight_decay: 0.01
     sequence_length: 65536
@@ -303,6 +309,7 @@ pipeline:
     dataset: nemotron-math-human-reasoning
     total_tokens: 104857600      # 100M tokens
     lr: 0.0001
+    seed: 362
     warmup_pct: 0.05
     weight_decay: 0.01
     sequence_length: 65536
