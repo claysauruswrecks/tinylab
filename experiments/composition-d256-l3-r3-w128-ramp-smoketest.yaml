@@ -155,6 +155,15 @@ pipeline:
   lr: 0.001
   seed: 242
   sequence_length: 65536
+# ===== SFT Stage 1: RL Advanced Calculations (tiny dataset, uses total_tokens for smoketest) =====
+- name: sft-rl-advanced-calc
+  dataset: nemotron-rl-math-advanced-calculations
+  total_tokens: 1048576
+  lr: 0.0001
+  warmup_pct: 0.05
+  weight_decay: 0.01
+  sequence_length: 65536
+# ===== SFT Stage 2: OpenCodeReasoning =====
 - name: sft-opencode
   dataset: nemotron-sft-math-v4-opencode
   total_tokens: 1048576
@@ -162,6 +171,7 @@ pipeline:
   warmup_pct: 0.05
   weight_decay: 0.01
   sequence_length: 65536
+# ===== SFT Stage 3: SFT Math v4 =====
 - name: sft-math-v4
   dataset: nemotron-sft-math-v4
   total_tokens: 1048576
@@ -169,6 +179,7 @@ pipeline:
   warmup_pct: 0.05
   weight_decay: 0.01
   sequence_length: 65536
+# ===== SFT Stage 4: RL Stack Overflow =====
 - name: sft-rl-stack-overflow
   dataset: nemotron-rl-math-stack-overflow
   total_tokens: 1048576
@@ -176,6 +187,7 @@ pipeline:
   warmup_pct: 0.05
   weight_decay: 0.01
   sequence_length: 65536
+# ===== SFT Stage 5: RL OpenMathReasoning =====
 - name: sft-rl-open-math-reasoning
   dataset: nemotron-rl-math-open-math-reasoning
   total_tokens: 1048576
@@ -183,6 +195,7 @@ pipeline:
   warmup_pct: 0.05
   weight_decay: 0.01
   sequence_length: 65536
+# ===== SFT Stage 6: Math Proofs v2 =====
 - name: sft-math-proofs-v2
   dataset: nemotron-math-proofs-v2
   total_tokens: 1048576
@@ -190,16 +203,10 @@ pipeline:
   warmup_pct: 0.05
   weight_decay: 0.01
   sequence_length: 65536
+# ===== SFT Stage 7: Human Reasoning (tiny dataset) =====
 - name: sft-human-reasoning
   dataset: nemotron-math-human-reasoning
-  num_epochs: 1
-  lr: 0.0001
-  warmup_pct: 0.05
-  weight_decay: 0.01
-  sequence_length: 65536
-- name: sft-rl-advanced-calc
-  dataset: nemotron-rl-math-advanced-calculations
-  num_epochs: 1
+  total_tokens: 1048576
   lr: 0.0001
   warmup_pct: 0.05
   weight_decay: 0.01

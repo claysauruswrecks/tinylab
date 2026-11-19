@@ -1,9 +1,9 @@
 # CompositionModel — 4-phase VSL ramp (8k → 16k → 32k → 64k)
 # Pretrain: 50M tokens per dataset at each seq_len level
 # SFT/Reasoning: reasoning datasets trained after pretrain, sorted by tokens
-# Total: 20 pretrain × 50M + 2 reasoning × 50M/100M + 5 reasoning stages = ~2B tokens
+# Total: 20 pretrain × 50M + 7 SFT stages = ~1.35B tokens
 # Each pretrain dataset used at all 4 seq_lens; unique seed per stage for data variety
-# Reasoning stages use num_epochs for small datasets (advanced-calc, humanreasoning)
+# SFT stages use total_tokens for large datasets, num_epochs for tiny datasets
 
 compile:
   mode: max-autotune  # torch.compile mode: default | reduce-overhead | max-autotune
@@ -45,9 +45,9 @@ data:
   data_source: huggingface
   tokenizer: unicode
 
-# 4-phase VSL ramp: 20 pretrain stages + 7 reasoning stages = 27 total
+# 4-phase VSL ramp: 20 pretrain stages + 7 SFT stages = 27 total
 # Each pretrain dataset gets trained at 4 sequence lengths: 8k, 16k, 32k, 64k
-# Reasoning stages run at 64k (final context length)
+# SFT stages run at 64k (final context length)
 # Unique seed per stage (base 42 + offset) so revisiting the same dataset
 # yields a different shuffled slice of the data
 pipeline:
@@ -195,7 +195,16 @@ pipeline:
     seed: 242
     sequence_length: 65536
 
-  # ===== SFT Stage 5: OpenCodeReasoning (567,850 samples, 100M tokens at 64k) =====
+  # ===== SFT Stage 1: RL Advanced Calculations (6,000 samples, num_epochs at 64k) =====
+  - name: sft-rl-advanced-calc
+    dataset: nemotron-rl-math-advanced-calculations
+    num_epochs: 1                # 1 full pass through train split (6,000 samples)
+    lr: 0.0001
+    warmup_pct: 0.05
+    weight_decay: 0.01
+    sequence_length: 65536
+
+  # ===== SFT Stage 2: OpenCodeReasoning (567,850 samples, 100M tokens at 64k) =====
   - name: sft-opencode
     dataset: nemotron-sft-math-v4-opencode
     total_tokens: 104857600      # 100M tokens
@@ -204,7 +213,7 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
 
-  # ===== SFT Stage 6: SFT Math v4 (545,431 samples, 100M tokens at 64k) =====
+  # ===== SFT Stage 3: SFT Math v4 (545,431 samples, 100M tokens at 64k) =====
   - name: sft-math-v4
     dataset: nemotron-sft-math-v4
     total_tokens: 104857600      # 100M tokens
@@ -213,7 +222,7 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
 
-  # ===== SFT Stage 7: RL Stack Overflow (436,307 samples, 100M tokens at 64k) =====
+  # ===== SFT Stage 4: RL Stack Overflow (436,307 samples, 100M tokens at 64k) =====
   - name: sft-rl-stack-overflow
     dataset: nemotron-rl-math-stack-overflow
     total_tokens: 104857600      # 100M tokens
@@ -222,7 +231,7 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
 
-  # ===== SFT Stage 8: RL OpenMathReasoning (112,867 samples, 100M tokens at 64k) =====
+  # ===== SFT Stage 5: RL OpenMathReasoning (112,867 samples, 100M tokens at 64k) =====
   - name: sft-rl-open-math-reasoning
     dataset: nemotron-rl-math-open-math-reasoning
     total_tokens: 104857600      # 100M tokens
@@ -231,7 +240,7 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
 
-  # ===== SFT Stage 9: Math Proofs v2 (82,737 samples, 100M tokens at 64k) =====
+  # ===== SFT Stage 6: Math Proofs v2 (82,737 samples, 100M tokens at 64k) =====
   - name: sft-math-proofs-v2
     dataset: nemotron-math-proofs-v2
     total_tokens: 104857600      # 100M tokens
@@ -240,7 +249,7 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
 
-  # ===== SFT Stage 10: Human Reasoning (250 samples, num_epochs at 64k) =====
+  # ===== SFT Stage 7: Human Reasoning (250 samples, num_epochs at 64k) =====
   - name: sft-human-reasoning
     dataset: nemotron-math-human-reasoning
     num_epochs: 3                # 3 full passes through train split (~250 samples, tiny dataset)
@@ -249,11 +258,3 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
 
-  # ===== SFT Stage 11: RL Advanced Calculations (6,000 samples, num_epochs at 64k) =====
-  - name: sft-rl-advanced-calc
-    dataset: nemotron-rl-math-advanced-calculations
-    num_epochs: 3                # 3 full passes through train split (6,000 samples)
-    lr: 0.0001
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 65536
