@@ -835,7 +835,7 @@ def _run_standard_step(
 
     def _compiled_next_token_loss():
         loss_fn = model._compiled_loss_fn
-        return loss_fn(idx, tgt, None)
+        return loss_fn(idx, tgt, None, loss_mask=graded)
 
     # compiled_loss chunks the vocab projection at 512 tokens.
     # enable_compile() in main.py wraps it with torch.compile so the full
@@ -847,28 +847,20 @@ def _run_standard_step(
         with torch.autocast(device_type="cpu", dtype=amp_dtype):
             if use_compiled:
                 loss = _compiled_next_token_loss()
-            else:
-                if getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
-                    loss = model.bce_loss(
-                        idx,
-                        tgt,
-                        None,
-                        loss_mask=graded,
-                        use_checkpointing=use_cp,
-                    )
-                else:
-                    loss = model.loss(
-                        idx,
-                        tgt,
-                        None,
-                        loss_mask=graded,
-                        use_checkpointing=use_cp,
-                    )
-    else:
-        if use_compiled:
-            loss = _compiled_next_token_loss()
-        else:
-            if getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
+            elif (
+                hasattr(model, "imitation_loss")
+                and getattr(args, "imitation_lambda", 0.0) > 0
+            ):
+                loss = model.imitation_loss(
+                    idx,
+                    tgt,
+                    None,
+                    loss_mask=graded,
+                    use_checkpointing=use_cp,
+                    imitation_lambda=getattr(args, "imitation_lambda", 0.5),
+                    use_hidden_mse=getattr(args, "imitation_use_hidden_mse", False),
+                )
+            elif getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
                 loss = model.bce_loss(
                     idx,
                     tgt,
@@ -884,6 +876,38 @@ def _run_standard_step(
                     loss_mask=graded,
                     use_checkpointing=use_cp,
                 )
+    else:
+        if use_compiled:
+            loss = _compiled_next_token_loss()
+        elif (
+            hasattr(model, "imitation_loss")
+            and getattr(args, "imitation_lambda", 0.0) > 0
+        ):
+            loss = model.imitation_loss(
+                idx,
+                tgt,
+                None,
+                loss_mask=graded,
+                use_checkpointing=use_cp,
+                imitation_lambda=getattr(args, "imitation_lambda", 0.5),
+                use_hidden_mse=getattr(args, "imitation_use_hidden_mse", False),
+            )
+        elif getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
+            loss = model.bce_loss(
+                idx,
+                tgt,
+                None,
+                loss_mask=graded,
+                use_checkpointing=use_cp,
+            )
+        else:
+            loss = model.loss(
+                idx,
+                tgt,
+                None,
+                loss_mask=graded,
+                use_checkpointing=use_cp,
+            )
 
     return loss
 

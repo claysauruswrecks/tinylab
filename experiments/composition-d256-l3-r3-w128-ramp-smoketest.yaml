@@ -15,6 +15,13 @@ model:
   rope_base: 10000.0
   readout: tied
   act: relu2
+  # AMX v1 training fixes: adaptive softmax and imitation loss
+  adaptive_softmax: true
+  adaptive_softmax_cutoff: [0.9, 0.99]
+  adaptive_softmax_sample_softmax: true
+  route_stat: prefix
+  imitation_lambda: 0.1
+  imitation_use_hidden_mse: true
 train:
   lr: 0.001
   warmup_pct: 0.05
@@ -181,42 +188,42 @@ pipeline:
   sequence_length: 65536
   batch_size: 4
 
-# ===== Phase 5: 128k stretch
-- name: pretrain-code-concepts-128k
-  dataset: nemotron-pretrain-code-concepts
-  total_tokens: 10485760
-  lr: 0.001
-  seed: 292
-  sequence_length: 131072
-  batch_size: 4
-- name: pretrain-algorithmic-128k
-  dataset: nemotron-pretrain-algorithmic
-  total_tokens: 10485760
-  lr: 0.001
-  seed: 282
-  sequence_length: 131072
-  batch_size: 4
-- name: pretrain-formal-logic-128k
-  dataset: nemotron-pretrain-formal-logic
-  total_tokens: 10485760
-  lr: 0.001
-  seed: 252
-  sequence_length: 131072
-  batch_size: 4
-- name: pretrain-economics-128k
-  dataset: nemotron-pretrain-economics
-  total_tokens: 10485760
-  lr: 0.001
-  seed: 262
-  sequence_length: 131072
-  batch_size: 4
-- name: pretrain-multiple-choice-128k
-  dataset: nemotron-pretrain-multiple-choice
-  total_tokens: 10485760
-  lr: 0.001
-  seed: 272
-  sequence_length: 131072
-  batch_size: 4
+# # ===== Phase 5: 128k stretch
+# - name: pretrain-code-concepts-128k
+#   dataset: nemotron-pretrain-code-concepts
+#   total_tokens: 10485760
+#   lr: 0.001
+#   seed: 292
+#   sequence_length: 131072
+#   batch_size: 4
+# - name: pretrain-algorithmic-128k
+#   dataset: nemotron-pretrain-algorithmic
+#   total_tokens: 10485760
+#   lr: 0.001
+#   seed: 282
+#   sequence_length: 131072
+#   batch_size: 4
+# - name: pretrain-formal-logic-128k
+#   dataset: nemotron-pretrain-formal-logic
+#   total_tokens: 10485760
+#   lr: 0.001
+#   seed: 252
+#   sequence_length: 131072
+#   batch_size: 4
+# - name: pretrain-economics-128k
+#   dataset: nemotron-pretrain-economics
+#   total_tokens: 10485760
+#   lr: 0.001
+#   seed: 262
+#   sequence_length: 131072
+#   batch_size: 4
+# - name: pretrain-multiple-choice-128k
+#   dataset: nemotron-pretrain-multiple-choice
+#   total_tokens: 10485760
+#   lr: 0.001
+#   seed: 272
+#   sequence_length: 131072
+#   batch_size: 4
 
 # ===== SFT Stage 5: RL OpenMathReasoning =====
 - name: sft-rl-open-math-reasoning

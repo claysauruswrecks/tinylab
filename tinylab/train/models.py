@@ -264,19 +264,21 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     n_experts = int(kwargs.get("n_experts", 3))
     re_inject = bool(kwargs.get("re_inject", True))
     nope_layers = int(kwargs.get("nope_layers", 0))
+    route_stat = str(kwargs.get("route_stat", "prefix"))
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
         n_experts=n_experts,
         re_inject=re_inject,
         nope_layers=nope_layers,
+        route_stat=route_stat,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
-        "re_inject={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
+        "re_inject={}, route_stat={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
         "params={:,}".format(
             config.model.n_layers, n_rounds, n_experts,
-            re_inject, model.N, model.alpha, float(model.alpha_reinject), model.stored_params()
+            re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject), model.stored_params()
         )
     )
     return model  # type: ignore[no-any-return]

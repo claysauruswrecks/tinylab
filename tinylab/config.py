@@ -92,6 +92,9 @@ class ModelConfig(BaseModel):
     balance_coef: float = 0.01
     gate: str = "softmax"
     route_stat: str = "prefix"
+    adaptive_softmax_sample_softmax: bool = False
+    imitation_lambda: float = 0.0
+    imitation_use_hidden_mse: bool = False
     gate_margin: bool = False
     e_start: int = 0
     grow_by: float = 0.6
@@ -231,6 +234,9 @@ class ModelConfig(BaseModel):
             "balance_coef",
             "gate",
             "route_stat",
+            "adaptive_softmax_sample_softmax",
+            "imitation_lambda",
+            "imitation_use_hidden_mse",
             "router_noise",
             "n_shared",
             "freeze_moe_norm",
@@ -391,6 +397,9 @@ class ModelConfig(BaseModel):
             "balance_coef",
             "gate",
             "route_stat",
+            "adaptive_softmax_sample_softmax",
+            "imitation_lambda",
+            "imitation_use_hidden_mse",
             "gate_margin",
             "e_start",
             "grow_by",

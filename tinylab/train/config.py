@@ -99,6 +99,18 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.adaptive_softmax:
         object.__setattr__(config.model, "adaptive_softmax", True)
         warnings.warn(f"Adaptive softmax: enabled (chunks={config.model.chunks})")
+    if hasattr(args, "adaptive_softmax_sample_softmax") and args.adaptive_softmax_sample_softmax:
+        object.__setattr__(config.model, "adaptive_softmax_sample_softmax", True)
+        warnings.warn("Adaptive softmax sampled softmax: enabled")
+    if hasattr(args, "route_stat") and args.route_stat is not None:
+        object.__setattr__(config.model, "route_stat", args.route_stat)
+        warnings.warn(f"Routing statistic mode: {args.route_stat}")
+    if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
+        object.__setattr__(config.model, "imitation_lambda", args.imitation_lambda)
+        warnings.warn(f"Imitation loss weight: {args.imitation_lambda}")
+    if hasattr(args, "imitation_use_hidden_mse") and args.imitation_use_hidden_mse:
+        object.__setattr__(config.model, "imitation_use_hidden_mse", True)
+        warnings.warn("Imitation hidden-state MSE: enabled")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -195,6 +207,23 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["depth_scale"] = args.depth_scale
         if args.re_inject:
             model_kwargs["re_inject"] = True
+        if hasattr(args, "route_stat") and args.route_stat is not None:
+            model_kwargs["route_stat"] = args.route_stat
+        if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
+            model_kwargs["imitation_lambda"] = args.imitation_lambda
+        # AMX v1: adaptive softmax for composition model
+        if config.model.adaptive_softmax:
+            model_kwargs["adaptive_softmax"] = True
+            model_kwargs["chunks"] = config.model.chunks
+            if hasattr(args, "adaptive_softmax_sample_softmax") and args.adaptive_softmax_sample_softmax:
+                model_kwargs["sample_softmax"] = True
+        # AMX v1: imitation loss for composition model
+        if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
+            model_kwargs["imitation_lambda"] = args.imitation_lambda
+        if hasattr(args, "imitation_use_hidden_mse") and args.imitation_use_hidden_mse:
+            model_kwargs["imitation_use_hidden_mse"] = True
+        elif getattr(config.model, "imitation_use_hidden_mse", False):
+            model_kwargs["imitation_use_hidden_mse"] = True
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

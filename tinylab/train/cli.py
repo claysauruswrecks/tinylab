@@ -515,6 +515,32 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help="Composition: Enable input re-injection via beta. Ignored unless --model=composition.",
     )
+    # AMX v1 training fixes for composition model
+    p.add_argument(
+        "--route-stat",
+        type=str,
+        default=None,
+        choices=["prefix", "windowed"],
+        help="Composition: routing statistic mode (default: None → use config). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--imitation-lambda",
+        type=float,
+        default=None,
+        help="Composition: imitation loss weight (DYSI-style). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--adaptive-softmax-sample-softmax",
+        action="store_true",
+        default=False,
+        help="Composition: use sampled softmax in AdaptiveSoftmaxHead (AMX v1 style).",
+    )
+    p.add_argument(
+        "--imitation-use-hidden-mse",
+        action="store_true",
+        default=False,
+        help="Composition: add hidden-state MSE to imitation loss (DYSI-style exposure bias fix).",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

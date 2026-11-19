@@ -1,0 +1,52 @@
+model:
+  type: composition
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 128
+  q_heads: 2
+  d_head: 128
+  kv_heads: 2
+  d_state: 32
+  d_ff: 512
+  vocab_size: 16384
+  rms_eps: 1e-6
+  rope_base: 10000.0
+  readout: tied
+  act: relu2
+  # AMX v1 training fixes
+  adaptive_softmax: true
+  adaptive_softmax_cutoff: [0.9, 0.99]
+  adaptive_softmax_sample_softmax: true
+  route_stat: prefix
+  imitation_lambda: 0.1
+  imitation_use_hidden_mse: true
+train:
+  lr: 0.001
+  warmup_pct: 0.05
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  dtype: fp32
+  seed: 42
+  log_every: 10
+  ckpt_every: 1000
+  val_every: 1000
+  min_tok_s: 0
+data:
+  sequence_length: 256
+  batch_size: 4
+  data_source: huggingface
+  tokenizer: unicode
+compile:
+  mode: max-autotune
+pipeline:
+- name: pretrain-code-concepts-256
+  dataset: nemotron-pretrain-code-concepts
+  total_tokens: 102400
+  lr: 0.001
+  seed: 92
+  sequence_length: 256
+  batch_size: 4

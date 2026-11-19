@@ -73,8 +73,11 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "n_experts",
         "re_inject",
         "nope_layers",
-    ]
-)
+        "route_stat",
+        "imitation_lambda",
+        "imitation_use_hidden_mse",
+        ]
+        )
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,9 @@ class ModelKwargs:
     n_experts: int | None = None
     re_inject: bool | None = None
     nope_layers: int | None = None
+    route_stat: str | None = None
+    imitation_lambda: float | None = None
+    imitation_use_hidden_mse: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""

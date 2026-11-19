@@ -129,6 +129,19 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.model, "n_rounds", args.n_rounds)
         if args.n_experts is not None:
             object.__setattr__(config.model, "n_experts", args.n_experts)
+        # AMX v1 fixes: adaptive softmax, routing stat, imitation loss
+        if args.adaptive_softmax is None and exp_model.get("adaptive_softmax"):
+            args.adaptive_softmax = True
+            object.__setattr__(config.model, "adaptive_softmax", True)
+        if getattr(args, "route_stat", None) is None and "route_stat" in exp_model:
+            object.__setattr__(args, "route_stat", exp_model["route_stat"])
+            object.__setattr__(config.model, "route_stat", exp_model["route_stat"])
+        if getattr(args, "imitation_lambda", None) is None and "imitation_lambda" in exp_model:
+            object.__setattr__(args, "imitation_lambda", exp_model["imitation_lambda"])
+            object.__setattr__(config.model, "imitation_lambda", exp_model["imitation_lambda"])
+        if getattr(args, "imitation_use_hidden_mse", False) is False and exp_model.get("imitation_use_hidden_mse"):
+            object.__setattr__(args, "imitation_use_hidden_mse", True)
+            object.__setattr__(config.model, "imitation_use_hidden_mse", True)
 
     # Train overrides
     exp_train = exp.get("train", {})
@@ -892,7 +905,7 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         est_dataset_tokens = num_samples * seq_len
         total_tokens = num_epochs * est_dataset_tokens
         object.__setattr__(config.train, "total_tokens", total_tokens)
-    actual_tokens_per_step = config.data.sequence_length
+    actual_tokens_per_step = config.data.batch_size * config.data.sequence_length
     total_steps = config.train.total_tokens // actual_tokens_per_step
     effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
 

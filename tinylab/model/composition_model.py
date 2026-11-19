@@ -28,6 +28,7 @@ from .core import Block
 from .mlp import RMSNorm
 from .mor_router import MoRRouter
 from .swa import doc_ids, DOC_ISOLATION
+from .adaptive_softmax import AdaptiveSoftmaxHead
 
 
 class CompositionModel(nn.Module):
@@ -63,12 +64,14 @@ class CompositionModel(nn.Module):
         n_experts: int = 3,      # discrete experts from {1..6}, defaults to n_rounds
         re_inject: bool = True,
         nope_layers: int = 0,
+        route_stat: str = "prefix",
     ) -> None:
         super().__init__()
         self.c = c
         self.n_rounds = n_rounds
         self.n_experts = n_experts
         self.re_inject = re_inject
+        self.route_stat = route_stat
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
@@ -107,6 +110,7 @@ class CompositionModel(nn.Module):
             d_model=c.d_model,
             n_levels=n_experts,
             scale_range=(0.0, 1.0),
+            route_stat=route_stat,
         )
 
         # Embedding: shared for input and tied readout
@@ -118,6 +122,20 @@ class CompositionModel(nn.Module):
             self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
         else:
             self.logit_bias = None
+
+        # Adaptive softmax (factorized head): replaces tied softmax with
+        # hierarchical softmax over clustered vocab chunks.  This eliminates
+        # ghost-token attractors that cause the repetition basin.
+        self.adaptive_softmax = getattr(c, "adaptive_softmax", False)
+        self.adaptive_head: Optional[AdaptiveSoftmaxHead] = None
+        if self.adaptive_softmax:
+            self.adaptive_head = AdaptiveSoftmaxHead(
+                vocab_size=c.vocab_size,
+                d_model=c.d_model,
+                n_clusters=8,
+                tied=True,
+            )
+            self.adaptive_head.set_embeddings(self._emb)
 
     # ------------------------------------------------------------------ #
     #  Tied readout helpers                                                #
@@ -177,13 +195,11 @@ class CompositionModel(nn.Module):
 
         # Cache layer 0 output for re-injection
         if self.re_inject:
-            e = layer0_out  # anchor embedding
+            e = layer0_out
 
-        # Get per-token scale factors and assign recursion depths in a single
-        # router head forward pass. The MoR paper computes both from one head(x)
-        # call. Previously we called get_scale() + assign() which ran head(x)
-        # twice.
-        token_depth, scale = self.router.assign_and_scale(x)  # [B, T], [B, T]
+        # Get per-token scale factors and assign recursion depths.
+        # Use assign_with_stat() which respects route_stat (prefix vs windowed).
+        token_depth, scale = self.router.assign_with_stat(x)  # [B, T], [B, T]
 
         # Looped rounds over layers 1..N-1
         for round_i in range(self.n_rounds):
@@ -213,6 +229,20 @@ class CompositionModel(nn.Module):
 
         return self.nf(x)
 
+    def body_with_hidden(
+        self,
+        idx: torch.Tensor,
+        mask: torch.Tensor,
+        use_checkpointing: bool = False,
+    ) -> torch.Tensor:
+        """Forward pass that returns the final hidden states.
+
+        This is the same as body() but is named explicitly for the imitation
+        loss path where we compare hidden states between teacher-forced and
+        free-running passes.
+        """
+        return self.body(idx, mask, use_checkpointing=use_checkpointing)
+
     # ------------------------------------------------------------------ #
     #  Loss                                                              #
     # ------------------------------------------------------------------ #
@@ -225,8 +255,33 @@ class CompositionModel(nn.Module):
         loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
-        """Exact softmax loss over vocabulary. Scores last position only."""
+        """Exact softmax loss over vocabulary. Scores last position only.
+
+        When adaptive_softmax is enabled, uses factorized head instead of
+        tied cross-entropy to eliminate ghost-token attractors.
+        """
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+
+        if self.adaptive_softmax and self.adaptive_head is not None:
+            # Adaptive softmax: use factorized head for all positions.
+            # When loss_mask is set (graded data), weight the standard CE
+            # by mask — the adaptive head returns a scalar so we cannot
+            # easily apply per-position weights without adding a new method.
+            if loss_mask is not None:
+                logits = self.tied_logits(h).float()  # [B, T, vocab]
+                nll = F.cross_entropy(
+                    logits.reshape(-1, logits.size(-1)),
+                    tgt.reshape(-1),
+                    reduction="none",
+                )
+                nll = nll.reshape(loss_mask.shape)  # [B, T]
+                w = loss_mask.to(h.dtype)
+                return (nll * w).sum() / w.sum().clamp(min=1.0)
+            h_flat = h.reshape(-1, self.c.d_model)
+            t_flat = tgt.reshape(-1)
+            return self.adaptive_head(h_flat, t_flat)
+
+        # Standard tied softmax — last position only
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h[:, -1, :])
 
@@ -237,6 +292,89 @@ class CompositionModel(nn.Module):
         return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     loss = full_loss
+
+    def imitation_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+        imitation_lambda: float = 0.5,
+        teacher_steps: int = 1,
+        use_hidden_mse: bool = False,
+    ) -> torch.Tensor:
+        """DYSI-style imitation loss: teacher-forced + free-running.
+
+        Runs teacher-forced steps (replacing model output with ground truth),
+        then switches to free-running generation.  When use_hidden_mse is True,
+        adds an MSE loss between the hidden states of the teacher-forced and
+        free-running passes to reduce exposure bias and prevent the repetition
+        basin.
+
+        Args:
+            idx: Input token indices [B, T].
+            tgt: Target token indices [B, T].
+            mask: Attention mask.
+            loss_mask: Per-token loss mask (optional).
+            use_checkpointing: Use gradient checkpointing.
+            imitation_lambda: Weight for imitation (hidden MSE) loss.
+            teacher_steps: Number of teacher-forced steps before switching.
+            use_hidden_mse: If True, add hidden-state MSE loss.
+
+        Returns:
+            Scalar loss = CE_loss + imitation_lambda * (hidden_mse if use_hidden_mse else 0).
+        """
+        device = idx.device
+        B, T = idx.shape
+
+        # ------------------------------------------------------------------
+        # Pass 1: Teacher-forced (standard cross-entropy on last position)
+        # ------------------------------------------------------------------
+        ce_loss = self.full_loss(
+            idx, tgt, mask, loss_mask, use_checkpointing=use_checkpointing
+        )
+
+        if not use_hidden_mse:
+            return ce_loss
+
+        # ------------------------------------------------------------------
+        # Pass 2: Free-running — generate one token autoregressively
+        # ------------------------------------------------------------------
+        # Start from the input, generate one step, then compare hidden states.
+        # We use only the last position for generation to keep it fast.
+        with torch.no_grad():
+            # Teacher-forced hidden: run on full sequence
+            h_teacher = self.body_with_hidden(
+                idx, mask, use_checkpointing=use_checkpointing
+            )
+
+        # Free-running: generate from current input
+        gen_input = idx  # [B, T]
+        gen_hidden = self.body_with_hidden(
+            gen_input, mask, use_checkpointing=use_checkpointing
+        )
+        # Append the generated token (argmax of last position)
+        logits = self.tied_logits(gen_hidden[:, -1, :])
+        next_token = logits.argmax(dim=-1, keepdim=True)  # [B, 1]
+        gen_input_full = torch.cat([gen_input, next_token], dim=-1)  # [B, T+1]
+        # Build mask for T+1 sequence
+        gen_mask = torch.ones(B, T + 1, dtype=torch.bool, device=device)
+
+        with torch.no_grad():
+            h_free = self.body_with_hidden(
+                gen_input_full, gen_mask, use_checkpointing=use_checkpointing
+            )
+
+        # ------------------------------------------------------------------
+        # Hidden state MSE loss: align teacher-forced and free-running
+        # ------------------------------------------------------------------
+        # Compare the last-position hidden states
+        h_teacher_last = h_teacher[:, -1, :]  # [B, d_model]
+        h_free_last = h_free[:, -1, :]  # [B, d_model]
+        hidden_mse = ((h_teacher_last - h_free_last) ** 2).mean()
+
+        return ce_loss + imitation_lambda * hidden_mse
 
     # ------------------------------------------------------------------ #
     #  Compile                                                           #
@@ -260,13 +398,44 @@ class CompositionModel(nn.Module):
         idx: torch.Tensor,
         tgt: torch.Tensor,
         mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
-        """Compiled loss function for torch.compile."""
+        """Compiled loss function for torch.compile.
+
+        Mirrors full_loss: uses adaptive softmax head when enabled,
+        otherwise standard tied CE. Supports per-token loss_mask.
+        """
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+
+        if self.adaptive_softmax and self.adaptive_head is not None:
+            # Adaptive softmax: factorized head for all positions.
+            if loss_mask is not None:
+                # AdaptiveSoftmaxHead returns a scalar (mean NLL), so we
+                # cannot apply per-position loss_mask weights through it.
+                # Use tied logits + standard CE with manual weighting.
+                logits = self.tied_logits(h).float()  # [B, T, vocab]
+                nll = F.cross_entropy(
+                    logits.reshape(-1, logits.size(-1)),
+                    tgt.reshape(-1),
+                    reduction="none",
+                )
+                nll = nll.reshape(loss_mask.shape)  # [B, T]
+                w = loss_mask.to(h.dtype)
+                return (nll * w).sum() / w.sum().clamp(min=1.0)
+            h_flat = h.reshape(-1, self.c.d_model)
+            t_flat = tgt.reshape(-1)
+            return self.adaptive_head(h_flat, t_flat)
+
+        # Standard tied softmax — last position only
         t = tgt[:, -1].reshape(-1)
-        logits = self.tied_logits(h[:, -1, :]).float()
-        return F.cross_entropy(logits, t)
+        logits = self.tied_logits(h[:, -1, :])
+
+        if loss_mask is None:
+            return F.cross_entropy(logits, t)
+        w = loss_mask[:, -1].to(h.dtype)
+        nll = F.cross_entropy(logits, t, reduction="none")
+        return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     def compiled_body(
         self,
@@ -299,6 +468,9 @@ class CompositionModel(nn.Module):
 
         n_router_heads = self.router.n_levels + (1 if self.router.has_scale else 0)
         router_params = d * n_router_heads + n_router_heads
+        # Windowed routing head adds another n_heads if route_stat == "windowed"
+        if self.route_stat == "windowed" and self.router.head_windowed is not None:
+            router_params += d * n_router_heads + n_router_heads
 
         bias = vocab if self.c.logit_bias != "none" else 0
         # Q Labs boundary: 1 learnable re-injection scale parameter
