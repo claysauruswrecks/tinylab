@@ -249,6 +249,10 @@ def next_token_snapshot(
     """
     input_ids = input_ids.to(device)
     target_ids = target_ids.to(device)
+    # Snapshot only the first sample in the batch (batch > 1 is for throughput)
+    if input_ids.ndim == 2 and input_ids.shape[0] > 1:
+        input_ids = input_ids[0:1]
+        target_ids = target_ids[0:1]
     model.eval()
 
     from ..training.next_token import align_next_token, scores_last_position
