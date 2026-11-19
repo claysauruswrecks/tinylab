@@ -83,7 +83,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -157,6 +157,7 @@ help:
 	@echo "  make bench-speed-scaling       Suite 23: speed across model sizes"
 	@echo "  make bench-component-bench-all Suite 24: all catalog component latencies"
 	@echo "  make bench-context-window-extension Suite 25: YaRN, NoPE, rope_window"
+	@echo "  make bench-composition-seq-sweep    Composition d256 l3 r3 w128 seq_len 4k→128k (compiled + uncompiled)"
 	@echo ""
 	@echo "  NOTE: --workers N enables parallel execution across families."
 	@echo "  Each run writes to bench/<timestamp>/ and creates bench/latest symlink."
@@ -952,3 +953,51 @@ train-composition-ramp-smoke:
 		--wandb-project m2r-composition-ramp-smoke-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition ramp smoketest complete ==="
+
+# ---------------------------------------------------------------------------
+# Production Composition Benchmark: seq_len sweep (4k → 128k)
+#
+# Model: composition-d256-l3-r3-w128-ramp (d_model=256, n_layers=3, n_rounds=3,
+#                                         n_experts=3, window=128)
+# Sweeps: seq_len [4k, 8k, 16k, 32k, 64k, 128k] × compile [false, true]
+# Runs the parallel_grid runner twice: once without --compile, once with --compile.
+# W&B project: m2r-composition-seq-sweep
+#
+# Usage:
+#   make bench-composition-seq-sweep   # runs both compiled and uncompiled
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-composition-seq-sweep
+
+bench-composition-seq-sweep:
+	@echo "============================================================"
+	@echo "PRODUCTION COMPOSITION SEQ-LEN SWEEP (no-compile)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_seq_sweep.yaml"
+	@echo "Seq lengths: 4k, 8k, 16k, 32k, 64k, 128k"
+	@echo "Models: 6 experiments (uncompiled)"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_seq_sweep.yaml \
+		--total-tokens 5000000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "============================================================"
+	@echo "PRODUCTION COMPOSITION SEQ-LEN SWEEP (torch.compile)"
+	@echo "============================================================"
+	@$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_seq_sweep_compile.yaml \
+		--total-tokens 5000000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== Composition seq-len sweep complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
