@@ -1014,12 +1014,14 @@ def _log_step(
             return_latency=True,
         )
         if isinstance(_snap_result, tuple):
-            snap_latency, snap_tok_s, snap_actual_gen = (
-                _snap_result[1],  # prompt_latency (now called snap_latency for compat)
+            snap_text, snap_latency, snap_tok_s, snap_actual_gen = (
+                _snap_result[0],  # full text block
+                _snap_result[1],  # prompt_latency (snap_latency)
                 _snap_result[3],  # gen_tok_s
                 _snap_result[4],  # gen_count
             )
         else:
+            snap_text = ""
             snap_latency = None
             snap_tok_s = None
             snap_actual_gen = None
@@ -1183,9 +1185,22 @@ def _run_validation(
             step=step,
         )
     if snap_latency:
-        print(
-            f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen)"
-        )
+        # Extract just the generation text from the snapshot block
+        gen_text = ""
+        if snap_text:
+            lines_list = snap_text.split("\n")
+            in_gen = False
+            for ln in lines_list:
+                if "[GENERATION" in ln:
+                    in_gen = True
+                    continue
+                if in_gen and ln.strip():
+                    gen_text = ln.strip()
+                    break
+        if gen_text:
+            print(f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen) → {gen_text}")
+        else:
+            print(f"  Inference: {snap_latency:.3f}s ({snap_tok_s:.1f} tok/s, {snap_actual_gen or 0} gen)")
         print(f"  Pareto score: {_pareto:.4f}")
 
     if val_loss < best_val_loss:
