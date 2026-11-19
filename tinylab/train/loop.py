@@ -262,6 +262,7 @@ def training_loop(session: TrainingSession) -> None:
 
             # Logging
             step_metrics = None
+            _snap_txt = ""
             if step % effective_log_every == 0:
                 step_metrics = _log_step(
                     step,
@@ -338,7 +339,7 @@ def training_loop(session: TrainingSession) -> None:
                     snap_latency,
                     snap_tok_s,
                     snap_actual_gen,
-                    snap_text,
+                    _snap_txt,
                     stored,
                     optimizer,
                     tokens_seen,
