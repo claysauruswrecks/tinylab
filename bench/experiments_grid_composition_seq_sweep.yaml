@@ -2,6 +2,8 @@
 # Model: composition-d256-l3-r3-w128-ramp (d_model=256, n_layers=3, n_rounds=3, n_experts=3, window=128)
 # Sweeps: seq_len [4k, 8k, 16k, 32k, 64k, 128k]
 # compile: false (default) → experiments run WITHOUT torch.compile
+# kv_heads: 2 (matches composition-d256-l3-r3-w128-ramp.yaml)
+# tokens_per_step: matches seq_len (one full sequence per batch)
 # W&B project: m2r-composition-seq-sweep
 # Used by: make bench-composition-seq-sweep (uncompiled run)
 
@@ -13,7 +15,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s4096
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 1024
+    tokens_per_step: 4096
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -22,6 +24,7 @@ experiments:
     n_rounds: 3
     n_experts: 3
     window: 128
+    kv_heads: 2
     d_model: 256
     seq_len: 4096
     seq_len_cap: 4096
@@ -34,7 +37,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s8192
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 2048
+    tokens_per_step: 8192
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -43,6 +46,7 @@ experiments:
     n_rounds: 3
     n_experts: 3
     window: 128
+    kv_heads: 2
     d_model: 256
     seq_len: 8192
     seq_len_cap: 8192
@@ -55,7 +59,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s16384
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 4096
+    tokens_per_step: 16384
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -64,6 +68,7 @@ experiments:
     n_rounds: 3
     n_experts: 3
     window: 128
+    kv_heads: 2
     d_model: 256
     seq_len: 16384
     seq_len_cap: 16384
@@ -76,7 +81,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s32768
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 4096
+    tokens_per_step: 32768
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -85,6 +90,7 @@ experiments:
     n_rounds: 3
     n_experts: 3
     window: 128
+    kv_heads: 2
     d_model: 256
     seq_len: 32768
     seq_len_cap: 32768
@@ -97,7 +103,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s65536
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 4096
+    tokens_per_step: 65536
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -106,6 +112,7 @@ experiments:
     n_rounds: 3
     n_experts: 3
     window: 128
+    kv_heads: 2
     d_model: 256
     seq_len: 65536
     seq_len_cap: 65536
@@ -118,7 +125,7 @@ experiments:
   - name: comp-d256-l3-r3-w128-s131072
     model: composition
     total_tokens: 5000000
-    tokens_per_step: 4096
+    tokens_per_step: 131072
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -127,6 +134,7 @@ experiments:
     n_rounds: 3
     n_experts: 3
     window: 128
+    kv_heads: 2
     d_model: 256
     seq_len: 131072
     seq_len_cap: 131072
