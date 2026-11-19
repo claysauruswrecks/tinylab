@@ -983,6 +983,8 @@ def _log_step(
     snap_latency = None
     snap_tok_s = None
     snap_actual_gen = None
+    snap_gen_elapsed = None
+    snap_text = ""
     if step % effective_log_every == 0 and step > 0:
         _name = type(model).__name__
         _is_slow = any(
