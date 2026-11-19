@@ -403,6 +403,9 @@ def autoregressive_snapshot(
         Formatted snapshot string, or tuple with latency info.
     """
     prompt_ids = prompt_ids.to(device)
+    # Snapshot only the first sample in the batch (batch > 1 is for throughput)
+    if prompt_ids.ndim == 2 and prompt_ids.shape[0] > 1:
+        prompt_ids = prompt_ids[0:1]
     model.eval()
 
     swa_window = _get_swa_window(model)
