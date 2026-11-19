@@ -971,6 +971,22 @@ train-composition-ramp-smoke:
 
 bench-composition-seq-sweep:
 	@echo "============================================================"
+	@echo "PRODUCTION COMPOSITION SEQ-LEN SWEEP (torch.compile)"
+	@echo "============================================================"
+	@$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_seq_sweep_compile.yaml \
+		--total-tokens 5000000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== Composition seq-len sweep complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+	@echo ""
+	@echo "============================================================"
 	@echo "PRODUCTION COMPOSITION SEQ-LEN SWEEP (no-compile)"
 	@echo "============================================================"
 	@mkdir -p $(OUTPUT_DIR)
@@ -986,18 +1002,3 @@ bench-composition-seq-sweep:
 		--throughput-sample-every 10 \
 		--mode serial \
 		--output-dir $(OUTPUT_DIR)
-	@echo ""
-	@echo "============================================================"
-	@echo "PRODUCTION COMPOSITION SEQ-LEN SWEEP (torch.compile)"
-	@echo "============================================================"
-	@$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
-		--config bench/experiments_grid_composition_seq_sweep_compile.yaml \
-		--total-tokens 5000000 \
-		--throughput-sample-every 10 \
-		--mode serial \
-		--output-dir $(OUTPUT_DIR)
-	@echo ""
-	@echo "=== Composition seq-len sweep complete ==="
-	@echo "Results: $(OUTPUT_DIR)/"
-	@ln -sfn $(RUNID) bench/output/latest
-	@echo "Updated bench/output/latest → $(RUNID)"

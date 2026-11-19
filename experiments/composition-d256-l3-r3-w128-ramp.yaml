@@ -200,6 +200,43 @@ pipeline:
     sequence_length: 65536
     batch_size: 4
 
+  # ===== Phase 5: 128k stretch
+  - name: pretrain-formal-logic-128k
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 52428800
+    lr: 0.001
+    seed: 252
+    sequence_length: 131072
+    batch_size: 4
+  - name: pretrain-economics-128k
+    dataset: nemotron-pretrain-economics
+    total_tokens: 52428800
+    lr: 0.001
+    seed: 262
+    sequence_length: 131072
+    batch_size: 4
+  - name: pretrain-multiple-choice-128k
+    dataset: nemotron-pretrain-multiple-choice
+    total_tokens: 52428800
+    lr: 0.001
+    seed: 272
+    sequence_length: 131072
+    batch_size: 4
+  - name: pretrain-algorithmic-128k
+    dataset: nemotron-pretrain-algorithmic
+    total_tokens: 52428800
+    lr: 0.001
+    seed: 282
+    sequence_length: 131072
+    batch_size: 4
+  - name: pretrain-code-concepts-128k
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 52428800
+    lr: 0.001
+    seed: 292
+    sequence_length: 131072
+    batch_size: 4
+
   # ===== SFT Stage 5: RL OpenMathReasoning (112,867 samples, 100M tokens at 64k) =====
   - name: sft-rl-open-math-reasoning
     dataset: nemotron-rl-math-open-math-reasoning
