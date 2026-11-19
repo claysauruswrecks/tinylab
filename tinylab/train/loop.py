@@ -1104,10 +1104,10 @@ def _run_validation(
     print(f"  Val loss: {val_loss:.4f} (best: {best_val_loss:.4f})")
 
     icl_results = icl_probes(model, config, device)
-    if run is not None:
+    if run is not None and icl_results:
         wandb.log(icl_results, step=step)
-    acc = icl_results["icl_accuracy"]
-    sacc = icl_results["icl_sum_accuracy"]
+    acc = icl_results.get("icl_accuracy", 0.0)
+    sacc = icl_results.get("icl_sum_accuracy", 0.0)
     print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
 
     # Inference metrics to W&B

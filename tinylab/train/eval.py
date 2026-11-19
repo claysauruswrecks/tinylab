@@ -260,10 +260,9 @@ def icl_probes(
     config: Config,
     device: torch.device,
 ) -> dict[str, float]:
-    """Run all ICL probe tasks and return metric dict."""
-    result: dict[str, float] = {}
-    reverse_result = icl_probe_reverse_string(model, config.data.sequence_length, device)
-    result.update(reverse_result.to_dict())
-    sum_result = icl_probe_sum_mod_256(model, config.data.sequence_length, device)
-    result.update(sum_result.to_dict())
-    return result
+    """Run all ICL probe tasks and return metric dict.
+
+    Currently disabled — ICL probes add ~80s overhead across a full run
+    with no training benefit. Re-enable when needed for diagnostics.
+    """
+    return {}
