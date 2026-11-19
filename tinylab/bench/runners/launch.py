@@ -166,6 +166,8 @@ def build_train_args(
 
     if experiment.compile:
         args.append("--compile")
+    if experiment.compile_mode:
+        args.extend(["--compile-mode", str(experiment.compile_mode)])
 
     if experiment.num_epochs is not None:
         args.extend(["--num-epochs", str(experiment.num_epochs)])
@@ -656,15 +658,17 @@ def main() -> None:
         global_data_source = yaml_config.get("data_source")
         global_data_file = yaml_config.get("data_file")
         global_compile = yaml_config.get("compile", False)
+        global_compile_mode = yaml_config.get("compile_mode")
         global_wandb_offline = yaml_config.get("wandb_offline", False)
         global_total_tokens = yaml_config.get("total_tokens")
         global_wandb_project = yaml_config.get("wandb_project")
 
-        if global_compile or global_wandb_offline or global_total_tokens or global_wandb_project:
+        if global_compile or global_compile_mode or global_wandb_offline or global_total_tokens or global_wandb_project:
             experiments = [
                 ExperimentDef(**{
                     **e.to_dict(),
                     "compile": e.compile or bool(global_compile),
+                    "compile_mode": global_compile_mode or e.compile_mode,
                     "wandb_offline": e.wandb_offline or bool(global_wandb_offline),
                     "total_tokens": global_total_tokens if global_total_tokens is not None else e.total_tokens,
                     "wandb_project": global_wandb_project or e.wandb_project,

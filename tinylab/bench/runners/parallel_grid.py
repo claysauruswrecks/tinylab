@@ -164,15 +164,17 @@ def main() -> None:
     global_data_source = yaml_config.get("data_source")
     global_data_file = yaml_config.get("data_file")
     global_compile = yaml_config.get("compile", False)
+    global_compile_mode = yaml_config.get("compile_mode")
     global_wandb_offline = yaml_config.get("wandb_offline", False)
     global_wandb_project = yaml_config.get("wandb_project")
 
     # Apply global config overrides to all experiments
-    if global_compile or global_wandb_offline or global_wandb_project:
+    if global_compile or global_compile_mode or global_wandb_offline or global_wandb_project:
         experiments = [
             ExperimentDef(**{
                 **e.to_dict(),
                 "compile": e.compile or bool(global_compile),
+                "compile_mode": global_compile_mode or e.compile_mode,
                 "wandb_offline": e.wandb_offline or bool(global_wandb_offline),
                 "wandb_project": global_wandb_project or e.wandb_project,
             })

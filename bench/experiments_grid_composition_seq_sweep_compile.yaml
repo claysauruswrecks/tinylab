@@ -1,11 +1,12 @@
 # Production Composition Benchmark: seq_len sweep (4k → 128k)
 # Model: composition-d256-l3-r3-w128-ramp (d_model=256, n_layers=3, n_rounds=3, n_experts=3, window=128)
 # Sweeps: seq_len [4k, 8k, 16k, 32k, 64k, 128k]
-# compile: true at top level → all experiments run with torch.compile
+# compile: true, compile_mode: max_autotune → all experiments run with torch.compile(max_autotune=True)
 # W&B project: m2r-composition-seq-sweep
 # Used by: make bench-composition-seq-sweep (compiled run)
 
 compile: true
+compile_mode: max_autotune
 wandb_project: m2r-composition-seq-sweep
 data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet

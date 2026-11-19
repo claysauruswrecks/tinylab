@@ -104,6 +104,7 @@ class ExperimentDef:
 
     # Compile
     compile: bool = False
+    compile_mode: str | None = None
 
     # Epochs (train-top)
     num_epochs: int | None = None
@@ -188,6 +189,7 @@ class ExperimentDef:
             wandb_project=d.get("wandb_project"),
             wandb_offline=bool(d.get("wandb_offline", False)),
             compile=bool(d.get("compile", False)),
+            compile_mode=d.get("compile_mode"),
             num_epochs=d.get("num_epochs"),
             disabled=bool(d.get("disabled", False)),
             throughput_sample_every=d.get("throughput_sample_every"),
