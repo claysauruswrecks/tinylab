@@ -312,7 +312,7 @@ def training_loop(session: TrainingSession) -> None:
                     efficiency_ratio = 0.0
                     alpha = 0.0
                 else:
-                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _snap_lat, _snap_tok, _, _snap_gen = step_metrics
+                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _snap_lat, _snap_tok, _, _snap_gen, _snap_txt = step_metrics
                     if _snap_lat is not None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
