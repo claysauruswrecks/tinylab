@@ -36,6 +36,10 @@ import torch
 from .config import Config
 from .train import build_model, ids_to_text_amx, ids_to_text_unicode
 from .infer import generate
+from .inference.common import (
+    build_prompt as _build_prompt,
+    load_tokenizer as _load_tokenizer,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -59,6 +63,9 @@ class ChatModelConfig:
         "d_model",
         "n_layers",
         "model_type",
+        "d_ff",
+        "n_rounds",
+        "n_experts",
         "supported_model_types",
     )
 
@@ -73,6 +80,9 @@ class ChatModelConfig:
         d_model: int | None = None,
         n_layers: int | None = None,
         model_type: str = "v0",
+        d_ff: int | None = None,
+        n_rounds: int | None = None,
+        n_experts: int | None = None,
     ) -> None:
         self.checkpoint = checkpoint
         self.tokenizer_type = tokenizer_type
@@ -83,6 +93,9 @@ class ChatModelConfig:
         self.d_model = d_model
         self.n_layers = n_layers
         self.model_type = model_type
+        self.d_ff = d_ff
+        self.n_rounds = n_rounds
+        self.n_experts = n_experts
         # Supported model types: v0, v1, v2, hybrid, simcot, lotus, codi, etc.
         self.supported_model_types = (
             "v0", "v1", "v2", "hybrid", "simcot",
@@ -114,9 +127,44 @@ class M2RChatModel:
                 f"Supported types: {', '.join(chat_config.supported_model_types)}"
             )
 
-        # Load config
+        # Load checkpoint and extract config
+        ckpt = torch.load(chat_config.checkpoint, map_location=chat_config.device, weights_only=True)
+        ckpt_config = ckpt.get("config", {}) if isinstance(ckpt, dict) else {}
+
+        # Build Config and apply checkpoint values (CLI args override)
         cfg = Config()
-        object.__setattr__(cfg.data, "sequence_length", 4096)
+
+        # Apply model fields from checkpoint config
+        if "model" in ckpt_config:
+            ckpt_model = ckpt_config["model"]
+            # Only apply fields that are not overridden by CLI args
+            if chat_config.d_model is None and "d_model" in ckpt_model:
+                object.__setattr__(cfg.model, "d_model", ckpt_model["d_model"])
+            if chat_config.n_layers is None and "n_layers" in ckpt_model:
+                object.__setattr__(cfg.model, "n_layers", ckpt_model["n_layers"])
+            if chat_config.d_ff is None and "d_ff" in ckpt_model:
+                object.__setattr__(cfg.model, "d_ff", ckpt_model["d_ff"])
+                object.__setattr__(cfg.model, "d_ff_override", ckpt_model["d_ff"])
+            # Apply ALL other model fields from checkpoint (not overridden by CLI)
+            for field in ("window", "d_state", "d_ff", "act", "readout", "vocab_size",
+                          "q_heads", "d_head", "kv_heads", "rms_eps", "rope_base",
+                          "n_rounds", "n_experts"):
+                if field in ckpt_model:
+                    object.__setattr__(cfg.model, field, ckpt_model[field])
+
+        # Apply data fields from checkpoint config
+        if "data" in ckpt_config:
+            ckpt_data = ckpt_config["data"]
+            if "sequence_length" in ckpt_data:
+                object.__setattr__(cfg.data, "sequence_length", ckpt_data["sequence_length"])
+            # Use tokenizer from checkpoint config if not explicitly overridden
+            if chat_config.tokenizer_type == "amx_bpe":
+                # Check if checkpoint says unicode — if so, use unicode tokenizer
+                ckpt_tok = ckpt_data.get("tokenizer", "")
+                if ckpt_tok == "unicode":
+                    chat_config.tokenizer_type = "unicode"
+
+        # Set defaults that aren't in checkpoint
         object.__setattr__(cfg.data, "data_source", "local")
         object.__setattr__(
             cfg.data,
@@ -129,10 +177,14 @@ class M2RChatModel:
         # Override model params if specified (or infer from checkpoint filename)
         d_model = chat_config.d_model
         n_layers = chat_config.n_layers
+        d_ff = chat_config.d_ff
         if d_model is not None:
             object.__setattr__(cfg.model, "d_model", d_model)
         if n_layers is not None:
             object.__setattr__(cfg.model, "n_layers", n_layers)
+        if d_ff is not None:
+            object.__setattr__(cfg.model, "d_ff", d_ff)
+            object.__setattr__(cfg.model, "d_ff_override", d_ff)
 
         # Try to infer d_model / n_layers from checkpoint filename
         # e.g. final_v0__1l128__bpe__4096__20261017_0803.pt
@@ -147,13 +199,19 @@ class M2RChatModel:
                     d_model = int(m.group(2))
                     object.__setattr__(cfg.model, "d_model", d_model)
 
-        # Build model
-        self.model = build_model(cfg, chat_config.model_type)
-        ckpt = torch.load(chat_config.checkpoint, map_location=chat_config.device, weights_only=True)
+        # Build model with composition-specific kwargs
+        model_kwargs = {}
+        if chat_config.model_type == "composition":
+            if chat_config.n_rounds is not None:
+                model_kwargs["n_rounds"] = chat_config.n_rounds
+            if chat_config.n_experts is not None:
+                model_kwargs["n_experts"] = chat_config.n_experts
+        self.model = build_model(cfg, chat_config.model_type, **model_kwargs)
+
         # Extract model weights if checkpoint contains training state
         if isinstance(ckpt, dict) and "model_state" in ckpt:
             ckpt = ckpt["model_state"]
-        self.model.load_state_dict(ckpt)
+        self.model.load_state_dict(ckpt, strict=False)
         self.model.eval()
         print(f"Loaded checkpoint: {chat_config.checkpoint}", file=sys.stderr)
 
@@ -347,6 +405,24 @@ def main():
         help="Override d_model (auto-detected from checkpoint name if omitted)",
     )
     parser.add_argument("--n-layers", type=int, default=None, help="Override n_layers")
+    parser.add_argument(
+        "--dff",
+        type=int,
+        default=None,
+        help="Override d_ff (required for composition model: usually 512)",
+    )
+    parser.add_argument(
+        "--n-rounds",
+        type=int,
+        default=None,
+        help="Override n_rounds for composition model",
+    )
+    parser.add_argument(
+        "--n-experts",
+        type=int,
+        default=None,
+        help="Override n_experts for composition model",
+    )
     parser.add_argument("--model-type", default="v0", choices=[
         "v0", "v1", "v2", "hybrid", "simcot",
         "lotus", "codi", "composition",
@@ -363,6 +439,9 @@ def main():
         d_model=args.d_model,
         n_layers=args.n_layers,
         model_type=args.model_type,
+        d_ff=args.dff,
+        n_rounds=args.n_rounds,
+        n_experts=args.n_experts,
     )
     model = M2RChatModel(chat_config)
     OpenAIHandler.model = model

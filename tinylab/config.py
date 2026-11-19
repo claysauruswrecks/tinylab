@@ -82,8 +82,9 @@ class ModelConfig(BaseModel):
     rope_base: float = 10000.0
     rope_window: int | None = None  # Cyclic RoPE window; None = full positions
 
-    # MoE (n_experts=0 = dense model)
-    n_experts: int = 0
+    # Composition model specific
+    n_rounds: int | None = None  # Number of composition rounds (None = disabled, used by composition model)
+    n_experts: int = 0  # Number of experts (0 = dense model)
     k_experts: int = 4
     d_ff_e: int = 0  # 0 -> d_ff // k_experts
     route_block: int = 1024
@@ -337,43 +338,20 @@ class ModelConfig(BaseModel):
         return (128, 32, 32)
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary for serialization."""
-        return {
-            "d_model": self.d_model,
-            "n_layers": self.n_layers,
-            "layer_types": list(self.layer_types),
-            "q_heads": self.q_heads,
-            "d_head": self.d_head,
-            "kv_heads": self.kv_heads,
-            "window": self.window,
-            "d_state": self.d_state,
-            "d_ff": self.d_ff,
-            "d_ff_override": self.d_ff_override,
-            "rope_window": self.rope_window,
-            "vocab_size": self.vocab_size,
-            "rms_eps": self.rms_eps,
-            "rope_base": self.rope_base,
-            "readout": self.readout,
-            "logit_bias": self.logit_bias,
-            "act": self.act,
-            "n_experts": self.n_experts,
-            "n_shared": self.n_shared,
-            "yarn_factor": self.yarn_factor,
-            "yarn_temp": self.yarn_temp,
-            "yarn_mode": self.yarn_mode,
-            "nope_layers": self.nope_layers,
-            "nope_pattern": self.nope_pattern,
-            "nope_log_a": self.nope_log_a,
-            "extension_mode": self.extension_mode,
-            # Phase 4: randomized training depth
-            "depth_sampler_mu": self.depth_sampler_mu,
-            "depth_sampler_sigma": self.depth_sampler_sigma,
-            "depth_sampler_lam": self.depth_sampler_lam,
-            "early_exit": self.early_exit,
-            "exit_threshold": self.exit_threshold,
-            "exit_patience": self.exit_patience,
-            "max_r": self.max_r,
-        }
+        """Convert to dictionary for serialization.
+
+        Uses Pydantic model_dump() to capture all fields automatically.
+        Converts tuples to lists for JSON compatibility.
+        """
+        d = self.model_dump()
+        # Convert tuple fields to lists for JSON serialization
+        if "layer_types" in d and isinstance(d["layer_types"], tuple):
+            d["layer_types"] = list(d["layer_types"])
+        if "moe_layers" in d and isinstance(d["moe_layers"], tuple):
+            d["moe_layers"] = list(d["moe_layers"])
+        if "chunks" in d and isinstance(d["chunks"], tuple):
+            d["chunks"] = list(d["chunks"])
+        return d
 
     def to_yaml(self) -> str:
         """Serialize to YAML string."""
@@ -437,6 +415,9 @@ class ModelConfig(BaseModel):
             "exit_threshold",
             "exit_patience",
             "max_r",
+            # Adaptive softmax
+            "adaptive_softmax",
+            "chunks",
         }
         filtered = {k: v for k, v in data.items() if k in known}
         return cls(**filtered)
@@ -590,22 +571,51 @@ class Config(BaseModel):
         return self.train.total_tokens // self.train.tokens_per_step
 
     def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for serialization.
+
+        Includes ALL fields from model, data, optim, and train configs.
+        """
         return {
             "model": self.model.to_dict(),
             "data": {
                 "sequence_length": self.data.sequence_length,
                 "seq_len_cap": self.data.seq_len_cap,
                 "tokenizer": self.data.tokenizer,
+                "data_source": self.data.data_source,
+                "data_file": self.data.data_file,
+                "dataset_name": self.data.dataset_name,
+                "dataset_config": self.data.dataset_config,
+                "num_epochs": self.data.num_epochs,
+                "datasets": [{"key": e.key, "tokens": e.tokens, "mix": e.mix, "weight_decay": e.weight_decay, "lr": e.lr} for e in self.data.datasets],
             },
             "optim": {
                 "lr": self.optim.lr,
+                "min_lr_ratio": self.optim.min_lr_ratio,
+                "warmup_steps": self.optim.warmup_steps,
                 "weight_decay": self.optim.weight_decay,
+                "decay_norms": self.optim.decay_norms,
+                "beta1": self.optim.beta1,
+                "beta2": self.optim.beta2,
                 "grad_clip": self.optim.grad_clip,
             },
             "train": {
                 "tokens_per_step": self.train.tokens_per_step,
                 "total_tokens": self.train.total_tokens,
+                "min_tok_s": self.train.min_tok_s,
+                "throughput_sample_every": self.train.throughput_sample_every,
+                "num_epochs": self.train.num_epochs,
                 "dtype": self.train.dtype,
+                "seed": self.train.seed,
+                "log_every": self.train.log_every,
+                "ckpt_every": self.train.ckpt_every,
+                "val_every": self.train.val_every,
+                "val_tokens": self.train.val_tokens,
+                "warmup_pct": self.train.warmup_pct,
+                "wandb_project": self.train.wandb_project,
+                "loss": self.train.loss,
+                "full_positions": self.train.full_positions,
+                "n_negatives": self.train.n_negatives,
+                "negatives": self.train.negatives,
             },
         }
 

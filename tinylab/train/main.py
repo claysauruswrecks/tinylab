@@ -119,11 +119,16 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
                     object.__setattr__(config.model, "act", val)
                 elif key == "readout":
                     object.__setattr__(config.model, "readout", val)
-        # Composition-specific args
+        # Composition-specific args — write to both args AND config.model
+        # so they survive into the checkpoint config.
         if args.n_rounds is None and "n_rounds" in exp_model:
             args.n_rounds = exp_model["n_rounds"]
         if args.n_experts is None and "n_experts" in exp_model:
             args.n_experts = exp_model["n_experts"]
+        if args.n_rounds is not None:
+            object.__setattr__(config.model, "n_rounds", args.n_rounds)
+        if args.n_experts is not None:
+            object.__setattr__(config.model, "n_experts", args.n_experts)
 
     # Train overrides
     exp_train = exp.get("train", {})
@@ -279,6 +284,8 @@ def train(args: argparse.Namespace) -> None:
         raise ValueError(
             f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}. See tinylab/catalog.py."
         )
+    # Persist tokenizer type to config so it survives into the checkpoint
+    object.__setattr__(config.data, "tokenizer", args.tokenizer_type)
 
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
@@ -774,6 +781,8 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         args.tokenizer_type = required
     elif args.tokenizer_type != required:
         raise ValueError(f"Model {args.model!r} requires {required!r} tokenizer, got {args.tokenizer_type!r}.")
+    # Persist tokenizer type to config so it survives into the checkpoint
+    object.__setattr__(config.data, "tokenizer", args.tokenizer_type)
 
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)

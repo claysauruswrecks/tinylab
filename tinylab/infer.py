@@ -37,63 +37,48 @@ import torch  # noqa: E402
 
 from .config import Config  # noqa: E402
 from .data.dataset import TokenizedDataset  # noqa: E402
-from .train import (  # noqa: E402
-    build_model,
-    ids_to_text_unicode,
-    ids_to_text_amx,
-    full_io_snapshot,
-    top_k_samples,
-)
+from .train import build_model  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Tokenizer helpers
+# Inference helpers — delegate to tinylab.inference.common
 # ---------------------------------------------------------------------------
 
 
-def load_tokenizer(tokenizer_type: str) -> object:
+def load_tokenizer(tokenizer_type: str):
     """Load a tokenizer by type. Returns (tokenizer, tokenizer_type)."""
+    return _load_tokenizer(tokenizer_type)
+
+
+def build_prompt(token: str, tokenizer_type: str, tokenizer=None) -> torch.Tensor:
+    """Build a prompt tensor from user text."""
+    # Keep backward compat: returns tensor for infer.py's use case
+    # The common.build_prompt returns a string; we encode it here
     if tokenizer_type == "amx_bpe":
         from tokenizers import Tokenizer
-
         amx_path = Path(__file__).parent / "data" / "tokenizer" / "amx-v1-16k-bpe.json"
-        return Tokenizer.from_file(str(amx_path)), tokenizer_type
-    elif tokenizer_type == "unicode":
-        return None, tokenizer_type
-    elif tokenizer_type == "bpe":
-        from transformers import AutoTokenizer
-
-        return AutoTokenizer.from_pretrained(
-            "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
-            trust_remote_code=True,
-        ), tokenizer_type
-    else:
-        raise ValueError(f"Unknown tokenizer type: {tokenizer_type}")
-
-
-def build_prompt(token: str, tokenizer_type: str, tokenizer: object) -> torch.Tensor:
-    """Build a prompt tensor from user text."""
-    if tokenizer_type == "amx_bpe":
-        # Encode with turn:user:start marker
+        tok = Tokenizer.from_file(str(amx_path))
         text = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
-        enc = tokenizer.encode(text)
+        enc = tok.encode(text)
         return torch.tensor([enc.ids], dtype=torch.long)
     elif tokenizer_type == "unicode":
-        # For unicode, we encode characters as byte values + 11 offset
         chars = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
         ids = [ord(c) + 11 for c in chars]
         return torch.tensor([ids], dtype=torch.long)
     else:
         text = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
-        enc = tokenizer.encode(text)
-        # transformers AutoTokenizer returns list; tokenizers.Tokenizer returns TokenizerOutput
-        if isinstance(enc, list):
-            return torch.tensor([enc], dtype=torch.long)
-        return torch.tensor([enc.ids], dtype=torch.long)
+        if tokenizer is not None:
+            enc = tokenizer.encode(text)
+            if isinstance(enc, list):
+                return torch.tensor([enc], dtype=torch.long)
+            return torch.tensor([enc.ids], dtype=torch.long)
+        # Fallback: treat as unicode
+        ids = [ord(c) + 11 for c in text]
+        return torch.tensor([ids], dtype=torch.long)
 
 
 def decode_generation(
     generated_ids: torch.Tensor,
-    tokenizer: object,
+    tokenizer,
     tokenizer_type: str,
     input_len: int,
 ) -> str:
@@ -105,37 +90,11 @@ def decode_generation(
         return ids_to_text_unicode(gen_ids)
 
 
-# ---------------------------------------------------------------------------
-# Generation
-# ---------------------------------------------------------------------------
-
-
-def _get_swa_window(model: torch.nn.Module) -> int | None:
-    """Extract SWA window size from model config, or None."""
-    cfg = getattr(model, "c", None)
-    if cfg is None:
-        return None
-    lt = getattr(cfg, "layer_types", None)
-    if lt is not None:
-        has_swa = any("swa" in t for t in lt)
-        if has_swa:
-            w = getattr(cfg, "window", None)
-            if w is not None:
-                return w
-    w = getattr(cfg, "window", None)
-    if w is not None:
-        return w
-    ch = getattr(cfg, "chunk_size", None)
-    if ch is not None:
-        return ch
-    return None
-
-
-def _pad_sequence(seq: torch.Tensor, swa_window: int | None) -> torch.Tensor:
+def _pad_sequence(seq: torch.Tensor, swa_window=None) -> torch.Tensor:
     """Pad sequence to satisfy SWA window and linear attention chunk constraints."""
     T = seq.shape[1]
-    while True:
-        # Linear attention constraint: T % C == 0 where C = min(64, max(1, T//2))
+    max_iter = 100  # Safety cap to prevent infinite loops
+    for _ in range(max_iter):
         C = min(64, max(1, T // 2))
         if T % C != 0:
             pad = C - (T % C)
@@ -143,7 +102,6 @@ def _pad_sequence(seq: torch.Tensor, swa_window: int | None) -> torch.Tensor:
             seq = torch.cat([seq, pad_ids], dim=1)
             T = seq.shape[1]
             continue
-        # SWA constraint: T % window == 0
         if swa_window is not None and T % swa_window != 0:
             pad = swa_window - (T % swa_window)
             pad_ids = torch.zeros((1, pad), dtype=seq.dtype, device=seq.device)
@@ -151,6 +109,7 @@ def _pad_sequence(seq: torch.Tensor, swa_window: int | None) -> torch.Tensor:
             T = seq.shape[1]
             continue
         return seq
+    return seq
 
 
 def generate(
@@ -206,16 +165,7 @@ def generate(
                 l = model.tied_logits(h)  # [B, V]
 
             if temperature > 0:
-                # Top-p sampling
-                logits = l.squeeze(0) / temperature
-                probs = torch.softmax(logits, dim=-1)
-                sorted_probs, sorted_indices = torch.sort(probs, descending=True)
-                cum_probs = torch.cumsum(sorted_probs, dim=-1)
-                cutoff_idx = torch.searchsorted(cum_probs, top_p, right=True)
-                top_p_indices = sorted_indices[: cutoff_idx + 1]
-                top_p_probs = probs[top_p_indices]
-                top_p_probs = top_p_probs / top_p_probs.sum()
-                next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
+                next_token = torch.tensor([[sample_top_p(l.squeeze(0), temperature, top_p)]], dtype=torch.long)
             else:
                 next_token = l.argmax(dim=-1, keepdim=True)
 
@@ -232,15 +182,7 @@ def generate(
                 next_logits = l[:, -1, :]  # [1, V]
 
             if temperature > 0:
-                logits = next_logits.squeeze(0) / temperature
-                probs = torch.softmax(logits, dim=-1)
-                sorted_probs, sorted_indices = torch.sort(probs, descending=True)
-                cum_probs = torch.cumsum(sorted_probs, dim=-1)
-                cutoff_idx = torch.searchsorted(cum_probs, top_p, right=True)
-                top_p_indices = sorted_indices[: cutoff_idx + 1]
-                top_p_probs = probs[top_p_indices]
-                top_p_probs = top_p_probs / top_p_probs.sum()
-                next_token = torch.multinomial(top_p_probs, 1).unsqueeze(0)
+                next_token = torch.tensor([[sample_top_p(next_logits.squeeze(0), temperature, top_p)]], dtype=torch.long)
             else:
                 next_token = next_logits.argmax(dim=-1, keepdim=True)
 
@@ -251,7 +193,6 @@ def generate(
 
     elapsed = time.time() - gen_start
     tok_s = actual_gen_count / elapsed if elapsed > 0 else 0
-    model.train()
     return generated, tok_s
 
 
