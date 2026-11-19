@@ -152,6 +152,15 @@ class NemotronPretrainDataset:
         """Return the tokenizer from the first underlying dataset."""
         return self._datasets[0].tokenizer
 
+    @property
+    def _tokenizer_type(self):
+        """Delegate tokenizer type to the underlying dataset."""
+        return self._datasets[0]._tokenizer_type
+
+    def _pua_safe_banned_tokens(self, vocab_size: int) -> set[int]:
+        """Delegate PUA banned token lookup to the underlying dataset."""
+        return self._datasets[0]._pua_safe_banned_tokens(vocab_size)
+
 
 # ---------------------------------------------------------------------------
 # SFT — math (messages) + code (input+output)
@@ -237,3 +246,12 @@ class NemotronSFTDataset:
     def tokenizer(self):
         """Return the tokenizer from the math underlying dataset."""
         return self._math_ds.tokenizer
+
+    @property
+    def _tokenizer_type(self):
+        """Delegate tokenizer type to the underlying dataset."""
+        return self._math_ds._tokenizer_type
+
+    def _pua_safe_banned_tokens(self, vocab_size: int) -> set[int]:
+        """Delegate PUA banned token lookup to the underlying dataset."""
+        return self._math_ds._pua_safe_banned_tokens(vocab_size)
