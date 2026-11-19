@@ -1102,8 +1102,8 @@ def _run_validation(
 
     # Inference metrics to W&B
     _sagen_tok_s = None
-    if snap_latency is not None and snap_latency > 0:
-        _sagen_tok_s = (snap_actual_gen / snap_latency) if snap_actual_gen else None
+    if snap_tok_s is not None and snap_tok_s > 0:
+        _sagen_tok_s = snap_tok_s
     else:
         _is_slow = any(
             _k in type(model).__name__
@@ -1142,8 +1142,8 @@ def _run_validation(
             snap_latency = None
             snap_tok_s = None
             snap_actual_gen = None
-        if snap_actual_gen and snap_latency and snap_latency > 0:
-            _sagen_tok_s = snap_actual_gen / snap_latency
+        if snap_tok_s is not None and snap_tok_s > 0:
+            _sagen_tok_s = snap_tok_s
 
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1
