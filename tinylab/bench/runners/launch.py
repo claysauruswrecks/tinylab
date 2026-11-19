@@ -167,7 +167,7 @@ def build_train_args(
     if experiment.compile:
         args.append("--compile")
     if experiment.compile_mode:
-        args.extend(["--compile-mode", str(experiment.compile_mode)])
+        args.extend(["--compile-mode", str(experiment.compile_mode).replace("_", "-")])
 
     if experiment.num_epochs is not None:
         args.extend(["--num-epochs", str(experiment.num_epochs)])
