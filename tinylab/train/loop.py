@@ -1014,15 +1014,17 @@ def _log_step(
             return_latency=True,
         )
         if isinstance(_snap_result, tuple):
-            snap_text, snap_latency, snap_tok_s, snap_actual_gen = (
+            snap_text, snap_latency, snap_gen_elapsed, snap_tok_s, snap_actual_gen = (
                 _snap_result[0],  # full text block
                 _snap_result[1],  # prompt_latency (snap_latency)
+                _snap_result[2],  # gen_elapsed
                 _snap_result[3],  # gen_tok_s
                 _snap_result[4],  # gen_count
             )
         else:
             snap_text = ""
             snap_latency = None
+            snap_gen_elapsed = None
             snap_tok_s = None
             snap_actual_gen = None
 
@@ -1047,7 +1049,7 @@ def _log_step(
         alpha,
         snap_latency,  # prompt_latency_s
         snap_tok_s,    # gen_tok_s
-        0.0,           # gen_elapsed (not needed separately)
+        snap_gen_elapsed or 0.0,  # gen_elapsed
         snap_actual_gen,
     )
 
