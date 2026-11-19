@@ -520,10 +520,14 @@ def autoregressive_snapshot(
     # Decode texts
     if tokenizer_type == "amx_bpe":
         input_text = ids_to_text_amx(prompt_ids[0], amx_tok) if amx_tok else "[no amx tok]"
-        gen_text = ids_to_text_amx(generated[0], amx_tok) if amx_tok else "[no amx tok]"
+        # Only decode the newly generated tokens (after the prompt)
+        gen_ids = generated[0, len(prompt_ids[0]):] if generated.shape[1] > prompt_ids.shape[1] else torch.tensor([], dtype=torch.long, device=generated.device)
+        gen_text = ids_to_text_amx(gen_ids, amx_tok) if amx_tok else "[no amx tok]"
     else:
         input_text = ids_to_text_unicode(prompt_ids[0])
-        gen_text = ids_to_text_unicode(generated[0])
+        # Only decode the newly generated tokens (after the prompt)
+        gen_ids = generated[0, len(prompt_ids[0]):] if generated.shape[1] > prompt_ids.shape[1] else torch.tensor([], dtype=torch.long, device=generated.device)
+        gen_text = ids_to_text_unicode(gen_ids)
 
     # Split prompt/response by assistant marker
     assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
