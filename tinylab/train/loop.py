@@ -317,7 +317,7 @@ def training_loop(session: TrainingSession) -> None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
                         snap_actual_gen = _snap_gen
-                best_val_loss, snap_latency, snap_tok_s, snap_actual_gen = _run_validation(
+                best_val_loss, snap_latency, snap_tok_s, snap_actual_gen, snap_text = _run_validation(
                     step,
                     model,
                     dataset,
@@ -338,6 +338,7 @@ def training_loop(session: TrainingSession) -> None:
                     snap_latency,
                     snap_tok_s,
                     snap_actual_gen,
+                    snap_text,
                     stored,
                     optimizer,
                     tokens_seen,
@@ -1053,6 +1054,7 @@ def _log_step(
         snap_tok_s,    # gen_tok_s
         snap_gen_elapsed or 0.0,  # gen_elapsed
         snap_actual_gen,
+        snap_text,
     )
 
 
@@ -1077,6 +1079,7 @@ def _run_validation(
     snap_latency,
     snap_tok_s,
     snap_actual_gen,
+    snap_text,
     stored,
     optimizer,
     tokens_seen,
@@ -1086,7 +1089,7 @@ def _run_validation(
 ) -> tuple:
     """Run validation, ICL probes, checkpointing, and Pareto scoring.
 
-    Returns updated (best_val_loss, snap_latency, snap_tok_s, snap_actual_gen).
+    Returns updated (best_val_loss, snap_latency, snap_tok_s, snap_actual_gen, snap_text).
     """
     val_loss = evaluate(
         model,
@@ -1242,4 +1245,4 @@ def _run_validation(
         )
         print(f"  Checkpoint saved: {ckpt_path}")
 
-    return best_val_loss, snap_latency, snap_tok_s, snap_actual_gen
+    return best_val_loss, snap_latency, snap_tok_s, snap_actual_gen, snap_text
