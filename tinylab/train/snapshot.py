@@ -525,7 +525,7 @@ def autoregressive_snapshot(
         input_text = ids_to_text_unicode(prompt_ids[0])
         gen_text = ids_to_text_unicode(generated[0])
 
-    # Split prompt/response
+    # Split prompt/response by assistant marker
     assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
     idx = gen_text.find(assistant_marker)
     if idx < 0:
@@ -543,6 +543,10 @@ def autoregressive_snapshot(
     ]
     if gen_response:
         lines.append(f"  {gen_response[-500:]}")
+    elif actual_gen_count > 0:
+        # Model generated tokens but no assistant marker — show raw output
+        raw = gen_text[-500:] if len(gen_text) > 500 else gen_text
+        lines.append(f"  {raw}")
     else:
         lines.append("  [no response generated]")
     lines.extend([
