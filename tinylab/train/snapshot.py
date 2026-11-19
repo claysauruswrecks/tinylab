@@ -536,9 +536,6 @@ def autoregressive_snapshot(
 
     # Format output
     lines = [
-        "  [INPUT]",
-        f"  {truncate_to_first_sample(gen_prompt)}",
-        "",
         "  [GENERATION]",
     ]
     if gen_response:
