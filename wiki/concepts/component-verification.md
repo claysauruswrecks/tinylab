@@ -217,20 +217,17 @@ This page tracks the verification status of every component in the CompositionMo
 - **CLI:** `--lz-penalty`, `--lz-alpha`, `--lz-window`, `--lz-buffer`
 - **Composable with:** DRY-C, sample_top_p_with_penalties
 
-### 26. Best-fit Packing — arXiv:2404.10830 ✅ VERIFIED
-- **File:** Not implemented (offline preprocessing only)
+### 26. Best-fit Packing — arXiv:2404.10830 ✅ IMPLEMENTED
+- **File:** `tinylab/data/best_fit_packing.py::BestFitPacker`, `pack_sequences`
 - **Paper:** Ding et al. (Amazon ICML 2024), "Fewer Truncations Improve Language Modeling"
 - **Method:** Best-fit-decreasing (BFD) bin-packing heuristic for document-to-sequence assignment
-- **Algorithm:** 
-  1. Segment every document into chunks ≤ L tokens (minimally required truncation)
-  2. Select document chunks to fill L-token space without breaking any
-  3. Optimized BFD with quasi-linear complexity using sorted order + tree-based slot tracking
-  4. Generates same number of sequences as concatenation, negligible padding
 - **Verified from paper:** Eliminates ALL unnecessary truncations; retains same training efficiency as concatenation; +4.7% reading comprehension, +16.8% context following, +9.2% program synthesis, 58.3% hallucination reduction
+- **Our implementation:** `BestFitPacker` class with incremental `add()`/`flush()` API. Sorts by length desc, best-fit bin assignment with BOS token insertion, oversized chunk splitting, PackingStats with utilization tracking. `pack_sequences()` convenience function.
 - **CPU consideration:** Preprocessing is offline; uses sorted document lengths + hash-based slot tracking — very CPU-friendly, O(n) with data size
-- **Our current data pipeline:** Uses simple concatenation + equal-length splitting — truncates documents unnecessarily
-- **Optional:** Would be a preprocessing step in data pipeline (before training)
-- **Priority:** MEDIUM (offline, no training impact, but improves model quality significantly)
+- **Config:** `best_fit_packing: true` (future dataset integration)
+- **Tests:** `test_best_fit_packing.py` (21 tests: basic, BOS, edge cases, stats, integration)
+- **Optional:** Controlled by preprocessing pipeline (not yet integrated into streaming dataset)
+- **Priority:** P2 — improves model quality significantly, no training overhead
 
 ### 18. Spark Transformer — arXiv:2506.06644 ✅ IMPLEMENTED
 - **File:** `tinylab/model/spark_mlp.py::SparkGLUMLP`
@@ -367,6 +364,7 @@ The best throughput/quality trade-off for CPU training:
 3. **Maximum quality (8k-15k tok/s):** Adaptive softmax + sampled softmax + unlikelihood + route_stat
 4. **Research mode (4k-8k tok/s):** Full stack including imitation loss
 5. **Future CPU-native (Phase 4):** LoGo + LookupFFN + NoMAD-Attention (up to 3.27x speedup at 64k)
+6. **Best-fit Packing (Phase 2):** Offline document packing to reduce truncation and improve context following — ✅ IMPLEMENTED
 
 ### Priority Order for Phase 2-4 Implementation
 
@@ -381,7 +379,7 @@ Based on ROI (impact × feasibility × CPU suitability):
 | P2 | LoGo | 1.99x speedup at 64k, best long-range recall | GOOD |
 | P3 | FTPO (Antislop) | 90% slop reduction, maintains cross-domain | GOOD |
 | P4 | NoMAD-Attention | 2x inference on 4-bit quantized | EXCELLENT (inference only) |
-| P5 | Best-fit Packing | +4.7% reading comprehension, +16.8% context | GOOD (offline) |
+| P5 | Best-fit Packing | ✅ IMPLEMENTED — `BestFitPacker` class, BFD algorithm, 21 unit tests | **DONE** |
 
 ## Related
 

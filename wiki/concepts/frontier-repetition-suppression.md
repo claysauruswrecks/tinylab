@@ -397,7 +397,7 @@ This stack gives us:
 11. **✅ DONE:** Hapax loss masking — `hapax: true` in config or `--hapax` CLI flag. Zero overhead, masks ~31.7% of positions on repeating tokens. arXiv:2511.05743.
 
 ### In Progress 🟡
-12. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
+12. **✅ DONE:** Best-fit Packing — `BestFitPacker` class in `tinylab/data/best_fit_packing.py`. BFD algorithm with BOS token insertion, oversized chunk splitting, PackingStats. 21 unit tests. Eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction. arXiv:2404.10830.
 13. **🟡 TODO:** Shared expert FFN branch — implemented via env var, not config-driven
 
 ### Not Yet Started ⬜
@@ -424,8 +424,6 @@ This stack gives us:
 1. **Sampled softmax proposal distribution (Diamos Blog, arXiv:1910.09362):** Defaults to uniform. Should use `q ∝ count^0.75` with configurable floor threshold (32 recommended by Diamos). Zero-count vocab rows dominate decoder — 147 rows at logit ≈ 0 became argmax attractors. The 0.75 exponent is the Word2Vec gold standard — it interpolates between uniform (α=0) and unigram (α=1), with the rarer half getting 16.41% mass vs 7.09% for unigram and 50.01% for uniform.
 
 2. **FTPO (Antislop) trainer class:** Requires Antislop Sampler for data generation + FTPO trainer class. ICLR 2026 shows 90% slop reduction with minimal eval degradation. High priority — surgically eliminates repetition with minimal collateral damage.
-
-3. **Best-fit Packing (arXiv:2404.10830):** Offline preprocessing only, no training overhead. Verified: eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction.
 
 4. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution (explicit balancing loss yields significantly lower MaxVio per NeurIPS 2025).
 
