@@ -21,7 +21,7 @@ All components verified against original papers:
 - ✅ RoPE (arXiv:2104.09864) — exact match
 - ✅ NoPE (SWAN EMNLP 2025) — exact match, interleaved with SWA-RoPE for synergistic effect
 - ✅ GLU/ReLU² (arXiv:2002.05202) — SwiGLU in Block, ReLU² in MoE for CPU throughput
-- ✅ DeepSeekMoE (arXiv:2505.10860) — shared experts verified, normalized sigmoid gating NOT implemented
+- ✅ DeepSeekMoE (arXiv:2505.10860) — shared experts verified, normalized sigmoid gating IMPLEMENTED
 
 ## Phase 1: Zero-Cost Improvements (High ROI)
 
@@ -112,7 +112,7 @@ unlikelihood:
 4. Add BOS tokens between documents within each bin
 5. Verify with `doc_ids()` that SWA document isolation works
 
-### 2.2 Normalized Sigmoid Gating for MoE
+### 2.2 Normalized Sigmoid Gating for MoE ✅ IMPLEMENTED
 **Cost:** Same compute as softmax (just sigmoid instead)
 **Effect:** 2x sample efficiency, faster convergence, better routing stability
 **Source:** arXiv:2505.10860 (UT Austin/FPT, May 2025)
@@ -129,15 +129,16 @@ unlikelihood:
 - **Empirical validation:** DeepSeek-V3 (sigmoid) and V2 (softmax) both reach final performance in 70-80% of training steps vs Vanilla SMoE
 - **Router saturation:** Sigmoid gating causes faster router convergence — more consistent expert selection
 
-**Implementation:**
-- File: `tinylab/model/moe.py` — update router gating
+**Implementation:** ✅ DONE
+- File: `tinylab/model/moe.py` — `_sigmoid_gating()` function + gating_type dispatch
 - Replace: `weights = softmax(gate_logits, dim=-1)`
 - With: `g'_i = sigmoid(u_t^T e_i)`, `g_i = g'_i / Σ_j g'_j` (normalize over top-K)
+- Config wiring: `config.py` (ModelConfig), `train/cli.py` (--gating-type), `train/config.py`, `train/models.py`
+- CLI flag: `--gating-type sigmoid`
 
 **API:**
 ```yaml
-moe:
-  gating_type: "sigmoid"  # or "softmax" for default
+gating_type: "sigmoid"  # or "softmax" for default
 ```
 
 ### 2.3 Shared Expert for MoE
@@ -323,7 +324,7 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 4 | Sampled Softmax | 1 | Faster than tied CE | ✅ Swept: +16.4% tok/s |
 | 5 | Adaptive Softmax | 1 | Eliminates ghost tokens | ✅ Swept: +16.5% tok/s |
 | 6 | **Full AMX Stack** | 1-2 | Best quality/throughput | ✅ Swept: 15,987 tok/s |
-| 7 | **Normalized Sigmoid Gating** | 2 | 2x sample efficiency | 🟡 TODO (Phase 2) |
+| 7 | **Normalized Sigmoid Gating** | 2 | 2x sample efficiency | ✅ IMPLEMENTED (`--gating-type sigmoid`) |
 | 8 | **LookupFFN** | 4 | 6× FLOP reduction | ⬜ TODO (Phase 4) |
 | 9 | **LoGo** | 4 | 1.99× speedup at 64k | ⬜ TODO (Phase 4) |
 | 10 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
