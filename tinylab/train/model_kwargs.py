@@ -88,6 +88,10 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "n_negatives",
         # Spark Transformer
         "spark_density",
+        # LookupFFN
+        "lookup_ffn",
+        "lookup_hash_bits",
+        "lookup_n_hashes",
         # Hapax
         "hapax",
         "hapax_window",
@@ -169,6 +173,9 @@ class ModelKwargs:
     sample_softmax: bool | None = None
     n_negatives: int | None = None
     spark_density: float | None = None
+    lookup_ffn: bool | None = None
+    lookup_hash_bits: int | None = None
+    lookup_n_hashes: int | None = None
     hapax: bool | None = None
     hapax_window: int | None = None
 

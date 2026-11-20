@@ -595,6 +595,25 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Hapax bigram lookback window (default: 128). Ignored unless --model=composition and --hapax.",
     )
+    # LookupFFN: replace GEMM FFN with memory lookups (arXiv:2403.07221)
+    p.add_argument(
+        "--lookup-ffn",
+        action="store_true",
+        default=False,
+        help="Enable LookupFFN (replace GLU-MLP with hash-table lookups). 8x FLOP reduction. Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--lookup-hash-bits",
+        type=int,
+        default=None,
+        help="LookupFFN hash bits (2^bits = number of buckets, default: 8 = 256 buckets).",
+    )
+    p.add_argument(
+        "--lookup-n-hashes",
+        type=int,
+        default=None,
+        help="LookupFFN number of hash projections (default: 4).",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

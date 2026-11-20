@@ -55,6 +55,11 @@ class ModelConfig(BaseModel):
     # Spark Transformer: activation sparsity in FFN (arXiv:2506.06644)
     spark_density: float = 1.0  # 1.0 = disabled; 0.08 = 8% density (8x sparsity)
 
+    # LookupFFN: replace GEMM FFN with memory lookups (arXiv:2403.07221)
+    lookup_ffn: bool = False  # Enable LookupFFN (0 hash bits = disabled)
+    lookup_hash_bits: int = 8  # Number of hash bits (2^8 = 256 buckets)
+    lookup_n_hashes: int = 4  # Number of independent hash projections
+
     # Hapax: loss masking for induction-predictable tokens (arXiv:2511.05743)
     hapax: bool = False  # Enable Hapax loss masking
     hapax_window: int = 128  # Bigram lookback window for Hapax
@@ -239,6 +244,9 @@ class ModelConfig(BaseModel):
             "logit_bias",
             "act",
             "spark_density",
+            "lookup_ffn",
+            "lookup_hash_bits",
+            "lookup_n_hashes",
             "hapax",
             "hapax_window",
             "n_experts",
@@ -410,6 +418,9 @@ class ModelConfig(BaseModel):
             "logit_bias",
             "act",
             "spark_density",
+            "lookup_ffn",
+            "lookup_hash_bits",
+            "lookup_n_hashes",
             "hapax",
             "hapax_window",
             "n_experts",

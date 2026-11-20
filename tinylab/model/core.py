@@ -22,6 +22,7 @@ from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
 from .spark_mlp import SparkGLUMLP
+from .lookup_ffn import LookupFFN
 from .lin_attn import LinearAttention, DOC_RESET
 from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
 from .nope_attention import NoPEAttention
@@ -89,6 +90,9 @@ class Block(nn.Module):
         moe: bool = False,
         nope_log_a: float = 362.0,
         spark_density: float = 1.0,
+        lookup_ffn: bool = False,
+        lookup_hash_bits: int = 8,
+        lookup_n_hashes: int = 4,
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -105,8 +109,17 @@ class Block(nn.Module):
             raise ValueError(f"unknown block kind {kind!r}")
         self.moe = MoEMLP(c) if moe else None
         if not moe:
-            # Use SparkGLUMLP if spark_density < 1.0, otherwise plain GLU
-            if spark_density < 1.0:
+            # LookupFFN: replace GLU-MLP with memory lookups (highest priority)
+            if lookup_ffn:
+                self.mlp = LookupFFN(
+                    d_model=c.d_model,
+                    hidden_dim=c.d_ff,
+                    hash_bits=lookup_hash_bits,
+                    n_hashes=lookup_n_hashes,
+                    d_lookup=c.d_ff,
+                )
+            # SparkGLUMLP if spark_density < 1.0
+            elif spark_density < 1.0:
                 self.mlp = SparkGLUMLP(c.d_model, c.d_ff, spark_density=spark_density)
             else:
                 self.mlp = None

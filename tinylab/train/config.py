@@ -135,6 +135,16 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.hapax_window is not None:
         object.__setattr__(config.model, "hapax_window", args.hapax_window)
         warnings.warn(f"Hapax window: {args.hapax_window}")
+    # LookupFFN: replace GEMM FFN with memory lookups
+    if args.lookup_ffn:
+        object.__setattr__(config.model, "lookup_ffn", True)
+        warnings.warn("LookupFFN: enabled (replace GLU-MLP with hash-table lookups)")
+    if args.lookup_hash_bits is not None:
+        object.__setattr__(config.model, "lookup_hash_bits", args.lookup_hash_bits)
+        warnings.warn(f"LookupFFN hash bits: {args.lookup_hash_bits}")
+    if args.lookup_n_hashes is not None:
+        object.__setattr__(config.model, "lookup_n_hashes", args.lookup_n_hashes)
+        warnings.warn(f"LookupFFN n_hashes: {args.lookup_n_hashes}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -273,6 +283,11 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         if getattr(config.model, "hapax", False):
             model_kwargs["hapax"] = True
             model_kwargs["hapax_window"] = getattr(config.model, "hapax_window", 128)
+        # LookupFFN (arXiv:2403.07221)
+        if getattr(config.model, "lookup_ffn", False):
+            model_kwargs["lookup_ffn"] = True
+            model_kwargs["lookup_hash_bits"] = getattr(config.model, "lookup_hash_bits", 8)
+            model_kwargs["lookup_n_hashes"] = getattr(config.model, "lookup_n_hashes", 4)
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

@@ -274,6 +274,9 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     spark_density = float(kwargs.get("spark_density", 1.0))
     hapax = bool(kwargs.get("hapax", False))
     hapax_window = int(kwargs.get("hapax_window", 128))
+    lookup_ffn = bool(kwargs.get("lookup_ffn", False))
+    lookup_hash_bits = int(kwargs.get("lookup_hash_bits", 8))
+    lookup_n_hashes = int(kwargs.get("lookup_n_hashes", 4))
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
@@ -287,16 +290,19 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         spark_density=spark_density,
         hapax=hapax,
         hapax_window=hapax_window,
+        lookup_ffn=lookup_ffn,
+        lookup_hash_bits=lookup_hash_bits,
+        lookup_n_hashes=lookup_n_hashes,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
         "re_inject={}, route_stat={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
         "sample_softmax={}, n_negatives={}, unlikelihood_alpha={:.2f}, unlikelihood_level={}, "
-        "gating_type={}, spark_density={}, hapax={}, hapax_window={}, params={:,}".format(
+        "gating_type={}, spark_density={}, hapax={}, hapax_window={}, lookup_ffn={}, lookup_hash_bits={}, lookup_n_hashes={}, params={:,}".format(
             config.model.n_layers, n_rounds, n_experts,
             re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject),
             sample_softmax, n_negatives, unlikelihood_alpha, unlikelihood_level,
-            gating_type, spark_density, hapax, hapax_window,
+            gating_type, spark_density, hapax, hapax_window, lookup_ffn, lookup_hash_bits, lookup_n_hashes,
             model.stored_params(),
         )
     )

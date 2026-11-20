@@ -71,6 +71,9 @@ class CompositionModel(nn.Module):
         spark_density: float = 1.0,
         hapax: bool = False,
         hapax_window: int = 128,
+        lookup_ffn: bool = False,
+        lookup_hash_bits: int = 8,
+        lookup_n_hashes: int = 4,
     ) -> None:
         super().__init__()
         self.c = c
@@ -84,6 +87,9 @@ class CompositionModel(nn.Module):
         self.spark_density = spark_density
         self.hapax = hapax
         self.hapax_window = hapax_window
+        self.lookup_ffn = lookup_ffn
+        self.lookup_hash_bits = lookup_hash_bits
+        self.lookup_n_hashes = lookup_n_hashes
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
@@ -95,7 +101,9 @@ class CompositionModel(nn.Module):
         effective_types = ["nope"] * nope_count + ["swa"] * (c.n_layers - nope_count)
 
         self.blocks = nn.ModuleList(
-            Block(c, k, nope_log_a=c.nope_log_a, spark_density=spark_density) for k in effective_types
+            Block(c, k, nope_log_a=c.nope_log_a, spark_density=spark_density,
+                  lookup_ffn=lookup_ffn, lookup_hash_bits=lookup_hash_bits,
+                  lookup_n_hashes=lookup_n_hashes) for k in effective_types
         )
 
         # Layer 0 is the anchor (never looped)
