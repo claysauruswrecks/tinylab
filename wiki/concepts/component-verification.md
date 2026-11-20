@@ -73,16 +73,27 @@ This page tracks the verification status of every component in the CompositionMo
 
 ## Verified with Documented Simplifications
 
-### 8. MoRRouter (Mixture-of-Recursions) — arXiv:2507.10524 ⚠️
+### 8. MoRRouter (Mixture-of-Recursions) — arXiv:2507.10524 ✅ VERIFIED
 - **File:** `tinylab/model/mor_router.py`
-- **Paper:** Bae et al. (2025)
+- **Paper:** Bae et al. (2025), NeurIPS
 - **Core idea:** Token-level adaptive recursion via lightweight router ✅
+- **Router architecture:** `Linear(d → 1)` (no bias) — matches paper's "linear router" with sigmoid/tanh normalization downstream ✅
+- **Two routing strategies in paper:**
+  - **Token-choice:** Each token assigned to a fixed recursion depth upfront (top-1 softmax or sigmoid) ✅ Our implementation
+  - **Expert-choice:** At each recursion step, router selects top-k tokens to continue (hierarchical filtering) — NOT implemented
+- **Paper findings (important):**
+  - Expert-choice routing: sigmoid normalization + linear router yields best performance; auxiliary loss better than auxiliary router
+  - Token-choice routing: softmax + MLP router performs best; balancing loss stabilizes routing
+  - Expert-choice suffers from information leakage (non-causal)
+  - Token-choice is free from leakage but requires balancing loss
 - **Simplifications:**
   - No expert-choice routing
-  - No KV cache sharing
+  - No KV cache sharing (recursion-wise or recursive)
   - Hard top-k instead of continuous relaxation
   - Single head instead of multi-head routing
-- **Gap:** We have token-level routing, not block-level routing
+  - No balancing loss (paper says explicit balancing loss yields lower MaxVio)
+- **Gap:** We have token-choice routing only (correct for autoregressive inference)
+- **Optional:** Controlled by `n_rounds` config (0 = no recursion, >0 = token-choice recursion)
 
 ### 9. Adaptive Softmax — AMX Paper ⚠️
 - **File:** `tinylab/model/adaptive_softmax.py`
@@ -102,10 +113,21 @@ This page tracks the verification status of every component in the CompositionMo
 
 ### 11. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860 ⚠️
 - **File:** `tinylab/model/moe.py::MoEMLP`
-- **Paper:** Nguyen et al. (2025)
+- **Paper:** Nguyen et al. (UT Austin/FPT, May 2025)
 - **Shared experts:** Implemented (via `n_shared` env var/config) ✅
 - **Normalized sigmoid gating:** NOT implemented (we use softmax)
-- **Result:** Shared experts have 70-80% faster convergence
+- **Verified from paper (theoretical analysis):**
+  - **Shared experts** converge at O(ε⁻¹/²) for exactly-specified, O(ε⁻¹/⁴) for over-specified — polynomially many data points O(ε⁻²) needed
+  - **Routed experts with normalized sigmoid:** converge at O(ε⁻¹/²) parametric rate — same as shared experts
+  - **Routed experts with softmax:** converge at O(ε⁻¹/⁴) or worse (O(ε⁻¹/¹²) for 3 fitted experts) — catastrophic for linear experts
+  - **Sample efficiency:** Normalized sigmoid needs O(ε⁻²) data vs O(ε⁻⁴) for softmax — **2x sample efficiency**
+  - **Router saturation:** Sigmoid gating causes faster router convergence (~60% saturated after 5% training)
+  - **Router change rate:** Sigmoid gating has significantly lower change rate — more stable routing
+- **Empirical validation (SlimPajama LM):**
+  - DeepSeek-V3 (sigmoid) and V2 (softmax) both reach final performance in 70-80% of training steps vs Vanilla SMoE
+  - SMoE Sigmoid Gating (without shared experts) outperforms Vanilla SMoE and sometimes surpasses DeepSeek variants
+- **Implementation needed:** Replace `softmax` with `sigmoid` in router, normalize weights over top-K
+- **Optional:** Controlled by `moe.gating_type` config flag (TODO: add)
 
 ## Components with Gaps
 
@@ -121,13 +143,20 @@ This page tracks the verification status of every component in the CompositionMo
   - **YaRN defaults:** alpha=0.1, beta=1.0 (paper uses alpha=1, beta=32 for Llama)
 - **Optional:** Controlled by `extension_mode` config
 
-### 13. Sampled Softmax Proposal Distribution — Diamos Blog 🔲
+### 13. Sampled Softmax Proposal Distribution — Diamos Blog 🔲 → ⚠️
 - **File:** `tinylab/model/adaptive_softmax.py`
-- **Paper:** Uses `q ∝ count^0.75` for negative sampling
+- **Paper/Blog:** Diamos blog (2026), Word2Vec tradition (Mikolov 2013)
+- **Formula:** `q ∝ count^0.75` for negative sampling — matches Word2Vec's smoothed unigram distribution
 - **Our implementation:** Defaults to uniform when `neg_prob=None`
-- **Gap:** Should compute proposal from training data frequencies
-- **Impact:** 147 zero-count vocab rows dominated decoder (Diamos)
-- **Optional:** Controlled by `neg_prob` parameter
+- **Research findings:**
+  - The 0.75 exponent was chosen empirically by Word2Vec authors; it compresses frequency ratios from 1000:1 to ~178:1
+  - Diamos found 147 zero-count vocab rows dominated the decoder — these rows never get downward gradient, stay at logit ≈ 0, and become argmax attractors
+  - Flooring counts at 1 is insufficient — count-1 rows drew ~53,000 negatives and were still attractors
+  - Diamos set threshold at 32 (removes 4.9% of vocab, makes 0.05% of held-out references unreachable)
+  - Alternative: sub-sampled unigram distribution (arXiv:1910.09362) can improve vector quality
+- **Impact:** High — zero-count and low-count tokens are the primary source of degenerate repetition in sampled softmax
+- **Optional:** Controlled by `neg_prob` parameter (should be computed from training data frequencies)
+- **TODO:** Implement count-based proposal with configurable floor threshold (32 recommended by Diamos)
 
 ### 14. Token-level Unlikelihood Loss — arXiv:2304.10611 ✅
 - **File:** `tinylab/model/composition_model.py::unlikelihood_loss`

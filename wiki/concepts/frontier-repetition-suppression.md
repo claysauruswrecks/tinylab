@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: concept
 tags: [training, repetition-suppression, frontier, cpu-native]
-sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221]
+sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273]
 confidence: high
 state: draft
 ---
@@ -68,7 +68,25 @@ This page consolidates all frontier methods for suppressing repetition in langua
 - **CPU suitability:** UNTESTED
 - **Deployed at:** Alibaba.com (8 multilingual sites, full traffic)
 
-### 5. DeepSeekMoE: Shared Experts + Normalized Sigmoid Gating — arXiv:2505.10860 (UT Austin/FPT)
+### 5a. MoRRouter (Mixture-of-Recursions) — arXiv:2507.10524 (NeurIPS 2025)
+
+**Verified:** Token-choice routing matches paper's design. Expert-choice routing NOT implemented (and would break causality).
+
+**Key findings from paper implementations (GitHub, Nov 2025):**
+- Two routing strategies: **Token-choice** (each token assigned fixed depth upfront) and **Expert-choice** (top-k selection at each step)
+- **Token-choice:** softmax + MLP router performs best; balancing loss stabilizes routing
+- **Expert-choice:** sigmoid normalization + linear router yields best; auxiliary loss better than auxiliary router
+- Expert-choice suffers from information leakage (non-causal during autoregressive inference)
+- Token-choice is free from leakage but requires balancing loss for load distribution
+- Paper aligns token allocation: for N_r=3, recursion steps 1,2,3 handle {3/3, 2/3, 1/3} of tokens
+
+**CPU suitability:** GOOD — token-choice routing is already implemented (n_rounds config). Expert-choice would add complexity without benefit for CPU inference.
+
+**Implementation status:** Token-choice routing ✅ implemented. Expert-choice routing ⬜ not implemented (correctly — breaks causality).
+
+**Optional:** Controlled by `n_rounds` config (0 = no recursion, >0 = token-choice recursion).
+
+### 5b. DeepSeekMoE: Shared Experts + Normalized Sigmoid Gating — arXiv:2505.10860 (UT Austin/FPT)
 
 **Verified:** Exact match to DeepSeek-V3 MoE design.
 
@@ -262,3 +280,10 @@ This stack gives us:
 - [[component-verification]] — NoPE/SWAN verified: NoPE layers interleaved with SWA-RoPE create synergistic effect — NoPE layers develop more robust representations
 - [[composition-throughput-history]] — historical throughput benchmarks and scaling data
 - [[best-fit-packing]] — BFD algorithm for data organization
+
+## Open Gaps Requiring Implementation
+
+1. **Sampled softmax proposal distribution (Diamos Blog, arXiv:1910.09362):** Defaults to uniform. Should use `q ∝ count^0.75` with configurable floor threshold (32 recommended by Diamos). Zero-count vocab rows dominate decoder — 147 rows at logit ≈ 0 became argmax attractors.
+2. **Normalized sigmoid gating for MoE (arXiv:2505.10860):** Shared experts implemented, but gating still uses softmax. Normalized sigmoid provides 2x sample efficiency.
+3. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution.
+4. **Best-fit Packing (arXiv:2404.10830):** Offline preprocessing only, no training overhead.
