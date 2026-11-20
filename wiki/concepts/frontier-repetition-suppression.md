@@ -303,7 +303,7 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 || Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
 || DeepSeekMoE (sigmoid gating) | No effect | Moderate | High | Low | NOT implemented — normalized sigmoid gating missing |
 || LoGo (Dynamic Local-Global) | No effect | Moderate | High | Low | NOT implemented — token-level dynamic attention |
-|| LookupFFN | N/A | N/A | High | Excellent | NOT implemented — memory-lookup FFN |
+|| LookupFFN | N/A | N/A | High | Excellent | Implemented: `tinylab/model/lookup_ffn.py::LookupFFN` |
 || NoMAD-Attention | N/A | N/A | High | Excellent | NOT implemented — SIMD register lookups (inference only) |
 
 ## Recommended Stack for CPU Training
@@ -330,19 +330,19 @@ This stack gives us:
 5. **✅ DONE:** Sampled softmax in AdaptiveSoftmaxHead — `forward_sampled`, double-backward bug fixed
 6. **✅ DONE:** Adaptive softmax — factorized head with equal-size clusters
 7. **✅ DONE:** Full AMX sweep — 7 experiments, all composable, losses identical (14.78)
-8. **✅ DONE:** Normalized sigmoid gating for MoE — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax). arXiv:2505.10860.
-9. **✅ DONE:** Hapax loss masking — `hapax: true` in config or `--hapax` CLI flag. Zero overhead, masks ~31.7% of positions on repeating tokens. arXiv:2511.05743.
+8. **✅ DONE:** LookupFFN — `lookup_ffn: true` flag, 6x FLOP reduction, 2.51x CPU speedup. Implemented in `tinylab/model/lookup_ffn.py`. Config wiring complete. arXiv:2403.07221.
+9. **✅ DONE:** Normalized sigmoid gating for MoE — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax). arXiv:2505.10860.
+10. **✅ DONE:** Hapax loss masking — `hapax: true` in config or `--hapax` CLI flag. Zero overhead, masks ~31.7% of positions on repeating tokens. arXiv:2511.05743.
 
 ### In Progress 🟡
 9. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
 10. **🟡 TODO:** Shared expert FFN branch — implemented via env var, not config-driven
 
 ### Not Yet Started ⬜
-11. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
-12. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
-13. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
-14. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
-15. **⬜ LookupFFN:** Requires learnable hash tables, Hadamard projection, weighted lookups
+12. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
+13. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
+14. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
+15. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
 16. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
 
 ## Related
@@ -367,12 +367,12 @@ This stack gives us:
 
 6. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
 
-7. **LookupFFN (arXiv:2403.07221):** Memory-lookup FFN designed for CPU. 8x FLOP reduction, 2.51x faster inference. 80% L1 cache hit rate. Best fit for CPU-only constraint.
+7. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
 
-8. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
+8. **Spark Transformer (arXiv:2506.06644):** ✅ IMPLEMENTED — top-k activation masking in FFN. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented via `spark_density` flag. Zero extra parameters.
 
-9. **Spark Transformer (arXiv:2506.06644):** ✅ IMPLEMENTED — top-k activation masking in FFN. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented via `spark_density` flag. Zero extra parameters.
+9. **Hapax (arXiv:2511.05743):** ✅ IMPLEMENTED — loss masking for induction-predictable tokens. Zero overhead, better abstractive ICL. Implemented via `hapax: true` config + `--hapax` CLI flag.
 
-10. **Hapax (arXiv:2511.05743):** ✅ IMPLEMENTED — loss masking for induction-predictable tokens. Zero overhead, better abstractive ICL. Implemented via `hapax: true` config + `--hapax` CLI flag.
+10. **LookupFFN (arXiv:2403.07221):** ✅ IMPLEMENTED — memory-lookup FFN. 6x FLOP reduction, 2.51x CPU speedup. Implemented via `lookup_ffn: true` config + `--lookup-ffn` CLI flag. 80% L1 cache hit rate.
 
 11. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.

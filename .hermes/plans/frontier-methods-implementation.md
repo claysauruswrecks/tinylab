@@ -261,25 +261,38 @@ logos:
 **Composable with:** All AMX features, SWA-RoPE (local branch), NoPE (global branch)
 
 ### 4.2 LookupFFN — arXiv:2403.07221
+**Status:** ✅ IMPLEMENTED (Nov 20, 2026)
+
 **Cost:** Low — replaces FFN GEMM with memory lookups
 **Effect:** 6× FLOP reduction, 2.51× faster CPU inference, 80% L1 cache hit rate
 **Source:** Zeng et al. (Purdue/CSAIL, ICML 2023)
 
 **Key insight:** CPUs offer memory in abundance. LookupFFN recasts FFN operations as lookups using learnable hash tables with fast Hadamard transform projections. No rehashing needed (unlike LSH-based FFNs). Differentiable — can be trained end-to-end.
 
-**Implementation:**
-- File: `tinylab/model/lookup_ffn.py` — new FFN type
-- Uses learnable hash tables as FFN parameters (not GEMM matrices)
-- Projections via fast Hadamard transform
-- Weighted table lookups with skewness-invariant bucket distribution
-- Config: `ffn_type="lookup"` or `"gemm"` (default)
+**Implementation:** ✅ DONE
+- File: `tinylab/model/lookup_ffn.py` — `LookupFFN` module with `hadamard_transform()`, `LookupFFN` class
+- `hadamard_transform()` — Sylvester butterfly structure, O(d log d) instead of O(d²)
+- Learnable hash table, bucket weights, output projection
+- Hash projections are fixed (non-differentiable) — only lookup table and output projection are trainable
+- Block uses `LookupFFN` when `lookup_ffn=True`, plain GLU otherwise
+- Takes priority over SparkTransformer in Block (highest priority FFN)
+- Fully wired through config, CLI, model builder, CompositionModel
+
+**Config wiring:**
+- `ModelConfig.lookup_ffn: bool = False`
+- `ModelConfig.lookup_hash_bits: int = 8` (2^8 = 256 buckets)
+- `ModelConfig.lookup_n_hashes: int = 4` (number of independent hash projections)
+- CLI: `--lookup-ffn --lookup-hash-bits 8 --lookup-n-hashes 4`
+- `ModelKwargs.lookup_ffn: bool | None = None`
+- CompositionModel passes to Block → LookupFFN
+
+**Tests:** `test_lookup_ffn_integration.py` — 7 tests (forward, backward, full_loss, param_count, block_creation, composition_model, no_spark_override)
 
 **API:**
 ```yaml
-ffn:
-  type: "lookup"  # or "gemm" for standard
-  hash_bits: 8    # number of hash bits per projection
-  n_hashes: 256   # number of hash projections
+lookup_ffn: true
+lookup_hash_bits: 8    # 2^8 = 256 buckets
+lookup_n_hashes: 4     # number of independent hash projections
 ```
 
 ### 4.3 NoMAD-Attention — arXiv:2403.01273
@@ -393,7 +406,7 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 5 | Adaptive Softmax | 1 | Eliminates ghost tokens | ✅ Swept: +16.5% tok/s |
 | 6 | **Full AMX Stack** | 1-2 | Best quality/throughput | ✅ Swept: 15,987 tok/s |
 | 7 | **Normalized Sigmoid Gating** | 2 | 2x sample efficiency | ✅ IMPLEMENTED (`--gating-type sigmoid`) |
-| 8 | **LookupFFN** | 4 | 6× FLOP reduction | ⬜ TODO (Phase 4) |
+| 8 | **LookupFFN** | 4 | 6× FLOP reduction | ✅ IMPLEMENTED (`--lookup-ffn`) |
 | 9 | **LoGo** | 4 | 1.99× speedup at 64k | ⬜ TODO (Phase 4) |
 | 10 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
 | 11 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
