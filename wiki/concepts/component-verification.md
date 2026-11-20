@@ -174,23 +174,30 @@ All AMX features in our codebase are optional and composable:
 | `unlikelihood_alpha` | `model.unlikelihood_alpha` | 0.0 | None (zero overhead) |
 | `unlikelihood_level` | `model.unlikelihood_level` | "token" | None |
 | `unlikelihood_window` | `model.unlikelihood_window` | 128 | None |
+| `lz_penalty` | Inference CLI | false | 0.03-0.55% overhead |
+| `dry_c` | Inference CLI | false | Negligible overhead |
 | `enable_gqa` | `model.enable_gqa` | True | -50% KV memory |
 | `n_shared` | `model.n_shared` | 0 | +70-80% faster convergence |
+| `logos.enabled` | Plan Phase 4 | false | TBD (1.99x at 64k) |
+| `ffn_type` | Plan Phase 4 | "gemm" | TBD (LookupFFN) |
+| `attention_type` | Plan Phase 4 | "standard" | TBD (NoMAD) |
 
 ### Composable Combinations
 
 The best throughput/quality trade-off for CPU training:
 
 1. **Maximum throughput (>20k tok/s):** Baseline + SWA + RoPE (no AMX features)
-2. **Best quality/throughput (15k-20k tok/s):** Baseline + sampled softmax (SFT only)
-3. **Maximum quality (8k-15k tok/s):** Adaptive softmax + sampled softmax + route_stat
+2. **Best quality/throughput (15k-20k tok/s):** Baseline + sampled softmax (SFT only) + unlikelihood (pretrain)
+3. **Maximum quality (8k-15k tok/s):** Adaptive softmax + sampled softmax + unlikelihood + route_stat
 4. **Research mode (4k-8k tok/s):** Full stack including imitation loss
+5. **Future CPU-native (Phase 4):** LoGo + LookupFFN + NoMAD-Attention + Flash Attention CPU (up to 3.27x speedup)
 
 ## Related
 
 - [[m2r-architecture]] — full architecture overview
 - [[amx-throughput-analysis]] — throughput benchmarks
 - [[frontier-repetition-suppression]] — frontier methods ranked
+- [[cpu-native-optimizations]] — CPU-specific training/inference methods
 - [[unlikelihood-loss]] — UL implementation plan
 - [[best-fit-packing]] — BFD algorithm details
 - [[sampled-softmax]] — sampled softmax details
@@ -198,3 +205,4 @@ The best throughput/quality trade-off for CPU training:
 - [[block-routed-moe]] — MoE architecture
 - [[banded-swa]] — sliding window attention
 - [[composition-execution-paths]] — execution path trace
+- [[composition-throughput-history]] — historical throughput benchmarks and scaling data
