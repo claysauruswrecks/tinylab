@@ -83,7 +83,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -1060,7 +1060,7 @@ bench-composition-frontier-sweep-compile:
 # Full AMX Seq Length Sweep — compiled, 4k/8k/16k/32k + baseline at 16k
 # ---------------------------------------------------------------------------
 
-.PHONY: bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile
+.PHONY: bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled
 
 bench-composition-full-amx-seq-sweep:
 	@echo "============================================================"
@@ -1102,6 +1102,28 @@ bench-composition-full-amx-seq-sweep-compile:
 		--output-dir $(OUTPUT_DIR)
 	@echo ""
 	@echo "=== Full AMX seq sweep (compiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+.PHONY: bench-composition-full-amx-seq-sweep-uncompiled
+bench-composition-full-amx-seq-sweep-uncompiled:
+	@echo "============================================================"
+	@echo "COMPOSITION FULL AMX SEQ LENGTH SWEEP (uncompiled)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_full_amx_seq_sweep_uncompiled.yaml"
+	@echo "Seq lengths: 4k, 8k, 16k + baseline at 16k"
+	@echo "Compile: false"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_full_amx_seq_sweep_uncompiled.yaml \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== Full AMX seq sweep (uncompiled) complete ==="
 	@echo "Results: $(OUTPUT_DIR)/"
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
