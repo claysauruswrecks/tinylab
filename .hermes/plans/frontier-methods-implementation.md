@@ -297,9 +297,25 @@ ffn:
 - **Limitation:** Inference only, not training; requires 4-bit quantization pipeline
 
 ### 4.4 Spark Transformer — arXiv:2506.06644 (NeurIPS 2025)
-**Cost:** Medium — adds top-k masking for FFN and attention sparsity
-**Effect:** 2.5× FLOP reduction, 1.64–1.79× wall-time speedup on CPU
+**Status:** ✅ IMPLEMENTED (Nov 20, 2026)
+
+**Cost:** Low — adds top-k masking for FFN only (attention sparsity not yet implemented)
+**Effect:** 2.5× FLOP reduction in FFN, 1.64–1.79× wall-time speedup on CPU
 **Source:** You et al. (Oct 2025, NeurIPS 2025)
+
+**Implementation:**
+- File: `tinylab/model/spark_mlp.py` — `SparkGLUMLP` module
+- `spark_density` flag (0.0–1.0, default 1.0 = disabled)
+- 0.08 density = ~92% activation sparsity (verified)
+- Block uses SparkGLUMLP when `spark_density < 1.0`, plain GLU otherwise
+- Zero extra parameters — reuses existing FFN weights
+- Fully wired through config, CLI (`--spark-density`), model builder, CompositionModel
+
+**Config wiring:**
+- `ModelConfig.spark_density: float = 1.0`
+- CLI: `--spark-density 0.08`
+- `ModelKwargs.spark_density: float | None = None`
+- CompositionModel passes to Block → SparkGLUMLP
 
 **Key insight:** Lazy neuron phenomenon — vast majority of FFN neurons are inactive per token. Spark reactivates sparsity without degrading quality via top-k masking and a low-cost predictor.
 
