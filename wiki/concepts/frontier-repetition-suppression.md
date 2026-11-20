@@ -87,6 +87,8 @@ This page consolidates all frontier methods for suppressing repetition in langua
 | FTPO (Antislop) | No effect | Excellent | High | Low | Not yet implemented |
 | DRY-C | No effect | Excellent | High | Low | Implemented: `inference/common.py::dry_c_penalty_logits`, CLI flags `--dry-c`, `--dry-c-lambda`, `--dry-c-base`, `--dry-c-breakers`, `--dry-c-lookback` |
 | Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
+| LoGo (Dynamic Local-Global) | No effect | Moderate | High | Low | Not yet implemented — token-level dynamic attention (arXiv:2608.29539) |
+| NoMAD-Attention | N/A | N/A | High | Excellent | Not yet implemented — SIMD register lookups for CPU (arXiv:2403.01273) |
 
 ## Recommended Stack for CPU Training
 

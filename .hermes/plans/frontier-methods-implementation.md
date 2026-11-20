@@ -203,6 +203,76 @@ fpto:
 - Refine concatenation-shuffling order
 - Test with document-aware shuffling (shuffle at document level, not token level)
 
+## Phase 4: CPU-Native Optimizations (Highest ROI for CPU)
+
+### 4.1 LoGo (Token-Level Dynamic Local-Global Attention) — arXiv:2608.29539
+**Cost:** Medium — adds local attention branch + lightweight gate
+**Effect:** 1.99x speedup at 64k seq length, preserves Transformer scaling (200M → 3.3B)
+**Source:** Pan et al. (Aug 2026)
+
+**Key insight:** Attention heads differ in their context needs. LoGo gives every token cheap local attention (window=128) while selectively activating global attention only for tokens that need long-range context.
+
+**Implementation:**
+- File: `tinylab/model/logos_attention.py` — new layer type
+- Structure: coupled local + global branches, shared attention parameters
+- Gate: lightweight scalar gate per token per layer
+- Budget controller: threshold-based, maintains target global ratio (ρ=0.5)
+- Progressive masking: delays sparse routing until gate learns meaningful preferences
+- Config: `logos.enabled`, `logos.global_ratio`, `logos.window`, `logos.threshold_rate`
+
+**API:**
+```yaml
+logos:
+  enabled: false
+  global_ratio: 0.5     # target fraction of tokens with global attention
+  window: 128           # local attention window size
+  threshold_rate: 0.0005  # threshold update rate
+```
+
+**Composable with:** All AMX features, SWA-RoPE (local branch), NoPE (global branch)
+
+### 4.2 LookupFFN — arXiv:2403.07221
+**Cost:** Low — replaces FFN GEMM with memory lookups
+**Effect:** Dramatically reduces FLOP requirements for FFN
+**Source:** Zeng et al. (2024)
+
+**Key insight:** CPUs offer memory in abundance. LookupFFN recasts FFN operations as lookups using LSH, trading compute for memory.
+
+**Implementation:**
+- File: `tinylab/model/lookup_ffn.py` — new FFN type
+- Uses Locality Sensitive Hashing to approximate GEMM with lookups
+- Works with pre-trained models without finetuning
+- Config: `ffn_type: "lookup"` or `"gemm"`
+
+### 4.3 NoMAD-Attention — arXiv:2403.01273
+**Cost:** Low — replaces MAD operations with SIMD register lookups
+**Effect:** Up to 2x speedup for 4-bit quantized models at 16k context
+**Source:** Zhang et al. (2024)
+
+**Key insight:** Modern CPUs have SIMD registers that allow ultra-low-latency lookups in batch. NoMAD-Attention uses repeated fast accesses to SIMD registers to compute attention scores.
+
+**Implementation:**
+- File: `tinylab/model/nomad_attention.py` — new attention type
+- Requires SIMD register access (Triton or custom kernel)
+- Works with pre-trained models without finetuning
+- Config: `attention_type: "nomad"` or `"standard"`
+
+### 4.4 Flash Attention for CPU — PyTorch RFC-0025
+**Cost:** Zero — native PyTorch CPU support (PT 2.1+)
+**Effect:** Up to 3.27x speedup on training (float32, causal)
+**Source:** PyTorch RFC-2025
+
+**Key features:**
+- Fused forward + backward for float32 and bfloat16
+- Blocking on Q and KV dimensions
+- Early termination for causal masks
+- Automatic SDPA selection (flash prioritized over unfused)
+
+**Implementation:**
+- Upgrade PyTorch to version with CPU SDPA support
+- Set env var: `export TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS=CPP`
+- Use `torch.compile(mode="max-autotune")` for GEMM optimization
+
 ## Implementation Order (by ROI)
 
 1. **Token-level Unlikelihood** — zero cost, high quality gain
@@ -213,8 +283,12 @@ fpto:
 6. **Refined Packing/Shuffling** — data pipeline, zero training cost
 7. **Normalized Sigmoid Gating** — convergence improvement
 8. **Shared Expert** — convergence improvement, more code
-9. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
-10. **CTSD** — untested on CPU
+9. **LoGo** — token-level dynamic local-global attention (arXiv:2608.29539), 1.99x speedup at 64k
+10. **LookupFFN** — memory-lookup FFN for CPU (arXiv:2403.07221)
+11. **Flash Attention for CPU** — PyTorch RFC-0025, up to 3.27x speedup
+12. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
+13. **CTSD** — untested on CPU
+14. **NoMAD-Attention** — SIMD register lookups, 2x CPU speedup
 
 ## Testing Strategy
 

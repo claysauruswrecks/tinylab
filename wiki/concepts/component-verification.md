@@ -129,23 +129,24 @@ This page tracks the verification status of every component in the CompositionMo
 - **Impact:** 147 zero-count vocab rows dominated decoder (Diamos)
 - **Optional:** Controlled by `neg_prob` parameter
 
-### 14. Token-level Unlikelihood Loss — arXiv:2304.10611 🔲
-- **File:** Not implemented
+### 14. Token-level Unlikelihood Loss — arXiv:2304.10611 ✅
+- **File:** `tinylab/model/composition_model.py::unlikelihood_loss`
 - **Cost:** Zero (same backward pass as baseline)
 - **Effect:** 51% repetition reduction
-- **Optional:** Would be controlled by `unlikelihood.enabled` flag
-- **Priority:** HIGH (zero cost, high quality gain)
+- **Config:** `unlikelihood_alpha`, `unlikelihood_level`, `unlikelihood_window`
+- **CLI:** `--unlikelihood-alpha`, `--unlikelihood-level`, `--unlikelihood-window`
+- **Wiring:** Full pipeline — `config.py` → `model_kwargs.py` → `train/config.py` → `train/cli.py` → `train/models.py` → `train/loop.py`
 
-### 15. LZ Penalty (Inference) — arXiv:2504.20131 🔲
-- **File:** Not implemented
+### 15. LZ Penalty (Inference) — arXiv:2504.20131 ✅
+- **File:** `tinylab/inference/common.py::lz_penalty_logits`
 - **Cost:** 0.03-0.55% throughput overhead (GPU), TBD on CPU
 - **Effect:** Zero degenerate repetition
-- **Optional:** Would be controlled by `lz_penalty.enabled` flag
-- **Priority:** MEDIUM (inference-time only)
+- **CLI:** `--lz-penalty`, `--lz-alpha`, `--lz-window`, `--lz-buffer`
+- **Composable with:** DRY-C, sample_top_p_with_penalties
 
 ### 16. Best-fit Packing — arXiv:2404.10830 🔲
-- **File:** Not implemented
-- **Cost:** Zero training overhead (offline preprocessing)
+- **File:** Not implemented (offline preprocessing only)
+- **Cost:** Zero training overhead
 - **Effect:** +4.7% reading comprehension, +16.8% context following
 - **Optional:** Would be a preprocessing step
 - **Priority:** MEDIUM (offline, no training impact)
@@ -170,6 +171,9 @@ All AMX features in our codebase are optional and composable:
 | `imitation_use_hidden_mse` | `model.imitation_use_hidden_mse` | false | +100% (extra forward) |
 | `extension_mode` | `model.extension_mode` | "auto" | None (RoPE scaling) |
 | `yarn_factor` | `model.yarn_factor` | None | None (RoPE scaling) |
+| `unlikelihood_alpha` | `model.unlikelihood_alpha` | 0.0 | None (zero overhead) |
+| `unlikelihood_level` | `model.unlikelihood_level` | "token" | None |
+| `unlikelihood_window` | `model.unlikelihood_window` | 128 | None |
 | `enable_gqa` | `model.enable_gqa` | True | -50% KV memory |
 | `n_shared` | `model.n_shared` | 0 | +70-80% faster convergence |
 
