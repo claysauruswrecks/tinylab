@@ -370,7 +370,7 @@ This stack gives us:
 
 8. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
 
-9. **Spark Transformer (arXiv:2506.06644):** Activation sparsity in FFN + attention. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Requires statistical top-k for efficient sparsity. High priority — zero extra parameters.
+9. **Spark Transformer (arXiv:2506.06644):** ✅ IMPLEMENTED — top-k activation masking in FFN. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented via `spark_density` flag. Zero extra parameters.
 
 10. **Hapax (arXiv:2511.05743):** Loss masking for induction-predictable tokens. Zero overhead, better abstractive ICL, fewer induction heads. Requires induction head detection + n-gram matching. Zero-cost training improvement.
 

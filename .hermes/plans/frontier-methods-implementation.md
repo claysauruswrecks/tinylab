@@ -381,7 +381,7 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 10 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
 | 11 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
 | 12 | Best-fit Packing | 2 | +16.8% context following | 🟡 TODO (Phase 2) |
-| 13 | **Spark Transformer** | 4 | 2.5× FLOP reduction, 1.79× CPU speedup | ⬜ TODO (Phase 4) |
+| 13 | **Spark Transformer** | 4 | ✅ IMPLEMENTED — `spark_density` flag, 2.5× FLOP reduction, 1.79× CPU speedup | ✅ DONE |
 | 14 | **Hapax** | 4 | Zero overhead, better abstractive ICL | ⬜ TODO (Phase 4) |
 | 15 | FOCUS & RePAIR | 3 | Margin loss for repetition | ⬜ TODO (Phase 3) |
 | 16 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |

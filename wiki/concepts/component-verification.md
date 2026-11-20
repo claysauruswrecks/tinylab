@@ -310,7 +310,7 @@ All AMX features in our codebase are optional and composable:
 | `ffn_type` | Plan Phase 4 | "gemm" | TBD (LookupFFN: 6x FLOP reduction) |
 | `attention_type` | Plan Phase 4 | "standard" | TBD (NoMAD: 2x inference) |
 | `global_ratio` | Plan Phase 4 | 0.5 | TBD (LoGo: sparse global) |
-| `spark` | Plan Phase 4 | disabled | TBD (Spark: 2.5x FLOP reduction, 1.79x CPU) |
+| `spark_density` | Plan Phase 4.4 | 1.0 (disabled) | ✅ Implemented (0.08 = 92% sparsity) |
 | `hapax` | Plan Phase 4 | disabled | TBD (Hapax: zero overhead, better ICL) |
 | `fpto` | Plan Phase 3 | disabled | TBD (FTPO: 90% slop reduction) |
 
@@ -331,7 +331,7 @@ Based on ROI (impact × feasibility × CPU suitability):
 | Priority | Method | Expected Impact | CPU Suitability |
 |----------|--------|----------------|-----------------|
 | ✅ DONE | Normalized Sigmoid Gating | 2x sample efficiency, 70-80% faster convergence | GOOD |
-| P0 | **Spark Transformer** | 2.5x FLOP reduction, 1.79x CPU speedup | **EXCELLENT** |
+| P0 | **Spark Transformer** | ✅ IMPLEMENTED — `spark_density` flag, 2.5x FLOP reduction, 1.79x CPU speedup | **DONE** |
 | P0 | **Hapax** | Zero overhead, better abstractive ICL | **EXCELLENT** |
 | P1 | LookupFFN | 6x FLOP reduction, 2.51x CPU inference | EXCELLENT |
 | P2 | LoGo | 1.99x speedup at 64k, best long-range recall | GOOD |
