@@ -361,6 +361,18 @@ class CompositionModel(nn.Module):
         # Build mask for T+1 sequence
         gen_mask = torch.ones(B, T + 1, dtype=torch.bool, device=device)
 
+        # Pad gen_input_full to next multiple of window (SWA requirement).
+        # The extra padding tokens are all BOS (token 0) and do not affect
+        # the hidden state at the original T+1 position because SWA masks
+        # them out with causal attention.
+        W = self.c.window
+        T_plus_1 = T + 1
+        pad_needed = (W - (T_plus_1 % W)) % W
+        if pad_needed > 0:
+            pad_idx = torch.zeros(B, pad_needed, dtype=torch.long, device=device)
+            gen_input_full = torch.cat([gen_input_full, pad_idx], dim=-1)
+            gen_mask = torch.cat([gen_mask, torch.ones(B, pad_needed, dtype=torch.bool, device=device)], dim=-1)
+
         with torch.no_grad():
             h_free = self.body_with_hidden(
                 gen_input_full, gen_mask, use_checkpointing=use_checkpointing

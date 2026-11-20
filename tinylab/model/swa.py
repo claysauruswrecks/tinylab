@@ -270,10 +270,10 @@ class SlidingWindowAttention(nn.Module):
             kk = torch.cat([k_prev[:, :-1], k_cur[:, 1:]], dim=3)
             vv = torch.cat([vc[:, :-1], vc[:, 1:]], dim=3)
             n = B * (nc - 1)
-            if mask is None:
-                am = swa_mask(c, q.dtype, dev)
-            else:
-                am = mask.to(q.dtype)
+            # Always use the chunked causal mask; the passed `mask` is [B, T]
+            # and cannot be reused as a [W, 2W] chunk mask.  Document isolation
+            # is already handled below via `doc` and `same`.
+            am = swa_mask(c, q.dtype, dev)
             if doc is not None:
                 d = doc.reshape(B, nc, W)
                 qd = d[:, 1:]  # [B, nc-1, W]
