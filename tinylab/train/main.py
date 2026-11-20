@@ -728,6 +728,9 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             if "adaptive_softmax_sample_softmax" in stage:
                 object.__setattr__(stage_config.model, "adaptive_softmax_sample_softmax", stage["adaptive_softmax_sample_softmax"])
                 object.__setattr__(stage_args, "adaptive_softmax_sample_softmax", stage["adaptive_softmax_sample_softmax"])
+            if "n_negatives" in stage:
+                object.__setattr__(stage_config.model, "n_negatives", stage["n_negatives"])
+                object.__setattr__(stage_args, "n_negatives", stage["n_negatives"])
             if "route_stat" in stage:
                 val = stage["route_stat"]
                 if val is None:

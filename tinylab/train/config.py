@@ -102,6 +102,9 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if hasattr(args, "adaptive_softmax_sample_softmax") and args.adaptive_softmax_sample_softmax:
         object.__setattr__(config.model, "adaptive_softmax_sample_softmax", True)
         warnings.warn("Adaptive softmax sampled softmax: enabled")
+    if hasattr(args, "n_negatives") and args.n_negatives is not None:
+        object.__setattr__(config.model, "n_negatives", args.n_negatives)
+        warnings.warn(f"Negative samples: {args.n_negatives}")
     if hasattr(args, "route_stat") and args.route_stat is not None:
         object.__setattr__(config.model, "route_stat", args.route_stat)
         warnings.warn(f"Routing statistic mode: {args.route_stat}")
@@ -217,6 +220,9 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["chunks"] = config.model.chunks
             if hasattr(args, "adaptive_softmax_sample_softmax") and args.adaptive_softmax_sample_softmax:
                 model_kwargs["sample_softmax"] = True
+            # Pass n_negatives from config (or train config as fallback)
+            n_neg = getattr(config.model, "n_negatives", None) or getattr(args, "n_negatives", None) or config.train.n_negatives
+            model_kwargs["n_negatives"] = n_neg
         # AMX v1: imitation loss for composition model
         if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
             model_kwargs["imitation_lambda"] = args.imitation_lambda

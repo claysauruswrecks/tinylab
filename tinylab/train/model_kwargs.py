@@ -81,6 +81,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "adaptive_softmax",
         "chunks",
         "sample_softmax",
+        "n_negatives",
         ]
         )
 
@@ -153,6 +154,7 @@ class ModelKwargs:
     adaptive_softmax: bool | None = None
     chunks: tuple[int, ...] | None = None
     sample_softmax: bool | None = None
+    n_negatives: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""

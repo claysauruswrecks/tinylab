@@ -93,6 +93,7 @@ class ModelConfig(BaseModel):
     gate: str = "softmax"
     route_stat: str = "prefix"
     adaptive_softmax_sample_softmax: bool = False
+    n_negatives: int = 128
     imitation_lambda: float = 0.0
     imitation_use_hidden_mse: bool = False
     gate_margin: bool = False
@@ -235,6 +236,7 @@ class ModelConfig(BaseModel):
             "gate",
             "route_stat",
             "adaptive_softmax_sample_softmax",
+            "n_negatives",
             "imitation_lambda",
             "imitation_use_hidden_mse",
             "router_noise",
@@ -398,6 +400,7 @@ class ModelConfig(BaseModel):
             "gate",
             "route_stat",
             "adaptive_softmax_sample_softmax",
+            "n_negatives",
             "imitation_lambda",
             "imitation_use_hidden_mse",
             "gate_margin",

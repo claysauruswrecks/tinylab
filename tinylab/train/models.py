@@ -265,6 +265,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     re_inject = bool(kwargs.get("re_inject", True))
     nope_layers = int(kwargs.get("nope_layers", 0))
     route_stat = str(kwargs.get("route_stat", "prefix"))
+    sample_softmax = bool(kwargs.get("sample_softmax", False))
+    n_negatives = int(kwargs.get("n_negatives", 128))
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
@@ -272,13 +274,16 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         re_inject=re_inject,
         nope_layers=nope_layers,
         route_stat=route_stat,
+        sample_softmax=sample_softmax,
+        n_negatives=n_negatives,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
         "re_inject={}, route_stat={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
-        "params={:,}".format(
+        "sample_softmax={}, n_negatives={}, params={:,}".format(
             config.model.n_layers, n_rounds, n_experts,
-            re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject), model.stored_params()
+            re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject), model.stored_params(),
+            sample_softmax, n_negatives,
         )
     )
     return model  # type: ignore[no-any-return]

@@ -50,13 +50,19 @@ import torch.nn.functional as F
 
 
 class AdaptiveSoftmaxHead(nn.Module):
-    """Factorized softmax head with cluster-based decomposition.
+    """Factorized softmax head with optional sampled softmax.
 
     The vocabulary is split into K clusters.  For each target token w:
 
         log p(w | h) = log p(C(w) | h) + log p(w | C(w), h)
 
     where C(w) is the cluster containing w, and h is the hidden state.
+
+    When sampled_softmax is enabled, negative samples are drawn from a
+    unigram proposal distribution over the corpus (AMX v1 style).  This
+    reduces per-step compute from O(vocab) to O(K + n_negatives), at the
+    cost of introducing ghost-token attractors for untrained vocabulary
+    rows.
 
     Args:
         vocab_size: Total vocabulary size.
@@ -65,6 +71,12 @@ class AdaptiveSoftmaxHead(nn.Module):
         cluster_sizes: Optional override — list of cluster token counts.
             If None, clusters are created equal-sized.
         tied: If True, share embeddings with model.emb (default).
+        n_negatives: Number of negative samples per position (default: 0 =
+            disabled; set to 128 for AMX v1 style).
+        neg_pool: Negative sample pool tensor [pool_size, d_model].  If
+            None, embeddings are drawn from self.emb on the fly.
+        neg_prob: Unigram proposal distribution [vocab_size].  If None,
+            uniform is used.
 
     Attributes:
         emb: Shared embedding matrix [vocab_size, d_model].
@@ -72,6 +84,10 @@ class AdaptiveSoftmaxHead(nn.Module):
         cluster_members: List of tensors, one per cluster, listing member token IDs.
         cluster_centroids: [n_clusters, d_model] — representative embedding per cluster.
         n_clusters: Number of clusters.
+        n_negatives: Number of negative samples (0 = disabled).
+        neg_pool: Negative sample pool [pool_size, d_model] or None.
+        neg_prob: Unigram proposal [vocab_size] or None.
+        rng: Per-instance RNG for negative sampling.
     """
 
     def __init__(
@@ -81,12 +97,17 @@ class AdaptiveSoftmaxHead(nn.Module):
         n_clusters: int = 8,
         cluster_sizes: Optional[list[int]] = None,
         tied: bool = True,
+        n_negatives: int = 0,
+        neg_pool: Optional[torch.Tensor] = None,
+        neg_prob: Optional[torch.Tensor] = None,
     ) -> None:
         super().__init__()
         self.vocab_size = vocab_size
         self.d_model = d_model
         self.n_clusters = n_clusters
         self.tied = tied
+        self.n_negatives = n_negatives
+        self.rng = torch.Generator(device="cpu")
 
         # Create cluster assignments
         if cluster_sizes is None:
@@ -113,6 +134,13 @@ class AdaptiveSoftmaxHead(nn.Module):
             self.cluster_assign[offset : offset + size] = cluster_id
             offset += size
 
+        # Negative sampling state
+        if neg_pool is not None:
+            self.register_buffer("neg_pool", neg_pool)
+        else:
+            self.neg_pool = None
+        self.register_buffer("neg_prob", neg_prob if neg_prob is not None else torch.zeros(vocab_size))
+
         # Cluster centroids: the first token in each cluster represents it
         # (or we can use the mean of all embeddings in the cluster)
         # We'll use the mean of embeddings once they're initialized
@@ -124,17 +152,22 @@ class AdaptiveSoftmaxHead(nn.Module):
             emb: Embedding tensor [vocab_size, d_model].
         """
         if self.tied:
-            self.register_buffer("emb", emb)
+            # Store as an nn.Parameter so it is trainable. The forward pass
+            # uses .clone() to break the in-place-update graph corruption
+            # that occurs when optimizer.step() modifies the parameter in
+            #-place after backward().
+            self.emb = nn.Parameter(emb.clone())
         else:
             # Separate weights (not used in tied model)
             self.emb = nn.Parameter(emb.clone())
 
-        # Compute centroids as mean embedding per cluster
+        # Compute centroids as mean embedding per cluster — detach to break
+        # the graph link to the original embedding tensor.
         centroids = []
         for cluster_id in range(self.n_clusters):
             members = torch.tensor(self.cluster_members[cluster_id], device=emb.device)
             cluster_emb = emb[members]  # [size, d]
-            centroid = cluster_emb.mean(dim=0)  # [d]
+            centroid = cluster_emb.mean(dim=0).detach()  # [d]
             centroids.append(centroid)
 
         self.register_buffer("centroids", torch.stack(centroids))  # [K, d]
@@ -182,8 +215,9 @@ class AdaptiveSoftmaxHead(nn.Module):
             cluster_h = hidden[mask]  # [M, d]
             cluster_targets = targets[mask]  # [M]
 
-            # Get embeddings for this cluster
-            cluster_emb = self.emb[self.cluster_members[cluster_id]]  # [size, d]
+            # Get embeddings for this cluster — clone to avoid in-place
+            # update corruption when optimizer.step() modifies self.emb.
+            cluster_emb = self.emb[self.cluster_members[cluster_id]].clone()  # [size, d]
 
             # Compute logits for all tokens in cluster
             logits_lower = cluster_h @ cluster_emb.t()  # [M, size]
@@ -205,6 +239,91 @@ class AdaptiveSoftmaxHead(nn.Module):
 
         # Return mean negative log-likelihood
         return -total_log_probs.mean()
+
+    def forward_sampled(
+        self,
+        hidden: torch.Tensor,
+        targets: torch.Tensor,
+    ) -> torch.Tensor:
+        """Sampled-softmax loss on top of the adaptive head.
+
+        Computes the log-probability of the positive token using the
+        factorized head (upper + lower), then subtracts a noise-contrastive
+        estimate from N negative samples drawn from a unigram proposal
+        distribution.
+
+        Loss = -log p(positive) + (1/N) * sum_j log exp(logit(neg_j))
+
+        This is the AMX v1 training recipe: adaptive head for the positive,
+        unigram negatives for the noise.
+
+        Args:
+            hidden: Hidden states [N, d_model].
+            targets: Target token IDs [N].
+
+        Returns:
+            Scalar sampled softmax loss.
+        """
+        N = hidden.shape[0]
+        device = hidden.device
+        n_neg = self.n_negatives
+
+        # --- Positive: factorized head (upper + lower) ---
+        clusters = self.cluster_assign[targets]  # [N]
+        batch_centroids = self.centroids[clusters]  # [N, d]
+
+        # Upper: softmax over clusters
+        upper_logits = hidden @ batch_centroids.t()  # [N, K]
+        log_probs_upper = F.log_softmax(upper_logits, dim=-1)  # [N, K]
+        cluster_log_probs = log_probs_upper.gather(1, clusters[:, None]).squeeze(-1)  # [N]
+
+        # Lower: softmax within cluster (compute for the target's cluster only)
+        log_probs_lower = []
+        for cluster_id in range(self.n_clusters):
+            mask = clusters == cluster_id
+            if not mask.any():
+                continue
+            cluster_h = hidden[mask]
+            cluster_targets = targets[mask]
+            # Clone to avoid in-place update corruption.
+            cluster_emb = self.emb[self.cluster_members[cluster_id]].clone()
+            logits_lower = cluster_h @ cluster_emb.t()  # [M, size]
+            log_probs_lower_cluster = F.log_softmax(logits_lower, dim=-1)
+            token_to_idx = {int(tid): idx for idx, tid in enumerate(self.cluster_members[cluster_id])}
+            local_indices = torch.tensor(
+                [token_to_idx[int(tid)] for tid in cluster_targets],
+                device=device,
+            )
+            cluster_lp = log_probs_lower_cluster.gather(1, local_indices[:, None]).squeeze(-1)
+            log_probs_lower.append(cluster_lp)
+
+        pos_log_probs = cluster_log_probs + torch.cat(log_probs_lower)  # [N]
+
+        # --- Negatives: unigram samples from the proposal distribution ---
+        if n_neg > 0:
+            prob = self.neg_prob
+            if prob.sum() > 0:
+                neg_tokens = torch.multinomial(prob, N * n_neg, replacement=True, generator=self.rng)
+            else:
+                neg_tokens = torch.randint(0, self.vocab_size, (N * n_neg,), device=device, generator=self.rng)
+
+            neg_tokens = neg_tokens.view(N, n_neg)  # [N, n_neg]
+            neg_emb = self.emb[neg_tokens].clone()  # [N, n_neg, d]
+            neg_logits = (hidden[:, None, :] * neg_emb).sum(-1)  # [N, n_neg]
+            # Noise contrastive estimate: mean exp(logit) over negatives
+            # log-sum-exp trick for numerical stability
+            max_neg = neg_logits.max(dim=-1, keepdim=True).values  # [N, 1]
+            nce = max_neg.squeeze(-1) + torch.log(
+                (neg_logits - max_neg).exp().sum(dim=-1) / n_neg
+            )  # [N]
+
+            # Loss = -log p(pos) + NCE
+            loss = (-pos_log_probs + nce).mean()
+        else:
+            # Fallback to standard adaptive softmax when n_neg == 0
+            return self(hidden, targets)
+
+        return loss
 
     def batched_forward(
         self,

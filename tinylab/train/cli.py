@@ -536,6 +536,12 @@ def parse_args() -> argparse.Namespace:
         help="Composition: use sampled softmax in AdaptiveSoftmaxHead (AMX v1 style).",
     )
     p.add_argument(
+        "--n-negatives",
+        type=int,
+        default=None,
+        help="Composition: number of negative samples for sampled softmax (default: 128).",
+    )
+    p.add_argument(
         "--imitation-use-hidden-mse",
         action="store_true",
         default=False,

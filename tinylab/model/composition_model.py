@@ -65,6 +65,8 @@ class CompositionModel(nn.Module):
         re_inject: bool = True,
         nope_layers: int = 0,
         route_stat: str = "prefix",
+        sample_softmax: bool = False,
+        n_negatives: int = 0,
     ) -> None:
         super().__init__()
         self.c = c
@@ -72,6 +74,8 @@ class CompositionModel(nn.Module):
         self.n_experts = n_experts
         self.re_inject = re_inject
         self.route_stat = route_stat
+        self.sample_softmax = sample_softmax
+        self.n_negatives = n_negatives
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
@@ -126,6 +130,8 @@ class CompositionModel(nn.Module):
         # Adaptive softmax (factorized head): replaces tied softmax with
         # hierarchical softmax over clustered vocab chunks.  This eliminates
         # ghost-token attractors that cause the repetition basin.
+        # When sample_softmax is enabled, the head uses unigram negative
+        # sampling (AMX v1 style) to further reduce per-step compute.
         self.adaptive_softmax = getattr(c, "adaptive_softmax", False)
         self.adaptive_head: Optional[AdaptiveSoftmaxHead] = None
         if self.adaptive_softmax:
@@ -134,6 +140,7 @@ class CompositionModel(nn.Module):
                 d_model=c.d_model,
                 n_clusters=8,
                 tied=True,
+                n_negatives=n_negatives if self.sample_softmax else 0,
             )
             self.adaptive_head.set_embeddings(self._emb)
 
@@ -279,6 +286,9 @@ class CompositionModel(nn.Module):
                 return (nll * w).sum() / w.sum().clamp(min=1.0)
             h_flat = h.reshape(-1, self.c.d_model)
             t_flat = tgt.reshape(-1)
+            # Use sampled softmax if enabled (AMX v1 style)
+            if self.sample_softmax:
+                return self.adaptive_head.forward_sampled(h_flat, t_flat)
             return self.adaptive_head(h_flat, t_flat)
 
         # Standard tied softmax — last position only
