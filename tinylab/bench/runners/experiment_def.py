@@ -141,6 +141,7 @@ class ExperimentDef:
     lookup_ffn: bool = False
     lookup_hash_bits: int | None = None
     lookup_n_hashes: int | None = None
+    min_tok_s: float | None = None
 
     # Attention config (GQA/MQA)
     d_head: int | None = None
@@ -238,6 +239,7 @@ class ExperimentDef:
             lookup_ffn=bool(d.get("lookup_ffn", False)),
             lookup_hash_bits=d.get("lookup_hash_bits"),
             lookup_n_hashes=d.get("lookup_n_hashes"),
+            min_tok_s=d.get("min_tok_s"),
             d_head=d.get("d_head"),
             kv_heads=d.get("kv_heads"),
             q_heads=d.get("q_heads"),

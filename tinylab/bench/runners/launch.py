@@ -375,6 +375,8 @@ def build_train_args(
         args.extend(["--lookup-hash-bits", str(experiment.lookup_hash_bits)])
     if experiment.lookup_n_hashes is not None:
         args.extend(["--lookup-n-hashes", str(experiment.lookup_n_hashes)])
+    if experiment.min_tok_s is not None:
+        args.extend(["--min-tok-s", str(experiment.min_tok_s)])
 
     # Attention config (GQA/MQA)
     if experiment.d_head is not None:
