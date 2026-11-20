@@ -336,6 +336,7 @@ spark:
 ```
 
 ### 4.5 Hapax — arXiv:2511.05743 (Nov 2025)
+**Status:** ✅ IMPLEMENTED (Nov 20, 2026)
 **Cost:** Zero overhead (same forward+backward as baseline — just loss masking)
 **Effect:** Better abstractive ICL (13/21 tasks improved), fewer induction heads, no repetition amplification
 **Source:** Baulab (Nov 2025)
@@ -343,25 +344,25 @@ spark:
 **Key insight:** Inductive copying (induction heads) is NOT essential for abstractive ICL. By masking loss for induction-predictable tokens, models develop better abstractive reasoning without the repetition amplification that comes from strong induction heads.
 
 **Implementation:**
-- File: `tinylab/train/loss_masking.py` — induction head detection + loss masking
-- Detects tokens predictable by matching n-grams in context
+- File: `tinylab/model/hapax.py` — `hapax_mask_vectorized()` and `hapax_loss()`
+- File: `tinylab/model/composition_model.py` — `_hapax_ce_loss()` method, integrated into `full_loss` and `compiled_loss`
+- Detects tokens predictable by matching bigrams in context (within configurable window)
 - Masked tokens still visible to model — only loss computation excluded
-- Config: `hapax.enabled`, `hapax.ngram_order`, `hapax.cosine_threshold`
+- Real text yields ~31.7% masking rate; random data with large vocab yields <5% (expected)
+- Fully wired through config, CLI, model builder, CompositionModel
 
-**API:**
-```yaml
-hapax:
-  enabled: false
-  ngram_order: 2       # n-gram order for induction detection (2 = bigram)
-  cosine_threshold: 0.3  # cosine similarity threshold for approximate matching
-  mask_fraction: 0.317  # expected fraction of tokens to mask (empirical)
-```
+**Config wiring:**
+- `ModelConfig.hapax: bool = False`
+- `ModelConfig.hapax_window: int = 64`
+- CLI: `--hapax --hapax-window 64`
+- `ModelKwargs.hapax: bool | None = None`
+- CompositionModel integrates into loss via `_hapax_ce_loss()`
 
 **Mechanics:**
-- For each position t, check if token x[t] can be predicted by matching an n-gram ending at position t-1
-- If match found, mask loss at position t (set loss_mask[t] = 0)
-- First token of any repeated n-gram is left unmasked
-- Thresholded variant uses embedding cosine similarity > τ instead of exact matching
+- For each position j, check if bigram (x_{j-1}, x_j) appears earlier in sequence (within window)
+- If match found, mask loss at position j (set loss_mask[j] = 0)
+- First token of any repeated bigram is left unmasked
+- Window parameter limits lookback distance (default 64)
 
 ### 4.6 Flash Attention for CPU — PyTorch RFC-0025
 **Cost:** Zero — native PyTorch CPU support (PT 2.1+)
@@ -398,7 +399,7 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 11 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
 | 12 | Best-fit Packing | 2 | +16.8% context following | 🟡 TODO (Phase 2) |
 | 13 | **Spark Transformer** | 4 | ✅ IMPLEMENTED — `spark_density` flag, 2.5× FLOP reduction, 1.79× CPU speedup | ✅ DONE |
-| 14 | **Hapax** | 4 | Zero overhead, better abstractive ICL | ⬜ TODO (Phase 4) |
+| 14 | **Hapax** | 4 | ✅ IMPLEMENTED — `hapax: true` flag, zero overhead, ~31.7% masking on repeating tokens | ✅ DONE |
 | 15 | FOCUS & RePAIR | 3 | Margin loss for repetition | ⬜ TODO (Phase 3) |
 | 16 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |
 | 17 | Sequence-level UL | 3 | 90% n-gram reduction | ⬜ Too expensive |
