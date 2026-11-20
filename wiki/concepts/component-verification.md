@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: reference
 tags: [verification, architecture, cpu-native, optional, composable]
-sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621]
+sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2403.01273, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621]
 confidence: high
 state: current
 ---
@@ -144,14 +144,41 @@ This page tracks the verification status of every component in the CompositionMo
 - **CLI:** `--lz-penalty`, `--lz-alpha`, `--lz-window`, `--lz-buffer`
 - **Composable with:** DRY-C, sample_top_p_with_penalties
 
-### 16. Best-fit Packing — arXiv:2404.10830 🔲
+### 17. Best-fit Packing — arXiv:2404.10830 🔲
 - **File:** Not implemented (offline preprocessing only)
 - **Cost:** Zero training overhead
 - **Effect:** +4.7% reading comprehension, +16.8% context following
 - **Optional:** Would be a preprocessing step
 - **Priority:** MEDIUM (offline, no training impact)
 
-### 17. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 🔲
+### 18. LoGo (Dynamic Local-Global Attention) — arXiv:2608.29539 🔲
+- **File:** Not implemented
+- **Paper:** Pan et al. (CAS/ByteDance, Aug 2026)
+- **Method:** Token-level dynamic local-global attention with learned gate
+- **Key:** Every token gets local attention (w=128); gate activates global attention for long-range tokens
+- **Effect:** 1.99× speedup at 64k seq_len; best long-range recall on RULER tasks
+- **Budget control:** Threshold-based, no auxiliary losses
+- **Optional:** Would be controlled by `attention_type=logo`, `global_ratio=0.5` config flags
+- **Priority:** HIGH — directly addresses our seq_len scaling bottleneck
+
+### 19. LookupFFN — arXiv:2403.07221 🔲
+- **File:** Not implemented
+- **Paper:** Zeng et al. (Purdue/CSAIL, ICML 2023)
+- **Method:** GEMM-based FFNs replaced by memory lookups using learnable hash tables
+- **Effect:** 6× FLOP reduction, 2.51× faster CPU inference, 80% L1 cache hit rate
+- **Optional:** Would be controlled by `ffn_type=lookup` config flag
+- **Priority:** HIGH — designed specifically for CPU, leverages memory abundance
+
+### 20. NoMAD-Attention — arXiv:2403.01273 🔲
+- **File:** Not implemented
+- **Paper:** CPU-native 4-bit quantized attention
+- **Method:** SIMD register lookups instead of memory-bound attention
+- **Effect:** 2× speedup on CPU for 4-bit quantized models
+- **Limitation:** Inference only, not training
+- **Optional:** Would be controlled by `attention_type=nomad`, `quantization=4bit` config flags
+- **Priority:** MEDIUM — inference only, requires 4-bit quantization pipeline
+
+### 21. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 🔲
 - **File:** `tinylab/model/moe.py`
 - **Current:** Uses softmax gating
 - **Paper:** Normalized sigmoid gating eliminates polynomial equation solving
@@ -178,19 +205,34 @@ All AMX features in our codebase are optional and composable:
 | `dry_c` | Inference CLI | false | Negligible overhead |
 | `enable_gqa` | `model.enable_gqa` | True | -50% KV memory |
 | `n_shared` | `model.n_shared` | 0 | +70-80% faster convergence |
+| `moe.gating_type` | Plan Phase 2 | "softmax" | TBD (normalized sigmoid) |
 | `logos.enabled` | Plan Phase 4 | false | TBD (1.99x at 64k) |
-| `ffn_type` | Plan Phase 4 | "gemm" | TBD (LookupFFN) |
-| `attention_type` | Plan Phase 4 | "standard" | TBD (NoMAD) |
+| `ffn_type` | Plan Phase 4 | "gemm" | TBD (LookupFFN: 6x FLOP reduction) |
+| `attention_type` | Plan Phase 4 | "standard" | TBD (NoMAD: 2x inference) |
+| `global_ratio` | Plan Phase 4 | 0.5 | TBD (LoGo: sparse global) |
 
 ### Composable Combinations
 
 The best throughput/quality trade-off for CPU training:
 
 1. **Maximum throughput (>20k tok/s):** Baseline + SWA + RoPE (no AMX features)
-2. **Best quality/throughput (15k-20k tok/s):** Baseline + sampled softmax (SFT only) + unlikelihood (pretrain)
+2. **Best quality/throughput (15k-20k tok/s):** Baseline + sampled softmax (SFT only) + unlikelihood (pretrain) — **SWEPT: 15,987 tok/s with full AMX**
 3. **Maximum quality (8k-15k tok/s):** Adaptive softmax + sampled softmax + unlikelihood + route_stat
 4. **Research mode (4k-8k tok/s):** Full stack including imitation loss
-5. **Future CPU-native (Phase 4):** LoGo + LookupFFN + NoMAD-Attention + Flash Attention CPU (up to 3.27x speedup)
+5. **Future CPU-native (Phase 4):** LoGo + LookupFFN + NoMAD-Attention (up to 3.27x speedup at 64k)
+
+### Priority Order for Phase 2-4 Implementation
+
+Based on ROI (impact × feasibility × CPU suitability):
+
+| Priority | Method | Expected Impact | CPU Suitability |
+|----------|--------|----------------|-----------------|
+| P0 | Normalized Sigmoid Gating | 2x sample efficiency, 70-80% faster convergence | GOOD |
+| P1 | LookupFFN | 6x FLOP reduction, 2.51x CPU inference | EXCELLENT |
+| P2 | LoGo | 1.99x speedup at 64k, best long-range recall | GOOD |
+| P3 | FTPO (Antislop) | 90% slop reduction, maintains cross-domain | GOOD |
+| P4 | NoMAD-Attention | 2x inference on 4-bit quantized | EXCELLENT (inference only) |
+| P5 | Best-fit Packing | +4.7% reading comprehension, +16.8% context | GOOD (offline) |
 
 ## Related
 

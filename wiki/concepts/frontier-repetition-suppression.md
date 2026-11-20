@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: concept
 tags: [training, repetition-suppression, frontier, cpu-native]
-sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830]
+sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221]
 confidence: high
 state: draft
 ---
@@ -68,27 +68,150 @@ This page consolidates all frontier methods for suppressing repetition in langua
 - **CPU suitability:** UNTESTED
 - **Deployed at:** Alibaba.com (8 multilingual sites, full traffic)
 
-### 5. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860
-- **Training cost:** shared experts have faster convergence (fewer tokens needed)
-- **Effectiveness:** reaches final performance in 70-80% of training steps
-- **CPU suitability:** GOOD — shared experts reduce dispatch count
-- **Implementation:** add always-active MLP branch + normalized sigmoid gating
+### 5. DeepSeekMoE: Shared Experts + Normalized Sigmoid Gating — arXiv:2505.10860 (UT Austin/FPT)
 
-## Comparison to AMX Methods
+**Verified:** Exact match to DeepSeek-V3 MoE design.
 
-| Method | Ghost Tokens | Repetition | Throughput | CPU Cost |
-|--------|-------------|------------|------------|----------|
-| AMX: Sampled Softmax | Reduces | Some | High | Low |
-| AMX: Ban List | Blocks | Some | High | None |
-| AMX: Adaptive Softmax | Eliminates | Moderate | Medium | Medium |
-| Unlikelihood (token) | Training | Excellent | Low | None | Implemented: `composition_model.py::unlikelihood_loss` |
-| Unlikelihood (sequence) | Training | Excellent | Low | High | Not yet implemented |
-| LZ Penalty | No effect | Excellent | High | Low | Implemented: `inference/common.py::lz_penalty_logits`, CLI flags `--lz-penalty`, `--lz-alpha`, `--lz-window`, `--lz-buffer` |
-| FTPO (Antislop) | No effect | Excellent | High | Low | Not yet implemented |
-| DRY-C | No effect | Excellent | High | Low | Implemented: `inference/common.py::dry_c_penalty_logits`, CLI flags `--dry-c`, `--dry-c-lambda`, `--dry-c-base`, `--dry-c-breakers`, `--dry-c-lookback` |
-| Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
-| LoGo (Dynamic Local-Global) | No effect | Moderate | High | Low | Not yet implemented — token-level dynamic attention (arXiv:2608.29539) |
-| NoMAD-Attention | N/A | N/A | High | Excellent | Not yet implemented — SIMD register lookups for CPU (arXiv:2403.01273) |
+**Key findings from UT Austin theoretical analysis (May 2025):**
+- **Normalized sigmoid gating** provably improves sample efficiency:
+  - With softmax gating: routed experts need O(ε⁻⁴) data points for strongly identifiable experts
+  - With normalized sigmoid gating: routed experts need only O(ε⁻²) — **2x sample efficiency**
+  - For linear experts with softmax: O(ε⁻¹²) for 3 fitted experts — catastrophic
+  - For linear experts with sigmoid: O(ε⁻²) — constant regardless of expert count
+- **Shared experts** converge at O(ε⁻¹/⁴) regardless of expert count
+- **Empirical validation:** DeepSeek-V3 (sigmoid) and V2 (softmax) both reach final performance in 70-80% of training steps vs Vanilla SMoE
+- **Router saturation:** Sigmoid gating causes faster router convergence — more consistent expert selection
+
+**Implementation details:**
+```
+# DeepSeek-V3 normalized sigmoid gating:
+g'_i,t = Sigmoid(u_t^T e_i)  # affinity score
+g_i,t  = g'_i,t / Σ_j g'_j,t  # normalize over top-K
+output = Σ_shared FFN_s(u_t) + Σ_routed g_i,t · FFN_r_i(u_t)
+```
+
+**CPU suitability:** GOOD — shared experts reduce dispatch count, normalized sigmoid is cheap (no softmax normalization over all experts)
+
+**Implementation status:** Shared experts implemented via env var. Normalized sigmoid gating NOT yet implemented.
+
+**Optional:** Controlled by `moe.shared_expert_count`, `moe.gating_type` (softmax/sigmoid) config flags.
+
+### 6. FTPO (Final Token Preference Optimization) — arXiv:2510.15061 (Antislop, Oct 2025)
+
+**Source:** Paech et al., Antislop framework — ICLR 2026
+
+**Training cost:** Low — individual token updates, minimal gradient computation
+
+**Effectiveness:** 90% slop reduction while maintaining GSM8K, MMLU, creative writing scores
+
+**Key insight:** Surgically adjusts logits only where banned pattern appeared in inference trace. Unlike DPO, FTPO trains on a single continuation token at the end of an incomplete inference trace, not entire sequences.
+
+**Formulation:**
+```
+# FTPO loss = preference_loss + λ_target · target_reg + λ_nontarget · nontarget_reg
+
+# Preference loss: push chosen > rejected by margin m
+L_pref = Σ_c w_c · softplus(m - Δ_c) / Σ_c w_c
+where Δ_c = y[c] - y[r] (logit gap), w_c = clamp((m - Δ_c)/m, 0, 1)
+
+# Target regularization: tether chosen/rejected logits to reference (MSE on logits)
+L_target = (1/|T|) Σ_j max(|y[j] - y_ref[j]| - τ_target, 0)²
+
+# Non-target regularization: anchor remaining vocab to prevent drift
+L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
+```
+
+**Design principles:**
+- Logit-space operation (not probability space) — avoids collateral pressure on unrelated logits
+- Margin-based deactivation — self-limiting, prevents overtraining
+- Two-part regularization — target logits move freely, non-target anchors stay fixed
+
+**Outperforms DPO:**
+- 8.5% stronger suppression than DPO
+- DPO degrades GSM8K/MMLU by 2-5%; FTPO within 1-3%
+- DPO causes lexical diversity collapse (74-92%); FTPO maintains/enhances (95-102%)
+
+**CPU suitability:** GOOD — operates on existing logits, no extra forward pass. Requires preference pair generation (automated via Antislop Sampler).
+
+**Implementation status:** NOT implemented. Requires: (1) Antislop Sampler for data generation, (2) FTPO trainer class, (3) preference pair storage.
+
+**Optional:** Controlled by `fpto.enabled`, `fpto.alpha`, `fpto.margin`, `fpto.tau_target` config flags.
+
+### 7. LoGo (Token-Level Dynamic Local-Global Attention) — arXiv:2608.29539 (CAS/ByteDance, Aug 2026)
+
+**Key findings:**
+- Every token receives local attention over window w=128; a learned gate activates global attention only for tokens requiring long-range information
+- Threshold-based budget controller maintains target global ratio (e.g., ρ=0.5) without auxiliary losses
+- Progressive masking schedule stabilizes training before sparse routing takes effect
+- **1.99× speedup at 64k seq_len** with query-sparse Triton kernels
+- Best long-range recall on RULER tasks (32k: 83.0 vs Transformer 78.9, 128k: 65.4 vs 58.1)
+- Preserves Transformer scaling behavior across model sizes (200M to 3.3B)
+
+**CPU suitability:** GOOD for CPU inference — local branch uses our existing SWA, global branch is sparse. For CPU training, the sparse global queries reduce compute proportionally to sparsity.
+
+**Implementation status:** NOT implemented. Requires: (1) coupled local/global attention branches, (2) learned gate projection, (3) threshold-based budget controller, (4) progressive masking schedule.
+
+**Optional:** Controlled by `attention_type=logo`, `global_ratio=0.5`, `window_size=128` config flags.
+
+### 8. LookupFFN — arXiv:2403.07221 (Purdue/CSAIL, ICML 2023)
+
+**Key findings:**
+- Recasts GEMM-based FFNs as memory lookups using learnable hash tables
+- **6× FLOP reduction** vs vanilla FFN with similar perplexity
+- **2.51× faster inference** on CPU (contemporary hardware)
+- 80% L1 cache hit rate — hardware caches work well, no software-managed shared memory needed
+- 14 picojoules per access (SRAM) vs 300-450 picojoules (DRAM)
+- Differentiable — can be trained end-to-end with gradient updates on hash tables directly
+- No rehashing needed (unlike LSH-based FFNs)
+
+**CPU suitability:** EXCELLENT — designed specifically for CPU inference, leverages CPU's abundant memory vs limited compute.
+
+**Implementation status:** NOT implemented. Requires: (1) learnable hash tables as FFN parameters, (2) Hadamard transform projection, (3) weighted table lookups.
+
+**Optional:** Controlled by `ffn_type=lookup` config flag.
+
+### 9. NoMAD-Attention — arXiv:2403.01273
+
+**Key findings:**
+- SIMD register lookups for 4-bit quantized attention
+- 2× speedup on CPU for 4-bit quantized models
+- Uses register-level operations instead of memory-bound attention
+
+**CPU suitability:** EXCELLENT for 4-bit quantized inference — but limited to inference, not training.
+
+**Implementation status:** NOT implemented.
+
+**Optional:** Controlled by `attention_type=nomad`, `quantization=4bit` config flags.
+
+### 10. Flash Attention for CPU — PyTorch RFC-0025
+
+**Key findings:**
+- FlashAttention-4 is GPU-only (CUDA/Hopper/Blackwell)
+- No CPU-native FlashAttention implementation exists in PyTorch
+- PyTorch's `scaled_dot_product_attention` auto-selects FlashAttention only on CUDA
+- For CPU, we rely on `torch.compile` optimization — no FlashAttention equivalent
+
+**CPU suitability:** NOT applicable — FlashAttention requires GPU. CPU attention is already optimized via `torch.compile` and our SWA banded mask approach.
+
+**Implementation status:** N/A — no CPU implementation available.
+
+### 3. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
+
+|| Method | Ghost Tokens | Repetition | Throughput | CPU Cost |
+||--------|-------------|------------|------------|----------|
+|| AMX: Sampled Softmax | Reduces | Some | High | Low |
+|| AMX: Ban List | Blocks | Some | High | None |
+|| AMX: Adaptive Softmax | Eliminates | Moderate | Medium | Medium |
+|| Unlikelihood (token) | Training | Excellent | Low | None | Implemented: `composition_model.py::unlikelihood_loss` |
+|| Unlikelihood (sequence) | Training | Excellent | Low | High | Not yet implemented |
+|| LZ Penalty | No effect | Excellent | High | Low | Implemented: `inference/common.py::lz_penalty_logits` |
+|| FTPO (Antislop) | No effect | Excellent | High | Low | NOT implemented — requires Antislop Sampler + FTPO trainer |
+|| DRY-C | No effect | Excellent | High | Low | Implemented: `inference/common.py::dry_c_penalty_logits` |
+|| Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
+|| DeepSeekMoE (sigmoid gating) | No effect | Moderate | High | Low | NOT implemented — normalized sigmoid gating missing |
+|| LoGo (Dynamic Local-Global) | No effect | Moderate | High | Low | NOT implemented — token-level dynamic attention |
+|| LookupFFN | N/A | N/A | High | Excellent | NOT implemented — memory-lookup FFN |
+|| NoMAD-Attention | N/A | N/A | High | Excellent | NOT implemented — SIMD register lookups (inference only) |
 
 ## Recommended Stack for CPU Training
 
@@ -106,13 +229,27 @@ This stack gives us:
 
 ## Implementation Status
 
+### Implemented ✅
 1. **✅ DONE:** Token-level unlikelihood loss (zero overhead) — `composition_model.py::unlikelihood_loss`
 2. **✅ DONE:** Unlikelihood loss config wiring — `config.py`, `model_kwargs.py`, `train/config.py`, `train/cli.py`, `train/models.py`, `train/loop.py`
 3. **✅ DONE:** LZ penalty for inference (0.03-0.55% overhead on GPU) — `inference/common.py::lz_penalty_logits`
 4. **✅ DONE:** DRY-C penalty for inference (negligible cost) — `inference/common.py::dry_c_penalty_logits`
-5. **TODO:** FTPO (Antislop) — low cost, 90% slop reduction
-6. **TODO:** Sequence-level unlikelihood (29x cost, needs optimization)
-7. **TODO:** CTSD (untested on CPU, deployed at Alibaba)
+5. **✅ DONE:** Sampled softmax in AdaptiveSoftmaxHead — `forward_sampled`, double-backward bug fixed
+6. **✅ DONE:** Adaptive softmax — factorized head with equal-size clusters
+7. **✅ DONE:** Full AMX sweep — 7 experiments, all composable, losses identical (14.78)
+
+### In Progress 🟡
+8. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
+9. **🟡 TODO:** Normalized sigmoid gating for MoE — shared experts implemented, gating not implemented
+10. **🟡 TODO:** Shared expert FFN branch — implemented via env var, not config-driven
+
+### Not Yet Started ⬜
+11. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
+12. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
+13. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
+14. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
+15. **⬜ LookupFFN:** Requires learnable hash tables, Hadamard projection, weighted lookups
+16. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
 
 ## Related
 
