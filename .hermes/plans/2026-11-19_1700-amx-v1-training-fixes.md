@@ -269,8 +269,14 @@ Expected: All assertions pass, no errors.
 
 ## Handoff
 
-- [ ] Task 1.1: `compiled_loss` handles adaptive_softmax + loss_mask
-- [ ] Task 1.2: `_run_standard_step` compiled path passes `loss_mask=graded`
-- [ ] Task 1.3: `total_tokens_per_step` includes `batch_size`
-- [ ] Phase 2: All tests pass, smoke test passes
-- [ ] Git commit with message: `fix: compiled loss handles adaptive softmax and loss mask, fix step count`
+- [x] Task 1.1: `compiled_loss` handles adaptive_softmax + loss_mask
+- [x] Task 1.2: `_run_standard_step` compiled path passes `loss_mask=graded`
+- [x] Task 1.3: `total_tokens_per_step` includes `batch_size`
+- [x] Phase 2: All tests pass (49 composition + 38 core = 87 total), smoke test passes
+- [x] Git commit: `fix: compiled loss handles adaptive softmax and loss mask, fix step count` (9f991b0)
+
+## Notes
+- torch.compile warmup is done at seq_len=256 (smoketest) or the actual sequence length (production run)
+- SWA layer has a pre-existing bug when `mask` is non-None AND `doc` is non-None AND `nc > 1` (T > W). The training loop passes `mask=None` to body() when attention is unmasked, avoiding this. When `loss_mask` (graded) is set, it's handled by `full_loss`/`compiled_loss`, not by the SWA layer.
+- Benchmarks at T=1024: max-autotune gives 1.21x speedup on loss (no mask), 1.01x on loss (with mask). Imitation loss is ~2.9x slower than single loss pass (expected — 2 forward passes).
+- 128k stretch is disabled in both ramp and smoketest configs (OOM risk on CPU).

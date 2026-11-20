@@ -720,6 +720,29 @@ def _train_pipeline(args: argparse.Namespace) -> None:
         if "num_epochs" in stage:
             object.__setattr__(stage_config.data, "num_epochs", stage["num_epochs"])
 
+        # Stage-level AMX feature overrides (for grid smoketest)
+        if args.model == "composition":
+            if "adaptive_softmax" in stage:
+                object.__setattr__(stage_config.model, "adaptive_softmax", stage["adaptive_softmax"])
+                object.__setattr__(stage_args, "adaptive_softmax", stage["adaptive_softmax"])
+            if "adaptive_softmax_sample_softmax" in stage:
+                object.__setattr__(stage_config.model, "adaptive_softmax_sample_softmax", stage["adaptive_softmax_sample_softmax"])
+                object.__setattr__(stage_args, "adaptive_softmax_sample_softmax", stage["adaptive_softmax_sample_softmax"])
+            if "route_stat" in stage:
+                val = stage["route_stat"]
+                if val is None:
+                    object.__setattr__(stage_config.model, "route_stat", None)
+                    object.__setattr__(stage_args, "route_stat", None)
+                else:
+                    object.__setattr__(stage_config.model, "route_stat", val)
+                    object.__setattr__(stage_args, "route_stat", val)
+            if "imitation_lambda" in stage:
+                object.__setattr__(stage_config.model, "imitation_lambda", stage["imitation_lambda"])
+                object.__setattr__(stage_args, "imitation_lambda", stage["imitation_lambda"])
+            if "imitation_use_hidden_mse" in stage:
+                object.__setattr__(stage_config.model, "imitation_use_hidden_mse", stage["imitation_use_hidden_mse"])
+                object.__setattr__(stage_args, "imitation_use_hidden_mse", stage["imitation_use_hidden_mse"])
+
         # Check for stage-level 'datasets:' → MixedDataset (stage overrides)
         stage_datasets_yaml = stage.get("datasets")
         if stage_datasets_yaml:
