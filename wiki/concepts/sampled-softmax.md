@@ -81,6 +81,7 @@ The ban list (800 token IDs) is a workaround for sampled-softmax ghost tokens. M
 - **Adaptive softmax** trains all vocab rows, eliminating ghost tokens entirely
 - Rebuild ban list from empirical token frequency when changing the mix
 - The `adaptive_softmax_sample_softmax` hybrid (adaptive head + sampled negatives) is untested
+- **Proposal distribution gap**: Our implementation defaults to uniform `q = 1/vocab_size` when `neg_prob=None`. The AMX paper uses `q ∝ count^0.75`. Diamos found 147 zero-count vocab rows dominated the decoder because they were never drawn as negatives (count^0.75 = 0). Diamos set a floor at count=32, removing 4.9% of vocab but stopping ghost tokens. Our implementation accepts `neg_prob` as a parameter but does not compute it from data frequencies.
 
 ## Related
 - [[adaptive-softmax]] — alternative that trains all vocab rows

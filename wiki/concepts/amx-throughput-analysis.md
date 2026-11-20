@@ -105,8 +105,31 @@ All 5 experiment configs use the AMX recipe pattern:
 
 Global AMX features are OFF. All AMX overrides are per-stage in the pipeline section.
 
+## Research Verification (Nov 2026)
+
+### DeepLoop Scaling
+**Source:** arXiv:2607.13491 (July 2026) — Zhang et al.
+
+Our `alpha = sqrt(2N)`, `beta = 1/sqrt(8N)` matches the DeepLoop paper's aligned-visit threshold (exponent p=1/2). The paper proves this is necessary when the same physical block is reused R times — DeepNorm's p=1/4 leaves unbounded residual growth in the aligned regime.
+
+### MoRRouter (Mixture-of-Recursions)
+**Source:** arXiv:2507.10524 (July 2025) — Bae et al. (KAIST/Google/Mila)
+
+Our implementation captures the core idea (token-level adaptive recursion via lightweight router) but simplifies: no expert-choice routing, no KV cache sharing, hard top-k instead of continuous relaxation. These are valid for our CPU-only training regime.
+
+### Boundary Operator
+**Source:** arXiv:2609.19107 (Sept 2026)
+
+Our `alpha_reinject * e_prelude + rms_norm(h_core)` matches the paper's BO(h,e) = RMSNorm(h) + alpha*e exactly. Zero new parameters. The paper reports 1.25x compute multiplier at 1e20 FLOPs for the boundary operator alone.
+
+### Sampled Softmax Proposal Distribution
+**Source:** Diamos blog (Sept 2026) — "Outrageously Small Neural Networks"
+
+The AMX paper uses `q ∝ count^0.75` for negative sampling. Our implementation defaults to uniform when no proposal is provided. This is a gap: the proposal should be computed from training data token frequencies. Diamos found 147 zero-count vocab rows dominated the decoder because they were never drawn as negatives.
+
 ## See Also
 
 - [[model-composition-hierarchy]] — CompositionModel architecture
 - [[amx-reasoning-v1-instruct]] — AMX reasoning features
 - [[amx-bpe-snapshot-bug]] — AMX BPE snapshot bug fix
+- [[composition-execution-paths]] — Full execution path trace
