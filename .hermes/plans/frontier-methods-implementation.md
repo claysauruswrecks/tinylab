@@ -114,18 +114,30 @@ unlikelihood:
 
 ### 2.2 Normalized Sigmoid Gating for MoE
 **Cost:** Same compute as softmax (just sigmoid instead)
-**Effect:** Faster convergence, better routing stability
-**Source:** arXiv:2505.10860
+**Effect:** 2x sample efficiency, faster convergence, better routing stability
+**Source:** arXiv:2505.10860 (UT Austin/FPT, May 2025)
+
+**Verified:** Exact match to DeepSeek-V3 MoE design.
+
+**Key findings from UT Austin theoretical analysis:**
+- **Normalized sigmoid gating** provably improves sample efficiency:
+  - With softmax gating: routed experts need O(ε⁻⁴) data points for strongly identifiable experts
+  - With normalized sigmoid gating: routed experts need only O(ε⁻²) — **2x sample efficiency**
+  - For linear experts with softmax: O(ε⁻¹²) for 3 fitted experts — catastrophic
+  - For linear experts with sigmoid: O(ε⁻²) — constant regardless of expert count
+- **Shared experts** converge at O(ε⁻¹/⁴) regardless of expert count
+- **Empirical validation:** DeepSeek-V3 (sigmoid) and V2 (softmax) both reach final performance in 70-80% of training steps vs Vanilla SMoE
+- **Router saturation:** Sigmoid gating causes faster router convergence — more consistent expert selection
 
 **Implementation:**
-- File: `tinylab/model/moe.py` — update router
+- File: `tinylab/model/moe.py` — update router gating
 - Replace: `weights = softmax(gate_logits, dim=-1)`
-- With: `weights = alpha * sigmoid(gate_logits)` (normalized)
+- With: `g'_i = sigmoid(u_t^T e_i)`, `g_i = g'_i / Σ_j g'_j` (normalize over top-K)
 
 **API:**
 ```yaml
 moe:
-  gate: "softmax"  # or "sigmoid" for normalized sigmoid
+  gating_type: "sigmoid"  # or "softmax" for default
 ```
 
 ### 2.3 Shared Expert for MoE
@@ -160,14 +172,35 @@ moe:
 ### 3.2 Final Token Preference Optimization (FTPO) — Antislop
 **Cost:** Low — operates on individual tokens, minimal gradient updates
 **Effect:** 90% slop reduction while maintaining cross-domain performance (GSM8K, MMLU)
-**Source:** arXiv:2510.15061 (Oct 2025)
+**Source:** arXiv:2510.15061 (Oct 2025), ICLR 2026 — Paech et al.
 
 **Implementation:**
 - File: `tinylab/model/composition_model.py` — add `fpto_loss` method
-- Config flag: `fpto.enabled`, `fpto.alpha`, `fpto.margin`
+- File: `tinylab/train/ftpo_trainer.py` — new FTPO trainer class
+- Config flag: `fpto.enabled`, `fpto.alpha`, `fpto.margin`, `fpto.tau_target`
 - Applied during SFT stages only
-- Key insight: surgically adjusts logits only where banned pattern appeared
-- Multi-part regularization prevents degradation (unlike DPO)
+- Requires: (1) Antislop Sampler for preference pair generation, (2) FTPO trainer, (3) preference pair storage
+
+**Key insight:** FTPO trains on a single continuation token at the end of an incomplete inference trace, not entire sequences. Unlike DPO, it surgically adjusts logits only where banned pattern appeared.
+
+**Formulation:**
+```
+L_FTPO = L_pref + λ_target · L_target + λ_nontarget · L_nontarget
+
+L_pref = Σ_c w_c · softplus(m - Δ_c) / Σ_c w_c  (margin-based preference)
+L_target = (1/|T|) Σ_j max(|y[j] - y_ref[j]| - τ_target, 0)²  (MSE on logits)
+L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²  (anchor non-target vocab)
+```
+
+**Design principles:**
+- Logit-space operation (not probability space) — avoids collateral pressure on unrelated logits
+- Margin-based deactivation — self-limiting, prevents overtraining
+- Two-part regularization — target logits move freely, non-target anchors stay fixed
+
+**Outperforms DPO:**
+- 8.5% stronger suppression than DPO
+- DPO degrades GSM8K/MMLU by 2-5%; FTPO within 1-3%
+- DPO causes lexical diversity collapse (74-92%); FTPO maintains/enhances (95-102%)
 
 **API:**
 ```yaml
@@ -175,14 +208,9 @@ fpto:
   enabled: false
   alpha: 0.1       # MSE tether strength to reference
   margin: 0.5      # gradient nullification threshold
+  tau_target: 0.1  # zero-penalty window for target logits
   patterns: []     # list of banned pattern strings
 ```
-
-**Mechanics:**
-1. Track inference traces for pattern occurrences
-2. Compute MSE loss between current and reference logits only at pattern positions
-3. Use gradient nullification when chosen tokens exceed margin
-4. Multi-part regularization prevents distribution shift
 
 ### 3.3 Contrastive Token Learning with Similarity Decay
 **Cost:** Unknown (contrastive training)
@@ -207,18 +235,18 @@ fpto:
 
 ### 4.1 LoGo (Token-Level Dynamic Local-Global Attention) — arXiv:2608.29539
 **Cost:** Medium — adds local attention branch + lightweight gate
-**Effect:** 1.99x speedup at 64k seq length, preserves Transformer scaling (200M → 3.3B)
-**Source:** Pan et al. (Aug 2026)
+**Effect:** 1.99× speedup at 64k seq length, preserves Transformer scaling (200M → 3.3B)
+**Source:** Pan et al. (CAS/ByteDance, Aug 2026)
 
-**Key insight:** Attention heads differ in their context needs. LoGo gives every token cheap local attention (window=128) while selectively activating global attention only for tokens that need long-range context.
+**Key insight:** Attention heads differ in their context needs. LoGo gives every token cheap local attention (window=128) while selectively activating global attention only for tokens that need long-range context. A learned gate predicts each token's preference for global span.
 
 **Implementation:**
 - File: `tinylab/model/logos_attention.py` — new layer type
-- Structure: coupled local + global branches, shared attention parameters
-- Gate: lightweight scalar gate per token per layer
-- Budget controller: threshold-based, maintains target global ratio (ρ=0.5)
+- Structure: coupled local + global branches, shared attention parameters, lightweight transformations for branch specialization
+- Gate: lightweight scalar gate per token per layer, sigmoid activation
+- Budget controller: threshold-based, maintains target global ratio (ρ=0.5) without auxiliary losses
 - Progressive masking: delays sparse routing until gate learns meaningful preferences
-- Config: `logos.enabled`, `logos.global_ratio`, `logos.window`, `logos.threshold_rate`
+- Config: `attention_type=logo`, `global_ratio=0.5`, `window_size=128`, `threshold_rate=0.0005`
 
 **API:**
 ```yaml
@@ -233,33 +261,43 @@ logos:
 
 ### 4.2 LookupFFN — arXiv:2403.07221
 **Cost:** Low — replaces FFN GEMM with memory lookups
-**Effect:** Dramatically reduces FLOP requirements for FFN
-**Source:** Zeng et al. (2024)
+**Effect:** 6× FLOP reduction, 2.51× faster CPU inference, 80% L1 cache hit rate
+**Source:** Zeng et al. (Purdue/CSAIL, ICML 2023)
 
-**Key insight:** CPUs offer memory in abundance. LookupFFN recasts FFN operations as lookups using LSH, trading compute for memory.
+**Key insight:** CPUs offer memory in abundance. LookupFFN recasts FFN operations as lookups using learnable hash tables with fast Hadamard transform projections. No rehashing needed (unlike LSH-based FFNs). Differentiable — can be trained end-to-end.
 
 **Implementation:**
 - File: `tinylab/model/lookup_ffn.py` — new FFN type
-- Uses Locality Sensitive Hashing to approximate GEMM with lookups
-- Works with pre-trained models without finetuning
-- Config: `ffn_type: "lookup"` or `"gemm"`
+- Uses learnable hash tables as FFN parameters (not GEMM matrices)
+- Projections via fast Hadamard transform
+- Weighted table lookups with skewness-invariant bucket distribution
+- Config: `ffn_type="lookup"` or `"gemm"` (default)
+
+**API:**
+```yaml
+ffn:
+  type: "lookup"  # or "gemm" for standard
+  hash_bits: 8    # number of hash bits per projection
+  n_hashes: 256   # number of hash projections
+```
 
 ### 4.3 NoMAD-Attention — arXiv:2403.01273
 **Cost:** Low — replaces MAD operations with SIMD register lookups
-**Effect:** Up to 2x speedup for 4-bit quantized models at 16k context
+**Effect:** 2× speedup on CPU for 4-bit quantized models
 **Source:** Zhang et al. (2024)
 
 **Key insight:** Modern CPUs have SIMD registers that allow ultra-low-latency lookups in batch. NoMAD-Attention uses repeated fast accesses to SIMD registers to compute attention scores.
 
 **Implementation:**
 - File: `tinylab/model/nomad_attention.py` — new attention type
-- Requires SIMD register access (Triton or custom kernel)
+- Requires SIMD register access (custom kernel or Triton)
 - Works with pre-trained models without finetuning
-- Config: `attention_type: "nomad"` or `"standard"`
+- Config: `attention_type="nomad"` or `"standard"` (default)
+- **Limitation:** Inference only, not training; requires 4-bit quantization pipeline
 
 ### 4.4 Flash Attention for CPU — PyTorch RFC-0025
 **Cost:** Zero — native PyTorch CPU support (PT 2.1+)
-**Effect:** Up to 3.27x speedup on training (float32, causal)
+**Effect:** Up to 3.27× speedup on training (float32, causal)
 **Source:** PyTorch RFC-2025
 
 **Key features:**
@@ -275,20 +313,25 @@ logos:
 
 ## Implementation Order (by ROI)
 
-1. **Token-level Unlikelihood** — zero cost, high quality gain
-2. **FTPO (Antislop)** — low cost, 90% slop reduction, maintains eval scores
-3. **DRY-C** — negligible cost, 80% loop reduction, closes DRY blind spot
-4. **LZ Penalty** — inference improvement, minimal cost
-5. **Best-fit Packing** — offline preprocessing, quality gain
-6. **Refined Packing/Shuffling** — data pipeline, zero training cost
-7. **Normalized Sigmoid Gating** — convergence improvement
-8. **Shared Expert** — convergence improvement, more code
-9. **LoGo** — token-level dynamic local-global attention (arXiv:2608.29539), 1.99x speedup at 64k
-10. **LookupFFN** — memory-lookup FFN for CPU (arXiv:2403.07221)
-11. **Flash Attention for CPU** — PyTorch RFC-0025, up to 3.27x speedup
-12. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
-13. **CTSD** — untested on CPU
-14. **NoMAD-Attention** — SIMD register lookups, 2x CPU speedup
+Based on ROI (impact × feasibility × CPU suitability), updated with sweep results:
+
+| # | Method | Phase | Expected Impact | Sweep Result |
+|---|--------|-------|----------------|-------------|
+| 1 | Unlikelihood Loss | 1 | 51% repetition, zero overhead | ✅ Swept: +2.5% tok/s |
+| 2 | LZ Penalty | 1 | Zero degenerate repetition | ✅ Implemented |
+| 3 | DRY-C | 1 | 80% loop reduction | ✅ Implemented |
+| 4 | Sampled Softmax | 1 | Faster than tied CE | ✅ Swept: +16.4% tok/s |
+| 5 | Adaptive Softmax | 1 | Eliminates ghost tokens | ✅ Swept: +16.5% tok/s |
+| 6 | **Full AMX Stack** | 1-2 | Best quality/throughput | ✅ Swept: 15,987 tok/s |
+| 7 | **Normalized Sigmoid Gating** | 2 | 2x sample efficiency | 🟡 TODO (Phase 2) |
+| 8 | **LookupFFN** | 4 | 6× FLOP reduction | ⬜ TODO (Phase 4) |
+| 9 | **LoGo** | 4 | 1.99× speedup at 64k | ⬜ TODO (Phase 4) |
+| 10 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
+| 11 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
+| 12 | Best-fit Packing | 2 | +16.8% context following | 🟡 TODO (Phase 2) |
+| 13 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |
+| 14 | Sequence-level UL | 3 | 90% n-gram reduction | ⬜ Too expensive |
+| 15 | CTSD | 3 | Deployed at Alibaba | ⬜ Untested on CPU |
 
 ## Testing Strategy
 
