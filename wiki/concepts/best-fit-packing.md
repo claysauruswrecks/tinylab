@@ -78,6 +78,32 @@ We use simple concatenation with fixed-length splitting. This is fast but create
 - BOS tokens between documents are already handled by our `doc_ids()` system
 - The packing algorithm can run on a single CPU core during data preparation
 
+## CPU Data Pipeline Considerations
+
+### PyTorch DataLoader Optimization (PyTorch Blog 2024)
+
+When training at scale on CPU, the data loader can become a bottleneck. PyTorch's Granite 7B training blog (2024) identified that maintaining pointer lists for document shuffling consumed hundreds of thousands of entries per worker, causing CPU contention.
+
+**Fix:** Replace pointer lists with a Linear Congruential Generator (LCG) — a pseudorandom number generator that implements a random walk over the population, providing sampling without replacement. This shrinks hundreds of thousands of pointer entries to a single integer state, eliminating 80% of the bottleneck.
+
+**For our BFD implementation:**
+1. Use LCG for document shuffling (not random.sample or numpy shuffle)
+2. Batch the BFD packing algorithm (process in chunks of 1000 documents)
+3. Serialize packed sequences to disk (HDF5 or LMDB) for fast loading
+4. Use `num_workers=0` on CPU (multiprocessing overhead exceeds benefit for BFD)
+
+### torch.compile Graph Breaks (PyTorch Blog 2024)
+
+torch.compile improves training MFU by 10-23% on Llama models. Key findings relevant to our CPU training:
+- RoPE implementation matters: complex numbers were not supported, fixed with einops
+- Frequency caching prevents graph breaks
+- On CPU, Inductor backend generates optimized kernels for SDPA
+
+**For our implementation:**
+- Our RoPE cache is already computed once and reused (no graph breaks)
+- Our SWA banded mask is a buffer, not a dynamic tensor (no graph breaks)
+- torch.compile is already wired through `--compile` flag
+
 ## Relationship to SWA
 
 Our sliding window attention already supports document isolation via `doc_ids()`. Best-fit packing complements this by:

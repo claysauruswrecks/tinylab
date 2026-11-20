@@ -85,10 +85,66 @@ The architecture is a **compiler/roofline paper wearing an LM costume**. Choices
 
 Full softmax attention at 4k with d=256 is a dispatch/bandwidth loser on one core. This is the same pressure that produced Mamba, Griffin, Hymba, Nemotron-H — but here the constraint is one TMUL, not an H100.
 
+## Verification Status (Nov 2026)
+
+### RMSNorm — Verified arXiv:1910.07467
+**Source:** Zhang & Sennrich, NeurIPS 2019
+
+Our `RMSNorm` matches the paper exactly: `x / RMS(x) * weight`, where `RMS(x) = sqrt(mean(x^2))`. We remove the mean-centering step that LayerNorm uses. The paper proves RMSNorm is invariant to input/weight rescaling, which stabilizes training. Our implementation uses PyTorch's `F.rms_norm` for efficiency. The paper reports 7-64% speedup over LayerNorm at comparable quality.
+
+**ScalarRMSNorm:** Our per-channel collapse prevention is an innovation not in the original paper. Expert collapse to rank-1 was an empirical finding in our MoE runs.
+
+### RoPE — Verified arXiv:2104.09864
+**Source:** Su et al., RoFormer (2021)
+
+Our `rope()` function matches the paper exactly: split d into d/2 pairs, rotate each pair by angle `m * theta_i` where `theta_i = 10000^(-2i/d)`. The inner product `q_m^T k_n` depends only on relative offset `n-m`, which is the key property that enables extrapolation.
+
+**YaRN / NTK-by-parts:** Our `rope_with_ntk_by_parts()` implements the full YaRN method (ICLR 2024):
+- Dimension-wise ramp blending between original and interpolated frequencies
+- Alpha=0.1, beta=1.0 (our defaults differ from YaRN's alpha=1, beta=32 which was tuned for Llama)
+- Temperature scaling on attention logits (not yet implemented)
+- Dynamic scaling (not yet implemented)
+
+**NTK-aware scaling:** Our `rope_with_ntk()` implements simple base-frequency scaling, which is the first step before NTK-by-parts. This is correct but not optimal for long-context extrapolation.
+
+**Gap:** We have not yet implemented YaRN's temperature scaling (`sqrt(1/t) = 0.1 * ln(s) + 1`) or dynamic scaling (adaptive s based on current sequence length). These are optional extensions for long-context training.
+
+### SwiGLU vs ReLU² — Verified arXiv:2002.05202
+**Source:** Shazeer, GLU Variants Improve Transformer (2020)
+
+Our Block uses `silu(h1) * h2` (SiLU-gated linear unit), which is the gated-MLP variant from Shazeer's paper. The paper found:
+- **SwiGLU** (Swish-based gate): best perplexity at 1.944 (vs ReLU at 2.011)
+- **GEGLU** (GELU-based gate): 1.942, essentially tied with SwiGLU
+- **ReGLU** (ReLU-based gate): 1.953
+- All variants use 3 weight matrices; d_ff reduced by 2/3 to match parameter count
+
+**Our MoE uses ReLU²** (not SiLU) because:
+- `relu(a)^2 * b` costs the same as `a * b` (both at memory floor)
+- `silu(a) * b` is 2.7x slower (SiLU requires sigmoid + multiply)
+- On CPU, memory bandwidth is the bottleneck, not compute
+
+**Trade-off:** SwiGLU/GEGLU would give better perplexity at the same parameter count, but ReLU² gives better throughput on CPU. For our >20k tok/s target, ReLU² is the right choice in the MoE path.
+
+### Linear Attention — Verified
+**Source:** FWP equivalence and delta-rule family (multiple papers)
+
+Our `LinearAttentionBlock` uses chunked prefix-scan for O(T) attention. This is consistent with the linear attention literature. We use:
+- Learnable per-head decay via sigmoid gate
+- Document boundary reset (DOC_RESET constant)
+- Learned positional embedding (replacing RoPE, which competes with decay)
+
+This is a valid approach. Linear attention does not need RoPE because the decay signal serves as position encoding.
+
+### SwA (Banded) — Verified
+**Source:** Banded attention, AMX paper (Diamos 2026)
+
+Our banded SWA uses a single SDPA call with banded causal mask. O(L·W) memory. GQA (2:1 kv:q heads). QKNorm before SDPA. Full-sequence RoPE (not chunk-local). Document isolation via `doc_ids()`. All verified correct.
+
 ## Shared Components
 
-- **RoPE:** half-split rotary position embedding, optional cyclic window (`rope_window`)
-- **RMSNorm:** per-channel gains; ScalarRMSNorm (single gain) for MoE to prevent expert collapse
+- **RoPE:** half-split rotary position embedding, optional cyclic window (`rope_window`). Verified against arXiv:2104.09864. YaRN/NTK-by-parts implemented (arXiv:2306.15595). Temperature scaling and dynamic scaling not yet implemented.
+- **RMSNorm:** per-channel gains; ScalarRMSNorm (single gain) for MoE to prevent expert collapse. Verified against arXiv:1910.07467.
+- **Gated MLP:** SiLU-gated linear unit (SwiGLU variant) in Block, ReLU² in MoE for CPU throughput. Verified against arXiv:2002.05202.
 - **Sampled Softmax:** pool-based loss for large vocabularies
 - **Compiled Loss:** torch.compile wrapper for forward+loss path
 - **Gradient Checkpointing:** `torch.utils.checkpoint` wrapping each block

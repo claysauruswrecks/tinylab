@@ -36,12 +36,23 @@ class BandedSlidingWindowAttention(nn.Module):
 
 - **Memory:** O(L·W) non-zeros in mask, no intermediate state materialization
 - **Doc isolation:** pairwise doc comparison along [B, T, T] dimensions before SDPA
-- **RoPE:** full-sequence positions, not chunk-local like V0
+- **RoPE:** full-sequence positions, not chunk-local like V0. Verified against arXiv:2104.09864. Our RoPE uses the standard half-split rotation with base=10000.
 - **QKNorm:** applied after Q/K projection, before SDPA (optional)
 - **GQA:** uses `enable_gqa=True` for key/value head sharing
 - **Grouped-Query Attention (GQA):** Our implementation uses GQA where multiple query heads share the same key/value head. This reduces KV memory by a factor of the group size while maintaining attention quality close to multi-head attention. GQA is used by Llama-3, Mistral, and other frontier models. On CPU, GQA reduces memory bandwidth pressure (the dominant bottleneck) without significant quality loss.
 
-## Document Boundary Research
+## RoPE + SWA Integration
+
+Our SWA layer applies RoPE to Q and K before the banded attention. This is the standard RoPE approach (arXiv:2104.09864): only Q and K are rotated, V is unchanged. The rotation ensures the attention inner product depends only on relative position offset.
+
+### YaRN Extension (Not Yet Fully Implemented)
+Our SWA supports YaRN-style RoPE scaling via `extension_mode` config:
+- `rope_with_ntk()`: simple base-frequency scaling (implemented)
+- `rope_with_ntk_by_parts()`: dimension-wise ramp blending (implemented)
+- **Missing:** YaRN temperature scaling (`sqrt(1/t) = 0.1 * ln(s) + 1`)
+- **Missing:** Dynamic scaling (adaptive s based on current sequence length)
+
+These would be added as optional flags to the SWA layer.
 
 arXiv:2404.10830 (Amazon, ICML 2024) shows that document boundaries are critical for long-context learning. Their "Best-fit Packing" method eliminates unnecessary truncations while retaining training efficiency. Key finding: models trained with fewer truncations achieve +4.7% reading comprehension, +16.8% context following, and +9.2% program synthesis.
 
