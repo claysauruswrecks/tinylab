@@ -17,6 +17,11 @@ All components verified against original papers:
 - ✅ Sampled softmax — implementation correct, proposal gap identified
 - ✅ Adaptive softmax — factorized head correct, equal-size clusters (simplification)
 - ✅ SWA — banded mask correct, document isolation via doc_ids
+- ✅ RMSNorm (arXiv:1910.07467) — exact match via F.rms_norm
+- ✅ RoPE (arXiv:2104.09864) — exact match
+- ✅ NoPE (SWAN EMNLP 2025) — exact match, interleaved with SWA-RoPE for synergistic effect
+- ✅ GLU/ReLU² (arXiv:2002.05202) — SwiGLU in Block, ReLU² in MoE for CPU throughput
+- ✅ DeepSeekMoE (arXiv:2505.10860) — shared experts verified, normalized sigmoid gating NOT implemented
 
 ## Phase 1: Zero-Cost Improvements (High ROI)
 
