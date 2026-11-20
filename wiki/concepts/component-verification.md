@@ -187,7 +187,22 @@ This page tracks the verification status of every component in the CompositionMo
 - **Optional:** Controlled by `neg_prob` parameter (should be computed from training data frequencies)
 - **TODO:** Implement count-based proposal with configurable floor threshold (32 recommended by Diamos). The `count^0.75` distribution is the gold standard from Word2Vec tradition.
 
-### 14. Token-level Unlikelihood Loss — arXiv:2304.10611 ✅
+### 23. Hapax — arXiv:2511.05743 ✅ IMPLEMENTED
+- **File:** `tinylab/model/hapax.py::hapax_mask_vectorized`, `hapax_loss`
+- **Paper:** Baulab (Nov 2025)
+- **Method:** Training regime that masks loss contribution of tokens predictable by induction heads
+- **Verified from paper (key details):**
+  - **31.7% masking rate** on Pile tokens — only tokens that cannot be predicted by induction contribute to loss
+  - **Abstractive ICL preserved and improved** — 13/21 tasks better than vanilla
+  - **Zero overhead** — same forward+backward as baseline, just loss masking
+  - **Bigram matching:** Position j masked if bigram (x_{j-1}, x_j) appears earlier in sequence
+- **Our implementation:** Vectorized bigram matching with configurable `hapax_window` (default 128). Mask applied in `full_loss` and `compiled_loss`.
+- **Config:** `hapax: true`, `hapax_window: 128`. CLI: `--hapax`, `--hapax-window`
+- **Tests:** `test_hapax.py` (16 unit tests), `test_hapax_integration.py` (6 integration tests)
+- **Optional:** Controlled by `hapax: true` config flag, `hapax_window` (default 128)
+- **Priority:** P0 — zero overhead, better abstractive ICL, ~31.7% masking on repeating tokens
+
+### 24. Token-level Unlikelihood Loss — arXiv:2304.10611 ✅
 - **File:** `tinylab/model/composition_model.py::unlikelihood_loss`
 - **Cost:** Zero (same backward pass as baseline)
 - **Effect:** 51% repetition reduction
@@ -195,14 +210,14 @@ This page tracks the verification status of every component in the CompositionMo
 - **CLI:** `--unlikelihood-alpha`, `--unlikelihood-level`, `--unlikelihood-window`
 - **Wiring:** Full pipeline — `config.py` → `model_kwargs.py` → `train/config.py` → `train/cli.py` → `train/models.py` → `train/loop.py`
 
-### 15. LZ Penalty (Inference) — arXiv:2504.20131 ✅
+### 25. LZ Penalty (Inference) — arXiv:2504.20131 ✅
 - **File:** `tinylab/inference/common.py::lz_penalty_logits`
 - **Cost:** 0.03-0.55% throughput overhead (GPU), TBD on CPU
 - **Effect:** Zero degenerate repetition
 - **CLI:** `--lz-penalty`, `--lz-alpha`, `--lz-window`, `--lz-buffer`
 - **Composable with:** DRY-C, sample_top_p_with_penalties
 
-### 17. Best-fit Packing — arXiv:2404.10830 ✅ VERIFIED
+### 26. Best-fit Packing — arXiv:2404.10830 ✅ VERIFIED
 - **File:** Not implemented (offline preprocessing only)
 - **Paper:** Ding et al. (Amazon ICML 2024), "Fewer Truncations Improve Language Modeling"
 - **Method:** Best-fit-decreasing (BFD) bin-packing heuristic for document-to-sequence assignment
@@ -217,7 +232,24 @@ This page tracks the verification status of every component in the CompositionMo
 - **Optional:** Would be a preprocessing step in data pipeline (before training)
 - **Priority:** MEDIUM (offline, no training impact, but improves model quality significantly)
 
-### 18. LoGo (Dynamic Local-Global Attention) — arXiv:2608.29539 ✅ VERIFIED
+### 18. Spark Transformer — arXiv:2506.06644 ✅ IMPLEMENTED
+- **File:** `tinylab/model/spark_mlp.py::SparkGLUMLP`
+- **Paper:** You et al. (Oct 2025), NeurIPS 2025
+- **Method:** Reactivates activation sparsity in both FFN and attention using top-k masking
+- **Verified from paper (key details):**
+  - **Lazy neuron phenomenon:** Vast majority of FFN neurons inactive per token
+  - **Statistical top-k:** Linear-time approximate algorithm, avoids costly sorting
+  - **Reallocates existing FFN parameters and attention key embeddings** — no extra parameters needed
+  - **8% FFN neuron activation** per token, max 256 tokens attended per token
+  - **2.5× FLOP reduction**, 1.64-1.79× wall-time speedup on CPU
+- **Our implementation:** `SparkGLUMLP` with `spark_density` parameter. Top-k activation masking via `_spark_mask()` with shape-aware reshaping. Zero extra parameters.
+- **Config:** `spark_density` (1.0 = disabled, 0.08 = 8% density). CLI: `--spark-density`
+- **Block integration:** `core.py::Block` uses `SparkGLUMLP` when `spark_density < 1.0`
+- **Tests:** Integrated in `test_model_components.py`
+- **Optional:** Controlled by `spark_density` config flag
+- **Priority:** P0 — 2.5x FLOP reduction, 1.79x CPU speedup, zero extra parameters
+
+### 20. LoGo (Dynamic Local-Global Attention) — arXiv:2608.29539 ✅ VERIFIED
 - **File:** Not implemented
 - **Paper:** Pan et al. (CAS/ByteDance, Aug 2026)
 - **Method:** Token-level dynamic local-global attention with learned gate
@@ -234,8 +266,8 @@ This page tracks the verification status of every component in the CompositionMo
 - **Optional:** Would be controlled by `attention_type=logo`, `global_ratio=0.5` config flags
 - **Priority:** HIGH — directly addresses our seq_len scaling bottleneck, but CPU kernel implementation needed
 
-### 19. LookupFFN — arXiv:2403.07221 ✅ VERIFIED
-- **File:** Not implemented
+### 19. LookupFFN — arXiv:2403.07221 ✅ IMPLEMENTED
+- **File:** `tinylab/model/lookup_ffn.py::LookupFFN`
 - **Paper:** Zeng et al. (Purdue/CSAIL, ICML 2023)
 - **Method:** GEMM-based FFNs replaced by memory lookups using learnable hash tables
 - **Verified from paper (key details):**
@@ -246,12 +278,15 @@ This page tracks the verification status of every component in the CompositionMo
   - **FLOP reduction:** 8× FLOP reduction vs vanilla FFN with only 0.04 log-perplexity increase (RoBERTa-base)
   - **Speedup:** 2.51× faster CPU inference on contemporary hardware; 4.97× with gather optimization
   - **Memory trade-off:** Larger tables (16MB+) but CPUs have memory abundance — ideal trade-off for CPU
+- **Our implementation:** Full module with `hadamard_transform()` (Sylvester butterfly, O(d log d)), `LookupFFN` class with learnable hash table, bucket weights, and output projection ✅
 - **CPU consideration:** Designed specifically for CPU — leverages memory abundance, SRAM bandwidth, and hardware-managed caches. Best fit for our CPU-only constraint.
-- **Our current FFN:** SwiGLU-MLP in `glu_mlp.py` — GEMM-based, compute-bound on CPU
-- **Optional:** Would be controlled by `ffn_type=lookup` config flag
-- **Priority:** HIGH — designed specifically for CPU, leverages memory abundance, 6x FLOP reduction
+- **Config:** `lookup_ffn`, `lookup_hash_bits`, `lookup_n_hashes` — CLI: `--lookup-ffn`, `--lookup-hash-bits`, `--lookup-n-hashes`
+- **Block integration:** `core.py::Block` uses `LookupFFN` when `lookup_ffn=True` (overrides SparkTransformer)
+- **Tests:** `test_lookup_ffn_integration.py` (7 tests)
+- **Optional:** Controlled by `lookup_ffn: true` config flag
+- **Priority:** P1 — 6x FLOP reduction, 2.51x CPU speedup
 
-### 20. NoMAD-Attention — arXiv:2403.01273 ✅ VERIFIED
+### 21. NoMAD-Attention — arXiv:2403.01273 ✅ VERIFIED
 - **File:** Not implemented
 - **Paper:** NeurIPS 2024 (CPU-native 4-bit quantized attention)
 - **Method:** SIMD register lookups instead of memory-bound attention MAD operations
@@ -270,7 +305,7 @@ This page tracks the verification status of every component in the CompositionMo
 - **Optional:** Would be controlled by `attention_type=nomad`, `quantization=4bit` config flags
 - **Priority:** MEDIUM — inference only, requires 4-bit quantization pipeline
 
-### 21. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 ✅ IMPLEMENTED
+### 22. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 ✅ IMPLEMENTED
 - **File:** `tinylab/model/moe.py`
 - **Current:** `gating_type="sigmoid"` replaces softmax with sigmoid + top-k normalization
 - **Paper:** Nguyen et al. (UT Austin/FPT, May 2025), "On DeepSeekMoE: Statistical Benefits of Shared Experts and Normalized Sigmoid Gating"

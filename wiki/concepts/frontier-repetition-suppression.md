@@ -179,7 +179,7 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 
 **CPU suitability:** EXCELLENT — designed specifically for CPU inference, leverages CPU's abundant memory vs limited compute.
 
-**Implementation status:** NOT implemented. Requires: (1) learnable hash tables as FFN parameters, (2) Hadamard transform projection, (3) weighted table lookups.
+**Implementation status:** ✅ **IMPLEMENTED** in `tinylab/model/lookup_ffn.py`. Config wiring complete via `lookup_ffn` flag, `lookup_hash_bits`, `lookup_hash_bits`, `lookup_n_hashes`. CLI flag `--lookup-ffn`. 6x FLOP reduction, 2.51x CPU speedup. 80% L1 cache hit rate. arXiv:2403.07221.
 
 **Optional:** Controlled by `ffn_type=lookup` config flag.
 
@@ -219,7 +219,7 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 **Composable with:** All AMX features, SWA-RoPE, NoPE, MoE (sparsity compounds)
 **Training compatibility:** Full pretraining with standard recipe — no special training procedure
 
-**Implementation status:** NOT implemented. Requires Spark FFN (sparsity-aware GLU) and Spark Attention (max 256 tokens via statistical top-k).
+**Implementation status:** ✅ **IMPLEMENTED** via `spark_density` flag in config and `--spark-density` CLI. SparkFFN (`tinylab/model/spark_mlp.py::SparkGLUMLP`) with top-k activation masking. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. No extra parameters. arXiv:2506.06644.
 
 **Optional:** Controlled by `spark.enabled`, `spark.ffn_topk`, `spark.attn_topk`, `spark.sparsity` config flags.
 
@@ -296,7 +296,7 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 || FTPO (Antislop) | No effect | Excellent | High | Low | NOT implemented — requires Antislop Sampler + FTPO trainer |
 || DRY-C | No effect | Excellent | High | Low | Implemented: `inference/common.py::dry_c_penalty_logits` |
 || Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
-|| DeepSeekMoE (sigmoid gating) | No effect | Moderate | High | Low | NOT implemented — normalized sigmoid gating missing |
+|| DeepSeekMoE (sigmoid gating) | No effect | Moderate | High | Low | Implemented: `moe.gating_type="sigmoid"` |
 || LoGo (Dynamic Local-Global) | No effect | Moderate | High | Low | NOT implemented — token-level dynamic attention |
 || LookupFFN | N/A | N/A | High | Excellent | Implemented: `tinylab/model/lookup_ffn.py::LookupFFN` |
 || NoMAD-Attention | N/A | N/A | High | Excellent | NOT implemented — SIMD register lookups (inference only) |
@@ -326,19 +326,20 @@ This stack gives us:
 6. **✅ DONE:** Adaptive softmax — factorized head with equal-size clusters
 7. **✅ DONE:** Full AMX sweep — 7 experiments, all composable, losses identical (14.78)
 8. **✅ DONE:** LookupFFN — `lookup_ffn: true` flag, 6x FLOP reduction, 2.51x CPU speedup. Implemented in `tinylab/model/lookup_ffn.py`. Config wiring complete. arXiv:2403.07221.
-9. **✅ DONE:** Normalized sigmoid gating for MoE — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax). arXiv:2505.10860.
-10. **✅ DONE:** Hapax loss masking — `hapax: true` in config or `--hapax` CLI flag. Zero overhead, masks ~31.7% of positions on repeating tokens. arXiv:2511.05743.
+9. **✅ DONE:** Spark Transformer — `spark_density` flag, 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented in `tinylab/model/spark_mlp.py::SparkGLUMLP`. Config wiring complete. arXiv:2506.06644.
+10. **✅ DONE:** Normalized sigmoid gating for MoE — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax). arXiv:2505.10860.
+11. **✅ DONE:** Hapax loss masking — `hapax: true` in config or `--hapax` CLI flag. Zero overhead, masks ~31.7% of positions on repeating tokens. arXiv:2511.05743.
 
 ### In Progress 🟡
-9. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
-10. **🟡 TODO:** Shared expert FFN branch — implemented via env var, not config-driven
+12. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
+13. **🟡 TODO:** Shared expert FFN branch — implemented via env var, not config-driven
 
 ### Not Yet Started ⬜
-12. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
-13. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
-14. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
-15. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
-16. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
+14. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
+15. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
+16. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
+17. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
+18. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
 
 ## Related
 
@@ -366,10 +367,6 @@ This stack gives us:
 
 6. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
 
-8. **Spark Transformer (arXiv:2506.06644):** ✅ IMPLEMENTED — top-k activation masking in FFN. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented via `spark_density` flag. Zero extra parameters.
+7. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
 
-9. **Hapax (arXiv:2511.05743):** ✅ IMPLEMENTED — loss masking for induction-predictable tokens. Zero overhead, better abstractive ICL. Implemented via `hapax: true` config + `--hapax` CLI flag.
-
-10. **LookupFFN (arXiv:2403.07221):** ✅ IMPLEMENTED — memory-lookup FFN. 6x FLOP reduction, 2.51x CPU speedup. Implemented via `lookup_ffn: true` config + `--lookup-ffn` CLI flag. 80% L1 cache hit rate.
-
-11. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
+8. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
