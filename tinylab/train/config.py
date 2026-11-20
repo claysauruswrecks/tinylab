@@ -114,6 +114,15 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if hasattr(args, "imitation_use_hidden_mse") and args.imitation_use_hidden_mse:
         object.__setattr__(config.model, "imitation_use_hidden_mse", True)
         warnings.warn("Imitation hidden-state MSE: enabled")
+    if hasattr(args, "unlikelihood_alpha") and args.unlikelihood_alpha is not None:
+        object.__setattr__(config.model, "unlikelihood_alpha", args.unlikelihood_alpha)
+        warnings.warn(f"Unlikelihood loss weight: {args.unlikelihood_alpha}")
+    if hasattr(args, "unlikelihood_level") and args.unlikelihood_level is not None:
+        object.__setattr__(config.model, "unlikelihood_level", args.unlikelihood_level)
+        warnings.warn(f"Unlikelihood level: {args.unlikelihood_level}")
+    if hasattr(args, "unlikelihood_window") and args.unlikelihood_window is not None:
+        object.__setattr__(config.model, "unlikelihood_window", args.unlikelihood_window)
+        warnings.warn(f"Unlikelihood window: {args.unlikelihood_window}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -230,6 +239,15 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["imitation_use_hidden_mse"] = True
         elif getattr(config.model, "imitation_use_hidden_mse", False):
             model_kwargs["imitation_use_hidden_mse"] = True
+        # Token-level unlikelihood loss for repetition suppression
+        if hasattr(args, "unlikelihood_alpha") and args.unlikelihood_alpha is not None:
+            model_kwargs["unlikelihood_alpha"] = args.unlikelihood_alpha
+        if hasattr(args, "unlikelihood_level") and args.unlikelihood_level is not None:
+            model_kwargs["unlikelihood_level"] = args.unlikelihood_level
+        if hasattr(args, "unlikelihood_window") and args.unlikelihood_window is not None:
+            model_kwargs["unlikelihood_window"] = args.unlikelihood_window
+        elif getattr(config.model, "unlikelihood_window", None) is not None:
+            model_kwargs["unlikelihood_window"] = config.model.unlikelihood_window
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

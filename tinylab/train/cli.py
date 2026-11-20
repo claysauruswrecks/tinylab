@@ -547,6 +547,26 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help="Composition: add hidden-state MSE to imitation loss (DYSI-style exposure bias fix).",
     )
+    # Token-level unlikelihood loss for repetition suppression
+    p.add_argument(
+        "--unlikelihood-alpha",
+        type=float,
+        default=None,
+        help="Composition: unlikelihood loss weight (arXiv:2304.10611). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--unlikelihood-level",
+        type=str,
+        default=None,
+        choices=["token", "sequence", "both"],
+        help="Composition: unlikelihood loss level (default: token). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--unlikelihood-window",
+        type=int,
+        default=None,
+        help="Composition: lookback window for token-level unlikelihood loss (default: 128). Ignored unless --model=composition.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

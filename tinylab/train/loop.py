@@ -860,6 +860,20 @@ def _run_standard_step(
                     imitation_lambda=getattr(args, "imitation_lambda", 0.5),
                     use_hidden_mse=getattr(args, "imitation_use_hidden_mse", False),
                 )
+            elif (
+                hasattr(model, "unlikelihood_loss")
+                and getattr(args, "unlikelihood_alpha", 0.0) > 0
+            ):
+                loss = model.unlikelihood_loss(
+                    idx,
+                    tgt,
+                    None,
+                    loss_mask=graded,
+                    use_checkpointing=use_cp,
+                    unlikelihood_alpha=getattr(args, "unlikelihood_alpha", 0.1),
+                    unlikelihood_level=getattr(args, "unlikelihood_level", "token"),
+                    unlikelihood_window=getattr(args, "unlikelihood_window", 128),
+                )
             elif getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
                 loss = model.bce_loss(
                     idx,
@@ -891,6 +905,20 @@ def _run_standard_step(
                 use_checkpointing=use_cp,
                 imitation_lambda=getattr(args, "imitation_lambda", 0.5),
                 use_hidden_mse=getattr(args, "imitation_use_hidden_mse", False),
+            )
+        elif (
+            hasattr(model, "unlikelihood_loss")
+            and getattr(args, "unlikelihood_alpha", 0.0) > 0
+        ):
+            loss = model.unlikelihood_loss(
+                idx,
+                tgt,
+                None,
+                loss_mask=graded,
+                use_checkpointing=use_cp,
+                unlikelihood_alpha=getattr(args, "unlikelihood_alpha", 0.1),
+                unlikelihood_level=getattr(args, "unlikelihood_level", "token"),
+                unlikelihood_window=getattr(args, "unlikelihood_window", 128),
             )
         elif getattr(args, "loss", "cross_entropy") == "bce" and hasattr(model, "bce_loss"):
             loss = model.bce_loss(

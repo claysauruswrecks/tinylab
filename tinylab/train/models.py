@@ -267,6 +267,9 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     route_stat = str(kwargs.get("route_stat", "prefix"))
     sample_softmax = bool(kwargs.get("sample_softmax", False))
     n_negatives = int(kwargs.get("n_negatives", 128))
+    unlikelihood_alpha = float(kwargs.get("unlikelihood_alpha", 0.0))
+    unlikelihood_level = str(kwargs.get("unlikelihood_level", "token"))
+    unlikelihood_window = int(kwargs.get("unlikelihood_window", 128))
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
@@ -280,10 +283,10 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
         "re_inject={}, route_stat={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
-        "sample_softmax={}, n_negatives={}, params={:,}".format(
+        "sample_softmax={}, n_negatives={}, unlikelihood_alpha={:.2f}, unlikelihood_level={}, params={:,}".format(
             config.model.n_layers, n_rounds, n_experts,
             re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject), model.stored_params(),
-            sample_softmax, n_negatives,
+            sample_softmax, n_negatives, unlikelihood_alpha, unlikelihood_level,
         )
     )
     return model  # type: ignore[no-any-return]
