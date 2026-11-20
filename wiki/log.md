@@ -4,6 +4,13 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
+## [2026-11-20] update | Frontier web research — TST, Proxy Compression, Repetition Features via SAEs
+
+### Update
+- `frontier-repetition-suppression` — Added 3 new methods: Token-Superposition Training (TST, arXiv:2605.06546), Proxy Compression (arXiv:2602.04289), Repetition Features via SAEs (arXiv:2504.14218). Updated sources list.
+- `component-verification` — Added TST, Proxy Compression, Repetition Features via SAEs to "Components with Gaps" section. Updated sources list.
+- `index` — Added TST and Proxy Compression entries under Bench Methodology section.
+
 ## [2026-11-19] update | AMX v1 training fixes — doc isolation, adaptive softmax, routing statistics, imitation loss, vocab surgery
 
 ### Create

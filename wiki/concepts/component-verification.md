@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: reference
 tags: [verification, architecture, cpu-native, optional, composable]
-sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452]
+sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452, arxiv.org/abs/2605.06546, arxiv.org/abs/2602.04289, arxiv.org/abs/2504.14218]
 confidence: high
 state: current
 ---
@@ -421,9 +421,34 @@ Based on ROI (impact × feasibility × CPU suitability):
 - **Optional:** Controlled by `bayesian_penalty.enabled`, `bayesian_penalty.window`, `bayesian_penalty.ema_alpha`
 
 ### Mixture of Layers (MoL) — arXiv:2605.09516 ⬜ TODO
-- **Paper:** Ternovtsii, Bilak (May 2026)
-- **Formula:** K parallel thin blocks (d_thin << d_model), learned down/up projections, top-k block routing
-- **Hybrid attention:** shared softmax block + Gated DeltaNet in routed blocks
-- **Speedup:** 4.9x forward-pass at 10% active (torch.compile)
-- **Requires:** (1) thin block decomposition, (2) DeltaNet integration, (3) top-k block routing
-- **Composable with:** Spark (sparsity compounds), LookupFFN (thin blocks reduce FFN compute)
+|- **Paper:** Ternovtsii, Bilak (May 2026)
+|- **Formula:** K parallel thin blocks (d_thin << d_model), learned down/up projections, top-k block routing
+|- **Hybrid attention:** shared softmax block + Gated DeltaNet in routed blocks
+|- **Speedup:** 4.9x forward-pass at 10% active (torch.compile)
+|- **Requires:** (1) thin block decomposition, (2) DeltaNet integration, (3) top-k block routing
+|- **Composable with:** Spark (sparsity compounds), LookupFFN (thin blocks reduce FFN compute)
+
+### Token-Superposition Training (TST) — arXiv:2605.06546 ⬜ TODO
+|- **Paper:** Peng et al. (May 2026, NeurIPS 2026 Poster)
+|- **Formula:** Two-phase training. Phase 1: fold contiguous tokens into bags (size s=4-8), train with multi-hot cross-entropy. Phase 2: revert to standard next-token prediction.
+|- **Effect:** 2.5x reduction in total pre-training time at 10B-A1B scale. HellaSwag 71.2 (+1.1), ARC-Challenge 47.3 (+1.0), MMLU 39.0 (+1.6).
+|- **CPU suitability:** EXCELLENT — same FLOPs per step but processes more data tokens. Drop-in replacement for standard training loop.
+|- **Requires:** Two-phase training schedule, multi-hot CE objective, phase transition at r fraction of steps.
+|- **No architectural changes** — only training loop modification.
+|- **Composable with:** All AMX features, Spark Transformer, Best-fit Packing.
+
+### Proxy Compression — arXiv:2602.04289 ⬜ TODO
+|- **Paper:** Zheng et al. (ICML 2026)
+|- **Formula:** Mixed-representation training. 90% samples in compressed form (tokenizer/neural proxy), 10% as raw bytes. Joint training on both representations.
+|- **Effect:** 2.9x compression rate. At scale, matches or surpasses tokenizer-based models. Strong cross-representation transfer.
+|- **CPU suitability:** MEDIUM — requires offline preprocessing. No architectural changes.
+|- **Requires:** Offline compressor preprocessing, mixed-representation dataloader, warm-up phase with in-context translation pairing.
+|- **Composable with:** Best-fit Packing (both are data preprocessing methods).
+
+### Repetition Features via SAEs — arXiv:2504.14218 ⬜ TODO
+|- **Paper:** Kaust PRADA Lab (Apr 2025)
+|- **Formula:** SAE-based feature extraction to identify "Repetition Features" in intermediate/final layers. "Duplicatus Charm" method induces repetition to locate features.
+|- **Effect:** 88.9% SOTA repetition reduction via feature deactivation. No perplexity degradation.
+|- **CPU suitability:** GOOD for inference (SAE steering pass). For training: could guide loss masking design.
+|- **Requires:** SAE training/inference pipeline, logit analysis for feature location, activation manipulation.
+|- **Composable with:** Hapax (SAE features could inform masking strategy), Bayesian Penalty (both are feature-level interventions).

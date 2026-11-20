@@ -207,9 +207,11 @@
 |- [[lo-go-token-level-local-global|LoGo — Token-Level Dynamic Local-Global Attention]] — Coupled local/global branches with learned gating; preserves Transformer scaling across model sizes
 |- [[large-window-laziness|Large Window Laziness]] — EMNLP 2026: larger SWA windows delay retrieval head formation in full-attention layers; efficient attention is an optimization prior
 |- [[pi-attention|pi-Attention — Periodic Sparse Transformers]] — Ring-local + periodic skips at stride π; O(kL + π log L) receptive field; 8.3% lower perplexity than RingAttention
-|- [[rattention|RATTENTION — Minimal SWA with Residual Linear Attention]] — SWA w=512 + residual linear for out-of-window tokens; matches full attention at 3B/12B scales
-||- [[scout-segment-compression|SCOUT — Segment Compression for Transformers]] — Compresses tokens into checkpoint summaries; sub-quadratic; matches full-attention at 400M/1.3B with 10× compute savings
-||- [[intra-interleaved-sparse-attention|INTRA — Interleaved Non-contiguous Token spaRse Attention]] — Scatter/Gather relay groups with CQS-compatible kernels; 1.53× FLUX.1-dev, 3.6–8.4× over MoBA; two-layer graph-theoretic reachability
+||- [[rattention|RATTENTION — Minimal SWA with Residual Linear Attention]] — SWA w=512 + residual linear for out-of-window tokens; matches full attention at 3B/12B scales
+|||- [[scout-segment-compression|SCOUT — Segment Compression for Transformers]] — Compresses tokens into checkpoint summaries; sub-quadratic; matches full-attention at 400M/1.3B with 10× compute savings
+|||- [[intra-interleaved-sparse-attention|INTRA — Interleaved Non-contiguous Token spaRse Attention]] — Scatter/Gather relay groups with CQS-compatible kernels; 1.53× FLUX.1-dev, 3.6–8.4× over MoBA; two-layer graph-theoretic reachability
+||- [[token-superposition-training|Token-Superposition Training (TST)]] — Two-phase training: fold contiguous tokens into bags, train with multi-hot CE, then recover to standard prediction. 2.5× time reduction at 10B scale. No architectural changes. arXiv:2605.06546.
+||- [[proxy-compression|Proxy Compression]] — Mixed-representation training: 90% compressed views + 10% raw bytes. 2.9× compression rate. ICML 2026. arXiv:2602.04289.
 
 ## Comparisons
 

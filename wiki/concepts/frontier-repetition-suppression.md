@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: concept
 tags: [training, repetition-suppression, frontier, cpu-native]
-sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452]
+sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452, arxiv.org/abs/2605.06546, arxiv.org/abs/2602.04289, arxiv.org/abs/2504.14218]
 confidence: high
 state: draft
 ---
@@ -435,8 +435,14 @@ This stack gives us:
 
 8. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
 
-9. **ParaPO (arXiv:2504.14452):** DPO-based regurgitation reduction. Lower priority for CPU training — requires preference pair generation pipeline.
+|16. **ParaPO (arXiv:2504.14452):** DPO-based regurgitation reduction. Lower priority for CPU training — requires preference pair generation pipeline.
 
-10. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
+|17. **Token-Superposition Training (TST, arXiv:2605.06546):** Two-phase training where contiguous tokens are folded into bags (size s=4-8) and trained with multi-hot cross-entropy, then recovery phase returns to standard next-token prediction. No architectural changes. 2.5x reduction in total pre-training time at 10B-A1B scale. Downstream improvements: HellaSwag 71.2 (+1.1), ARC-Challenge 47.3 (+1.0), MMLU 39.0 (+1.6). CPU suitability: EXCELLENT — same FLOPs per step but processes more data tokens. Drop-in replacement for standard training loop. No extra parameters. Requires two-phase training schedule.
 
-11. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
+|18. **Proxy Compression (arXiv:2602.04289):** Mixed-representation training scheme. During training, 90% of samples are presented in compressed form (via tokenizer-based or neural compression), 10% as raw bytes. Model learns cross-representation alignment. At inference, compressor is discarded — runs on raw bytes only. 2.9x compression rate with tokenizer proxies. ICML 2026. CPU suitability: MEDIUM — requires offline preprocessing to generate compressed views. No architectural changes. Strong transfer for larger models; small models show weak transfer.
+
+|19. **Repetition Features via SAEs (arXiv:2504.14218):** Mechanistic interpretability approach to repetition. Uses Sparse Autoencoders to identify "Repetition Features" — specific activation directions responsible for generating repetitive outputs. Features found in intermediate and final layers. Deactivating these features reduces repetition by 88.9% (SOTA) with no perplexity degradation. "Duplicatus Charm" method induces repetition to locate features via logit analysis + SAE activation manipulation. Names, Time, and Mathematics identified as most common repetition triggers. CPU suitability: GOOD for inference — feature-level steering requires SAE inference pass. For CPU training: could guide loss masking design by identifying which features to penalize.
+
+|20. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
+
+|21. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
