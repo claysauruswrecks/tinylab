@@ -489,9 +489,19 @@ Each method must:
 - **Full AMX stack** achieves 15,987 tok/s — 71.8% faster than baseline at same loss.
 - All 7 experiments passed; total run time 226s.
 
-### Future Sweep: Compiled + Seq Length
+### Future Sweep: CPU-Native Methods + Seq Length
 
-Next step: run the compiled version and sweep seq lengths (4k, 8k, 16k, 32k, 64k) for the full AMX stack to compare against historical targets.
+**Config:** `bench/experiments_grid_composition_cpu_native_sweep.yaml`
+**Methods:** Spark(8%), Hapax, LookupFFN, Sigmoid Gating, Spark+Hapax, Spark+Hapax+LookupFFN, All-CPU-Native, Full-Stack (AMX + CPU-Native)
+**Experiments:** 9 (baseline + 8 method combos)
+**Tokens:** 100k each (reduced for practical grid runs)
+**Makefile targets:**
+- `make bench-composition-cpu-native-sweep` (uncompiled)
+- `make bench-composition-cpu-native-sweep-compile` (with torch.compile)
+
+**Seq Length Sweep:**
+- `bench/experiments_grid_composition_full_amx_seq_sweep.yaml` — compiled, 4k→32k
+- `bench/experiments_grid_composition_full_amx_seq_sweep_uncompiled.yaml` — uncompiled, 4k→16k
 
 ### Other Configs to Sweep
 - `bench/experiments_grid_composition_seq_sweep.yaml` — baseline seq sweep (no compile)

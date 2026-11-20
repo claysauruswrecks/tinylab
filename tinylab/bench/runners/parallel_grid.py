@@ -45,6 +45,10 @@ def run_single_experiment(
     name = exp.get("name") if isinstance(exp, dict) else exp.name
     model_type = exp.get("model", "unknown") if isinstance(exp, dict) else exp.model
 
+    import sys as _sys
+    _sys.stderr.flush()
+    print(f"  [exp {exp_index}] Starting: {name}", file=sys.stderr, flush=True)
+
     # Convert dict to ExperimentDef if needed for build_run_slug
     if isinstance(exp, dict):
         exp_def = ExperimentDef.from_dict(exp)
@@ -54,11 +58,14 @@ def run_single_experiment(
     # Build CLI args using launch.py's build_train_args for consistency
     from .launch import build_train_args
     cli_args = build_train_args(exp_def, wandb_project, global_data_source, global_data_file)
+    print(f"  [exp {exp_index}] CLI args ({len(cli_args)} flags)", file=sys.stderr, flush=True)
 
     # Canonical run slug (same as what the training loop writes)
     run_slug = build_run_slug(exp_def)
+    print(f"  [exp {exp_index}] Run slug: {run_slug}", file=sys.stderr, flush=True)
 
     full_cmd = [sys.executable, "-m", "tinylab.train", *cli_args]
+    print(f"  [exp {exp_index}] Launching subprocess...", file=sys.stderr, flush=True)
 
     start = time.time()
     # Write each experiment's output to its own log file to avoid pipe buffer
@@ -80,12 +87,14 @@ def run_single_experiment(
                     "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
                     "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
                     "PYTHONUNBUFFERED": "1",
+                    "WANDB_MODE": "offline",
                 },
             )
             with _all_lock:
                 _all_procs.append(proc)
-            stdout_data, stderr_data = proc.communicate()
+            stdout_data, stderr_data = proc.communicate(timeout=1800)
             exit_code = proc.returncode
+            print(f"  [exp {exp_index}] Subprocess exited with code {exit_code} ({time.time() - start:.0f}s)", file=sys.stderr, flush=True)
     except Exception as exc:
         print(f"ERROR running {name}: {exc}", file=sys.stderr)
         exit_code = 1
@@ -167,9 +176,10 @@ def main() -> None:
     global_compile_mode = yaml_config.get("compile_mode")
     global_wandb_offline = yaml_config.get("wandb_offline", False)
     global_wandb_project = yaml_config.get("wandb_project")
+    global_min_tok_s = yaml_config.get("min_tok_s")
 
     # Apply global config overrides to all experiments
-    if global_compile or global_compile_mode or global_wandb_offline or global_wandb_project:
+    if global_compile or global_compile_mode or global_wandb_offline or global_wandb_project or global_min_tok_s is not None:
         experiments = [
             ExperimentDef(**{
                 **e.to_dict(),
@@ -177,6 +187,7 @@ def main() -> None:
                 "compile_mode": global_compile_mode or e.compile_mode,
                 "wandb_offline": e.wandb_offline or bool(global_wandb_offline),
                 "wandb_project": global_wandb_project or e.wandb_project,
+                "min_tok_s": global_min_tok_s if global_min_tok_s is not None else e.min_tok_s,
             })
             for e in experiments
         ]
@@ -269,6 +280,7 @@ def main() -> None:
                         "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
                         "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
                         "PYTHONUNBUFFERED": "1",
+                        "WANDB_MODE": "offline",
                     },
                 )
                 running.append((proc, wa, time.time()))
@@ -356,12 +368,16 @@ def main() -> None:
                     "metrics": None, "run_slug": exp.name,
                 })
                 continue
+            log_and_print(f"STARTING experiment {i+1}/{len(experiments)}: {exp.name} (seq_len={exp.seq_len}, tokens={exp.total_tokens})")
+            import sys as _sys
+            _sys.stdout.flush()
             result = run_single_experiment(exp, i, grid_project,
                                            global_data_source, global_data_file)
             results.append(result)
             status = "PASS" if result["success"] else "FAIL"
             elapsed_str = f"{result['elapsed_seconds']:6.1f}s"
             log_and_print(f"Experiment {exp.name} {status} ({elapsed_str})")
+            _sys.stdout.flush()
     else:
         print(f"Unknown mode: {args.mode}")
         sys.exit(1)
