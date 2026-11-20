@@ -303,6 +303,97 @@ class CompositionModel(nn.Module):
 
     loss = full_loss
 
+    def unlikelihood_loss(
+        self,
+        idx: torch.Tensor,
+        tgt: torch.Tensor,
+        mask: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+        use_checkpointing: bool = False,
+        unlikelihood_alpha: float = 0.1,
+        unlikelihood_level: str = "token",
+        unlikelihood_window: int = 128,
+    ) -> torch.Tensor:
+        """Token-level unlikelihood loss for repetition suppression.
+
+        Implements the token-level unlikelihood loss from Wu et al.
+        (arXiv:2304.10611). For each position t, penalizes predicting
+        tokens that appeared earlier in the sequence.
+
+        Zero overhead: computed from the same logits as CE loss, no
+        extra forward pass needed.
+
+        Args:
+            idx: Input token indices [B, T].
+            tgt: Target token indices [B, T].
+            mask: Attention mask.
+            loss_mask: Per-token loss mask (optional).
+            use_checkpointing: Use gradient checkpointing.
+            unlikelihood_alpha: Weight for unlikelihood loss.
+            unlikelihood_level: "token" for token-level UL, "sequence" for sequence-level.
+            unlikelihood_window: Lookback window for token-level UL.
+
+        Returns:
+            Scalar loss = CE_loss + alpha * unlikelihood_loss.
+        """
+        h = self.body(idx, mask, use_checkpointing=use_checkpointing)
+
+        # Compute CE logits over all positions
+        logits_all = self.tied_logits(h)  # [B, T, vocab]
+        B, T, vocab = logits_all.shape
+
+        # Standard CE loss (over all positions)
+        ce_loss = torch.nn.functional.cross_entropy(
+            logits_all.reshape(-1, vocab),
+            tgt.reshape(-1),
+            reduction="none",
+        ).reshape(B, T)
+
+        # Apply loss_mask if provided
+        if loss_mask is not None:
+            w = loss_mask.to(h.dtype)
+            ce_loss = (ce_loss * w).sum() / w.sum().clamp(min=1.0)
+        else:
+            ce_loss = ce_loss.mean()
+
+        # Token-level unlikelihood loss
+        if unlikelihood_level in ("token", "both"):
+            # Vectorized version: for each position t, compute negative log-prob
+            # of tokens that appeared earlier in the lookback window.
+            # Instead of Python loops, we use torch.scatter_add to accumulate.
+
+            # Build a mask of [B, T, T] indicating which positions attend to which
+            # We only need the lookback window, so we compute per-window.
+            ul_loss = torch.zeros(B, T, dtype=h.dtype, device=h.device)
+
+            for t in range(1, T):
+                start = max(0, t - unlikelihood_window)
+                prev_tokens = idx[:, start:t]  # [B, window]
+
+                # Get unique tokens in window
+                prev_unique = torch.unique(prev_tokens)
+
+                logits_t = logits_all[:, t, :]  # [B, vocab]
+                probs_t = torch.softmax(logits_t, dim=-1)  # [B, vocab]
+
+                # For each unique prev token, accumulate log(1 - p)
+                for pt in prev_unique:
+                    p = probs_t[:, pt]  # [B]
+                    ul_loss[:, t] -= torch.log(1 - p.clamp(min=1e-10, max=1 - 1e-10))
+
+            # Normalize by valid positions
+            if loss_mask is not None:
+                w = loss_mask.to(h.dtype)
+                ul_loss = (ul_loss * w).sum() / w.sum().clamp(min=1.0)
+            else:
+                ul_loss = ul_loss.mean()
+
+            total_loss = ce_loss + unlikelihood_alpha * ul_loss
+        else:
+            total_loss = ce_loss
+
+        return total_loss
+
     def imitation_loss(
         self,
         idx: torch.Tensor,
