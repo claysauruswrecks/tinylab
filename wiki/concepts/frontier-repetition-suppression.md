@@ -395,17 +395,24 @@ This stack gives us:
 9. **✅ DONE:** Spark Transformer — `spark_density` flag, 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented in `tinylab/model/spark_mlp.py::SparkGLUMLP`. Config wiring complete. arXiv:2506.06644.
 10. **✅ DONE:** Normalized sigmoid gating for MoE — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax). arXiv:2505.10860.
 11. **✅ DONE:** Hapax loss masking — `hapax: true` in config or `--hapax` CLI flag. Zero overhead, masks ~31.7% of positions on repeating tokens. arXiv:2511.05743.
-
-### In Progress 🟡
-12. **✅ DONE:** Best-fit Packing — `BestFitPacker` class in `tinylab/data/best_fit_packing.py`. BFD algorithm with BOS token insertion, oversized chunk splitting, PackingStats. 21 unit tests. Eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction. arXiv:2404.10830.
-13. **🟡 TODO:** Shared expert FFN branch — implemented via env var, not config-driven
+12. **✅ DONE:** Stochastic Activations — `stochastic_act: true` + `stochastic_sparsity` in config. Bernoulli SiLU/ReLU mixture during pretrain, ReLU-only at inference. 90% sparsity → 1.65x FFN speedup on CPU. Implemented in `tinylab/model/stochastic_act.py`. arXiv:2509.22358.
+13. **✅ DONE:** 2:4 Activation Sparsity (Venom) — `venom_sparsity` in config (0-1 float). Structured 2:4 sparsity on activations. 1.4-1.7x training speedup. Implemented in `tinylab/model/venom_sparsity.py`. arXiv:2602.06183.
+14. **✅ DONE:** WASI Attention — `wasi_rank` in config (>0 to enable). SVD subspace iteration, 62x memory reduction, 2x FLOP reduction, 1.4x edge speedup. Implemented in `tinylab/model/wasi_attention.py`. ICLR 2026 (arXiv:2510.09160).
+15. **✅ DONE:** Best-fit Packing — `BestFitPacker` class in `tinylab/data/best_fit_packing.py`. BFD algorithm with BOS token insertion, oversized chunk splitting, PackingStats. 21 unit tests. Eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction. arXiv:2404.10830.
 
 ### Not Yet Started ⬜
-14. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
-15. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
-16. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
-17. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
-18. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
+16. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
+17. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
+18. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
+19. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
+20. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
+21. **⬜ Bayesian Repetition Penalty:** Frozen-bias correction, O(V) time, no gradient computation. Requires corpus prior estimation, EMA bias accumulator.
+22. **⬜ Mixture of Layers (MoL):** Thin blocks with hybrid attention. 4.9x speedup at 10% active. Requires thin block decomposition, DeltaNet integration.
+23. **⬜ ParaPO:** DPO-based regurgitation reduction. Lower priority for CPU training — requires preference pair generation pipeline.
+24. **⬜ Token-Superposition Training (TST):** Two-phase training with multi-hot CE. 2.5x pre-training time reduction. Requires two-phase training schedule.
+25. **⬜ Proxy Compression:** Mixed-representation training. 2.9x compression rate. Requires offline preprocessing.
+26. **⬜ Repetition Features via SAEs:** Mechanistic interpretability approach. 88.9% repetition reduction via feature deactivation. Requires SAE inference pass.
+27. **⬜ FOCUS & RePAIR:** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Requires fine-tuning pipeline.
 
 ### New Frontier Methods (Nov 2026 Web Research)
 
@@ -467,24 +474,24 @@ This stack gives us:
 
 2. **FTPO (Antislop) trainer class:** Requires Antislop Sampler for data generation + FTPO trainer class. ICLR 2026 shows 90% slop reduction with minimal eval degradation. High priority — surgically eliminates repetition with minimal collateral damage.
 
-4. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution (explicit balancing loss yields significantly lower MaxVio per NeurIPS 2025).
+3. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution (explicit balancing loss yields significantly lower MaxVio per NeurIPS 2025).
 
-5. **Bayesian Repetition Penalty (arXiv:2607.22694):** Frozen-bias correction for attention collapse. O(V) time, no gradient computation. Can rescue collapsed models. Requires corpus prior estimation, EMA bias accumulator. Highest ROI inference-time repair mechanism.
+4. **Bayesian Repetition Penalty (arXiv:2607.22694):** Frozen-bias correction for attention collapse. O(V) time, no gradient computation. Can rescue collapsed models. Requires corpus prior estimation, EMA bias accumulator. Highest ROI inference-time repair mechanism.
 
-6. **Mixture of Layers (MoL, arXiv:2605.09516):** Thin blocks with hybrid attention. 4.9x speedup at 10% active. Composable with Spark + LookupFFN (sparsity compounds). Requires thin block decomposition, DeltaNet integration.
+5. **Mixture of Layers (MoL, arXiv:2605.09516):** Thin blocks with hybrid attention. 4.9x speedup at 10% active. Composable with Spark + LookupFFN (sparsity compounds). Requires thin block decomposition, DeltaNet integration.
 
-7. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
+6. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
 
-8. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
+7. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
 
-|16. **ParaPO (arXiv:2504.14452):** DPO-based regurgitation reduction. Lower priority for CPU training — requires preference pair generation pipeline.
+8. **ParaPO (arXiv:2504.14452):** DPO-based regurgitation reduction. Lower priority for CPU training — requires preference pair generation pipeline.
 
-|17. **Token-Superposition Training (TST, arXiv:2605.06546):** Two-phase training where contiguous tokens are folded into bags (size s=4-8) and trained with multi-hot cross-entropy, then recovery phase returns to standard next-token prediction. No architectural changes. 2.5x reduction in total pre-training time at 10B-A1B scale. Downstream improvements: HellaSwag 71.2 (+1.1), ARC-Challenge 47.3 (+1.0), MMLU 39.0 (+1.6). CPU suitability: EXCELLENT — same FLOPs per step but processes more data tokens. Drop-in replacement for standard training loop. No extra parameters. Requires two-phase training schedule.
+9. **Token-Superposition Training (TST, arXiv:2605.06546):** Two-phase training where contiguous tokens are folded into bags (size s=4-8) and trained with multi-hot cross-entropy, then recovery phase returns to standard next-token prediction. No architectural changes. 2.5x reduction in total pre-training time at 10B-A1B scale. Downstream improvements: HellaSwag 71.2 (+1.1), ARC-Challenge 47.3 (+1.0), MMLU 39.0 (+1.6). CPU suitability: EXCELLENT — same FLOPs per step but processes more data tokens. Drop-in replacement for standard training loop. No extra parameters. Requires two-phase training schedule.
 
-|18. **Proxy Compression (arXiv:2602.04289):** Mixed-representation training scheme. During training, 90% of samples are presented in compressed form (via tokenizer-based or neural compression), 10% as raw bytes. Model learns cross-representation alignment. At inference, compressor is discarded — runs on raw bytes only. 2.9x compression rate with tokenizer proxies. ICML 2026. CPU suitability: MEDIUM — requires offline preprocessing to generate compressed views. No architectural changes. Strong transfer for larger models; small models show weak transfer.
+10. **Proxy Compression (arXiv:2602.04289):** Mixed-representation training scheme. During training, 90% of samples are presented in compressed form (via tokenizer-based or neural compression), 10% as raw bytes. Model learns cross-representation alignment. At inference, compressor is discarded — runs on raw bytes only. 2.9x compression rate with tokenizer proxies. ICML 2026. CPU suitability: MEDIUM — requires offline preprocessing to generate compressed views. No architectural changes. Strong transfer for larger models; small models show weak transfer.
 
-|19. **Repetition Features via SAEs (arXiv:2504.14218):** Mechanistic interpretability approach to repetition. Uses Sparse Autoencoders to identify "Repetition Features" — specific activation directions responsible for generating repetitive outputs. Features found in intermediate and final layers. Deactivating these features reduces repetition by 88.9% (SOTA) with no perplexity degradation. "Duplicatus Charm" method induces repetition to locate features via logit analysis + SAE activation manipulation. Names, Time, and Mathematics identified as most common repetition triggers. CPU suitability: GOOD for inference — feature-level steering requires SAE inference pass. For CPU training: could guide loss masking design by identifying which features to penalize.
+11. **Repetition Features via SAEs (arXiv:2504.14218):** Mechanistic interpretability approach to repetition. Uses Sparse Autoencoders to identify "Repetition Features" — specific activation directions responsible for generating repetitive outputs. Features found in intermediate and final layers. Deactivating these features reduces repetition by 88.9% (SOTA) with no perplexity degradation. "Duplicatus Charm" method induces repetition to locate features via logit analysis + SAE activation manipulation. Names, Time, and Mathematics identified as most common repetition triggers. CPU suitability: GOOD for inference — feature-level steering requires SAE inference pass. For CPU training: could guide loss masking design by identifying which features to penalize.
 
-|20. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
+12. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
 
-|21. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
+13. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.

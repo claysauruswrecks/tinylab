@@ -23,6 +23,8 @@ from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
 from .spark_mlp import SparkGLUMLP
 from .lookup_ffn import LookupFFN
+from .stochastic_act import StochasticActivation
+from .venom_sparsity import VenomSparsity
 from .lin_attn import LinearAttention, DOC_RESET
 from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
 from .nope_attention import NoPEAttention
@@ -93,6 +95,9 @@ class Block(nn.Module):
         lookup_ffn: bool = False,
         lookup_hash_bits: int = 8,
         lookup_n_hashes: int = 4,
+        stochastic_act: bool = False,
+        stochastic_sparsity: float = 0.9,
+        venom_sparsity: float = 0.0,
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -127,6 +132,17 @@ class Block(nn.Module):
                 self.u = nn.Linear(c.d_model, c.d_ff, bias=False)
                 self.d = nn.Linear(c.d_ff, c.d_model, bias=False)
 
+        # Stochastic activations (optional, training-time only)
+        self.stochastic_act = StochasticActivation(
+            activation=c.act,
+            sparsity=stochastic_sparsity,
+        ) if stochastic_act else None
+
+        # Venom sparsity (optional, training and inference)
+        self.venom_sparsity = VenomSparsity(
+            sparsity=venom_sparsity,
+        ) if venom_sparsity > 0 else None
+
     def forward(
         self,
         x: torch.Tensor,
@@ -150,9 +166,20 @@ class Block(nn.Module):
         if self.moe is None:
             if self.mlp is not None:
                 # SparkGLUMLP path
-                return x + self.mlp(h2)
-            # SiLU-gated linear unit.
-            return x + self.d(F.silu(self.g(h2)) * self.u(h2))
+                out = self.mlp(h2)
+            else:
+                # SiLU-gated linear unit.
+                out = self.d(F.silu(self.g(h2)) * self.u(h2))
+
+            # Apply venom sparsity if enabled
+            if self.venom_sparsity is not None:
+                out = self.venom_sparsity(out)
+
+            # Apply stochastic activations if enabled
+            if self.stochastic_act is not None:
+                out = self.stochastic_act(out)
+
+            return x + out
         # MoE branch: (output, aux_loss).
         y, a = self.moe(h, x)
         if aux is not None:
@@ -514,7 +541,19 @@ class Model(ModelMixin, nn.Module):
         )
         self._effective_types = tuple(effective_types)
         self.blocks = nn.ModuleList(
-            Block(c, k, moe=i in c.moe_layers, nope_log_a=c.nope_log_a)
+            Block(
+                c,
+                k,
+                moe=i in c.moe_layers,
+                nope_log_a=c.nope_log_a,
+                spark_density=c.spark_density,
+                lookup_ffn=c.lookup_ffn,
+                lookup_hash_bits=c.lookup_hash_bits,
+                lookup_n_hashes=c.lookup_n_hashes,
+                stochastic_act=c.stochastic_act,
+                stochastic_sparsity=c.stochastic_sparsity,
+                venom_sparsity=c.venom_sparsity,
+            )
             for i, k in enumerate(self._effective_types)
         )
         # Collected during forward and consumed by the loss. A list rather
@@ -848,7 +887,18 @@ class HybridModel(ModelMixin, nn.Module):
         for i in range(c.n_layers):
             if i < self._swa_count:
                 # SWA layer: proven learning capacity
-                block = Block(c, "swa", moe=i in c.moe_layers)
+                block = Block(
+                    c,
+                    "swa",
+                    moe=i in c.moe_layers,
+                    spark_density=c.spark_density,
+                    lookup_ffn=c.lookup_ffn,
+                    lookup_hash_bits=c.lookup_hash_bits,
+                    lookup_n_hashes=c.lookup_n_hashes,
+                    stochastic_act=c.stochastic_act,
+                    stochastic_sparsity=c.stochastic_sparsity,
+                    venom_sparsity=c.venom_sparsity,
+                )
             else:
                 # Linear attention layer: O(T) throughput
                 # max_seq_len=None removes the fixed-size positional embedding

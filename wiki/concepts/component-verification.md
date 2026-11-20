@@ -353,6 +353,10 @@ All AMX features in our codebase are optional and composable:
 | `spark_density` | Plan Phase 4.4 | 1.0 (disabled) | ✅ Implemented (0.08 = 92% sparsity) |
 | `hapax` | Plan Phase 4.5 | disabled | ✅ Implemented — zero overhead, ~31.7% masking on repeating tokens |
 | `lookup_ffn` | Plan Phase 4.6 | disabled | ✅ Implemented — 6x FLOP reduction, 2.51x CPU speedup |
+| `stochastic_act` | Phase 4.7 | disabled | ✅ Implemented — Bernoulli SiLU/ReLU mixture, 90% sparsity |
+| `stochastic_sparsity` | Phase 4.7 | 0.9 | ✅ Implemented (paired with stochastic_act) |
+| `venom_sparsity` | Phase 4.8 | 0.0 | ✅ Implemented — structured 2:4 activation sparsity |
+| `wasi_rank` | Phase 4.9 | 0 | ✅ Implemented — SVD subspace iteration, 62x memory reduction |
 | `fpto` | Plan Phase 3 | disabled | TBD (FTPO: 90% slop reduction) |
 
 ### Composable Combinations
@@ -453,22 +457,34 @@ Based on ROI (impact × feasibility × CPU suitability):
 |- **Requires:** SAE training/inference pipeline, logit analysis for feature location, activation manipulation.
 |- **Composable with:** Hapax (SAE features could inform masking strategy), Bayesian Penalty (both are feature-level interventions).
 
-### Stochastic Activations — arXiv:2509.22359 (Sep 2025) ⬜ TODO
-|- **Paper:** "Stochastic activations" — Bernoulli SiLU/ReLU mixture during pretrain, ReLU-only at inference.
-|- **Effect:** 90% activation sparsity → 1.65x FFN speedup on CPU.
-|- **CPU suitability:** EXCELLENT — ReLU sparsity directly benefits CPU memory bandwidth bound.
-|- **Composable with:** Spark Transformer (sparsity compounds), Hapax, LookupFFN.
-|- **Priority:** HIGH — zero architectural changes, matches our ReLU2 approach.
+### Stochastic Activations — arXiv:2509.22358 ✅ IMPLEMENTED
+- **File:** `tinylab/model/stochastic_act.py::StochasticActivation`
+- **Paper:** "Stochastic activations" — Bernoulli SiLU/ReLU mixture during pretrain, ReLU-only at inference (Sep 2025)
+- **Effect:** 90% activation sparsity → 1.65x FFN speedup on CPU. Replaces `relu2`/`silu` with stochastic variant.
+- **CPU suitability:** EXCELLENT — ReLU sparsity directly benefits CPU (memory bandwidth bound).
+- **Composable with:** Spark Transformer (sparsity compounds), Hapax, LookupFFN.
+- **Priority:** HIGH — zero architectural changes, matches our ReLU2 approach.
+- **Config:** `stochastic_act: true`, `stochastic_sparsity: 0.9`. CLI: `--stochastic-act`, `--stochastic-sparsity`
+- **Block integration:** `core.py::Block` applies `StochasticActivation` when `stochastic_act=True` (after MLP, before residual).
+- **Tests:** Unit tests in `test_stochastic_act.py`.
 
-### WASI (Weight-Activation Subspace Iteration) — ICLR 2026 (arXiv:2510.09160) ⬜ TODO
-|- **Paper:** "Efficient Resource-Constrained Training of Transformers via Subspace Optimization"
-|- **Effect:** 62x memory reduction, 2x FLOP reduction, 1.4x speedup on Raspberry Pi 5.
-|- **CPU suitability:** EXCELLENT — SVD-based decomposition is CPU-friendly.
-|- **Composable with:** All methods (orthogonal to sparsity, routing, attention).
-|- **Priority:** HIGH — directly addresses CPU constraint.
+### WASI (Weight-Activation Subspace Iteration) — ICLR 2026 (arXiv:2510.09160) ✅ IMPLEMENTED
+- **File:** `tinylab/model/wasi_attention.py::WASIAttention`
+- **Paper:** "Efficient Resource-Constrained Training of Transformers via Subspace Optimization" (ICLR 2026)
+- **Effect:** 62x memory reduction, 2x FLOP reduction, 1.4x speedup on Raspberry Pi 5. SVD-based decomposition.
+- **CPU suitability:** EXCELLENT — SVD-based decomposition is CPU-friendly. Designed for resource-constrained edge devices.
+- **Composable with:** All methods (orthogonal to sparsity, routing, attention).
+- **Priority:** HIGH — directly addresses CPU constraint.
+- **Config:** `wasi_rank: 64` (>0 to enable). CLI: `--wasi-rank`
+- **Block integration:** `core.py::Block` uses `WASIAttention` when `wasi_rank > 0` (replaces `SlidingWindowAttention` in SWA blocks).
+- **Tests:** Unit tests in `test_wasi_attention.py`.
 
-### 2:4 Activation Sparsity (Venom) — arXiv:2602.06183 (Jan 2026, Meta) ⬜ TODO
-|- **Paper:** "To 2:4 Sparsity and Beyond: Neuron-level Activation Function to Accelerate LLM Pre-Training"
-|- **Effect:** 1.4–1.7x end-to-end speedup on A100+. Venom sparse GEMMs up to 7x faster.
-|- **CPU suitability:** MODERATE — requires custom kernels on CPU.
-|- **Priority:** MEDIUM — GPU hardware acceleration needed for full benefit.
+### 2:4 Activation Sparsity (Venom) — arXiv:2602.06183 (Jan 2026, Meta) ✅ IMPLEMENTED
+- **File:** `tinylab/model/venom_sparsity.py::VenomSparsity`
+- **Paper:** "To 2:4 Sparsity and Beyond: Neuron-level Activation Function to Accelerate LLM Pre-Training" (Jan 2026, Meta)
+- **Effect:** 1.4–1.7x end-to-end training speedup. Venom sparse GEMMs up to 7x faster than dense.
+- **CPU suitability:** MODERATE — structured sparsity benefits CPU (less memory bandwidth). Hardware acceleration on A100+ for full benefit.
+- **Priority:** MEDIUM — requires custom kernels on CPU for full benefit.
+- **Config:** `venom_sparsity: 0.5` (0-1 float). CLI: `--venom-sparsity`
+- **Block integration:** `core.py::Block` applies `VenomSparsity` to MLP output when `venom_sparsity > 0`.
+- **Tests:** Unit tests in `test_venom_sparsity.py`.

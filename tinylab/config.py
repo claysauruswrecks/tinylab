@@ -128,6 +128,16 @@ class ModelConfig(BaseModel):
     exit_patience: int = 2  # Consecutive steps below threshold to exit
     max_r: int = 64  # Maximum R when using depth_sampler
 
+    # WASI attention (arXiv:2510.09160)
+    wasi_rank: int = 0  # Subspace rank for WASI compression (0 = disabled)
+
+    # Stochastic activations (arXiv:2509.22358)
+    stochastic_act: bool = False  # Enable stochastic activations
+    stochastic_sparsity: float = 0.9  # Target sparsity level
+
+    # 2:4 Activation Sparsity (Venom, arXiv:2602.06183)
+    venom_sparsity: float = 0.0  # 2:4 sparsity level (0.5 = 2:4 sparsity)
+
     def model_post_init(self, __context) -> None:
         """Pydantic v2 post-init: run all __post_init__ logic here.
 
@@ -176,7 +186,7 @@ class ModelConfig(BaseModel):
         if self.extension_mode not in ("auto", "training", "inference", "both"):
             raise ValueError(
                 f'unknown extension_mode {self.extension_mode!r}, '
-                'expected "auto", "training", "inference", or "both"'
+                '"auto", "training", "inference", or "both"'
             )
 
         # MoE validation
@@ -193,6 +203,18 @@ class ModelConfig(BaseModel):
                 raise ValueError(f"k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but d_ff is {self.d_ff}")
             if self.act not in ("relu2", "silu"):
                 raise ValueError(f"unknown act {self.act!r}")
+
+        # Validate WASI rank
+        if self.wasi_rank < 0:
+            raise ValueError(f"wasi_rank must be >= 0, got {self.wasi_rank}")
+
+        # Validate stochastic sparsity
+        if not (0.0 <= self.stochastic_sparsity <= 1.0):
+            raise ValueError(f"stochastic_sparsity must be in [0.0, 1.0], got {self.stochastic_sparsity}")
+
+        # Validate venom sparsity
+        if not (0.0 <= self.venom_sparsity <= 1.0):
+            raise ValueError(f"venom_sparsity must be in [0.0, 1.0], got {self.venom_sparsity}")
 
     def model(self, name: str) -> "ModelConfig":
         """Return a model-specific config copy with overrides applied.
@@ -288,6 +310,13 @@ class ModelConfig(BaseModel):
             "nope_pattern",
             "nope_log_a",
             "extension_mode",
+            # WASI attention
+            "wasi_rank",
+            # Stochastic activations
+            "stochastic_act",
+            "stochastic_sparsity",
+            # 2:4 Activation Sparsity (Venom)
+            "venom_sparsity",
         }
         merged = {k: getattr(self, k, None) for k in known}
         # Always regenerate layer_types to match n_layers — even when
@@ -463,6 +492,13 @@ class ModelConfig(BaseModel):
             "exit_threshold",
             "exit_patience",
             "max_r",
+            # WASI attention
+            "wasi_rank",
+            # Stochastic activations
+            "stochastic_act",
+            "stochastic_sparsity",
+            # 2:4 Activation Sparsity (Venom)
+            "venom_sparsity",
             # Adaptive softmax
             "adaptive_softmax",
             "chunks",
