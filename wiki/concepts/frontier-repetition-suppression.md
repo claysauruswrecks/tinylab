@@ -43,6 +43,17 @@ This page consolidates all frontier methods for suppressing repetition in langua
 - **Hyperparameters:** alpha=0.1 (MSE tether), margin=0.5 (gradient nullification)
 - **Optional:** controlled by `fpto.enabled`, `fpto.alpha`, `fpto.margin` config flags
 
+### 4. DRY-C (Exponential Count Penalty) — arXiv:2610.24715
+- **Source:** "When Do Repetition Loops Lock?" (Oct 2026)
+- **Training cost:** N/A (inference-time only, complements LZ Penalty)
+- **Effectiveness:** Cuts loops from 167 to 34 (80% reduction); cuts loops reaching length limit from 150 to 0
+- **Key insight:** DRY sampler has a "blind spot" — sequence breakers cap the penalty at `λb^(g-1-a)` for loops whose longest breaker-free run has g tokens. 61% of locked units with g=6 stay locked under DRY.
+- **DRY-C fix:** Add a count term that grows exponentially with the number of verbatim recurrences, up to its look-back window. This closes the blind spot.
+- **Accuracy impact:** DRY's own length term costs 2.5–14.2 points on GSM8K/MATH-500; DRY-C keeps the default sampler's accuracy
+- **CPU suitability:** GOOD for inference (simple counting, no compression needed)
+- **Composable with:** LZ Penalty (DRY-C handles training-time loops, LZ handles inference-time)
+- **Optional:** controlled by `dry_c.enabled`, `dry_c.lambda`, `dry_c.breakers` config flags
+
 ### 3. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
 - **Training cost:** 29x slower (iterative n-gram checks)
 - **Effectiveness:** cuts n-gram repetition by 90%
@@ -71,6 +82,7 @@ This page consolidates all frontier methods for suppressing repetition in langua
 | Unlikelihood (token) | No effect | Excellent | High | None |
 | LZ Penalty | No effect | Excellent | High | Low |
 | FTPO (Antislop) | No effect | Excellent | High | Low |
+| DRY-C | No effect | Excellent | High | Low |
 | Imitation Loss (DySI) | No effect | Moderate | Low | High |
 
 ## Recommended Stack for CPU Training

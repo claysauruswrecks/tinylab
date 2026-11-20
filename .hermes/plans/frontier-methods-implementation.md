@@ -76,6 +76,33 @@ lz_penalty:
 3. Add codelength change to logits: `logits += alpha * delta_codelength`
 4. Sample from modified distribution
 
+### 1.3 DRY-C (Exponential Count Penalty) for Inference
+**Cost:** Negligible — simple token counting, no compression needed
+**Effect:** Cuts loops from 167 to 34 (80% reduction); 0 loops reaching length limit
+**Source:** arXiv:2610.24715
+
+**Implementation:**
+- File: `tinylab/model/inference.py` — add `dry_c_penalty` function
+- Config flag: `dry_c.enabled`, `dry_c.lambda`, `dry_c.breakers`
+- Applied during generation (sampling), not training
+- Complements LZ Penalty: DRY-C handles training-time loops, LZ handles inference-time
+
+**API:**
+```yaml
+dry_c:
+  enabled: false
+  lambda: 2.0        # base of exponential penalty growth
+  breakers: ["\n\n", "\n---"]  # sequence breakers
+  lookback: 2048     # max look-back window
+```
+
+**Mechanics:**
+1. Track verbatim recurrences of each token sequence
+2. Compute exponential penalty: `lambda * base^(n - c0)` where n = recurrence count
+3. DRY's blind spot: sequence breakers cap penalty at `λb^(g-1-a)` for loops with breaker-free run g
+4. DRY-C closes blind spot by making penalty grow with recurrence count, not just breaker-free run
+5. Unlike DRY, DRY-C keeps default sampler's accuracy (no 2.5-14.2 point loss on GSM8K)
+
 ## Phase 2: Convergence Improvements
 
 ### 2.1 Best-fit Packing for Data
@@ -192,13 +219,14 @@ fpto:
 
 1. **Token-level Unlikelihood** — zero cost, high quality gain
 2. **FTPO (Antislop)** — low cost, 90% slop reduction, maintains eval scores
-3. **LZ Penalty** — inference improvement, minimal cost
-4. **Best-fit Packing** — offline preprocessing, quality gain
-5. **Refined Packing/Shuffling** — data pipeline, zero training cost
-6. **Normalized Sigmoid Gating** — convergence improvement
-7. **Shared Expert** — convergence improvement, more code
-8. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
-9. **CTSD** — untested on CPU
+3. **DRY-C** — negligible cost, 80% loop reduction, closes DRY blind spot
+4. **LZ Penalty** — inference improvement, minimal cost
+5. **Best-fit Packing** — offline preprocessing, quality gain
+6. **Refined Packing/Shuffling** — data pipeline, zero training cost
+7. **Normalized Sigmoid Gating** — convergence improvement
+8. **Shared Expert** — convergence improvement, more code
+9. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
+10. **CTSD** — untested on CPU
 
 ## Testing Strategy
 
