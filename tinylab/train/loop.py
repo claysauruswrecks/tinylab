@@ -153,9 +153,18 @@ def training_loop(session: TrainingSession) -> None:
     snapshot_elapsed_total: float = 0.0
 
     # Throughput sampling — captures the ramp-over-time trajectory
-    # because throughput on CPU ramps over several minutes
-    throughput_samples: list[tuple[int, float, float]] = []  # (step, tok_s, elapsed_s)
+    # because throughput on CPU ramps over several minutes.
+    # Tuple: (step, train_tok_s, wall_tok_s, elapsed_s)
+    throughput_samples: list[tuple[int, float, float, float]] = []
     sample_every = config.train.throughput_sample_every  # None = disabled, 0 = every step, N = every N steps
+
+    # Cumulative batch-preparation time — includes dataloader iteration,
+    # device transfer (`.to(device)`), seq_len_cap truncation, and SWA
+    # padding.  This is deducted from the denominator so that the
+    # "training_tok_s" metric reflects pure model computation, while the
+    # "wall_tok_s" metric (logged below) reflects end-to-end wall-clock
+    # time including all data-pipeline overhead.
+    batch_prep_elapsed_total: float = 0.0
 
     # Running max throughput tracking for early stopping
     max_train_tok_s: float = 0.0
@@ -166,6 +175,7 @@ def training_loop(session: TrainingSession) -> None:
         dl = create_dataloader(dataset, batch_size=batch_size)
         batch_iter = iter(dl)
         for batch in batch_iter:
+            prep_start = time.time()
             input_ids = batch["input_ids"].to(device)
             labels = batch["labels"].to(device)
             loss_mask = batch.get("loss_mask", None)
@@ -184,6 +194,7 @@ def training_loop(session: TrainingSession) -> None:
             labels, _ = _pad_to_fit(labels, model)
             if loss_mask is not None:
                 loss_mask, _ = _pad_to_fit(loss_mask, model)
+            batch_prep_elapsed_total += time.time() - prep_start
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
@@ -289,6 +300,7 @@ def training_loop(session: TrainingSession) -> None:
                     stored,
                     grad_overlap,
                     snapshot_elapsed_total,
+                    batch_prep_elapsed_total,
                     run=run,
                 )
                 # Propagate snapshot data to loop scope so it survives
@@ -306,9 +318,11 @@ def training_loop(session: TrainingSession) -> None:
                 if step_metrics is None:
                     # Compute step metrics if not already logged
                     elapsed = time.time() - train_start
-                    effective_elapsed = elapsed - snapshot_elapsed_total
+                    effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
                     tokens_added = tokens_seen - resume_tokens_seen
                     tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
+                    wall_elapsed = elapsed
+                    wall_tok_s = tokens_added / wall_elapsed if wall_elapsed > 0 else 0.0
                     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
                     efficiency_ratio = 0.0
                     alpha = 0.0
@@ -356,7 +370,9 @@ def training_loop(session: TrainingSession) -> None:
             effective_elapsed = elapsed - snapshot_elapsed_total
             if effective_elapsed > 300:
                 tokens_added = tokens_seen - resume_tokens_seen
-                train_tok_s = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
+                effective_elapsed_no_prep = effective_elapsed - batch_prep_elapsed_total
+                train_tok_s = tokens_added / effective_elapsed_no_prep if effective_elapsed_no_prep > 0 else 0.0
+                wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0.0
                 # Update running max for training throughput
                 max_train_tok_s = max(max_train_tok_s, train_tok_s)
                 # Update running max for inference throughput
@@ -375,13 +391,15 @@ def training_loop(session: TrainingSession) -> None:
             tokens_seen += batch_size * config.data.sequence_length
 
             # Periodic throughput sampling — captures ramp-over-time trajectory.
-            # Deduct snapshot wall time so tok/s reflects training only.
+            # Deduct snapshot and batch-prep wall time so tok/s reflects
+            # pure model computation, while wall_tok_s reports end-to-end.
             if sample_every is not None and (sample_every == 0 or step % sample_every == 0):
                 elapsed = time.time() - train_start
-                effective_elapsed = elapsed - snapshot_elapsed_total
+                effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
                 tokens_added = tokens_seen - resume_tokens_seen
                 train_tok_s = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
-                throughput_samples.append((step, train_tok_s, elapsed))
+                wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0.0
+                throughput_samples.append((step, train_tok_s, wall_tok_s, elapsed))
                 if sample_every > 0 and step % (sample_every * 5) == 0:
                     print(f"  [SAMPLE] step={step} tok_s={train_tok_s:.1f} elapsed={elapsed:.0f}s", flush=True)
 
@@ -417,6 +435,7 @@ def training_loop(session: TrainingSession) -> None:
                         stored,
                         grad_overlap,
                         snapshot_elapsed_total,
+                        batch_prep_elapsed_total,
                         run=run,
                     )
                 print(f"Reached target tokens ({tokens_added:,} added / {tokens_seen:,} total). Stopping.")
@@ -490,7 +509,7 @@ def training_loop(session: TrainingSession) -> None:
     # Metrics JSON
     # ------------------------------------------------------------------
     elapsed_total = time.time() - train_start
-    effective_elapsed = elapsed_total - snapshot_elapsed_total
+    effective_elapsed = elapsed_total - snapshot_elapsed_total - batch_prep_elapsed_total
     tokens_added = tokens_seen - resume_tokens_seen
     tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
     _loss_val = 0.0
@@ -547,7 +566,9 @@ def training_loop(session: TrainingSession) -> None:
         inference_pp_latency=snap_latency,
         inference_tok_s=snap_tok_s,
         inference_actual_gen_count=snap_actual_gen,
-        throughput_samples=[{"step": s, "tok_s": t, "elapsed_s": e} for s, t, e in throughput_samples],
+        throughput_samples=[{"step": s, "train_tok_s": t, "wall_tok_s": w, "elapsed_s": e} for s, t, w, e in throughput_samples],
+        batch_prep_elapsed_total=round(batch_prep_elapsed_total, 2),
+        wall_tok_s=round(tokens_added / elapsed_total if elapsed_total > 0 else 0.0, 1),
     ).to_dict()
 
     metrics_dir = Path(args.wandb_dir) if args.wandb_dir else Path("wandb-data")
@@ -965,6 +986,7 @@ def _log_step(
     stored,
     grad_overlap,
     snapshot_elapsed_total: float = 0.0,
+    batch_prep_elapsed_total: float = 0.0,
     run=None,
 ) -> tuple[float, float, float, float, float, float, float, int]:
     """Log per-step metrics to W&B and console.
@@ -975,7 +997,7 @@ def _log_step(
     from .scheduler import compute_alpha
 
     elapsed = time.time() - train_start
-    effective_elapsed = elapsed - snapshot_elapsed_total
+    effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
     tokens_added = tokens_seen - resume_tokens_seen
     tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0
 

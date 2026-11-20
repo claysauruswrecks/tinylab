@@ -57,6 +57,8 @@ class FinalMetrics:
     inference_tok_s: float | None = None
     inference_actual_gen_count: int | None = None
     throughput_samples: list[dict[str, float]] = None  # type: ignore[assignment]
+    batch_prep_elapsed_total: float = 0.0
+    wall_tok_s: float = 0.0
 
     def __post_init__(self) -> None:
         if self.layer_types is None:
