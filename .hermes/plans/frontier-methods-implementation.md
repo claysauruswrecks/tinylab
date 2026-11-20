@@ -142,7 +142,34 @@ moe:
 - Only if CPU throughput improvements make it feasible
 - Would need optimized n-gram detection (sliding window with hashing)
 
-### 3.2 Contrastive Token Learning with Similarity Decay
+### 3.2 Final Token Preference Optimization (FTPO) — Antislop
+**Cost:** Low — operates on individual tokens, minimal gradient updates
+**Effect:** 90% slop reduction while maintaining cross-domain performance (GSM8K, MMLU)
+**Source:** arXiv:2510.15061 (Oct 2025)
+
+**Implementation:**
+- File: `tinylab/model/composition_model.py` — add `fpto_loss` method
+- Config flag: `fpto.enabled`, `fpto.alpha`, `fpto.margin`
+- Applied during SFT stages only
+- Key insight: surgically adjusts logits only where banned pattern appeared
+- Multi-part regularization prevents degradation (unlike DPO)
+
+**API:**
+```yaml
+fpto:
+  enabled: false
+  alpha: 0.1       # MSE tether strength to reference
+  margin: 0.5      # gradient nullification threshold
+  patterns: []     # list of banned pattern strings
+```
+
+**Mechanics:**
+1. Track inference traces for pattern occurrences
+2. Compute MSE loss between current and reference logits only at pattern positions
+3. Use gradient nullification when chosen tokens exceed margin
+4. Multi-part regularization prevents distribution shift
+
+### 3.3 Contrastive Token Learning with Similarity Decay
 **Cost:** Unknown (contrastive training)
 **Effect:** Outperforms existing approaches (deployed at Alibaba)
 **Source:** arXiv:2409.19877
@@ -151,15 +178,27 @@ moe:
 - Low priority — untested on CPU, needs research
 - Could be a SFT-only enhancement
 
+### 3.4 Refining Packing and Shuffling Strategies
+**Cost:** Zero training overhead (data pipeline only)
+**Effect:** Improved diversity through better shuffling
+**Source:** arXiv:2408.09621
+
+**Implementation:**
+- File: `scripts/data_packing.py` — update packing pipeline
+- Refine concatenation-shuffling order
+- Test with document-aware shuffling (shuffle at document level, not token level)
+
 ## Implementation Order (by ROI)
 
 1. **Token-level Unlikelihood** — zero cost, high quality gain
-2. **LZ Penalty** — inference improvement, minimal cost
-3. **Best-fit Packing** — offline preprocessing, quality gain
-4. **Normalized Sigmoid Gating** — convergence improvement
-5. **Shared Expert** — convergence improvement, more code
-6. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
-7. **CTSD** — untested on CPU
+2. **FTPO (Antislop)** — low cost, 90% slop reduction, maintains eval scores
+3. **LZ Penalty** — inference improvement, minimal cost
+4. **Best-fit Packing** — offline preprocessing, quality gain
+5. **Refined Packing/Shuffling** — data pipeline, zero training cost
+6. **Normalized Sigmoid Gating** — convergence improvement
+7. **Shared Expert** — convergence improvement, more code
+8. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
+9. **CTSD** — untested on CPU
 
 ## Testing Strategy
 

@@ -32,6 +32,17 @@ This page consolidates all frontier methods for suppressing repetition in langua
 - **How it works:** uses LZ77 compression codelengths to modulate logits. Penalizes based on n-gram match length and recency.
 - **Hyperparameters:** alpha=0.15, window=512, buffer=32 (work across models with minimal tuning)
 
+### 3. FTPO (Final Token Preference Optimization) — arXiv:2510.15061 (Antislop, Oct 2025)
+- **Source:** Paech et al., Antislop framework
+- **Training cost:** Low — individual token updates, minimal gradient computation
+- **Effectiveness:** 90% slop reduction while maintaining GSM8K, MMLU, creative writing scores
+- **CPU suitability:** GOOD — operates on existing logits, no extra forward pass
+- **Key insight:** Surgically adjusts logits only where banned pattern appeared in inference trace
+- **Multi-part regularization:** Prevents degradation (unlike DPO which loses writing quality)
+- **Outperforms DPO** on 30,000-token generations
+- **Hyperparameters:** alpha=0.1 (MSE tether), margin=0.5 (gradient nullification)
+- **Optional:** controlled by `fpto.enabled`, `fpto.alpha`, `fpto.margin` config flags
+
 ### 3. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
 - **Training cost:** 29x slower (iterative n-gram checks)
 - **Effectiveness:** cuts n-gram repetition by 90%
@@ -59,6 +70,7 @@ This page consolidates all frontier methods for suppressing repetition in langua
 | AMX: Adaptive Softmax | Eliminates | Moderate | Medium | Medium |
 | Unlikelihood (token) | No effect | Excellent | High | None |
 | LZ Penalty | No effect | Excellent | High | Low |
+| FTPO (Antislop) | No effect | Excellent | High | Low |
 | Imitation Loss (DySI) | No effect | Moderate | Low | High |
 
 ## Recommended Stack for CPU Training
@@ -91,3 +103,4 @@ This stack gives us:
 - [[banded-swa]] — document boundaries for long-context
 - [[unlikelihood-loss]] — detailed implementation plan
 - [[component-verification]] — NoPE/SWAN verified: NoPE layers interleaved with SWA-RoPE create synergistic effect — NoPE layers develop more robust representations
+- [[composition-throughput-history]] — historical throughput benchmarks and scaling data
