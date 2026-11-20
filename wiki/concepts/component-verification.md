@@ -1,0 +1,186 @@
+---
+title: Component Verification Status
+created: 2026-11-20
+updated: 2026-11-20
+type: reference
+tags: [verification, architecture, cpu-native, optional, composable]
+sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/]
+confidence: high
+state: current
+---
+
+# Component Verification Status
+
+## Overview
+
+This page tracks the verification status of every component in the CompositionModel architecture against its original paper/source. Each entry shows whether our implementation matches, has documented simplifications, or has gaps.
+
+## Verified Components (Exact Match)
+
+### 1. RMSNorm — arXiv:1910.07467 ✅
+- **File:** `tinylab/model/mlp.py::RMSNorm`
+- **Paper:** Zhang & Sennrich, NeurIPS 2019
+- **Formula:** `x / RMS(x) * weight`, RMS(x) = sqrt(mean(x^2))
+- **Our implementation:** Exact match using PyTorch `F.rms_norm`
+- **Key property:** Invariant to input/weight rescaling (proven in paper)
+- **Simplifications:** None
+- **Optional:** Always enabled (no flag needed)
+
+### 2. RoPE (Rotary Position Embedding) — arXiv:2104.09864 ✅
+- **File:** `tinylab/model/rope.py::rope`
+- **Paper:** Su et al., RoFormer (2021)
+- **Formula:** Split d into d/2 pairs, rotate by `m * 10000^(-2i/d)`
+- **Our implementation:** Exact match
+- **Key property:** Inner product depends only on relative offset `n-m`
+- **Optional:** Always enabled in SWA layers (no flag needed)
+
+### 3. Boundary Operator — arXiv:2609.19107 ✅
+- **File:** `tinylab/model/sandwich_model.py`
+- **Paper:** Chen et al. (2026)
+- **Formula:** `alpha_reinject * e_prelude + RMSNorm(h_core)`
+- **Our implementation:** Exact match
+- **Zero new parameters**
+
+### 4. DeepLoop Scaling — arXiv:2607.13491 ✅
+- **File:** `tinylab/model/sandwich_model.py`
+- **Paper:** Zhang et al. (2026)
+- **Formula:** `alpha = sqrt(2N)`, `beta = 1/sqrt(8N)`
+- **Our implementation:** Exact match
+
+### 5. Banded SWA — AMX Paper (Diamos 2026) ✅
+- **File:** `tinylab/model/swa.py`
+- **Paper:** Diamos blog (2026)
+- **Method:** Single SDPA call with banded causal mask
+- **Memory:** O(L·W)
+- **GQA:** 2:1 kv:q heads
+- **Doc isolation:** Via `doc_ids()`
+- **Optional:** Controlled by layer type config
+
+### 6. Linear Attention — FWP/Delta Rule Family ✅
+- **File:** `tinylab/model/linear_attention.py`
+- **Method:** Chunked prefix-scan, O(T) forward+backward
+- **Per-head decay:** Sigmoid gate with document boundary reset
+- **Position encoding:** Learned PE (not RoPE, which competes with decay)
+
+## Verified with Documented Simplifications
+
+### 7. MoRRouter (Mixture-of-Recursions) — arXiv:2507.10524 ⚠️
+- **File:** `tinylab/model/mor_router.py`
+- **Paper:** Bae et al. (2025)
+- **Core idea:** Token-level adaptive recursion via lightweight router ✅
+- **Simplifications:**
+  - No expert-choice routing
+  - No KV cache sharing
+  - Hard top-k instead of continuous relaxation
+  - Single head instead of multi-head routing
+- **Gap:** We have token-level routing, not block-level routing
+
+### 8. Adaptive Softmax — AMX Paper ⚠️
+- **File:** `tinylab/model/adaptive_softmax.py`
+- **Paper:** Diamos blog (2026)
+- **Method:** Factorized softmax head with cluster hierarchy
+- **Simplification:** Equal-size clusters (paper uses frequency-based)
+- **Sampled softmax:** Implemented in `forward_sampled` ✅
+- **Double-backward bug:** Fixed (centroids detach, emb clone, forward clone) ✅
+
+### 9. GLU Variants — arXiv:2002.05202 ⚠️
+- **File:** `tinylab/model/core.py::Block` (SiLU gate), `tinylab/model/moe.py` (ReLU²)
+- **Paper:** Shazeer (2020)
+- **Our Block:** Uses SiLU-gated linear unit (SwiGLU variant) ✅
+- **Our MoE:** Uses ReLU² (not SiLU) for CPU throughput
+- **Trade-off:** SwiGLU/GEGLU better perplexity, ReLU² better CPU throughput
+- **Paper results:** SwiGLU 1.944, GEGLU 1.942, ReLU² (baseline) 2.011
+
+### 10. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860 ⚠️
+- **File:** `tinylab/model/moe.py::MoEMLP`
+- **Paper:** Nguyen et al. (2025)
+- **Shared experts:** Implemented (via `n_shared` env var/config) ✅
+- **Normalized sigmoid gating:** NOT implemented (we use softmax)
+- **Result:** Shared experts have 70-80% faster convergence
+
+## Components with Gaps
+
+### 11. RoPE YaRN Extensions — arXiv:2306.15595 🔲
+- **File:** `tinylab/model/rope.py`
+- **Implemented:**
+  - `rope_with_ntk()`: simple base-frequency scaling ✅
+  - `rope_with_ntk_by_parts()`: dimension-wise ramp blending ✅
+- **Missing:**
+  - **Temperature scaling:** `sqrt(1/t) = 0.1 * ln(s) + 1` (not implemented)
+  - **Dynamic scaling:** adaptive s based on current sequence length (not implemented)
+  - **YaRN defaults:** alpha=0.1, beta=1.0 (paper uses alpha=1, beta=32 for Llama)
+- **Optional:** Controlled by `extension_mode` config
+
+### 12. Sampled Softmax Proposal Distribution — Diamos Blog 🔲
+- **File:** `tinylab/model/adaptive_softmax.py`
+- **Paper:** Uses `q ∝ count^0.75` for negative sampling
+- **Our implementation:** Defaults to uniform when `neg_prob=None`
+- **Gap:** Should compute proposal from training data frequencies
+- **Impact:** 147 zero-count vocab rows dominated decoder (Diamos)
+- **Optional:** Controlled by `neg_prob` parameter
+
+### 13. Token-level Unlikelihood Loss — arXiv:2304.10611 🔲
+- **File:** Not implemented
+- **Cost:** Zero (same backward pass as baseline)
+- **Effect:** 51% repetition reduction
+- **Optional:** Would be controlled by `unlikelihood.enabled` flag
+- **Priority:** HIGH (zero cost, high quality gain)
+
+### 14. LZ Penalty (Inference) — arXiv:2504.20131 🔲
+- **File:** Not implemented
+- **Cost:** 0.03-0.55% throughput overhead (GPU), TBD on CPU
+- **Effect:** Zero degenerate repetition
+- **Optional:** Would be controlled by `lz_penalty.enabled` flag
+- **Priority:** MEDIUM (inference-time only)
+
+### 15. Best-fit Packing — arXiv:2404.10830 🔲
+- **File:** Not implemented
+- **Cost:** Zero training overhead (offline preprocessing)
+- **Effect:** +4.7% reading comprehension, +16.8% context following
+- **Optional:** Would be a preprocessing step
+- **Priority:** MEDIUM (offline, no training impact)
+
+### 16. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 🔲
+- **File:** `tinylab/model/moe.py`
+- **Current:** Uses softmax gating
+- **Paper:** Normalized sigmoid gating eliminates polynomial equation solving
+- **Effect:** Faster convergence, better routing stability
+- **Optional:** Would be controlled by `moe.gate` config flag
+
+## Optional + Composable Design
+
+All AMX features in our codebase are optional and composable:
+
+| Feature | Config Flag | Default | Throughput Impact |
+|---------|------------|---------|-------------------|
+| `adaptive_softmax` | `model.adaptive_softmax` | false | -32% |
+| `sample_softmax` | `model.sample_softmax` | false | -50% (with adaptive) |
+| `route_stat` | `model.route_stat` | "prefix" | None (just routing input) |
+| `imitation_lambda` | `model.imitation_lambda` | None | -75% (with MSE) |
+| `imitation_use_hidden_mse` | `model.imitation_use_hidden_mse` | false | +100% (extra forward) |
+| `extension_mode` | `model.extension_mode` | "auto" | None (RoPE scaling) |
+| `yarn_factor` | `model.yarn_factor` | None | None (RoPE scaling) |
+| `enable_gqa` | `model.enable_gqa` | True | -50% KV memory |
+| `n_shared` | `model.n_shared` | 0 | +70-80% faster convergence |
+
+### Composable Combinations
+
+The best throughput/quality trade-off for CPU training:
+
+1. **Maximum throughput (>20k tok/s):** Baseline + SWA + RoPE (no AMX features)
+2. **Best quality/throughput (15k-20k tok/s):** Baseline + sampled softmax (SFT only)
+3. **Maximum quality (8k-15k tok/s):** Adaptive softmax + sampled softmax + route_stat
+4. **Research mode (4k-8k tok/s):** Full stack including imitation loss
+
+## Related
+
+- [[m2r-architecture]] — full architecture overview
+- [[amx-throughput-analysis]] — throughput benchmarks
+- [[frontier-repetition-suppression]] — frontier methods ranked
+- [[unlikelihood-loss]] — UL implementation plan
+- [[best-fit-packing]] — BFD algorithm details
+- [[sampled-softmax]] — sampled softmax details
+- [[adaptive-softmax]] — adaptive softmax details
+- [[block-routed-moe]] — MoE architecture
+- [[banded-swa]] — sliding window attention
+- [[composition-execution-paths]] — execution path trace
