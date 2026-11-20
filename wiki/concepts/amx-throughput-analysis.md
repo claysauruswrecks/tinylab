@@ -127,6 +127,38 @@ Our `alpha_reinject * e_prelude + rms_norm(h_core)` matches the paper's BO(h,e) 
 
 The AMX paper uses `q ∝ count^0.75` for negative sampling. Our implementation defaults to uniform when no proposal is provided. This is a gap: the proposal should be computed from training data token frequencies. Diamos found 147 zero-count vocab rows dominated the decoder because they were never drawn as negatives.
 
+### DeepSeekMoE: Shared Experts + Normalized Sigmoid Gating
+**Source:** arXiv:2505.10860 (May 2025) — Nguyen et al. (UT Austin, FPT Software)
+
+Theoretical proof: shared experts have significantly faster convergence rates than routed experts. Normalized sigmoid gating eliminates the need to solve polynomial equations for convergence, providing faster rates than softmax gating. Empirical: DeepSeek-V2/V3 reach Vanilla SMoE performance in 70-80% of training steps. Our current MoE uses only routed experts with softmax gating — upgrading to shared experts + normalized sigmoid would improve sample efficiency.
+
+### Best-fit Packing for Data Organization
+**Source:** arXiv:2404.10830 (ICML 2024) — Ding et al. (Amazon)
+
+Best-fit Packing eliminates unnecessary truncations while retaining training efficiency. Results: +4.7% reading comprehension, +16.8% context following, +9.2% program synthesis, -58.3% hallucination. Our current concatenation-based packing creates truncations that this method would eliminate. BFD is O(N) offline preprocessing — zero training overhead.
+
+### Unlikelihood Loss for Repetition Suppression
+**Source:** arXiv:2304.10611 — Li et al.
+
+Token-level unlikelihood loss cuts repetition by 51% with zero training overhead. Sequence-level cuts n-gram repetition by 90% but is 29x slower. This is a better complement to sampled softmax than imitation loss for CPU training.
+
+### LZ Penalty for Inference
+**Source:** arXiv:2504.20131 (April 2025) — Ginart et al. (Meta/Facebook)
+
+LZ77-based inference-time penalty achieves effectively zero degenerate repetition with 0.03-0.55% throughput slowdown on GPU. Hyperparameters (alpha=0.15, window=512, buffer=32) work across models with minimal tuning. Better than both frequency penalty and repetition penalty. Relevant as inference-time complement to training-time methods.
+
+## Frontier Methods Ranked for CPU Training
+
+| Method | Training Cost | Effectiveness | CPU Suitability |
+|--------|-------------|---------------|-----------------|
+| Token-level Unlikelihood | Zero | 51% repetition reduction | EXCELLENT |
+| LZ Penalty | N/A (inference) | Zero degenerate repetition | GOOD (inference) |
+| DeepSeekMoE shared experts | Faster convergence | 70-80% training steps | GOOD |
+| Normalized sigmoid gating | Faster convergence | Better routing stability | GOOD |
+| Best-fit Packing | Zero (offline) | +4.7% to +16.8% gains | EXCELLENT |
+| Adaptive Softmax | 32% throughput drop | Eliminates ghost tokens | MEDIUM |
+| Sequence-level Unlikelihood | 29x slower | 90% n-gram reduction | POOR |
+
 ## See Also
 
 - [[model-composition-hierarchy]] — CompositionModel architecture

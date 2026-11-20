@@ -39,6 +39,17 @@ class BandedSlidingWindowAttention(nn.Module):
 - **RoPE:** full-sequence positions, not chunk-local like V0
 - **QKNorm:** applied after Q/K projection, before SDPA (optional)
 - **GQA:** uses `enable_gqa=True` for key/value head sharing
+- **Grouped-Query Attention (GQA):** Our implementation uses GQA where multiple query heads share the same key/value head. This reduces KV memory by a factor of the group size while maintaining attention quality close to multi-head attention. GQA is used by Llama-3, Mistral, and other frontier models. On CPU, GQA reduces memory bandwidth pressure (the dominant bottleneck) without significant quality loss.
+
+## Document Boundary Research
+
+arXiv:2404.10830 (Amazon, ICML 2024) shows that document boundaries are critical for long-context learning. Their "Best-fit Packing" method eliminates unnecessary truncations while retaining training efficiency. Key finding: models trained with fewer truncations achieve +4.7% reading comprehension, +16.8% context following, and +9.2% program synthesis.
+
+**For our SWA implementation:**
+- Document isolation via `doc_ids()` is correct — prevents cross-document attention
+- BOS tokens between documents provide explicit boundaries
+- Sliding window within documents is the right approach for CPU throughput
+- Best-fit Packing could replace our concatenation-based data packing for even better results
 
 ## When to use
 

@@ -1,0 +1,92 @@
+---
+title: Frontier Repetition Suppression Methods
+created: 2026-11-20
+updated: 2026-11-20
+type: concept
+tags: [training, repetition-suppression, frontier, cpu-native]
+sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830]
+confidence: high
+state: draft
+---
+
+# Frontier Repetition Suppression Methods
+
+## Overview
+
+This page consolidates all frontier methods for suppressing repetition in language models that are better or complementary to the original AMX paper's approach (sampled softmax + SFT).
+
+## Methods Ranked by CPU Training Suitability
+
+### 1. Unlikelihood Loss (Token-level) — arXiv:2304.10611
+- **Training cost:** zero overhead vs baseline
+- **Effectiveness:** cuts token repetition by 51%
+- **CPU suitability:** EXCELLENT — no extra forward pass
+- **Composable with:** sampled softmax, imitation loss, adaptive softmax
+- **Recommended alpha:** 0.1 (matches our imitation_lambda scale)
+
+### 2. LZ Penalty — arXiv:2504.20131
+- **Training cost:** N/A (inference-time only)
+- **Throughput overhead:** 0.03-0.55% on GPU
+- **Effectiveness:** effectively zero degenerate repetition (better than both frequency and repetition penalties)
+- **CPU suitability:** GOOD for inference, needs implementation for CPU
+- **How it works:** uses LZ77 compression codelengths to modulate logits. Penalizes based on n-gram match length and recency.
+- **Hyperparameters:** alpha=0.15, window=512, buffer=32 (work across models with minimal tuning)
+
+### 3. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
+- **Training cost:** 29x slower (iterative n-gram checks)
+- **Effectiveness:** cuts n-gram repetition by 90%
+- **CPU suitability:** POOR — too expensive for CPU training
+- **Optimization path:** could be batched or approximated on CPU
+
+### 4. Contrastive Token Learning with Similarity Decay (CTSD) — arXiv:2409.19877
+- **Training cost:** unknown (contrastive)
+- **Effectiveness:** outperforms existing approaches in precision and generalizability
+- **CPU suitability:** UNTESTED
+- **Deployed at:** Alibaba.com (8 multilingual sites, full traffic)
+
+### 5. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860
+- **Training cost:** shared experts have faster convergence (fewer tokens needed)
+- **Effectiveness:** reaches final performance in 70-80% of training steps
+- **CPU suitability:** GOOD — shared experts reduce dispatch count
+- **Implementation:** add always-active MLP branch + normalized sigmoid gating
+
+## Comparison to AMX Methods
+
+| Method | Ghost Tokens | Repetition | Throughput | CPU Cost |
+|--------|-------------|------------|------------|----------|
+| AMX: Sampled Softmax | Reduces | Some | High | Low |
+| AMX: Ban List | Blocks | Some | High | None |
+| AMX: Adaptive Softmax | Eliminates | Moderate | Medium | Medium |
+| Unlikelihood (token) | No effect | Excellent | High | None |
+| LZ Penalty | No effect | Excellent | High | Low |
+| Imitation Loss (DySI) | No effect | Moderate | Low | High |
+
+## Recommended Stack for CPU Training
+
+For best quality with >20k tok/s throughput:
+
+1. **Pretrain:** Baseline tied CE + unlikelihood token-level (alpha=0.1)
+2. **SFT:** Sampled softmax (n_neg=128) + unlikelihood token-level (alpha=0.1)
+3. **Inference:** LZ penalty (alpha=0.15, window=512, buffer=32)
+
+This stack gives us:
+- Ghost token mitigation (sampled softmax)
+- Repetition suppression during training (unlikelihood)
+- Degenerate repetition elimination at inference (LZ penalty)
+- All composable and optional
+
+## Implementation Priority
+
+1. **High:** Token-level unlikelihood loss (zero overhead)
+2. **Medium:** LZ penalty for inference (0.03-0.55% overhead on GPU)
+3. **Low:** Sequence-level unlikelihood (29x cost, needs optimization)
+4. **Low:** CTSD (untested on CPU, deployed at Alibaba)
+
+## Related
+
+- [[sampled-softmax]] — AMX's primary repetition solution
+- [[imitation-loss]] — DySI KL divergence for quality improvement
+- [[adaptive-softmax]] — trains all vocab rows
+- [[block-routed-moe]] — MoE with DeepSeekMoE improvements
+- [[banded-swa]] — document boundaries for long-context
+- [[unlikelihood-loss]] — detailed implementation plan
