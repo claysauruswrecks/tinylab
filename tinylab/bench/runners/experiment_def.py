@@ -125,6 +125,22 @@ class ExperimentDef:
     n_rounds: int | None = None
     n_experts: int | None = None
     re_inject: bool = False
+    route_stat: str | None = None
+    imitation_lambda: float | None = None
+    imitation_use_hidden_mse: bool = False
+    adaptive_softmax: bool = False
+    sample_softmax: bool = False
+    n_negatives: int | None = None
+    unlikelihood_alpha: float | None = None
+    unlikelihood_level: str | None = None
+    unlikelihood_window: int | None = None
+    gating_type: str | None = None
+    spark_density: float | None = None
+    hapax: bool = False
+    hapax_window: int | None = None
+    lookup_ffn: bool = False
+    lookup_hash_bits: int | None = None
+    lookup_n_hashes: int | None = None
 
     # Attention config (GQA/MQA)
     d_head: int | None = None
@@ -206,6 +222,22 @@ class ExperimentDef:
             n_rounds=d.get("n_rounds"),
             n_experts=d.get("n_experts"),
             re_inject=bool(d.get("re_inject", False)),
+            route_stat=d.get("route_stat"),
+            imitation_lambda=d.get("imitation_lambda"),
+            imitation_use_hidden_mse=bool(d.get("imitation_use_hidden_mse", False)),
+            adaptive_softmax=bool(d.get("adaptive_softmax", False)),
+            sample_softmax=bool(d.get("sample_softmax", False)),
+            n_negatives=d.get("n_negatives"),
+            unlikelihood_alpha=d.get("unlikelihood_alpha"),
+            unlikelihood_level=d.get("unlikelihood_level"),
+            unlikelihood_window=d.get("unlikelihood_window"),
+            gating_type=d.get("gating_type"),
+            spark_density=d.get("spark_density"),
+            hapax=bool(d.get("hapax", False)),
+            hapax_window=d.get("hapax_window"),
+            lookup_ffn=bool(d.get("lookup_ffn", False)),
+            lookup_hash_bits=d.get("lookup_hash_bits"),
+            lookup_n_hashes=d.get("lookup_n_hashes"),
             d_head=d.get("d_head"),
             kv_heads=d.get("kv_heads"),
             q_heads=d.get("q_heads"),

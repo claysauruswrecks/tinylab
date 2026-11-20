@@ -580,7 +580,7 @@ def parse_args() -> argparse.Namespace:
         "--spark-density",
         type=float,
         default=None,
-        help="Spark Transformer FFN neuron density (0.0-1.0, default: None → use config). 0.08 = 8% density = 12.5x sparsity. Set to 1.0 to disable.",
+        help="Spark Transformer FFN neuron density (0.0-1.0, default: None → use config). 0.08 = 8%% density = 12.5x sparsity. Set to 1.0 to disable.",
     )
     # Hapax: loss masking for induction-predictable tokens (arXiv:2511.05743)
     p.add_argument(

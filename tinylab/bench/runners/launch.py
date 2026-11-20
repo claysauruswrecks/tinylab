@@ -342,6 +342,40 @@ def build_train_args(
     if experiment.re_inject:
         args.append("--re-inject")
 
+    # AMX v1 training fixes for composition model
+    if experiment.route_stat is not None:
+        args.extend(["--route-stat", str(experiment.route_stat)])
+    if experiment.imitation_lambda is not None:
+        args.extend(["--imitation-lambda", str(experiment.imitation_lambda)])
+    if experiment.imitation_use_hidden_mse:
+        args.append("--imitation-use-hidden-mse")
+    if experiment.adaptive_softmax:
+        args.append("--adaptive-softmax")
+    if experiment.sample_softmax:
+        args.append("--adaptive-softmax-sample-softmax")
+    if experiment.n_negatives is not None:
+        args.extend(["--n-negatives", str(experiment.n_negatives)])
+    if experiment.unlikelihood_alpha is not None:
+        args.extend(["--unlikelihood-alpha", str(experiment.unlikelihood_alpha)])
+    if experiment.unlikelihood_level is not None:
+        args.extend(["--unlikelihood-level", str(experiment.unlikelihood_level)])
+    if experiment.unlikelihood_window is not None:
+        args.extend(["--unlikelihood-window", str(experiment.unlikelihood_window)])
+    if experiment.gating_type is not None:
+        args.extend(["--gating-type", str(experiment.gating_type)])
+    if experiment.spark_density is not None:
+        args.extend(["--spark-density", str(experiment.spark_density)])
+    if experiment.hapax:
+        args.append("--hapax")
+    if experiment.hapax_window is not None:
+        args.extend(["--hapax-window", str(experiment.hapax_window)])
+    if experiment.lookup_ffn:
+        args.append("--lookup-ffn")
+    if experiment.lookup_hash_bits is not None:
+        args.extend(["--lookup-hash-bits", str(experiment.lookup_hash_bits)])
+    if experiment.lookup_n_hashes is not None:
+        args.extend(["--lookup-n-hashes", str(experiment.lookup_n_hashes)])
+
     # Attention config (GQA/MQA)
     if experiment.d_head is not None:
         args.extend(["--d-head", str(experiment.d_head)])
