@@ -452,3 +452,23 @@ Based on ROI (impact × feasibility × CPU suitability):
 |- **CPU suitability:** GOOD for inference (SAE steering pass). For training: could guide loss masking design.
 |- **Requires:** SAE training/inference pipeline, logit analysis for feature location, activation manipulation.
 |- **Composable with:** Hapax (SAE features could inform masking strategy), Bayesian Penalty (both are feature-level interventions).
+
+### Stochastic Activations — arXiv:2509.22359 (Sep 2025) ⬜ TODO
+|- **Paper:** "Stochastic activations" — Bernoulli SiLU/ReLU mixture during pretrain, ReLU-only at inference.
+|- **Effect:** 90% activation sparsity → 1.65x FFN speedup on CPU.
+|- **CPU suitability:** EXCELLENT — ReLU sparsity directly benefits CPU memory bandwidth bound.
+|- **Composable with:** Spark Transformer (sparsity compounds), Hapax, LookupFFN.
+|- **Priority:** HIGH — zero architectural changes, matches our ReLU2 approach.
+
+### WASI (Weight-Activation Subspace Iteration) — ICLR 2026 (arXiv:2510.09160) ⬜ TODO
+|- **Paper:** "Efficient Resource-Constrained Training of Transformers via Subspace Optimization"
+|- **Effect:** 62x memory reduction, 2x FLOP reduction, 1.4x speedup on Raspberry Pi 5.
+|- **CPU suitability:** EXCELLENT — SVD-based decomposition is CPU-friendly.
+|- **Composable with:** All methods (orthogonal to sparsity, routing, attention).
+|- **Priority:** HIGH — directly addresses CPU constraint.
+
+### 2:4 Activation Sparsity (Venom) — arXiv:2602.06183 (Jan 2026, Meta) ⬜ TODO
+|- **Paper:** "To 2:4 Sparsity and Beyond: Neuron-level Activation Function to Accelerate LLM Pre-Training"
+|- **Effect:** 1.4–1.7x end-to-end speedup on A100+. Venom sparse GEMMs up to 7x faster.
+|- **CPU suitability:** MODERATE — requires custom kernels on CPU.
+|- **Priority:** MEDIUM — GPU hardware acceleration needed for full benefit.

@@ -455,6 +455,9 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 19 | **Bayesian Repetition Penalty** | 4 | Frozen bias, O(V) time, rescues collapsed models | ⬜ TODO (Phase 4) |
 | 20 | **Mixture of Layers (MoL)** | 4 | 4.9× speedup at 10% active, thin blocks | ⬜ TODO (Phase 4) |
 | 21 | **ParaPO** | 3 | DPO-based regurgitation reduction | ⬜ TODO (Phase 3) |
+| 22 | **Stochastic Activations** | 4 | 1.65x FFN speedup on CPU, 90% sparsity | ⬜ TODO (Phase 4) — Nov 2026 research |
+| 23 | **WASI** | 2 | 62x memory reduction, 2x FLOP reduction, 1.4x speedup | ⬜ TODO (Phase 2) — Nov 2026 research |
+| 24 | **2:4 Activation Sparsity (Venom)** | 4 | 1.4–1.7x training speedup on A100 | ⬜ TODO (Phase 4) — Nov 2026 research |
 
 ## Testing Strategy
 

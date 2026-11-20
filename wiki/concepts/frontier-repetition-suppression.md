@@ -407,6 +407,48 @@ This stack gives us:
 17. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
 18. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
 
+### New Frontier Methods (Nov 2026 Web Research)
+
+19. **🟡 Stochastic Activations** — arXiv:2509.22358 (Sep 2025)
+    - **Paper:** "Stochastic activations" — randomly selects between SiLU or ReLU in FFN via Bernoulli draw during pre-training, then fine-tunes with ReLU for inference.
+    - **Mechanism:** During pre-training, use stochastic SiLU/ReLU mixture. At inference, use ReLU-only → 90% activation sparsity → 1.65x FFN speedup on CPU (Xeon 8462Y+).
+    - **CPU suitability:** EXCELLENT — ReLU sparsity directly benefits CPU (memory bandwidth bound). 90% sparsity = 65% FFN speedup.
+    - **Composable with:** Spark Transformer (sparsity compounds), Hapax (both reduce FFN compute), LookupFFN (reduces matrix load further).
+    - **Implementation:** Replace `relu2`/`silu` activation with stochastic variant: `if random() < p: return silu(x) else: return relu(x)` during pretrain, then switch to `relu(x)` at inference.
+    - **Optional:** Controlled by `stochastic_activation.enabled`, `stochastic_activation.p` (probability of SiLU), `stochastic_activation.finetune_reuse` flags.
+    - **Priority:** HIGH — matches our ReLU2 approach, directly improves CPU throughput, zero architectural changes.
+
+20. **🟡 2:4 Activation Sparsity (Venom)** — arXiv:2602.06183 (Jan 2026, Meta)
+    - **Paper:** "To 2:4 Sparsity and Beyond: Neuron-level Activation Function to Accelerate LLM Pre-Training"
+    - **Mechanism:** Leverage hardware-accelerated 2:4 sparsity for weights + v:n:m (Venom) sparsity for activations. Train with mixed sparse/dense steps.
+    - **Results:** 1.4–1.7x end-to-end training speedup on A100+. Venom sparse GEMMs up to 7x faster than dense.
+    - **CPU suitability:** MODERATE — 2:4 sparsity is hardware-accelerated on NVIDIA GPUs (A100+). On CPU, requires custom kernels.
+    - **Priority:** MEDIUM — requires GPU hardware acceleration for full benefit.
+
+21. **🟡 WASI (Weight-Activation Subspace Iteration)** — ICLR 2026 (arXiv:2510.09160)
+    - **Paper:** "Efficient Resource-Constrained Training of Transformers via Subspace Optimization"
+    - **Mechanism:** Restrict training to a low-dimensional subspace via SVD + subspace iteration on both weights and activations. Reduces memory by up to 62x and FLOPs by up to 2x.
+    - **Results:** 1.4x faster training and inference on Raspberry Pi 5. Up to 100x higher memory efficiency than SVD-LLM.
+    - **CPU suitability:** EXCELLENT — designed specifically for resource-constrained edge devices. SVD-based decomposition is CPU-friendly.
+    - **Priority:** HIGH — directly addresses CPU constraint, massive memory savings, no architectural changes.
+
+## Recommended Stack for CPU Training
+
+For best quality with >20k tok/s throughput:
+
+1. **Pretrain:** Baseline tied CE + unlikelihood token-level (alpha=0.1) + **Stochastic Activations** (p=0.5) — `--unlikelihood-alpha 0.1 --stochastic-activation --stochastic-p 0.5`
+2. **SFT:** Sampled softmax (n_neg=128) + unlikelihood token-level (alpha=0.1) + Spark (8%) — `--unlikelihood-alpha 0.1 --adaptive-softmax-sample-softmax --n-negatives 128 --spark-density 0.08`
+3. **Inference:** LZ penalty (alpha=0.15, window=512, buffer=32) + DRY-C (lambda=2.0, base=3) + ReLU sparsity
+4. **Optional high-value additions:** WASI (ε=0.9) for memory-constrained runs, LookupFFN for FLOP reduction, Hapax for ICL quality
+
+This stack gives us:
+- Ghost token mitigation (sampled softmax)
+- Repetition suppression during training (unlikelihood)
+- FFN sparsity and speedup (Stochastic Activations + Spark + ReLU inference)
+- Degenerate repetition elimination at inference (LZ penalty)
+- Memory efficiency (WASI, LookupFFN)
+- All composable and optional
+
 ## Related
 
 - [[sampled-softmax]] — AMX's primary repetition solution

@@ -121,6 +121,27 @@ def _pad_sequence(seq: torch.Tensor, swa_window=None) -> torch.Tensor:
     return seq
 
 
+def _get_swa_window(model):
+    """Extract SWA window size from model config, or None."""
+    cfg = getattr(model, "c", None)
+    if cfg is None:
+        return None
+    lt = getattr(cfg, "layer_types", None)
+    if lt is not None:
+        has_swa = any("swa" in t for t in lt)
+        if has_swa:
+            w = getattr(cfg, "window", None)
+            if w is not None:
+                return w
+    w = getattr(cfg, "window", None)
+    if w is not None:
+        return w
+    ch = getattr(cfg, "chunk_size", None)
+    if ch is not None:
+        return ch
+    return None
+
+
 def generate(
     model: torch.nn.Module,
     prompt_ids: torch.Tensor,
