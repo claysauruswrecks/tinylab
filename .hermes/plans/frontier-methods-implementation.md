@@ -35,6 +35,8 @@ All components verified against original papers:
 - For each position t, penalizes predicting tokens from lookback window
 - Zero overhead: same forward+backward as baseline CE
 - Configurable via `unlikelihood_alpha`, `unlikelihood_level`, `unlikelihood_window`
+- **Config wiring complete:** `config.py` (ModelConfig + known sets), `model_kwargs.py` (allowed_kwargs + dataclass), `train/config.py` (apply_cli_overrides + assemble_model_kwargs), `train/cli.py` (CLI flags), `train/models.py` (_build_composition), `train/loop.py` (_run_standard_step dispatch)
+- **CLI flags:** `--unlikelihood-alpha`, `--unlikelihood-level`, `--unlikelihood-window`
 
 **API:**
 ```yaml

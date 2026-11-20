@@ -92,9 +92,9 @@ This page consolidates all frontier methods for suppressing repetition in langua
 
 For best quality with >20k tok/s throughput:
 
-1. **Pretrain:** Baseline tied CE + unlikelihood token-level (alpha=0.1)
-2. **SFT:** Sampled softmax (n_neg=128) + unlikelihood token-level (alpha=0.1)
-3. **Inference:** LZ penalty (alpha=0.15, window=512, buffer=32)
+1. **Pretrain:** Baseline tied CE + unlikelihood token-level (alpha=0.1) — `--unlikelihood-alpha 0.1`
+2. **SFT:** Sampled softmax (n_neg=128) + unlikelihood token-level (alpha=0.1) — `--unlikelihood-alpha 0.1 --adaptive-softmax-sample-softmax --n-negatives 128`
+3. **Inference:** LZ penalty (alpha=0.15, window=512, buffer=32) + DRY-C (lambda=2.0, base=3)
 
 This stack gives us:
 - Ghost token mitigation (sampled softmax)
@@ -105,11 +105,12 @@ This stack gives us:
 ## Implementation Status
 
 1. **✅ DONE:** Token-level unlikelihood loss (zero overhead) — `composition_model.py::unlikelihood_loss`
-2. **✅ DONE:** LZ penalty for inference (0.03-0.55% overhead on GPU) — `inference/common.py::lz_penalty_logits`
-3. **✅ DONE:** DRY-C penalty for inference (negligible cost) — `inference/common.py::dry_c_penalty_logits`
-4. **TODO:** FTPO (Antislop) — low cost, 90% slop reduction
-5. **TODO:** Sequence-level unlikelihood (29x cost, needs optimization)
-6. **TODO:** CTSD (untested on CPU, deployed at Alibaba)
+2. **✅ DONE:** Unlikelihood loss config wiring — `config.py`, `model_kwargs.py`, `train/config.py`, `train/cli.py`, `train/models.py`, `train/loop.py`
+3. **✅ DONE:** LZ penalty for inference (0.03-0.55% overhead on GPU) — `inference/common.py::lz_penalty_logits`
+4. **✅ DONE:** DRY-C penalty for inference (negligible cost) — `inference/common.py::dry_c_penalty_logits`
+5. **TODO:** FTPO (Antislop) — low cost, 90% slop reduction
+6. **TODO:** Sequence-level unlikelihood (29x cost, needs optimization)
+7. **TODO:** CTSD (untested on CPU, deployed at Alibaba)
 
 ## Related
 
