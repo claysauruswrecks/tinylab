@@ -105,6 +105,23 @@ All 5 experiment configs use the AMX recipe pattern:
 
 Global AMX features are OFF. All AMX overrides are per-stage in the pipeline section.
 
+## Throughput Metric Tracking (Updated Nov 20, 2026)
+
+The training loop now tracks **two distinct throughput metrics** to account for batch preparation time:
+
+| Metric | Formula | What it measures |
+|--------|---------|-----------------|
+| `train_tok_s` | tokens / (elapsed − snapshot_time − batch_prep_time) | Pure model computation throughput |
+| `wall_tok_s` | tokens / elapsed | End-to-end wall-clock throughput |
+
+**Batch preparation time** includes: dataloader iteration, device transfer, `seq_len_cap` truncation, and SWA padding. These are data-pipeline overheads that do NOT involve model computation.
+
+**Why this matters:** On CPU, batch prep time varies significantly across steps (especially with variable-length sequences). The `train_tok_s` metric isolates the model's actual computation speed, while `wall_tok_s` captures the full pipeline cost. Both are reported to W&B and logged in the final metrics JSON (`batch_prep_elapsed_total`, `wall_tok_s`).
+
+**Early stopping** uses `train_tok_s` (pure computation) to avoid premature termination caused by slow data loading.
+
+See also: [[composition-throughput-history]]
+
 ## Research Verification (Nov 2026)
 
 ### DeepLoop Scaling
