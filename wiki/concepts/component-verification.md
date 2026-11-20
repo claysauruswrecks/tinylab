@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: reference
 tags: [verification, architecture, cpu-native, optional, composable]
-sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621]
+sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452]
 confidence: high
 state: current
 ---
@@ -392,11 +392,13 @@ Based on ROI (impact × feasibility × CPU suitability):
 |- [[unlikelihood-loss]] — UL implementation plan
 |- [[best-fit-packing]] — BFD algorithm details
 |- [[sampled-softmax]] — sampled softmax details
-|- [[adaptive-softmax]] — adaptive softmax details
-|- [[block-routed-moe]] — MoE architecture
-|- [[banded-swa]] — sliding window attention
-|- [[composition-execution-paths]] — execution path trace
-|- [[composition-throughput-history]] — historical throughput benchmarks and scaling data
+||- [[adaptive-softmax]] — adaptive softmax details
+||- [[block-routed-moe]] — MoE architecture
+||- [[banded-swa]] — sliding window attention
+||- [[composition-execution-paths]] — execution path trace
+||- [[composition-throughput-history]] — historical throughput benchmarks and scaling data
+||- [[frontier-repetition-suppression]] — frontier methods for repetition suppression
+||- [[best-fit-packing]] — BFD algorithm for data organization
 
 ## Implemented Methods
 
@@ -411,3 +413,19 @@ Based on ROI (impact × feasibility × CPU suitability):
 - **Config wiring:** `config.py` (lookup_ffn, lookup_hash_bits, lookup_n_hashes), `model_kwargs.py`, `cli.py` (--lookup-ffn, --lookup-hash-bits, --lookup-n-hashes), `train/config.py`, `train/models.py`
 - **Block integration:** `core.py::Block` uses `LookupFFN` when `lookup_ffn=True`
 - **Tests:** `test_lookup_ffn_integration.py` (7 tests: forward, backward, full_loss, param_count, block_creation, composition_model, no_spark_override)
+
+### Bayesian Repetition Penalty — arXiv:2607.22694 ⬜ TODO
+- **Paper:** Fan, Ma, Li (Jul 2026)
+- **Formula:** `R = f(m,n,p) / f(np,n,p)` — self-normalising penalty ratio from adjacent-conditional probability theory
+- **CPU suitability:** EXCELLENT — O(V) time, frozen bias, no gradient computation needed
+- **Key innovation:** Can rescue models already trapped in collapsed attractors (2-gram rep 0.073 → ~0)
+- **Requires:** (1) corpus prior estimation, (2) EMA bias accumulator in output layer, (3) adjacent-conditional probability computation
+- **Optional:** Controlled by `bayesian_penalty.enabled`, `bayesian_penalty.window`, `bayesian_penalty.ema_alpha`
+
+### Mixture of Layers (MoL) — arXiv:2605.09516 ⬜ TODO
+- **Paper:** Ternovtsii, Bilak (May 2026)
+- **Formula:** K parallel thin blocks (d_thin << d_model), learned down/up projections, top-k block routing
+- **Hybrid attention:** shared softmax block + Gated DeltaNet in routed blocks
+- **Speedup:** 4.9x forward-pass at 10% active (torch.compile)
+- **Requires:** (1) thin block decomposition, (2) DeltaNet integration, (3) top-k block routing
+- **Composable with:** Spark (sparsity compounds), LookupFFN (thin blocks reduce FFN compute)

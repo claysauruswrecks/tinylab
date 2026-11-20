@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: concept
 tags: [training, repetition-suppression, frontier, cpu-native]
-sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676]
+sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452]
 confidence: high
 state: draft
 ---
@@ -271,6 +271,72 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 
 **Optional:** Controlled by `focus.enabled`, `repair.enabled`, `repair.margin` config flags.
 
+### 13. Bayesian Repetition Penalty — arXiv:2607.22694 (Jul 2026)
+
+**Source:** Fan, Ma, Li (Jul 2026)
+
+**Key findings:**
+- Addresses attention collapse in autoregressive LMs — repetitive token loops where model becomes trapped in self-reinforcing attractors
+- Derives a self-normalising penalty ratio `R = f(m,n,p) / f(np,n,p)` from adjacent-conditional probability theory
+- Compares token's observed frequency against corpus prior — no ad hoc hyperparameters needed
+- Closed-form logit offset with zero approximation error, O(V) time
+- **Frozen-bias mechanism**: correction accumulated into output-layer bias via EMA, isolated from loss gradient
+- **Rescue capability**: reduces 2-gram repetition from 0.073 to near 0 while preserving generation quality
+- Tested on Qwen2.5-1.5B — model rescued from collapsed attractor after 12,000 steps of training without correction
+
+**How it works:**
+- When observed count m > expected count np (over-generation): R < 1, penalty suppresses "one more"
+- When m < np (under-generation): R > 1, compensation boosts the token
+- At m = np (exactly at expectation): R = 1, no correction applied
+- Extreme case m = n (window saturated): R ≈ 0, near-complete suppression
+
+**CPU suitability:** EXCELLENT — O(V) time, frozen bias, no gradient computation needed. Can be deployed as repair mechanism without intrusive training modifications.
+
+**Implementation status:** NOT implemented. Requires: (1) corpus prior estimation, (2) EMA bias accumulator in output layer, (3) adjacent-conditional probability computation.
+
+**Optional:** Controlled by `bayesian_penalty.enabled`, `bayesian_penalty.window`, `bayesian_penalty.ema_alpha` config flags.
+
+### 14. Mixture of Layers (MoL) — arXiv:2605.09516 (May 2026)
+
+**Source:** Ternovtsii, Bilak (May 2026)
+
+**Key findings:**
+- Replaces full-width transformer blocks (d_model) with K parallel thin blocks at reduced dimensionality (d_thin << d_model)
+- Connected via learned down/up projections, composed via top-k block routing
+- **Hybrid attention**: pairs one shared softmax block (global context) with Gated DeltaNet (linear attention) in routed blocks
+- **4.9x forward-pass speedup** from sparse dispatch (torch.compile: 4.94x at 10% active)
+- On WikiText-103 at 85M params, MoL with dense FFN thin blocks reaches PPL 30.95, 2.98 better than rank-1 expressiveness ceiling of traditional MoE
+- On Cosmopedia v2 (15B tokens), MoL overtakes dense baselines past 35% of training
+- Scaling to FineWeb-Edu 20B: MoL Hybrid 1+3of15 (2.08B total / 0.61B active) reaches PPL 18.04
+
+**CPU suitability:** GOOD — sparse dispatch with gather/scatter produces numerically identical outputs to dense restricted attention. Speedup scales with sparsity: 1.53x at 57% active, 2.85x at 20%, 4.34x at 10%.
+
+**Composable with:** All AMX features, Spark Transformer (sparsity compounds), LookupFFN (thin blocks reduce FFN compute)
+
+**Implementation status:** NOT implemented. Requires: (1) thin block decomposition, (2) learned down/up projections, (3) hybrid attention (shared softmax + DeltaNet), (4) top-k block routing.
+
+**Optional:** Controlled by `mixture_of_layers.enabled`, `mixture_of_layers.n_blocks`, `mixture_of_layers.d_thin`, `mixture_of_layers.k_active` config flags.
+
+### 15. ParaPO (Paraphrase Preference Optimization) — arXiv:2504.14452 (Apr 2025)
+
+**Source:** Chen et al. (University of Washington, Jul 2025)
+
+**Key findings:**
+- Post-training method to reduce unintentional verbatim reproduction of pre-training data
+- Trains LMs to prefer paraphrased versions of memorized segments over original verbatim content
+- Uses DPO objective on 16k preference pairs
+- On Llama3.1-8B: reduces regurgitation from 17.3 to 12.9 in creative writing (25.4% reduction)
+- Book snippet extraction: 15.6 → 1.6 (90% reduction)
+- **System prompt variant**: allows controlled regurgitation — model can recall famous quotations when instructed
+
+**CPU suitability:** MEDIUM — DPO-based fine-tuning, requires preference pair generation. Lower priority for our CPU-only training setup.
+
+**Composable with:** FTPO (both are preference optimization methods, could be combined)
+
+**Implementation status:** NOT implemented. Requires: (1) memorization detection pipeline, (2) paraphrase generation, (3) DPO trainer.
+
+**Optional:** Controlled by `parapo.enabled`, `parapo.lam` config flags.
+
 ### 10. Flash Attention for CPU — PyTorch RFC-0025
 
 **Key findings:**
@@ -363,10 +429,16 @@ This stack gives us:
 
 4. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution (explicit balancing loss yields significantly lower MaxVio per NeurIPS 2025).
 
-5. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
+5. **Bayesian Repetition Penalty (arXiv:2607.22694):** Frozen-bias correction for attention collapse. O(V) time, no gradient computation. Can rescue collapsed models. Requires corpus prior estimation, EMA bias accumulator. Highest ROI inference-time repair mechanism.
 
-6. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
+6. **Mixture of Layers (MoL, arXiv:2605.09516):** Thin blocks with hybrid attention. 4.9x speedup at 10% active. Composable with Spark + LookupFFN (sparsity compounds). Requires thin block decomposition, DeltaNet integration.
 
-7. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
+7. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
 
-8. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
+8. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
+
+9. **ParaPO (arXiv:2504.14452):** DPO-based regurgitation reduction. Lower priority for CPU training — requires preference pair generation pipeline.
+
+10. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
+
+11. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
