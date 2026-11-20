@@ -24,15 +24,25 @@ Throughput ramps up over the first ~10 steps due to `torch.compile` dynamic reco
 |--------|-------------------|-------------|-------------|
 | Baseline (no AMX) | **21,219** | 1.00x | ✓ Yes |
 | + adaptive_softmax | 14,356 | 0.68x | ✗ No |
-| Full AMX (no MSE) | 15,050 | 0.71x | ✗ No |
-| Full AMX (with MSE) | 8,500 | 0.40x | ✗ No |
+| Full AMX (KL only) | 15,050 | 0.71x | ✗ No |
+| Full AMX (KL+MSE) | 8,500 | 0.40x | ✗ No |
+
+### No-Compile Results (B=1, T=8192, for reference)
+
+| Config | tok/s |
+|--------|-------|
+| Baseline (no AMX) | 25,164 |
+| + imitation (KL only) | 6,529 |
+| + imitation (KL+MSE) | 6,116 |
 
 ### Interpretation
 
 - **Baseline** (no AMX features) meets the 20k target at 21,219 tok/s.
 - **adaptive_softmax** alone drops throughput by 32% (factorized head has overhead).
-- **Full AMX without MSE** (adaptive_softmax + route_stat + imitation KL) drops by 29%.
+- **Full AMX without MSE** (KL divergence only) drops by 29%. The KL divergence is the core DySI imitation loss from Lin et al. (arXiv:2301.13753).
 - **Full AMX with MSE** (hidden-state MSE) drops by 60% — the double forward pass (teacher-forced + free-running) is the main bottleneck.
+- **Imitation loss is fundamentally expensive**: 4x slowdown at B=1, T=8192. The original AMX paper did NOT use imitation loss — it used sampled softmax + SFT to fix generation.
+- **To meet 20k target**: Disable imitation loss (`imitation_lambda: 0.0`). The KL divergence component provides exposure bias correction but is too expensive for high-throughput training.
 
 ## B=1 Results (for reference)
 

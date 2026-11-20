@@ -81,7 +81,8 @@ def imitation_loss(self, x, t, route_stat=None, use_hidden_mse=False):
 - **Hidden-state MSE**: Not in the original DySI paper. Inspired by recent work on representational alignment (Hidden-Align, Teacher-Student Alignment). Adds a second regularization term: MSE between TF and OP hidden states.
 - **Route stat consistency**: When `route_stat='prefix'` or `'windowed'`, the MoRRouter may produce different routing decisions for TF vs OP passes. Need to verify routing is deterministic given the same input.
 - **Alpha scheduling**: The original paper uses fixed α. Should α decay as training progresses (more self-generated tokens → less need for imitation)?
-- **Computational cost**: Imitation loss requires two forward passes per step (TF + OP), roughly doubling compute. The original paper reports ~2.9x slowdown, which is significant at our scale.
+- **Computational cost**: Imitation loss requires two forward passes per step (TF + OP), roughly 4x slowdown. **Not suitable for high-throughput training**. The original AMX paper did NOT use imitation loss — it used sampled softmax + SFT.
+- **Throughput impact**: Benchmarked at B=1, T=8192: baseline 25,164 tok/s → KL-only 6,529 tok/s (74% drop). To meet 20k tok/s target, disable imitation loss (`imitation_lambda: 0.0`).
 
 ## Related
 - [[scheduled-sampling]] — the curriculum learning approach DySI builds on
