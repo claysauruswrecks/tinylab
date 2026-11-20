@@ -461,6 +461,9 @@ class CompositionModel(nn.Module):
                 return (nll * w).sum() / w.sum().clamp(min=1.0)
             h_flat = h.reshape(-1, self.c.d_model)
             t_flat = tgt.reshape(-1)
+            # Use sampled softmax if enabled (AMX v1 style)
+            if self.sample_softmax:
+                return self.adaptive_head.forward_sampled(h_flat, t_flat)
             return self.adaptive_head(h_flat, t_flat)
 
         # Standard tied softmax — last position only
