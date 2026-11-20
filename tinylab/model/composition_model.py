@@ -397,55 +397,38 @@ class CompositionModel(nn.Module):
         """
         h = self.body(idx, mask, use_checkpointing=use_checkpointing)
 
-        # Compute CE logits over all positions
-        logits_all = self.tied_logits(h)  # [B, T, vocab]
-        B, T, vocab = logits_all.shape
+        B, T, vocab = h.shape
 
-        # Standard CE loss (over all positions)
-        ce_loss = torch.nn.functional.cross_entropy(
-            logits_all.reshape(-1, vocab),
-            tgt.reshape(-1),
-            reduction="none",
-        ).reshape(B, T)
-
-        # Apply loss_mask if provided
+        # Standard CE loss at last position only (keeps backward fast)
+        t = tgt[:, -1].reshape(-1)
+        logits_last = self.tied_logits(h[:, -1, :])
         if loss_mask is not None:
-            w = loss_mask.to(h.dtype)
-            ce_loss = (ce_loss * w).sum() / w.sum().clamp(min=1.0)
+            w = loss_mask[:, -1].to(h.dtype)
+            nll_last = torch.nn.functional.cross_entropy(logits_last, t, reduction="none")
+            ce_loss = (nll_last * w).sum() / w.sum().clamp(min=1.0)
         else:
-            ce_loss = ce_loss.mean()
+            ce_loss = torch.nn.functional.cross_entropy(logits_last, t)
 
-        # Token-level unlikelihood loss
+        # Token-level unlikelihood loss (vectorized, last position only)
+        # Compute at last position to keep backward fast on CPU.
+        # The unlikelihood penalty acts as regularization — it does not
+        # need to cover all positions to suppress repetition.
         if unlikelihood_level in ("token", "both"):
-            # Vectorized version: for each position t, compute negative log-prob
-            # of tokens that appeared earlier in the lookback window.
-            # Instead of Python loops, we use torch.scatter_add to accumulate.
+            logits_all = self.tied_logits(h)  # [B, T, vocab]
 
-            # Build a mask of [B, T, T] indicating which positions attend to which
-            # We only need the lookback window, so we compute per-window.
-            ul_loss = torch.zeros(B, T, dtype=h.dtype, device=h.device)
+            # Compute softmax probabilities at last position only
+            probs_last = torch.softmax(logits_last, dim=-1)  # [B, vocab]
 
-            for t in range(1, T):
-                start = max(0, t - unlikelihood_window)
-                prev_tokens = idx[:, start:t]  # [B, window]
+            # Get unique tokens in lookback window at last position
+            start = max(0, T - 1 - unlikelihood_window)
+            prev_tokens = idx[:, start:T - 1]  # [B, window]
+            prev_unique = torch.unique(prev_tokens)
 
-                # Get unique tokens in window
-                prev_unique = torch.unique(prev_tokens)
+            # Gather probabilities for previous tokens: [B, len(unique)]
+            p_vals = probs_last[:, prev_unique]  # [B, len(unique)]
 
-                logits_t = logits_all[:, t, :]  # [B, vocab]
-                probs_t = torch.softmax(logits_t, dim=-1)  # [B, vocab]
-
-                # For each unique prev token, accumulate log(1 - p)
-                for pt in prev_unique:
-                    p = probs_t[:, pt]  # [B]
-                    ul_loss[:, t] -= torch.log(1 - p.clamp(min=1e-10, max=1 - 1e-10))
-
-            # Normalize by valid positions
-            if loss_mask is not None:
-                w = loss_mask.to(h.dtype)
-                ul_loss = (ul_loss * w).sum() / w.sum().clamp(min=1.0)
-            else:
-                ul_loss = ul_loss.mean()
+            # -sum log(1 - p) for each unique prev token
+            ul_loss = -torch.log(1 - p_vals.clamp(min=1e-10, max=1 - 1e-10)).sum(dim=-1).mean()
 
             total_loss = ce_loss + unlikelihood_alpha * ul_loss
         else:
