@@ -255,10 +255,10 @@ This stack gives us:
 5. **✅ DONE:** Sampled softmax in AdaptiveSoftmaxHead — `forward_sampled`, double-backward bug fixed
 6. **✅ DONE:** Adaptive softmax — factorized head with equal-size clusters
 7. **✅ DONE:** Full AMX sweep — 7 experiments, all composable, losses identical (14.78)
+8. **✅ DONE:** Normalized sigmoid gating for MoE — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax). arXiv:2505.10860.
 
 ### In Progress 🟡
-8. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
-9. **🟡 TODO:** Normalized sigmoid gating for MoE — shared experts implemented, gating not implemented
+9. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
 10. **🟡 TODO:** Shared expert FFN branch — implemented via env var, not config-driven
 
 ### Not Yet Started ⬜
@@ -285,14 +285,12 @@ This stack gives us:
 
 1. **Sampled softmax proposal distribution (Diamos Blog, arXiv:1910.09362):** Defaults to uniform. Should use `q ∝ count^0.75` with configurable floor threshold (32 recommended by Diamos). Zero-count vocab rows dominate decoder — 147 rows at logit ≈ 0 became argmax attractors.
 
-2. **Normalized sigmoid gating for MoE (arXiv:2505.10860):** Shared experts implemented, but gating still uses softmax. Normalized sigmoid provides 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax).
+2. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution.
 
-3. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution.
+5. **Best-fit Packing (arXiv:2404.10830):** Offline preprocessing only, no training overhead. Verified: eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction.
 
-4. **Best-fit Packing (arXiv:2404.10830):** Offline preprocessing only, no training overhead. Verified: eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction.
+6. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
 
-5. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
+7. **LookupFFN (arXiv:2403.07221):** Memory-lookup FFN designed for CPU. 8x FLOP reduction, 2.51x faster inference. 80% L1 cache hit rate. Best fit for CPU-only constraint.
 
-6. **LookupFFN (arXiv:2403.07221):** Memory-lookup FFN designed for CPU. 8x FLOP reduction, 2.51x faster inference. 80% L1 cache hit rate. Best fit for CPU-only constraint.
-
-7. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
+8. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.

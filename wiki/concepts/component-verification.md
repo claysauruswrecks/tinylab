@@ -123,23 +123,22 @@ This page tracks the verification status of every component in the CompositionMo
   - **Trade-off:** SwiGLU/GEGLU better perplexity, ReLU² better CPU throughput (sparse activation)
 - **Our choice:** SwiGLU in Block (better perplexity), ReLU² in MoE (better CPU throughput via sparsity)
 
-### 11. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860 ⚠️
+### 11. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860 ✅
 - **File:** `tinylab/model/moe.py::MoEMLP`
 - **Paper:** Nguyen et al. (UT Austin/FPT, May 2025)
 - **Shared experts:** Implemented (via `n_shared` env var/config) ✅
-- **Normalized sigmoid gating:** NOT implemented (we use softmax)
+- **Normalized sigmoid gating:** ✅ IMPLEMENTED — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. Replaces softmax with sigmoid + top-k normalization.
 - **Verified from paper (theoretical analysis):**
   - **Shared experts** converge at O(ε⁻¹/²) for exactly-specified, O(ε⁻¹/⁴) for over-specified — polynomially many data points O(ε⁻²) needed
   - **Routed experts with normalized sigmoid:** converge at O(ε⁻¹/²) parametric rate — same as shared experts
-  - **Routed experts with softmax:** converge at O(ε⁻¹/⁴) or worse (O(ε⁻¹/¹²) for 3 fitted experts) — catastrophic for linear experts
+  - **Routed experts with softmax:** converge at O(ε⁻¹/⁴) or worse (O(ε⁻¹²) for 3 fitted experts) — catastrophic for linear experts
   - **Sample efficiency:** Normalized sigmoid needs O(ε⁻²) data vs O(ε⁻⁴) for softmax — **2x sample efficiency**
   - **Router saturation:** Sigmoid gating causes faster router convergence (~60% saturated after 5% training)
   - **Router change rate:** Sigmoid gating has significantly lower change rate — more stable routing
 - **Empirical validation (SlimPajama LM):**
   - DeepSeek-V3 (sigmoid) and V2 (softmax) both reach final performance in 70-80% of training steps vs Vanilla SMoE
   - SMoE Sigmoid Gating (without shared experts) outperforms Vanilla SMoE and sometimes surpasses DeepSeek variants
-- **Implementation needed:** Replace `softmax` with `sigmoid` in router, normalize weights over top-K
-- **Optional:** Controlled by `moe.gating_type` config flag (TODO: add)
+- **Optional:** Controlled by `gating_type` config flag (softmax/sigmoid)
 
 ## Components with Gaps
 
@@ -263,9 +262,9 @@ This page tracks the verification status of every component in the CompositionMo
 - **Optional:** Would be controlled by `attention_type=nomad`, `quantization=4bit` config flags
 - **Priority:** MEDIUM — inference only, requires 4-bit quantization pipeline
 
-### 21. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 ✅ VERIFIED
+### 21. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 ✅ IMPLEMENTED
 - **File:** `tinylab/model/moe.py`
-- **Current:** Uses softmax gating
+- **Current:** `gating_type="sigmoid"` replaces softmax with sigmoid + top-k normalization
 - **Paper:** Nguyen et al. (UT Austin/FPT, May 2025), "On DeepSeekMoE: Statistical Benefits of Shared Experts and Normalized Sigmoid Gating"
 - **Verified from paper (theoretical analysis):**
   - **Normalized sigmoid gating:** Eliminates polynomial equation solving for routed expert estimation
@@ -283,8 +282,7 @@ This page tracks the verification status of every component in the CompositionMo
   - SMoE Sigmoid Gating (without shared experts) outperforms Vanilla SMoE and sometimes surpasses DeepSeek variants
   - Router saturation: Sigmoid gating causes faster router convergence (~60% saturated after 5% training)
   - Router change rate: Sigmoid gating has significantly lower change rate — more stable routing
-- **Implementation needed:** Replace `softmax` with `sigmoid` in router, normalize weights over top-K
-- **Optional:** Would be controlled by `moe.gating_type` config flag (TODO: add)
+- **Optional:** Controlled by `gating_type` config flag (softmax/sigmoid)
 - **Priority:** P0 — 2x sample efficiency, 70-80% faster convergence, zero inference overhead
 
 ## Optional + Composable Design
@@ -307,7 +305,7 @@ All AMX features in our codebase are optional and composable:
 | `dry_c` | Inference CLI | false | Negligible overhead |
 | `enable_gqa` | `model.enable_gqa` | True | -50% KV memory |
 | `n_shared` | `model.n_shared` | 0 | +70-80% faster convergence |
-| `moe.gating_type` | Plan Phase 2 | "softmax" | TBD (normalized sigmoid) |
+| `gating_type` | `model.gating_type` | "softmax" | 2x sample efficiency (sigmoid) |
 | `logos.enabled` | Plan Phase 4 | false | TBD (1.99x at 64k) |
 | `ffn_type` | Plan Phase 4 | "gemm" | TBD (LookupFFN: 6x FLOP reduction) |
 | `attention_type` | Plan Phase 4 | "standard" | TBD (NoMAD: 2x inference) |
@@ -329,12 +327,12 @@ Based on ROI (impact × feasibility × CPU suitability):
 
 | Priority | Method | Expected Impact | CPU Suitability |
 |----------|--------|----------------|-----------------|
-| P0 | Normalized Sigmoid Gating | 2x sample efficiency, 70-80% faster convergence | GOOD |
-| P1 | LookupFFN | 6x FLOP reduction, 2.51x CPU inference | EXCELLENT |
-| P2 | LoGo | 1.99x speedup at 64k, best long-range recall | GOOD |
-| P3 | FTPO (Antislop) | 90% slop reduction, maintains cross-domain | GOOD |
-| P4 | NoMAD-Attention | 2x inference on 4-bit quantized | EXCELLENT (inference only) |
-| P5 | Best-fit Packing | +4.7% reading comprehension, +16.8% context | GOOD (offline) |
+| ✅ DONE | Normalized Sigmoid Gating | 2x sample efficiency, 70-80% faster convergence | GOOD |
+| P0 | LookupFFN | 6x FLOP reduction, 2.51x CPU inference | EXCELLENT |
+| P1 | LoGo | 1.99x speedup at 64k, best long-range recall | GOOD |
+| P2 | FTPO (Antislop) | 90% slop reduction, maintains cross-domain | GOOD |
+| P3 | NoMAD-Attention | 2x inference on 4-bit quantized | EXCELLENT (inference only) |
+| P4 | Best-fit Packing | +4.7% reading comprehension, +16.8% context | GOOD (offline) |
 
 ## Related
 
