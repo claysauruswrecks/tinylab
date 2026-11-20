@@ -53,9 +53,46 @@ def parse_breakers(s: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+def ids_to_text_unicode(ids) -> str:
+    """Decode token IDs using unicode tokenizer (character-level)."""
+    if isinstance(ids, torch.Tensor):
+        ids = ids.tolist()
+    return "".join(chr(i) if 32 <= i < 127 else f"<{i}>" for i in ids)
+
+
+def ids_to_text_amx(ids, tokenizer=None) -> str:
+    """Decode token IDs using AMX BPE tokenizer."""
+    if isinstance(ids, torch.Tensor):
+        ids = ids.tolist()
+    if tokenizer is not None:
+        try:
+            return tokenizer.decode(ids)
+        except Exception:
+            pass
+    return "".join(f"[{i}]" for i in ids)
+
+
 def load_tokenizer(tokenizer_type: str):
     """Load a tokenizer by type. Returns (tokenizer, tokenizer_type)."""
-    return _load_tokenizer(tokenizer_type)
+    if tokenizer_type == "amx_bpe":
+        from pathlib import Path
+        from tokenizers import Tokenizer
+
+        # Try multiple locations for the AMX BPE tokenizer
+        candidates = [
+            Path(__file__).parent / "inference" / "data" / "tokenizer" / "amx-v1-16k-bpe.json",
+            Path(__file__).parent / "data" / "tokenizer" / "amx-v1-16k-bpe.json",
+            Path(__file__).parent.parent / "data" / "tokenizer" / "amx-v1-16k-bpe.json",
+        ]
+        for amx_path in candidates:
+            if amx_path.exists():
+                return Tokenizer.from_file(str(amx_path)), tokenizer_type
+        # Tokenizer file not found — return None but don't error (pre-existing behavior)
+        return None, tokenizer_type
+    elif tokenizer_type == "unicode":
+        return None, tokenizer_type
+    else:
+        raise ValueError(f"Unknown tokenizer type: {tokenizer_type}")
 
 
 def build_prompt(token: str, tokenizer_type: str, tokenizer=None) -> torch.Tensor:
