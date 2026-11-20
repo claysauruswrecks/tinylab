@@ -712,8 +712,194 @@ def benchmark_nope_attention(config: ModelConfig, seq_len: int, device: str = "c
 
 
 # ──────────────────────────────────────────────────────────────────
-# Full model benchmarks
+# CompositionModel frontier component benchmarks
 # ──────────────────────────────────────────────────────────────────
+
+
+def benchmark_lookup_ffn(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark LookupFFN in isolation.
+
+    LookupFFN replaces matrix multiplication with memory lookups using
+    Hadamard projections and learnable hash tables. Offers 8x FLOP reduction
+    and 2.51x CPU speedup (Zeng et al., ICML 2023).
+    """
+    from ...model.lookup_ffn import LookupFFN
+
+    model = LookupFFN(config.d_model, hidden_dim=1024)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="lookup_ffn",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_spark_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark SparkGLUMLP in isolation.
+
+    Spark Transformer uses activation sparsity in FFNs to reduce FLOPs
+    and improve CPU throughput (You et al., NeurIPS 2025). 2.5x FLOP
+    reduction, 1.79x CPU speedup at density=0.04.
+    """
+    from ...model.spark_mlp import SparkGLUMLP
+
+    model = SparkGLUMLP(config.d_model, config.d_ff, spark_density=0.04)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="spark_mlp",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_hapax_loss(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark Hapax loss masking in isolation.
+
+    Hapax masks loss contributions for positions where the correct token
+    can be retrieved by copying an earlier matching bigram (Sahin et al.,
+    arXiv:2511.05743). Zero compute overhead — mask is computed from targets.
+    """
+    from ...model.hapax import hapax_loss
+
+    # Create dummy logits and targets
+    vocab = config.vocab_size
+    logits = torch.randn(1, seq_len, vocab, device=device)
+    targets = torch.randint(0, vocab, (1, seq_len), device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = hapax_loss(logits, targets, hapax_window=128)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = hapax_loss(logits, targets, hapax_window=128)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="hapax_loss",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_composition_model(
+    config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50,
+    compile_model: bool = False,
+    **model_kwargs,
+) -> FullModelBenchmarkResult:
+    """Benchmark CompositionModel end-to-end forward + backward.
+
+    CompositionModel is the Sandwich + MoR + DeepLoop composition with
+    token-adaptive recursion (Bae et al., arXiv:2507.10524).
+
+    Args:
+        config: ModelConfig.
+        seq_len: Sequence length.
+        device: Device to run on.
+        iters: Number of iterations.
+        compile_model: Whether to use torch.compile.
+        **model_kwargs: Extra kwargs for CompositionModel (e.g. n_rounds,
+            n_experts, route_stat, hapax, spark_density, lookup_ffn).
+    """
+    from ...model.composition_model import CompositionModel
+
+    # Build CompositionModel with optional feature flags
+    comp_model = CompositionModel(config, **model_kwargs)
+    comp_model.eval()
+
+    idx = torch.randint(0, config.vocab_size, (1, seq_len), device=device)
+    mask = torch.zeros(1, seq_len, dtype=torch.float32, device=device)
+
+    # Warmup
+    _ = comp_model.body(idx, mask)
+    torch.compiler.reset()
+
+    if compile_model:
+        comp_model = torch.compile(comp_model, mode="reduce-overhead")
+
+    # Benchmark forward
+    times_fw = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = comp_model.body(idx, mask)
+        t1 = time.perf_counter()
+        times_fw.append((t1 - t0) * 1000)
+
+    # Benchmark backward (fewer iterations)
+    times_bw = []
+    comp_model.train()
+    with torch.no_grad():
+        x_embed = comp_model.emb[idx]
+    x_leaf = x_embed.clone().detach().requires_grad_(True)
+    for _ in range(max(1, iters // 5)):
+        t0 = time.perf_counter()
+        out = comp_model.body(idx, mask)
+        comp_model.zero_grad()
+        loss = out.sum()
+        loss.backward()
+        t1 = time.perf_counter()
+        times_bw.append((t1 - t0) * 1000)
+
+    tok_s_fwd = seq_len / (sum(times_fw) / len(times_fw)) * 1000 if times_fw else None
+    tok_s_bwd = seq_len / (sum(times_bw) / len(times_bw)) * 1000 if times_bw else None
+
+    return FullModelBenchmarkResult(
+        component="composition_model",
+        seq_len=seq_len,
+        mean_ms=sum(times_fw) / len(times_fw),
+        min_ms=min(times_fw),
+        max_ms=max(times_fw),
+        p95_ms=sorted(times_fw)[int(len(times_fw) * 0.95)],
+        backward_mean_ms=sum(times_bw) / len(times_bw) if times_bw else None,
+        backward_min_ms=min(times_bw) if times_bw else None,
+        tok_s_fwd=tok_s_fwd,
+        tok_s_bwd=tok_s_bwd,
+    )
 
 
 def benchmark_full_model(
@@ -959,6 +1145,39 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         nope_result = benchmark_nope_attention(config, seq_len)
         results.append(nope_result.to_dict())
         print(f"    mean={nope_result.mean_ms:.1f}ms, min={nope_result.min_ms:.1f}ms, p95={nope_result.p95_ms:.1f}ms")
+
+        # ── CompositionModel frontier components ──
+
+        # LookupFFN
+        print("  LookupFFN (memory-lookup FFN)...")
+        lkn_result = benchmark_lookup_ffn(config, seq_len)
+        results.append(lkn_result.to_dict())
+        print(f"    mean={lkn_result.mean_ms:.1f}ms, min={lkn_result.min_ms:.1f}ms, p95={lkn_result.p95_ms:.1f}ms")
+
+        # SparkMLP
+        print("  SparkMLP (activation-sparsity FFN)...")
+        spark_result = benchmark_spark_mlp(config, seq_len)
+        results.append(spark_result.to_dict())
+        print(f"    mean={spark_result.mean_ms:.1f}ms, min={spark_result.min_ms:.1f}ms, p95={spark_result.p95_ms:.1f}ms")
+
+        # Hapax loss
+        print("  Hapax loss masking...")
+        hap_result = benchmark_hapax_loss(config, seq_len)
+        results.append(hap_result.to_dict())
+        print(f"    mean={hap_result.mean_ms:.1f}ms, min={hap_result.min_ms:.1f}ms, p95={hap_result.p95_ms:.1f}ms")
+
+        # CompositionModel end-to-end (baseline) — skip if n_layers < 3
+        if config.n_layers >= 3:
+            print("  CompositionModel (baseline, n_rounds=3, n_experts=3)...")
+            comp_result = benchmark_composition_model(config, seq_len, n_rounds=3, n_experts=3)
+            results.append(comp_result.to_dict())
+            print(f"    Forward: mean={comp_result.mean_ms:.1f}ms, tok_s_fwd={comp_result.tok_s_fwd:,.0f}", end="")
+            if comp_result.backward_mean_ms:
+                print(f", tok_s_bwd={comp_result.tok_s_bwd:,.0f}")
+            else:
+                print()
+        else:
+            print(f"  CompositionModel (skipped, config has {config.n_layers} layers, needs >= 3)")
 
     # Full model benchmark
     print("\n[Full model]")
