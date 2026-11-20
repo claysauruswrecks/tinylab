@@ -84,6 +84,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         # adaptive softmax
         "adaptive_softmax",
         "chunks",
+        # Sampled softmax — neg_prob is computed from data at runtime, not passed as kwarg.
         "sample_softmax",
         "n_negatives",
         # Spark Transformer

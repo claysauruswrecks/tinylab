@@ -49,6 +49,40 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
+def compute_neg_prob(
+    token_ids: torch.Tensor,
+    vocab_size: int,
+    power: float = 0.75,
+    smoothing: float = 1.0,
+) -> torch.Tensor:
+    """Compute unigram proposal distribution for negative sampling.
+
+    Uses the Word2Vec tradition: ``neg_prob ∝ (count + smoothing)^power``.
+    The power law down-weights frequent tokens, making negative sampling
+    more informative (Mikolov et al., 2013).
+
+    This matches the AMX v1 recipe and Diamos blog findings:
+    zero-count vocab rows are primary attractors for repetition.
+
+    Args:
+        token_ids: 1-D tensor of token IDs from the dataset [N].
+        vocab_size: Size of the vocabulary.
+        power: Exponent for the power-law (default 0.75, per Word2Vec).
+        smoothing: Additive smoothing to prevent zero probabilities
+            for unseen tokens (default 1.0, per Mikolov 2013).
+
+    Returns:
+        Normalized probability distribution [vocab_size].
+    """
+    # Count token frequencies
+    counts = torch.bincount(token_ids, minlength=vocab_size).float()
+    # Apply smoothing and power law
+    probs = (counts + smoothing) ** power
+    # Normalize to a probability distribution
+    probs = probs / probs.sum()
+    return probs
+
+
 class AdaptiveSoftmaxHead(nn.Module):
     """Factorized softmax head with optional sampled softmax.
 
@@ -139,17 +173,21 @@ class AdaptiveSoftmaxHead(nn.Module):
             self.register_buffer("neg_pool", neg_pool)
         else:
             self.neg_pool = None
-        self.register_buffer("neg_prob", neg_prob if neg_prob is not None else torch.zeros(vocab_size))
+        # neg_prob is set in set_embeddings() — keep a zero placeholder here
+        # for the __init__ path where set_embeddings hasn't been called yet.
+        self.register_buffer("neg_prob", torch.zeros(vocab_size))
 
         # Cluster centroids: the first token in each cluster represents it
         # (or we can use the mean of all embeddings in the cluster)
         # We'll use the mean of embeddings once they're initialized
 
-    def set_embeddings(self, emb: torch.Tensor) -> None:
+    def set_embeddings(self, emb: torch.Tensor, neg_prob: Optional[torch.Tensor] = None) -> None:
         """Set the shared embedding matrix and compute centroids.
 
         Args:
             emb: Embedding tensor [vocab_size, d_model].
+            neg_prob: Unigram proposal distribution [vocab_size].
+                If provided, stored as a register_buffer for negative sampling.
         """
         if self.tied:
             # Store as an nn.Parameter so it is trainable. The forward pass
@@ -171,6 +209,12 @@ class AdaptiveSoftmaxHead(nn.Module):
             centroids.append(centroid)
 
         self.register_buffer("centroids", torch.stack(centroids))  # [K, d]
+
+        # Store neg_prob as a buffer so it survives checkpoints and device moves.
+        if neg_prob is not None:
+            self.register_buffer("neg_prob", neg_prob)
+        else:
+            self.register_buffer("neg_prob", torch.zeros(self.vocab_size))
 
     def forward(
         self,

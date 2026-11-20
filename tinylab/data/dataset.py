@@ -1224,6 +1224,46 @@ class TokenizedDataset:
 
     # -- convenience ----------------------------------------------------------
 
+    def create_neg_prob(
+        self,
+        vocab_size: int,
+        sample_steps: int = 10000,
+        power: float = 0.75,
+        smoothing: float = 1.0,
+    ) -> torch.Tensor:
+        """Compute unigram proposal distribution from a dataset sample.
+
+        Iterates through ``sample_steps`` sequences, counts token
+        frequencies, applies the power-law ``(count + smoothing)^power``,
+        and normalizes to a probability distribution.
+
+        This matches the Word2Vec tradition (Mikolov et al., 2013):
+        the proposal distribution should down-weight frequent tokens
+        so that negative sampling is more informative.
+
+        Args:
+            vocab_size: Size of the vocabulary.
+            sample_steps: Number of sequences to sample (default 10,000).
+            power: Exponent for the power-law (default 0.75, per Word2Vec).
+            smoothing: Additive smoothing (default 1.0, per Mikolov 2013).
+
+        Returns:
+            Normalized probability distribution [vocab_size].
+        """
+        from .adaptive_softmax import compute_neg_prob
+
+        all_ids: list[int] = []
+        count = 0
+        for seq in self:
+            all_ids.extend(seq.tolist())
+            count += 1
+            if count >= sample_steps:
+                break
+        if not all_ids:
+            return torch.zeros(vocab_size)
+        token_ids = torch.tensor(all_ids, dtype=torch.long)
+        return compute_neg_prob(token_ids, vocab_size, power, smoothing)
+
     def create_training_batch(self, seq: torch.Tensor) -> Dict[str, torch.Tensor]:
         """Wrap a raw token sequence into a training batch.
 

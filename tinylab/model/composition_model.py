@@ -74,6 +74,7 @@ class CompositionModel(nn.Module):
         lookup_ffn: bool = False,
         lookup_hash_bits: int = 8,
         lookup_n_hashes: int = 4,
+        neg_prob: Optional[torch.Tensor] = None,
     ) -> None:
         super().__init__()
         self.c = c
@@ -158,7 +159,19 @@ class CompositionModel(nn.Module):
                 tied=True,
                 n_negatives=n_negatives if self.sample_softmax else 0,
             )
-            self.adaptive_head.set_embeddings(self._emb)
+            self.adaptive_head.set_embeddings(self._emb, neg_prob=neg_prob)
+
+    def set_neg_prob(self, neg_prob: torch.Tensor) -> None:
+        """Update the negative sampling proposal distribution after creation.
+
+        Useful when neg_prob is computed from the dataset after model
+        construction (common in training pipelines).
+
+        Args:
+            neg_prob: Unigram proposal distribution [vocab_size].
+        """
+        if self.adaptive_head is not None:
+            self.adaptive_head.neg_prob = neg_prob
 
     # ------------------------------------------------------------------ #
     #  Tied readout helpers                                                #

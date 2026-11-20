@@ -841,6 +841,26 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     stored, trainable = count_params(model)
     print(f"Phase 2 done: {stored:,} stored params")
 
+    # Compute negative sampling proposal distribution from data.
+    # This is the Word2Vec count^0.75 distribution — down-weights frequent
+    # tokens so negative sampling is more informative (Mikolov et al., 2013).
+    if hasattr(model, "adaptive_softmax") and model.adaptive_softmax:
+        sample_softmax = getattr(args, "sample_softmax", False) or getattr(
+            config.model, "adaptive_softmax_sample_softmax", False
+        )
+        if sample_softmax:
+            print("Phase 2.5: Computing neg_prob from data (count^0.75)...")
+            model_vocab_size = model.emb.shape[0]
+            neg_prob = dataset.create_neg_prob(
+                vocab_size=model_vocab_size,
+                sample_steps=10000,
+                power=0.75,
+                smoothing=1.0,
+            )
+            model.set_neg_prob(neg_prob)
+            nonzero = int((neg_prob > 0).sum())
+            print(f"  neg_prob: {nonzero:,}/{model_vocab_size:,} nonzero (count^0.75 distribution)")
+
     # Resume: load model state, optimizer state, and training state from checkpoint if available
     resume_step = 0
     resume_tokens_seen = 0
