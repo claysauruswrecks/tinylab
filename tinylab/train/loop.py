@@ -172,15 +172,30 @@ def training_loop(session: TrainingSession) -> None:
 
     try:
         print("Starting training loop...", flush=True)
+        print(f"  batch_size={batch_size}, seq_length={config.data.sequence_length}", flush=True)
+        t0 = time.time()
         dl = create_dataloader(dataset, batch_size=batch_size)
+        print(f"  [TIMING] dataloader created in {time.time()-t0:.1f}s, type={type(dl).__name__}", flush=True)
+        t0 = time.time()
         batch_iter = iter(dl)
-        for batch in batch_iter:
+        print(f"  [TIMING] batch_iter created in {time.time()-t0:.1f}s", flush=True)
+        t0 = time.time()
+        batch = next(batch_iter)
+        print(f"  [TIMING] first batch received in {time.time()-t0:.1f}s, keys={list(batch.keys())}", flush=True)
+        # Iterate: first batch already fetched, then continue from iterator
+        while True:
             prep_start = time.time()
+            t0 = time.time()
             input_ids = batch["input_ids"].to(device)
+            print(f"  [TIMING] step={step} input_ids .to(device) in {time.time()-t0:.1f}s", flush=True)
+            t0 = time.time()
             labels = batch["labels"].to(device)
+            print(f"  [TIMING] step={step} labels .to(device) in {time.time()-t0:.1f}s", flush=True)
             loss_mask = batch.get("loss_mask", None)
             if loss_mask is not None:
+                t0 = time.time()
                 loss_mask = loss_mask.to(device)
+                print(f"  [TIMING] step={step} loss_mask .to(device) in {time.time()-t0:.1f}s", flush=True)
 
             # Apply seq_len_cap and padding
             cap = args.seq_len_cap or config.data.sequence_length
@@ -190,15 +205,22 @@ def training_loop(session: TrainingSession) -> None:
                 if loss_mask is not None:
                     loss_mask = loss_mask[:, :cap]
 
+            t0 = time.time()
             input_ids, _ = _pad_to_fit(input_ids, model)
+            print(f"  [TIMING] step={step} pad input_ids in {time.time()-t0:.1f}s", flush=True)
+            t0 = time.time()
             labels, _ = _pad_to_fit(labels, model)
+            print(f"  [TIMING] step={step} pad labels in {time.time()-t0:.1f}s", flush=True)
             if loss_mask is not None:
+                t0 = time.time()
                 loss_mask, _ = _pad_to_fit(loss_mask, model)
+                print(f"  [TIMING] step={step} pad loss_mask in {time.time()-t0:.1f}s", flush=True)
             batch_prep_elapsed_total += time.time() - prep_start
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
             # ------------------------------------------------------------------
+            t0 = time.time()
             if reasoning_mode:
                 loss = _run_reasoning_step(
                     model,
@@ -232,9 +254,12 @@ def training_loop(session: TrainingSession) -> None:
                     use_cp,
                     use_amp,
                 )
+            print(f"  [TIMING] step={step} forward+loss in {time.time()-t0:.1f}s", flush=True)
 
             # Backward pass
+            t0 = time.time()
             loss.backward()
+            print(f"  [TIMING] step={step} backward in {time.time()-t0:.1f}s", flush=True)
 
             # Gradient clipping
             if config.optim.grad_clip > 0:
@@ -245,6 +270,7 @@ def training_loop(session: TrainingSession) -> None:
             for param_group in optimizer.param_groups:
                 param_group["lr"] = lr
             optimizer.step()
+            print(f"  [BATCH] step={step} optimizer step done", flush=True)
 
             # Gradient-overlap tracking
             grad_norm_sq = 0.0
@@ -440,6 +466,9 @@ def training_loop(session: TrainingSession) -> None:
                     )
                 print(f"Reached target tokens ({tokens_added:,} added / {tokens_seen:,} total). Stopping.")
                 break
+
+            # Fetch next batch
+            batch = next(batch_iter)
 
     except KeyboardInterrupt:
         print(f"\nInterrupted at step {step}, tokens_seen={tokens_seen:,}")
