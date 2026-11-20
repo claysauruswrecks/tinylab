@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: concept
 tags: [training, repetition-suppression, frontier, cpu-native]
-sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273]
+sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676]
 confidence: high
 state: draft
 ---
@@ -201,6 +201,81 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 
 **Optional:** Controlled by `attention_type=nomad`, `quantization=4bit` config flags.
 
+### 10. Spark Transformer — arXiv:2506.06644 (NeurIPS 2025)
+
+**Source:** You et al. (Oct 2025)
+
+**Key findings:**
+- Reactivates activation sparsity in both FFN and attention using top-k masking
+- Lazy neuron phenomenon — vast majority of FFN neurons inactive per token
+- **Statistical top-k**: linear-time approximate algorithm, avoids costly sorting
+- Reallocates existing FFN parameters and attention key embeddings for low-cost predictor
+- No extra parameters needed
+
+**Effect:**
+- Only 8% of FFN neurons activated per token
+- Each token attends to max 256 tokens (out of full context)
+- 2.5× FLOP reduction
+- **1.64–1.79× wall-time speedup on CPU** (prefill/decode)
+- 1.40× speedup on GPU (T4)
+- Competitive with Gemma-2 on standard benchmarks
+
+**CPU suitability:** EXCELLENT — designed specifically for CPU speedup via activation sparsity
+**Composable with:** All AMX features, SWA-RoPE, NoPE, MoE (sparsity compounds)
+**Training compatibility:** Full pretraining with standard recipe — no special training procedure
+
+**Implementation status:** NOT implemented. Requires Spark FFN (sparsity-aware GLU) and Spark Attention (max 256 tokens via statistical top-k).
+
+**Optional:** Controlled by `spark.enabled`, `spark.ffn_topk`, `spark.attn_topk`, `spark.sparsity` config flags.
+
+### 11. Hapax — arXiv:2511.05743 (Nov 2025)
+
+**Source:** Baulab (Nov 2025)
+
+**Key findings:**
+- Training regime that masks loss contribution of tokens predictable by induction heads
+- 31.7% of tokens (from 40B Pile tokens) masked — only tokens that cannot be predicted by induction contribute to loss
+- Models develop fewer and weaker induction heads
+- **Abstractive ICL preserved and improved** — 13/21 tasks better than vanilla, 24/25 when controlling for label overlap
+- Suggests abstractive ICL does NOT causally depend on induction heads
+
+**How it works:**
+- Loss masking: tokens that contain a matching n-gram (n>1) within context window are excluded from loss
+- First token of any repeated n-gram is left unmasked
+- Masked tokens still visible to model components — only loss computation excluded
+- Thresholded variant uses cosine similarity > 0.3 instead of exact matching (masks 52.5% of tokens)
+
+**CPU suitability:** EXCELLENT — zero overhead (same forward+backward as baseline, just loss masking)
+**Composable with:** All AMX features, unlikelihood loss, sampled softmax
+**Training compatibility:** Full pretraining — just mask loss at positions with induction-predictable tokens
+
+**Implementation status:** NOT implemented. Requires: (1) induction head detection module, (2) loss masking logic in training loop, (3) n-gram matching for positions to mask.
+
+**Optional:** Controlled by `hapax.enabled`, `hapax.ngram_order`, `hapax.cosine_threshold` config flags.
+
+### 12. FOCUS & RePAIR — arXiv:2608.26676 (Aug 2026)
+
+**Source:** Korean researchers (Aug 2026)
+
+**Key findings:**
+- Addresses repetition amplification in pruned LLMs
+- Decomposes degeneration into loop entry risk and loop persistence
+- Persistence controlled by escape mass assigned to plausible alternatives
+- **FOCUS**: Reweights distillation toward high-confidence teacher regions to suppress leakage
+- **RePAIR**: Uses onset-centered positive/negative continuation pairs with margin loss to promote alternatives
+
+**Effect:**
+- Consistently reduces repetition in open-ended continuation and instruction-based generation
+- Token-level analysis of degeneration as dynamical process
+- Post-pruning fine-tuning compatible
+
+**CPU suitability:** MEDIUM — requires fine-tuning pipeline, margin loss computation
+**Composable with:** Unlikelihood loss, FTPO, sampled softmax
+
+**Implementation status:** NOT implemented. Requires: (1) loop entry/persistence analysis, (2) FOCUS distillation reweighting, (3) RePAIR margin loss on continuation pairs.
+
+**Optional:** Controlled by `focus.enabled`, `repair.enabled`, `repair.margin` config flags.
+
 ### 10. Flash Attention for CPU — PyTorch RFC-0025
 
 **Key findings:**
@@ -294,3 +369,9 @@ This stack gives us:
 7. **LookupFFN (arXiv:2403.07221):** Memory-lookup FFN designed for CPU. 8x FLOP reduction, 2.51x faster inference. 80% L1 cache hit rate. Best fit for CPU-only constraint.
 
 8. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
+
+9. **Spark Transformer (arXiv:2506.06644):** Activation sparsity in FFN + attention. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Requires statistical top-k for efficient sparsity. High priority — zero extra parameters.
+
+10. **Hapax (arXiv:2511.05743):** Loss masking for induction-predictable tokens. Zero overhead, better abstractive ICL, fewer induction heads. Requires induction head detection + n-gram matching. Zero-cost training improvement.
+
+11. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.

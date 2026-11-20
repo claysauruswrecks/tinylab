@@ -296,7 +296,58 @@ ffn:
 - Config: `attention_type="nomad"` or `"standard"` (default)
 - **Limitation:** Inference only, not training; requires 4-bit quantization pipeline
 
-### 4.4 Flash Attention for CPU — PyTorch RFC-0025
+### 4.4 Spark Transformer — arXiv:2506.06644 (NeurIPS 2025)
+**Cost:** Medium — adds top-k masking for FFN and attention sparsity
+**Effect:** 2.5× FLOP reduction, 1.64–1.79× wall-time speedup on CPU
+**Source:** You et al. (Oct 2025, NeurIPS 2025)
+
+**Key insight:** Lazy neuron phenomenon — vast majority of FFN neurons are inactive per token. Spark reactivates sparsity without degrading quality via top-k masking and a low-cost predictor.
+
+**Implementation:**
+- File: `tinylab/model/spark_ffn.py` — sparsity-aware FFN with statistical top-k
+- File: `tinylab/model/spark_attention.py` — attention with max 256 tokens
+- **Statistical top-k:** linear-time approximate algorithm (fits Gaussian to activation scores, estimates threshold) — avoids costly sorting
+- Reallocates existing FFN parameters and attention key embeddings for predictor (no extra params)
+- Config: `spark.enabled`, `spark.ffn_topk`, `spark.attn_topk`, `spark.sparsity`
+
+**API:**
+```yaml
+spark:
+  enabled: false
+  ffn_topk: 8        # number of FFN neurons to activate per token (default: 8% of hidden_dim)
+  attn_topk: 256     # max tokens to attend to per position
+  sparsity: 0.92     # target sparsity level (0.92 = 92% neurons inactive)
+```
+
+### 4.5 Hapax — arXiv:2511.05743 (Nov 2025)
+**Cost:** Zero overhead (same forward+backward as baseline — just loss masking)
+**Effect:** Better abstractive ICL (13/21 tasks improved), fewer induction heads, no repetition amplification
+**Source:** Baulab (Nov 2025)
+
+**Key insight:** Inductive copying (induction heads) is NOT essential for abstractive ICL. By masking loss for induction-predictable tokens, models develop better abstractive reasoning without the repetition amplification that comes from strong induction heads.
+
+**Implementation:**
+- File: `tinylab/train/loss_masking.py` — induction head detection + loss masking
+- Detects tokens predictable by matching n-grams in context
+- Masked tokens still visible to model — only loss computation excluded
+- Config: `hapax.enabled`, `hapax.ngram_order`, `hapax.cosine_threshold`
+
+**API:**
+```yaml
+hapax:
+  enabled: false
+  ngram_order: 2       # n-gram order for induction detection (2 = bigram)
+  cosine_threshold: 0.3  # cosine similarity threshold for approximate matching
+  mask_fraction: 0.317  # expected fraction of tokens to mask (empirical)
+```
+
+**Mechanics:**
+- For each position t, check if token x[t] can be predicted by matching an n-gram ending at position t-1
+- If match found, mask loss at position t (set loss_mask[t] = 0)
+- First token of any repeated n-gram is left unmasked
+- Thresholded variant uses embedding cosine similarity > τ instead of exact matching
+
+### 4.6 Flash Attention for CPU — PyTorch RFC-0025
 **Cost:** Zero — native PyTorch CPU support (PT 2.1+)
 **Effect:** Up to 3.27× speedup on training (float32, causal)
 **Source:** PyTorch RFC-2025
@@ -330,9 +381,12 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 10 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
 | 11 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
 | 12 | Best-fit Packing | 2 | +16.8% context following | 🟡 TODO (Phase 2) |
-| 13 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |
-| 14 | Sequence-level UL | 3 | 90% n-gram reduction | ⬜ Too expensive |
-| 15 | CTSD | 3 | Deployed at Alibaba | ⬜ Untested on CPU |
+| 13 | **Spark Transformer** | 4 | 2.5× FLOP reduction, 1.79× CPU speedup | ⬜ TODO (Phase 4) |
+| 14 | **Hapax** | 4 | Zero overhead, better abstractive ICL | ⬜ TODO (Phase 4) |
+| 15 | FOCUS & RePAIR | 3 | Margin loss for repetition | ⬜ TODO (Phase 3) |
+| 16 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |
+| 17 | Sequence-level UL | 3 | 90% n-gram reduction | ⬜ Too expensive |
+| 18 | CTSD | 3 | Deployed at Alibaba | ⬜ Untested on CPU |
 
 ## Testing Strategy
 

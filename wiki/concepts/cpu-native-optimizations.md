@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: concept
 tags: [cpu, training, inference, optimization, torch-compile, simd]
-sources: [arxiv.org/abs/2403.01273, arxiv.org/abs/2403.07221, arxiv.org/abs/2608.29539, github.com/pytorch/pytorch/issues/161757, blog.ezyang.com/2025/08/state-of-torch-compile-august-2025/]
+sources: [arxiv.org/abs/2403.01273, arxiv.org/abs/2403.07221, arxiv.org/abs/2608.29539, arxiv.org/abs/2506.06644, arxiv.org/abs/2502.12444, github.com/pytorch/pytorch/issues/161757, blog.ezyang.com/2025/08/state-of-torch-compile-august-2025/]
 confidence: high
 state: draft
 ---
@@ -17,7 +17,46 @@ This page consolidates frontier CPU training and inference optimizations relevan
 
 ## CPU-Specific Attention Optimizations
 
-### 1. NoMAD-Attention — arXiv:2403.01273
+### 1. Spark Transformer — arXiv:2506.06644 (NEURIPS 2025)
+- **Source:** You et al. (Oct 2025, NeurIPS 2025)
+- **Method:** Reactivates activation sparsity in both FFN and attention using top-k masking
+- **Key insight:** Lazy neuron phenomenon — vast majority of FFN neurons are inactive per token. Modern Transformers moved away from ReLU (which enables this). Spark re-enables sparsity without degrading quality.
+- **How it works:**
+  - Top-k masking for explicit sparsity control
+  - **Statistical top-k**: linear-time approximate algorithm that avoids costly sorting (fits Gaussian to activation scores, estimates threshold)
+  - Reallocates existing FFN parameters and attention key embeddings to form a low-cost predictor for identifying activated entries
+  - No extra parameters needed
+- **Effect:**
+  - Only 8% of FFN neurons activated per token
+  - Each token attends to max 256 tokens (out of full context)
+  - 2.5x FLOP reduction
+  - **1.64-1.79x wall-time speedup on CPU** (prefill/decode)
+  - 1.40x speedup on GPU (T4)
+  - Competitive with Gemma-2 on standard benchmarks
+- **CPU suitability:** EXCELLENT — designed for CPU speedup via activation sparsity
+- **Composable with:** All AMX features, SWA-RoPE, NoPE, MoE (sparsity compounds)
+- **API:** `spark.enabled`, `spark.ffn_topk`, `spark.attn_topk`, `spark.sparsity`
+- **Implementation status:** 🔲 Not implemented — requires Spark FFN (sparsity-aware) and Spark Attention (max 256 tokens)
+- **Training compatibility:** Full pretraining with standard recipe — no special training procedure
+
+### 2. SparAMX — arXiv:2502.12444
+- **Source:** AbouElhamayed et al. (Feb 2025)
+- **Method:** Unstructured sparsity + Intel AMX for compressed LLM inference
+- **Key insight:** AMX (Advanced Matrix Extensions) on Intel CPUs combined with unstructured sparsity accelerates memory-bound decoding
+- **How it works:**
+  - Custom sparse kernels replace all linear layers
+  - First demonstration of unstructured sparsity in attention computation
+  - Open-source PyTorch integration
+- **Effect:**
+  - 1.42x end-to-end latency reduction on linear layers
+  - 1.14x speedup in attention computation
+  - No accuracy loss
+- **CPU suitability:** EXCELLENT — specifically targets Intel AMX CPUs
+- **Composable with:** torch.compile, all AMX features
+- **Implementation status:** 🔲 Not implemented — requires Intel AMX hardware + custom sparse kernels
+- **Our constraint:** macOS aarch64 (Apple Silicon) — SparAMX targets Intel AMX, not applicable to our hardware
+
+### 3. NoMAD-Attention — arXiv:2403.01273
 - **Source:** Zhang et al. (2024)
 - **Method:** Replaces MAD (multiply-add) matrix operations in attention with SIMD register lookups
 - **Key insight:** Modern CPUs have SIMD registers that allow ultra-low-latency lookups in batch. NoMAD-Attention uses repeated fast accesses to SIMD registers to compute attention scores
@@ -27,7 +66,7 @@ This page consolidates frontier CPU training and inference optimizations relevan
 - **Composable with:** torch.compile, GQA, SWA
 - **Implementation status:** 🔲 Not implemented — requires SIMD register access, needs Triton or custom kernel
 
-### 2. Flash Attention for CPU — PyTorch RFC (2025)
+### 4. Flash Attention for CPU — PyTorch RFC (2025)
 - **Source:** PyTorch RFC-0025, submitted for PT 2.1
 - **Method:** Fused SDPA (Flash Attention) implementation for CPU backend
 - **Implementation:**
@@ -115,15 +154,17 @@ This page consolidates frontier CPU training and inference optimizations relevan
 
 ## Implementation Priority for CPU
 
-| Method | Training | Inference | Cost | Implementation Effort |
-|--------|----------|-----------|------|----------------------|
-| torch.compile max-autotune | ✅ | ✅ | Zero | Low (env var) |
-| Flash Attention for CPU | ✅ | ✅ | Zero | Medium (PyTorch upgrade) |
-| LookupFFN | ✅ | ✅ | Low | Medium |
-| NoMAD-Attention | ❌ | ✅ | Low | High (SIMD kernels) |
-| LoGo | ✅ | ✅ | Medium | High (new layer type) |
-| DuoAttention | ❌ | ✅ | Low | Medium |
-| H2O | ❌ | ✅ | Low | Medium |
+|| Method | Training | Inference | Cost | Implementation Effort | CPU Relevance |
+||--------|----------|-----------|------|----------------------|---------------|
+|| torch.compile max-autotune | ✅ | ✅ | Zero | Low (env var) | HIGH |
+|| Flash Attention for CPU | ✅ | ✅ | Zero | Medium (PyTorch upgrade) | HIGH |
+|| **Spark Transformer** | ✅ | ✅ | Medium | **Medium** | **EXCELLENT** |
+|| LookupFFN | ✅ | ✅ | Low | Medium | HIGH |
+|| NoMAD-Attention | ❌ | ✅ | Low | High (SIMD kernels) | HIGH |
+|| LoGo | ✅ | ✅ | Medium | High (new layer type) | GOOD |
+|| DuoAttention | ❌ | ✅ | Low | Medium | MEDIUM |
+|| H2O | ❌ | ✅ | Low | Medium | MEDIUM |
+|| SparAMX | ❌ | ✅ | Low | Medium | LOW (Intel-only) |
 
 ## Related
 
