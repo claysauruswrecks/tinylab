@@ -51,50 +51,36 @@ unlikelihood:
 - Add to existing loss: `total_loss = ce_loss + unlikelihood_loss`
 - No extra forward pass needed — computed from the same logits
 
-### 1.2 LZ Penalty for Inference
+### 1.2 LZ Penalty for Inference ✅ IMPLEMENTED
 **Cost:** 0.03-0.55% throughput overhead (on GPU), TBD on CPU
 **Effect:** Zero degenerate repetition
 **Source:** arXiv:2504.20131
 
-**Implementation:**
-- File: `tinylab/model/inference.py` — add `lz_penalty` function
-- Config flag: `lz_penalty.enabled`, `lz_penalty.alpha`, `lz_penalty.window`, `lz_penalty.buffer`
-- Applied during generation (sampling), not training
-
-**API:**
-```yaml
-lz_penalty:
-  enabled: false
-  alpha: 0.15
-  window: 512
-  buffer: 32
-```
+**Implementation:** ✅ Done in `inference/common.py`
+- `lz_penalty_logits()` — LZ77 codelength penalty computation
+- `sample_top_p_with_penalties()` — combined sampling with LZ + DRY-C
+- CLI flags: `--lz-penalty`, `--lz-alpha`, `--lz-window`, `--lz-buffer`
+- Interactive mode: `lz=on` / `lz=off` commands
 
 **Mechanics:**
 1. Simulate LZ77 sliding window compression over generated tokens
 2. Compute codelength change for each vocabulary token
-3. Add codelength change to logits: `logits += alpha * delta_codelength`
+3. Add codelength change to logits: `logits -= alpha * delta_codelength`
 4. Sample from modified distribution
+5. Logits clamped to [-1e6, 1e6] to prevent softmax overflow
 
-### 1.3 DRY-C (Exponential Count Penalty) for Inference
+### 1.3 DRY-C (Exponential Count Penalty) for Inference ✅ IMPLEMENTED
 **Cost:** Negligible — simple token counting, no compression needed
 **Effect:** Cuts loops from 167 to 34 (80% reduction); 0 loops reaching length limit
 **Source:** arXiv:2610.24715
 
-**Implementation:**
-- File: `tinylab/model/inference.py` — add `dry_c_penalty` function
-- Config flag: `dry_c.enabled`, `dry_c.lambda`, `dry_c.breakers`
-- Applied during generation (sampling), not training
-- Complements LZ Penalty: DRY-C handles training-time loops, LZ handles inference-time
+**Implementation:** ✅ Done in `inference/common.py`
+- `dry_c_penalty_logits()` — exponential count penalty computation
+- `sample_top_p_with_penalties()` — combined sampling with LZ + DRY-C
+- CLI flags: `--dry-c`, `--dry-c-lambda`, `--dry-c-base`, `--dry-c-breakers`, `--dry-c-lookback`
+- Interactive mode: `dryc=on` / `dryc=off` commands
 
-**API:**
-```yaml
-dry_c:
-  enabled: false
-  lambda: 2.0        # base of exponential penalty growth
-  breakers: ["\n\n", "\n---"]  # sequence breakers
-  lookback: 2048     # max look-back window
-```
+**Overflow protection:** Exponent clamped to 20 (2^20 = 1M), penalty clamped to 1e6
 
 **Mechanics:**
 1. Track verbatim recurrences of each token sequence
