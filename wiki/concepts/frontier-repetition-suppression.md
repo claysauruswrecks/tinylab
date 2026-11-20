@@ -45,14 +45,16 @@ This page consolidates all frontier methods for suppressing repetition in langua
 
 ### 4. DRY-C (Exponential Count Penalty) — arXiv:2610.24715
 - **Source:** "When Do Repetition Loops Lock?" (Oct 2026)
+- **Implementation status:** ✅ Implemented in `inference/common.py`
 - **Training cost:** N/A (inference-time only, complements LZ Penalty)
 - **Effectiveness:** Cuts loops from 167 to 34 (80% reduction); cuts loops reaching length limit from 150 to 0
 - **Key insight:** DRY sampler has a "blind spot" — sequence breakers cap the penalty at `λb^(g-1-a)` for loops whose longest breaker-free run has g tokens. 61% of locked units with g=6 stay locked under DRY.
 - **DRY-C fix:** Add a count term that grows exponentially with the number of verbatim recurrences, up to its look-back window. This closes the blind spot.
 - **Accuracy impact:** DRY's own length term costs 2.5–14.2 points on GSM8K/MATH-500; DRY-C keeps the default sampler's accuracy
 - **CPU suitability:** GOOD for inference (simple counting, no compression needed)
+- **Overflow protection:** Exponent clamped to 20 (2^20 = 1M), penalty clamped to 1e6
 - **Composable with:** LZ Penalty (DRY-C handles training-time loops, LZ handles inference-time)
-- **Optional:** controlled by `dry_c.enabled`, `dry_c.lambda`, `dry_c.breakers` config flags
+- **Optional:** controlled by `--dry-c` CLI flag, `dry_c.lambda`, `dry_c.base`, `dry_c.breakers` config flags
 
 ### 3. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
 - **Training cost:** 29x slower (iterative n-gram checks)
@@ -82,8 +84,10 @@ This page consolidates all frontier methods for suppressing repetition in langua
 | Unlikelihood (token) | No effect | Excellent | High | None |
 | LZ Penalty | No effect | Excellent | High | Low |
 | FTPO (Antislop) | No effect | Excellent | High | Low |
-| DRY-C | No effect | Excellent | High | Low |
-| Imitation Loss (DySI) | No effect | Moderate | Low | High |
+| DRY-C | No effect | Excellent | High | Low | Implemented: `inference/common.py::dry_c_penalty_logits`, CLI flags `--dry-c`, `--dry-c-lambda`, `--dry-c-base`, `--dry-c-breakers`, `--dry-c-lookback` |
+| Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
+| Unlikelihood (token) | No effect | Excellent | High | None | Not yet implemented |
+| Unlikelihood (sequence) | No effect | Excellent | Low | High | Not yet implemented |
 
 ## Recommended Stack for CPU Training
 
