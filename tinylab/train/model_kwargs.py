@@ -78,6 +78,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "imitation_use_hidden_mse",
         "depth_scale",
         # adaptive softmax
+        "adaptive_softmax",
         "chunks",
         "sample_softmax",
         ]
@@ -149,6 +150,7 @@ class ModelKwargs:
     route_stat: str | None = None
     imitation_lambda: float | None = None
     imitation_use_hidden_mse: bool | None = None
+    adaptive_softmax: bool | None = None
     chunks: tuple[int, ...] | None = None
     sample_softmax: bool | None = None
 
