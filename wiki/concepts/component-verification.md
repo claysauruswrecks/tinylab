@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: reference
 tags: [verification, architecture, cpu-native, optional, composable]
-sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2403.01273, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621]
+sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621]
 confidence: high
 state: current
 ---
@@ -310,6 +310,9 @@ All AMX features in our codebase are optional and composable:
 | `ffn_type` | Plan Phase 4 | "gemm" | TBD (LookupFFN: 6x FLOP reduction) |
 | `attention_type` | Plan Phase 4 | "standard" | TBD (NoMAD: 2x inference) |
 | `global_ratio` | Plan Phase 4 | 0.5 | TBD (LoGo: sparse global) |
+| `spark` | Plan Phase 4 | disabled | TBD (Spark: 2.5x FLOP reduction, 1.79x CPU) |
+| `hapax` | Plan Phase 4 | disabled | TBD (Hapax: zero overhead, better ICL) |
+| `fpto` | Plan Phase 3 | disabled | TBD (FTPO: 90% slop reduction) |
 
 ### Composable Combinations
 
@@ -328,11 +331,13 @@ Based on ROI (impact × feasibility × CPU suitability):
 | Priority | Method | Expected Impact | CPU Suitability |
 |----------|--------|----------------|-----------------|
 | ✅ DONE | Normalized Sigmoid Gating | 2x sample efficiency, 70-80% faster convergence | GOOD |
-| P0 | LookupFFN | 6x FLOP reduction, 2.51x CPU inference | EXCELLENT |
-| P1 | LoGo | 1.99x speedup at 64k, best long-range recall | GOOD |
-| P2 | FTPO (Antislop) | 90% slop reduction, maintains cross-domain | GOOD |
-| P3 | NoMAD-Attention | 2x inference on 4-bit quantized | EXCELLENT (inference only) |
-| P4 | Best-fit Packing | +4.7% reading comprehension, +16.8% context | GOOD (offline) |
+| P0 | **Spark Transformer** | 2.5x FLOP reduction, 1.79x CPU speedup | **EXCELLENT** |
+| P0 | **Hapax** | Zero overhead, better abstractive ICL | **EXCELLENT** |
+| P1 | LookupFFN | 6x FLOP reduction, 2.51x CPU inference | EXCELLENT |
+| P2 | LoGo | 1.99x speedup at 64k, best long-range recall | GOOD |
+| P3 | FTPO (Antislop) | 90% slop reduction, maintains cross-domain | GOOD |
+| P4 | NoMAD-Attention | 2x inference on 4-bit quantized | EXCELLENT (inference only) |
+| P5 | Best-fit Packing | +4.7% reading comprehension, +16.8% context | GOOD (offline) |
 
 ## Related
 
