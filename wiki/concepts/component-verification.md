@@ -78,20 +78,24 @@ This page tracks the verification status of every component in the CompositionMo
 - **Paper:** Bae et al. (2025), NeurIPS
 - **Core idea:** Token-level adaptive recursion via lightweight router ✅
 - **Router architecture:** `Linear(d → 1)` (no bias) — matches paper's "linear router" with sigmoid/tanh normalization downstream ✅
-- **Two routing strategies in paper:**
+- **Two routing strategies in paper (fresh NeurIPS 2025 research):**
   - **Token-choice:** Each token assigned to a fixed recursion depth upfront (top-1 softmax or sigmoid) ✅ Our implementation
+    - Softmax activation + MLP router performs best
+    - Explicit balancing loss yields significantly lower MaxVio vs loss-free biasing
   - **Expert-choice:** At each recursion step, router selects top-k tokens to continue (hierarchical filtering) — NOT implemented
-- **Paper findings (important):**
-  - Expert-choice routing: sigmoid normalization + linear router yields best performance; auxiliary loss better than auxiliary router
-  - Token-choice routing: softmax + MLP router performs best; balancing loss stabilizes routing
-  - Expert-choice suffers from information leakage (non-causal)
-  - Token-choice is free from leakage but requires balancing loss
+    - Sigmoid normalization + linear router yields best performance
+    - Auxiliary loss (BCE on main router) better than training separate auxiliary router
+    - Auxiliary z-loss has negligible impact on accuracy but slightly reduces dead tokens
+    - ⚠️ **Information leakage:** Expert-choice violates causality during autoregressive inference — forces auxiliary router/regularization
+- **KV Cache strategies (from paper):**
+  - **Recursion-wise caching:** Only tokens routed to a given recursion step store KV pairs — cuts KV memory to (Nr+1)/(2Nr)×, attention FLOPs to (k/Nctx)²
+  - **Recursive sharing:** All tokens traverse at least first block; cache KV at initial step and reuse across all recursions — maximal memory savings but high KV IO
 - **Simplifications:**
-  - No expert-choice routing
+  - No expert-choice routing (correct — breaks causality)
   - No KV cache sharing (recursion-wise or recursive)
   - Hard top-k instead of continuous relaxation
   - Single head instead of multi-head routing
-  - No balancing loss (paper says explicit balancing loss yields lower MaxVio)
+  - No balancing loss (paper says explicit balancing loss yields lower MaxVio for token-choice)
 - **Gap:** We have token-choice routing only (correct for autoregressive inference)
 - **Optional:** Controlled by `n_rounds` config (0 = no recursion, >0 = token-choice recursion)
 
@@ -169,15 +173,19 @@ This page tracks the verification status of every component in the CompositionMo
 - **Paper/Blog:** Diamos blog (2026), Word2Vec tradition (Mikolov 2013)
 - **Formula:** `q ∝ count^0.75` for negative sampling — matches Word2Vec's smoothed unigram distribution
 - **Our implementation:** Defaults to uniform when `neg_prob=None`
-- **Research findings:**
-  - The 0.75 exponent was chosen empirically by Word2Vec authors; it compresses frequency ratios from 1000:1 to ~178:1
+- **Research findings (Nov 2025 fresh search):**
+  - The 0.75 exponent was chosen empirically by Mikolov et al.; it interpolates between uniform (α=0) and unigram (α=1)
+  - At α=0.75: top 10 words get 11.09% mass (vs 0.24% uniform, 26.04% unigram); rarer half gets 16.41% (vs 50.01% uniform, 7.09% unigram)
+  - The ratio column shows crossover: `the` (count 14536) gets 0.34× weight at 0.75 vs unigram; `whale` (1239) gets 0.63×; `captain` (329) gets 0.88×
+  - Uniform is bad: negatives are almost all rare words, trivially easy to reject — gradient carries no information
+  - Unigram is bad: `the` drawn as negative 7.4% of time; rare words almost never sampled
   - Diamos found 147 zero-count vocab rows dominated the decoder — these rows never get downward gradient, stay at logit ≈ 0, and become argmax attractors
   - Flooring counts at 1 is insufficient — count-1 rows drew ~53,000 negatives and were still attractors
   - Diamos set threshold at 32 (removes 4.9% of vocab, makes 0.05% of held-out references unreachable)
   - Alternative: sub-sampled unigram distribution (arXiv:1910.09362) can improve vector quality
 - **Impact:** High — zero-count and low-count tokens are the primary source of degenerate repetition in sampled softmax
 - **Optional:** Controlled by `neg_prob` parameter (should be computed from training data frequencies)
-- **TODO:** Implement count-based proposal with configurable floor threshold (32 recommended by Diamos)
+- **TODO:** Implement count-based proposal with configurable floor threshold (32 recommended by Diamos). The `count^0.75` distribution is the gold standard from Word2Vec tradition.
 
 ### 14. Token-level Unlikelihood Loss — arXiv:2304.10611 ✅
 - **File:** `tinylab/model/composition_model.py::unlikelihood_loss`

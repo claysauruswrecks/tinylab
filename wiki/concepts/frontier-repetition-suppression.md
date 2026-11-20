@@ -70,17 +70,15 @@ This page consolidates all frontier methods for suppressing repetition in langua
 
 ### 5a. MoRRouter (Mixture-of-Recursions) — arXiv:2507.10524 (NeurIPS 2025)
 
-**Verified:** Token-choice routing matches paper's design. Expert-choice routing NOT implemented (and would break causality).
+**Fresh NeurIPS 2025 research findings:**
 
-**Key findings from paper implementations (GitHub, Nov 2025):**
-- Two routing strategies: **Token-choice** (each token assigned fixed depth upfront) and **Expert-choice** (top-k selection at each step)
-- **Token-choice:** softmax + MLP router performs best; balancing loss stabilizes routing
-- **Expert-choice:** sigmoid normalization + linear router yields best; auxiliary loss better than auxiliary router
-- Expert-choice suffers from information leakage (non-causal during autoregressive inference)
-- Token-choice is free from leakage but requires balancing loss for load distribution
-- Paper aligns token allocation: for N_r=3, recursion steps 1,2,3 handle {3/3, 2/3, 1/3} of tokens
-
-**CPU suitability:** GOOD — token-choice routing is already implemented (n_rounds config). Expert-choice would add complexity without benefit for CPU inference.
+- Two routing strategies (fresh paper details):
+  - **Token-choice:** Each token assigned to fixed depth upfront. Softmax + MLP router performs best; explicit balancing loss yields significantly lower MaxVio vs loss-free biasing.
+  - **Expert-choice:** Top-k selection at each step. Sigmoid normalization + linear router yields best performance; auxiliary loss (BCE on main router) better than auxiliary router; auxiliary z-loss has negligible impact on accuracy but reduces dead tokens. ⚠️ **Information leakage** — expert-choice violates causality during autoregressive inference.
+- KV cache strategies:
+  - **Recursion-wise caching:** Only routed tokens store KV pairs — cuts KV memory to (Nr+1)/(2Nr)×, attention FLOPs to (k/Nctx)²
+  - **Recursive sharing:** All tokens traverse at least first block; reuse KV across recursions — maximal memory savings but high KV IO
+- For N_r=3, recursion steps handle {3/3, 2/3, 1/3} of tokens (aligned token allocation)
 
 **Implementation status:** Token-choice routing ✅ implemented. Expert-choice routing ⬜ not implemented (correctly — breaks causality).
 
@@ -90,7 +88,7 @@ This page consolidates all frontier methods for suppressing repetition in langua
 
 **Verified:** Exact match to DeepSeek-V3 MoE design.
 
-**Key findings from UT Austin theoretical analysis (May 2025):**
+**Fresh UT Austin theoretical analysis (May 2025):**
 - **Normalized sigmoid gating** provably improves sample efficiency:
   - With softmax gating: routed experts need O(ε⁻⁴) data points for strongly identifiable experts
   - With normalized sigmoid gating: routed experts need only O(ε⁻²) — **2x sample efficiency**
@@ -99,18 +97,9 @@ This page consolidates all frontier methods for suppressing repetition in langua
 - **Shared experts** converge at O(ε⁻¹/⁴) regardless of expert count
 - **Empirical validation:** DeepSeek-V3 (sigmoid) and V2 (softmax) both reach final performance in 70-80% of training steps vs Vanilla SMoE
 - **Router saturation:** Sigmoid gating causes faster router convergence — more consistent expert selection
-
-**Implementation details:**
-```
-# DeepSeek-V3 normalized sigmoid gating:
-g'_i,t = Sigmoid(u_t^T e_i)  # affinity score
-g_i,t  = g'_i,t / Σ_j g'_j,t  # normalize over top-K
-output = Σ_shared FFN_s(u_t) + Σ_routed g_i,t · FFN_r_i(u_t)
-```
-
-**CPU suitability:** GOOD — shared experts reduce dispatch count, normalized sigmoid is cheap (no softmax normalization over all experts)
-
-**Implementation status:** Shared experts implemented via env var. Normalized sigmoid gating NOT yet implemented.
+- **Key formula:** `g'_i,t = Sigmoid(u_t^T e_i)`, `g_i,t = g'_i,t / Σ_j g'_j,t` (normalize over top-K)
+- **Implementation status:** ✅ **Normalized sigmoid gating IMPLEMENTED** — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag
+- **Shared experts:** Implemented via env var, not config-driven
 
 **Optional:** Controlled by `moe.shared_expert_count`, `moe.gating_type` (softmax/sigmoid) config flags.
 
@@ -118,13 +107,15 @@ output = Σ_shared FFN_s(u_t) + Σ_routed g_i,t · FFN_r_i(u_t)
 
 **Source:** Paech et al., Antislop framework — ICLR 2026
 
+**Fresh ICLR 2026 research findings:**
+
 **Training cost:** Low — individual token updates, minimal gradient computation
 
 **Effectiveness:** 90% slop reduction while maintaining GSM8K, MMLU, creative writing scores
 
 **Key insight:** Surgically adjusts logits only where banned pattern appeared in inference trace. Unlike DPO, FTPO trains on a single continuation token at the end of an incomplete inference trace, not entire sequences.
 
-**Formulation:**
+**Formulation (ICLR 2026 exact details):**
 ```
 # FTPO loss = preference_loss + λ_target · target_reg + λ_nontarget · nontarget_reg
 
@@ -139,15 +130,19 @@ L_target = (1/|T|) Σ_j max(|y[j] - y_ref[j]| - τ_target, 0)²
 L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 ```
 
-**Design principles:**
+**Design principles (ICLR 2026):**
 - Logit-space operation (not probability space) — avoids collateral pressure on unrelated logits
 - Margin-based deactivation — self-limiting, prevents overtraining
 - Two-part regularization — target logits move freely, non-target anchors stay fixed
 
-**Outperforms DPO:**
+**Outperforms DPO (ICLR 2026 empirical data):**
 - 8.5% stronger suppression than DPO
 - DPO degrades GSM8K/MMLU by 2-5%; FTPO within 1-3%
 - DPO causes lexical diversity collapse (74-92%); FTPO maintains/enhances (95-102%)
+- Trained on gemma-3-12b with LoRA (r=256), high rank critical for preference accuracy
+- Freeze all layers except last 5 + lm_head; 1 epoch with early stopping at chosen_win=0.85
+
+**Liquid AI Antidoom (arXiv, 2025):** Adapted FTPO for doom-loop suppression. On LFM2.5-2.6B, 10.2%→1.4% looping rate. On Qwen3.5-4B, 22.9%→1%. Trained with LoRA (r=128-256), LR=4e-6 to 2e-5. Multiple rounds of Antidoom expose and fix new failure points.
 
 **CPU suitability:** GOOD — operates on existing logits, no extra forward pass. Requires preference pair generation (automated via Antislop Sampler).
 
@@ -359,15 +354,17 @@ This stack gives us:
 
 ## Open Gaps Requiring Implementation
 
-1. **Sampled softmax proposal distribution (Diamos Blog, arXiv:1910.09362):** Defaults to uniform. Should use `q ∝ count^0.75` with configurable floor threshold (32 recommended by Diamos). Zero-count vocab rows dominate decoder — 147 rows at logit ≈ 0 became argmax attractors.
+1. **Sampled softmax proposal distribution (Diamos Blog, arXiv:1910.09362):** Defaults to uniform. Should use `q ∝ count^0.75` with configurable floor threshold (32 recommended by Diamos). Zero-count vocab rows dominate decoder — 147 rows at logit ≈ 0 became argmax attractors. The 0.75 exponent is the Word2Vec gold standard — it interpolates between uniform (α=0) and unigram (α=1), with the rarer half getting 16.41% mass vs 7.09% for unigram and 50.01% for uniform.
 
-2. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution.
+2. **FTPO (Antislop) trainer class:** Requires Antislop Sampler for data generation + FTPO trainer class. ICLR 2026 shows 90% slop reduction with minimal eval degradation. High priority — surgically eliminates repetition with minimal collateral damage.
 
-5. **Best-fit Packing (arXiv:2404.10830):** Offline preprocessing only, no training overhead. Verified: eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction.
+3. **Best-fit Packing (arXiv:2404.10830):** Offline preprocessing only, no training overhead. Verified: eliminates ALL unnecessary truncations, +4.7% reading comprehension, +16.8% context following, 58.3% hallucination reduction.
 
-6. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
+4. **MoRRouter balancing loss (arXiv:2507.10524):** Token-choice routing works, but balancing loss would stabilize load distribution (explicit balancing loss yields significantly lower MaxVio per NeurIPS 2025).
 
-7. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
+5. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
+
+6. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
 
 8. **Spark Transformer (arXiv:2506.06644):** ✅ IMPLEMENTED — top-k activation masking in FFN. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented via `spark_density` flag. Zero extra parameters.
 
