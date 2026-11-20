@@ -582,6 +582,19 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Spark Transformer FFN neuron density (0.0-1.0, default: None → use config). 0.08 = 8% density = 12.5x sparsity. Set to 1.0 to disable.",
     )
+    # Hapax: loss masking for induction-predictable tokens (arXiv:2511.05743)
+    p.add_argument(
+        "--hapax",
+        action="store_true",
+        default=False,
+        help="Enable Hapax loss masking for induction-predictable tokens. Zero compute overhead. Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--hapax-window",
+        type=int,
+        default=None,
+        help="Hapax bigram lookback window (default: 128). Ignored unless --model=composition and --hapax.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

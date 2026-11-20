@@ -55,6 +55,10 @@ class ModelConfig(BaseModel):
     # Spark Transformer: activation sparsity in FFN (arXiv:2506.06644)
     spark_density: float = 1.0  # 1.0 = disabled; 0.08 = 8% density (8x sparsity)
 
+    # Hapax: loss masking for induction-predictable tokens (arXiv:2511.05743)
+    hapax: bool = False  # Enable Hapax loss masking
+    hapax_window: int = 128  # Bigram lookback window for Hapax
+
     # Head — deployed AMX spec: vocab_size=16384 (ByteLevel BPE tokenizer)
     vocab_size: int = 16384
     readout: str = "tied"  # tied embeddings, flat softmax readout (factorized head not yet impl)
@@ -235,6 +239,8 @@ class ModelConfig(BaseModel):
             "logit_bias",
             "act",
             "spark_density",
+            "hapax",
+            "hapax_window",
             "n_experts",
             "k_experts",
             "d_ff_e",
@@ -404,6 +410,8 @@ class ModelConfig(BaseModel):
             "logit_bias",
             "act",
             "spark_density",
+            "hapax",
+            "hapax_window",
             "n_experts",
             "k_experts",
             "d_ff_e",

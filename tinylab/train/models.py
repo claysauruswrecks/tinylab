@@ -272,6 +272,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     unlikelihood_window = int(kwargs.get("unlikelihood_window", 128))
     gating_type = str(kwargs.get("gating_type", "softmax"))
     spark_density = float(kwargs.get("spark_density", 1.0))
+    hapax = bool(kwargs.get("hapax", False))
+    hapax_window = int(kwargs.get("hapax_window", 128))
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
@@ -283,16 +285,18 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         n_negatives=n_negatives,
         gating_type=gating_type,
         spark_density=spark_density,
+        hapax=hapax,
+        hapax_window=hapax_window,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
         "re_inject={}, route_stat={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
         "sample_softmax={}, n_negatives={}, unlikelihood_alpha={:.2f}, unlikelihood_level={}, "
-        "gating_type={}, spark_density={}, params={:,}".format(
+        "gating_type={}, spark_density={}, hapax={}, hapax_window={}, params={:,}".format(
             config.model.n_layers, n_rounds, n_experts,
             re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject),
             sample_softmax, n_negatives, unlikelihood_alpha, unlikelihood_level,
-            gating_type, spark_density,
+            gating_type, spark_density, hapax, hapax_window,
             model.stored_params(),
         )
     )

@@ -69,6 +69,8 @@ class CompositionModel(nn.Module):
         n_negatives: int = 0,
         gating_type: str = "softmax",
         spark_density: float = 1.0,
+        hapax: bool = False,
+        hapax_window: int = 128,
     ) -> None:
         super().__init__()
         self.c = c
@@ -80,6 +82,8 @@ class CompositionModel(nn.Module):
         self.n_negatives = n_negatives
         self.gating_type = gating_type
         self.spark_density = spark_density
+        self.hapax = hapax
+        self.hapax_window = hapax_window
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
@@ -299,6 +303,13 @@ class CompositionModel(nn.Module):
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h[:, -1, :])
 
+        if self.hapax:
+            # Hapax loss masking: mask induction-predictable positions
+            # Hapax only works over all positions (not last-position-only)
+            # so we switch to all-position CE when enabled.
+            logits_all = self.tied_logits(h)  # [B, T, vocab]
+            return self._hapax_ce_loss(logits_all, tgt, loss_mask)
+
         if loss_mask is None:
             return torch.nn.functional.cross_entropy(logits, t)
         w = loss_mask[:, -1].to(h.dtype)
@@ -306,6 +317,29 @@ class CompositionModel(nn.Module):
         return (nll * w).sum() / w.sum().clamp(min=1.0)
 
     loss = full_loss
+
+    def _hapax_ce_loss(
+        self,
+        logits: torch.Tensor,
+        tgt: torch.Tensor,
+        loss_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """Cross-entropy loss with Hapax mask applied.
+
+        Hapax masks positions where the correct token can be retrieved
+        by copying an earlier matching bigram. This reduces copying
+        pressure with zero compute overhead.
+
+        Args:
+            logits: [B, T, vocab] logits over all positions.
+            tgt: [B, T] target tokens.
+            loss_mask: Optional per-token loss mask.
+
+        Returns:
+            Scalar loss = mean NLL over unmasked positions.
+        """
+        from .hapax import hapax_loss
+        return hapax_loss(logits, tgt, loss_mask, hapax_window=self.hapax_window)
 
     def unlikelihood_loss(
         self,
@@ -564,6 +598,11 @@ class CompositionModel(nn.Module):
         # Standard tied softmax — last position only
         t = tgt[:, -1].reshape(-1)
         logits = self.tied_logits(h[:, -1, :])
+
+        if self.hapax:
+            # Hapax loss masking for compiled path
+            logits_all = self.tied_logits(h)
+            return self._hapax_ce_loss(logits_all, tgt, loss_mask)
 
         if loss_mask is None:
             return F.cross_entropy(logits, t)

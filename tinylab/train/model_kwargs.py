@@ -88,6 +88,9 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "n_negatives",
         # Spark Transformer
         "spark_density",
+        # Hapax
+        "hapax",
+        "hapax_window",
         ]
         )
 
@@ -166,6 +169,8 @@ class ModelKwargs:
     sample_softmax: bool | None = None
     n_negatives: int | None = None
     spark_density: float | None = None
+    hapax: bool | None = None
+    hapax_window: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""
