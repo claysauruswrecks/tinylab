@@ -104,3 +104,4 @@ This stack gives us:
 - [[unlikelihood-loss]] — detailed implementation plan
 - [[component-verification]] — NoPE/SWAN verified: NoPE layers interleaved with SWA-RoPE create synergistic effect — NoPE layers develop more robust representations
 - [[composition-throughput-history]] — historical throughput benchmarks and scaling data
+- [[best-fit-packing]] — BFD algorithm for data organization
