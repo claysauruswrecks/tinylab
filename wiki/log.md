@@ -4,6 +4,18 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
+## [2026-11-19] update | AMX v1 training fixes — doc isolation, adaptive softmax, routing statistics, imitation loss, vocab surgery
+
+### Create
+- `routing-statistics` — Prefix mean vs windowed mean for MoE router; expert identity > placement; 4.431→4.041 validation improvement
+- `adaptive-softmax` — Factorized output head (Baevski & Auli 2019); tied embeddings; no ghost tokens; AMX v1 uses sampled softmax instead
+- `imitation-loss` — DYSI (Lin et al. 2023) curriculum-based KL divergence between teacher-forced and operative distributions; optional hidden-state MSE alignment
+
+### Update
+- `doc-isolation` — AMX v1 source: BOS tokens for document boundaries, chunked SWA mask, linear attention state reset, eval contamination analysis
+- `sampled-softmax` — Ghost token problem detailed (55% argmax was untrained row, 29% ghost tokens in DROP answers, 800 ID ban list); adaptive softmax vs sampled softmax comparison table
+- `vocab-surgery` — Ghost token root cause; adaptive softmax, closed vocab, byte fallback options; implementation status table
+
 ## [2026-09-07] create | Wiki initialized
 - Domain: AI/ML research — hardware-aware small LMs and CPU-native training
 - Structure created with SCHEMA.md, index.md, log.md

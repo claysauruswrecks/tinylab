@@ -88,7 +88,8 @@
 ||- [[limite-1b-violetto|Limite 1B-Violetto]] — Paradigma: 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global; 3+1 layer pattern; distillation→DPO→SFT souping→DPPO
 |- [[data-curation-as-distillation|Data Curation as Distillation]] — Hold the mix fixed when you change architecture
 |- [[dataset-engineering-lexical-graph|Dataset Engineering — Lexical Graph]] — TODO: exhaustive English dictionary + word-to-definition graph to resolve unknown terms in synthetic definitions
-- [[doc-isolation|Doc Isolation]] — Training window packs many documents
+|- [[doc-isolation|Doc Isolation]] — BOS tokens + chunked SWA mask prevent attention/state leakage across packed documents
+|||- [[routing-statistics|Routing Statistics]] — Prefix mean vs windowed mean for MoE router input; expert identity > placement; 4.431→4.041 validation improvement
 |- [[edu-datasets-comparison|Edu Datasets Comparison for K-12 Math and Science]] — MathFish, EduAdapt, OpenStax, MathOdyssey, FineMath
 |- [[elicitation-methods|Elicitation Methods]] — STaR, Think-Prune-Train, Quiet-STaR, outcome-rl as elicitation families
 |- [[elicitation-vs-acquisition|Elicitation vs Acquisition]] — 5B Qwen3-dense trained on 88B tokens of K-5-filtered FineWeb-Edu becomes fluent with a measurable knowledge boundary
