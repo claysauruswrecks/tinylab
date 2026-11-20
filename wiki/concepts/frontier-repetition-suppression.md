@@ -90,3 +90,4 @@ This stack gives us:
 - [[block-routed-moe]] — MoE with DeepSeekMoE improvements
 - [[banded-swa]] — document boundaries for long-context
 - [[unlikelihood-loss]] — detailed implementation plan
+- [[component-verification]] — NoPE/SWAN verified: NoPE layers interleaved with SWA-RoPE create synergistic effect — NoPE layers develop more robust representations

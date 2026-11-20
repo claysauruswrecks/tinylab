@@ -4,7 +4,7 @@ created: 2026-11-20
 updated: 2026-11-20
 type: reference
 tags: [verification, architecture, cpu-native, optional, composable]
-sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/]
+sources: [arxiv.org/abs/1910.07467, arxiv.org/abs/2104.09864, arxiv.org/abs/2002.05202, arxiv.org/abs/2306.15595, arxiv.org/abs/2404.10830, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2502.02659, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/]
 confidence: high
 state: current
 ---
@@ -62,9 +62,18 @@ This page tracks the verification status of every component in the CompositionMo
 - **Per-head decay:** Sigmoid gate with document boundary reset
 - **Position encoding:** Learned PE (not RoPE, which competes with decay)
 
+### 7. NoPE (Attention without Positional Encoding) — SWAN EMNLP 2025 ✅
+- **File:** `tinylab/model/nope_attention.py::NoPEAttention`
+- **Paper:** SWAN (EMNLP 2025)
+- **Formula:** Full causal attention, no positional encoding, no RoPE, no bias
+- **Our implementation:** Exact match — pure causal attention matrix with document isolation via `doc_ids()`
+- **Key property:** NoPE layers interleaved with SWA-RoPE layers create synergistic effect — NoPE layers develop more robust representations than RoPE-only layers
+- **Doc isolation:** Via `doc_ids()` — same as SWA
+- **Optional:** Controlled by `nope_layers` config (0 = all SWA-RoPE, >0 = interleaved NoPE/SWA-RoPE)
+
 ## Verified with Documented Simplifications
 
-### 7. MoRRouter (Mixture-of-Recursions) — arXiv:2507.10524 ⚠️
+### 8. MoRRouter (Mixture-of-Recursions) — arXiv:2507.10524 ⚠️
 - **File:** `tinylab/model/mor_router.py`
 - **Paper:** Bae et al. (2025)
 - **Core idea:** Token-level adaptive recursion via lightweight router ✅
@@ -75,7 +84,7 @@ This page tracks the verification status of every component in the CompositionMo
   - Single head instead of multi-head routing
 - **Gap:** We have token-level routing, not block-level routing
 
-### 8. Adaptive Softmax — AMX Paper ⚠️
+### 9. Adaptive Softmax — AMX Paper ⚠️
 - **File:** `tinylab/model/adaptive_softmax.py`
 - **Paper:** Diamos blog (2026)
 - **Method:** Factorized softmax head with cluster hierarchy
@@ -83,7 +92,7 @@ This page tracks the verification status of every component in the CompositionMo
 - **Sampled softmax:** Implemented in `forward_sampled` ✅
 - **Double-backward bug:** Fixed (centroids detach, emb clone, forward clone) ✅
 
-### 9. GLU Variants — arXiv:2002.05202 ⚠️
+### 10. GLU Variants — arXiv:2002.05202 ⚠️
 - **File:** `tinylab/model/core.py::Block` (SiLU gate), `tinylab/model/moe.py` (ReLU²)
 - **Paper:** Shazeer (2020)
 - **Our Block:** Uses SiLU-gated linear unit (SwiGLU variant) ✅
@@ -91,7 +100,7 @@ This page tracks the verification status of every component in the CompositionMo
 - **Trade-off:** SwiGLU/GEGLU better perplexity, ReLU² better CPU throughput
 - **Paper results:** SwiGLU 1.944, GEGLU 1.942, ReLU² (baseline) 2.011
 
-### 10. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860 ⚠️
+### 11. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860 ⚠️
 - **File:** `tinylab/model/moe.py::MoEMLP`
 - **Paper:** Nguyen et al. (2025)
 - **Shared experts:** Implemented (via `n_shared` env var/config) ✅
@@ -100,7 +109,7 @@ This page tracks the verification status of every component in the CompositionMo
 
 ## Components with Gaps
 
-### 11. RoPE YaRN Extensions — arXiv:2306.15595 ⚠️
+### 12. RoPE YaRN Extensions — arXiv:2306.15595 ⚠️
 - **File:** `tinylab/model/rope.py` + `tinylab/model/swa.py`
 - **Implemented:**
   - `rope_with_ntk()`: simple base-frequency scaling ✅
@@ -112,7 +121,7 @@ This page tracks the verification status of every component in the CompositionMo
   - **YaRN defaults:** alpha=0.1, beta=1.0 (paper uses alpha=1, beta=32 for Llama)
 - **Optional:** Controlled by `extension_mode` config
 
-### 12. Sampled Softmax Proposal Distribution — Diamos Blog 🔲
+### 13. Sampled Softmax Proposal Distribution — Diamos Blog 🔲
 - **File:** `tinylab/model/adaptive_softmax.py`
 - **Paper:** Uses `q ∝ count^0.75` for negative sampling
 - **Our implementation:** Defaults to uniform when `neg_prob=None`
@@ -120,28 +129,28 @@ This page tracks the verification status of every component in the CompositionMo
 - **Impact:** 147 zero-count vocab rows dominated decoder (Diamos)
 - **Optional:** Controlled by `neg_prob` parameter
 
-### 13. Token-level Unlikelihood Loss — arXiv:2304.10611 🔲
+### 14. Token-level Unlikelihood Loss — arXiv:2304.10611 🔲
 - **File:** Not implemented
 - **Cost:** Zero (same backward pass as baseline)
 - **Effect:** 51% repetition reduction
 - **Optional:** Would be controlled by `unlikelihood.enabled` flag
 - **Priority:** HIGH (zero cost, high quality gain)
 
-### 14. LZ Penalty (Inference) — arXiv:2504.20131 🔲
+### 15. LZ Penalty (Inference) — arXiv:2504.20131 🔲
 - **File:** Not implemented
 - **Cost:** 0.03-0.55% throughput overhead (GPU), TBD on CPU
 - **Effect:** Zero degenerate repetition
 - **Optional:** Would be controlled by `lz_penalty.enabled` flag
 - **Priority:** MEDIUM (inference-time only)
 
-### 15. Best-fit Packing — arXiv:2404.10830 🔲
+### 16. Best-fit Packing — arXiv:2404.10830 🔲
 - **File:** Not implemented
 - **Cost:** Zero training overhead (offline preprocessing)
 - **Effect:** +4.7% reading comprehension, +16.8% context following
 - **Optional:** Would be a preprocessing step
 - **Priority:** MEDIUM (offline, no training impact)
 
-### 16. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 🔲
+### 17. Normalized Sigmoid Gating for MoE — arXiv:2505.10860 🔲
 - **File:** `tinylab/model/moe.py`
 - **Current:** Uses softmax gating
 - **Paper:** Normalized sigmoid gating eliminates polynomial equation solving
