@@ -1,15 +1,17 @@
 # CompositionModel — AMX features grid smoketest
 #
-# Grids 4 sequence lengths × 3 AMX feature configs:
-#   A) baseline — no AMX features (standard tied CE)
-#   B) adaptive_softmax + route_stat (loss path + routing)
-#   C) full AMX — all features including imitation loss
+# Grids 4 sequence lengths × 5 AMX feature configs:
+#   A) baseline — no AMX features (standard tied CE, 20k+ tok/s)
+#   B) adaptive_softmax + route_stat (loss path + routing, ~14k tok/s)
+#   C) adaptive + sampled softmax (original AMX recipe, ~8-12k tok/s)
+#   D) imitation KL only (no MSE, moderate cost, ~6.5k tok/s)
+#   E) full AMX — all features including imitation KL+MSE (lowest throughput)
 #
 # Each stage runs 102,400 tokens (100 steps at BS=4, SL=256).
-# At 8k seq_len: ~100 tok/s → ~17 min. 12 stages → ~3.4 hrs total.
-#
 # No 128k stretch (OOM risk on CPU).
 #
+# AMX features are per-stage overrides; global defaults are OFF.
+
 compile:
   mode: max-autotune
 
@@ -30,11 +32,6 @@ model:
   rope_base: 10000.0
   readout: tied
   act: relu2
-  # Default AMX flags — overridden per-stage
-  adaptive_softmax: true
-  route_stat: prefix
-  imitation_lambda: 0.1
-  imitation_use_hidden_mse: true
 
 train:
   lr: 0.001
@@ -82,6 +79,32 @@ pipeline:
     imitation_lambda: 0.0
     imitation_use_hidden_mse: false
 
+  - name: s8k-adaptive+sampled
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 92
+    sequence_length: 8192
+    batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
+    imitation_lambda: 0.0
+    imitation_use_hidden_mse: false
+
+  - name: s8k-imitation-kl
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 92
+    sequence_length: 8192
+    batch_size: 4
+    adaptive_softmax: false
+    route_stat: prefix
+    imitation_lambda: 0.1
+    imitation_use_hidden_mse: false
+
   - name: s8k-full-amx
     dataset: nemotron-pretrain-code-concepts
     total_tokens: 102400
@@ -90,6 +113,8 @@ pipeline:
     sequence_length: 8192
     batch_size: 4
     adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
     route_stat: prefix
     imitation_lambda: 0.1
     imitation_use_hidden_mse: true
@@ -120,6 +145,32 @@ pipeline:
     imitation_lambda: 0.0
     imitation_use_hidden_mse: false
 
+  - name: s16k-adaptive+sampled
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 142
+    sequence_length: 16384
+    batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
+    imitation_lambda: 0.0
+    imitation_use_hidden_mse: false
+
+  - name: s16k-imitation-kl
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 142
+    sequence_length: 16384
+    batch_size: 4
+    adaptive_softmax: false
+    route_stat: prefix
+    imitation_lambda: 0.1
+    imitation_use_hidden_mse: false
+
   - name: s16k-full-amx
     dataset: nemotron-pretrain-code-concepts
     total_tokens: 102400
@@ -128,6 +179,8 @@ pipeline:
     sequence_length: 16384
     batch_size: 4
     adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
     route_stat: prefix
     imitation_lambda: 0.1
     imitation_use_hidden_mse: true
@@ -158,6 +211,32 @@ pipeline:
     imitation_lambda: 0.0
     imitation_use_hidden_mse: false
 
+  - name: s32k-adaptive+sampled
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 192
+    sequence_length: 32768
+    batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
+    imitation_lambda: 0.0
+    imitation_use_hidden_mse: false
+
+  - name: s32k-imitation-kl
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 192
+    sequence_length: 32768
+    batch_size: 4
+    adaptive_softmax: false
+    route_stat: prefix
+    imitation_lambda: 0.1
+    imitation_use_hidden_mse: false
+
   - name: s32k-full-amx
     dataset: nemotron-pretrain-code-concepts
     total_tokens: 102400
@@ -166,6 +245,8 @@ pipeline:
     sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
     route_stat: prefix
     imitation_lambda: 0.1
     imitation_use_hidden_mse: true
@@ -196,6 +277,32 @@ pipeline:
     imitation_lambda: 0.0
     imitation_use_hidden_mse: false
 
+  - name: s64k-adaptive+sampled
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 242
+    sequence_length: 65536
+    batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
+    imitation_lambda: 0.0
+    imitation_use_hidden_mse: false
+
+  - name: s64k-imitation-kl
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 102400
+    lr: 0.001
+    seed: 242
+    sequence_length: 65536
+    batch_size: 4
+    adaptive_softmax: false
+    route_stat: prefix
+    imitation_lambda: 0.1
+    imitation_use_hidden_mse: false
+
   - name: s64k-full-amx
     dataset: nemotron-pretrain-code-concepts
     total_tokens: 102400
@@ -204,6 +311,8 @@ pipeline:
     sequence_length: 65536
     batch_size: 4
     adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
     route_stat: prefix
     imitation_lambda: 0.1
     imitation_use_hidden_mse: true

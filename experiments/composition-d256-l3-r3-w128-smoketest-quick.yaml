@@ -15,13 +15,14 @@ model:
   rope_base: 10000.0
   readout: tied
   act: relu2
-  # AMX v1 training fixes
-  adaptive_softmax: true
-  adaptive_softmax_cutoff: [0.9, 0.99]
-  adaptive_softmax_sample_softmax: true
-  route_stat: prefix
-  imitation_lambda: 0.1
-  imitation_use_hidden_mse: true
+  # AMX features are per-stage overrides (see pipeline section)
+  # Global defaults are OFF so stages hit baseline throughput.
+  # adaptive_softmax: false  ← per-stage
+  # adaptive_softmax_sample_softmax: false  ← per-stage
+  # n_negatives: 128  ← per-stage
+  # route_stat: prefix  ← per-stage
+  # imitation_lambda: 0.1  ← per-stage
+  # imitation_use_hidden_mse: false  ← per-stage
 train:
   lr: 0.001
   warmup_pct: 0.05

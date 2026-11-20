@@ -25,13 +25,14 @@ model:
   rope_base: 10000.0
   readout: tied
   act: relu2
-  # AMX v1 training fixes: adaptive softmax and imitation loss
-  adaptive_softmax: true
-  adaptive_softmax_cutoff: [0.9, 0.99]
-  adaptive_softmax_sample_softmax: true
-  route_stat: prefix
-  imitation_lambda: 0.1
-  imitation_use_hidden_mse: true
+  # AMX features are per-stage overrides (see pipeline section)
+  # Global defaults are OFF so pretrain stages hit 20k+ tok/s
+  # adaptive_softmax: false  ← per-stage
+  # adaptive_softmax_sample_softmax: false  ← per-stage
+  # n_negatives: 128  ← per-stage
+  # route_stat: prefix  ← per-stage
+  # imitation_lambda: 0.1  ← per-stage
+  # imitation_use_hidden_mse: false  ← per-stage
 
 train:
   lr: 0.001
@@ -245,6 +246,7 @@ pipeline:
   #   batch_size: 4
 
   # ===== SFT Stage 5: RL OpenMathReasoning (112,867 samples, 100M tokens at 64k) =====
+  # SFT stages use sampled softmax (original AMX recipe) to fix repetition.
   - name: sft-rl-open-math-reasoning
     dataset: nemotron-rl-math-open-math-reasoning
     total_tokens: 52428800
@@ -254,6 +256,11 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
     batch_size: 4
+    # AMX v1: sampled softmax for SFT (original AMX recipe)
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
 
   # ===== SFT Stage 4: RL Stack Overflow (436,307 samples, 100M tokens at 64k) =====
   - name: sft-rl-stack-overflow
@@ -265,6 +272,10 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
     batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
 
   # ===== SFT Stage 2: OpenCodeReasoning (567,850 samples, 100M tokens at 64k) =====
   - name: sft-opencode
@@ -276,6 +287,10 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
     batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
 
 
   # ===== SFT Stage 1: RL Advanced Calculations (6,000 samples, num_epochs at 64k) =====
@@ -288,6 +303,10 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
     batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
 
   # ===== SFT Stage 3: SFT Math v4 (545,431 samples, 100M tokens at 64k) =====
   - name: sft-math-v4
@@ -299,6 +318,10 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
     batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
 
   # ===== SFT Stage 6: Math Proofs v2 (82,737 samples, 100M tokens at 64k) =====
   - name: sft-math-proofs-v2
@@ -310,6 +333,10 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
     batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
 
   # ===== SFT Stage 7: Human Reasoning (250 samples, num_epochs at 64k) =====
   - name: sft-human-reasoning
@@ -321,4 +348,8 @@ pipeline:
     weight_decay: 0.01
     sequence_length: 65536
     batch_size: 4
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+    route_stat: prefix
 
