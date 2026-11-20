@@ -101,24 +101,21 @@ unlikelihood:
 
 ## Phase 2: Convergence Improvements
 
-### 2.1 Best-fit Packing for Data
+### 2.1 Best-fit Packing for Data ✅ IMPLEMENTED
 **Cost:** Zero training overhead (offline preprocessing)
 **Effect:** +4.7% reading comprehension, +16.8% context following, +9.2% program synthesis
 **Source:** arXiv:2404.10830
 
-**Implementation:**
-- File: `scripts/best_fit_packing.py` — new preprocessing script
+**Implementation:** ✅ DONE
+- File: `tinylab/data/best_fit_packing.py` — `BestFitPacker` class + `pack_sequences()` function
 - Algorithm: Best-Fit-Decreasing (BFD) bin packing
-- Input: raw documents
-- Output: packed sequences with BOS tokens between documents
-- Integration: data loading pipeline (not model training)
-
-**Steps:**
-1. Segment documents at context length
-2. Sort chunks by size (decreasing)
-3. Pack into bins of capacity = sequence_length
-4. Add BOS tokens between documents within each bin
-5. Verify with `doc_ids()` that SWA document isolation works
+- `BestFitPacker.add()` — incremental document chunk packing with BOS token insertion
+- `BestFitPacker.flush()` — returns completed bins with padding
+- Oversized chunk splitting for chunks > seq_length
+- `PackingStats` with utilization tracking
+- `pack_sequences()` convenience function for full dataset packing
+- Tests: `test_best_fit_packing.py` — 21 tests (basic, BOS, edge cases, stats, integration)
+- Config: future integration via `best_fit_packing: true` flag
 
 ### 2.2 Normalized Sigmoid Gating for MoE ✅ IMPLEMENTED
 **Cost:** Same compute as softmax (just sigmoid instead)
@@ -448,7 +445,7 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 9 | **LoGo** | 4 | 1.99× speedup at 64k | ⬜ TODO (Phase 4) |
 | 10 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
 | 11 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
-| 12 | Best-fit Packing | 2 | +16.8% context following | 🟡 TODO (Phase 2) |
+| 12 | Best-fit Packing | 2 | ✅ IMPLEMENTED — `BestFitPacker` class, BFD algorithm, 21 unit tests | ✅ DONE |
 | 13 | **Spark Transformer** | 4 | ✅ IMPLEMENTED — `spark_density` flag, 2.5× FLOP reduction, 1.79× CPU speedup | ✅ DONE |
 | 14 | **Hapax** | 4 | ✅ IMPLEMENTED — `hapax: true` flag, zero overhead, ~31.7% masking on repeating tokens | ✅ DONE |
 | 15 | FOCUS & RePAIR | 3 | Margin loss for repetition | ⬜ TODO (Phase 3) |
