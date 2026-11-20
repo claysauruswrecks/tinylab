@@ -123,6 +123,9 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if hasattr(args, "unlikelihood_window") and args.unlikelihood_window is not None:
         object.__setattr__(config.model, "unlikelihood_window", args.unlikelihood_window)
         warnings.warn(f"Unlikelihood window: {args.unlikelihood_window}")
+    if hasattr(args, "gating_type") and args.gating_type is not None:
+        object.__setattr__(config.model, "gating_type", args.gating_type)
+        warnings.warn(f"MoE gating type: {args.gating_type}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -248,6 +251,11 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["unlikelihood_window"] = args.unlikelihood_window
         elif getattr(config.model, "unlikelihood_window", None) is not None:
             model_kwargs["unlikelihood_window"] = config.model.unlikelihood_window
+        # Normalized sigmoid gating for MoE (DeepSeekMoE, arXiv:2505.10860)
+        if hasattr(args, "gating_type") and args.gating_type is not None:
+            model_kwargs["gating_type"] = args.gating_type
+        elif getattr(config.model, "gating_type", "softmax") != "softmax":
+            model_kwargs["gating_type"] = config.model.gating_type
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

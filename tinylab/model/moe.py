@@ -103,6 +103,36 @@ def _set_act(kind: str) -> None:
     _ACT = kind
 
 
+def _sigmoid_gating(logits: torch.Tensor, top_k: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """Normalized sigmoid gating (DeepSeekMoE, arXiv:2505.10860).
+
+    Computes sigmoid scores for all experts, selects top-k, then normalizes
+    over the top-k scores. This provides 2x sample efficiency (O(eps^-2) vs
+    O(eps^-4) for softmax gating).
+
+    Args:
+        logits: Raw router logits [B, T, E].
+        top_k: Number of experts to activate.
+
+    Returns:
+        probs: Normalized gate weights [B, T, E].
+        sel: Selected expert indices [B, T, k].
+    """
+    # Sigmoid scores for all experts
+    scores = torch.sigmoid(logits)  # [B, T, E]
+    # Select top-k experts
+    scores_for_sel = scores.detach()
+    _, sel = scores_for_sel.topk(top_k, dim=-1)  # [B, T, k]
+    # Gather scores for selected experts
+    selected_scores = scores.gather(-1, sel)  # [B, T, k]
+    # Normalize over top-k
+    gate = selected_scores / selected_scores.sum(-1, keepdim=True).clamp(min=1e-6)  # [B, T, k]
+    # Expand back to full vocab for aux loss computation
+    probs = torch.zeros_like(scores)
+    probs.scatter_(-1, sel, gate)
+    return probs, sel
+
+
 def theta(x: torch.Tensor) -> torch.Tensor:
     """Tokenformer's gate: L2 normalise along the EXPERT axis, then GeLU.
 
@@ -189,6 +219,7 @@ class MoEMLP(nn.Module):
             setattr(self, f"{n}_grad", torch.zeros(shape))
         _set_act(c.act)
         self.gate_kind = c.gate
+        self.gating_type = c.gating_type
         self.route_stat = c.route_stat
         self.router = nn.Linear(self.d, self.E, bias=False)
         # A GROWING BANK. e_active experts are live.
@@ -277,7 +308,11 @@ class MoEMLP(nn.Module):
             noisy = logits + torch.randn_like(logits) * ns * self.noise_scale
             pick = theta(noisy) if self.gate_kind == "pattention" else noisy.softmax(-1)
         rank = pick + self.sel_bias[:E].to(pick.dtype)
-        if FIXED_EXPERTS:
+        # Use normalized sigmoid gating when enabled (arXiv:2505.10860)
+        if self.gating_type == "sigmoid":
+            probs, sel = _sigmoid_gating(rank, self.k)
+            gate = probs.gather(-1, sel)
+        elif FIXED_EXPERTS:
             sel = torch.arange(self.k, device=pick.device).expand(*pick.shape[:-1], self.k)
             gate = pick.gather(-1, sel)
         elif PERSTEP_EXPERTS:

@@ -79,6 +79,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "unlikelihood_alpha",
         "unlikelihood_level",
         "unlikelihood_window",
+        "gating_type",
         "depth_scale",
         # adaptive softmax
         "adaptive_softmax",
@@ -157,6 +158,7 @@ class ModelKwargs:
     unlikelihood_alpha: float | None = None
     unlikelihood_level: str | None = None
     unlikelihood_window: int | None = None
+    gating_type: str | None = None
     adaptive_softmax: bool | None = None
     chunks: tuple[int, ...] | None = None
     sample_softmax: bool | None = None

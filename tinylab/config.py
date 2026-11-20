@@ -91,6 +91,7 @@ class ModelConfig(BaseModel):
     moe_layers: tuple[int, ...] = ()
     balance_coef: float = 0.01
     gate: str = "softmax"
+    gating_type: str = "softmax"  # "softmax" or "sigmoid" for MoE router
     route_stat: str = "prefix"
     adaptive_softmax_sample_softmax: bool = False
     n_negatives: int = 128
@@ -237,6 +238,7 @@ class ModelConfig(BaseModel):
             "moe_layers",
             "balance_coef",
             "gate",
+            "gating_type",
             "route_stat",
             "adaptive_softmax_sample_softmax",
             "n_negatives",
@@ -404,6 +406,7 @@ class ModelConfig(BaseModel):
             "moe_layers",
             "balance_coef",
             "gate",
+            "gating_type",
             "route_stat",
             "adaptive_softmax_sample_softmax",
             "n_negatives",

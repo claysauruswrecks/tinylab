@@ -567,6 +567,14 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Composition: lookback window for token-level unlikelihood loss (default: 128). Ignored unless --model=composition.",
     )
+    # MoE normalized sigmoid gating (DeepSeekMoE, arXiv:2505.10860)
+    p.add_argument(
+        "--gating-type",
+        type=str,
+        default=None,
+        choices=["softmax", "sigmoid"],
+        help="MoE router gating type (default: softmax). Sigmoid provides 2x sample efficiency. Ignored unless --model=composition with n_experts > 0.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

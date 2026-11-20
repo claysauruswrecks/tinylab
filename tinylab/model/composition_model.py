@@ -67,6 +67,7 @@ class CompositionModel(nn.Module):
         route_stat: str = "prefix",
         sample_softmax: bool = False,
         n_negatives: int = 0,
+        gating_type: str = "softmax",
     ) -> None:
         super().__init__()
         self.c = c
@@ -76,6 +77,7 @@ class CompositionModel(nn.Module):
         self.route_stat = route_stat
         self.sample_softmax = sample_softmax
         self.n_negatives = n_negatives
+        self.gating_type = gating_type
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
