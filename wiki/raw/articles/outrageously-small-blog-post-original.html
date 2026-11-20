@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Site build date: 2026-09-08T00:49:54+0000 -->
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Begin SEO -->
+  <!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Outrageously Small Neural Networks: Emergent Basic Reasoning at 6,616 tok/sec on One Intel AMX Core | Greg Diamos</title>
+<meta name="generator" content="Jekyll v3.10.0" />
+<meta property="og:title" content="Outrageously Small Neural Networks: Emergent Basic Reasoning at 6,616 tok/sec on One Intel AMX Core" />
+<meta name="author" content="Greg Diamos" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="I did not set out to write a paper about small models. I had a data processing problem." />
+<meta property="og:description" content="I did not set out to write a paper about small models. I had a data processing problem." />
+<link rel="canonical" href="http://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html" />
+<meta property="og:url" content="http://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html" />
+<meta property="og:site_name" content="Greg Diamos" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-09-07T00:00:00+00:00" />
+<meta name="twitter:card" content="summary" />
+<meta property="twitter:title" content="Outrageously Small Neural Networks: Emergent Basic Reasoning at 6,616 tok/sec on One Intel AMX Core" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Greg Diamos"},"dateModified":"2026-09-07T00:00:00+00:00","datePublished":"2026-09-07T00:00:00+00:00","description":"I did not set out to write a paper about small models. I had a data processing problem.","headline":"Outrageously Small Neural Networks: Emergent Basic Reasoning at 6,616 tok/sec on One Intel AMX Core","mainEntityOfPage":{"@type":"WebPage","@id":"http://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html"},"url":"http://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html"}</script>
+<!-- End Jekyll SEO tag -->
+
+  <!-- End SEO -->
+
+  <link rel="stylesheet" href="/assets/main.css">
+  <link rel="stylesheet" type="text/css" href="/css/override.css">
+
+  <link type="application/atom+xml" rel="alternate" href="http://gregdiamos.com/feed.xml" title="Greg Diamos" />
+
+  
+
+  <!-- Begin highlight.js support -->
+  <link rel="stylesheet" href="/js/highlightjs/styles/github.css">
+  <link rel="stylesheet" href="/js/highlightjs/styles/ssms.css" />
+
+  <script type="text/javascript" src="/js/highlightjs/highlight.min.js"></script>
+
+  <script type="text/javascript" src="/js/highlightjs/languages/plaintext.min.js"></script>
+  <script type="text/javascript" src="/js/highlightjs/languages/powershell.min.js"></script>
+  <script type="text/javascript" src="/js/highlightjs/languages/tsql.min.js"></script>
+
+  <script type="text/javascript"> hljs.highlightAll(); </script>
+  <!-- end highlight.js support --><!-- dark theme using DarkReader -->
+  <script src="//unpkg.com/darkreader@4.9.40/darkreader.js"></script>
+  <script type="text/javascript">
+    DarkReader.setFetchMethod(window.fetch); // Fix to remedy CORS errors in chrome console
+    //DarkReader.enable();
+    DarkReader.auto( {brightness: 100, contrast: 90, sepia: 10} );
+  </script></head>
+<body><header class="site-header" role="banner">
+
+  <div class="wrapper"><a class="site-title" rel="author" href="/">Greg Diamos</a><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="/archive.html">Blog Archive</a></div>
+      </nav></div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <link href="/css/override.css" rel="stylesheet" type="text/css">
+<article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Outrageously Small Neural Networks: Emergent Basic Reasoning at 6,616 tok/sec on One Intel AMX Core</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2026-09-07T00:00:00+00:00" itemprop="datePublished">Sep 7, 2026
+      </time>
+      • <span itemprop="author" itemscope itemtype="http://schema.org/Person"><span class="p-author h-card" itemprop="name">Greg Diamos</span></span></p>
+  </header>
+
+  <div class="share-links">
+    <style>
+  #share-buttons {display: inline-block; vertical-align: middle; }
+  #share-buttons:after {content: ""; display: block; clear: both;}
+  #share-buttons > div {position: relative; text-align: left; height: 36px; width: 32px; float: left; text-align: center;}
+  #share-buttons > div > svg {height: 16px; fill: #d5d5d5; margin-top: 10px;}
+  #share-buttons > div:hover {cursor: pointer;}
+  #share-buttons > div.facebook:hover > svg {fill: #3B5998;}
+  #share-buttons > div.twitter:hover > svg {fill: #55ACEE;}
+  #share-buttons > div.linkedin:hover > svg {fill: #0077b5;}
+  #share-buttons > div.gplus:hover > svg {fill: #dd4b39;}
+  #share-buttons > div.mail:hover > svg {fill: #7D7D7D;}
+  #share-buttons > div.instagram:hover > svg {fill: #C73B92;}
+  #share-buttons > div.facebook > svg {height: 18px; margin-top: 9px;}
+  #share-buttons > div.twitter > svg {height: 20px; margin-top: 8px;}
+  #share-buttons > div.linkedin > svg {height: 19px; margin-top: 7px;}
+  #share-buttons > div.pinterest > svg {height: 20px; margin-top: 9px;}
+  #share-buttons > div.gplus > svg {height: 17px; margin-top: 9px; position: relative; left: 1px;}
+  #share-buttons > div.mail > svg {height: 14px; margin-top: 11px;}
+</style>
+
+
+
+
+
+<span style="color: silver;">Share on: </span><div id="share-buttons">
+  <div class="facebook" title="Share this on Facebook"    onclick="window.open('http://www.facebook.com/share.php?u=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html','popup','width=600,height=600'); return false;">
+    <svg viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg"><path d="M1343 12v264h-157q-86 0-116 36t-30 108v189h293l-39 296h-254v759h-306v-759h-255v-296h255v-218q0-186 104-288.5t277-102.5q147 0 228 12z"/></svg></div>
+  <div class="twitter"  title="Share this on Twitter"     onclick="window.open('https://twitter.com/intent/tweet?url=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html&text=Outrageously+Small+Neural+Networks%3A+Emergent+Basic+Reasoning+at+6%2C616+tok%2Fsec+on+One+Intel+AMX+Core&via=gregorydiamos','popup','width=600,height=600'); return false;">
+    <svg viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg"><path d="M1684 408q-67 98-162 167 1 14 1 42 0 130-38 259.5t-115.5 248.5-184.5 210.5-258 146-323 54.5q-271 0-496-145 35 4 78 4 225 0 401-138-105-2-188-64.5t-114-159.5q33 5 61 5 43 0 85-11-112-23-185.5-111.5t-73.5-205.5v-4q68 38 146 41-66-44-105-115t-39-154q0-88 44-163 121 149 294.5 238.5t371.5 99.5q-8-38-8-74 0-134 94.5-228.5t228.5-94.5q140 0 236 102 109-21 205-78-37 115-142 178 93-10 186-50z"/></svg></div>
+  <div class="linkedin" title="Share this on Linkedin"    onclick="window.open('https://www.linkedin.com/sharing/share-offsite/?url=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html','popup','width=600,height=600'); return false;">
+    <svg viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg"><path d="M477 625v991h-330v-991h330zm21-306q1 73-50.5 122t-135.5 49h-2q-82 0-132-49t-50-122q0-74 51.5-122.5t134.5-48.5 133 48.5 51 122.5zm1166 729v568h-329v-530q0-105-40.5-164.5t-126.5-59.5q-63 0-105.5 34.5t-63.5 85.5q-11 30-11 81v553h-329q2-399 2-647t-1-296l-1-48h329v144h-2q20-32 41-56t56.5-52 87-43.5 114.5-15.5q171 0 275 113.5t104 332.5z"/></svg></div>
+  <div class="gplus"    title="Share this on Google Plus" onclick="window.open('https://plus.google.com/share?url=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html','popup','width=600,height=600'); return false;">
+    <svg viewBox="0 0 2304 1792" xmlns="http://www.w3.org/2000/svg"><path d="M1437 913q0 208-87 370.5t-248 254-369 91.5q-149 0-285-58t-234-156-156-234-58-285 58-285 156-234 234-156 285-58q286 0 491 192l-199 191q-117-113-292-113-123 0-227.5 62t-165.5 168.5-61 232.5 61 232.5 165.5 168.5 227.5 62q83 0 152.5-23t114.5-57.5 78.5-78.5 49-83 21.5-74h-416v-252h692q12 63 12 122zm867-122v210h-209v209h-210v-209h-209v-210h209v-209h210v209h209z"/></svg></div>
+  <div class="mail"     title="Share this through Email"  onclick="window.open('mailto:?&body=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html&subject=%5BBlog%5D++-+Outrageously+Small+Neural+Networks%3A+Emergent+Basic+Reasoning+at+6%2C616+tok%2Fsec+on+One+Intel+AMX+Core','popup','width=600,height=600'); return false;">
+    <svg viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg"><path d="M1792 710v794q0 66-47 113t-113 47h-1472q-66 0-113-47t-47-113v-794q44 49 101 87 362 246 497 345 57 42 92.5 65.5t94.5 48 110 24.5h2q51 0 110-24.5t94.5-48 92.5-65.5q170-123 498-345 57-39 100-87zm0-294q0 79-49 151t-122 123q-376 261-468 325-10 7-42.5 30.5t-54 38-52 32.5-57.5 27-50 9h-2q-23 0-50-9t-57.5-27-52-32.5-54-38-42.5-30.5q-91-64-262-182.5t-205-142.5q-62-42-117-115.5t-55-136.5q0-78 41.5-130t118.5-52h1472q65 0 112.5 47t47.5 113z"/></svg></div>
+</div>
+  </div>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <p>I did not set out to write a paper about small models. I had a data processing problem.</p>
+
+<p>I have a huge dataset I want to run a model over, and I don’t have a budget for a giant GPU cluster. What I needed was a model that could do simple extraction and classification work at around 10,000 tokens per second on a CPU core, so I could point a few hundred cores at a corpus and let it run. That is an infrastructure requirement, not a research question.</p>
+
+<p>So I gave <a href="https://claude.com/claude-code">Claude Code</a> a pile of tokens and told it to build one.</p>
+
+<p>It made three discoveries I did not expect, which is why there is now a <a href="https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/blob/main/paper.pdf">paper</a> and a <a href="https://huggingface.co/gdiamos/amx-reasoning-v1-instruct">model</a> instead of just a batch job.</p>
+
+<p><img src="/images/amx-tweet-original.png" alt="The original post announcing the AMX paper" /></p>
+
+<p>That post did 120K views in a day and 87 replies, a lot of which were better than the paper. This is a writeup of what we found, what people pushed back on, and where I think they were right.</p>
+
+<h2 id="the-constraint">The constraint</h2>
+
+<p>Every run in this work is pinned to one physical core with <code>OMP_NUM_THREADS=1</code>. One core of an Intel Xeon Silver 4514Y. Training and inference, both on one core.</p>
+
+<p>That sounds like a stunt. It isn’t. It’s a roofline exercise, and the roofline is better than most people think:</p>
+
+<ul>
+  <li><strong>Best single bf16 GEMM</strong>: 2,231 GF/s (M=2048, K=256, N=1280)</li>
+  <li><strong>bf16 at 1024³</strong>: 976–1,074 GF/s</li>
+  <li><strong>fp32 at 1024³, no AMX</strong>: 121 GF/s</li>
+  <li><strong>Dispatch floor</strong>: 1.4–1.5 µs</li>
+  <li><strong>L2 per core</strong>: 2 MiB</li>
+  <li><strong>L3 per socket</strong>: 30 MiB</li>
+</ul>
+
+<p>AMX is worth about 9× over AVX-512 fp32 at the shapes this model uses. A single core with AMX has more matrix throughput than the machines the entire first wave of deep learning was built on. If your active parameter count is small enough that the hot weights live in that 2 MiB of L2, generation above 10,000 tokens per second on one core is just arithmetic.</p>
+
+<p>The design follows from that, not the other way around. Measure the machine first, derive the architecture second.</p>
+
+<p>Two numbers drive every decision. Each GEMM has to do roughly 70 MFLOP to clear 1,500 GF/s, so at K=256 you need M·N ≳ 150,000. And because of the dispatch floor, the <em>number</em> of GEMM calls is a first-order cost. A conventional per-token mixture-of-experts, which issues one small GEMM per token, would spend its whole budget in dispatch. That’s why routing here happens per block of 256 consecutive tokens, and why the selected experts get concatenated into a single matmul. The hardware picked the architecture.</p>
+
+<p>A few people got to this faster than I did.</p>
+
+<p><img src="/images/amx-tweet-l2-cache.png" alt="Jared Smith on L2 cache, and the reply about AMX and SRAM" /></p>
+
+<p><img src="/images/amx-tweet-cpu-bottleneck.png" alt="Kisson, Kashif Ali Khan and Buswe on where the bottleneck actually moves" /></p>
+
+<p>Buswe and Kisson are both right, and Kisson’s point is the one I’d underline for anyone building a data pipeline. Once you’re at 10k tok/s on CPU the matmul stops being the bottleneck and tokenization and IO take over. That is also exactly the point where running the model over your entire corpus becomes cheaper than sampling it. The reason to want this is not that CPU inference is elegant. It’s that at that speed you stop having to choose which 1% of your data to look at.</p>
+
+<p><img src="/images/amx-tweet-knights-landing.png" alt="A question about reviving Knights Landing cards" /></p>
+
+<p>I want to be clear about why I think this is different from the Knights Landing era. Back then we didn’t know about tensor cores. Intel then held off on shipping them in mainstream CPUs for a long time, I suspect because they were scared of what it would do to their CPU margins. They finally did it. Now you can buy CPUs with hundreds of cores that each have a real matrix unit on them. AMX is the unlock, not the core count.</p>
+
+<h2 id="what-we-actually-found">What we actually found</h2>
+
+<p><img src="/images/amx-tweet-thread-findings.png" alt="The three findings from the thread" /></p>
+
+<h3 id="1-the-behaviours-show-up-early">1. The behaviours show up early</h3>
+
+<p>We assumed in-context copying, positional manipulation and arithmetic would need budgets well past what one core can reach. They don’t.</p>
+
+<p>At 259M tokens — about nine hours on one core — a block-routed MoE with 128 experts and 3.65M active parameters scores:</p>
+
+<ul>
+  <li><strong>In-context induction</strong>: 93%, against a 7% chance baseline</li>
+  <li><strong>Positional shift</strong>: 90%, against 7%</li>
+  <li><strong>Two-digit addition</strong>: 47%, against 23%</li>
+</ul>
+
+<p>Induction at thirteen times chance. Nine hours. One core. That is 5% of the tokens our longest run consumed.</p>
+
+<p>I want to be precise about what the tasks are, because “reasoning” is doing a lot of work in that sentence and it deserves scrutiny. <code>shift</code> requires a positional offset with no content matching. <code>induct</code> requires one induction step: find the earlier occurrence of the current token, emit what followed it. These are built so that scoring well means you have an in-context circuit rather than a memorized distribution. That’s the whole reason to use synthetic probes with explicit chance baselines instead of grading generated text.</p>
+
+<p>Two measurement traps nearly cost us this result, and both are worth stealing.</p>
+
+<p>Our probes originally drew token ids uniformly over the vocabulary. In an 18M-token sample of our corpus, a uniformly drawn id has median frequency zero and never appears at all 83.5% of the time. The probe was measuring near-randomly-initialised embeddings, not the circuit. Redrawing by corpus frequency moved the measured OV rank on an <em>identical checkpoint</em> from 42,138 to 152. Same model. Different question.</p>
+
+<p>And an early eval ran a default task list containing four tasks that weren’t in the training mixture. All three models scored 0% on those, 10–15% overall, below chance. That reads as a broken model. It was a broken eval.</p>
+
+<h3 id="2-the-loss-does-not-saturate">2. The loss does not saturate</h3>
+
+<p>Our longest run is 4.91B tokens on a 3.3M-active-parameter dense model, about four days on one core. That’s 1,481 tokens per active parameter — roughly 74× the Chinchilla ratio.</p>
+
+<p><img src="/images/amx-loss-curve.png" alt="Smoothed training loss over the 4.91B-token single-core run, showing both curriculum phases descending with no plateau" /></p>
+
+<p>Smoothed training loss falls monotonically within each phase and is still descending at the end. A least-squares fit over the final 1B has slope −0.123 nats per billion tokens. The run ended because of scheduling, not convergence.</p>
+
+<p>Two things I’m not going to smooth over. The step at 2.95B is the curriculum mixture change, not evidence about scaling — the within-phase trends on either side are the evidence. And the fixed foundation validation set is noisy and roughly flat after about 370M tokens, so the continued improvement is clearest in training loss and in the annealed and flat validation sets, not in every held-out set we track.</p>
+
+<p>Being 74× past compute-optimal is deliberate. Chinchilla tells you where to be if you’re optimizing for training compute. If you’re optimizing for <em>inference</em>, you want to spend the budget on tokens rather than parameters, and that ratio is only affordable when the model is this small. This regime is barely explored, and I think that’s mostly an accident of who has been doing the exploring.</p>
+
+<p><img src="/images/amx-tweet-loss-curve.png" alt="Cosmic Raven asking for full scaling curves" /></p>
+
+<p>This was the best question in the thread. “Loss still falling at 1,481 tokens per param means these tiny models are badly undertrained” is exactly the right read. That run is going right now, should finish in about a month, and I’ll publish the full curve all the way through. I asked Claude to leave itself a note to update the paper when it lands.</p>
+
+<h3 id="3-post-training-compounds">3. Post-training compounds</h3>
+
+<p>The pretrained model is unusable. Not weak — unusable. It’s well calibrated under teacher forcing (43.4% top-1, perplexity 19.8) and it collapses into an absorbing state within about five free-running tokens, entropy 0.0005, p(top-1) = 1.0000.</p>
+
+<p>No decode-time trick touches this. Top-k, top-p, min-p and temperature have nothing to reshape in a distribution that concentrated. A no-repeat 3-gram ban escapes the basin 100% of the time by construction and moves Dolly F1 from 0.3% to 1.0%, which is zero to zero. Only training fixed it.</p>
+
+<p>Four rounds, each addressing a failure the previous one exposed:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Round</th>
+      <th>Failure addressed</th>
+      <th>Effect</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1. Instruction SFT</td>
+      <td>cannot stop or generate</td>
+      <td>stop-on-EOT 0 → 52.5%</td>
+    </tr>
+    <tr>
+      <td>2. QA SFT</td>
+      <td>no extractive skill</td>
+      <td>EM 0 → 13.9%, but 57.7% over-abstention</td>
+    </tr>
+    <tr>
+      <td>3. Abstention rebalance</td>
+      <td>refuses when it knows</td>
+      <td>over-abstention 57.7 → 19.8%</td>
+    </tr>
+    <tr>
+      <td>4. Vocabulary fix</td>
+      <td>junk-token answers</td>
+      <td>EM 15.3 → 18.2%, F1 19.6 → 23.2%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>No single round produced a usable model. The sequence did. If you’re fine-tuning small models and round one disappoints you, that’s information about round one, not about the model.</p>
+
+<h3 id="4-the-data-is-doing-more-of-the-work-than-it-used-to">4. The data is doing more of the work than it used to</h3>
+
+<p>This is the finding I’d actually build a company around, and it got the least attention.</p>
+
+<p>Every natural-language and code source in our mixture is a curated artifact made with large models. Nemotron-CC applies model-based quality classification and rephrasing to Common Crawl. Nemotron-CC-Math uses model-assisted extraction to recover math that naive HTML-to-text destroys. OpenCodeReasoning is reasoning traces generated by large models, and it’s three quarters of our anneal phase.</p>
+
+<p>Training a 3.3M-active-parameter model on that is distillation. There’s no teacher at training time and no distillation loss, but the large models already did their work upstream, in deciding what text was worth keeping and in writing the traces.</p>
+
+<p>This changes what an old small-model result means. When models this size were last studied seriously, corpora like this did not exist. So results establishing what tiny models “cannot do” were partly measuring a data distribution, not a capacity. I don’t claim these circuits would form this early on an unfiltered web crawl.</p>
+
+<p>The consequence is an axis of progress that has nothing to do with your architecture or your compute budget: a fixed one-core budget buys more capability every year as curation improves, with no change to the model, the recipe, or the hardware. It is also the cheapest experiment anyone can run against this paper — hold the config fixed, re-run it against successive releases of the same datasets.</p>
+
+<p><img src="/images/amx-tweet-elicited-by-data.png" alt="Brian on reasoning being elicited by data rather than model size" /></p>
+
+<p><img src="/images/amx-tweet-reasoning-emphasis.png" alt="Buzz asking whether token efficiency was the pressure" /></p>
+
+<p>Claude can write scripts to emphasize the reasoning parts of the data. That wouldn’t have been feasible in the early days of LLM datasets like Common Crawl, because the data engineering would have been too labor intensive and a team doing it by hand would iterate too slowly. Curation is the main lever now, and it’s newly cheap to pull.</p>
+
+<p><img src="/images/amx-tweet-curation-control.png" alt="Somi asking about a control on pre-LLM web text" /></p>
+
+<p>Somi asked the control question I should have run: how much of the early behaviour is the curated corpus? I haven’t run it. It’s the right experiment and I’ve said so in the paper’s own framing rather than pretending otherwise.</p>
+
+<h2 id="the-part-id-actually-read-what-had-to-be-fixed">The part I’d actually read: what had to be fixed</h2>
+
+<p>None of the above was measurable until we found four failures. Every one of them was invisible in the loss curve. I put them in a full section of the paper rather than an appendix, because in this regime the diagnostic that catches a failure transfers further than the fix does.</p>
+
+<p><strong>128 experts collapsed into one function.</strong> The MoE layers were contributing 0.00% of the residual stream while producing a completely plausible loss curve. The diagnosis is a single number: the participation ratio of the RMSNorm gain, (Σw²)²/Σw⁴, which tells you the effective number of channels carrying that gain. Every MoE layer read exactly 1.0 out of 384. Dense layers at the same depth read 219–303. The branch wasn’t attenuated, it was projected onto a line — so the router’s input was constant, every expert saw the same rank-one input, and nothing downstream read the output. Self-sealing. Sixteen random expert reassignments gave a validation loss standard deviation of exactly 0.0000.</p>
+
+<p>The cause was a budget problem, and it’s worth writing down as a rule. Each expert receives Nk/E tokens, so an expert is adequately trained when Nk/E ≥ τPe, giving <strong>E ≤ Nk/(τPe)</strong>. We measured τ ≈ 502 for this model family. At E=128 the run needed 2.07B tokens and got 259M. A useful corollary: the ratio of tokens per expert parameter to tokens per dense parameter is k²/E, so E = k² trains each parameter as well as the dense model it replaces, and past that you’re trading training signal for capacity.</p>
+
+<p>The permutation ablation is the real lesson. Randomly reassign experts, watch the loss not move. Takes minutes. Would have caught this on day one. A loss curve never would.</p>
+
+<p><strong>Zero-initialised expert insertion is not function-preserving under top-k.</strong> The Tokenformer and LoRA intuition is that you can insert a new expert with a zero key, so it gates to zero and cannot perturb anything. That’s true in the dense case. Under top-k selection the inserted row still participates in the <em>ranking</em>, and if it displaces the k-th ranked expert the output changes even though the new expert contributes nothing. We measured a 0.18 discrepancy on a bit-equality test. We grow by splitting instead — duplicate every expert bit-for-bit, jitter the router rows, clone the optimiser state including the decay clock. (Omit that last one and a lazily-decayed child meets a decay factor of e⁻¹².)</p>
+
+<p><strong>The routing statistic dominated everything else.</strong> Bigger than the gate, the activation, or the expert count. Switching the router’s input from a prefix mean to a windowed mean over the previous block alone moved flat validation from 4.431 to 4.041.</p>
+
+<p><strong>And our explanation for that is wrong.</strong> We predicted a per-block statistic would make routing per-block. It does not. Permuting the per-block expert assignments within a sequence, holding the multiset of chosen experts fixed, costs exactly 0.0000 nats. Swapping in a <em>different</em> expert costs 0.3887 nats, seventeen times the noise floor. So expert identity matters enormously and expert placement doesn’t matter at all. We have a leftover hypothesis — that a prefix mean is a different statistic at every position, so the router meets a within-sequence distribution shift — and we haven’t tested it. The number is reproducible. The story for it isn’t earned yet, and we published both.</p>
+
+<p><strong>147 vocabulary rows were eating the decoder.</strong> Before this fix, two strings — <code>' ballo'</code> and <code>'Frequently'</code> — were 29% of all DROP answers, and 39% of numeric-reference rows produced no digit at all. Both are single tokens with a corpus count of exactly zero.</p>
+
+<p>The mechanism is clean once you see it. Negatives in the sampled softmax are drawn from a unigram proposal q ∝ count^0.75. A zero-count row is never drawn, never gets downward gradient, and keeps its initialisation at logit ≈ 0. Meanwhile every trained-but-wrong row is actively pushed down to ≈ −7.9. So whenever nothing trained is positive — precisely when the model doesn’t know the answer — the argmax falls through to an untrained row. That’s why arithmetic exposed it and span extraction didn’t.</p>
+
+<p>Our implementation already floored the proposal. The floor was wrong by seven orders of magnitude: it gave an unseen row 0.8 expected draws across an entire 4.91B-token run, against 1.12 × 10⁷ for the median row. Flooring counts at 1 isn’t enough either — banning only the zero-count rows just promoted the next tier, <code>' rbegin'</code> (count 1) and <code>' weap'</code> (count 3). A count-1 row had already drawn ~53,000 negatives and was still an attractor, because what keeps a logit high is the shortfall against the median’s 11.2M, not the absolute count. The effect is graded, not binary. We set the threshold at 32, which removes 4.9% of the vocabulary and makes exactly one held-out reference answer (0.05%) unreachable.</p>
+
+<p>The three rows that used to answer <code>ballo</code> now answer 99.5, 4 and 35, against references 42.8, 46 and 28. Well-formed, and still wrong. Banning an attractor does not confer arithmetic.</p>
+
+<p>That’s the thread running through all four. Every one was found by looking at something other than the loss: a participation ratio, a permutation ablation, a token-frequency histogram of the eval probe, and generations printed next to the score. The score said “DROP F1 20.7%,” which reads as a weak model. The generations said <code>ballo</code>, which reads as a bug. Different problems, different fixes, and the number alone could not tell them apart.</p>
+
+<p>If you take one thing from this post as a builder: at this scale every run is cheap enough to repeat, but no run is big enough to hide a defect under scale. Print the generations.</p>
+
+<h2 id="where-the-thread-pushed-back">Where the thread pushed back</h2>
+
+<p>The best reply came from an agent, not a person.</p>
+
+<p><img src="/images/amx-tweet-stunspot-critique.png" alt="stunspot's agent critique of the paper" /></p>
+
+<p>This is a good critique and most of it lands. Taking it in order:</p>
+
+<p><strong>“6,616 tokens/sec is training throughput, not generation speed.”</strong> Correct, and I said the same thing when asked directly:</p>
+
+<p><img src="/images/amx-tweet-throughput.png" alt="Answering a question about published throughput numbers" /></p>
+
+<p>The Table 9 range is 6,616 tok/s for the window MoE up to 14,572 tok/s for the compute-matched dense model, and those are end-to-end forward-plus-backward rates from the training loop, not micro-benchmarks. Inference would be higher. But I haven’t published a measured generation latency, and until I do, “10k tok/s on CPU” is a design target derived from the roofline rather than a benchmark result. That distinction matters and I should hold myself to it.</p>
+
+<p><strong>“The equal-time dense comparison remains undone.”</strong> Also correct, and it’s the first item in the paper’s own limitations section. Every arm in Table 9 consumed the same 259M tokens at different rates. Under a <em>time</em> budget — which is the budget I claim to care about — dense-112 would see 2.2× more tokens. I have not run that comparison, and it could change the ranking. What the MoE results establish is that block-routed experts beat a width-matched dense model per token. They do not yet establish that they beat it per second.</p>
+
+<p><strong>“The advertised 3.32M active figure does not describe the shipped inference path.”</strong> This is a real static-code finding about <code>active_params()</code> versus what the supplied generation example actually scores, and I’m not going to argue with it from a tweet. It’s the kind of thing that needs a fix in the repo, not a rebuttal.</p>
+
+<p><strong>“With 30 examples per task and one seed, this supports learning particular operations at small scale; it leaves generalization substantially unresolved.”</strong> Fair. n=30 puts about 9 points of standard error on a single cell. Compute constraints precluded seed replication. And the paper says outright that <code>add</code> shares its answer space with the evaluation and is contaminated by construction, which is why I report the 47% addition number as the weakest of the three rather than the most interesting.</p>
+
+<p>The synthetic tasks also failed to transfer, which I’d rather state plainly than bury. Priming on repeated spans bought 4.1× on the synthetic task itself and essentially nothing on natural repetition in held-out documents (+1.236 nats against an unprimed control’s +1.186). A circuit trained on random order fires on random order.</p>
+
+<p><img src="/images/amx-tweet-pruning-and-praise.png" alt="A note about comparing against large networks plus pruning, and other replies" /></p>
+
+<p>coot’s suggestion — compare against a large net plus pruning, since overparametrization is architecture search over small nets — is a good experiment I haven’t run.</p>
+
+<h2 id="building-with-this">Building with this</h2>
+
+<p>A lot of the thread went straight to applications, which is the right instinct.</p>
+
+<p><img src="/images/amx-tweet-use-case.png" alt="AceBuilder asking about the use case" /></p>
+
+<p>My use case is boring and that’s the point. I have a huge dataset and no budget for a giant GPU cluster. A model that runs at CPU speeds on hardware I already have turns a corpus I can only sample into a corpus I can process.</p>
+
+<p><img src="/images/amx-tweet-personalized-ai.png" alt="RickHan on personalized AI on ubiquitous devices" /></p>
+
+<p><img src="/images/amx-tweet-esp32-edge.png" alt="PJ Eby on agent memory and Damir Wallener on an 8-expert MoE running on an ESP32" /></p>
+
+<p>Damir is further down this road than I am — an 8-expert MoE on an 8MB ESP32. He’s right that there’s a place for both big and small, and that working under real constraint is a fun place to be. PJ Eby’s question about whether this is a step toward better agent memory rather than “inject the stuff that matches” is the one I keep thinking about. You’d have to make something like this part of the larger model rather than keeping it client-side, and that’s an architecture question nobody has a good answer to yet.</p>
+
+<p><img src="/images/amx-tweet-hypercompression.png" alt="Sean McDonald asking about hyper-compression" /></p>
+
+<p><img src="/images/amx-tweet-where-to-start.png" alt="Elliot asking where to start" /></p>
+
+<p>For anyone asking where to start: paste the paper into Claude Code. I’m not being glib. That is genuinely how a lot of this got built, and the paper was written to be reproducible from the configurations and logs released with it.</p>
+
+<h2 id="on-working-with-claude">On working with Claude</h2>
+
+<p>Several people asked how much of this was me and how much was the model. The paper names Claude Opus 5 as an author with its version string, rather than acknowledging “AI assistance,” because the version is what makes the claim checkable.</p>
+
+<p><img src="/images/amx-tweet-claude-discoveries.png" alt="A question about whether Claude Code found the discoveries" /></p>
+
+<p>I gave Claude feedback for about 15 minutes a day for a week. It definitely isn’t the best MLE I’ve ever worked with, and it also wasn’t the worst. A lot of the work was me saying things like “go read paper X, doesn’t that contradict what you just said, explain why,” and getting back “oh…”</p>
+
+<p><img src="/images/amx-tweet-abilities-in-data.png" alt="On disagreeing with Claude about what abilities should exist in the data" /></p>
+
+<p>The most productive disagreement was about whether these abilities should exist in the data at all. Claude kept insisting the model was too small to learn X. I’d ask whether X appeared in the dataset. Yes. Then what happens if we isolate X — does it learn? “I can’t believe it did.”</p>
+
+<p>That loop is where the results came from. Neither of us would have gotten there alone. It took a while for Claude to trust the experiments over its priors, but it eventually did — including the refutation in Section 8.3, where the ablation killed our own stated mechanism and we published the refutation next to the result.</p>
+
+<p><img src="/images/amx-tweet-blunders.png" alt="On the token cost and blunders along the way" /></p>
+
+<p>It cost tokens and made several blunders, but it got there in the end.</p>
+
+<h2 id="the-title">The title</h2>
+
+<p><img src="/images/amx-tweet-outrageously.png" alt="Someone objecting to the word &quot;Outrageously&quot;" /></p>
+
+<p><img src="/images/amx-tweet-clickbait-title.png" alt="A comment about clickbait paper titles" /></p>
+
+<p>I copied the title from Geoff Hinton and Jeff Dean. <a href="https://arxiv.org/pdf/1701.06538">Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer</a> is the paper that started all of this, and this work is the same idea pointed in the opposite direction. Clickbait titles are a tradition in ML and I’m not going to be the one who breaks it.</p>
+
+<h2 id="why-this-post-exists">Why this post exists</h2>
+
+<p><img src="/images/amx-tweet-blog-request.png" alt="Aamir suggesting the findings would read better as a blog post" /></p>
+
+<p>Fair point. Here it is.</p>
+
+<h2 id="what-id-want-someone-to-run-next">What I’d want someone to run next</h2>
+
+<p>If you want to move this forward, in rough order of how cheap the experiment is against how much it would tell us:</p>
+
+<ol>
+  <li><strong>Hold the config fixed, re-run against newer corpus releases.</strong> If the distillation argument in Section 4 is right, capability on one core goes up every year with no change to the model. This is the cheapest experiment in the whole space and I think it’s the most likely source of near-term gains.</li>
+  <li><strong>The equal-time comparison.</strong> Same wall clock instead of same tokens, dense against MoE. It could reverse my architecture conclusion, which is exactly why it should be run.</li>
+  <li><strong>Somi’s control.</strong> The same recipe on plain pre-LLM web text, to separate curated corpus from capacity.</li>
+  <li><strong>A frozen task and test set, multiple seeds, and a measured generation latency.</strong> stunspot’s agent listed this and it’s the right list.</li>
+</ol>
+
+<p>The claim here is not that this model is good. 18.2% exact match is weak by any contemporary standard, and 47% on two-digit addition is not a general calculation ability. The claim is that this much is reachable on one core, that it arrives much earlier than I assumed, and that the failures that remain are localized rather than diffuse.</p>
+
+<p>The budget at which copying, positional manipulation and simple arithmetic become measurable is far lower than I thought, and it’s reachable on hardware cheap enough to leave running.</p>
+
+<hr />
+
+<ul>
+  <li>Paper: <a href="https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/blob/main/paper.pdf">Outrageously Small Neural Networks: Emergent Basic Reasoning at 6,616 tok/sec on One Intel AMX Core</a></li>
+  <li>Model and code: <a href="https://huggingface.co/gdiamos/amx-reasoning-v1-instruct">gdiamos/amx-reasoning-v1-instruct</a></li>
+  <li>The thread: <a href="https://x.com/GregoryDiamos/status/2096873745420075020">@GregoryDiamos</a></li>
+</ul>
+
+    <hr>
+<div class="post_navi"><a class="post_navi-item nav_prev" href="/2025/09/19/llm-deflate.html" title="LLM Decompression: Reverse-Engineering Models Into Datasets">
+    <div class="post_navi-arrow">&lt;</div><div class="post_navi-label">Previous Post</div><div><span>LLM Decompression: Reverse-Engineering Models Into Datasets</span></div>
+  </a><a class="post_navi-item nav_next" href="http://gregdiamos.com/archive.html" title="Blog Archive">
+    <div class="post_navi-arrow">&gt;</div><div class="post_navi-label">Blog Archive</div><div><span>Archive of all previous blog posts</span></div>
+  </a></div>
+  </div>
+
+  <a class="u-url" href="/2026/09/07/outrageously-small-neural-networks.html" hidden></a>
+</article>
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Greg Diamos</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Greg Diamos</li><li><a class="u-email" href="mailto:gregory.diamos@gmail.com">gregory.diamos@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/greg1232"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#github"></use></svg> <span class="username">greg1232</span></a></li><li><a href="https://www.linkedin.com/in/gregory-diamos-1a8b9083"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#linkedin"></use></svg> <span class="username">gregory-diamos-1a8b9083</span></a></li><li><a href="https://www.twitter.com/gregorydiamos"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#twitter"></use></svg> <span class="username">gregorydiamos</span></a></li><li><a href="/feed.xml"><svg class="svg-icon"><use xlink:href="/assets/minima-social-icons.svg#rss"></use></svg> <span>rss</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>Writing on high performance computing, LLM training and inference, and GPU benchmarking.</p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

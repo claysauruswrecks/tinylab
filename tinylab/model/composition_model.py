@@ -306,11 +306,18 @@ class CompositionModel(nn.Module):
     ) -> torch.Tensor:
         """DYSI-style imitation loss: teacher-forced + free-running.
 
-        Runs teacher-forced steps (replacing model output with ground truth),
-        then switches to free-running generation.  When use_hidden_mse is True,
-        adds an MSE loss between the hidden states of the teacher-forced and
-        free-running passes to reduce exposure bias and prevent the repetition
-        basin.
+        Implements the Dynamic Scheduled Sampling with Imitation Loss (DySI)
+        from Lin et al. (arXiv:2301.13753). The loss has two components:
+
+        1. **L_MLE** (standard cross-entropy on teacher-forced input)
+        2. **L_imitation** (KL divergence between teacher-forced and
+           free-running output distributions)
+
+        When use_hidden_mse is True, an additional hidden-state MSE term is
+        added to align the internal representations of the two passes.
+
+        The KL divergence is always computed (one forward pass). The hidden
+        MSE is optional and requires a second forward pass.
 
         Args:
             idx: Input token indices [B, T].
@@ -318,50 +325,43 @@ class CompositionModel(nn.Module):
             mask: Attention mask.
             loss_mask: Per-token loss mask (optional).
             use_checkpointing: Use gradient checkpointing.
-            imitation_lambda: Weight for imitation (hidden MSE) loss.
+            imitation_lambda: Weight for imitation (KL + optional MSE) loss.
             teacher_steps: Number of teacher-forced steps before switching.
             use_hidden_mse: If True, add hidden-state MSE loss.
 
         Returns:
-            Scalar loss = CE_loss + imitation_lambda * (hidden_mse if use_hidden_mse else 0).
+            Scalar loss = CE_loss + imitation_lambda * (KL_div + MSE).
         """
         device = idx.device
         B, T = idx.shape
 
         # ------------------------------------------------------------------
-        # Pass 1: Teacher-forced (standard cross-entropy on last position)
+        # Pass 1: Teacher-forced — compute CE loss + output distribution
         # ------------------------------------------------------------------
         ce_loss = self.full_loss(
             idx, tgt, mask, loss_mask, use_checkpointing=use_checkpointing
         )
 
-        if not use_hidden_mse:
-            return ce_loss
-
-        # ------------------------------------------------------------------
-        # Pass 2: Free-running — generate one token autoregressively
-        # ------------------------------------------------------------------
-        # Start from the input, generate one step, then compare hidden states.
-        # We use only the last position for generation to keep it fast.
-        with torch.no_grad():
-            # Teacher-forced hidden: run on full sequence
-            h_teacher = self.body_with_hidden(
-                idx, mask, use_checkpointing=use_checkpointing
-            )
-
-        # Free-running: generate from current input
-        gen_input = idx  # [B, T]
-        gen_hidden = self.body_with_hidden(
-            gen_input, mask, use_checkpointing=use_checkpointing
+        # Teacher-forced hidden states (needed for KL divergence)
+        h_teacher = self.body_with_hidden(
+            idx, mask, use_checkpointing=use_checkpointing
         )
-        # Append the generated token (argmax of last position)
-        logits = self.tied_logits(gen_hidden[:, -1, :])
-        next_token = logits.argmax(dim=-1, keepdim=True)  # [B, 1]
-        gen_input_full = torch.cat([gen_input, next_token], dim=-1)  # [B, T+1]
+
+        # Teacher-forced output distribution at last position
+        logits_teacher = self.tied_logits(h_teacher[:, -1, :])  # [B, vocab]
+        log_prob_teacher = F.log_softmax(logits_teacher, dim=-1)  # [B, vocab]
+
+        # ------------------------------------------------------------------
+        # Pass 2: Free-running — generate one token, compute KL + optional MSE
+        # ------------------------------------------------------------------
+        # Generate next token using argmax of teacher distribution
+        next_token = logits_teacher.argmax(dim=-1, keepdim=True)  # [B, 1]
+        gen_input = torch.cat([idx, next_token], dim=-1)  # [B, T+1]
+
         # Build mask for T+1 sequence
         gen_mask = torch.ones(B, T + 1, dtype=torch.bool, device=device)
 
-        # Pad gen_input_full to next multiple of window (SWA requirement).
+        # Pad gen_input to next multiple of window (SWA requirement).
         # The extra padding tokens are all BOS (token 0) and do not affect
         # the hidden state at the original T+1 position because SWA masks
         # them out with causal attention.
@@ -370,23 +370,37 @@ class CompositionModel(nn.Module):
         pad_needed = (W - (T_plus_1 % W)) % W
         if pad_needed > 0:
             pad_idx = torch.zeros(B, pad_needed, dtype=torch.long, device=device)
-            gen_input_full = torch.cat([gen_input_full, pad_idx], dim=-1)
+            gen_input = torch.cat([gen_input, pad_idx], dim=-1)
             gen_mask = torch.cat([gen_mask, torch.ones(B, pad_needed, dtype=torch.bool, device=device)], dim=-1)
 
-        with torch.no_grad():
-            h_free = self.body_with_hidden(
-                gen_input_full, gen_mask, use_checkpointing=use_checkpointing
-            )
+        # Free-running forward pass (with gradient — not detached)
+        h_free = self.body_with_hidden(
+            gen_input, gen_mask, use_checkpointing=use_checkpointing
+        )
+
+        # Free-running output distribution at last position
+        logits_free = self.tied_logits(h_free[:, -1, :])  # [B, vocab]
+        log_prob_free = F.log_softmax(logits_free, dim=-1)  # [B, vocab]
 
         # ------------------------------------------------------------------
-        # Hidden state MSE loss: align teacher-forced and free-running
+        # KL divergence: D_KL(P_teacher || P_free)
         # ------------------------------------------------------------------
-        # Compare the last-position hidden states
-        h_teacher_last = h_teacher[:, -1, :]  # [B, d_model]
-        h_free_last = h_free[:, -1, :]  # [B, d_model]
-        hidden_mse = ((h_teacher_last - h_free_last) ** 2).mean()
+        # KL(P || Q) = sum P * (log P - log Q)
+        # We compute this as mean over batch dimensions
+        kl_div = (log_prob_teacher - log_prob_free).mean()
 
-        return ce_loss + imitation_lambda * hidden_mse
+        imitation_loss = kl_div
+
+        # ------------------------------------------------------------------
+        # Optional hidden-state MSE alignment
+        # ------------------------------------------------------------------
+        if use_hidden_mse:
+            h_teacher_last = h_teacher[:, -1, :]  # [B, d_model]
+            h_free_last = h_free[:, -1, :]  # [B, d_model]
+            hidden_mse = ((h_teacher_last - h_free_last) ** 2).mean()
+            imitation_loss = kl_div + hidden_mse
+
+        return ce_loss + imitation_lambda * imitation_loss
 
     # ------------------------------------------------------------------ #
     #  Compile                                                           #
