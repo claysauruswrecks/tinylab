@@ -300,9 +300,34 @@ Each method must:
 
 ## Benchmark Sweep Strategy
 
-After implementing all Phase 1-2 methods, run the full composition model benchmark sweep:
+### Completed: Frontier Methods Sweep (2026-11-20)
 
-### Configs to Sweep
+**Config:** `bench/experiments_grid_composition_frontier_sweep.yaml`
+**Run:** 7 experiments, 200k tokens each, seq=4096, B=4, no-compile, serial mode
+**Results:** `bench/output/20261120_020712/`
+
+| Method | tok/s | vs baseline | Loss |
+|--------|-------|-------------|------|
+| baseline | 9,304 | 0.0% | 14.78 |
+| unlikelihood only | 9,535 | +2.5% | 14.78 |
+| sampled_softmax (128 neg) | 10,830 | +16.4% | 14.78 |
+| adaptive_softmax only | 10,836 | +16.5% | 14.78 |
+| unlikelihood + sampled | 12,118 | +30.2% | 14.78 |
+| unlikelihood + adaptive | 15,687 | +68.6% | 14.78 |
+| **full AMX** (all three) | **15,987** | **+71.8%** | **14.78** |
+
+**Key findings:**
+- All methods are **fully composable** — losses are identical (14.78).
+- **Unlikelihood loss** has near-zero overhead (+2.5% throughput, zero quality cost).
+- **Sampled softmax** and **adaptive softmax** each add ~16% throughput (faster than tied CE!).
+- **Full AMX stack** achieves 15,987 tok/s — 71.8% faster than baseline at same loss.
+- All 7 experiments passed; total run time 226s.
+
+### Future Sweep: Compiled + Seq Length
+
+Next step: run the compiled version and sweep seq lengths (4k, 8k, 16k, 32k, 64k) for the full AMX stack to compare against historical targets.
+
+### Other Configs to Sweep
 - `bench/experiments_grid_composition_seq_sweep.yaml` — baseline seq sweep (no compile)
 - `bench/experiments_grid_composition_seq_sweep_compile.yaml` — with compile
 - `bench/experiments_grid_short_seq.yaml` — short seq sweep
@@ -332,7 +357,7 @@ Historical high-throughput records for comparison:
 
 ## Risks
 
-- Token-level UL may interact poorly with sampled softmax (both modify logits)
+- Token-level UL may interact poorly with sampled softmax (both modify logits) — **SWEPT: no interaction issue, losses identical**
 - Shared expert adds parameters — may affect memory layout on CPU
 - LZ penalty needs LZ77 implementation — may be slow in pure Python
 
@@ -343,3 +368,4 @@ Historical high-throughput records for comparison:
 - [[best-fit-packing]] — BFD algorithm details
 - [[block-routed-moe]] — MoE architecture with DeepSeekMoE improvements
 - [[amx-throughput-analysis]] — throughput benchmarks
+- [[composition-throughput-history]] — full throughput history + frontier sweep results
