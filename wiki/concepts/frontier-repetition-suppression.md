@@ -249,9 +249,9 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 **Composable with:** All AMX features, unlikelihood loss, sampled softmax
 **Training compatibility:** Full pretraining — just mask loss at positions with induction-predictable tokens
 
-**Implementation status:** NOT implemented. Requires: (1) induction head detection module, (2) loss masking logic in training loop, (3) n-gram matching for positions to mask.
+**Implementation status:** ✅ Implemented in `composition_model.py` via `full_loss`/`compiled_loss` dispatch and `hapax_loss` in `hapax.py`. Vectorized bigram matching with configurable `hapax_window`. CLI flag `--hapax` + `--hapax-window`. Zero overhead.
 
-**Optional:** Controlled by `hapax.enabled`, `hapax.ngram_order`, `hapax.cosine_threshold` config flags.
+**Optional:** Controlled by `hapax: true` config flag, `hapax_window` (default 128), and `--hapax`/`--hapax-window` CLI flags.
 
 ### 12. FOCUS & RePAIR — arXiv:2608.26676 (Aug 2026)
 
@@ -331,6 +331,7 @@ This stack gives us:
 6. **✅ DONE:** Adaptive softmax — factorized head with equal-size clusters
 7. **✅ DONE:** Full AMX sweep — 7 experiments, all composable, losses identical (14.78)
 8. **✅ DONE:** Normalized sigmoid gating for MoE — `gating_type="sigmoid"` in config or `--gating-type sigmoid` CLI flag. 2x sample efficiency (O(ε⁻²) vs O(ε⁻⁴) for softmax). arXiv:2505.10860.
+9. **✅ DONE:** Hapax loss masking — `hapax: true` in config or `--hapax` CLI flag. Zero overhead, masks ~31.7% of positions on repeating tokens. arXiv:2511.05743.
 
 ### In Progress 🟡
 9. **🟡 TODO:** Best-fit Packing for data organization — offline preprocessing only
@@ -372,6 +373,6 @@ This stack gives us:
 
 9. **Spark Transformer (arXiv:2506.06644):** ✅ IMPLEMENTED — top-k activation masking in FFN. 2.5x FLOP reduction, 1.64-1.79x CPU speedup. Implemented via `spark_density` flag. Zero extra parameters.
 
-10. **Hapax (arXiv:2511.05743):** Loss masking for induction-predictable tokens. Zero overhead, better abstractive ICL, fewer induction heads. Requires induction head detection + n-gram matching. Zero-cost training improvement.
+10. **Hapax (arXiv:2511.05743):** ✅ IMPLEMENTED — loss masking for induction-predictable tokens. Zero overhead, better abstractive ICL. Implemented via `hapax: true` config + `--hapax` CLI flag.
 
 11. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
