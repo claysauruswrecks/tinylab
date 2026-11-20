@@ -87,6 +87,7 @@ These numbers match the d_model=64 regime (not d_model=256). The d_model=64 runs
 ### Bench Configs
 - `bench/experiments_grid_composition_seq_sweep.yaml` — Seq length sweep (no compile)
 - `bench/experiments_grid_composition_seq_sweep_compile.yaml` — Seq length sweep (with compile)
+- `bench/experiments_grid_composition_frontier_sweep.yaml` — Frontier methods sweep (new)
 - `bench/experiments_grid_short_seq.yaml` — Short seq sweep (4096-8192)
 - `bench/experiments_grid_short_seq_full.yaml` — Full short seq sweep
 - `bench/experiments_grid_short_seq_8k.yaml` — 8k seq sweep
