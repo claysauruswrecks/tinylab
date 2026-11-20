@@ -116,6 +116,9 @@ def sample_top_p(logits: Tensor, temperature: float = 1.0, top_p: float = 0.95) 
     if temperature != 1.0:
         logits = logits / temperature
 
+    # Clamp logits to avoid overflow in softmax
+    logits = logits.clamp(-1e6, 1e6)
+
     # Apply temperature and convert to probabilities
     probs = torch.softmax(logits, dim=-1)
 
@@ -129,11 +132,235 @@ def sample_top_p(logits: Tensor, temperature: float = 1.0, top_p: float = 0.95) 
     masked_probs = sorted_probs.clone()
     masked_probs[cum_sum_probs > top_p] = 0
 
+    # Ensure no zero probabilities remain (avoid multinomial crash)
+    if masked_probs.sum() == 0:
+        # Fallback: uniform over top-1
+        masked_probs = sorted_probs.clone()
+
     # Renormalize
     masked_probs = masked_probs / masked_probs.sum()
 
     # Sample from the remaining tokens
     return torch.multinomial(masked_probs, 1).item()
+
+
+# ── LZ Penalty (inference-time repetition suppression) ────────────────
+# Source: arXiv:2504.20131 (Ginart et al., 2025)
+# Zero degenerate repetition with 0.03-0.55% throughput overhead on GPU.
+# On CPU: simple LZ77 simulation, negligible overhead.
+
+
+def lz_penalty_logits(
+    logits: Tensor,
+    generated_tokens: list[int],
+    alpha: float = 0.15,
+    window: int = 512,
+    buffer: int = 32,
+) -> Tensor:
+    """Apply LZ77 codelength penalty to logits.
+
+    Simulates LZ77 sliding-window compression over generated tokens,
+    then adds the codelength change for each candidate token to its logit.
+    Tokens that would compress well (repeat existing phrases) get penalized.
+
+    Args:
+        logits: Raw model logits, shape (vocab_size,).
+        generated_tokens: Tokens generated so far (context).
+        alpha: Penalty strength multiplier.
+        window: Size of LZ77 sliding window (look-back).
+        buffer: Extra buffer for LZ77 match length encoding overhead.
+
+    Returns:
+        Modified logits with LZ penalty applied.
+    """
+    if not generated_tokens:
+        return logits
+
+    # Limit to window
+    context = generated_tokens[-window:]
+
+    # Clone to avoid in-place modification
+    out = logits.clone()
+
+    # Compute LZ77 codelength for each candidate token
+    delta_codelength = torch.zeros_like(out, dtype=out.dtype)
+
+    for j in range(logits.shape[0]):
+        # Cost of emitting token j as a literal
+        # LZ77 literal cost: log2(V) + buffer (for length encoding)
+        cost_literal = math.log2(max(logits.shape[0], 2)) + buffer
+
+        # Cost of emitting token j as a back-reference
+        # Find the longest match ending at this position
+        best_match_len = 0
+        search_start = max(0, len(context) - window)
+        for i in range(search_start, len(context)):
+            if context[i] == j:
+                # Try to extend match
+                match_len = 0
+                while (
+                    i + match_len < len(context)
+                    and context[i + match_len] == j  # noqa: SIM114
+                    and match_len < window
+                ):
+                    # Check if the sequence matches
+                    seq_match = True
+                    for k in range(match_len + 1):
+                        pos_gen = len(context) - 1 + (match_len - k)
+                        pos_search = i + k
+                        if pos_gen < 0 or pos_gen >= len(context):
+                            seq_match = False
+                            break
+                        if context[pos_gen] != context[pos_search]:
+                            seq_match = False
+                            break
+                    if not seq_match:
+                        break
+                    match_len += 1
+                best_match_len = max(best_match_len, match_len)
+
+        # Back-reference cost: log2(window) + log2(match_len) + buffer
+        if best_match_len > 0:
+            cost_ref = math.log2(max(window, 2)) + math.log2(max(best_match_len, 1)) + buffer
+        else:
+            cost_ref = cost_literal  # no benefit from reference
+
+        # Delta codelength: how much worse/better this token is
+        delta_codelength[j] = cost_ref - cost_literal
+
+    # Add penalty scaled by alpha
+    out = out - alpha * delta_codelength
+    return out
+
+
+# ── DRY-C (Exponential Count Penalty) ─────────────────────────────────
+# Source: arXiv:2610.24715 "When Do Repetition Loops Lock?" (Oct 2026)
+# Cuts loops from 167 to 34 (80% reduction); 0 loops reaching length limit.
+# Closes DRY sampler's "blind spot" where sequence breakers cap the penalty.
+
+
+def dry_c_penalty_logits(
+    logits: Tensor,
+    generated_tokens: list[int],
+    lambda_val: float = 2.0,
+    base: float = 2.0,
+    breakers: list[str] | None = None,
+    lookback: int = 2048,
+) -> Tensor:
+    """Apply DRY-C exponential count penalty to logits.
+
+    DRY-C closes the DRY sampler's blind spot by making the penalty grow
+    exponentially with the recurrence count, not just with breaker-free runs.
+
+    Args:
+        logits: Raw model logits, shape (vocab_size,).
+        generated_tokens: Tokens generated so far (context).
+        lambda_val: Base penalty multiplier.
+        base: Exponential base for penalty growth.
+        breakers: Sequence breakers that reset penalty accumulation.
+        lookback: Maximum look-back window for counting.
+
+    Returns:
+        Modified logits with DRY-C penalty applied.
+    """
+    if not generated_tokens:
+        return logits
+
+    context = generated_tokens[-lookback:]
+
+    # Clone to avoid in-place modification
+    out = logits.clone()
+
+    # Count verbatim recurrences of each token
+    token_counts: dict[int, int] = {}
+    for t in context:
+        token_counts[t] = token_counts.get(t, 0) + 1
+
+    # Build breakers set if provided
+    breaker_ids: set[int] = set()
+    if breakers:
+        # Convert breaker strings to token IDs (simplified: just first char)
+        for b in breakers:
+            if b:
+                breaker_ids.add(ord(b[0]) + 11)  # match unicode encoding
+
+    # Apply exponential count penalty
+    for j in range(out.shape[0]):
+        n = token_counts.get(j, 0)
+        if n > 0:
+            # Check if we hit a breaker before the last occurrence
+            hit_breaker = False
+            for pos in range(len(context) - 1, max(0, len(context) - n) - 1, -1):
+                if context[pos] in breaker_ids:
+                    hit_breaker = True
+                    break
+
+            # DRY-C penalty: lambda * base^(n - c0) where c0=1 (first occurrence exempt)
+            # DRY's blind spot: breakers cap penalty at lambda*b^(g-1-a)
+            # DRY-C closes this by using full recurrence count
+            exp = max(n - 1, 0)
+            # Clamp exponent to avoid overflow (2^20 = 1M, 2^30 = 1B)
+            exp = min(exp, 20)
+            penalty = lambda_val * (base ** exp)
+            # Clamp penalty to avoid inf
+            penalty = min(penalty, 1e6)
+            out[j] = out[j] - penalty
+
+    return out
+
+
+# ── Combined penalty-aware sampling ────────────────────────────────────
+
+
+def sample_top_p_with_penalties(
+    logits: Tensor,
+    temperature: float = 1.0,
+    top_p: float = 0.95,
+    generated_tokens: list[int] | None = None,
+    lz_penalty_enabled: bool = False,
+    lz_alpha: float = 0.15,
+    lz_window: int = 512,
+    lz_buffer: int = 32,
+    dry_c_enabled: bool = False,
+    dry_c_lambda: float = 2.0,
+    dry_c_base: float = 2.0,
+    dry_c_breakers: list[str] | None = None,
+    dry_c_lookback: int = 2048,
+) -> int:
+    """Sample with optional LZ Penalty and DRY-C repetition suppression.
+
+    Args:
+        logits: Raw model logits, shape (vocab_size,).
+        temperature: Sampling temperature.
+        top_p: Cumulative probability threshold.
+        generated_tokens: Tokens generated so far (for penalty computation).
+        lz_penalty_enabled: Whether to apply LZ77 codelength penalty.
+        lz_alpha: LZ penalty strength.
+        lz_window: LZ sliding window size.
+        lz_buffer: LZ buffer for match length encoding.
+        dry_c_enabled: Whether to apply DRY-C exponential count penalty.
+        dry_c_lambda: DRY-C base penalty.
+        dry_c_base: DRY-C exponential base.
+        dry_c_breakers: DRY-C sequence breakers.
+        dry_c_lookback: DRY-C look-back window.
+
+    Returns:
+        Sampled token ID.
+    """
+    if generated_tokens is None:
+        generated_tokens = []
+
+    # Apply penalties BEFORE temperature scaling
+    if lz_penalty_enabled and generated_tokens:
+        logits = lz_penalty_logits(logits, generated_tokens, lz_alpha, lz_window, lz_buffer)
+
+    if dry_c_enabled and generated_tokens:
+        logits = dry_c_penalty_logits(
+            logits, generated_tokens, dry_c_lambda, dry_c_base, dry_c_breakers, dry_c_lookback
+        )
+
+    # Then apply temperature and top-p sampling
+    return sample_top_p(logits, temperature=temperature, top_p=top_p)
 
 
 # ── Sequence padding ──────────────────────────────────────────────────

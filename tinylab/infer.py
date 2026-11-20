@@ -37,7 +37,16 @@ import torch  # noqa: E402
 
 from .config import Config  # noqa: E402
 from .data.dataset import TokenizedDataset  # noqa: E402
+from .inference.common import sample_top_p_with_penalties  # noqa: E402
 from .train import build_model  # noqa: E402
+
+# ── Helper ─────────────────────────────────────────────────────────────
+
+
+def parse_breakers(s: str) -> list[str]:
+    """Parse comma-separated breaker strings from CLI."""
+    return [b.strip() for b in s.split(",") if b.strip()]
+
 
 # ---------------------------------------------------------------------------
 # Inference helpers — delegate to tinylab.inference.common
@@ -121,6 +130,16 @@ def generate(
     temperature: float = 0.0,
     top_p: float = 1.0,
     eos_token_id: int | None = None,
+    # Repetition suppression (optional, composable)
+    lz_penalty_enabled: bool = False,
+    lz_alpha: float = 0.15,
+    lz_window: int = 512,
+    lz_buffer: int = 32,
+    dry_c_enabled: bool = False,
+    dry_c_lambda: float = 2.0,
+    dry_c_base: float = 2.0,
+    dry_c_breakers: list[str] | None = None,
+    dry_c_lookback: int = 2048,
 ) -> tuple[torch.Tensor, float]:
     """Generate tokens autoregressively.
 
@@ -133,6 +152,15 @@ def generate(
         temperature: Sampling temperature (0 = greedy).
         top_p: Nucleus sampling threshold.
         eos_token_id: End-of-sequence token ID.
+        lz_penalty_enabled: Apply LZ77 codelength penalty (arXiv:2504.20131).
+        lz_alpha: LZ penalty strength.
+        lz_window: LZ sliding window size.
+        lz_buffer: LZ buffer for match length encoding.
+        dry_c_enabled: Apply DRY-C exponential count penalty (arXiv:2610.24715).
+        dry_c_lambda: DRY-C base penalty.
+        dry_c_base: DRY-C exponential base.
+        dry_c_breakers: DRY-C sequence breakers.
+        dry_c_lookback: DRY-C look-back window.
 
     Returns:
         Full generated sequence [1, prompt_len + generated_len], and tok/s.
@@ -140,6 +168,7 @@ def generate(
     model.eval()
     swa_window = _get_swa_window(model)
     generated = prompt_ids.clone()
+    generated_tokens_list: list[int] = prompt_ids[0].tolist()  # Track for penalties
 
     # Detect 2D-body model (pad first to satisfy layer constraints)
     test_input = prompt_ids[:, : min(64, prompt_ids.shape[1])]
@@ -165,13 +194,24 @@ def generate(
                 l = model.tied_logits(h)  # [B, V]
 
             if temperature > 0:
-                next_token = torch.tensor([[sample_top_p(l.squeeze(0), temperature, top_p)]], dtype=torch.long)
+                next_token = torch.tensor(
+                    [[sample_top_p_with_penalties(
+                        l.squeeze(0),
+                        temperature, top_p,
+                        generated_tokens_list,
+                        lz_penalty_enabled, lz_alpha, lz_window, lz_buffer,
+                        dry_c_enabled, dry_c_lambda, dry_c_base,
+                        dry_c_breakers, dry_c_lookback,
+                    )]],
+                    dtype=torch.long,
+                )
             else:
                 next_token = l.argmax(dim=-1, keepdim=True)
 
             if eos_token_id > 0 and next_token.item() == eos_token_id:
                 break
             generated = torch.cat([generated, next_token], dim=1)
+            generated_tokens_list.append(next_token.item())
             actual_gen_count += 1
     else:
         # 3D-body models: standard autoregressive generation
@@ -182,13 +222,24 @@ def generate(
                 next_logits = l[:, -1, :]  # [1, V]
 
             if temperature > 0:
-                next_token = torch.tensor([[sample_top_p(next_logits.squeeze(0), temperature, top_p)]], dtype=torch.long)
+                next_token = torch.tensor(
+                    [[sample_top_p_with_penalties(
+                        next_logits.squeeze(0),
+                        temperature, top_p,
+                        generated_tokens_list,
+                        lz_penalty_enabled, lz_alpha, lz_window, lz_buffer,
+                        dry_c_enabled, dry_c_lambda, dry_c_base,
+                        dry_c_breakers, dry_c_lookback,
+                    )]],
+                    dtype=torch.long,
+                )
             else:
                 next_token = next_logits.argmax(dim=-1, keepdim=True)
 
             if eos_token_id > 0 and next_token.item() == eos_token_id:
                 break
             generated = torch.cat([generated, next_token], dim=1)
+            generated_tokens_list.append(next_token.item())
             actual_gen_count += 1
 
     elapsed = time.time() - gen_start
@@ -208,6 +259,16 @@ def interactive_chat(
     temperature: float = 0.0,
     top_p: float = 1.0,
     max_new_tokens: int = 256,
+    # Repetition suppression (optional, composable)
+    lz_penalty_enabled: bool = False,
+    lz_alpha: float = 0.15,
+    lz_window: int = 512,
+    lz_buffer: int = 32,
+    dry_c_enabled: bool = False,
+    dry_c_lambda: float = 2.0,
+    dry_c_base: float = 2.0,
+    dry_c_breakers: list[str] | None = None,
+    dry_c_lookback: int = 2048,
 ) -> None:
     """Run an interactive chat loop."""
     print("=" * 60)
@@ -235,6 +296,8 @@ def interactive_chat(
             print(f"  temp=X     — Set temperature (currently {temperature})")
             print(f"  topp=X     — Set top-p (currently {top_p})")
             print(f"  max=X      — Set max new tokens (currently {max_new_tokens})")
+            print(f"  lz=X       — Toggle LZ penalty (currently {'ON' if lz_penalty_enabled else 'OFF'})")
+            print(f"  dryc=X     — Toggle DRY-C penalty (currently {'ON' if dry_c_enabled else 'OFF'})")
             continue
 
         if user_input.lower().startswith("temp="):
@@ -259,6 +322,24 @@ def interactive_chat(
                 print(f"Max new tokens set to {max_new_tokens}")
             except (ValueError, IndexError):
                 print("Usage: max=<int>")
+            continue
+
+        if user_input.lower() == "lz=on":
+            lz_penalty_enabled = True
+            print("LZ penalty enabled")
+            continue
+        if user_input.lower() == "lz=off":
+            lz_penalty_enabled = False
+            print("LZ penalty disabled")
+            continue
+
+        if user_input.lower() == "dryc=on":
+            dry_c_enabled = True
+            print("DRY-C penalty enabled")
+            continue
+        if user_input.lower() == "dryc=off":
+            dry_c_enabled = False
+            print("DRY-C penalty disabled")
             continue
 
         if user_input.lower() == "topk":
@@ -303,6 +384,15 @@ def interactive_chat(
             max_new_tokens=max_new_tokens,
             temperature=temperature,
             top_p=top_p,
+            lz_penalty_enabled=lz_penalty_enabled,
+            lz_alpha=lz_alpha,
+            lz_window=lz_window,
+            lz_buffer=lz_buffer,
+            dry_c_enabled=dry_c_enabled,
+            dry_c_lambda=dry_c_lambda,
+            dry_c_base=dry_c_base,
+            dry_c_breakers=dry_c_breakers,
+            dry_c_lookback=dry_c_lookback,
         )
         input_len = prompt_ids.shape[1]
         text = decode_generation(generated, tokenizer, tokenizer_type, input_len)
@@ -485,6 +575,59 @@ def main() -> None:
         default="cpu",
         help="Device to run on (default: cpu)",
     )
+    # Repetition suppression options (optional, composable)
+    parser.add_argument(
+        "--lz-penalty",
+        action="store_true",
+        help="Apply LZ77 codelength penalty (arXiv:2504.20131)",
+    )
+    parser.add_argument(
+        "--lz-alpha",
+        type=float,
+        default=0.15,
+        help="LZ penalty strength (default: 0.15)",
+    )
+    parser.add_argument(
+        "--lz-window",
+        type=int,
+        default=512,
+        help="LZ sliding window size (default: 512)",
+    )
+    parser.add_argument(
+        "--lz-buffer",
+        type=int,
+        default=32,
+        help="LZ buffer for match length encoding (default: 32)",
+    )
+    parser.add_argument(
+        "--dry-c",
+        action="store_true",
+        help="Apply DRY-C exponential count penalty (arXiv:2610.24715)",
+    )
+    parser.add_argument(
+        "--dry-c-lambda",
+        type=float,
+        default=2.0,
+        help="DRY-C base penalty (default: 2.0)",
+    )
+    parser.add_argument(
+        "--dry-c-base",
+        type=float,
+        default=2.0,
+        help="DRY-C exponential base (default: 2.0)",
+    )
+    parser.add_argument(
+        "--dry-c-breakers",
+        type=str,
+        default=None,
+        help="DRY-C sequence breakers, comma-separated (default: '\\n\\n,\\n---')",
+    )
+    parser.add_argument(
+        "--dry-c-lookback",
+        type=int,
+        default=2048,
+        help="DRY-C look-back window (default: 2048)",
+    )
     args = parser.parse_args()
 
     # ------------------------------------------------------------------
@@ -550,6 +693,15 @@ def main() -> None:
             args.temperature,
             args.top_p,
             args.max_new_tokens,
+            args.lz_penalty,
+            args.lz_alpha,
+            args.lz_window,
+            args.lz_buffer,
+            args.dry_c,
+            args.dry_c_lambda,
+            args.dry_c_base,
+            args.dry_c_breakers,
+            args.dry_c_lookback,
         )
     elif args.eval_samples > 0:
         dataset = TokenizedDataset(
@@ -580,6 +732,15 @@ def main() -> None:
             max_new_tokens=args.max_new_tokens,
             temperature=args.temperature,
             top_p=args.top_p,
+            lz_penalty_enabled=args.lz_penalty,
+            lz_alpha=args.lz_alpha,
+            lz_window=args.lz_window,
+            lz_buffer=args.lz_buffer,
+            dry_c_enabled=args.dry_c,
+            dry_c_lambda=args.dry_c_lambda,
+            dry_c_base=args.dry_c_base,
+            dry_c_breakers=parse_breakers(args.dry_c_breakers) if args.dry_c_breakers else None,
+            dry_c_lookback=args.dry_c_lookback,
         )
         input_len = prompt_ids.shape[1]
         text = decode_generation(generated, tokenizer, tokenizer_type, input_len)
@@ -594,6 +755,15 @@ def main() -> None:
             args.temperature,
             args.top_p,
             args.max_new_tokens,
+            args.lz_penalty,
+            args.lz_alpha,
+            args.lz_window,
+            args.lz_buffer,
+            args.dry_c,
+            args.dry_c_lambda,
+            args.dry_c_base,
+            args.dry_c_breakers,
+            args.dry_c_lookback,
         )
 
 
