@@ -100,13 +100,14 @@ This page tracks the verification status of every component in the CompositionMo
 
 ## Components with Gaps
 
-### 11. RoPE YaRN Extensions — arXiv:2306.15595 🔲
-- **File:** `tinylab/model/rope.py`
+### 11. RoPE YaRN Extensions — arXiv:2306.15595 ⚠️
+- **File:** `tinylab/model/rope.py` + `tinylab/model/swa.py`
 - **Implemented:**
   - `rope_with_ntk()`: simple base-frequency scaling ✅
   - `rope_with_ntk_by_parts()`: dimension-wise ramp blending ✅
+  - **Temperature scaling:** `scale /= c.yarn_temp` in SWA forward ✅ (partial — manual scale override, not YaRN's formula)
 - **Missing:**
-  - **Temperature scaling:** `sqrt(1/t) = 0.1 * ln(s) + 1` (not implemented)
+  - **YaRN temperature formula:** `sqrt(1/t) = 0.1 * ln(s) + 1` (we accept manual `yarn_temp` but don't compute the formula)
   - **Dynamic scaling:** adaptive s based on current sequence length (not implemented)
   - **YaRN defaults:** alpha=0.1, beta=1.0 (paper uses alpha=1, beta=32 for Llama)
 - **Optional:** Controlled by `extension_mode` config
