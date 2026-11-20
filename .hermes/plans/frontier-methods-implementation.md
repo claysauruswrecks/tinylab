@@ -11,10 +11,10 @@ Current state: AMX recipe (sampled softmax + SFT) achieves 8-12k tok/s but has g
 ## Phase 0: Source Review (COMPLETED)
 
 All components verified against original papers:
-- ✅ MoRRouter (arXiv:2507.10524) — core idea matched
+- ✅ MoRRouter (arXiv:2507.10524) — core idea matched, token-choice routing ✅, expert-choice correctly omitted
 - ✅ DeepLoop scaling (arXiv:2607.13491) — alpha/beta match
 - ✅ Boundary operator (arXiv:2609.19107) — exact match
-- ✅ Sampled softmax — implementation correct, proposal gap identified
+- ✅ Sampled softmax — implementation correct, proposal gap identified (count^0.75)
 - ✅ Adaptive softmax — factorized head correct, equal-size clusters (simplification)
 - ✅ SWA — banded mask correct, document isolation via doc_ids
 - ✅ RMSNorm (arXiv:1910.07467) — exact match via F.rms_norm
@@ -22,6 +22,14 @@ All components verified against original papers:
 - ✅ NoPE (SWAN EMNLP 2025) — exact match, interleaved with SWA-RoPE for synergistic effect
 - ✅ GLU/ReLU² (arXiv:2002.05202) — SwiGLU in Block, ReLU² in MoE for CPU throughput
 - ✅ DeepSeekMoE (arXiv:2505.10860) — shared experts verified, normalized sigmoid gating IMPLEMENTED
+
+## Phase 0.5: Wiki Cleanup (COMPLETED — this turn)
+
+- Fixed stale "NOT implemented" entries in frontier-repetition-suppression.md for LookupFFN, Spark Transformer, and DeepSeekMoE sigmoid gating
+- Added missing Spark Transformer and Hapax entries to component-verification.md
+- Fixed all section numbering (sequential 1-26 in component-verification.md)
+- Updated all section numbering in frontier-repetition-suppression.md (Implemented 1-11, In Progress 12-13, Not Yet Started 14-18)
+- Cleaned Open Gaps: removed implemented items, added CTSD
 
 ## Phase 1: Zero-Cost Improvements (High ROI)
 
