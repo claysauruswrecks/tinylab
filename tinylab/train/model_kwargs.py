@@ -76,6 +76,10 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "route_stat",
         "imitation_lambda",
         "imitation_use_hidden_mse",
+        "depth_scale",
+        # adaptive softmax
+        "chunks",
+        "sample_softmax",
         ]
         )
 
@@ -145,6 +149,8 @@ class ModelKwargs:
     route_stat: str | None = None
     imitation_lambda: float | None = None
     imitation_use_hidden_mse: bool | None = None
+    chunks: tuple[int, ...] | None = None
+    sample_softmax: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""
