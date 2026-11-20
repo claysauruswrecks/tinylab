@@ -84,11 +84,26 @@ Throughput decreases with sequence length due to O(T²) attention cost. At T=655
 
 ## Recommendations
 
-- **To meet 20k target**: Use baseline (tied CE) without adaptive softmax. The adaptive head adds ~42% overhead.
-- **Sampled softmax**: Even with 32 negatives, the full adaptive+sampled path is 52% of baseline. The adaptive head itself is the bottleneck, not the sampling.
-- **Imitation loss is fundamentally expensive**: 4x slowdown at B=1, T=8192. The original AMX paper did NOT use imitation loss — it used sampled softmax + SFT to fix generation.
-- **For production**: The KL divergence component of imitation_loss (without MSE) provides most of the exposure bias correction benefit at much lower cost.
-- **For repetition escape**: The original AMX recipe (sampled softmax + SFT) is the intended path. Sampled softmax alone won't hit 20k tok/s with the adaptive head, so consider using tied CE during pretrain and sampled softmax only during SFT.
+- **Pretrain stages use baseline (tied CE)** — hits 20k+ tok/s target. Configured in all ramp/smoketest configs.
+- **SFT stages use sampled softmax** — original AMX paper recipe to fix repetition. Throughput ~8-12k tok/s (adaptive softmax overhead). Acceptable for SFT because quality matters more than speed at this stage.
+- **Imitation loss is too expensive** — 4x slowdown. Kept as optional per-stage flag for sweeps but NOT used in the default AMX recipe.
+- **All AMX features are per-stage optional flags** — enables grid sweeps over: `adaptive_softmax`, `adaptive_softmax_sample_softmax`, `n_negatives`, `route_stat`, `imitation_lambda`, `imitation_use_hidden_mse`.
+- **`compiled_loss` dispatches to `forward_sampled`** when `sample_softmax=True` — ensures torch.compile benefits from sampled softmax during SFT.
+- **Double-backward bug fixed** — `AdaptiveSoftmaxHead` now survives consecutive backward/step cycles. Fix: `emb` as `nn.Parameter(clone)`, `centroids` detached, embedding lookups cloned.
+
+## Config Structure
+
+All 5 experiment configs use the AMX recipe pattern:
+
+| Config | Pretrain | SFT | Stages |
+|--------|----------|-----|--------|
+| `ramp.yaml` | Baseline tied CE | Sampled softmax (128 neg) | 27 |
+| `ramp-smoketest.yaml` | Baseline tied CE | Sampled softmax + 4 sweep variants | 31 |
+| `smoketest-grid.yaml` | 4 seq_lens × 5 AMX combos | — | 20 |
+| `smoketest-quick.yaml` | Baseline tied CE | — | 1 |
+| `composition-d256-l3-r3-w128.yaml` | Baseline tied CE | — | 12 |
+
+Global AMX features are OFF. All AMX overrides are per-stage in the pipeline section.
 
 ## See Also
 
