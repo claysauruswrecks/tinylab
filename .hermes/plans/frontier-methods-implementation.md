@@ -401,6 +401,36 @@ spark:
 - Set env var: `export TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS=CPP`
 - Use `torch.compile(mode="max-autotune")` for GEMM optimization
 
+### 4.7 Bayesian Repetition Penalty — arXiv:2607.22694
+**Cost:** Low — frozen bias accumulator in output layer
+**Effect:** Rescues collapsed models (2-gram rep 0.073 → ~0), O(V) time
+**Source:** Fan, Ma, Li (Jul 2026)
+
+**Key insight:** Repetition is a statistical fluctuation. Compare token's observed frequency against corpus prior via adjacent-conditional probability. Derives self-normalising penalty ratio `R = f(m,n,p) / f(np,n,p)` with closed-form logit offset.
+
+**Implementation:**
+- File: `tinylab/model/bayesian_penalty.py` — new module
+- Corpus prior estimation from training data
+- EMA bias accumulator in output layer (frozen, not trained)
+- Config: `bayesian_penalty.enabled`, `bayesian_penalty.window`, `bayesian_penalty.ema_alpha`
+
+**CPU suitability:** EXCELLENT — O(V) time, frozen bias, no gradient computation needed. Can be deployed as repair mechanism for collapsed models.
+
+### 4.8 Mixture of Layers (MoL) — arXiv:2605.09516
+**Cost:** Medium — thin block decomposition + DeltaNet integration
+**Effect:** 4.9× forward-pass speedup at 10% active, better PPL than traditional MoE
+**Source:** Ternovtsii, Bilak (May 2026)
+
+**Key insight:** Standard MoE routes tokens to expert subnetworks within each layer, but the layer structure itself remains monolithic. MoL replaces full-width blocks with K parallel thin blocks at reduced dimensionality, connected via learned down/up projections and top-k block routing.
+
+**Implementation:**
+- File: `tinylab/model/mixture_of_layers.py` — new module
+- Thin block decomposition (d_thin << d_model)
+- Hybrid attention: shared softmax block + Gated DeltaNet in routed blocks
+- Config: `mixture_of_layers.enabled`, `mixture_of_layers.n_blocks`, `mixture_of_layers.d_thin`, `mixture_of_layers.k_active`
+
+**Composable with:** Spark (sparsity compounds), LookupFFN (thin blocks reduce FFN compute)
+
 ## Implementation Order (by ROI)
 
 Based on ROI (impact × feasibility × CPU suitability), updated with sweep results:
@@ -425,6 +455,9 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 16 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |
 | 17 | Sequence-level UL | 3 | 90% n-gram reduction | ⬜ Too expensive |
 | 18 | CTSD | 3 | Deployed at Alibaba | ⬜ Untested on CPU |
+| 19 | **Bayesian Repetition Penalty** | 4 | Frozen bias, O(V) time, rescues collapsed models | ⬜ TODO (Phase 4) |
+| 20 | **Mixture of Layers (MoL)** | 4 | 4.9× speedup at 10% active, thin blocks | ⬜ TODO (Phase 4) |
+| 21 | **ParaPO** | 3 | DPO-based regurgitation reduction | ⬜ TODO (Phase 3) |
 
 ## Testing Strategy
 
