@@ -208,6 +208,38 @@ Each method must:
 3. Run through smoketest config
 4. Report throughput impact in `amx-throughput-analysis.md`
 
+## Benchmark Sweep Strategy
+
+After implementing all Phase 1-2 methods, run the full composition model benchmark sweep:
+
+### Configs to Sweep
+- `bench/experiments_grid_composition_seq_sweep.yaml` — baseline seq sweep (no compile)
+- `bench/experiments_grid_composition_seq_sweep_compile.yaml` — with compile
+- `bench/experiments_grid_short_seq.yaml` — short seq sweep
+- `bench/experiments_grid_short_seq_full.yaml` — full short seq sweep
+
+### Throughput Targets (from history)
+Historical high-throughput records for comparison:
+- **d_model=64, n_layers=1, window=64, seq=4096:** 85,126 tok/s (smoke-codi-fix)
+- **d_model=64, n_layers=1, window=64, seq=8192:** 35,541 tok/s
+- **d_model=64, n_layers=1, window=64, seq=16384:** 15,875 tok/s
+- **d_model=256, n_layers=3, n_rounds=3, seq=8192:** 21,219 tok/s (B=4, compile)
+
+### User-Requested Targets (for d_model=256, n_layers=3, n_rounds=3)
+- 16k @ 40,908 tok/s — NOT found in logs, requires architecture optimization
+- 32k @ 22,792 tok/s — NOT found in logs, requires architecture optimization  
+- 64k @ 12,981 tok/s — NOT found in logs, requires architecture optimization
+
+### Benchmark Script
+- `scripts/bench_composition_compile.py` — benchmarks individual components + assembled model
+- Outputs: `bench/bench_compile_results.csv`
+
+### Sweep Methodology
+1. Run baseline (no AMX features) for all seq lengths → establish baseline
+2. Add each Phase 1-2 feature one at a time → measure throughput delta
+3. Combine all features → measure total overhead
+4. Report in `amx-throughput-analysis.md` with comparison to historical records
+
 ## Risks
 
 - Token-level UL may interact poorly with sampled softmax (both modify logits)
