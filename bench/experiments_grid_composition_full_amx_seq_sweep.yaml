@@ -1,0 +1,171 @@
+# Composition Model Benchmark: Full AMX Stack Seq Length Sweep
+# Tests the complete AMX stack (sampled softmax + adaptive softmax + unlikelihood)
+# across sequence lengths to find the throughput cliff and quality sweet spot.
+# Model: composition-d256-l3-r3-w128 (d_model=256, n_layers=3, n_rounds=3, window=128)
+# Compile: true for all experiments
+# W&B project: m2r-composition-full-amx-seq-sweep
+
+compile: true
+compile_mode: max-autotune
+wandb_project: m2r-composition-full-amx-seq-sweep
+data_source: local
+data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+experiments:
+  # === SEQ LENGTH SWEEP: Full AMX Stack ===
+  # AMX features: adaptive_softmax + sample_softmax + unlikelihood
+  # All other frontier features at defaults (disabled)
+
+  # 4k seq_len
+  - name: comp-d256-l3-r3-w128-amx-s4096
+    model: composition
+    total_tokens: 200000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    adaptive_softmax: true
+    sample_softmax: true
+    n_negatives: 128
+    unlikelihood_alpha: 0.1
+    unlikelihood_level: token
+    unlikelihood_window: 128
+
+  # 8k seq_len
+  - name: comp-d256-l3-r3-w128-amx-s8192
+    model: composition
+    total_tokens: 200000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 8192
+    seq_len_cap: 8192
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    adaptive_softmax: true
+    sample_softmax: true
+    n_negatives: 128
+    unlikelihood_alpha: 0.1
+    unlikelihood_level: token
+    unlikelihood_window: 128
+
+  # 16k seq_len
+  - name: comp-d256-l3-r3-w128-amx-s16384
+    model: composition
+    total_tokens: 200000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 16384
+    seq_len_cap: 16384
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    adaptive_softmax: true
+    sample_softmax: true
+    n_negatives: 128
+    unlikelihood_alpha: 0.1
+    unlikelihood_level: token
+    unlikelihood_window: 128
+
+  # 32k seq_len
+  - name: comp-d256-l3-r3-w128-amx-s32768
+    model: composition
+    total_tokens: 200000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 32768
+    seq_len_cap: 32768
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    adaptive_softmax: true
+    sample_softmax: true
+    n_negatives: 128
+    unlikelihood_alpha: 0.1
+    unlikelihood_level: token
+    unlikelihood_window: 128
+
+  # === COMPARISON: Baseline (no AMX) at 16k ===
+  # This gives us the throughput delta for the AMX stack at 16k
+  - name: comp-d256-l3-r3-w128-baseline-s16384
+    model: composition
+    total_tokens: 200000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 16384
+    seq_len_cap: 16384
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
