@@ -86,6 +86,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "chunks",
         "sample_softmax",
         "n_negatives",
+        # Spark Transformer
+        "spark_density",
         ]
         )
 
@@ -163,6 +165,7 @@ class ModelKwargs:
     chunks: tuple[int, ...] | None = None
     sample_softmax: bool | None = None
     n_negatives: int | None = None
+    spark_density: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""

@@ -126,6 +126,9 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if hasattr(args, "gating_type") and args.gating_type is not None:
         object.__setattr__(config.model, "gating_type", args.gating_type)
         warnings.warn(f"MoE gating type: {args.gating_type}")
+    if hasattr(args, "spark_density") and args.spark_density is not None:
+        object.__setattr__(config.model, "spark_density", args.spark_density)
+        warnings.warn(f"Spark Transformer density: {args.spark_density}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -256,6 +259,10 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["gating_type"] = args.gating_type
         elif getattr(config.model, "gating_type", "softmax") != "softmax":
             model_kwargs["gating_type"] = config.model.gating_type
+        # Spark Transformer activation sparsity (arXiv:2506.06644)
+        spark_d = getattr(config.model, "spark_density", None)
+        if spark_d is not None and spark_d < 1.0:
+            model_kwargs["spark_density"] = spark_d
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

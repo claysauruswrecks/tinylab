@@ -21,6 +21,7 @@ import torch.nn.functional as F
 from ..config import ModelConfig
 from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
+from .spark_mlp import SparkGLUMLP
 from .lin_attn import LinearAttention, DOC_RESET
 from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
 from .nope_attention import NoPEAttention
@@ -87,6 +88,7 @@ class Block(nn.Module):
         kind: str,
         moe: bool = False,
         nope_log_a: float = 362.0,
+        spark_density: float = 1.0,
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -103,9 +105,14 @@ class Block(nn.Module):
             raise ValueError(f"unknown block kind {kind!r}")
         self.moe = MoEMLP(c) if moe else None
         if not moe:
-            self.g = nn.Linear(c.d_model, c.d_ff, bias=False)
-            self.u = nn.Linear(c.d_model, c.d_ff, bias=False)
-            self.d = nn.Linear(c.d_ff, c.d_model, bias=False)
+            # Use SparkGLUMLP if spark_density < 1.0, otherwise plain GLU
+            if spark_density < 1.0:
+                self.mlp = SparkGLUMLP(c.d_model, c.d_ff, spark_density=spark_density)
+            else:
+                self.mlp = None
+                self.g = nn.Linear(c.d_model, c.d_ff, bias=False)
+                self.u = nn.Linear(c.d_model, c.d_ff, bias=False)
+                self.d = nn.Linear(c.d_ff, c.d_model, bias=False)
 
     def forward(
         self,
@@ -128,6 +135,9 @@ class Block(nn.Module):
         # Pre-MLP normalization.
         h2 = self.n2(x)
         if self.moe is None:
+            if self.mlp is not None:
+                # SparkGLUMLP path
+                return x + self.mlp(h2)
             # SiLU-gated linear unit.
             return x + self.d(F.silu(self.g(h2)) * self.u(h2))
         # MoE branch: (output, aux_loss).

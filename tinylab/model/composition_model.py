@@ -68,6 +68,7 @@ class CompositionModel(nn.Module):
         sample_softmax: bool = False,
         n_negatives: int = 0,
         gating_type: str = "softmax",
+        spark_density: float = 1.0,
     ) -> None:
         super().__init__()
         self.c = c
@@ -78,6 +79,7 @@ class CompositionModel(nn.Module):
         self.sample_softmax = sample_softmax
         self.n_negatives = n_negatives
         self.gating_type = gating_type
+        self.spark_density = spark_density
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
@@ -89,7 +91,7 @@ class CompositionModel(nn.Module):
         effective_types = ["nope"] * nope_count + ["swa"] * (c.n_layers - nope_count)
 
         self.blocks = nn.ModuleList(
-            Block(c, k, nope_log_a=c.nope_log_a) for k in effective_types
+            Block(c, k, nope_log_a=c.nope_log_a, spark_density=spark_density) for k in effective_types
         )
 
         # Layer 0 is the anchor (never looped)

@@ -575,6 +575,13 @@ def parse_args() -> argparse.Namespace:
         choices=["softmax", "sigmoid"],
         help="MoE router gating type (default: softmax). Sigmoid provides 2x sample efficiency. Ignored unless --model=composition with n_experts > 0.",
     )
+    # Spark Transformer: activation sparsity in FFN (arXiv:2506.06644)
+    p.add_argument(
+        "--spark-density",
+        type=float,
+        default=None,
+        help="Spark Transformer FFN neuron density (0.0-1.0, default: None → use config). 0.08 = 8% density = 12.5x sparsity. Set to 1.0 to disable.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

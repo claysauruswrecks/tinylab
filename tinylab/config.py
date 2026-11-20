@@ -52,6 +52,9 @@ class ModelConfig(BaseModel):
     d_ff_override: Optional[int] = None  # Override d_ff for ablation/testing
     act: str = "relu2"
 
+    # Spark Transformer: activation sparsity in FFN (arXiv:2506.06644)
+    spark_density: float = 1.0  # 1.0 = disabled; 0.08 = 8% density (8x sparsity)
+
     # Head — deployed AMX spec: vocab_size=16384 (ByteLevel BPE tokenizer)
     vocab_size: int = 16384
     readout: str = "tied"  # tied embeddings, flat softmax readout (factorized head not yet impl)
@@ -231,6 +234,7 @@ class ModelConfig(BaseModel):
             "readout",
             "logit_bias",
             "act",
+            "spark_density",
             "n_experts",
             "k_experts",
             "d_ff_e",
@@ -399,6 +403,7 @@ class ModelConfig(BaseModel):
             "readout",
             "logit_bias",
             "act",
+            "spark_density",
             "n_experts",
             "k_experts",
             "d_ff_e",

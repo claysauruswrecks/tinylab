@@ -271,6 +271,7 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     unlikelihood_level = str(kwargs.get("unlikelihood_level", "token"))
     unlikelihood_window = int(kwargs.get("unlikelihood_window", 128))
     gating_type = str(kwargs.get("gating_type", "softmax"))
+    spark_density = float(kwargs.get("spark_density", 1.0))
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
@@ -281,16 +282,17 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         sample_softmax=sample_softmax,
         n_negatives=n_negatives,
         gating_type=gating_type,
+        spark_density=spark_density,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
         "re_inject={}, route_stat={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
         "sample_softmax={}, n_negatives={}, unlikelihood_alpha={:.2f}, unlikelihood_level={}, "
-        "gating_type={}, params={:,}".format(
+        "gating_type={}, spark_density={}, params={:,}".format(
             config.model.n_layers, n_rounds, n_experts,
             re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject),
             sample_softmax, n_negatives, unlikelihood_alpha, unlikelihood_level,
-            gating_type,
+            gating_type, spark_density,
             model.stored_params(),
         )
     )
