@@ -81,13 +81,12 @@ This page consolidates all frontier methods for suppressing repetition in langua
 | AMX: Sampled Softmax | Reduces | Some | High | Low |
 | AMX: Ban List | Blocks | Some | High | None |
 | AMX: Adaptive Softmax | Eliminates | Moderate | Medium | Medium |
-| Unlikelihood (token) | No effect | Excellent | High | None |
-| LZ Penalty | No effect | Excellent | High | Low |
-| FTPO (Antislop) | No effect | Excellent | High | Low |
+| Unlikelihood (token) | Training | Excellent | Low | None | Implemented: `composition_model.py::unlikelihood_loss` |
+| Unlikelihood (sequence) | Training | Excellent | Low | High | Not yet implemented |
+| LZ Penalty | No effect | Excellent | High | Low | Implemented: `inference/common.py::lz_penalty_logits`, CLI flags `--lz-penalty`, `--lz-alpha`, `--lz-window`, `--lz-buffer` |
+| FTPO (Antislop) | No effect | Excellent | High | Low | Not yet implemented |
 | DRY-C | No effect | Excellent | High | Low | Implemented: `inference/common.py::dry_c_penalty_logits`, CLI flags `--dry-c`, `--dry-c-lambda`, `--dry-c-base`, `--dry-c-breakers`, `--dry-c-lookback` |
 | Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
-| Unlikelihood (token) | No effect | Excellent | High | None | Not yet implemented |
-| Unlikelihood (sequence) | No effect | Excellent | Low | High | Not yet implemented |
 
 ## Recommended Stack for CPU Training
 
@@ -103,12 +102,14 @@ This stack gives us:
 - Degenerate repetition elimination at inference (LZ penalty)
 - All composable and optional
 
-## Implementation Priority
+## Implementation Status
 
-1. **High:** Token-level unlikelihood loss (zero overhead)
-2. **Medium:** LZ penalty for inference (0.03-0.55% overhead on GPU)
-3. **Low:** Sequence-level unlikelihood (29x cost, needs optimization)
-4. **Low:** CTSD (untested on CPU, deployed at Alibaba)
+1. **✅ DONE:** Token-level unlikelihood loss (zero overhead) — `composition_model.py::unlikelihood_loss`
+2. **✅ DONE:** LZ penalty for inference (0.03-0.55% overhead on GPU) — `inference/common.py::lz_penalty_logits`
+3. **✅ DONE:** DRY-C penalty for inference (negligible cost) — `inference/common.py::dry_c_penalty_logits`
+4. **TODO:** FTPO (Antislop) — low cost, 90% slop reduction
+5. **TODO:** Sequence-level unlikelihood (29x cost, needs optimization)
+6. **TODO:** CTSD (untested on CPU, deployed at Alibaba)
 
 ## Related
 

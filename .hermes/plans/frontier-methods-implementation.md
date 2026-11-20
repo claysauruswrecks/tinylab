@@ -25,16 +25,16 @@ All components verified against original papers:
 
 ## Phase 1: Zero-Cost Improvements (High ROI)
 
-### 1.1 Token-level Unlikelihood Loss
-**Cost:** Zero (same backward pass as baseline)
+### 1.1 Token-level Unlikelihood Loss ✅ IMPLEMENTED
+**Cost:** Zero (same backward pass as baseline — no extra forward)
 **Effect:** 51% repetition reduction
 **Source:** arXiv:2304.10611
 
-**Implementation:**
-- File: `tinylab/model/composition_model.py` — add `unlikelihood_loss` method
-- File: `tinylab/train/loop.py` — integrate into loss computation
-- Config flag: `unlikelihood.enabled`, `unlikelihood.alpha`, `unlikelihood.level`
-- Apply during: SFT stages only (matches AMX recipe)
+**Implementation:** ✅ Done in `composition_model.py::unlikelihood_loss`
+- Computes CE over all positions + token-level UL penalty
+- For each position t, penalizes predicting tokens from lookback window
+- Zero overhead: same forward+backward as baseline CE
+- Configurable via `unlikelihood_alpha`, `unlikelihood_level`, `unlikelihood_window`
 
 **API:**
 ```yaml
@@ -47,8 +47,8 @@ unlikelihood:
 
 **Mechanics:**
 - Token-level: for each position t, compute `-alpha * sum_{c in prev_tokens} log(1 - p(c))`
-- Negative candidates = previous tokens in sequence (excluding current token)
-- Add to existing loss: `total_loss = ce_loss + unlikelihood_loss`
+- Negative candidates = previous tokens in sequence (deduplicated)
+- Add to existing loss: `total_loss = ce_loss + unlikelihood_alpha * ul_loss`
 - No extra forward pass needed — computed from the same logits
 
 ### 1.2 LZ Penalty for Inference ✅ IMPLEMENTED

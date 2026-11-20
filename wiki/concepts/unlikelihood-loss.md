@@ -104,6 +104,31 @@ unlikelihood:
 - **Composable with sampled softmax**: UL handles repetition, sampled softmax handles ghost tokens
 - **Composable with imitation loss**: all three can run together for maximum quality (at cost)
 
+## Implementation Status
+
+✅ **Implemented in `composition_model.py::unlikelihood_loss`**
+
+The method computes CE over all positions + token-level UL penalty. For each position t, it penalizes predicting tokens from the lookback window. Zero overhead: same forward+backward as baseline CE.
+
+**API:**
+```python
+loss = model.unlikelihood_loss(
+    idx, tgt, mask,
+    unlikelihood_alpha=0.1,
+    unlikelihood_level="token",
+    unlikelihood_window=128,
+)
+```
+
+**Config:**
+```yaml
+unlikelihood:
+  enabled: false
+  alpha: 0.1
+  level: "token"
+  window: 128
+```
+
 ## Open Problems
 
 - No empirical comparison of UL vs imitation loss for repetition suppression on CPU
