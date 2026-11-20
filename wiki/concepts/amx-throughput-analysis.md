@@ -18,7 +18,18 @@ Measured training throughput (tok/s) for the CompositionModel with various AMX f
 
 Throughput ramps up over the first ~10 steps due to `torch.compile` dynamic recompilation. Steady-state throughput is measured from steps 20-69 after warmup.
 
-## Benchmark Results (B=4, T=8192, compiled, steady-state)
+## Benchmark Results (B=1, T=8192, no compile, steady-state)
+
+Fixed the pre-existing double-backward bug in `AdaptiveSoftmaxHead` (centroids buffer had grad_fn, emb was a buffer sharing storage with model param). All paths now survive consecutive backward/step cycles.
+
+| Config | tok/s | vs Baseline | 20k target? |
+|--------|-------|-------------|-------------|
+| Baseline (tied CE) | **24,466** | 1.00x | ✓ Yes |
+| + adaptive_softmax | 14,083 | 0.58x | ✗ No |
+| + adaptive + sampled(128) | 8,222 | 0.34x | ✗ No |
+| + adaptive + sampled(32) | 11,742 | 0.48x | ✗ No |
+
+### Previous Results (B=4, T=8192, compiled, steady-state)
 
 | Config | Steady-state tok/s | vs Baseline | 20k target? |
 |--------|-------------------|-------------|-------------|
@@ -64,14 +75,20 @@ Throughput decreases with sequence length due to O(T²) attention cost. At T=655
 ## Root Causes
 
 1. **adaptive_softmax**: The factorized head adds computation for hierarchical softmax over 8 vocab clusters. This replaces a single matrix multiplication with a tree traversal.
+
 2. **imitation_loss with MSE**: Requires two full forward passes per step (teacher-forced + free-running with generated token). This is a known trade-off for exposure bias correction.
+
 3. **torch.compile warmup**: The first ~10 steps are slower due to dynamic graph recompilation. Use steady-state measurement (steps 20+).
+
+4. **Pre-existing double-backward bug (FIXED)**: `AdaptiveSoftmaxHead.forward()` failed on the second backward pass. Root cause: `centroids` buffer was computed from `emb` without `.detach()`, creating a phantom graph link. Also `emb` was registered as a buffer sharing storage with the model's `nn.Parameter`, causing stale graph references when `optimizer.step()` modified the parameter in-place. Fixed by: (a) storing `emb` as `nn.Parameter(clone)`, (b) `.detach()`-ing centroids, (c) `.clone()`-ing embedding lookups in forward.
 
 ## Recommendations
 
-- **To meet 20k target**: Disable `imitation_use_hidden_mse` or reduce `n_rounds` to 1.
-- **If MSE is essential**: Use `batch_size=1` and accept ~8.5k tok/s, or increase hardware.
+- **To meet 20k target**: Use baseline (tied CE) without adaptive softmax. The adaptive head adds ~42% overhead.
+- **Sampled softmax**: Even with 32 negatives, the full adaptive+sampled path is 52% of baseline. The adaptive head itself is the bottleneck, not the sampling.
+- **Imitation loss is fundamentally expensive**: 4x slowdown at B=1, T=8192. The original AMX paper did NOT use imitation loss — it used sampled softmax + SFT to fix generation.
 - **For production**: The KL divergence component of imitation_loss (without MSE) provides most of the exposure bias correction benefit at much lower cost.
+- **For repetition escape**: The original AMX recipe (sampled softmax + SFT) is the intended path. Sampled softmax alone won't hit 20k tok/s with the adaptive head, so consider using tied CE during pretrain and sampled softmax only during SFT.
 
 ## See Also
 
