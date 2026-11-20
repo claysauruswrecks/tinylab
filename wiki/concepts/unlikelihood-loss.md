@@ -65,11 +65,11 @@ Token-level UL cuts token repetition by 51% with minimal quality impact. Sequenc
 
 ## Frontier: LZ Penalty (arXiv:2504.20131)
 
-The LZ Penalty is an **inference-time** method (not training-time) that uses LZ77 compression codelengths to modulate logits. It achieves effectively zero degenerate repetitions with only 0.03-0.55% throughput slowdown.
+The LZ Penalty is an **inference-time** method (not training-time) that uses LZ77 compression codelengths to modulate logits. It achieves effectively zero degenerate repetitions with only 0.03-0.55% throughput slowdown on GPU.
 
 Key insight: LZ penalty is surgical — it penalizes based on n-gram match length and recency, not just token frequency. This avoids the "common but essential token" problem that breaks frequency penalty on long generations.
 
-**For our CPU training use case**: LZ penalty is relevant as an inference-time complement to training-time UL. It can be added as an optional post-processing step after sampling.
+**For our CPU training use case**: LZ penalty is relevant as an inference-time complement to training-time UL. It can be added as an optional post-processing step after sampling. Recommended hyperparameters: alpha=0.15, window=512, buffer=32. These work across models with minimal tuning.
 
 ## Contrastive Token Learning with Similarity Decay (CTSD)
 

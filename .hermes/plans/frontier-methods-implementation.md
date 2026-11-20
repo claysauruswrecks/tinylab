@@ -1,0 +1,179 @@
+# Frontier Methods Implementation Plan
+
+## Goal
+
+Implement frontier repetition suppression and training optimization methods that are better or complementary to the original AMX paper. All methods are optional and composable.
+
+## Target: Better, Faster, Smarter than AMX on CPU
+
+Current state: AMX recipe (sampled softmax + SFT) achieves 8-12k tok/s but has ghost tokens and degenerate repetition. We can do better.
+
+## Phase 0: Source Review (COMPLETED)
+
+All components verified against original papers:
+- ✅ MoRRouter (arXiv:2507.10524) — core idea matched
+- ✅ DeepLoop scaling (arXiv:2607.13491) — alpha/beta match
+- ✅ Boundary operator (arXiv:2609.19107) — exact match
+- ✅ Sampled softmax — implementation correct, proposal gap identified
+- ✅ Adaptive softmax — factorized head correct, equal-size clusters (simplification)
+- ✅ SWA — banded mask correct, document isolation via doc_ids
+
+## Phase 1: Zero-Cost Improvements (High ROI)
+
+### 1.1 Token-level Unlikelihood Loss
+**Cost:** Zero (same backward pass as baseline)
+**Effect:** 51% repetition reduction
+**Source:** arXiv:2304.10611
+
+**Implementation:**
+- File: `tinylab/model/composition_model.py` — add `unlikelihood_loss` method
+- File: `tinylab/train/loop.py` — integrate into loss computation
+- Config flag: `unlikelihood.enabled`, `unlikelihood.alpha`, `unlikelihood.level`
+- Apply during: SFT stages only (matches AMX recipe)
+
+**API:**
+```yaml
+unlikelihood:
+  enabled: false
+  alpha: 0.1
+  level: "token"  # "token" or "sequence" or "both"
+  window: 128     # lookback window for token-level UL
+```
+
+**Mechanics:**
+- Token-level: for each position t, compute `-alpha * sum_{c in prev_tokens} log(1 - p(c))`
+- Negative candidates = previous tokens in sequence (excluding current token)
+- Add to existing loss: `total_loss = ce_loss + unlikelihood_loss`
+- No extra forward pass needed — computed from the same logits
+
+### 1.2 LZ Penalty for Inference
+**Cost:** 0.03-0.55% throughput overhead (on GPU), TBD on CPU
+**Effect:** Zero degenerate repetition
+**Source:** arXiv:2504.20131
+
+**Implementation:**
+- File: `tinylab/model/inference.py` — add `lz_penalty` function
+- Config flag: `lz_penalty.enabled`, `lz_penalty.alpha`, `lz_penalty.window`, `lz_penalty.buffer`
+- Applied during generation (sampling), not training
+
+**API:**
+```yaml
+lz_penalty:
+  enabled: false
+  alpha: 0.15
+  window: 512
+  buffer: 32
+```
+
+**Mechanics:**
+1. Simulate LZ77 sliding window compression over generated tokens
+2. Compute codelength change for each vocabulary token
+3. Add codelength change to logits: `logits += alpha * delta_codelength`
+4. Sample from modified distribution
+
+## Phase 2: Convergence Improvements
+
+### 2.1 Best-fit Packing for Data
+**Cost:** Zero training overhead (offline preprocessing)
+**Effect:** +4.7% reading comprehension, +16.8% context following, +9.2% program synthesis
+**Source:** arXiv:2404.10830
+
+**Implementation:**
+- File: `scripts/best_fit_packing.py` — new preprocessing script
+- Algorithm: Best-Fit-Decreasing (BFD) bin packing
+- Input: raw documents
+- Output: packed sequences with BOS tokens between documents
+- Integration: data loading pipeline (not model training)
+
+**Steps:**
+1. Segment documents at context length
+2. Sort chunks by size (decreasing)
+3. Pack into bins of capacity = sequence_length
+4. Add BOS tokens between documents within each bin
+5. Verify with `doc_ids()` that SWA document isolation works
+
+### 2.2 Normalized Sigmoid Gating for MoE
+**Cost:** Same compute as softmax (just sigmoid instead)
+**Effect:** Faster convergence, better routing stability
+**Source:** arXiv:2505.10860
+
+**Implementation:**
+- File: `tinylab/model/moe.py` — update router
+- Replace: `weights = softmax(gate_logits, dim=-1)`
+- With: `weights = alpha * sigmoid(gate_logits)` (normalized)
+
+**API:**
+```yaml
+moe:
+  gate: "softmax"  # or "sigmoid" for normalized sigmoid
+```
+
+### 2.3 Shared Expert for MoE
+**Cost:** Additional MLP branch (always active, no routing)
+**Effect:** 70-80% fewer training steps to reach same performance
+**Source:** arXiv:2505.10860
+
+**Implementation:**
+- File: `tinylab/model/moe.py` — add shared expert branch
+- Structure: `output = shared_expert(x) + routed_experts(x)`
+- Shared expert is always active (no routing decision)
+- Captures common knowledge across all tokens
+
+**API:**
+```yaml
+moe:
+  shared_experts: 1  # number of shared experts (0 = disabled)
+  routed_experts: 8  # number of routed experts
+```
+
+## Phase 3: Advanced (Lower Priority)
+
+### 3.1 Sequence-level Unlikelihood
+**Cost:** 29x slower (iterative n-gram checks)
+**Effect:** 90% n-gram repetition reduction
+**Source:** arXiv:2304.10611
+
+**Implementation:**
+- Only if CPU throughput improvements make it feasible
+- Would need optimized n-gram detection (sliding window with hashing)
+
+### 3.2 Contrastive Token Learning with Similarity Decay
+**Cost:** Unknown (contrastive training)
+**Effect:** Outperforms existing approaches (deployed at Alibaba)
+**Source:** arXiv:2409.19877
+
+**Implementation:**
+- Low priority — untested on CPU, needs research
+- Could be a SFT-only enhancement
+
+## Implementation Order (by ROI)
+
+1. **Token-level Unlikelihood** — zero cost, high quality gain
+2. **LZ Penalty** — inference improvement, minimal cost
+3. **Best-fit Packing** — offline preprocessing, quality gain
+4. **Normalized Sigmoid Gating** — convergence improvement
+5. **Shared Expert** — convergence improvement, more code
+6. **Sequence-level Unlikelihood** — too expensive for CPU (yet)
+7. **CTSD** — untested on CPU
+
+## Testing Strategy
+
+Each method must:
+1. Pass existing 35 tests
+2. Have a new test in `test_model_components.py`
+3. Run through smoketest config
+4. Report throughput impact in `amx-throughput-analysis.md`
+
+## Risks
+
+- Token-level UL may interact poorly with sampled softmax (both modify logits)
+- Shared expert adds parameters — may affect memory layout on CPU
+- LZ penalty needs LZ77 implementation — may be slow in pure Python
+
+## Related Wiki Pages
+
+- [[unlikelihood-loss]] — detailed UL implementation
+- [[frontier-repetition-suppression]] — all frontier methods ranked
+- [[best-fit-packing]] — BFD algorithm details
+- [[block-routed-moe]] — MoE architecture with DeepSeekMoE improvements
+- [[amx-throughput-analysis]] — throughput benchmarks
