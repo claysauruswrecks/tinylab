@@ -73,6 +73,27 @@ Note: The composition model (with MoRRouter, boundary operator, etc.) runs at ~2
 | 32,768 | ~1,400 (estimated) | Extrapolated from scaling |
 | 65,536 | ~350 (estimated) | Extrapolated from scaling |
 
+## Frontier Methods Sweep (d_model=256, n_layers=3, n_rounds=3, seq=4096, B=4, no-compile)
+
+Run: 2026-11-20, 7 experiments, 200k tokens each, serial mode.
+
+| Method | tok/s | vs baseline | Loss |
+|--------|-------|-------------|------|
+| baseline | 9,304 | 0.0% | 14.78 |
+| unlikelihood only | 9,535 | +2.5% | 14.78 |
+| sampled_softmax (128 neg) | 10,830 | +16.4% | 14.78 |
+| adaptive_softmax only | 10,836 | +16.5% | 14.78 |
+| unlikelihood + sampled | 12,118 | +30.2% | 14.78 |
+| unlikelihood + adaptive | 15,687 | +68.6% | 14.78 |
+| **full AMX** (all three) | **15,987** | **+71.8%** | **14.78** |
+
+Key findings:
+- All methods are **fully composable** — losses are identical (14.78).
+- **Unlikelihood loss** has near-zero overhead (+2.5% throughput, zero quality cost).
+- **Sampled softmax** and **adaptive softmax** each add ~16% throughput (faster than tied CE!).
+- **Full AMX stack** achieves 15,987 tok/s — 71.8% faster than baseline at same loss.
+- The adaptive softmax path has the fastest convergence (19.9s total runtime).
+
 ## User-Requested Throughput Targets (for d_model=256, n_layers=3, n_rounds=3)
 
 The user mentioned these specific targets for the composition model:

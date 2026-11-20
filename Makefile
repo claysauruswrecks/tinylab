@@ -1023,7 +1023,6 @@ bench-composition-frontier-sweep:
 	@echo ""
 	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
 		--config bench/experiments_grid_composition_frontier_sweep.yaml \
-		--total-tokens 2000000 \
 		--throughput-sample-every 10 \
 		--mode serial \
 		--output-dir $(OUTPUT_DIR)
@@ -1046,7 +1045,6 @@ bench-composition-frontier-sweep-compile:
 	@echo ""
 	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
 		--config bench/experiments_grid_composition_frontier_sweep.yaml \
-		--total-tokens 2000000 \
 		--throughput-sample-every 10 \
 		--mode serial \
 		--output-dir $(OUTPUT_DIR)

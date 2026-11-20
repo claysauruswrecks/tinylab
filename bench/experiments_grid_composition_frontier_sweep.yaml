@@ -1,19 +1,19 @@
-# Composition Model Benchmark: Frontier Methods Sweep
+# Composition Model Benchmark: Frontier Methods Sweep (Quick Validation)
 # Sweeps all implemented optional/composable frontier methods
 # Model: composition-d256-l3-r3-w128 (d_model=256, n_layers=3, n_rounds=3, window=128)
-# Compile: true, compile_mode: max_autotune
+# Compile: false (quick validation), seq_len=4096
 # W&B project: m2r-composition-frontier-sweep
 
-compile: true
-compile_mode: max_autotune
+compile: false
+compile_mode: reduce-overhead
 wandb_project: m2r-composition-frontier-sweep
 data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
 experiments:
-  # === BASELINE (no AMX features) ===
+  # === BASELINE ===
   - name: comp-d256-l3-r3-w128-baseline-s4096
     model: composition
-    total_tokens: 1000000
+    total_tokens: 200000
     batch_size: 4
     dtype: fp32
     grad_clip: 1.0
@@ -36,85 +36,10 @@ experiments:
     throughput_sample_every: 10
     re_inject: true
 
-  - name: comp-d256-l3-r3-w128-baseline-s8192
-    model: composition
-    total_tokens: 1000000
-    batch_size: 4
-    dtype: fp32
-    grad_clip: 1.0
-    weight_decay: 0.1
-    tokenizer_type: unicode
-    n_layers: 3
-    n_rounds: 3
-    n_experts: 3
-    window: 128
-    kv_heads: 2
-    q_heads: 2
-    d_head: 128
-    act: relu2
-    dff: 512
-    d_model: 256
-    seq_len: 8192
-    seq_len_cap: 8192
-    lr: 0.001
-    warmup: 2000
-    throughput_sample_every: 10
-    re_inject: true
-
-  - name: comp-d256-l3-r3-w128-baseline-s16384
-    model: composition
-    total_tokens: 1000000
-    batch_size: 4
-    dtype: fp32
-    grad_clip: 1.0
-    weight_decay: 0.1
-    tokenizer_type: unicode
-    n_layers: 3
-    n_rounds: 3
-    n_experts: 3
-    window: 128
-    kv_heads: 2
-    q_heads: 2
-    d_head: 128
-    act: relu2
-    dff: 512
-    d_model: 256
-    seq_len: 16384
-    seq_len_cap: 16384
-    lr: 0.001
-    warmup: 2000
-    throughput_sample_every: 10
-    re_inject: true
-
-  - name: comp-d256-l3-r3-w128-baseline-s32768
-    model: composition
-    total_tokens: 1000000
-    batch_size: 4
-    dtype: fp32
-    grad_clip: 1.0
-    weight_decay: 0.1
-    tokenizer_type: unicode
-    n_layers: 3
-    n_rounds: 3
-    n_experts: 3
-    window: 128
-    kv_heads: 2
-    q_heads: 2
-    d_head: 128
-    act: relu2
-    dff: 512
-    d_model: 256
-    seq_len: 32768
-    seq_len_cap: 32768
-    lr: 0.001
-    warmup: 2000
-    throughput_sample_every: 10
-    re_inject: true
-
   # === UNLIKELINESS LOSS ONLY ===
-  - name: comp-d256-l3-r3-w128-unlikelihood-s8192
+  - name: comp-d256-l3-r3-w128-unlikelihood-s4096
     model: composition
-    total_tokens: 1000000
+    total_tokens: 200000
     batch_size: 4
     dtype: fp32
     grad_clip: 1.0
@@ -130,8 +55,8 @@ experiments:
     act: relu2
     dff: 512
     d_model: 256
-    seq_len: 8192
-    seq_len_cap: 8192
+    seq_len: 4096
+    seq_len_cap: 4096
     lr: 0.001
     warmup: 2000
     throughput_sample_every: 10
@@ -141,9 +66,9 @@ experiments:
     unlikelihood_window: 128
 
   # === SAMPLED SOFTMAX ONLY ===
-  - name: comp-d256-l3-r3-w128-sampled-s8192
+  - name: comp-d256-l3-r3-w128-sampled-s4096
     model: composition
-    total_tokens: 1000000
+    total_tokens: 200000
     batch_size: 4
     dtype: fp32
     grad_clip: 1.0
@@ -159,8 +84,8 @@ experiments:
     act: relu2
     dff: 512
     d_model: 256
-    seq_len: 8192
-    seq_len_cap: 8192
+    seq_len: 4096
+    seq_len_cap: 4096
     lr: 0.001
     warmup: 2000
     throughput_sample_every: 10
@@ -170,9 +95,9 @@ experiments:
     n_negatives: 128
 
   # === ADAPTIVE SOFTMAX ONLY ===
-  - name: comp-d256-l3-r3-w128-adaptive-s8192
+  - name: comp-d256-l3-r3-w128-adaptive-s4096
     model: composition
-    total_tokens: 1000000
+    total_tokens: 200000
     batch_size: 4
     dtype: fp32
     grad_clip: 1.0
@@ -188,8 +113,8 @@ experiments:
     act: relu2
     dff: 512
     d_model: 256
-    seq_len: 8192
-    seq_len_cap: 8192
+    seq_len: 4096
+    seq_len_cap: 4096
     lr: 0.001
     warmup: 2000
     throughput_sample_every: 10
@@ -197,9 +122,9 @@ experiments:
     adaptive_softmax: true
 
   # === COMBINED: UNLIKELINESS + SAMPLED SOFTMAX ===
-  - name: comp-d256-l3-r3-w128-unlikelihood-sampled-s8192
+  - name: comp-d256-l3-r3-w128-unlikelihood-sampled-s4096
     model: composition
-    total_tokens: 1000000
+    total_tokens: 200000
     batch_size: 4
     dtype: fp32
     grad_clip: 1.0
@@ -215,8 +140,8 @@ experiments:
     act: relu2
     dff: 512
     d_model: 256
-    seq_len: 8192
-    seq_len_cap: 8192
+    seq_len: 4096
+    seq_len_cap: 4096
     lr: 0.001
     warmup: 2000
     throughput_sample_every: 10
@@ -228,9 +153,9 @@ experiments:
     n_negatives: 128
 
   # === COMBINED: UNLIKELINESS + ADAPTIVE SOFTMAX ===
-  - name: comp-d256-l3-r3-w128-unlikelihood-adaptive-s8192
+  - name: comp-d256-l3-r3-w128-unlikelihood-adaptive-s4096
     model: composition
-    total_tokens: 1000000
+    total_tokens: 200000
     batch_size: 4
     dtype: fp32
     grad_clip: 1.0
@@ -246,8 +171,8 @@ experiments:
     act: relu2
     dff: 512
     d_model: 256
-    seq_len: 8192
-    seq_len_cap: 8192
+    seq_len: 4096
+    seq_len_cap: 4096
     lr: 0.001
     warmup: 2000
     throughput_sample_every: 10
@@ -258,9 +183,9 @@ experiments:
     adaptive_softmax: true
 
   # === FULL AMX (no MSE) ===
-  - name: comp-d256-l3-r3-w128-full-amx-s8192
+  - name: comp-d256-l3-r3-w128-full-amx-s4096
     model: composition
-    total_tokens: 1000000
+    total_tokens: 200000
     batch_size: 4
     dtype: fp32
     grad_clip: 1.0
@@ -276,8 +201,8 @@ experiments:
     act: relu2
     dff: 512
     d_model: 256
-    seq_len: 8192
-    seq_len_cap: 8192
+    seq_len: 4096
+    seq_len_cap: 4096
     lr: 0.001
     warmup: 2000
     throughput_sample_every: 10
