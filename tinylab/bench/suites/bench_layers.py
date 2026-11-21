@@ -499,6 +499,45 @@ def benchmark_moe_mlp(config: ModelConfig, seq_len: int, device: str = "cpu", it
     )
 
 
+def benchmark_shared_expert_ffn(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark MoEMLP with shared experts (n_shared > 0) in isolation.
+
+    Shared expert FFN (DeepSeekMoE) keeps n_shared experts always active
+    and routes the rest to top-k experts. This tests the shared expert
+    code path specifically.
+    """
+    from ...model.moe import MoEMLP
+
+    # n_shared=2 means 2 always-active experts + routing to remaining
+    moe_config = config.model_copy(update={"d_ff_e": 128, "n_experts": 8, "k_experts": 2, "n_shared": 2})
+
+    model = MoEMLP(moe_config)
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="shared_expert_ffn",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
 def benchmark_loop_block(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
     """Benchmark LoopBlock in isolation.
 
@@ -1113,6 +1152,12 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         moe_result = benchmark_moe_mlp(config, seq_len)
         results.append(moe_result.to_dict())
         print(f"    mean={moe_result.mean_ms:.1f}ms, min={moe_result.min_ms:.1f}ms, p95={moe_result.p95_ms:.1f}ms")
+
+        # Shared Expert FFN (DeepSeekMoE)
+        print("  Shared Expert FFN (n_shared=2)...")
+        se_result = benchmark_shared_expert_ffn(config, seq_len)
+        results.append(se_result.to_dict())
+        print(f"    mean={se_result.mean_ms:.1f}ms, min={se_result.min_ms:.1f}ms, p95={se_result.p95_ms:.1f}ms")
 
         # LoopBlock
         print("  LoopBlock (looped SWA)...")
