@@ -113,8 +113,7 @@ def apply_stochastic_activation(
     if sparsity <= 0.0:
         return base
 
-    mask = torch.bernoulli(1.0 - sparsity).to(x.device)
-    mask = mask.expand_as(x)
+    mask = torch.bernoulli(torch.full_like(x, 1.0 - sparsity))
 
     stochastic = mask * base
     return stochastic + (base - base.detach())

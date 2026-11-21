@@ -33,19 +33,21 @@ def apply_24_sparsity(x: torch.Tensor, sparsity: float = 0.5) -> torch.Tensor:
     if sparsity <= 0.0:
         return x
 
-    # Ensure input is divisible by 4
-    B, F = x.shape
+    # Ensure input is divisible by 4 along last dimension
+    original_shape = x.shape
+    flat = x.reshape(-1, x.shape[-1])
+    B, feat_dim = flat.shape
     pad = 0
-    if F % 4 != 0:
+    if feat_dim % 4 != 0:
         # Pad to nearest multiple of 4
-        pad = 4 - (F % 4)
-        x = F.pad(x, (0, pad))
-        F_padded = F + pad
+        pad = 4 - (feat_dim % 4)
+        flat = torch.nn.functional.pad(flat, (0, pad))
+        feat_dim_padded = feat_dim + pad
     else:
-        F_padded = F
+        feat_dim_padded = feat_dim
 
-    # Reshape to [B, F/4, 4] for 2:4 sparsity
-    x_reshaped = x.reshape(B, F_padded // 4, 4)
+    # Reshape to [B, feat_dim/4, 4] for 2:4 sparsity
+    x_reshaped = flat.reshape(B, feat_dim_padded // 4, 4)
 
     # Keep top-2 values in each group of 4
     _, indices = x_reshaped.topk(2, dim=-1)
@@ -59,8 +61,13 @@ def apply_24_sparsity(x: torch.Tensor, sparsity: float = 0.5) -> torch.Tensor:
 
     # Reshape back to original shape
     if pad > 0:
-        return x_sparse.reshape(B, F_padded)[:, :F]
-    return x_sparse.reshape(B, F)
+        if len(original_shape) == 2:
+            result = x_sparse.reshape(B, feat_dim_padded)[:, :feat_dim]
+        else:
+            result = x_sparse.reshape(original_shape[:-1] + (feat_dim_padded,))[:, ..., :feat_dim]
+    else:
+        result = x_sparse.reshape(original_shape)
+    return result
 
 
 class VenomSparsity(nn.Module):

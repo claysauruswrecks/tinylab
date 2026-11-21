@@ -55,9 +55,12 @@ class WASIAttention(nn.Module):
             self.subspace_proj = nn.Linear(d_head, wasi_rank, bias=False)
             self.subspace_proj.requires_grad_(False)
             self.register_buffer("subspace_matrix", torch.zeros(wasi_rank, d_head))
+            # Project compressed output back to d_model dimension
+            self.wasi_reconstruct = nn.Linear(q_heads * wasi_rank, d_model, bias=False)
         else:
             self.subspace_proj = None
             self.register_buffer("subspace_matrix", torch.zeros(0, 0))
+            self.wasi_reconstruct = None
 
     def forward(
         self,
@@ -76,9 +79,9 @@ class WASIAttention(nn.Module):
         B, T, _ = x.shape
 
         # Standard attention projections
-        q = self.q_proj(x).reshape(B, T, self.q_heads, self.d_k).transpose(1, 2)
-        k = self.k_proj(x).reshape(B, T, self.q_heads, self.d_k).transpose(1, 2)
-        v = self.v_proj(x).reshape(B, T, self.q_heads, self.d_k).transpose(1, 2)
+        q = self.q_proj(x).reshape(B, T, self.q_heads, self.d_k).transpose(1, 2)  # [B, H, T, d_k]
+        k = self.k_proj(x).reshape(B, T, self.q_heads, self.d_k).transpose(1, 2)  # [B, H, T, d_k]
+        v = self.v_proj(x).reshape(B, T, self.q_heads, self.d_k).transpose(1, 2)  # [B, H, T, d_k]
 
         if self.wasi_rank > 0 and self.training:
             # WASI: compress key/value subspaces
@@ -89,29 +92,40 @@ class WASIAttention(nn.Module):
             # SVD subspace iteration
             k_compressed, v_compressed = self._compress_subspace(k, v)
 
+            # Project q to the same subspace as k
+            q_compressed = self._project_to_subspace(q)  # [B, H, T, rank]
+
             # Attention on compressed subspaces
-            attn = torch.matmul(q, k_compressed.transpose(-2, -1))
+            attn = torch.matmul(q_compressed, k_compressed.transpose(-1, -2))  # [B, H, T, T]
             attn = attn / (self.d_k**0.5)
 
             if mask is not None:
                 attn = attn + mask
 
             attn = F.softmax(attn, dim=-1)
-            out = torch.matmul(attn, v_compressed)
+            out = torch.matmul(attn, v_compressed)  # [B, H, T, rank]
+
+            # Project back to d_model dimension
+            out = out.transpose(1, 2).reshape(B, T, self.q_heads * self.wasi_rank)
+            out = self.wasi_reconstruct(out)  # [B, T, d_model]
         else:
             # Standard attention
-            attn = torch.matmul(q, k.transpose(-2, -1))
+            attn = torch.matmul(q, k.transpose(-2, -1))  # [B, H, T, T]
             attn = attn / (self.d_k**0.5)
 
             if mask is not None:
                 attn = attn + mask
 
             attn = F.softmax(attn, dim=-1)
-            out = torch.matmul(attn, v)
+            out = torch.matmul(attn, v)  # [B, H, T, d_k]
 
-        # Reshape and project output
-        out = out.transpose(1, 2).reshape(B, T, self.q_heads * self.d_k)
-        return self.o_proj(out)
+        # Reshape and project output (standard path only)
+        if self.wasi_rank > 0 and self.training:
+            # WASI path already projected back to d_model
+            return out
+        else:
+            out = out.transpose(1, 2).reshape(B, T, self.q_heads * self.d_k)
+            return self.o_proj(out)
 
     def _compress_subspace(
         self,
@@ -125,7 +139,7 @@ class WASIAttention(nn.Module):
             v: Value tensor [B, H, T, d_v].
 
         Returns:
-            Compressed key and value tensors.
+            Compressed key and value tensors [B, H, T, rank].
         """
         B, H, T, d_k = k.shape
 
@@ -135,15 +149,31 @@ class WASIAttention(nn.Module):
 
         # SVD subspace iteration
         if self.subspace_matrix.numel() == 0:
-            # Initialize subspace matrix
+            # Initialize subspace matrix from SVD of k
             u, _, _ = torch.linalg.svd(k_flat, full_matrices=False)
-            self.subspace_matrix = u[:, : self.wasi_rank].t()
+            self.subspace_matrix = u[:, : self.wasi_rank].t()  # [rank, d_k]
 
-        # Project to subspace
+        # Project to subspace: [B*H, T, d_k] @ [d_k, rank] -> [B*H, T, rank]
         k_compressed = torch.matmul(k_flat, self.subspace_matrix.t())
         v_compressed = torch.matmul(v_flat, self.subspace_matrix.t())
 
+        # Reshape back to [B, H, T, rank]
+        k_compressed = k_compressed.reshape(B, H, T, self.wasi_rank)
+        v_compressed = v_compressed.reshape(B, H, T, self.wasi_rank)
+
         return k_compressed, v_compressed
+
+    def _project_to_subspace(self, q: torch.Tensor) -> torch.Tensor:
+        """Project query tensor to the WASI subspace.
+
+        Args:
+            q: Query tensor [B, H, T, d_k].
+
+        Returns:
+            Projected query tensor [B, H, T, rank].
+        """
+        # q: [B, H, T, d_k] @ subspace_matrix.t(): [d_k, rank] -> [B, H, T, rank]
+        return torch.matmul(q, self.subspace_matrix.t())
 
     def extra_repr(self) -> str:
         return (
@@ -187,9 +217,9 @@ def apply_wasi_attention(
     d_k = d_head
 
     # Standard attention projections
-    q = q_proj(x).reshape(B, T, q_heads, d_k).transpose(1, 2)
-    k = k_proj(x).reshape(B, T, q_heads, d_k).transpose(1, 2)
-    v = v_proj(x).reshape(B, T, q_heads, d_k).transpose(1, 2)
+    q = q_proj(x).reshape(B, T, q_heads, d_k).transpose(1, 2)  # [B, H, T, d_k]
+    k = k_proj(x).reshape(B, T, q_heads, d_k).transpose(1, 2)  # [B, H, T, d_k]
+    v = v_proj(x).reshape(B, T, q_heads, d_k).transpose(1, 2)  # [B, H, T, d_k]
 
     new_subspace = subspace_matrix
 
@@ -205,30 +235,35 @@ def apply_wasi_attention(
 
         if subspace_matrix.numel() == 0:
             u, _, _ = torch.linalg.svd(k_flat, full_matrices=False)
-            new_subspace = u[:, :wasi_rank].t()
+            new_subspace = u[:, :wasi_rank].t()  # [rank, d_k]
 
-        k_compressed = torch.matmul(k_flat, new_subspace.t())
-        v_compressed = torch.matmul(v_flat, new_subspace.t())
+        # Project k, v to subspace
+        k_compressed = torch.matmul(k_flat, new_subspace.t())  # [B*H, T, rank]
+        v_compressed = torch.matmul(v_flat, new_subspace.t())  # [B*H, T, rank]
+
+        # Project q to subspace
+        q_compressed = torch.matmul(q, new_subspace.t())  # [B, H, T, rank]
 
         # Attention on compressed subspaces
-        attn = torch.matmul(q, k_compressed.transpose(-2, -1))
+        attn = torch.matmul(q_compressed, k_compressed.reshape(B, q_heads, T, wasi_rank)
+                           .transpose(-1, -2))  # [B, H, T, T]
         attn = attn / (d_k**0.5)
 
         if mask is not None:
             attn = attn + mask
 
         attn = F.softmax(attn, dim=-1)
-        out = torch.matmul(attn, v_compressed)
+        out = torch.matmul(attn, v_compressed.reshape(B, q_heads, T, wasi_rank))
     else:
         # Standard attention
-        attn = torch.matmul(q, k.transpose(-2, -1))
+        attn = torch.matmul(q, k.transpose(-2, -1))  # [B, H, T, T]
         attn = attn / (d_k**0.5)
 
         if mask is not None:
             attn = attn + mask
 
         attn = F.softmax(attn, dim=-1)
-        out = torch.matmul(attn, v)
+        out = torch.matmul(attn, v)  # [B, H, T, d_k]
 
     # Reshape and project output
     out = out.transpose(1, 2).reshape(B, T, q_heads * d_k)
