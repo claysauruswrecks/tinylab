@@ -237,7 +237,8 @@ experiments:
     wasi_rank: 32
     min_tok_s: 0
 
-  # === SHARED EXPERT FFN (DeepSeekMoE: 8 experts, 2 shared, k=2) ===
+  # === SHARED EXPERT FFN (DeepSeekMoE: 6 experts, 2 shared, k=2) ===
+  # Note: CompositionModel requires n_experts <= n_rounds <= 6 (MoRRouter limit).
   - name: comp-d256-l3-r3-w128-shared-expert-s4096
     model: composition
     total_tokens: 100000
@@ -247,8 +248,8 @@ experiments:
     weight_decay: 0.1
     tokenizer_type: unicode
     n_layers: 3
-    n_rounds: 3
-    n_experts: 8
+    n_rounds: 6
+    n_experts: 6
     n_shared: 2
     k_experts: 2
     window: 128
@@ -528,6 +529,7 @@ experiments:
     min_tok_s: 0
 
   # === SHARED EXPERT + STOCHASTIC ===
+  # Note: CompositionModel requires n_experts <= n_rounds <= 6 (MoRRouter limit).
   - name: comp-d256-l3-r3-w128-shared-expert-stochastic-s4096
     model: composition
     total_tokens: 100000
@@ -537,8 +539,8 @@ experiments:
     weight_decay: 0.1
     tokenizer_type: unicode
     n_layers: 3
-    n_rounds: 3
-    n_experts: 8
+    n_rounds: 6
+    n_experts: 6
     n_shared: 2
     k_experts: 2
     window: 128
@@ -560,6 +562,7 @@ experiments:
     min_tok_s: 0
 
   # === SHARED EXPERT + STOCHASTIC + WASI ===
+  # Note: CompositionModel requires n_experts <= n_rounds <= 6 (MoRRouter limit).
   - name: comp-d256-l3-r3-w128-shared-expert-stochastic-wasi-s4096
     model: composition
     total_tokens: 100000
@@ -569,8 +572,8 @@ experiments:
     weight_decay: 0.1
     tokenizer_type: unicode
     n_layers: 3
-    n_rounds: 3
-    n_experts: 8
+    n_rounds: 6
+    n_experts: 6
     n_shared: 2
     k_experts: 2
     window: 128
