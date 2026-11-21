@@ -168,11 +168,14 @@ This page tracks the verification status of every component in the CompositionMo
   - **Default thresholds:** α=1, β=32 for Llama (we have different defaults)
 - **Optional:** Controlled by `extension_mode` config
 
-### 13. Sampled Softmax Proposal Distribution — Diamos Blog ✅ FIXED
+### 13. Sampled Softmax Proposal Distribution — Diamos Blog ✅ IMPLEMENTED
 - **File:** `tinylab/model/adaptive_softmax.py::compute_neg_prob`, `tinylab/train/main.py::_train_stage`
 - **Paper/Blog:** Diamos blog (2026), Word2Vec tradition (Mikolov 2013)
 - **Formula:** `q ∝ (count + smoothing)^power` for negative sampling — matches Word2Vec's smoothed unigram distribution
-- **Our implementation:** ✅ **FIXED** — `compute_neg_prob()` computes `q ∝ (count + smoothing)^power` from a dataset sample (default: 10k sequences, power=0.75, smoothing=1.0). Called automatically in `_train_stage()` when `adaptive_softmax=True` and `sample_softmax=True`. The distribution is stored as `neg_prob` buffer on `AdaptiveSoftmaxHead` and used in `forward_sampled()`. The AMX paper's count floor of 32 can be approximated by adjusting `smoothing=32`.
+- **Our implementation:** ✅ **IMPLEMENTED** — `compute_neg_prob()` computes `q ∝ (count + smoothing)^power` from a dataset sample (default: 10k sequences, power=0.75, smoothing=1.0). Optional count `floor` bumps zero-count vocab rows to `floor` value before power-law, preventing ghost-token attractors. Called automatically in `_train_stage()` when `adaptive_softmax=True` and `sample_softmax=True`. The distribution is stored as `neg_prob` buffer on `AdaptiveSoftmaxHead` and used in `forward_sampled()`.
+- **Config:** `neg_power` (default 0.75), `neg_floor` (default 0 = disabled; set to 32 for AMX paper). CLI: `--neg-power`, `--neg-floor`
+- **Pipeline stages:** Support `neg_power` and `neg_floor` overrides per stage
+- **Bench runner:** `ExperimentDef` has `neg_power`/`neg_floor` fields; `launch.py` passes them through
 - **Research findings (Nov 2025 fresh search):**
   - The 0.75 exponent was chosen empirically by Mikolov et al.; it interpolates between uniform (α=0) and unigram (α=1)
   - At α=0.75: top 10 words get 11.09% mass (vs 0.24% uniform, 26.04% unigram); rarer half gets 16.41% (vs 50.01% uniform, 7.09% unigram)
@@ -184,8 +187,7 @@ This page tracks the verification status of every component in the CompositionMo
   - Diamos set threshold at 32 (removes 4.9% of vocab, makes 0.05% of held-out references unreachable)
   - Alternative: sub-sampled unigram distribution (arXiv:1910.09362) can improve vector quality
 - **Impact:** High — zero-count and low-count tokens are the primary source of degenerate repetition in sampled softmax
-- **Config:** Auto-computed from data when `adaptive_softmax=True` and `sample_softmax=True`
-- **TODO:** Allow configurable `smoothing` (32 recommended by Diamos for count floor effect)
+- **Tests:** 20 unit tests (`test_compute_neg_prob.py`) covering power-law, smoothing, count floor, and edge cases
 
 ### 23. Hapax — arXiv:2511.05743 ✅ IMPLEMENTED
 - **File:** `tinylab/model/hapax.py::hapax_mask_vectorized`, `hapax_loss`

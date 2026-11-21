@@ -492,7 +492,7 @@ This stack gives us:
 
 ## Open Gaps Requiring Implementation
 
-1. **Sampled softmax proposal distribution (Diamos Blog, arXiv:1910.09362):** Defaults to uniform. Should use `q ∝ count^0.75` with configurable floor threshold (32 recommended by Diamos). Zero-count vocab rows dominate decoder — 147 rows at logit ≈ 0 became argmax attractors. The 0.75 exponent is the Word2Vec gold standard — it interpolates between uniform (α=0) and unigram (α=1), with the rarer half getting 16.41% mass vs 7.09% for unigram and 50.01% for uniform.
+1. **Sampled softmax proposal distribution (Diamos Blog, arXiv:1910.09362):** ✅ **IMPLEMENTED** — `compute_neg_prob()` with configurable `power` (default 0.75, Word2Vec), `floor` (default 0, set to 32 for AMX paper), and `smoothing` (default 1.0). Config: `neg_power`, `neg_floor`. CLI: `--neg-power`, `--neg-floor`. Called automatically when `adaptive_softmax=True` and `sample_softmax=True`. 20 unit tests. Zero-count vocab rows are the primary source of degenerate repetition.
 
 2. **FTPO (Antislop) trainer class:** Requires Antislop Sampler for data generation + FTPO trainer class. ICLR 2026 shows 90% slop reduction with minimal eval degradation. High priority — surgically eliminates repetition with minimal collateral damage.
 
