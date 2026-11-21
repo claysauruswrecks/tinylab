@@ -302,6 +302,7 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         stochastic_sparsity=stochastic_sparsity,
         venom_sparsity=venom_sparsity,
         wasi_rank=wasi_rank,
+        n_shared=n_shared,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "

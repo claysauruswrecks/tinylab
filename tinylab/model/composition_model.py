@@ -78,6 +78,7 @@ class CompositionModel(nn.Module):
         stochastic_sparsity: float = 0.9,
         venom_sparsity: float = 0.0,
         wasi_rank: int = 0,
+        n_shared: int = 0,
         neg_prob: Optional[torch.Tensor] = None,
     ) -> None:
         super().__init__()
@@ -99,10 +100,24 @@ class CompositionModel(nn.Module):
         self.stochastic_sparsity = stochastic_sparsity
         self.venom_sparsity = venom_sparsity
         self.wasi_rank = wasi_rank
+        self.n_shared = n_shared
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
         assert c.n_layers >= 3, f"CompositionModel requires n_layers >= 3, got {c.n_layers}"
+
+        # If shared experts are enabled, the config must have n_experts set
+        # so MoEMLP can compute d_ff_e from d_ff // k_experts.
+        if n_shared > 0:
+            object.__setattr__(c, "n_experts", n_experts)
+            if c.d_ff % c.k_experts:
+                raise ValueError(
+                    f"d_ff {c.d_ff} is not divisible by k_experts {c.k_experts}; set d_ff_e explicitly"
+                )
+            object.__setattr__(c, "d_ff_e", c.d_ff // c.k_experts)
+            # k_experts must not exceed n_experts
+            if c.k_experts > n_experts:
+                object.__setattr__(c, "k_experts", n_experts)
 
         # Build physical layers: layer 0 (anchor) + layers 1..N-1 (looped)
         self.n_blocks = c.n_layers
@@ -110,7 +125,7 @@ class CompositionModel(nn.Module):
         effective_types = ["nope"] * nope_count + ["swa"] * (c.n_layers - nope_count)
 
         self.blocks = nn.ModuleList(
-            Block(c, k, nope_log_a=c.nope_log_a, spark_density=spark_density,
+            Block(c, k, nope_log_a=c.nope_log_a, moe=n_shared > 0, spark_density=spark_density,
                   lookup_ffn=lookup_ffn, lookup_hash_bits=lookup_hash_bits,
                   lookup_n_hashes=lookup_n_hashes,
                   stochastic_act=stochastic_act,

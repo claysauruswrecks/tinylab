@@ -183,3 +183,55 @@ class TestBenchmarkCompositionModel:
         """Small model forward should take < 5 seconds."""
         result = benchmark_composition_model(config, seq_len=128, iters=3, n_rounds=3, n_experts=3)
         assert result.mean_ms < 5000, f"CompositionModel forward too slow: {result.mean_ms}ms"
+
+    def test_with_stochastic_act(self, config):
+        """CompositionModel with stochastic_act=True should benchmark."""
+        result = benchmark_composition_model(
+            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
+            stochastic_act=True, stochastic_sparsity=0.9,
+        )
+        assert result.component == "composition_model"
+        assert result.mean_ms > 0
+
+    def test_with_venom_sparsity(self, config):
+        """CompositionModel with venom_sparsity > 0 should benchmark."""
+        result = benchmark_composition_model(
+            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
+            venom_sparsity=0.5,
+        )
+        assert result.component == "composition_model"
+        assert result.mean_ms > 0
+
+    def test_with_wasi(self, config):
+        """CompositionModel with wasi_rank > 0 should benchmark."""
+        result = benchmark_composition_model(
+            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
+            wasi_rank=32,
+        )
+        assert result.component == "composition_model"
+        assert result.mean_ms > 0
+
+    def test_with_shared_experts(self, config):
+        """CompositionModel with n_shared > 0 should benchmark."""
+        result = benchmark_composition_model(
+            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
+            n_shared=1,
+        )
+        assert result.component == "composition_model"
+        assert result.mean_ms > 0
+
+    def test_combined_cpu_native(self, config):
+        """CompositionModel with all CPU-native flags should benchmark."""
+        result = benchmark_composition_model(
+            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
+            hapax=True,
+            lookup_ffn=True,
+            gating_type="sigmoid",
+            stochastic_act=True,
+            stochastic_sparsity=0.9,
+            venom_sparsity=0.5,
+            wasi_rank=32,
+            n_shared=1,
+        )
+        assert result.component == "composition_model"
+        assert result.mean_ms > 0
