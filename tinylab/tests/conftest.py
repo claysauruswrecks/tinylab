@@ -13,6 +13,34 @@ from tinylab.config import ModelConfig
 from tinylab.model.swa import swa_mask
 
 # ---------------------------------------------------------------------------
+# Dummy dataset fixture for neg_prob tests
+# ---------------------------------------------------------------------------
+
+
+class _DummyDataset(torch.utils.data.Dataset):
+    """Minimal dataset that yields fixed sequences for create_neg_prob tests."""
+
+    def __init__(self, num_seqs=20, seq_len=64):
+        self.num_seqs = num_seqs
+        self.seq_len = seq_len
+
+    def __len__(self):
+        return self.num_seqs
+
+    def __getitem__(self, idx):
+        # Token 0 appears most, token 1 less, rest rare
+        if idx < 10:
+            return torch.randint(0, 2, (self.seq_len,))
+        else:
+            return torch.randint(2, 10, (self.seq_len,))
+
+
+@pytest.fixture
+def dummy_dataset():
+    """Returns a small dataset for create_neg_prob integration tests."""
+    return _DummyDataset(num_seqs=20, seq_len=64)
+
+# ---------------------------------------------------------------------------
 # Checkpoint loading helpers for integration/leak tests
 # ---------------------------------------------------------------------------
 

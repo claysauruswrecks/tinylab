@@ -51,6 +51,10 @@ class ModelKwargs:
     readout: str | None = None
     adaptive_softmax: bool = False
     chunks: tuple[int, ...] | None = None
+    sample_softmax: bool = False
+    n_negatives: int | None = None
+    neg_power: float | None = None
+    neg_floor: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict with only fields that were explicitly set.

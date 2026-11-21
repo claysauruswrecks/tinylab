@@ -131,6 +131,8 @@ class ExperimentDef:
     adaptive_softmax: bool = False
     sample_softmax: bool = False
     n_negatives: int | None = None
+    neg_power: float | None = None
+    neg_floor: int | None = None
     unlikelihood_alpha: float | None = None
     unlikelihood_level: str | None = None
     unlikelihood_window: int | None = None
@@ -243,6 +245,8 @@ class ExperimentDef:
             adaptive_softmax=bool(d.get("adaptive_softmax", False)),
             sample_softmax=bool(d.get("sample_softmax", False)),
             n_negatives=d.get("n_negatives"),
+            neg_power=d.get("neg_power"),
+            neg_floor=d.get("neg_floor"),
             unlikelihood_alpha=d.get("unlikelihood_alpha"),
             unlikelihood_level=d.get("unlikelihood_level"),
             unlikelihood_window=d.get("unlikelihood_window"),

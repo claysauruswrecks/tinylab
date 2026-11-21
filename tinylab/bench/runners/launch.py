@@ -355,6 +355,10 @@ def build_train_args(
         args.append("--adaptive-softmax-sample-softmax")
     if experiment.n_negatives is not None:
         args.extend(["--n-negatives", str(experiment.n_negatives)])
+    if experiment.neg_power is not None:
+        args.extend(["--neg-power", str(experiment.neg_power)])
+    if experiment.neg_floor is not None:
+        args.extend(["--neg-floor", str(experiment.neg_floor)])
     if experiment.unlikelihood_alpha is not None:
         args.extend(["--unlikelihood-alpha", str(experiment.unlikelihood_alpha)])
     if experiment.unlikelihood_level is not None:

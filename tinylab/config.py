@@ -76,6 +76,15 @@ class ModelConfig(BaseModel):
     adaptive_softmax: bool = False
     chunks: tuple[int, ...] = (128, 512, 4096)
 
+    # Sampled softmax proposal distribution (Word2Vec tradition).
+    # When adaptive_softmax=True and sample_softmax=True, the proposal
+    # distribution is computed from training data as q ∝ (count +
+    # smoothing)^power.  The optional count floor bumps any token with
+    # raw count below floor up to floor, preventing zero-count vocab
+    # rows from dominating as ghost-token attractors (Diamos blog).
+    neg_power: float = 0.75  # Power-law exponent (0.75 = Word2Vec)
+    neg_floor: int = 0  # Minimum count per token (0 = disabled; 32 = AMX paper)
+
     # YaRN context extension (YaRN ICLR 2024)
     yarn_factor: float | None = None  # Context extension factor (>1.0 for extension)
     yarn_temp: float | None = None  # Attention temperature scaling
@@ -354,6 +363,9 @@ class ModelConfig(BaseModel):
             "mol_n_shared",
             "mol_load_balancing_coef",
             "mol_layers",
+            # Sampled softmax proposal distribution
+            "neg_power",
+            "neg_floor",
         }
         merged = {k: getattr(self, k, None) for k in known}
         # Always regenerate layer_types to match n_layers — even when
@@ -548,6 +560,9 @@ class ModelConfig(BaseModel):
             # Adaptive softmax
             "adaptive_softmax",
             "chunks",
+            # Sampled softmax proposal distribution
+            "neg_power",
+            "neg_floor",
         }
         filtered = {k: v for k, v in data.items() if k in known}
         return cls(**filtered)

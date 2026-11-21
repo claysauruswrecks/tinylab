@@ -105,6 +105,12 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if hasattr(args, "n_negatives") and args.n_negatives is not None:
         object.__setattr__(config.model, "n_negatives", args.n_negatives)
         warnings.warn(f"Negative samples: {args.n_negatives}")
+    if hasattr(args, "neg_power") and args.neg_power is not None:
+        object.__setattr__(config.model, "neg_power", args.neg_power)
+        warnings.warn(f"Sampled softmax neg_power: {args.neg_power}")
+    if hasattr(args, "neg_floor") and args.neg_floor is not None:
+        object.__setattr__(config.model, "neg_floor", args.neg_floor)
+        warnings.warn(f"Sampled softmax neg_floor: {args.neg_floor}")
     if hasattr(args, "route_stat") and args.route_stat is not None:
         object.__setattr__(config.model, "route_stat", args.route_stat)
         warnings.warn(f"Routing statistic mode: {args.route_stat}")
@@ -299,6 +305,15 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             # Pass n_negatives from config (or train config as fallback)
             n_neg = getattr(config.model, "n_negatives", None) or getattr(args, "n_negatives", None) or config.train.n_negatives
             model_kwargs["n_negatives"] = n_neg
+            # Pass neg_power and neg_floor for sampled softmax proposal distribution
+            if hasattr(args, "neg_power") and args.neg_power is not None:
+                model_kwargs["neg_power"] = args.neg_power
+            elif getattr(config.model, "neg_power", 0.75) != 0.75:
+                model_kwargs["neg_power"] = config.model.neg_power
+            if hasattr(args, "neg_floor") and args.neg_floor is not None:
+                model_kwargs["neg_floor"] = args.neg_floor
+            elif getattr(config.model, "neg_floor", 0) > 0:
+                model_kwargs["neg_floor"] = config.model.neg_floor
         # AMX v1: imitation loss for composition model
         if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
             model_kwargs["imitation_lambda"] = args.imitation_lambda

@@ -54,6 +54,7 @@ def compute_neg_prob(
     vocab_size: int,
     power: float = 0.75,
     smoothing: float = 1.0,
+    floor: int = 0,
 ) -> torch.Tensor:
     """Compute unigram proposal distribution for negative sampling.
 
@@ -61,8 +62,11 @@ def compute_neg_prob(
     The power law down-weights frequent tokens, making negative sampling
     more informative (Mikolov et al., 2013).
 
-    This matches the AMX v1 recipe and Diamos blog findings:
-    zero-count vocab rows are primary attractors for repetition.
+    Optional count floor: tokens with raw count below ``floor`` are
+    bumped to ``floor`` before the power law. This implements the
+    AMX paper's recommendation to set a minimum count (32) so that
+    zero-count vocab rows do not dominate as ghost-token attractors
+    (Diamos blog, arXiv:1910.09362).
 
     Args:
         token_ids: 1-D tensor of token IDs from the dataset [N].
@@ -70,12 +74,17 @@ def compute_neg_prob(
         power: Exponent for the power-law (default 0.75, per Word2Vec).
         smoothing: Additive smoothing to prevent zero probabilities
             for unseen tokens (default 1.0, per Mikolov 2013).
+        floor: Minimum count per token before power-law (default 0 =
+            disabled; set to 32 to match AMX paper).
 
     Returns:
         Normalized probability distribution [vocab_size].
     """
     # Count token frequencies
     counts = torch.bincount(token_ids, minlength=vocab_size).float()
+    # Apply count floor: bump low-count tokens up to floor
+    if floor > 0:
+        counts = torch.maximum(counts, torch.full_like(counts, float(floor)))
     # Apply smoothing and power law
     probs = (counts + smoothing) ** power
     # Normalize to a probability distribution

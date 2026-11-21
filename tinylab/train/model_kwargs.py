@@ -87,6 +87,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         # Sampled softmax — neg_prob is computed from data at runtime, not passed as kwarg.
         "sample_softmax",
         "n_negatives",
+        "neg_power",
+        "neg_floor",
         # Spark Transformer
         "spark_density",
         # LookupFFN
@@ -191,6 +193,8 @@ class ModelKwargs:
     chunks: tuple[int, ...] | None = None
     sample_softmax: bool | None = None
     n_negatives: int | None = None
+    neg_power: float | None = None
+    neg_floor: int | None = None
     spark_density: float | None = None
     lookup_ffn: bool | None = None
     lookup_hash_bits: int | None = None

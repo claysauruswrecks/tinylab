@@ -731,6 +731,12 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             if "n_negatives" in stage:
                 object.__setattr__(stage_config.model, "n_negatives", stage["n_negatives"])
                 object.__setattr__(stage_args, "n_negatives", stage["n_negatives"])
+            if "neg_power" in stage:
+                object.__setattr__(stage_config.model, "neg_power", stage["neg_power"])
+                object.__setattr__(stage_args, "neg_power", stage["neg_power"])
+            if "neg_floor" in stage:
+                object.__setattr__(stage_config.model, "neg_floor", stage["neg_floor"])
+                object.__setattr__(stage_args, "neg_floor", stage["neg_floor"])
             if "route_stat" in stage:
                 val = stage["route_stat"]
                 if val is None:
@@ -849,17 +855,22 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
             config.model, "adaptive_softmax_sample_softmax", False
         )
         if sample_softmax:
-            print("Phase 2.5: Computing neg_prob from data (count^0.75)...")
+            print("Phase 2.5: Computing neg_prob from data...")
             model_vocab_size = model.emb.shape[0]
+            # Use config values for power-law exponent and count floor
+            neg_power = getattr(args, "neg_power", None) or getattr(config.model, "neg_power", 0.75)
+            neg_floor = getattr(args, "neg_floor", None) or getattr(config.model, "neg_floor", 0)
+            neg_smoothing = 1.0
             neg_prob = dataset.create_neg_prob(
                 vocab_size=model_vocab_size,
                 sample_steps=10000,
-                power=0.75,
-                smoothing=1.0,
+                power=neg_power,
+                smoothing=neg_smoothing,
+                floor=neg_floor,
             )
             model.set_neg_prob(neg_prob)
             nonzero = int((neg_prob > 0).sum())
-            print(f"  neg_prob: {nonzero:,}/{model_vocab_size:,} nonzero (count^0.75 distribution)")
+            print(f"  neg_prob: {nonzero:,}/{model_vocab_size:,} nonzero (power={neg_power}, floor={neg_floor})")
 
     # Resume: load model state, optimizer state, and training state from checkpoint if available
     resume_step = 0

@@ -1230,12 +1230,18 @@ class TokenizedDataset:
         sample_steps: int = 10000,
         power: float = 0.75,
         smoothing: float = 1.0,
+        floor: int = 0,
     ) -> torch.Tensor:
         """Compute unigram proposal distribution from a dataset sample.
 
         Iterates through ``sample_steps`` sequences, counts token
         frequencies, applies the power-law ``(count + smoothing)^power``,
         and normalizes to a probability distribution.
+
+        Optional count floor: tokens with raw count below ``floor`` are
+        bumped to ``floor`` before the power law. This implements the
+        AMX paper's recommendation to set a minimum count (32) so that
+        zero-count vocab rows do not dominate as ghost-token attractors.
 
         This matches the Word2Vec tradition (Mikolov et al., 2013):
         the proposal distribution should down-weight frequent tokens
@@ -1246,6 +1252,8 @@ class TokenizedDataset:
             sample_steps: Number of sequences to sample (default 10,000).
             power: Exponent for the power-law (default 0.75, per Word2Vec).
             smoothing: Additive smoothing (default 1.0, per Mikolov 2013).
+            floor: Minimum count per token before power-law (default 0 =
+                disabled; set to 32 to match AMX paper).
 
         Returns:
             Normalized probability distribution [vocab_size].
@@ -1262,7 +1270,7 @@ class TokenizedDataset:
         if not all_ids:
             return torch.zeros(vocab_size)
         token_ids = torch.tensor(all_ids, dtype=torch.long)
-        return compute_neg_prob(token_ids, vocab_size, power, smoothing)
+        return compute_neg_prob(token_ids, vocab_size, power, smoothing, floor)
 
     def create_training_batch(self, seq: torch.Tensor) -> Dict[str, torch.Tensor]:
         """Wrap a raw token sequence into a training batch.

@@ -536,6 +536,18 @@ def parse_args() -> argparse.Namespace:
         help="Composition: use sampled softmax in AdaptiveSoftmaxHead (AMX v1 style).",
     )
     p.add_argument(
+        "--neg-power",
+        type=float,
+        default=None,
+        help="Sampled softmax: power-law exponent for proposal distribution q ∝ (count + smoothing)^power (default: 0.75 = Word2Vec). Ignored unless --adaptive-softmax-sample-softmax.",
+    )
+    p.add_argument(
+        "--neg-floor",
+        type=int,
+        default=None,
+        help="Sampled softmax: minimum count per token before power-law (default: 0 = disabled; 32 = AMX paper). Bumps zero-count vocab rows to prevent ghost-token attractors. Ignored unless --adaptive-softmax-sample-softmax.",
+    )
+    p.add_argument(
         "--n-negatives",
         type=int,
         default=None,
