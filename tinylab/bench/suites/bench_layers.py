@@ -1233,7 +1233,7 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         try:
             from ...model.wasi_attention import WASIAttention
             wasi_model = WASIAttention(config.d_model, config.q_heads, config.d_head, wasi_rank=32)
-            wasi_model.eval()  # Skip WASI subspace path (eval mode = standard attention)
+            wasi_model.train()  # Test actual WASI compressed subspace path
             x_wasi = torch.randn(1, seq_len, config.d_model, device=device)
             mask_wasi = torch.zeros(1, 1, seq_len, seq_len, dtype=torch.float32, device=device)
             with torch.no_grad():
