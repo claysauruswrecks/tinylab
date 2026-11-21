@@ -146,22 +146,29 @@ unlikelihood:
 gating_type: "sigmoid"  # or "softmax" for default
 ```
 
-### 2.3 Shared Expert for MoE
+### 2.3 Shared Expert for MoE ✅ IMPLEMENTED
 **Cost:** Additional MLP branch (always active, no routing)
 **Effect:** 70-80% fewer training steps to reach same performance
 **Source:** arXiv:2505.10860
 
-**Implementation:**
-- File: `tinylab/model/moe.py` — add shared expert branch
-- Structure: `output = shared_expert(x) + routed_experts(x)`
-- Shared expert is always active (no routing decision)
-- Captures common knowledge across all tokens
+**Implementation:** ✅ DONE
+- File: `tinylab/model/moe.py` — shared expert branch in `MoEMLP.forward`
+  (`elif self.n_shared:` path: `head = torch.arange(self.n_shared, ...)` + `topk` for routed)
+- File: `tinylab/model/composition_model.py` — `n_shared` handled in `__init__`
+  (sets `c.n_experts`, `c.d_ff_e`, clamps `c.k_experts` to `n_experts`)
+- Config: `ModelConfig.n_experts`, `ModelConfig.d_ff_e` (expert FF dim)
+- Training pipeline: `model_kwargs.py`, `cli.py`, `config.py`, `models.py`
+- Benchmark runner: `experiment_def.py`, `launch.py`
+- CLI: `--n-shared N`
+- Benchmark: `benchmark_shared_expert_ffn()` in `bench_layers.py` (wired into `run_benchmarks`)
+- Tests: `test_with_shared_experts`, `test_combined_cpu_native` in `test_bench_composition_components.py`
 
 **API:**
 ```yaml
-moe:
-  shared_experts: 1  # number of shared experts (0 = disabled)
-  routed_experts: 8  # number of routed experts
+n_experts: 8       # total experts (shared + routed)
+n_shared: 2        # always-active experts (0 = disabled)
+d_ff_e: 128        # per-expert FF dimension
+k_experts: 2       # top-k to route per token
 ```
 
 ## Phase 3: Advanced (Lower Priority)
@@ -442,22 +449,23 @@ Based on ROI (impact × feasibility × CPU suitability), updated with sweep resu
 | 6 | **Full AMX Stack** | 1-2 | Best quality/throughput | ✅ Swept: 15,987 tok/s |
 | 7 | **Normalized Sigmoid Gating** | 2 | 2x sample efficiency | ✅ IMPLEMENTED (`--gating-type sigmoid`) |
 | 8 | **LookupFFN** | 4 | 6× FLOP reduction | ✅ IMPLEMENTED (`--lookup-ffn`) |
-| 9 | **LoGo** | 4 | 1.99× speedup at 64k | ⬜ TODO (Phase 4) |
-| 10 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
-| 11 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
-| 12 | Best-fit Packing | 2 | ✅ IMPLEMENTED — `BestFitPacker` class, BFD algorithm, 21 unit tests | ✅ DONE |
-| 13 | **Spark Transformer** | 4 | ✅ IMPLEMENTED — `spark_density` flag, 2.5× FLOP reduction, 1.79× CPU speedup | ✅ DONE |
-| 14 | **Hapax** | 4 | ✅ IMPLEMENTED — `hapax: true` flag, zero overhead, ~31.7% masking on repeating tokens | ✅ DONE |
-| 15 | FOCUS & RePAIR | 3 | Margin loss for repetition | ⬜ TODO (Phase 3) |
-| 16 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |
-| 17 | Sequence-level UL | 3 | 90% n-gram reduction | ⬜ Too expensive |
-| 18 | CTSD | 3 | Deployed at Alibaba | ⬜ Untested on CPU |
-| 19 | **Bayesian Repetition Penalty** | 4 | Frozen bias, O(V) time, rescues collapsed models | ⬜ TODO (Phase 4) |
-| 20 | **Mixture of Layers (MoL)** | 4 | 4.9× speedup at 10% active, thin blocks | ⬜ TODO (Phase 4) |
-| 21 | **ParaPO** | 3 | DPO-based regurgitation reduction | ⬜ TODO (Phase 3) |
-| 22 | **Stochastic Activations** | 4 | 1.65x FFN speedup on CPU, 90% sparsity | ⬜ TODO (Phase 4) — Nov 2026 research |
-| 23 | **WASI** | 2 | 62x memory reduction, 2x FLOP reduction, 1.4x speedup | ⬜ TODO (Phase 2) — Nov 2026 research |
-| 24 | **2:4 Activation Sparsity (Venom)** | 4 | 1.4–1.7x training speedup on A100 | ⬜ TODO (Phase 4) — Nov 2026 research |
+| 9 | **Shared Expert FFN** | 2 | 70-80% fewer steps to convergence | ✅ IMPLEMENTED (`--n-shared`) |
+| 10 | **LoGo** | 4 | 1.99× speedup at 64k | ⬜ TODO (Phase 4) |
+| 11 | **FTPO (Antislop)** | 3 | 90% slop reduction | ⬜ TODO (Phase 3) |
+| 12 | NoMAD-Attention | 4 | 2× inference speed | ⬜ TODO (Phase 4) |
+| 13 | Best-fit Packing | 2 | ✅ IMPLEMENTED — `BestFitPacker` class, BFD algorithm, 21 unit tests | ✅ DONE |
+| 14 | **Spark Transformer** | 4 | ✅ IMPLEMENTED — `spark_density` flag, 2.5× FLOP reduction, 1.79× CPU speedup | ✅ DONE |
+| 15 | **Hapax** | 4 | ✅ IMPLEMENTED — `hapax: true` flag, zero overhead, ~31.7% masking on repeating tokens | ✅ DONE |
+| 16 | FOCUS & RePAIR | 3 | Margin loss for repetition | ⬜ TODO (Phase 3) |
+| 17 | Flash Attention CPU | 4 | 3.27× training speedup | ⬜ N/A (GPU only) |
+| 18 | Sequence-level UL | 3 | 90% n-gram reduction | ⬜ Too expensive |
+| 19 | CTSD | 3 | Deployed at Alibaba | ⬜ Untested on CPU |
+| 20 | **Bayesian Repetition Penalty** | 4 | Frozen bias, O(V) time, rescues collapsed models | ⬜ TODO (Phase 4) |
+| 21 | **Mixture of Layers (MoL)** | 4 | 4.9× speedup at 10% active, thin blocks | ⬜ TODO (Phase 4) |
+| 22 | **ParaPO** | 3 | DPO-based regurgitation reduction | ⬜ TODO (Phase 3) |
+| 23 | **Stochastic Activations** | 4 | 1.65x FFN speedup on CPU, 90% sparsity | ⬜ TODO (Phase 4) — Nov 2026 research |
+| 24 | **WASI** | 2 | 62x memory reduction, 2x FLOP reduction, 1.4x speedup | ⬜ TODO (Phase 2) — Nov 2026 research |
+| 25 | **2:4 Activation Sparsity (Venom)** | 4 | 1.4–1.7x training speedup on A100 | ⬜ TODO (Phase 4) — Nov 2026 research |
 
 ## Testing Strategy
 
