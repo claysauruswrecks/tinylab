@@ -109,7 +109,7 @@ These numbers match the d_model=64 regime (not d_model=256). The d_model=64 runs
 - `bench/experiments_grid_composition_seq_sweep.yaml` — Seq length sweep (no compile)
 - `bench/experiments_grid_composition_seq_sweep_compile.yaml` — Seq length sweep (with compile)
 - `bench/experiments_grid_composition_frontier_sweep.yaml` — AMX frontier sweep: unlikelihood, sampled/adaptive softmax (7 exp)
-- `bench/experiments_grid_composition_cpu_native_sweep.yaml` — CPU-native frontier sweep: Spark, Hapax, LookupFFN, Sigmoid Gating, combos, full-stack (9 exp)
+- `bench/experiments_grid_composition_cpu_native_sweep.yaml` — CPU-native frontier sweep: Spark, Hapax, LookupFFN, Sigmoid Gating, Stochastic, Venom, WASI, Shared Expert FFN, combos, full-stack (19 exp)
 - `bench/experiments_grid_composition_full_amx_seq_sweep.yaml` — Full AMX seq sweep (compiled, 4k→32k)
 - `bench/experiments_grid_composition_full_amx_seq_sweep_uncompiled.yaml` — Full AMX seq sweep (uncompiled, 4k→16k)
 - `bench/experiments_grid_short_seq.yaml` — Short seq sweep (4096-8192)
@@ -122,7 +122,7 @@ These numbers match the d_model=64 regime (not d_model=256). The d_model=64 runs
   - Measures: max_fwd_ms, mean_bwd_ms, mean_fwd_ms, min_fwd_ms, p95_fwd_ms
   - Outputs: bench/bench_compile_results.csv
 - `tinylab/bench/suites/bench_layers.py` — Component latency benchmarks
-  - Includes: SWA, Linear Attn, GLU-MLP, RMSNorm, BandedSWA, MoRRouter, MoEMLP, LoopBlock, AdaptiveSoftmax, YaRN, NoPE, LookupFFN, SparkMLP, Hapax, CompositionModel
+  - Includes: SWA, Linear Attn, GLU-MLP, RMSNorm, BandedSWA, MoRRouter, MoEMLP, Shared Expert FFN, LoopBlock, AdaptiveSoftmax, YaRN, NoPE, LookupFFN, SparkMLP, Hapax, Stochastic, Venom, WASI, CompositionModel
   - `run_benchmarks()` calls all 22 benchmarks and writes CSV
 - `tinylab/bench/suites/component_bench_all.py` — Suite 24: all catalog component latencies
 
@@ -132,7 +132,7 @@ These numbers match the d_model=64 regime (not d_model=256). The d_model=64 runs
 - `make bench-composition-full-amx-seq-sweep` — Full AMX seq sweep 4k→32k (compiled)
 - `make bench-composition-full-amx-seq-sweep-compile` — Same with --compile flag
 - `make bench-composition-full-amx-seq-sweep-uncompiled` — Full AMX seq sweep uncompiled
-- `make bench-composition-cpu-native-sweep` — CPU-native methods: Spark, Hapax, LookupFFN, Sigmoid Gating, combos, full-stack (9 experiments)
+- `make bench-composition-cpu-native-sweep` — CPU-native methods: Spark, Hapax, LookupFFN, Sigmoid Gating, Stochastic, Venom, WASI, Shared Expert FFN, combos, full-stack (19 experiments)
 - `make bench-composition-cpu-native-sweep-compile` — Same with torch.compile
 - `make bench-component-bench-all` — Suite 24: all catalog component latencies
 - `make bench-layers` / `make bench-benchlayers` — Component latency benchmarks
