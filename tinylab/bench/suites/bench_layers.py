@@ -1213,6 +1213,43 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         results.append(hap_result.to_dict())
         print(f"    mean={hap_result.mean_ms:.1f}ms, min={hap_result.min_ms:.1f}ms, p95={hap_result.p95_ms:.1f}ms")
 
+        # ── Mixture of Layers (MoL) benchmarks ──
+
+        # SparseDispatch (MoL core)
+        print("  SparseDispatch (MoL, 2 blocks, k=1)...")
+        try:
+            from ...model.mixture_of_layers import SparseDispatch, ThinBlock
+            d_thin = 64
+            dispatch = SparseDispatch(d_model=d_thin, d_thin=d_thin, n_blocks=2, k_active=1)
+            # Create thin blocks for dispatch
+            thin_bls = nn.ModuleList([
+                ThinBlock(d_thin=d_thin, n_heads=1, d_ff=d_thin * 2, window=32, use_delta=False, rms_eps=config.rms_eps)
+                for _ in range(2)
+            ])
+            x_disp = torch.randn(1, seq_len, d_thin, device=device)
+            with torch.no_grad():
+                _ = dispatch(x_disp, list(thin_bls.children()))
+            torch.compiler.reset()
+            times_disp = []
+            for _ in range(iters):
+                t0 = time.perf_counter()
+                with torch.no_grad():
+                    _ = dispatch(x_disp, list(thin_bls.children()))
+                t1 = time.perf_counter()
+                times_disp.append((t1 - t0) * 1000)
+            disp_result = BenchmarkResult(
+                component="sparse_dispatch",
+                seq_len=seq_len,
+                mean_ms=sum(times_disp) / len(times_disp),
+                min_ms=min(times_disp),
+                max_ms=max(times_disp),
+                p95_ms=sorted(times_disp)[int(len(times_disp) * 0.95)],
+            )
+            results.append(disp_result.to_dict())
+            print(f"    mean={disp_result.mean_ms:.1f}ms, min={disp_result.min_ms:.1f}ms, p95={disp_result.p95_ms:.1f}ms")
+        except ImportError:
+            print("    (mixture_of_layers module not available)")
+
         # Stochastic Activation
         print("  Stochastic Activation...")
         try:
@@ -1304,18 +1341,35 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         except ImportError:
             print("    (wasi_attention module not available)")
 
-        # CompositionModel end-to-end (baseline) — skip if n_layers < 3
+        # CompositionModel end-to-end (baseline) -- skip if n_layers < 3
         if config.n_layers >= 3:
-            print("  CompositionModel (baseline, n_rounds=3, n_experts=3)...")
+            print("  CompositionModel (baseline, n_rounds=3, n_experts=3)...\n")
             comp_result = benchmark_composition_model(config, seq_len, n_rounds=3, n_experts=3)
             results.append(comp_result.to_dict())
-            print(f"    Forward: mean={comp_result.mean_ms:.1f}ms, tok_s_fwd={comp_result.tok_s_fwd:,.0f}", end="")
+            print(f"    Forward: mean={comp_result.mean_ms:.1f}ms, tok_s_fwd={comp_result.tok_s_fwd:,.0f}\n")
             if comp_result.backward_mean_ms:
-                print(f", tok_s_bwd={comp_result.tok_s_bwd:,.0f}")
+                print(f", tok_s_bwd={comp_result.tok_s_bwd:,.0f}\n")
             else:
                 print()
+
+            # CompositionModel with MoL -- skip if n_layers < 3
+            print("  CompositionModel (MoL enabled, d_thin=32, n_blocks=2, k=1)...\n")
+            try:
+                from ...model.mixture_of_layers import SparseDispatch
+                comp_mol_result = benchmark_composition_model(
+                    config, seq_len, n_rounds=3, n_experts=3,
+                    mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1,
+                )
+                results.append(comp_mol_result.to_dict())
+                print(f"    Forward: mean={comp_mol_result.mean_ms:.1f}ms, tok_s_fwd={comp_mol_result.tok_s_fwd:,.0f}\n")
+                if comp_mol_result.backward_mean_ms:
+                    print(f", tok_s_bwd={comp_mol_result.tok_s_bwd:,.0f}\n")
+                else:
+                    print()
+            except ImportError:
+                print("    (mixture_of_layers module not available)\n")
         else:
-            print(f"  CompositionModel (skipped, config has {config.n_layers} layers, needs >= 3)")
+            print(f"  CompositionModel (skipped, config has {config.n_layers} layers, needs >= 3)\n")
 
     # Full model benchmark
     print("\n[Full model]")
