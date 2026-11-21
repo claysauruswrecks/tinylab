@@ -375,6 +375,14 @@ def build_train_args(
         args.extend(["--lookup-hash-bits", str(experiment.lookup_hash_bits)])
     if experiment.lookup_n_hashes is not None:
         args.extend(["--lookup-n-hashes", str(experiment.lookup_n_hashes)])
+    if experiment.stochastic_act:
+        args.append("--stochastic-act")
+    if experiment.stochastic_sparsity is not None:
+        args.extend(["--stochastic-sparsity", str(experiment.stochastic_sparsity)])
+    if experiment.venom_sparsity is not None:
+        args.extend(["--venom-sparsity", str(experiment.venom_sparsity)])
+    if experiment.wasi_rank is not None:
+        args.extend(["--wasi-rank", str(experiment.wasi_rank)])
     if experiment.min_tok_s is not None:
         args.extend(["--min-tok-s", str(experiment.min_tok_s)])
 

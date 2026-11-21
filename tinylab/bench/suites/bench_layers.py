@@ -1006,6 +1006,8 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
 
     results = []
 
+    device = "cpu"
+    iters = 100
     compile_label = " (torch.compile)" if compile else ""
     print("=" * 60)
     print(f"M2R Component Benchmarks{compile_label}")
@@ -1165,6 +1167,97 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         hap_result = benchmark_hapax_loss(config, seq_len)
         results.append(hap_result.to_dict())
         print(f"    mean={hap_result.mean_ms:.1f}ms, min={hap_result.min_ms:.1f}ms, p95={hap_result.p95_ms:.1f}ms")
+
+        # Stochastic Activation
+        print("  Stochastic Activation...")
+        try:
+            from ...model.stochastic_act import StochasticActivation
+            model_sa = StochasticActivation(config.d_model, sparsity=0.9)
+            x_sa = torch.randn(1, seq_len, config.d_model, device=device)
+            with torch.no_grad():
+                _ = model_sa(x_sa)
+            torch.compiler.reset()
+            times_sa = []
+            for _ in range(iters):
+                t0 = time.perf_counter()
+                with torch.no_grad():
+                    _ = model_sa(x_sa)
+                t1 = time.perf_counter()
+                times_sa.append((t1 - t0) * 1000)
+            sa_result = BenchmarkResult(
+                component="stochastic_activation",
+                seq_len=seq_len,
+                mean_ms=sum(times_sa) / len(times_sa),
+                min_ms=min(times_sa),
+                max_ms=max(times_sa),
+                p95_ms=sorted(times_sa)[int(len(times_sa) * 0.95)],
+            )
+            results.append(sa_result.to_dict())
+            print(f"    mean={sa_result.mean_ms:.1f}ms, min={sa_result.min_ms:.1f}ms, p95={sa_result.p95_ms:.1f}ms")
+        except ImportError:
+            print("    (stochastic_act module not available)")
+
+        # Venom 2:4 Activation Sparsity
+        print("  Venom 2:4 Activation Sparsity...")
+        try:
+            from ...model.venom_sparsity import apply_24_sparsity
+            x_venom = torch.randn(1, seq_len, config.d_model, device=device)
+            # apply_24_sparsity expects [B, F] shape — flatten to last dim
+            x_flat = x_venom.reshape(-1, config.d_model)
+            # Warmup
+            with torch.no_grad():
+                _ = apply_24_sparsity(x_flat, sparsity=0.5)
+            torch.compiler.reset()
+            times_venom = []
+            for _ in range(iters):
+                t0 = time.perf_counter()
+                with torch.no_grad():
+                    _ = apply_24_sparsity(x_flat, sparsity=0.5)
+                t1 = time.perf_counter()
+                times_venom.append((t1 - t0) * 1000)
+            venom_result = BenchmarkResult(
+                component="venom_sparsity",
+                seq_len=seq_len,
+                mean_ms=sum(times_venom) / len(times_venom),
+                min_ms=min(times_venom),
+                max_ms=max(times_venom),
+                p95_ms=sorted(times_venom)[int(len(times_venom) * 0.95)],
+            )
+            results.append(venom_result.to_dict())
+            print(f"    mean={venom_result.mean_ms:.1f}ms, min={venom_result.min_ms:.1f}ms, p95={venom_result.p95_ms:.1f}ms")
+        except ImportError:
+            print("    (venom_sparsity module not available)")
+
+        # WASI Attention
+        print("  WASI Attention (rank=32)...")
+        try:
+            from ...model.wasi_attention import WASIAttention
+            wasi_model = WASIAttention(config.d_model, config.q_heads, config.d_head, wasi_rank=32)
+            wasi_model.eval()  # Skip WASI subspace path (eval mode = standard attention)
+            x_wasi = torch.randn(1, seq_len, config.d_model, device=device)
+            mask_wasi = torch.zeros(1, 1, seq_len, seq_len, dtype=torch.float32, device=device)
+            with torch.no_grad():
+                _ = wasi_model(x_wasi, mask_wasi)
+            torch.compiler.reset()
+            times_wasi = []
+            for _ in range(iters):
+                t0 = time.perf_counter()
+                with torch.no_grad():
+                    _ = wasi_model(x_wasi, mask_wasi)
+                t1 = time.perf_counter()
+                times_wasi.append((t1 - t0) * 1000)
+            wasi_result = BenchmarkResult(
+                component="wasi_attention",
+                seq_len=seq_len,
+                mean_ms=sum(times_wasi) / len(times_wasi),
+                min_ms=min(times_wasi),
+                max_ms=max(times_wasi),
+                p95_ms=sorted(times_wasi)[int(len(times_wasi) * 0.95)],
+            )
+            results.append(wasi_result.to_dict())
+            print(f"    mean={wasi_result.mean_ms:.1f}ms, min={wasi_result.min_ms:.1f}ms, p95={wasi_result.p95_ms:.1f}ms")
+        except ImportError:
+            print("    (wasi_attention module not available)")
 
         # CompositionModel end-to-end (baseline) — skip if n_layers < 3
         if config.n_layers >= 3:

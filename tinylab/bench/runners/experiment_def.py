@@ -141,6 +141,10 @@ class ExperimentDef:
     lookup_ffn: bool = False
     lookup_hash_bits: int | None = None
     lookup_n_hashes: int | None = None
+    stochastic_act: bool = False
+    stochastic_sparsity: float | None = None
+    venom_sparsity: float | None = None
+    wasi_rank: int | None = None
     min_tok_s: float | None = None
 
     # Attention config (GQA/MQA)
@@ -239,6 +243,10 @@ class ExperimentDef:
             lookup_ffn=bool(d.get("lookup_ffn", False)),
             lookup_hash_bits=d.get("lookup_hash_bits"),
             lookup_n_hashes=d.get("lookup_n_hashes"),
+            stochastic_act=bool(d.get("stochastic_act", False)),
+            stochastic_sparsity=d.get("stochastic_sparsity"),
+            venom_sparsity=d.get("venom_sparsity"),
+            wasi_rank=d.get("wasi_rank"),
             min_tok_s=d.get("min_tok_s"),
             d_head=d.get("d_head"),
             kv_heads=d.get("kv_heads"),

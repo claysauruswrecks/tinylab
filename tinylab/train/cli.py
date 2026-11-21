@@ -614,6 +614,33 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="LookupFFN number of hash projections (default: 4).",
     )
+    # Stochastic activations (arXiv:2509.22358)
+    p.add_argument(
+        "--stochastic-act",
+        action="store_true",
+        default=False,
+        help="Enable stochastic activations (Bernoulli SiLU/ReLU mixture during training, ReLU at inference). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--stochastic-sparsity",
+        type=float,
+        default=None,
+        help="Stochastic activation sparsity (default: 0.9). Ignored unless --model=composition and --stochastic-act.",
+    )
+    # 2:4 Activation Sparsity (Venom, arXiv:2602.06183)
+    p.add_argument(
+        "--venom-sparsity",
+        type=float,
+        default=None,
+        help="Venom 2:4 activation sparsity ratio (0.0-1.0, default: None → disabled). Ignored unless --model=composition.",
+    )
+    # WASI attention (arXiv:2510.09160)
+    p.add_argument(
+        "--wasi-rank",
+        type=int,
+        default=None,
+        help="WASI attention subspace rank (0 = disabled, >0 = enable SVD subspace iteration). Ignored unless --model=composition.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

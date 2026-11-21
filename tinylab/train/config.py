@@ -145,6 +145,21 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.lookup_n_hashes is not None:
         object.__setattr__(config.model, "lookup_n_hashes", args.lookup_n_hashes)
         warnings.warn(f"LookupFFN n_hashes: {args.lookup_n_hashes}")
+    # Stochastic activations
+    if args.stochastic_act:
+        object.__setattr__(config.model, "stochastic_act", True)
+        warnings.warn("Stochastic activations: enabled")
+    if args.stochastic_sparsity is not None:
+        object.__setattr__(config.model, "stochastic_sparsity", args.stochastic_sparsity)
+        warnings.warn(f"Stochastic sparsity: {args.stochastic_sparsity}")
+    # Venom 2:4 activation sparsity
+    if args.venom_sparsity is not None:
+        object.__setattr__(config.model, "venom_sparsity", args.venom_sparsity)
+        warnings.warn(f"Venom 2:4 sparsity: {args.venom_sparsity}")
+    # WASI attention
+    if args.wasi_rank is not None:
+        object.__setattr__(config.model, "wasi_rank", args.wasi_rank)
+        warnings.warn(f"WASI attention subspace rank: {args.wasi_rank}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -288,6 +303,18 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["lookup_ffn"] = True
             model_kwargs["lookup_hash_bits"] = getattr(config.model, "lookup_hash_bits", 8)
             model_kwargs["lookup_n_hashes"] = getattr(config.model, "lookup_n_hashes", 4)
+        # Stochastic activations (arXiv:2509.22358)
+        if getattr(config.model, "stochastic_act", False):
+            model_kwargs["stochastic_act"] = True
+            model_kwargs["stochastic_sparsity"] = getattr(config.model, "stochastic_sparsity", 0.9)
+        # Venom 2:4 activation sparsity (arXiv:2602.06183)
+        venom_s = getattr(config.model, "venom_sparsity", None)
+        if venom_s is not None and venom_s > 0.0:
+            model_kwargs["venom_sparsity"] = venom_s
+        # WASI attention (arXiv:2510.09160)
+        wasi_r = getattr(config.model, "wasi_rank", None)
+        if wasi_r is not None and wasi_r > 0:
+            model_kwargs["wasi_rank"] = wasi_r
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

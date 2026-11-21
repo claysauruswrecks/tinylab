@@ -74,6 +74,10 @@ class CompositionModel(nn.Module):
         lookup_ffn: bool = False,
         lookup_hash_bits: int = 8,
         lookup_n_hashes: int = 4,
+        stochastic_act: bool = False,
+        stochastic_sparsity: float = 0.9,
+        venom_sparsity: float = 0.0,
+        wasi_rank: int = 0,
         neg_prob: Optional[torch.Tensor] = None,
     ) -> None:
         super().__init__()
@@ -91,6 +95,10 @@ class CompositionModel(nn.Module):
         self.lookup_ffn = lookup_ffn
         self.lookup_hash_bits = lookup_hash_bits
         self.lookup_n_hashes = lookup_n_hashes
+        self.stochastic_act = stochastic_act
+        self.stochastic_sparsity = stochastic_sparsity
+        self.venom_sparsity = venom_sparsity
+        self.wasi_rank = wasi_rank
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
@@ -104,7 +112,11 @@ class CompositionModel(nn.Module):
         self.blocks = nn.ModuleList(
             Block(c, k, nope_log_a=c.nope_log_a, spark_density=spark_density,
                   lookup_ffn=lookup_ffn, lookup_hash_bits=lookup_hash_bits,
-                  lookup_n_hashes=lookup_n_hashes) for k in effective_types
+                  lookup_n_hashes=lookup_n_hashes,
+                  stochastic_act=stochastic_act,
+                  stochastic_sparsity=stochastic_sparsity,
+                  venom_sparsity=venom_sparsity,
+                  wasi_rank=wasi_rank) for k in effective_types
         )
 
         # Layer 0 is the anchor (never looped)

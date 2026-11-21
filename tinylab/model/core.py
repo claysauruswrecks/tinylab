@@ -98,6 +98,7 @@ class Block(nn.Module):
         stochastic_act: bool = False,
         stochastic_sparsity: float = 0.9,
         venom_sparsity: float = 0.0,
+        wasi_rank: int = 0,
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -105,11 +106,19 @@ class Block(nn.Module):
         # ScalarRMSNorm for MoE branches to prevent expert collapse to rank one.
         self.n2 = ScalarRMSNorm(c.d_model, c.rms_eps) if moe and MOE_SCALAR_NORM else RMSNorm(c.d_model, c.rms_eps)
         if kind == "swa":
-            self.mixer = SlidingWindowAttention(c)
+            if wasi_rank > 0:
+                from .wasi_attention import WASIAttention
+                self.mixer = WASIAttention(c.d_model, c.q_heads, c.d_head, wasi_rank=wasi_rank)
+                self._wasi = True
+            else:
+                self.mixer = SlidingWindowAttention(c)
+                self._wasi = False
         elif kind == "lin":
             self.mixer = LinearAttention(c)
+            self._wasi = False
         elif kind == "nope":
             self.mixer = NoPEAttention(c, log_a=nope_log_a)
+            self._wasi = False
         else:
             raise ValueError(f"unknown block kind {kind!r}")
         self.moe = MoEMLP(c) if moe else None
@@ -155,7 +164,10 @@ class Block(nn.Module):
         h = self.n1(x)
         # Mixer: SWA returns (B, T, d) directly; LinearAttention returns
         # a tuple (output, state). NoPE returns (B, T, d) like SWA.
-        if self.kind == "swa":
+        # WASIAttention returns (B, T, d) directly but only takes (x, mask).
+        if self._wasi:
+            x = x + self.mixer(h, mask)
+        elif self.kind == "swa":
             x = x + self.mixer(h, mask, doc)
         elif self.kind == "nope":
             x = x + self.mixer(h, None, doc)

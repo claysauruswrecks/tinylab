@@ -1,5 +1,5 @@
 # Composition Model Benchmark: CPU-Native Frontier Methods Sweep
-# Sweeps newly implemented CPU-native methods: Spark, Hapax, LookupFFN, Sigmoid Gating
+# Sweeps CPU-native methods: Spark, Hapax, LookupFFN, Sigmoid Gating, Stochastic, Venom, WASI
 # Model: composition-d256-l3-r3-w128 (d_model=256, n_layers=3, n_rounds=3, window=128)
 # Compile: false (quick validation), seq_len=4096
 # W&B project: m2r-cpu-native-frontier-sweep
@@ -152,6 +152,91 @@ experiments:
     gating_type: sigmoid
     min_tok_s: 0
 
+  # === STOCHASTIC ACTIVATIONS (90% sparsity) ===
+  - name: comp-d256-l3-r3-w128-stochastic-s4096
+    model: composition
+    total_tokens: 100000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    stochastic_act: true
+    stochastic_sparsity: 0.9
+    min_tok_s: 0
+
+  # === VENOM 2:4 ACTIVATION SPARSITY (50%) ===
+  - name: comp-d256-l3-r3-w128-venom-s4096
+    model: composition
+    total_tokens: 100000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    venom_sparsity: 0.5
+    min_tok_s: 0
+
+  # === WASI ATTENTION (rank=32) ===
+  - name: comp-d256-l3-r3-w128-wasi-s4096
+    model: composition
+    total_tokens: 100000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    wasi_rank: 32
+    min_tok_s: 0
+
   # === SPARK + HAPAX ===
   - name: comp-d256-l3-r3-w128-spark-hapax-s4096
     model: composition
@@ -245,6 +330,132 @@ experiments:
     lookup_hash_bits: 8
     lookup_n_hashes: 4
     gating_type: sigmoid
+    min_tok_s: 0
+
+  # === STOCHASTIC + VENOM ===
+  - name: comp-d256-l3-r3-w128-stochastic-venom-s4096
+    model: composition
+    total_tokens: 100000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    stochastic_act: true
+    stochastic_sparsity: 0.9
+    venom_sparsity: 0.5
+    min_tok_s: 0
+
+  # === STOCHASTIC + WASI ===
+  - name: comp-d256-l3-r3-w128-stochastic-wasi-s4096
+    model: composition
+    total_tokens: 100000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    stochastic_act: true
+    stochastic_sparsity: 0.9
+    wasi_rank: 32
+    min_tok_s: 0
+
+  # === VENOM + WASI ===
+  - name: comp-d256-l3-r3-w128-venom-wasi-s4096
+    model: composition
+    total_tokens: 100000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    venom_sparsity: 0.5
+    wasi_rank: 32
+    min_tok_s: 0
+
+  # === ALL CPU-NATIVE (Stochastic + Venom + WASI + Spark + Hapax + LookupFFN + Sigmoid) ===
+  - name: comp-d256-l3-r3-w128-all-cpu-native-v2-s4096
+    model: composition
+    total_tokens: 100000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    hapax: true
+    hapax_window: 128
+    lookup_ffn: true
+    lookup_hash_bits: 8
+    lookup_n_hashes: 4
+    gating_type: sigmoid
+    stochastic_act: true
+    stochastic_sparsity: 0.9
+    venom_sparsity: 0.5
+    wasi_rank: 32
     min_tok_s: 0
 
   # === FULL STACK: AMX + CPU-NATIVE ===

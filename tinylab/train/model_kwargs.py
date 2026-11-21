@@ -96,6 +96,13 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         # Hapax
         "hapax",
         "hapax_window",
+        # Stochastic activations
+        "stochastic_act",
+        "stochastic_sparsity",
+        # 2:4 Activation Sparsity (Venom)
+        "venom_sparsity",
+        # WASI attention
+        "wasi_rank",
         ]
         )
 
@@ -179,6 +186,10 @@ class ModelKwargs:
     lookup_n_hashes: int | None = None
     hapax: bool | None = None
     hapax_window: int | None = None
+    stochastic_act: bool | None = None
+    stochastic_sparsity: float | None = None
+    venom_sparsity: float | None = None
+    wasi_rank: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""
