@@ -424,7 +424,16 @@ Based on ROI (impact × feasibility × CPU suitability):
 - **Requires:** (1) corpus prior estimation, (2) EMA bias accumulator in output layer, (3) adjacent-conditional probability computation
 - **Optional:** Controlled by `bayesian_penalty.enabled`, `bayesian_penalty.window`, `bayesian_penalty.ema_alpha`
 
-### Mixture of Layers (MoL) — arXiv:2605.09516 ⬜ TODO
+### Mixture of Layers (MoL) — arXiv:2605.09516 ✅ IMPLEMENTED
+
+- **Source:** Ternovtsii, Bilak (May 2026)
+- **Status:** ✅ Implemented in `tinylab/model/mixture_of_layers.py`
+- **Components:** `SparseDispatch`, `ThinBlock`, `SplitStage`, `SplitStageHybrid`, `DeltaNetHead` (SDPA replacement)
+- **Tests:** 25 unit tests pass (`test_mixture_of_layers.py`)
+- **Config wiring:** `mol_enabled`, `mol_d_thin`, `mol_n_blocks`, `mol_k_active`, `mol_d_ff`, `mol_n_shared`, `mol_load_balancing_coef`, `mol_layers`
+- **CLI flags:** `--mol-enabled`, `--mol-d-thin`, `--mol-n-blocks`, `--mol-k-active`, `--mol-d-ff`, `--mol-n-shared`, `--mol-load-balancing-coef`, `--mol-layers`
+- **Benchmarks:** Added to `bench_layers.py` — see frontier-repetition-suppression.md
+- **⚠️ NOT recommended for CPU training** — scatter/gather overhead makes it 2.45x slower than baseline
 |- **Paper:** Ternovtsii, Bilak (May 2026)
 |- **Formula:** K parallel thin blocks (d_thin << d_model), learned down/up projections, top-k block routing
 |- **Hybrid attention:** shared softmax block + Gated DeltaNet in routed blocks

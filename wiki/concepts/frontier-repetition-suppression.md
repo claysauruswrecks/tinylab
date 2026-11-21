@@ -1,7 +1,7 @@
 ---
 title: Frontier Repetition Suppression Methods
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-11-21
 type: concept
 tags: [training, repetition-suppression, frontier, cpu-native]
 sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452, arxiv.org/abs/2605.06546, arxiv.org/abs/2602.04289, arxiv.org/abs/2504.14218]
@@ -309,13 +309,35 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 - On Cosmopedia v2 (15B tokens), MoL overtakes dense baselines past 35% of training
 - Scaling to FineWeb-Edu 20B: MoL Hybrid 1+3of15 (2.08B total / 0.61B active) reaches PPL 18.04
 
-**CPU suitability:** GOOD — sparse dispatch with gather/scatter produces numerically identical outputs to dense restricted attention. Speedup scales with sparsity: 1.53x at 57% active, 2.85x at 20%, 4.34x at 10%.
+**CPU suitability:** NOT suitable for CPU training — see benchmark results below.
 
 **Composable with:** All AMX features, Spark Transformer (sparsity compounds), LookupFFN (thin blocks reduce FFN compute)
 
-**Implementation status:** NOT implemented. Requires: (1) thin block decomposition, (2) learned down/up projections, (3) hybrid attention (shared softmax + DeltaNet), (4) top-k block routing.
+**Implementation status:** ✅ Implemented in `tinylab/model/mixture_of_layers.py` (`SparseDispatch`, `ThinBlock`, `SplitStage`, `SplitStageHybrid`). Config wiring complete via `mol_enabled`, `mol_d_thin`, `mol_n_blocks`, `mol_k_active` flags. 25 unit tests pass.
 
-**Optional:** Controlled by `mixture_of_layers.enabled`, `mixture_of_layers.n_blocks`, `mixture_of_layers.d_thin`, `mixture_of_layers.k_active` config flags.
+**CPU Benchmark Results (2026-11-21, d_model=256, n_layers=3, seq_len=1024, CPU):**
+
+| Config | Forward (tok/s) | Backward (tok/s) | vs Baseline |
+|--------|-----------------|------------------|-------------|
+| Baseline | 53,491 | 17,803 | — |
+| d_thin=32, n_blocks=4, k=1 | 21,795 | 8,578 | **2.45x slower** |
+| d_thin=32, n_blocks=4, k=2 | 14,933 | 6,518 | 3.58x slower |
+| d_thin=64, n_blocks=2, k=1 | 21,835 | 8,506 | 2.45x slower |
+| d_thin=128, n_blocks=2, k=1 | 17,261 | 7,194 | 3.10x slower |
+
+**Seq Length Sweep (d_thin=32, n_blocks=4, k=1):**
+
+| Seq | Baseline fwd | MoL fwd | Ratio |
+|-----|-------------|---------|-------|
+| 512 | 38,727 | 15,917 | 2.43x |
+| 1024 | 57,354 | 22,321 | 2.57x |
+| 2048 | 80,668 | 19,351 | 4.17x |
+
+**Why MoL is slower on CPU:** The `SparseDispatch.forward()` uses Python loops over blocks with boolean masking and indexed writes (scatter/gather). PyTorch's CPU backend does not optimize these operations. The paper's 4.9x speedup was measured on GPU where cuBLAS/cuSPARSE provide efficient scatter/gather kernels. On CPU, memory access pattern overhead of scatter/gather exceeds the FLOP reduction from thin blocks. The speedup gap widens with sequence length (4.17x at seq=2048) because scatter/gather is O(T×K) while dense attention is O(T²).
+
+**Best CPU config:** d_thin=32, n_blocks=4, k=1 gives the best forward throughput (21,795 tok/s at seq=1024), but this is still 2.45x slower than baseline. Not recommended for CPU training.
+
+**Optional:** Controlled by `mol_enabled`, `mol_d_thin`, `mol_n_blocks`, `mol_k_active`, `mol_d_ff`, `mol_n_shared`, `mol_load_balancing_coef`, `mol_layers` config flags.
 
 ### 15. ParaPO (Paraphrase Preference Optimization) — arXiv:2504.14452 (Apr 2025)
 
@@ -407,7 +429,7 @@ This stack gives us:
 19. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
 20. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
 21. **⬜ Bayesian Repetition Penalty:** Frozen-bias correction, O(V) time, no gradient computation. Requires corpus prior estimation, EMA bias accumulator.
-22. **⬜ Mixture of Layers (MoL):** Thin blocks with hybrid attention. 4.9x speedup at 10% active. Requires thin block decomposition, DeltaNet integration.
+22. **✅ IMPLEMENTED:** Mixture of Layers (MoL) — `tinylab/model/mixture_of_layers.py`. Config wiring complete. 25 unit tests pass. **NOT recommended for CPU training** — scatter/gather overhead makes it 2.45x slower than baseline at d_model=256. Paper's 4.9x speedup is GPU-only (cuBLAS/cuSPARSE kernels).
 23. **⬜ ParaPO:** DPO-based regurgitation reduction. Lower priority for CPU training — requires preference pair generation pipeline.
 24. **⬜ Token-Superposition Training (TST):** Two-phase training with multi-hot CE. 2.5x pre-training time reduction. Requires two-phase training schedule.
 25. **⬜ Proxy Compression:** Mixed-representation training. 2.9x compression rate. Requires offline preprocessing.
@@ -478,7 +500,7 @@ This stack gives us:
 
 4. **Bayesian Repetition Penalty (arXiv:2607.22694):** Frozen-bias correction for attention collapse. O(V) time, no gradient computation. Can rescue collapsed models. Requires corpus prior estimation, EMA bias accumulator. Highest ROI inference-time repair mechanism.
 
-5. **Mixture of Layers (MoL, arXiv:2605.09516):** Thin blocks with hybrid attention. 4.9x speedup at 10% active. Composable with Spark + LookupFFN (sparsity compounds). Requires thin block decomposition, DeltaNet integration.
+5. **Mixture of Layers (MoL, arXiv:2605.09516):** ✅ Implemented. Config wiring complete. 25 unit tests pass. **NOT recommended for CPU training** — scatter/gather overhead makes it 2.45x slower than baseline at d_model=256. Paper's 4.9x speedup is GPU-only (cuBLAS/cuSPARSE kernels). See frontier-repetition-suppression.md for full benchmark data.
 
 6. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
 
