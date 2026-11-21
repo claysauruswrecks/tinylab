@@ -145,6 +145,7 @@ class ExperimentDef:
     stochastic_sparsity: float | None = None
     venom_sparsity: float | None = None
     wasi_rank: int | None = None
+    n_shared: int | None = None
     min_tok_s: float | None = None
 
     # Attention config (GQA/MQA)
@@ -247,6 +248,7 @@ class ExperimentDef:
             stochastic_sparsity=d.get("stochastic_sparsity"),
             venom_sparsity=d.get("venom_sparsity"),
             wasi_rank=d.get("wasi_rank"),
+            n_shared=d.get("n_shared"),
             min_tok_s=d.get("min_tok_s"),
             d_head=d.get("d_head"),
             kv_heads=d.get("kv_heads"),

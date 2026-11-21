@@ -634,6 +634,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Venom 2:4 activation sparsity ratio (0.0-1.0, default: None → disabled). Ignored unless --model=composition.",
     )
+    p.add_argument(
+        "--n-shared",
+        type=int,
+        default=None,
+        help="Composition: number of shared experts in MoE (DeepSeekMoE style, always active). Ignored unless --model=composition with n_experts > 0.",
+    )
     # WASI attention (arXiv:2510.09160)
     p.add_argument(
         "--wasi-rank",

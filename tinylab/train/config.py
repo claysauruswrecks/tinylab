@@ -160,6 +160,10 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.wasi_rank is not None:
         object.__setattr__(config.model, "wasi_rank", args.wasi_rank)
         warnings.warn(f"WASI attention subspace rank: {args.wasi_rank}")
+    # Shared experts (DeepSeekMoE)
+    if args.n_shared is not None:
+        object.__setattr__(config.model, "n_shared", args.n_shared)
+        warnings.warn(f"Shared experts: {args.n_shared}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -315,6 +319,10 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         wasi_r = getattr(config.model, "wasi_rank", None)
         if wasi_r is not None and wasi_r > 0:
             model_kwargs["wasi_rank"] = wasi_r
+        # Shared experts (DeepSeekMoE)
+        n_shared = getattr(config.model, "n_shared", None)
+        if n_shared is not None and n_shared > 0:
+            model_kwargs["n_shared"] = n_shared
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

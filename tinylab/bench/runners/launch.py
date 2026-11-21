@@ -383,6 +383,8 @@ def build_train_args(
         args.extend(["--venom-sparsity", str(experiment.venom_sparsity)])
     if experiment.wasi_rank is not None:
         args.extend(["--wasi-rank", str(experiment.wasi_rank)])
+    if experiment.n_shared is not None:
+        args.extend(["--n-shared", str(experiment.n_shared)])
     if experiment.min_tok_s is not None:
         args.extend(["--min-tok-s", str(experiment.min_tok_s)])
 

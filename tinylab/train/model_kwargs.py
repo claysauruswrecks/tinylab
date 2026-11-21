@@ -101,6 +101,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "stochastic_sparsity",
         # 2:4 Activation Sparsity (Venom)
         "venom_sparsity",
+        # Shared experts (DeepSeekMoE)
+        "n_shared",
         # WASI attention
         "wasi_rank",
         ]
@@ -189,6 +191,7 @@ class ModelKwargs:
     stochastic_act: bool | None = None
     stochastic_sparsity: float | None = None
     venom_sparsity: float | None = None
+    n_shared: int | None = None
     wasi_rank: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
