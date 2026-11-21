@@ -164,6 +164,32 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.n_shared is not None:
         object.__setattr__(config.model, "n_shared", args.n_shared)
         warnings.warn(f"Shared experts: {args.n_shared}")
+    # Mixture of Layers (arXiv:2605.09516)
+    if args.mol_enabled:
+        object.__setattr__(config.model, "mol_enabled", True)
+        warnings.warn("Mixture of Layers: enabled")
+    if args.mol_d_thin is not None:
+        object.__setattr__(config.model, "mol_d_thin", args.mol_d_thin)
+        warnings.warn(f"MoL d_thin: {args.mol_d_thin}")
+    if args.mol_n_blocks is not None:
+        object.__setattr__(config.model, "mol_n_blocks", args.mol_n_blocks)
+        warnings.warn(f"MoL n_blocks: {args.mol_n_blocks}")
+    if args.mol_k_active is not None:
+        object.__setattr__(config.model, "mol_k_active", args.mol_k_active)
+        warnings.warn(f"MoL k_active: {args.mol_k_active}")
+    if args.mol_d_ff is not None:
+        object.__setattr__(config.model, "mol_d_ff", args.mol_d_ff)
+        warnings.warn(f"MoL d_ff: {args.mol_d_ff}")
+    if args.mol_n_shared is not None:
+        object.__setattr__(config.model, "mol_n_shared", args.mol_n_shared)
+        warnings.warn(f"MoL n_shared: {args.mol_n_shared}")
+    if args.mol_lb_coef is not None:
+        object.__setattr__(config.model, "mol_load_balancing_coef", args.mol_lb_coef)
+        warnings.warn(f"MoL lb_coef: {args.mol_lb_coef}")
+    if args.mol_layers is not None:
+        mol_layers = tuple(int(x) for x in args.mol_layers.split(","))
+        object.__setattr__(config.model, "mol_layers", mol_layers)
+        warnings.warn(f"MoL layers: {mol_layers}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -323,6 +349,18 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         n_shared = getattr(config.model, "n_shared", None)
         if n_shared is not None and n_shared > 0:
             model_kwargs["n_shared"] = n_shared
+        # Mixture of Layers (arXiv:2605.09516)
+        if getattr(config.model, "mol_enabled", False):
+            model_kwargs["mol_enabled"] = True
+            model_kwargs["mol_d_thin"] = getattr(config.model, "mol_d_thin", 256)
+            model_kwargs["mol_n_blocks"] = getattr(config.model, "mol_n_blocks", 4)
+            model_kwargs["mol_k_active"] = getattr(config.model, "mol_k_active", 1)
+            model_kwargs["mol_d_ff"] = getattr(config.model, "mol_d_ff", 512)
+            model_kwargs["mol_n_shared"] = getattr(config.model, "mol_n_shared", 1)
+            model_kwargs["mol_load_balancing_coef"] = getattr(config.model, "mol_load_balancing_coef", 0.01)
+            mol_layers = getattr(config.model, "mol_layers", ())
+            if mol_layers:
+                model_kwargs["mol_layers"] = mol_layers
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

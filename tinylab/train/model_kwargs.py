@@ -105,8 +105,17 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "n_shared",
         # WASI attention
         "wasi_rank",
+        # Mixture of Layers
+        "mol_enabled",
+        "mol_d_thin",
+        "mol_n_blocks",
+        "mol_k_active",
+        "mol_d_ff",
+        "mol_n_shared",
+        "mol_load_balancing_coef",
+        "mol_layers",
         ]
-        )
+)
 
 
 @dataclass(frozen=True)
@@ -193,6 +202,14 @@ class ModelKwargs:
     venom_sparsity: float | None = None
     n_shared: int | None = None
     wasi_rank: int | None = None
+    mol_enabled: bool | None = None
+    mol_d_thin: int | None = None
+    mol_n_blocks: int | None = None
+    mol_k_active: int | None = None
+    mol_d_ff: int | None = None
+    mol_n_shared: int | None = None
+    mol_load_balancing_coef: float | None = None
+    mol_layers: tuple[int, ...] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""

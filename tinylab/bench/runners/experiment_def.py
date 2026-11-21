@@ -147,6 +147,15 @@ class ExperimentDef:
     wasi_rank: int | None = None
     n_shared: int | None = None
     min_tok_s: float | None = None
+    # Mixture of Layers
+    mol_enabled: bool = False
+    mol_d_thin: int | None = None
+    mol_n_blocks: int | None = None
+    mol_k_active: int | None = None
+    mol_d_ff: int | None = None
+    mol_n_shared: int | None = None
+    mol_load_balancing_coef: float | None = None
+    mol_layers: list[int] | None = None
 
     # Attention config (GQA/MQA)
     d_head: int | None = None
@@ -250,6 +259,14 @@ class ExperimentDef:
             wasi_rank=d.get("wasi_rank"),
             n_shared=d.get("n_shared"),
             min_tok_s=d.get("min_tok_s"),
+            mol_enabled=bool(d.get("mol_enabled", False)),
+            mol_d_thin=d.get("mol_d_thin"),
+            mol_n_blocks=d.get("mol_n_blocks"),
+            mol_k_active=d.get("mol_k_active"),
+            mol_d_ff=d.get("mol_d_ff"),
+            mol_n_shared=d.get("mol_n_shared"),
+            mol_load_balancing_coef=d.get("mol_load_balancing_coef"),
+            mol_layers=d.get("mol_layers"),
             d_head=d.get("d_head"),
             kv_heads=d.get("kv_heads"),
             q_heads=d.get("q_heads"),

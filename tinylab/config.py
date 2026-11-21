@@ -138,6 +138,16 @@ class ModelConfig(BaseModel):
     # 2:4 Activation Sparsity (Venom, arXiv:2602.06183)
     venom_sparsity: float = 0.0  # 2:4 sparsity level (0.5 = 2:4 sparsity)
 
+    # Mixture of Layers (MoL, arXiv:2605.09516)
+    mol_enabled: bool = False  # Enable Mixture of Layers
+    mol_d_thin: int = 256  # Reduced dimensionality for thin blocks
+    mol_n_blocks: int = 4  # Number of parallel thin blocks (K)
+    mol_k_active: int = 1  # Number of active blocks per token (k)
+    mol_d_ff: int = 512  # Feed-forward dimension for thin blocks
+    mol_n_shared: int = 1  # Number of shared softmax blocks (S)
+    mol_load_balancing_coef: float = 0.01  # CV² load balancing loss coefficient
+    mol_layers: tuple[int, ...] = ()  # Which layers to replace with MoL (empty = all)
+
     def model_post_init(self, __context) -> None:
         """Pydantic v2 post-init: run all __post_init__ logic here.
 
@@ -215,6 +225,24 @@ class ModelConfig(BaseModel):
         # Validate venom sparsity
         if not (0.0 <= self.venom_sparsity <= 1.0):
             raise ValueError(f"venom_sparsity must be in [0.0, 1.0], got {self.venom_sparsity}")
+
+        # Validate MoL config
+        if self.mol_enabled:
+            if self.mol_d_thin <= 0:
+                raise ValueError(f"mol_d_thin must be > 0, got {self.mol_d_thin}")
+            if self.mol_n_blocks < 1:
+                raise ValueError(f"mol_n_blocks must be >= 1, got {self.mol_n_blocks}")
+            if self.mol_k_active < 1:
+                raise ValueError(f"mol_k_active must be >= 1, got {self.mol_k_active}")
+            if self.mol_k_active > self.mol_n_blocks:
+                raise ValueError(f"mol_k_active ({self.mol_k_active}) must be <= mol_n_blocks ({self.mol_n_blocks})")
+            if self.mol_d_ff <= 0:
+                raise ValueError(f"mol_d_ff must be > 0, got {self.mol_d_ff}")
+            if self.mol_n_shared < 0:
+                raise ValueError(f"mol_n_shared must be >= 0, got {self.mol_n_shared}")
+            if self.mol_layers:
+                if max(self.mol_layers) >= self.n_layers:
+                    raise ValueError(f"mol_layers max ({max(self.mol_layers)}) must be < n_layers ({self.n_layers})")
 
     def model(self, name: str) -> "ModelConfig":
         """Return a model-specific config copy with overrides applied.
@@ -317,6 +345,15 @@ class ModelConfig(BaseModel):
             "stochastic_sparsity",
             # 2:4 Activation Sparsity (Venom)
             "venom_sparsity",
+            # Mixture of Layers
+            "mol_enabled",
+            "mol_d_thin",
+            "mol_n_blocks",
+            "mol_k_active",
+            "mol_d_ff",
+            "mol_n_shared",
+            "mol_load_balancing_coef",
+            "mol_layers",
         }
         merged = {k: getattr(self, k, None) for k in known}
         # Always regenerate layer_types to match n_layers — even when
@@ -499,6 +536,15 @@ class ModelConfig(BaseModel):
             "stochastic_sparsity",
             # 2:4 Activation Sparsity (Venom)
             "venom_sparsity",
+            # Mixture of Layers
+            "mol_enabled",
+            "mol_d_thin",
+            "mol_n_blocks",
+            "mol_k_active",
+            "mol_d_ff",
+            "mol_n_shared",
+            "mol_load_balancing_coef",
+            "mol_layers",
             # Adaptive softmax
             "adaptive_softmax",
             "chunks",

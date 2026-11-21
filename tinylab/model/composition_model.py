@@ -80,6 +80,15 @@ class CompositionModel(nn.Module):
         wasi_rank: int = 0,
         n_shared: int = 0,
         neg_prob: Optional[torch.Tensor] = None,
+        # Mixture of Layers (arXiv:2605.09516)
+        mol_enabled: bool = False,
+        mol_d_thin: int = 256,
+        mol_n_blocks: int = 4,
+        mol_k_active: int = 1,
+        mol_d_ff: int = 512,
+        mol_n_shared: int = 1,
+        mol_load_balancing_coef: float = 0.01,
+        mol_layers: tuple[int, ...] = (),
     ) -> None:
         super().__init__()
         self.c = c
@@ -101,6 +110,16 @@ class CompositionModel(nn.Module):
         self.venom_sparsity = venom_sparsity
         self.wasi_rank = wasi_rank
         self.n_shared = n_shared
+        # Mixture of Layers
+        self.mol_enabled = mol_enabled
+        self.mol_d_thin = mol_d_thin
+        self.mol_n_blocks = mol_n_blocks
+        self.mol_k_active = mol_k_active
+        self.mol_d_ff = mol_d_ff
+        self.mol_n_shared = mol_n_shared
+        self.mol_load_balancing_coef = mol_load_balancing_coef
+        self.mol_layers = mol_layers
+        self.mol_routing = None  # SparseDispatch — set during init if mol_enabled
 
         # Validate constraints
         assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
@@ -124,15 +143,36 @@ class CompositionModel(nn.Module):
         nope_count = min(c.nope_layers, 1)  # Only layer 0 can be NoPE
         effective_types = ["nope"] * nope_count + ["swa"] * (c.n_layers - nope_count)
 
-        self.blocks = nn.ModuleList(
-            Block(c, k, nope_log_a=c.nope_log_a, moe=n_shared > 0, spark_density=spark_density,
-                  lookup_ffn=lookup_ffn, lookup_hash_bits=lookup_hash_bits,
-                  lookup_n_hashes=lookup_n_hashes,
-                  stochastic_act=stochastic_act,
-                  stochastic_sparsity=stochastic_sparsity,
-                  venom_sparsity=venom_sparsity,
-                  wasi_rank=wasi_rank) for k in effective_types
-        )
+        self.blocks = nn.ModuleList()
+        for k in effective_types:
+            # Determine if this layer should use MoL
+            is_mol_layer = (
+                self.mol_enabled
+                and len(self.mol_layers) == 0  # empty = all layers
+                or (len(self.mol_layers) > 0 and k in self.mol_layers)
+            )
+            if is_mol_layer:
+                from .mixture_of_layers import SplitStageHybrid
+                block = SplitStageHybrid(
+                    d_model=c.d_model,
+                    d_thin=self.mol_d_thin,
+                    n_blocks=self.mol_n_blocks,
+                    k_active=self.mol_k_active,
+                    d_ff=self.mol_d_ff,
+                    window=self.c.window if self.c.window > 0 else 256,
+                    n_shared=self.mol_n_shared,
+                    load_balancing_coef=self.mol_load_balancing_coef,
+                    rms_eps=getattr(self.c, "rms_eps", 1e-6),
+                )
+            else:
+                block = Block(c, k, nope_log_a=c.nope_log_a, moe=n_shared > 0, spark_density=spark_density,
+                              lookup_ffn=lookup_ffn, lookup_hash_bits=lookup_hash_bits,
+                              lookup_n_hashes=lookup_n_hashes,
+                              stochastic_act=stochastic_act,
+                              stochastic_sparsity=stochastic_sparsity,
+                              venom_sparsity=venom_sparsity,
+                              wasi_rank=wasi_rank)
+            self.blocks.append(block)
 
         # Layer 0 is the anchor (never looped)
         self.layer0 = self.blocks[0]
@@ -256,6 +296,10 @@ class CompositionModel(nn.Module):
         else:
             layer0_out = self.layer0(x, mask, doc)
 
+        # Handle SplitStageHybrid returning (output, lb_loss) tuple
+        if isinstance(layer0_out, tuple):
+            layer0_out = layer0_out[0]
+
         # Cache layer 0 output for re-injection
         if self.re_inject:
             e = layer0_out
@@ -280,6 +324,10 @@ class CompositionModel(nn.Module):
                     )
                 else:
                     block_out = block(x, mask, doc)
+
+                # Handle SplitStageHybrid returning (output, lb_loss) tuple
+                if isinstance(block_out, tuple):
+                    block_out = block_out[0]
 
                 # DeepLoop residual: x = RMSNorm(alpha * x + scale * block_out)
                 x = x * self.alpha + scale.unsqueeze(-1) * block_out

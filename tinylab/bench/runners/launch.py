@@ -387,6 +387,23 @@ def build_train_args(
         args.extend(["--n-shared", str(experiment.n_shared)])
     if experiment.min_tok_s is not None:
         args.extend(["--min-tok-s", str(experiment.min_tok_s)])
+    # Mixture of Layers (arXiv:2605.09516)
+    if experiment.mol_enabled:
+        args.append("--mol-enabled")
+    if experiment.mol_d_thin is not None:
+        args.extend(["--mol-d-thin", str(experiment.mol_d_thin)])
+    if experiment.mol_n_blocks is not None:
+        args.extend(["--mol-n-blocks", str(experiment.mol_n_blocks)])
+    if experiment.mol_k_active is not None:
+        args.extend(["--mol-k-active", str(experiment.mol_k_active)])
+    if experiment.mol_d_ff is not None:
+        args.extend(["--mol-d-ff", str(experiment.mol_d_ff)])
+    if experiment.mol_n_shared is not None:
+        args.extend(["--mol-n-shared", str(experiment.mol_n_shared)])
+    if experiment.mol_load_balancing_coef is not None:
+        args.extend(["--mol-lb-coef", str(experiment.mol_load_balancing_coef)])
+    if experiment.mol_layers is not None:
+        args.extend(["--mol-layers", ",".join(str(x) for x in experiment.mol_layers)])
 
     # Attention config (GQA/MQA)
     if experiment.d_head is not None:

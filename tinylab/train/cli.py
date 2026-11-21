@@ -647,6 +647,55 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="WASI attention subspace rank (0 = disabled, >0 = enable SVD subspace iteration). Ignored unless --model=composition.",
     )
+    # Mixture of Layers (arXiv:2605.09516)
+    p.add_argument(
+        "--mol-enabled",
+        action="store_true",
+        default=None,
+        help="Enable Mixture of Layers (replace blocks with thin-block routing). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--mol-d-thin",
+        type=int,
+        default=None,
+        help="MoL: reduced dimensionality for thin blocks (default: 256). Ignored unless --mol-enabled.",
+    )
+    p.add_argument(
+        "--mol-n-blocks",
+        type=int,
+        default=None,
+        help="MoL: number of parallel thin blocks K (default: 4). Ignored unless --mol-enabled.",
+    )
+    p.add_argument(
+        "--mol-k-active",
+        type=int,
+        default=None,
+        help="MoL: number of active blocks per token k (default: 1). Ignored unless --mol-enabled.",
+    )
+    p.add_argument(
+        "--mol-d-ff",
+        type=int,
+        default=None,
+        help="MoL: feed-forward dimension for thin blocks (default: 512). Ignored unless --mol-enabled.",
+    )
+    p.add_argument(
+        "--mol-n-shared",
+        type=int,
+        default=None,
+        help="MoL: number of shared softmax blocks S (default: 1). Ignored unless --mol-enabled.",
+    )
+    p.add_argument(
+        "--mol-lb-coef",
+        type=float,
+        default=None,
+        help="MoL: load balancing loss coefficient (default: 0.01). Ignored unless --mol-enabled.",
+    )
+    p.add_argument(
+        "--mol-layers",
+        type=str,
+        default=None,
+        help="MoL: comma-separated layer indices to replace (e.g. '0,1,2'). Empty = all layers. Ignored unless --mol-enabled.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",
