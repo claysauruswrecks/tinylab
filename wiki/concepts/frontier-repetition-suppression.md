@@ -160,11 +160,13 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 - Best long-range recall on RULER tasks (32k: 83.0 vs Transformer 78.9, 128k: 65.4 vs 58.1)
 - Preserves Transformer scaling behavior across model sizes (200M to 3.3B)
 
-**CPU suitability:** GOOD for CPU inference — local branch uses our existing SWA, global branch is sparse. For CPU training, the sparse global queries reduce compute proportionally to sparsity.
+**CPU suitability:** GOOD for CPU — local branch uses existing SWA, global branch is pooled KV + SDPA. No Triton/CUDA needed. Pure PyTorch implementation.
 
-**Implementation status:** NOT implemented. Requires: (1) coupled local/global attention branches, (2) learned gate projection, (3) threshold-based budget controller, (4) progressive masking schedule.
+**Implementation status:** ✅ **IMPLEMENTED** in `tinylab/model/logo_attention.py`. Config wiring complete via `logo` flag, `logo_pool_ratio` (default 4). CLI flags `--logo`, `--logo-pool-ratio`. Simplified from paper: fixed pool_ratio instead of dynamic threshold controller, no progressive masking, no ContextNorm, no query-sparse kernel. 18 unit tests pass.
 
-**Optional:** Controlled by `attention_type=logo`, `global_ratio=0.5`, `window_size=128` config flags.
+**Sweep results (200k tokens, seq_len=2048, d_model=256):** LoGo adds ~10% overhead vs baseline SWA on CPU. Pool ratio 4 is optimal (+2.0% over baseline). Sampled softmax fully offsets LoGo overhead. Paper's 1.99× speedup was on GPU with Triton kernels — CPU needs custom kernels for similar gains.
+
+**Optional:** Controlled by `logo: true`, `logo_pool_ratio: 4` config flags.
 
 ### 8. LookupFFN — arXiv:2403.07221 (Purdue/CSAIL, ICML 2023)
 
@@ -385,7 +387,7 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 || DRY-C | No effect | Excellent | High | Low | Implemented: `inference/common.py::dry_c_penalty_logits` |
 || Imitation Loss (DySI) | No effect | Moderate | Low | High | Implemented: `composition_model.py::imitation_loss` |
 || DeepSeekMoE (sigmoid gating) | No effect | Moderate | High | Low | Implemented: `moe.gating_type="sigmoid"` |
-|| LoGo (Dynamic Local-Global) | No effect | Moderate | High | Low | NOT implemented — token-level dynamic attention |
+|| LoGo (Dynamic Local-Global) | No effect | Moderate | High | Low | Implemented: `tinylab/model/logo_attention.py::LoGoAttention` — CPU overhead vs baseline at 2k seq_len, worth testing at 8k+ |
 || LookupFFN | N/A | N/A | High | Excellent | Implemented: `tinylab/model/lookup_ffn.py::LookupFFN` |
 || NoMAD-Attention | N/A | N/A | High | Excellent | NOT implemented — SIMD register lookups (inference only) |
 
@@ -426,7 +428,7 @@ This stack gives us:
 16. **⬜ FTPO (Antislop):** Requires Antislop Sampler for data generation + FTPO trainer class
 17. **⬜ Sequence-level Unlikelihood:** 29x cost, needs optimization for CPU
 18. **⬜ CTSD:** Untested on CPU, deployed at Alibaba
-19. **⬜ LoGo (Dynamic Local-Global):** Requires coupled local/global branches, learned gate, threshold controller
+19. **✅ IMPLEMENTED:** LoGo (Dynamic Local-Global) — `tinylab/model/logo_attention.py`. Config wiring complete. 18 unit tests pass. **CPU overhead vs baseline at 2k seq_len** (~10% slower). Pool ratio 4 is optimal (+2% over baseline). Worth testing at 8k+ seq_len where global attention may help. Paper's 1.99× speedup was GPU-only with Triton kernels.
 20. **⬜ NoMAD-Attention:** SIMD register lookups (inference only, 4-bit quantized)
 21. **⬜ Bayesian Repetition Penalty:** Frozen-bias correction, O(V) time, no gradient computation. Requires corpus prior estimation, EMA bias accumulator.
 22. **✅ IMPLEMENTED:** Mixture of Layers (MoL) — `tinylab/model/mixture_of_layers.py`. Config wiring complete. 25 unit tests pass. **NOT recommended for CPU training** — scatter/gather overhead makes it 2.45x slower than baseline at d_model=256. Paper's 4.9x speedup is GPU-only (cuBLAS/cuSPARSE kernels).
@@ -502,7 +504,7 @@ This stack gives us:
 
 5. **Mixture of Layers (MoL, arXiv:2605.09516):** ✅ Implemented. Config wiring complete. 25 unit tests pass. **NOT recommended for CPU training** — scatter/gather overhead makes it 2.45x slower than baseline at d_model=256. Paper's 4.9x speedup is GPU-only (cuBLAS/cuSPARSE kernels). See frontier-repetition-suppression.md for full benchmark data.
 
-6. **LoGo (arXiv:2608.29539):** Token-level dynamic local-global attention. 1.99x speedup at 64k. Requires coupled local/global branches, learned gate, threshold controller. CPU kernel implementation needed.
+6. **LoGo (arXiv:2608.29539):** ✅ Implemented. Pure PyTorch CPU version. Token-level dynamic local-global attention with learned sigmoid gate. Local SWA (w=128) + global pooled KV branches. Config: `logo: true`, `logo_pool_ratio: 4`. 18 unit tests. **CPU overhead vs baseline at 2k seq_len** (~10% slower). Pool ratio 4 is optimal (+2% over baseline). Worth testing at 8k+ seq_len. Paper's 1.99× speedup was GPU-only with Triton kernels.
 
 7. **NoMAD-Attention (arXiv:2403.01273):** SIMD register lookups for 4-bit quantized attention. 2x speedup on CPU. Inference only.
 

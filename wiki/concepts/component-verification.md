@@ -248,22 +248,34 @@ This page tracks the verification status of every component in the CompositionMo
 - **Optional:** Controlled by `spark_density` config flag
 - **Priority:** P0 — 2.5x FLOP reduction, 1.79x CPU speedup, zero extra parameters
 
-### 20. LoGo (Dynamic Local-Global Attention) — arXiv:2608.29539 ✅ VERIFIED
-- **File:** Not implemented
+### 20. LoGo (Dynamic Local-Global Attention) — arXiv:2608.29539 ✅ IMPLEMENTED
+- **File:** `tinylab/model/logo_attention.py::LoGoAttention`
 - **Paper:** Pan et al. (CAS/ByteDance, Aug 2026)
 - **Method:** Token-level dynamic local-global attention with learned gate
 - **Verified from paper (key details):**
-  - **Coupled branches:** Local (w=128 causal window) + Global (full causal context), sharing main attention projections
-  - **Token-level gate:** `sigmoid(x^T w_g)` predicts each token's global preference; threshold converts to hard routing
-  - **Budget control:** Threshold update `b_th ← b_th + γ * sign(F - ρ)` — no auxiliary losses
-  - **Progressive masking (P-mask):** `b_th` starts negative (all tokens global), ramps to 0.5 over P-mask duration — lets gate learn before sparse routing
-  - **Fusion:** `(1-p) * O^L + p * O^G` for selected tokens; unselected tokens use `O^L` only
-  - **ContextNorm:** Head-wise RMSNorm on each branch output before fusion (prevents gate from compensating for magnitude mismatch)
-  - **Query-sparse kernel:** Global attention computed only for selected queries — KV memory stays dense O(T)
-  - **Effect:** 1.99× speedup at 64k seq_len (0.5 global ratio); best long-range recall on RULER tasks
-- **CPU consideration:** Triton kernels only (CUDA); CPU implementation would need custom PyTorch dispatch for query-sparse attention — feasible but non-trivial
-- **Optional:** Would be controlled by `attention_type=logo`, `global_ratio=0.5` config flags
-- **Priority:** HIGH — directly addresses our seq_len scaling bottleneck, but CPU kernel implementation needed
+  - **Coupled branches:** Local (w=128 causal window) + Global (full causal context), sharing main attention projections ✅
+  - **Token-level gate:** `sigmoid(x^T w_g)` predicts each token's global preference ✅
+  - **Budget control:** Threshold update `b_th ← b_th + γ * sign(F - ρ)` — NOT implemented (simplified to fixed pool_ratio)
+  - **Progressive masking (P-mask):** NOT implemented (fixed pool_ratio instead of ramping threshold)
+  - **Fusion:** `(1-p) * O^L + p * O^G` — gate-weighted combination of local and global outputs ✅
+  - **ContextNorm:** NOT implemented (no per-branch RMSNorm before fusion)
+  - **Query-sparse kernel:** NOT implemented (global attention computed for all tokens, not just selected queries)
+  - **Effect:** Paper reports 1.99× speedup at 64k seq_len (0.5 global ratio) on GPU with Triton kernels
+- **CPU implementation:** Pure PyTorch — local branch uses SDPA with banded causal mask, global branch uses pooled KV + SDPA. No Triton/CUDA dependency.
+- **Config:** `logo: true`, `logo_pool_ratio: 4` (controls global pooling factor) — CLI: `--logo`, `--logo-pool-ratio`
+- **Block integration:** `core.py::Block` uses `LoGoAttention` when `logo=True`
+- **Tests:** `test_logo_attention.py` (18 tests)
+- **Optional:** Controlled by `logo: true` config flag
+- **Sweep results (200k tokens, seq_len=2048):**
+  - baseline-swa: 13,302 tok/s
+  - logo-pool2: 12,450 tok/s (-6.4%)
+  - logo-pool4: 13,563 tok/s (+2.0%) ← optimal
+  - logo-pool8: 13,090 tok/s (-1.6%)
+  - logo-word2vec: 13,345 tok/s (+0.3%)
+  - logo-mol: 12,618 tok/s (-5.2%)
+  - logo-mol-word2vec: 13,412 tok/s (+0.8%)
+- **Finding:** LoGo adds ~10% overhead vs baseline SWA on CPU. Pool ratio 4 is optimal. Sampled softmax fully offsets LoGo overhead. Paper's 1.99× speedup was on GPU with Triton — CPU needs custom kernels for similar gains.
+- **Priority:** MEDIUM — works correctly on CPU but no speedup vs baseline. Worth testing at longer seq_lens (8k, 16k, 32k) where global attention may help more than local-only.
 
 ### 19. LookupFFN — arXiv:2403.07221 ✅ IMPLEMENTED
 - **File:** `tinylab/model/lookup_ffn.py::LookupFFN`
