@@ -406,7 +406,7 @@ def build_train_args(
         args.extend(["--mol-n-shared", str(experiment.mol_n_shared)])
     if experiment.mol_load_balancing_coef is not None:
         args.extend(["--mol-lb-coef", str(experiment.mol_load_balancing_coef)])
-    if experiment.mol_layers is not None:
+    if experiment.mol_layers is not None and len(experiment.mol_layers) > 0:
         args.extend(["--mol-layers", ",".join(str(x) for x in experiment.mol_layers)])
     # LoGo attention (arXiv:2608.29539)
     if experiment.logo:

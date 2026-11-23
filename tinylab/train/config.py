@@ -192,7 +192,7 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.mol_lb_coef is not None:
         object.__setattr__(config.model, "mol_load_balancing_coef", args.mol_lb_coef)
         warnings.warn(f"MoL lb_coef: {args.mol_lb_coef}")
-    if args.mol_layers is not None:
+    if args.mol_layers is not None and args.mol_layers.strip():
         mol_layers = tuple(int(x) for x in args.mol_layers.split(","))
         object.__setattr__(config.model, "mol_layers", mol_layers)
         warnings.warn(f"MoL layers: {mol_layers}")
