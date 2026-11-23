@@ -27,6 +27,7 @@ from .stochastic_act import StochasticActivation
 from .venom_sparsity import VenomSparsity
 from .lin_attn import LinearAttention, DOC_RESET
 from .swa import SlidingWindowAttention, doc_ids, DOC_ISOLATION
+from .logo_attention import LoGoAttention
 from .nope_attention import NoPEAttention
 from .linear_attention import (
     linear_attention as _linear_attention,
@@ -99,6 +100,8 @@ class Block(nn.Module):
         stochastic_sparsity: float = 0.9,
         venom_sparsity: float = 0.0,
         wasi_rank: int = 0,
+        logo: bool = False,
+        logo_pool_ratio: int = 4,
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -106,13 +109,21 @@ class Block(nn.Module):
         # ScalarRMSNorm for MoE branches to prevent expert collapse to rank one.
         self.n2 = ScalarRMSNorm(c.d_model, c.rms_eps) if moe and MOE_SCALAR_NORM else RMSNorm(c.d_model, c.rms_eps)
         if kind == "swa":
-            if wasi_rank > 0:
+            if logo:
+                self.mixer = LoGoAttention(
+                    c.d_model, c.q_heads, c.d_head, c.kv_heads,
+                    window=c.window, pool_ratio=logo_pool_ratio,
+                )
+                self._wasi = False
+                self._logo = True
+            elif wasi_rank > 0:
                 from .wasi_attention import WASIAttention
                 self.mixer = WASIAttention(c.d_model, c.q_heads, c.d_head, wasi_rank=wasi_rank)
                 self._wasi = True
             else:
                 self.mixer = SlidingWindowAttention(c)
                 self._wasi = False
+                self._logo = False
         elif kind == "lin":
             self.mixer = LinearAttention(c)
             self._wasi = False
@@ -167,6 +178,8 @@ class Block(nn.Module):
         # WASIAttention returns (B, T, d) directly but only takes (x, mask).
         if self._wasi:
             x = x + self.mixer(h, mask)
+        elif self._logo:
+            x = self.mixer(h, mask, doc)
         elif self.kind == "swa":
             x = x + self.mixer(h, mask, doc)
         elif self.kind == "nope":
@@ -565,6 +578,8 @@ class Model(ModelMixin, nn.Module):
                 stochastic_act=c.stochastic_act,
                 stochastic_sparsity=c.stochastic_sparsity,
                 venom_sparsity=c.venom_sparsity,
+                logo=c.logo,
+                logo_pool_ratio=c.logo_pool_ratio,
             )
             for i, k in enumerate(self._effective_types)
         )
@@ -910,6 +925,8 @@ class HybridModel(ModelMixin, nn.Module):
                     stochastic_act=c.stochastic_act,
                     stochastic_sparsity=c.stochastic_sparsity,
                     venom_sparsity=c.venom_sparsity,
+                    logo=c.logo,
+                    logo_pool_ratio=c.logo_pool_ratio,
                 )
             else:
                 # Linear attention layer: O(T) throughput

@@ -408,6 +408,11 @@ def build_train_args(
         args.extend(["--mol-lb-coef", str(experiment.mol_load_balancing_coef)])
     if experiment.mol_layers is not None:
         args.extend(["--mol-layers", ",".join(str(x) for x in experiment.mol_layers)])
+    # LoGo attention (arXiv:2608.29539)
+    if experiment.logo:
+        args.append("--logo")
+    if experiment.logo_pool_ratio is not None:
+        args.extend(["--logo-pool-ratio", str(experiment.logo_pool_ratio)])
 
     # Attention config (GQA/MQA)
     if experiment.d_head is not None:

@@ -55,6 +55,9 @@ class ModelKwargs:
     n_negatives: int | None = None
     neg_power: float | None = None
     neg_floor: int | None = None
+    # LoGo attention (arXiv:2608.29539)
+    logo: bool = False
+    logo_pool_ratio: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict with only fields that were explicitly set.

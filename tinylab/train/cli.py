@@ -708,6 +708,19 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="MoL: comma-separated layer indices to replace (e.g. '0,1,2'). Empty = all layers. Ignored unless --mol-enabled.",
     )
+    # LoGo attention (arXiv:2608.29539)
+    p.add_argument(
+        "--logo",
+        action="store_true",
+        default=None,
+        help="Enable LoGo dynamic local-global attention (replaces SWA in swa layers). Ignored unless --model=composition.",
+    )
+    p.add_argument(
+        "--logo-pool-ratio",
+        type=int,
+        default=None,
+        help="LoGo: global branch pooling ratio (default: 4). Ignored unless --logo.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

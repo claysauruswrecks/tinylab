@@ -158,6 +158,9 @@ class ExperimentDef:
     mol_n_shared: int | None = None
     mol_load_balancing_coef: float | None = None
     mol_layers: list[int] | None = None
+    # LoGo attention (arXiv:2608.29539)
+    logo: bool = False
+    logo_pool_ratio: int | None = None
 
     # Attention config (GQA/MQA)
     d_head: int | None = None
@@ -271,6 +274,8 @@ class ExperimentDef:
             mol_n_shared=d.get("mol_n_shared"),
             mol_load_balancing_coef=d.get("mol_load_balancing_coef"),
             mol_layers=d.get("mol_layers"),
+            logo=bool(d.get("logo", False)),
+            logo_pool_ratio=d.get("logo_pool_ratio"),
             d_head=d.get("d_head"),
             kv_heads=d.get("kv_heads"),
             q_heads=d.get("q_heads"),

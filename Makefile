@@ -1183,7 +1183,7 @@ bench-composition-cpu-native-sweep-compile:
 # Sampled Softmax Proposal Distribution Sweep — neg_power × neg_floor
 # ---------------------------------------------------------------------------
 
-.PHONY: bench-composition-sampled-softmax-sweep
+.PHONY: bench-composition-sampled-softmax-sweep bench-composition-logo-sweep
 
 bench-composition-sampled-softmax-sweep:
 	@echo "============================================================"
@@ -1204,6 +1204,28 @@ bench-composition-sampled-softmax-sweep:
 		--output-dir $(OUTPUT_DIR)
 	@echo ""
 	@echo "=== Sampled softmax sweep complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+bench-composition-logo-sweep:
+	@echo "============================================================"
+	@echo "COMPOSITION LOGO ATTENTION SWEEP"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_logo_sweep.yaml"
+	@echo "Sweep: baseline SWA, LoGo pool_ratio [2, 4, 8], LoGo + sampled softmax, LoGo + MoL"
+	@echo "Compile: false, 200k tokens each, serial mode"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_logo_sweep.yaml \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== LoGo attention sweep complete ==="
 	@echo "Results: $(OUTPUT_DIR)/"
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"

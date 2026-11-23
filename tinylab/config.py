@@ -147,6 +147,10 @@ class ModelConfig(BaseModel):
     # 2:4 Activation Sparsity (Venom, arXiv:2602.06183)
     venom_sparsity: float = 0.0  # 2:4 sparsity level (0.5 = 2:4 sparsity)
 
+    # LoGo attention (arXiv:2608.29539) — dynamic local-global coupling
+    logo: bool = False  # Enable LoGo attention (replaces SWA in swa layers)
+    logo_pool_ratio: int = 4  # Global branch pooling ratio
+
     # Mixture of Layers (MoL, arXiv:2605.09516)
     mol_enabled: bool = False  # Enable Mixture of Layers
     mol_d_thin: int = 256  # Reduced dimensionality for thin blocks
@@ -363,6 +367,9 @@ class ModelConfig(BaseModel):
             "mol_n_shared",
             "mol_load_balancing_coef",
             "mol_layers",
+            # LoGo attention
+            "logo",
+            "logo_pool_ratio",
             # Sampled softmax proposal distribution
             "neg_power",
             "neg_floor",
@@ -557,6 +564,9 @@ class ModelConfig(BaseModel):
             "mol_n_shared",
             "mol_load_balancing_coef",
             "mol_layers",
+            # LoGo attention
+            "logo",
+            "logo_pool_ratio",
             # Adaptive softmax
             "adaptive_softmax",
             "chunks",

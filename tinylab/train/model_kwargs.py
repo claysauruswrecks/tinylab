@@ -116,6 +116,9 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "mol_n_shared",
         "mol_load_balancing_coef",
         "mol_layers",
+        # LoGo attention
+        "logo",
+        "logo_pool_ratio",
         ]
 )
 
@@ -214,6 +217,9 @@ class ModelKwargs:
     mol_n_shared: int | None = None
     mol_load_balancing_coef: float | None = None
     mol_layers: tuple[int, ...] | None = None
+    # LoGo attention (arXiv:2608.29539)
+    logo: bool | None = None
+    logo_pool_ratio: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""

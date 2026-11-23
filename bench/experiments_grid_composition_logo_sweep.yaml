@@ -1,0 +1,98 @@
+# LoGo attention sweep — dynamic local-global coupling (arXiv:2608.29539)
+#
+# Tests LoGo alone and in combination with other frontier components.
+# All experiments run 200k tokens for practical grid coverage.
+
+compile: false
+compile_mode: reduce-overhead
+wandb_project: m2r-logo-sweep
+data_source: local
+data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+
+base: &base
+  name: "comp-d256-l3-r3-w128-s4096"
+  model: "composition"
+  d_model: 256
+  dff: 512
+  n_layers: 3
+  q_heads: 2
+  d_head: 32
+  kv_heads: 1
+  window: 128
+  readout: "tied"
+  layer_types: ["swa", "swa", "swa"]
+  seq_len: 2048
+  batch_size: 4
+  dtype: "fp32"
+  lr: 0.001
+  warmup: 100
+  weight_decay: 0.1
+  grad_clip: 1.0
+  total_tokens: 200000
+
+experiments:
+  # --- Baseline: standard SWA (no LoGo) ---
+  - name: "baseline-swa"
+    <<: *base
+    logo: false
+
+  # --- LoGo alone: different pool ratios ---
+  - name: "logo-pool2"
+    <<: *base
+    logo: true
+    logo_pool_ratio: 2
+
+  - name: "logo-pool4"
+    <<: *base
+    logo: true
+    logo_pool_ratio: 4
+
+  - name: "logo-pool8"
+    <<: *base
+    logo: true
+    logo_pool_ratio: 8
+
+  # --- LoGo + Sampled Softmax ---
+  - name: "logo-word2vec"
+    <<: *base
+    logo: true
+    logo_pool_ratio: 4
+    neg_power: 0.75
+    neg_floor: 16
+
+  - name: "logo-uniform"
+    <<: *base
+    logo: true
+    logo_pool_ratio: 4
+    neg_power: 1.0
+    neg_floor: 0
+
+  # --- LoGo + MoL ---
+  - name: "logo-mol"
+    <<: *base
+    logo: true
+    logo_pool_ratio: 4
+    mol_enabled: true
+    mol_d_thin: 256
+    mol_n_blocks: 4
+    mol_k_active: 1
+    mol_d_ff: 512
+    mol_n_shared: 1
+    mol_load_balancing_coef: 0.01
+    mol_layers: [0, 1, 2]
+
+  # --- LoGo + MoL + Sampled Softmax ---
+  - name: "logo-mol-word2vec"
+    <<: *base
+    logo: true
+    logo_pool_ratio: 4
+    mol_enabled: true
+    mol_d_thin: 256
+    mol_n_blocks: 4
+    mol_k_active: 1
+    mol_d_ff: 512
+    mol_n_shared: 1
+    mol_load_balancing_coef: 0.01
+    mol_layers: [0, 1, 2]
+    neg_power: 0.75
+    neg_floor: 16

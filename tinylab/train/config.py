@@ -196,6 +196,13 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
         mol_layers = tuple(int(x) for x in args.mol_layers.split(","))
         object.__setattr__(config.model, "mol_layers", mol_layers)
         warnings.warn(f"MoL layers: {mol_layers}")
+    # LoGo attention (arXiv:2608.29539)
+    if args.logo:
+        object.__setattr__(config.model, "logo", True)
+        warnings.warn("LoGo attention: enabled")
+    if args.logo_pool_ratio is not None:
+        object.__setattr__(config.model, "logo_pool_ratio", args.logo_pool_ratio)
+        warnings.warn(f"LoGo pool ratio: {args.logo_pool_ratio}")
     if args.yarn_factor is not None:
         object.__setattr__(config.model, "yarn_factor", args.yarn_factor)
         warnings.warn(f"YaRN context extension factor: {args.yarn_factor}")
@@ -376,6 +383,10 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             mol_layers = getattr(config.model, "mol_layers", ())
             if mol_layers:
                 model_kwargs["mol_layers"] = mol_layers
+        # LoGo attention (arXiv:2608.29539)
+        if getattr(config.model, "logo", False):
+            model_kwargs["logo"] = True
+            model_kwargs["logo_pool_ratio"] = getattr(config.model, "logo_pool_ratio", 4)
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 
