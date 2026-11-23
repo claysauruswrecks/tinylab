@@ -1,0 +1,41 @@
+# Experiment: FastSimCoT v20 — banned-tokens=256-16383
+# Reproduction of historical experiment V20
+# Key finding: Collapse token 210 (U+00D2 'Ò'), val_loss=0.0635
+#
+# To run:
+#   uv run -m tinylab.train --config experiments/fastsimcot-v20-banned-256.yaml
+#
+# Note: This uses local parquet data (LittleCurriculum-Chat/math.parquet).
+# See wiki/concepts/littlecurriculum-chat-dataset.md for dataset details.
+
+model:
+  type: fastsimcot
+  d_model: 256
+  n_layers: 6
+  window: 128
+  q_heads: 4
+  d_head: 32
+  d_ff: 512
+  vocab_size: 16384
+  layer_types: ["swa"]
+
+train:
+  lr: 1e-4
+  warmup_steps: 100
+  weight_decay: 0.1
+  grad_clip: 1.0
+  total_tokens: 194969600
+  tokens_per_step: 1024
+  log_every: 10
+  val_every: 500
+  seed: 42
+  dtype: fp32
+
+data:
+  sequence_length: 1024
+  data_source: local
+  data_file: /Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet
+  tokenizer: unicode
+
+# CLI overrides (applied on top of YAML config)
+# --banned-tokens 256-16383

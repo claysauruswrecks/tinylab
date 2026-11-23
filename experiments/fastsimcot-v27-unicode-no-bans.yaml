@@ -1,0 +1,39 @@
+# Experiment: FastSimCoT v27 — unicode tokenizer, no bans
+# Reproduction of historical experiment V27
+# Key finding: Collapsed to token 14222
+#
+# To run:
+#   uv run -m tinylab.train --config experiments/fastsimcot-v27-unicode-no-bans.yaml
+#
+# Note: Unicode tokenizer without bans collapses to a single rare token.
+
+model:
+  type: fastsimcot
+  d_model: 256
+  n_layers: 6
+  window: 128
+  q_heads: 4
+  d_head: 32
+  d_ff: 512
+  vocab_size: 16384
+  layer_types: ["swa"]
+
+train:
+  lr: 1e-4
+  warmup_steps: 100
+  weight_decay: 0.1
+  grad_clip: 1.0
+  total_tokens: 194969600
+  tokens_per_step: 1024
+  log_every: 10
+  val_every: 500
+  seed: 42
+  dtype: fp32
+
+data:
+  sequence_length: 1024
+  data_source: local
+  data_file: /Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet
+  tokenizer: unicode
+
+# CLI overrides: no --banned-tokens (unicode tokenizer, no bans)

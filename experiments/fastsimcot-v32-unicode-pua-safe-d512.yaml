@@ -1,0 +1,39 @@
+# Experiment: FastSimCoT v32 — unicode tokenizer, pua-safe bans, d_model=512
+# Reproduction of historical experiment V32
+# Key finding: First ICL accuracy 0.020
+#
+# To run:
+#   uv run -m tinylab.train --config experiments/fastsimcot-v32-unicode-pua-safe-d512.yaml
+#
+# Note: Larger model (d=512) with PUA-safe banning. Shows first signs of in-context learning.
+
+model:
+  type: fastsimcot
+  d_model: 512
+  n_layers: 6
+  window: 128
+  q_heads: 8
+  d_head: 64
+  d_ff: 1024
+  vocab_size: 16384
+  layer_types: ["swa"]
+
+train:
+  lr: 1e-4
+  warmup_steps: 100
+  weight_decay: 0.1
+  grad_clip: 1.0
+  total_tokens: 194969600
+  tokens_per_step: 1024
+  log_every: 10
+  val_every: 500
+  seed: 42
+  dtype: fp32
+
+data:
+  sequence_length: 1024
+  data_source: local
+  data_file: /Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet
+  tokenizer: unicode
+
+# CLI overrides: --banned-tokens pua-safe --d-model 512

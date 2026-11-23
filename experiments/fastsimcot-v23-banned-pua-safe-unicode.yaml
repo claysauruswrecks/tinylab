@@ -1,0 +1,39 @@
+# Experiment: FastSimCoT v23 — banned-tokens=pua-safe, unicode tokenizer
+# Reproduction of historical experiment V23
+# Key finding: Collapse to valid bytes (227, 254, 187, 165)
+#
+# To run:
+#   uv run -m tinylab.train --config experiments/fastsimcot-v23-banned-pua-safe-unicode.yaml
+#
+# Note: Unicode tokenizer + PUA-safe banning preserves special token bytes.
+
+model:
+  type: fastsimcot
+  d_model: 256
+  n_layers: 6
+  window: 128
+  q_heads: 4
+  d_head: 32
+  d_ff: 512
+  vocab_size: 16384
+  layer_types: ["swa"]
+
+train:
+  lr: 1e-4
+  warmup_steps: 100
+  weight_decay: 0.1
+  grad_clip: 1.0
+  total_tokens: 194969600
+  tokens_per_step: 1024
+  log_every: 10
+  val_every: 500
+  seed: 42
+  dtype: fp32
+
+data:
+  sequence_length: 1024
+  data_source: local
+  data_file: /Users/couchetard/openagent-workspace/public/littlelearner-chat/math.parquet
+  tokenizer: unicode
+
+# CLI overrides: --banned-tokens pua-safe
