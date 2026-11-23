@@ -38,6 +38,7 @@ from typing import Any, Dict, Optional
 
 import torch
 from torch.utils.data import DataLoader
+from .special_tokens import name_to_str
 
 # ---------------------------------------------------------------------------
 # Tokenizer helpers
@@ -692,7 +693,6 @@ class TokenizedDataset:
         Returns:
             Formatted string ready for tokenisation.
         """
-        from tinylab.data.special_tokens import name_to_str
 
         return (
             name_to_str("<|atom:tinylab:v0:turn:user:start|>")
@@ -802,7 +802,6 @@ class TokenizedDataset:
         """
         import json
 
-        from tinylab.data.special_tokens import name_to_str
 
         parts: list[str] = []
         reasoning_mode = "native"
