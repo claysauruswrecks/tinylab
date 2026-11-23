@@ -1,4 +1,17 @@
-"""Benchmark compiled vs non-compiled loss paths for CompositionModel.
+
+# ============================================================================
+# ARCHIVED — mark for archival
+# ============================================================================
+# This file is marked for archival in the tinylab cleanup (2026-11-23).
+# It is dead weight: superseded by the modern training pipeline
+# (``python -m tinylab.train``) and the golden on-ramps
+# (``make train-composition-ramp`` / ``make bench-composition-*``).
+#
+# Reason: One-off profiling scripts for debugging throughput, memory, and data loading. They use hardcoded paths and ad-hoc logic.
+#
+# Future integration plan: If any profiling methodology is reusable, capture it as a bench suite in tinylab/bench/suites/bench_profile.py instead.
+# ============================================================================
+#"""Benchmark compiled vs non-compiled loss paths for CompositionModel.
 
 Uses config params from train-composition-ramp (d_model=256, n_layers=3,
 n_rounds=3, vocab_size=16384, adaptive_softmax=True) with sequence length

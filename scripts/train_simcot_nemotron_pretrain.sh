@@ -1,4 +1,18 @@
-# SimCoT Full Pretrain on all 4 Nemotron configs
+# ============================================================================
+# ARCHIVED — mark for archival
+# ============================================================================
+# This file is marked for archival in the tinylab cleanup (2026-11-23).
+# It is dead weight: superseded by the modern training pipeline
+# (``python -m tinylab.train``) and the golden on-ramps
+# (``make train-composition-ramp`` / ``make bench-composition-*``).
+#
+# Reason: Legacy shell script / backup file that predates the unified
+# training pipeline. Not used by the golden on-ramp.
+#
+# Future integration plan: None expected. These are artifacts from
+# historical training runs.
+# ============================================================================
+## SimCoT Full Pretrain on all 4 Nemotron configs
 # Run each config sequentially for 100M tokens (quick pretrain)
 # Total: 400M tokens across all configs (~8.5 hours on CPU)
 

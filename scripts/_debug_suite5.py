@@ -1,4 +1,17 @@
-from tinylab.config import ModelConfig
+
+# ============================================================================
+# ARCHIVED — mark for archival
+# ============================================================================
+# This file is marked for archival in the tinylab cleanup (2026-11-23).
+# It is dead weight: superseded by the modern training pipeline
+# (``python -m tinylab.train``) and the golden on-ramps
+# (``make train-composition-ramp`` / ``make bench-composition-*``).
+#
+# Reason: One-off debug script for Suite 5 experiments. Uses hardcoded paths and is specific to a single experiment run.
+#
+# Future integration plan: Convert any reusable debug patterns into tests in tinylab/tests/.
+# ============================================================================
+#from tinylab.config import ModelConfig
 from tinylab.model.core import Model
 from tinylab.training import (
     StarTrainer,

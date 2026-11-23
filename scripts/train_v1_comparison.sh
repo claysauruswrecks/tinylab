@@ -1,4 +1,18 @@
-#!/usr/bin/env bash
+# ============================================================================
+# ARCHIVED — mark for archival
+# ============================================================================
+# This file is marked for archival in the tinylab cleanup (2026-11-23).
+# It is dead weight: superseded by the modern training pipeline
+# (``python -m tinylab.train``) and the golden on-ramps
+# (``make train-composition-ramp`` / ``make bench-composition-*``).
+#
+# Reason: Legacy shell script / backup file that predates the unified
+# training pipeline. Not used by the golden on-ramp.
+#
+# Future integration plan: None expected. These are artifacts from
+# historical training runs.
+# ============================================================================
+##!/usr/bin/env bash
 # Run v1 training with Unicode tokenizer.
 # V1 should only use Unicode byte encoding (UBE).
 # Usage: bash m2r/scripts/train_v1_comparison.sh

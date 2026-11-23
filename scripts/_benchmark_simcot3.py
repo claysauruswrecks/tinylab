@@ -1,4 +1,17 @@
 
+# ============================================================================
+# ARCHIVED — mark for archival
+# ============================================================================
+# This file is marked for archival in the tinylab cleanup (2026-11-23).
+# It is dead weight: superseded by the modern training pipeline
+# (``python -m tinylab.train``) and the golden on-ramps
+# (``make train-composition-ramp`` / ``make bench-composition-*``).
+#
+# Reason: Old benchmark scripts for data/parquet/simcot that predate the unified benchmark harness (tinylab/bench/runners/ and tinylab/bench/suites/).
+#
+# Future integration plan: If any benchmark data loaders or metrics are reusable, migrate them into tinylab/bench/utils/ or a new bench suite.
+# ============================================================================
+#
 import time
 import torch
 import sys
