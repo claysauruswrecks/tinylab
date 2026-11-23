@@ -33,6 +33,9 @@ class FinalMetrics:
     tokenizer_type: str = ""
     d_model: int = 0
     n_layers: int = 0
+    n_rounds: int = 0
+    n_experts: int = 0
+    route_stat: str = ""
     layer_types: list[str] = None  # type: ignore[assignment]
     window: int = 0
     d_ff: int = 0
@@ -59,6 +62,33 @@ class FinalMetrics:
     throughput_samples: list[dict[str, float]] = None  # type: ignore[assignment]
     batch_prep_elapsed_total: float = 0.0
     wall_tok_s: float = 0.0
+    # Composition-specific flags
+    mol_enabled: bool = False
+    mol_d_thin: int = 0
+    mol_n_blocks: int = 0
+    mol_k_active: int = 0
+    mol_n_shared: int = 0
+    spark_density: float = 1.0
+    hapax: bool = False
+    hapax_window: int = 0
+    lookup_ffn: bool = False
+    logo: bool = False
+    logo_pool_ratio: int = 0
+    venom_sparsity: float = 0.0
+    stochastic_act: bool = False
+    stochastic_sparsity: float = 0.0
+    wasi_rank: int = 0
+    n_shared: int = 0
+    unlikelihood_alpha: float = 0.0
+    unlikelihood_level: str = ""
+    unlikelihood_window: int = 0
+    gating_type: str = ""
+    imitation_lambda: float = 0.0
+    imitation_use_hidden_mse: bool = False
+    sample_softmax: bool = False
+    re_inject: bool = True
+    adaptive_softmax: bool = False
+    depth_scale: float = 1.0
 
     def __post_init__(self) -> None:
         if self.layer_types is None:

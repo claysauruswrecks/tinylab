@@ -141,7 +141,8 @@ class CompositionModel(nn.Module):
         # Build physical layers: layer 0 (anchor) + layers 1..N-1 (looped)
         self.n_blocks = c.n_layers
         nope_count = min(c.nope_layers, 1)  # Only layer 0 can be NoPE
-        effective_types = ["nope"] * nope_count + ["swa"] * (c.n_layers - nope_count)
+        self.layer_types = ["nope"] * nope_count + ["swa"] * (c.n_layers - nope_count)
+        effective_types = self.layer_types
 
         self.blocks = nn.ModuleList()
         for k in effective_types:
