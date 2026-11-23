@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# ARCHIVED — mark for archival
-# ============================================================================
-# This file is marked for archival in the tinylab cleanup (2026-11-23).
-# It is dead weight: superseded by the modern training pipeline
-# (``python -m tinylab.train``) and the golden on-ramps
-# (``make train-composition-ramp`` / ``make bench-composition-*``).
-#
-# Reason: Standalone bench/profiling script that predates the unified benchmark
-# harness (tinylab/bench/runners/ and tinylab/bench/suites/). Not used by the
-# golden on-ramp pipeline.
-#
-# Future integration plan: If any functionality is reusable, migrate it into
-# a bench suite under tinylab/bench/suites/ or tinylab/bench/utils/.
-# ============================================================================
-##!/usr/bin/env python3
 """OpenAI-compatible inference server for the composition model.
 
 Loads the trained final_composition checkpoint and serves it via

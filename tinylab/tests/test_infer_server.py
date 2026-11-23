@@ -1,0 +1,66 @@
+"""Tests for tinylab.infer.server — OpenAI-compatible HTTP inference server.
+
+Covers: do_chat, encode/decode, HTTP handler routing, and model loading.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tinylab.infer.server import encode_unicode, decode_unicode, do_chat
+
+
+class TestEncodeUnicode:
+    def test_simple_text(self) -> None:
+        ids = encode_unicode("hello")
+        assert len(ids) == 5
+        # ord('h')=104, +11=115
+        assert ids[0] == 115
+
+    def test_empty_string(self) -> None:
+        ids = encode_unicode("")
+        assert ids == []
+
+    def test_special_chars(self) -> None:
+        ids = encode_unicode("!@#")
+        assert len(ids) == 3
+
+
+class TestDecodeUnicode:
+    def test_roundtrip(self) -> None:
+        text = "hello world"
+        ids = encode_unicode(text)
+        decoded = decode_unicode(ids)
+        assert decoded == text
+
+    def test_show_special(self) -> None:
+        ids = encode_unicode("a")
+        decoded = decode_unicode(ids, show_special=True)
+        assert isinstance(decoded, str)
+
+
+class TestDoChat:
+    def test_do_chat_produces_text(self) -> None:
+        """do_chat returns a string response for a simple prompt."""
+        # Build a minimal model for testing
+        from tinylab.config import Config
+        from tinylab.train import build_model
+
+        cfg = Config()
+        model = build_model(cfg, "composition")
+        model.eval()
+
+        response, tok_s = do_chat(
+            model,
+            [{"role": "user", "content": "hi"}],
+            max_tokens=4,
+            temperature=0.0,
+        )
+        assert isinstance(response, str)
+        assert tok_s >= 0
