@@ -1293,13 +1293,12 @@ bench-composition-full-frontier-sweep-8k-compile:
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
 	@echo "Config: bench/experiments_grid_composition_full_frontier_sweep_8k.yaml"
-	@echo "Seq len: 8192, compile: max_autotune, 19 experiments, serial mode"
+	@echo "Seq len: 8192, compile: max_autotune, 24 experiments, serial mode"
 	@echo ""
 	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
 		--config bench/experiments_grid_composition_full_frontier_sweep_8k.yaml \
 		--throughput-sample-every 10 \
 		--mode serial \
-		--compile \
 		--output-dir $(OUTPUT_DIR)
 	@echo ""
 	@echo "=== Full frontier 8k sweep (compiled) complete ==="
@@ -1336,13 +1335,12 @@ bench-composition-full-frontier-sweep-16k-compile:
 	@echo "Run ID: $(RUNID)"
 	@echo "Output directory: $(OUTPUT_DIR)"
 	@echo "Config: bench/experiments_grid_composition_full_frontier_sweep_16k.yaml"
-	@echo "Seq len: 16384, compile: max_autotune, 19 experiments, serial mode"
+	@echo "Seq len: 16384, compile: max_autotune, 24 experiments, serial mode"
 	@echo ""
 	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
 		--config bench/experiments_grid_composition_full_frontier_sweep_16k.yaml \
 		--throughput-sample-every 10 \
 		--mode serial \
-		--compile \
 		--output-dir $(OUTPUT_DIR)
 	@echo ""
 	@echo "=== Full frontier 16k sweep (compiled) complete ==="
