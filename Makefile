@@ -1179,3 +1179,31 @@ bench-composition-cpu-native-sweep-compile:
 	@echo "Results: $(OUTPUT_DIR)/"
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
+
+# Sampled Softmax Proposal Distribution Sweep — neg_power × neg_floor
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-composition-sampled-softmax-sweep
+
+bench-composition-sampled-softmax-sweep:
+	@echo "============================================================"
+	@echo "COMPOSITION SAMPLED SOFTMAX PROPOSAL DISTRIBUTION SWEEP"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_sampled_softmax_sweep.yaml"
+	@echo "Sweep: neg_power [0.0, 0.5, 0.75, 1.0] × neg_floor [0, 16, 32, 64]"
+	@echo "Also tests: unlikelihood + sampled, adaptive + sampled, full AMX"
+	@echo "Compile: false, 100k tokens each, serial mode"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_sampled_softmax_sweep.yaml \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== Sampled softmax sweep complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
