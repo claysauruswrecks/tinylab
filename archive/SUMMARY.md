@@ -22,19 +22,35 @@ and wiki (source of inspiration) to determine integration needs before archiving
 #### Files MOVED (not archived, integrated)
 1. **tinylab/infer/server.py** — OpenAI-compatible HTTP inference server for composition model
 
-#### Integration Actions Required
-1. **YAML configs** — Create YAML configs in `experiments/` for fastsimcot variants
-2. **Wiki pages** — Document LittleCurriculum-Chat, Nemotron datasets, SimV1, V0/V1, CODI, hybrid architectures
-3. **Bench suites** — Create bench suites for:
-   - `bench_131k_context.py` — 131k context training (from train_131k.py)
-   - `bench_training_step.py` — 4-phase step profiler (from _profile_step.py)
-   - `bench_logging_overhead.py` — Logging I/O overhead (from _profile_logstep.py, _profile_wandb.py)
-   - `bench_padding_overhead.py` — Padding cost (from _profile_pad.py)
-   - `bench_inference_latency.py` — Inference snapshot profiler (from _profile_snapshot.py)
-   - `bench_tokenizer_throughput.py` — Tokenizer throughput (from _profile_tokenizer.py)
-   - `bench_dataloader.py` — Batch creation overhead (from _profile_create_training_batch.py)
-   - `bench_mask_alignment.py` — Mask/sequence alignment (from _profile_mask.py)
-   - `bench_training_step.py` — Optimizer-only timing (from _profile_opt.py)
+### Integration Actions Completed ✅
+1. **YAML configs** — Created 8 YAML configs for fastsimcot variants:
+   - `experiments/fastsimcot-v20-banned-256.yaml`
+   - `experiments/fastsimcot-v21-banned-pua-safe.yaml`
+   - `experiments/fastsimcot-v23-banned-pua-safe-unicode.yaml`
+   - `experiments/fastsimcot-v24-bpe.yaml`
+   - `experiments/fastsimcot-v27-unicode-no-bans.yaml`
+   - `experiments/fastsimcot-v27b-unicode-pua-safe.yaml`
+   - `experiments/fastsimcot-v32-unicode-pua-safe-d512.yaml`
+   - `experiments/fastsimcot-reproduction-configs.md` (master reference)
+
+2. **Bench suites** — Created 8 bench suites from profiling scripts:
+   - `tinylab/bench/suites/bench_131k_context.py` — 131k context training with hang detection
+   - `tinylab/bench/suites/bench_training_step.py` — 4-phase step profiler (data/fwd/bwd/opt)
+   - `tinylab/bench/suites/bench_logging_overhead.py` — Logging I/O overhead
+   - `tinylab/bench/suites/bench_padding_overhead.py` — Padding cost
+   - `tinylab/bench/suites/bench_inference_latency.py` — Inference snapshot profiler
+   - `tinylab/bench/suites/bench_tokenizer_throughput.py` — Tokenizer speed comparison
+   - `tinylab/bench/suites/bench_dataloader.py` — Batch creation overhead
+   - `tinylab/bench/suites/bench_mask_alignment.py` — SWA mask shape alignment
+
+### Integration Actions Pending
+1. **Wiki pages** — Document:
+   - LittleCurriculum-Chat dataset
+   - Nemotron datasets
+   - SimV1 architecture
+   - V0/V1 architecture comparison
+   - CODI training methodology
+   - Hybrid architecture design
 
 ### Chunk Reference
 - Chunks 1-4: Benchmark scripts (_benchmark_*.py, bench_*.py)
