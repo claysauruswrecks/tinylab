@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Sweep benchmark for LoGo+MoL from 8k to 32k seq_len.
 
-Runs only the LoGo+MoL relevant benchmarks to minimize memory usage.
-Skips backward pass at seq_len >= 8192.
+Runs LoGo and MoL component and full-model benchmarks across sequence lengths.
 """
 
 import argparse
@@ -151,7 +150,7 @@ def benchmark_split_stage_hybrid_logo(config: ModelConfig, seq_len: int, device:
 
 
 def benchmark_composition_model_logo(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 10,
-                                      do_backward: bool = True, **model_kwargs) -> FullModelBenchmarkResult:
+                                      **model_kwargs) -> FullModelBenchmarkResult:
     from ...model.composition_model import CompositionModel
     from ...model.mixture_of_layers import SplitStageHybrid
     from ...model.logo_attention import LoGoAttention
@@ -187,24 +186,17 @@ def benchmark_composition_model_logo(config: ModelConfig, seq_len: int, device: 
 
     tok_s_fwd = seq_len / (sum(times_fw) / len(times_fw)) * 1000 if times_fw else None
 
-    if do_backward:
-        times_bw = []
-        comp_model.train()
-        with torch.no_grad():
-            x_embed = comp_model.emb[idx]
-        x_leaf = x_embed.clone().detach().requires_grad_(True)
-        for _ in range(max(1, iters // 5)):
-            t0 = time.perf_counter()
-            out = comp_model.body(idx, mask)
-            comp_model.zero_grad()
-            loss = out.sum()
-            loss.backward()
-            t1 = time.perf_counter()
-            times_bw.append((t1 - t0) * 1000)
-        tok_s_bwd = seq_len / (sum(times_bw) / len(times_bw)) * 1000 if times_bw else None
-    else:
-        times_bw = []
-        tok_s_bwd = None
+    times_bw = []
+    comp_model.train()
+    for _ in range(max(1, iters // 5)):
+        t0 = time.perf_counter()
+        out = comp_model.body(idx, mask)
+        comp_model.zero_grad()
+        loss = out.sum()
+        loss.backward()
+        t1 = time.perf_counter()
+        times_bw.append((t1 - t0) * 1000)
+    tok_s_bwd = seq_len / (sum(times_bw) / len(times_bw)) * 1000 if times_bw else None
 
     return FullModelBenchmarkResult(
         component="composition_model_logo", seq_len=seq_len,
@@ -217,7 +209,7 @@ def benchmark_composition_model_logo(config: ModelConfig, seq_len: int, device: 
 
 
 def benchmark_composition_model_mol(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 10,
-                                     do_backward: bool = True, **model_kwargs) -> FullModelBenchmarkResult:
+                                     **model_kwargs) -> FullModelBenchmarkResult:
     from ...model.composition_model import CompositionModel
     # Pass mol-specific params explicitly, rest through model_kwargs
     comp_model = CompositionModel(
@@ -242,24 +234,17 @@ def benchmark_composition_model_mol(config: ModelConfig, seq_len: int, device: s
 
     tok_s_fwd = seq_len / (sum(times_fw) / len(times_fw)) * 1000 if times_fw else None
 
-    if do_backward:
-        times_bw = []
-        comp_model.train()
-        with torch.no_grad():
-            x_embed = comp_model.emb[idx]
-        x_leaf = x_embed.clone().detach().requires_grad_(True)
-        for _ in range(max(1, iters // 5)):
-            t0 = time.perf_counter()
-            out = comp_model.body(idx, mask)
-            comp_model.zero_grad()
-            loss = out.sum()
-            loss.backward()
-            t1 = time.perf_counter()
-            times_bw.append((t1 - t0) * 1000)
-        tok_s_bwd = seq_len / (sum(times_bw) / len(times_bw)) * 1000 if times_bw else None
-    else:
-        times_bw = []
-        tok_s_bwd = None
+    times_bw = []
+    comp_model.train()
+    for _ in range(max(1, iters // 5)):
+        t0 = time.perf_counter()
+        out = comp_model.body(idx, mask)
+        comp_model.zero_grad()
+        loss = out.sum()
+        loss.backward()
+        t1 = time.perf_counter()
+        times_bw.append((t1 - t0) * 1000)
+    tok_s_bwd = seq_len / (sum(times_bw) / len(times_bw)) * 1000 if times_bw else None
 
     return FullModelBenchmarkResult(
         component="composition_model_mol", seq_len=seq_len,
@@ -272,7 +257,6 @@ def benchmark_composition_model_mol(config: ModelConfig, seq_len: int, device: s
 
 
 def run_sweep(config: ModelConfig, seq_lens: list, output_dir: str = "tinylab/bench"):
-    print("Available RAM: ~3.5 GB (sweep will skip if mask exceeds 3.0 GB)")
     results = []
 
     for seq_len in seq_lens:
@@ -280,17 +264,7 @@ def run_sweep(config: ModelConfig, seq_lens: list, output_dir: str = "tinylab/be
         print(f"Seq len: {seq_len:,}")
         print(f"{'=' * 60}")
 
-        # Memory estimate for LoGo pooled global attention: [1,1,T,pool_ratio*d] — negligible
-        # SplitStageHybrid mask is 1D [1,T] = seq_len * 4 bytes
-        mask_gb = (1 * seq_len * 4) / 1e9
-        print(f"  Mask memory (1D): {mask_gb:.3f} GB")
-        # Skip if 1D mask > 3 GB (should never happen for seq_len <= 32k)
-        if mask_gb > 3.0:
-            print(f"  SKIPPED: mask {mask_gb:.1f}GB > 3.0GB limit")
-            continue
-
-        do_backward = seq_len < 8192
-        iters = 10 if seq_len >= 8192 else 20
+        iters = 20
 
         # 1. LoGoAttention
         print("  LoGoAttention...")
@@ -324,7 +298,7 @@ def run_sweep(config: ModelConfig, seq_lens: list, output_dir: str = "tinylab/be
 
         # 6. CompositionModel + MoL (no LoGo, baseline MoL)
         print("  CompositionModel + MoL (d_thin=256, n_blocks=4, k=1)...")
-        r = benchmark_composition_model_mol(config, seq_len, iters=iters, do_backward=do_backward,
+        r = benchmark_composition_model_mol(config, seq_len, iters=iters,
                                              mol_d_thin=256, mol_n_blocks=4, mol_k_active=1)
         results.append(r.to_dict())
         print(f"    fwd={r.mean_ms:.1f}ms, tok_s={r.tok_s_fwd:,.0f}")
@@ -333,7 +307,7 @@ def run_sweep(config: ModelConfig, seq_lens: list, output_dir: str = "tinylab/be
 
         # 7. CompositionModel + LoGo + MoL
         print("  CompositionModel + LoGo + MoL...")
-        r = benchmark_composition_model_logo(config, seq_len, iters=iters, do_backward=do_backward,
+        r = benchmark_composition_model_logo(config, seq_len, iters=iters,
                                               mol_d_thin=256, mol_n_blocks=4, mol_k_active=1)
         results.append(r.to_dict())
         print(f"    fwd={r.mean_ms:.1f}ms, tok_s={r.tok_s_fwd:,.0f}")
