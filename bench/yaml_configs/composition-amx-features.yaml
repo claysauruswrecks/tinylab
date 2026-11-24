@@ -1,0 +1,70 @@
+# AMX Feature Flag Sweep — CompositionModel
+#
+# Derived from scripts/bench_amx_features.py (chunk-003.md)
+# Benchmarks AMX feature overhead: adaptive_softmax, route_stat, imitation_lambda, imitation_use_hidden_mse
+#
+# Key results (from wiki amx-throughput-analysis.md):
+#   - Full AMX stack: 15,987 tok/s (+71.8% over baseline)
+#   - Imitation loss: 4x slower than baseline — too expensive for high-throughput training
+#   - adaptive_softmax adds 32% overhead
+#   - Recommendation: pretrain with baseline tied CE (20k+ tok/s)
+
+model:
+  name: composition-amx-features
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  q_heads: 4
+  d_head: 32
+  kv_heads: 1
+  window: 256
+  d_state: 32
+  d_ff: 1024
+  vocab_size: 16384
+  compile_mode: max-autotune
+
+feature_flags:
+  - name: baseline
+    adaptive_softmax: false
+    route_stat: false
+    imitation_lambda: 0.0
+    use_hidden_mse: false
+  - name: adaptive_softmax
+    adaptive_softmax: true
+    route_stat: false
+    imitation_lambda: 0.0
+    use_hidden_mse: false
+  - name: adaptive_softmax+route_stat
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.0
+    use_hidden_mse: false
+  - name: +imitation(KL)
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.5
+    use_hidden_mse: false
+  - name: +imitation(KL+MSE)
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.5
+    use_hidden_mse: true
+
+bench:
+  configs:
+    - name: small_batch
+      B: 2
+      T: 256
+      warmup: 3
+      iters: 20
+    - name: large_batch
+      B: 4
+      T: 8192
+      warmup: 20
+      iters: 50
+
+data:
+  source: synthetic
+  tokenizer_type: unicode
+  vocab_size: 16384

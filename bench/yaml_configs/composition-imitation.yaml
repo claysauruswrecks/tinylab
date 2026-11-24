@@ -1,0 +1,60 @@
+# Imitation Loss Benchmark — CompositionModel
+#
+# Derived from scripts/bench_imitation.py (chunk-004.md)
+# Measures throughput (tok/s) for 3 imitation loss variants
+#
+# Key results (from wiki amx-throughput-analysis.md):
+#   - Baseline (no AMX): 24,466 tok/s at B=1, T=8192
+#   - + imitation (KL only): 6,529 tok/s (74% drop)
+#   - + imitation (KL+MSE): 6,116 tok/s (additional 6% drop)
+#   - Recommendation: disable imitation loss for high-throughput training
+
+model:
+  name: composition-imitation
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  q_heads: 4
+  d_head: 32
+  kv_heads: 1
+  window: 128
+  d_state: 32
+  d_ff: 1024
+  vocab_size: 16384
+  compile_mode: max-autotune
+
+imitation_flags:
+  - name: baseline
+    adaptive_softmax: false
+    route_stat: none
+    imitation_lambda: 0.0
+    use_hidden_mse: false
+  - name: imitation_kl_only
+    adaptive_softmax: false
+    route_stat: none
+    imitation_lambda: 0.1
+    use_hidden_mse: false
+  - name: imitation_kl_mse
+    adaptive_softmax: false
+    route_stat: none
+    imitation_lambda: 0.1
+    use_hidden_mse: true
+
+bench:
+  configs:
+    - name: B1_T256
+      B: 1
+      T: 256
+      warmup: 10
+      iters: 30
+    - name: B2_T256
+      B: 2
+      T: 256
+      warmup: 10
+      iters: 30
+
+data:
+  source: synthetic
+  tokenizer_type: unicode
+  vocab_size: 16384

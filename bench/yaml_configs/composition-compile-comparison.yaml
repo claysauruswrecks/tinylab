@@ -1,0 +1,81 @@
+# Compile Comparison — CompositionModel
+#
+# Derived from scripts/bench_composition_compile.py (chunk-003.md)
+# Benchmarks compiled vs non-compiled loss paths with 3 torch.compile modes
+#
+# Test matrix:
+#   1. Non-compiled loss (no mask)
+#   2. Non-compiled loss (with loss_mask)
+#   3-8. Compiled loss: 3 modes × with/without loss_mask
+#   9. Imitation loss (with hidden MSE, with loss_mask)
+
+model:
+  name: composition-compile-comparison
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  q_heads: 4
+  d_head: 32
+  kv_heads: 1
+  window: 128
+  d_state: 32
+  d_ff: 1024
+  vocab_size: 16384
+  adaptive_softmax: true
+
+compile_modes:
+  - default
+  - reduce-overhead
+  - max-autotune
+
+test_configs:
+  - name: non_compiled_no_mask
+    compiled: false
+    mode: null
+    use_mask: false
+  - name: non_compiled_with_mask
+    compiled: false
+    mode: null
+    use_mask: true
+  - name: compiled_default_no_mask
+    compiled: true
+    mode: default
+    use_mask: false
+  - name: compiled_default_with_mask
+    compiled: true
+    mode: default
+    use_mask: true
+  - name: compiled_reduce_overhead_no_mask
+    compiled: true
+    mode: reduce-overhead
+    use_mask: false
+  - name: compiled_reduce_overhead_with_mask
+    compiled: true
+    mode: reduce-overhead
+    use_mask: true
+  - name: compiled_max_autotune_no_mask
+    compiled: true
+    mode: max-autotune
+    use_mask: false
+  - name: compiled_max_autotune_with_mask
+    compiled: true
+    mode: max-autotune
+    use_mask: true
+  - name: imitation_loss
+    compiled: true
+    mode: max-autotune
+    use_mask: true
+    imitation_lambda: 0.5
+    use_hidden_mse: true
+
+bench:
+  B: 1
+  T: 255
+  warmup: 3
+  iters: 10
+
+data:
+  source: synthetic
+  tokenizer_type: unicode
+  vocab_size: 16384

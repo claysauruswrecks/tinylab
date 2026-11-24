@@ -1,0 +1,58 @@
+# Sampled Softmax Benchmark — CompositionModel
+#
+# Derived from scripts/bench_sampled_softmax.py (chunk-004.md)
+# Measures steady-state throughput (tok/s) for 4 softmax variants
+#
+# Key results (from wiki amx-throughput-analysis.md):
+#   - Baseline (tied CE): 24,466 tok/s (meets 20k target)
+#   - + adaptive_softmax: 14,083 tok/s (58% of baseline)
+#   - + adaptive + sampled(128): 8,222 tok/s (34% of baseline)
+#   - + adaptive + sampled(32): 11,742 tok/s (48% of baseline)
+#   - Target: >20,000 tok/s
+
+model:
+  name: composition-sampled-softmax
+  d_model: 128
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  q_heads: 2
+  d_head: 64
+  kv_heads: 1
+  window: 128
+  d_state: 32
+  d_ff: 512
+  vocab_size: 16384
+  compile_mode: max-autotune
+
+softmax_flags:
+  - name: baseline
+    adaptive_softmax: false
+    sample_softmax: false
+    n_negatives: 0
+  - name: adaptive_softmax
+    adaptive_softmax: true
+    sample_softmax: false
+    n_negatives: 0
+  - name: adaptive+sampled(128)
+    adaptive_softmax: true
+    sample_softmax: true
+    n_negatives: 128
+  - name: adaptive+sampled(32)
+    adaptive_softmax: true
+    sample_softmax: true
+    n_negatives: 32
+
+bench:
+  configs:
+    - name: B1_T8192
+      B: 1
+      T: 8192
+      warmup: 10
+      iters: 30
+      target_tok_s: 20000
+
+data:
+  source: synthetic
+  tokenizer_type: unicode
+  vocab_size: 16384

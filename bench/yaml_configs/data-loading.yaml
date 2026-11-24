@@ -1,0 +1,48 @@
+# Data Loading Benchmark — TokenizedDataset
+#
+# Derived from scripts/_benchmark_data.py, scripts/_benchmark_parquet.py,
+# scripts/_profile_data.py, scripts/_profile_data2.py (chunks 001, 005)
+# Profiles TokenizedDataset creation + data loading + _format_lc_row() latency
+#
+# Data sources:
+#   - LittleCurriculum-Chat/math.parquet (HuggingFace snapshot 16eaf62)
+#   - nemotron-logic.jsonl (Nemotron dataset family slice)
+
+model:
+  name: data-loading
+  tokenizer_type: unicode
+  vocab_size: 16384
+
+data:
+  - name: littlecurriculum-chat-math
+    source: hf
+    dataset: littlelearner/LittleCurriculum-Chat
+    config: math
+    parquet_file: math.parquet
+    snapshot: 16eaf620a5aa6da48ec766a37f3538df4e884293
+    hf_cache_path: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+  - name: nemotron-logic
+    source: local
+    dataset: nemotron-logic
+    parquet_file: nemotron-logic.jsonl
+
+bench:
+  configs:
+    - name: small_batch
+      B: 1
+      T: 256
+      seq_length: 256
+      warmup: 3
+      iters: 10
+    - name: medium_batch
+      B: 4
+      T: 4096
+      seq_length: 4096
+      warmup: 5
+      iters: 20
+    - name: large_batch
+      B: 4
+      T: 8192
+      seq_length: 8192
+      warmup: 10
+      iters: 30

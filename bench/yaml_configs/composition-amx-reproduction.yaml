@@ -1,0 +1,87 @@
+# AMX Reproduction Package — CompositionModel
+#
+# Derived from scripts/bench_amx_features.py and scripts/bench_composition_compile.py (chunk-003.md)
+# Captures all 5 AMX feature configs + B/T params + compile mode for reproducing
+# the exact tok/s numbers from the wiki (amx-throughput-analysis.md)
+#
+# Wiki reference values:
+#   - Full AMX stack: 15,987 tok/s (+71.8% over baseline)
+#   - Baseline (no AMX): 24,466 tok/s
+#   - + adaptive_softmax: 14,083 tok/s
+#   - + imitation (KL only): 6,529 tok/s
+#   - torch.compile warmup: first ~10 steps slower
+
+model:
+  name: composition-amx-reproduction
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  q_heads: 4
+  d_head: 32
+  kv_heads: 1
+  window: 256
+  d_state: 32
+  d_ff: 1024
+  vocab_size: 16384
+  compile_mode: max-autotune
+
+configs:
+  # Feature flag combos from bench_amx_features.py
+  - feature_name: baseline
+    adaptive_softmax: false
+    route_stat: false
+    imitation_lambda: 0.0
+    use_hidden_mse: false
+  - feature_name: adaptive_softmax
+    adaptive_softmax: true
+    route_stat: false
+    imitation_lambda: 0.0
+    use_hidden_mse: false
+  - feature_name: adaptive_softmax+route_stat
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.0
+    use_hidden_mse: false
+  - feature_name: +imitation(KL)
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.5
+    use_hidden_mse: false
+  - feature_name: +imitation(KL+MSE)
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.5
+    use_hidden_mse: true
+
+bench:
+  # B/T configurations from bench_amx_features.py
+  - name: small_batch
+    B: 2
+    T: 256
+    warmup: 3
+    iters: 20
+  - name: large_batch
+    B: 4
+    T: 8192
+    warmup: 20
+    iters: 50
+
+  # Compile test configs from bench_composition_compile.py
+  - name: compile_comparison
+    B: 1
+    T: 255
+    warmup: 3
+    iters: 10
+    compile_modes:
+      - default
+      - reduce-overhead
+      - max-autotune
+    use_mask:
+      - true
+      - false
+
+data:
+  source: synthetic
+  tokenizer_type: unicode
+  vocab_size: 16384
