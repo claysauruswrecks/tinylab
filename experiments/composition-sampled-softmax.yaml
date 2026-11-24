@@ -1,0 +1,83 @@
+# Experiment: CompositionModel — Sampled Softmax Variants
+#
+# Benchmarks sampled softmax throughput for 4 configurations:
+# 1. Baseline (tied CE) — standard cross-entropy with tied embeddings
+# 2. + adaptive_softmax — factorized head (no sampling)
+# 3. + adaptive + sampled(128) — adaptive softmax with 128 negative samples
+# 4. + adaptive + sampled(32) — adaptive softmax with 32 negative samples
+#
+# Key finding: adaptive softmax drops throughput 32%, sampled softmax adds more overhead.
+# Adaptive softmax trains ALL vocab rows → no ghost tokens → no ban list needed.
+#
+# To reproduce:
+#   uv run -m tinylab.bench.suites.bench_sampled_softmax --dry-run
+
+model:
+  type: composition
+  d_model: 128
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 128
+  q_heads: 2
+  d_head: 64
+  kv_heads: 1
+  d_state: 32
+  d_ff: 512
+  vocab_size: 16384
+  rms_eps: 1e-6
+  rope_base: 10000.0
+  readout: tied
+  act: relu2
+
+train:
+  lr: 0.003
+  warmup_steps: 200
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  dtype: fp32
+  seed: 0
+  log_every: 100
+  ckpt_every: 1000
+  val_every: 500
+  min_tok_s: 0
+
+data:
+  sequence_length: 8192
+  data_source: huggingface
+  tokenizer: unicode
+
+compile:
+  mode: max-autotune
+
+# Four pipeline stages for the 4 softmax variants
+pipeline:
+  - name: softmax-baseline
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: false
+    adaptive_softmax_sample_softmax: false
+    n_negatives: 0
+
+  - name: softmax-adaptive
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: false
+    n_negatives: 0
+
+  - name: softmax-adaptive-sampled128
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 128
+
+  - name: softmax-adaptive-sampled32
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: true
+    adaptive_softmax_sample_softmax: true
+    n_negatives: 32

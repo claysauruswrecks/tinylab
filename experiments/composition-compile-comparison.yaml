@@ -1,0 +1,120 @@
+# Experiment: CompositionModel — Compile Comparison
+#
+# Benchmarks compiled vs non-compiled loss paths for CompositionModel.
+# Tests 9 configurations:
+# 1. Non-compiled loss (no mask)
+# 2. Non-compiled loss (with loss_mask)
+# 3-8. Compiled loss with 3 torch.compile modes (default, reduce-overhead, max-autotune),
+#      each with/without loss_mask
+# 9. Imitation loss (with hidden MSE, with loss_mask)
+#
+# Key finding: torch.compile warmup — first ~10 steps are slower due to
+# dynamic recompilation. Steady-state measurement should start at step 20+.
+#
+# To reproduce:
+#   uv run -m tinylab.bench.suites.bench_compile
+
+model:
+  type: composition
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 128
+  q_heads: 2
+  d_head: 128
+  kv_heads: 1
+  d_state: 32
+  d_ff: 512
+  vocab_size: 16384
+  rms_eps: 1e-6
+  rope_base: 10000.0
+  readout: tied
+  act: relu2
+
+train:
+  lr: 0.003
+  warmup_steps: 200
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  dtype: fp32
+  seed: 0
+  log_every: 100
+  ckpt_every: 1000
+  val_every: 500
+  min_tok_s: 0
+
+data:
+  sequence_length: 8192
+  data_source: huggingface
+  tokenizer: unicode
+
+compile:
+  mode: reduce-overhead  # torch.compile mode: default | reduce-overhead | max-autotune
+
+# Pipeline stages for the 9 compile comparison configs
+pipeline:
+  - name: compile-noncompiled-nomask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: false
+    use_loss_mask: false
+
+  - name: compile-noncompiled-mask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: false
+    use_loss_mask: true
+
+  - name: compile-default-nomask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: true
+    compile_mode: default
+    use_loss_mask: false
+
+  - name: compile-default-mask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: true
+    compile_mode: default
+    use_loss_mask: true
+
+  - name: compile-reduceoverhead-nomask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: true
+    compile_mode: reduce-overhead
+    use_loss_mask: false
+
+  - name: compile-reduceoverhead-mask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: true
+    compile_mode: reduce-overhead
+    use_loss_mask: true
+
+  - name: compile-maxautotune-nomask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: true
+    compile_mode: max-autotune
+    use_loss_mask: false
+
+  - name: compile-maxautotune-mask
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: true
+    compile_mode: max-autotune
+    use_loss_mask: true
+
+  - name: compile-imitation
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    compile: true
+    compile_mode: max-autotune
+    use_loss_mask: true
+    imitation_lambda: 0.5
+    imitation_use_hidden_mse: true

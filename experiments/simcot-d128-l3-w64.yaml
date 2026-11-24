@@ -1,0 +1,61 @@
+# Experiment: CompositionModel — SimCoT d128 l3 w64
+#
+# Small model configuration for fast SimCoT experiments.
+# Used for quick iteration on curriculum design before scaling to d256.
+#
+# To reproduce:
+#   uv run -m tinylab.train --config experiments/simcot-d128-l3-w64.yaml
+
+model:
+  type: composition
+  d_model: 128
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 64
+  q_heads: 2
+  d_head: 64
+  kv_heads: 1
+  d_state: 32
+  d_ff: 512
+  vocab_size: 16384
+  rms_eps: 1e-6
+  rope_base: 10000.0
+  readout: tied
+  act: relu2
+
+train:
+  lr: 0.003
+  warmup_steps: 200
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  dtype: fp32
+  seed: 0
+  log_every: 100
+  ckpt_every: 1000
+  val_every: 500
+  min_tok_s: 0
+
+data:
+  sequence_length: 8192
+  data_source: huggingface
+  tokenizer: unicode
+
+compile:
+  mode: reduce-overhead
+
+# Pipeline stages for SimCoT training
+pipeline:
+  - name: simcot-pretrain-formal-logic
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 10_000_000
+    lr: 0.003
+
+  - name: simcot-sft-math
+    dataset: nemotron-sft-math-v4
+    total_tokens: 10_000_000
+    lr: 0.0001
+    warmup_steps: 100
+    weight_decay: 0.0

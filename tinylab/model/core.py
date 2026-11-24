@@ -105,6 +105,7 @@ class Block(nn.Module):
     ) -> None:
         super().__init__()
         self.kind = kind
+        self._logo = False  # set below by mixer selection
         self.n1 = RMSNorm(c.d_model, c.rms_eps)
         # ScalarRMSNorm for MoE branches to prevent expert collapse to rank one.
         self.n2 = ScalarRMSNorm(c.d_model, c.rms_eps) if moe and MOE_SCALAR_NORM else RMSNorm(c.d_model, c.rms_eps)

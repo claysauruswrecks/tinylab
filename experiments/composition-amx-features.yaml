@@ -1,0 +1,96 @@
+# Experiment: CompositionModel — AMX Features Sweep
+#
+# Benchmarks AMX feature overhead for 5 configurations:
+# 1. Baseline (no AMX)
+# 2. + adaptive_softmax (factorized head)
+# 3. + adaptive + route_stat (prefix routing)
+# 4. + adaptive + route_stat + imitation(KL)
+# 5. + adaptive + route_stat + imitation(KL+MSE)
+#
+# Key finding: full AMX stack achieves 15,987 tok/s (+71.8% over baseline).
+# Imitation loss is 4x slower — too expensive for high-throughput training.
+#
+# To reproduce:
+#   uv run -m tinylab.bench.suites.bench_amx_features
+
+model:
+  type: composition
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 256
+  q_heads: 4
+  d_head: 32
+  kv_heads: 1
+  d_state: 32
+  d_ff: 1024
+  vocab_size: 16384
+  rms_eps: 1e-6
+  rope_base: 10000.0
+  readout: tied
+  act: relu2
+
+train:
+  lr: 0.003
+  warmup_steps: 200
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  dtype: fp32
+  seed: 0
+  log_every: 100
+  ckpt_every: 1000
+  val_every: 500
+  min_tok_s: 0
+
+data:
+  sequence_length: 8192
+  data_source: huggingface
+  tokenizer: unicode
+
+compile:
+  mode: max-autotune
+
+# Five pipeline stages for the 5 AMX feature combos
+pipeline:
+  - name: amx-baseline
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: false
+    route_stat: false
+    imitation_lambda: 0.0
+    imitation_use_hidden_mse: false
+
+  - name: amx-adaptive
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: true
+    route_stat: false
+    imitation_lambda: 0.0
+    imitation_use_hidden_mse: false
+
+  - name: amx-adaptive-route
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.0
+    imitation_use_hidden_mse: false
+
+  - name: amx-adaptive-route-imit-kl
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.5
+    imitation_use_hidden_mse: false
+
+  - name: amx-adaptive-route-imit-mse
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1_000_000
+    adaptive_softmax: true
+    route_stat: true
+    imitation_lambda: 0.5
+    imitation_use_hidden_mse: true

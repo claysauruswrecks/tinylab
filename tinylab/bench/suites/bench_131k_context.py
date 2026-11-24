@@ -95,6 +95,8 @@ def main():
     parser.add_argument("--seq-len", type=int, default=131072, help="Sequence length (default: 131k)")
     parser.add_argument("--d-model", type=int, default=512, help="Model hidden dim")
     parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
+    parser.add_argument("--yarn", action="store_true", help="Enable YaRN context extension")
+    parser.add_argument("--yarn-factor", type=float, default=8.0, help="YaRN extrapolation factor")
     parser.add_argument("--output-dir", default="bench", help="Output directory")
     args = parser.parse_args()
 
@@ -125,10 +127,13 @@ def main():
         act="relu2",
         window=seq_len,
     )
+    if args.yarn:
+        cfg_v2.yarn_factor = args.yarn_factor
+        cfg_v2.yarn_mode = "ntk"
     mask_v2 = swa_mask(cfg_v2, dtype=torch.float32)
     model_v2 = Model(cfg_v2)
     v2_params = sum(p.numel() for p in model_v2.parameters())
-    print(f"  v2 params: {v2_params:,}")
+    print(f"  v2 params: {v2_params:,}" + ("  [YaRN]" if args.yarn else ""))
 
     # Model v0-allswa-4l: all SWA
     print("Building v0-allswa-4l model...")
@@ -171,15 +176,16 @@ def main():
     csv_path = out / "bench_131k_context_results.csv"
     with open(csv_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["variant", "params", "steps_per_second", "final_loss", "elapsed", "status"])
+        writer.writerow(["variant", "params", "yarn", "yarn_factor", "steps_per_second", "final_loss", "elapsed", "status"])
+        yarn_label = "on" if args.yarn else "off"
         if r_v2["status"] == "ok":
-            writer.writerow(["v2", v2_params, f"{r_v2['steps_per_second']:.3f}", f"{r_v2['final_loss']:.4f}", f"{r_v2['elapsed']:.1f}", "ok"])
+            writer.writerow(["v2", v2_params, yarn_label, args.yarn_factor, f"{r_v2['steps_per_second']:.3f}", f"{r_v2['final_loss']:.4f}", f"{r_v2['elapsed']:.1f}", "ok"])
         else:
-            writer.writerow(["v2", v2_params, "", "", "", "hung"])
+            writer.writerow(["v2", v2_params, yarn_label, args.yarn_factor, "", "", "", "hung"])
         if r_allswa["status"] == "ok":
-            writer.writerow(["v0-allswa-4l", allswa_params, f"{r_allswa['steps_per_second']:.3f}", f"{r_allswa['final_loss']:.4f}", f"{r_allswa['elapsed']:.1f}", "ok"])
+            writer.writerow(["v0-allswa-4l", allswa_params, yarn_label, args.yarn_factor, f"{r_allswa['steps_per_second']:.3f}", f"{r_allswa['final_loss']:.4f}", f"{r_allswa['elapsed']:.1f}", "ok"])
         else:
-            writer.writerow(["v0-allswa-4l", allswa_params, "", "", "", "hung"])
+            writer.writerow(["v0-allswa-4l", allswa_params, yarn_label, args.yarn_factor, "", "", "", "hung"])
     print(f"\nResults written to {csv_path}")
 
 

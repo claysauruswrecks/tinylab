@@ -20,6 +20,7 @@ from ...config import ModelConfig
 from ...data.dataset import TokenizedDataset, create_dataloader
 from ...model.core import Model
 from ...model.swa import swa_mask
+from ...train.snapshot import full_io_snapshot
 
 
 def bench_inference(model, mask, dataset, steps: int) -> dict:
@@ -64,9 +65,54 @@ def bench_inference(model, mask, dataset, steps: int) -> dict:
     }
 
 
+def bench_full_io_snapshot(model, dataset, calls: int) -> dict:
+    """Benchmark full_io_snapshot() latency.
+
+    Runs `calls` full I/O snapshot calls (forward pass + top-k predictions
+    + loss) and measures prompt processing latency.
+
+    Returns:
+        dict with latency stats.
+    """
+    dl = create_dataloader(dataset)
+    batch = next(iter(dl))
+    input_ids = batch["input_ids"]
+    target_ids = batch["labels"]
+
+    latencies = []
+    t_start = time.perf_counter()
+    for _ in range(calls):
+        result = full_io_snapshot(
+            model,
+            input_ids,
+            target_ids,
+            tokenizer=None,
+            device="cpu",
+            tokenizer_type="unicode",
+            return_latency=True,
+        )
+        if isinstance(result, tuple):
+            _, prompt_latency = result[1], result[1]  # result = (text, prompt_latency, ...)
+        else:
+            prompt_latency = 0.0
+        latencies.append(prompt_latency)
+
+    elapsed = time.perf_counter() - t_start
+    n = len(latencies)
+    return {
+        "calls": n,
+        "elapsed": elapsed,
+        "avg_latency_s": sum(latencies) / n if n else 0,
+        "p50_latency_s": sorted(latencies)[n // 2] if n else 0,
+        "p99_latency_s": sorted(latencies)[int(n * 0.99)] if n else 0,
+        "throughput_calls_per_sec": n / elapsed if elapsed > 0 else 0,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--steps", type=int, default=50, help="Steps to benchmark")
+    parser.add_argument("--snapshot-calls", type=int, default=0, help="Run full_io_snapshot benchmark (0=skip)")
     parser.add_argument("--seq-len", type=int, default=1024, help="Sequence length")
     parser.add_argument("--d-model", type=int, default=256, help="Model hidden dim")
     parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
@@ -110,6 +156,17 @@ def main():
     print(f"  P50 latency:    {result['p50_latency_ms']:.2f} ms")
     print(f"  P99 latency:    {result['p99_latency_ms']:.2f} ms")
     print(f"{'=' * 60}")
+
+    # Snapshot benchmark
+    if args.snapshot_calls > 0:
+        print(f"\n=== full_io_snapshot Benchmark ({args.snapshot_calls} calls) ===")
+        snap_result = bench_full_io_snapshot(model, ds, args.snapshot_calls)
+        print(f"\n{'=' * 60}")
+        print(f"  Avg latency:         {snap_result['avg_latency_s']:.4f} s")
+        print(f"  P50 latency:         {snap_result['p50_latency_s']:.4f} s")
+        print(f"  P99 latency:         {snap_result['p99_latency_s']:.4f} s")
+        print(f"  Throughput:          {snap_result['throughput_calls_per_sec']:.1f} calls/sec")
+        print(f"{'=' * 60}")
 
     # Write CSV
     out = Path(args.output_dir)

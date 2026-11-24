@@ -24,6 +24,8 @@ from ..model.rlt_model import RLTModel
 from ..model.sandwich_model import SandwichModel
 from ..model.simcot_model import SimCoTModel
 from ..model.simv1_model import SimV1Model
+from ..model.simcot_allswa_model import SimCoTAllSWAModel
+from ..model.codi_allswa_model import CodiAllSWAModel
 from ..model.hybrid_v2_model import HybridV2Model
 from ..model.hybrid_v3_model import HybridV3Model
 from ..model.v1.core import V1Model, V1Config
@@ -371,6 +373,28 @@ def _build_chain_pool(config: Config, **kwargs) -> torch.nn.Module:
     n_layers = int(kwargs.get("n_layers", 6))
     model = ChainPoolModel(config.model)
     warnings.warn("ChainPoolModel: n_layers={}, params={:,}".format(n_layers, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("codi-allswa")
+def _build_codi_allswa(config: Config, **kwargs) -> torch.nn.Module:
+    discovery_lambda = float(kwargs.get("discovery_lambda", 0.1))
+    n_layers = int(kwargs.get("n_layers", 6))
+    model = CodiAllSWAModel(
+        config.model,
+        n_layers=n_layers,
+        discovery_lambda=discovery_lambda,
+    )
+    warnings.warn("CodiAllSWAModel: discovery_lambda={}, n_layers={}, params={:,}".format(discovery_lambda, n_layers, model.stored_params()))
+    return model  # type: ignore[no-any-return]
+
+
+@register_model("simcot-allswa")
+def _build_simcot_allswa(config: Config, **kwargs) -> torch.nn.Module:
+    d_mem = int(kwargs.get("d_mem", config.model.d_model))
+    n_layers = int(kwargs.get("n_layers", 6))
+    model = SimCoTAllSWAModel(config.model, n_layers=n_layers, d_mem=d_mem)
+    warnings.warn("SimCoTAllSWAModel: d_mem={}, n_layers={}, params={:,}".format(d_mem, n_layers, model.stored_params()))
     return model  # type: ignore[no-any-return]
 
 
