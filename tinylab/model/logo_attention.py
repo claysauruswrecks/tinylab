@@ -55,6 +55,7 @@ class LoGoAttention(nn.Module):
         self.kv_heads = kv_heads
         self.head_dim = d_head
         self.inner_d = q_heads * d_head
+        self.window = int(window)
         self.pool_ratio = pool_ratio
 
         # Local branch: sliding window attention (same structure as SWA).
@@ -82,80 +83,131 @@ class LoGoAttention(nn.Module):
         with torch.no_grad():
             self.gate[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
 
-    def _apply_rope(self, q: torch.Tensor, k: torch.Tensor, T: int) -> tuple:
-        """Apply RoPE positional encoding to Q and K.
-
-        Args:
-            q: [B, h, T, d]
-            k: [B, h, T, d]
-            T: Sequence length.
-
-        Returns:
-            (q_rope, k_rope) after RoPE application.
-        """
-        b, heads, t, d = q.shape
-        half_d = d // 2
-        inv_freq = 1.0 / (10000 ** (torch.arange(0, half_d, device=q.device).float() / half_d))
-
-        t_pos = torch.arange(t, device=q.device, dtype=inv_freq.dtype)
-        freqs = torch.einsum("i,j->ij", t_pos, inv_freq)  # [t, d/2]
-        cos = freqs.cos().unsqueeze(0).unsqueeze(0)  # [1, 1, t, d/2]
-        sin = freqs.sin().unsqueeze(0).unsqueeze(0)
-
-        q_rope = torch.cat([
-            q[..., :half_d] * cos - q[..., half_d:] * sin,
-            q[..., :half_d] * sin + q[..., half_d:] * cos,
-        ], dim=-1)
-
-        k_rope = torch.cat([
-            k[..., :half_d] * cos - k[..., half_d:] * sin,
-            k[..., :half_d] * sin + k[..., half_d:] * cos,
-        ], dim=-1)
-
-        return q_rope, k_rope
-
     def _swa_forward(
         self,
         x: torch.Tensor,
         mask: torch.Tensor,
         h: torch.Tensor,
     ) -> torch.Tensor:
-        """Sliding window attention forward pass.
+        """Chunked sliding window attention forward pass.
+
+        Implements O(T * W) local attention by chunking the sequence and
+        attending to each chunk plus its predecessor, matching the SWA
+        pattern from swa.py.
 
         Args:
             x: Residual connection tensor [B, T, d].
-            mask: Attention mask [B, 1, T, T] or [B, 1, 1, T].
+            mask: Attention mask (unused — mask is built internally).
             h: Normalized input [B, T, d].
 
         Returns:
             Local attention output [B, T, d].
         """
         B, T, _ = x.shape
+        W = min(self.window, T)
+        if T % W:
+            raise ValueError(f"sequence length {T} must be a multiple of window {W}")
+        nc = T // W
+        dev = x.device
 
         # Project to Q, K, V.
-        q = self.local_wq(h).view(B, T, self.q_heads, self.d_head).transpose(1, 2)  # [B, h, T, d]
-        k = self.local_wk(h).view(B, T, self.kv_heads, self.d_head).transpose(1, 2)  # [B, h, T, d]
-        v = self.local_wv(h).view(B, T, self.kv_heads, self.d_head).transpose(1, 2)  # [B, h, T, d]
+        q = self.local_wq(h).view(B, nc, W, self.q_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, h, W, d]
+        kc = self.local_wk(h).view(B, nc, W, self.kv_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, kv, W, d]
+        vc = self.local_wv(h).view(B, nc, W, self.kv_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, kv, W, d]
 
-        # Expand K, V for GQA.
-        if self.kv_heads < self.q_heads:
-            k = k.repeat_interleave(self.q_heads // self.kv_heads, dim=1)
-            v = v.repeat_interleave(self.q_heads // self.kv_heads, dim=1)
+        # RoPE positional encoding on chunk positions [W, 2W) for current chunk, [0, W) for previous.
+        q = self._apply_rope(q, None, W)[0]
 
-        # RoPE positional encoding.
-        q, k = self._apply_rope(q, k, T)
+        k_cur = self._apply_rope(kc, None, W)[0]  # positions [W, 2W)
+        k_prev = self._apply_rope(kc, None, W)[0]  # positions [0, W)
 
-        # Sliding window attention via SDPA with causal mask.
-        out = F.scaled_dot_product_attention(
-            q, k, v,
-            attn_mask=None,
-            dropout_p=0.0,
-            is_causal=True,
+        # Chunk 0: attends to itself with plain causal mask.
+        i = torch.arange(W, device=dev)
+        causal = torch.where(
+            i[:, None] >= i[None, :],
+            torch.zeros((), dtype=k_cur.dtype, device=dev),
+            torch.full((), -1e9, dtype=k_cur.dtype, device=dev),
+        )
+        o0 = F.scaled_dot_product_attention(
+            q[:, 0].contiguous(),
+            k_cur[:, 0].contiguous(),
+            vc[:, 0].contiguous(),
+            attn_mask=causal,
+            scale=self.d_head**-0.5,
+            enable_gqa=True,
         )
 
-        # Combine heads and project.
-        out = out.transpose(1, 2).reshape(B, T, self.inner_d)
-        return self.local_wo(out)
+        if nc > 1:
+            # Concatenate previous and current chunk K/V for chunks 1..nc-1.
+            kk = torch.cat([k_prev[:, :-1], k_cur[:, 1:]], dim=3)  # [B, nc-1, kv, 2W, d]
+            vv = torch.cat([vc[:, :-1], vc[:, 1:]], dim=3)  # [B, nc-1, kv, 2W, d]
+            n = B * (nc - 1)
+            # Chunked causal mask: each chunk attends to itself and predecessor.
+            am = self._chunked_swa_mask(q.dtype, dev)
+            orest = F.scaled_dot_product_attention(
+                q[:, 1:].reshape(n, self.q_heads, W, self.d_head),
+                kk.reshape(n, self.kv_heads, 2 * W, self.d_head),
+                vv.reshape(n, self.kv_heads, 2 * W, self.d_head),
+                attn_mask=am,
+                scale=self.d_head**-0.5,
+                enable_gqa=True,
+            )
+            orest = orest.reshape(B, nc - 1, self.q_heads, W, self.d_head)
+            o = torch.cat([o0[:, None], orest], dim=1)
+        else:
+            o = o0[:, None]
+
+        o = o.permute(0, 1, 3, 2, 4)
+        return self.local_wo(o.reshape(B, T, self.inner_d))
+
+    def _apply_rope(self, q: torch.Tensor, k: torch.Tensor | None, T: int) -> tuple:
+        """Apply RoPE positional encoding to Q (and optionally K).
+
+        Args:
+            q: [B, nc, h, T, d] or [B, h, T, d].
+            k: [B, nc, kv, T, d] or [B, kv, T, d], or None.
+            T: Sequence length.
+
+        Returns:
+            (q_rope, k_rope) where k_rope is None if k was None.
+        """
+        b, nc, heads, t, d = q.shape
+        half_d = d // 2
+        inv_freq = 1.0 / (10000 ** (torch.arange(0, half_d, device=q.device).float() / half_d))
+        t_pos = torch.arange(t, device=q.device, dtype=inv_freq.dtype)
+        freqs = torch.einsum("i,j->ij", t_pos, inv_freq)  # [t, d/2]
+        cos = freqs.cos().unsqueeze(0).unsqueeze(0).unsqueeze(0)  # [1, 1, 1, t, d/2]
+        sin = freqs.sin().unsqueeze(0).unsqueeze(0).unsqueeze(0)
+
+        q_rope = torch.cat([
+            q[..., :half_d] * cos - q[..., half_d:] * sin,
+            q[..., :half_d] * sin + q[..., half_d:] * cos,
+        ], dim=-1)
+
+        if k is None:
+            return q_rope, None
+
+        k_rope = torch.cat([
+            k[..., :half_d] * cos - k[..., half_d:] * sin,
+            k[..., :half_d] * sin + k[..., half_d:] * cos,
+        ], dim=-1)
+        return q_rope, k_rope
+
+    def _chunked_swa_mask(self, dtype: torch.dtype, device: torch.device) -> torch.Tensor:
+        """Build the additive mask for chunked sliding window attention.
+
+        Returns a [W, 2W] mask where position i can attend to positions
+        j in [i, 2W) subject to causal constraint i >= j within the same
+        chunk, plus full access to the previous chunk.
+        """
+        i = torch.arange(self.window, device=device)
+        j = torch.arange(2 * self.window, device=device)
+        ok = (i[:, None] + self.window >= j[None, :]) & (i[:, None] + self.window - j[None, :] < self.window)
+        return torch.where(
+            ok,
+            torch.zeros((), dtype=dtype, device=device),
+            torch.full((), -1e9, dtype=dtype, device=device),
+        )
 
     def _global_forward(
         self,
