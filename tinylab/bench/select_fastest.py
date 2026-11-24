@@ -293,8 +293,8 @@ def main() -> None:
         "--input",
         "-i",
         type=str,
-        default="bench/output/grid_metrics.jsonl",
-        help="Path to grid_metrics.jsonl (default: bench/output/grid_metrics.jsonl)",
+        default="tinylab/bench/output/grid_metrics.jsonl",
+        help="Path to grid_metrics.jsonl (default: tinylab/bench/output/grid_metrics.jsonl)",
     )
     parser.add_argument(
         "--top",
@@ -308,7 +308,7 @@ def main() -> None:
         "-o",
         type=str,
         default=None,
-        help="Output YAML file path (default: bench/output/fastest{N}.yaml)",
+        help="Output YAML file path (default: tinylab/bench/output/fastest{N}.yaml)",
     )
     parser.add_argument(
         "--report",
@@ -349,7 +349,7 @@ def main() -> None:
             print("No successful experiments with throughput data found.")
             sys.exit(1)
 
-        output_path = args.output or f"bench/output/fastest{args.top}.yaml"
+        output_path = args.output or f"tinylab/bench/output/fastest{args.top}.yaml"
         write_yaml(selected, output_path)
 
         print(f"\nSelected {len(selected)} fastest experiment(s) by Pareto score:")

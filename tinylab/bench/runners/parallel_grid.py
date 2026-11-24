@@ -5,7 +5,7 @@ limit. Tracks results and writes grid_metrics.jsonl when done.
 
 Usage::
 
-    python -m tinylab.bench.runners.parallel_grid --config bench/experiments_grid_reduced.yaml --total-tokens 250000 --workers 4
+    python -m tinylab.bench.runners.parallel_grid --config tinylab/bench/experiments_grid_reduced.yaml --total-tokens 250000 --workers 4
 
 """
 
@@ -127,7 +127,7 @@ def run_single_experiment(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Parallel M2R grid runner")
-    parser.add_argument("--config", type=str, default="bench/experiments_grid_reduced.yaml")
+    parser.add_argument("--config", type=str, default="tinylab/bench/experiments_grid_reduced.yaml")
     parser.add_argument("--mode", type=str, default="parallel", choices=["serial", "parallel"],
                         help="Run mode: serial (one at a time) or parallel (N concurrent)")
     parser.add_argument("--workers", type=int, default=4, help="Max concurrent experiments (parallel mode only)")

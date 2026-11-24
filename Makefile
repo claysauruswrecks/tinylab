@@ -43,8 +43,8 @@
 
 SHELL := /bin/bash
 M2R_MODULE := tinylab.bench.runners
-GRID_CONFIG := bench/experiments_grid_reduced.yaml
-RLT_CONFIG := bench/experiments_rlt_grid.yaml
+GRID_CONFIG := tinylab/bench/experiments_grid_reduced.yaml
+RLT_CONFIG := tinylab/bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
 
 # Override total tokens per run (default 500k for train-all).
@@ -417,9 +417,9 @@ train-131k:
 train-full:
 	@echo "=== M2R Training: v0-rlt-d128-l2-e1-dec1-tied-s512, 500M tokens per dataset ==="
 	@echo "Datasets: littlecurriculum-chat, OpenR1-Math-220k, OpenThoughts-114k"
-	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml"
+	@echo "Running via: $(UV_RUN) -m $(M2R_MODULE) --config tinylab/bench/experiments_train_single.yaml"
 	@echo ""
-	$(UV_RUN) -m $(M2R_MODULE) --config bench/experiments_train_single.yaml --total-tokens $(TOTAL_TOKENS)
+	$(UV_RUN) -m $(M2R_MODULE) --config tinylab/bench/experiments_train_single.yaml --total-tokens $(TOTAL_TOKENS)
 
 # ---------------------------------------------------------------------------
 # Benchmark: speed/throughput smoke check (no eval benchmarks yet)
@@ -756,8 +756,8 @@ bench-speed-benchmark:
 
 # Suite 14: Component benchmarks
 bench-component-benchmarks:
-	@echo "=== Suite 14: Component Benchmarks ==="
-	$(UV_RUN) -m tinylab.bench.suites.component_benchmarks
+	@echo "=== Suite 14: Component Benchmarks (redirected to bench-layers) ==="
+	$(MAKE) bench-layers
 
 # Suite 15: Data pipeline
 bench-data-pipeline:

@@ -667,8 +667,8 @@ def main() -> None:
     parser.add_argument(
         "--config",
         type=str,
-        default="bench/experiments_grid_all.yaml",
-        help="Path to experiment YAML file (default: bench/experiments_grid_all.yaml)",
+        default="tinylab/bench/experiments_grid_all.yaml",
+        help="Path to experiment YAML file (default: tinylab/bench/experiments_grid_all.yaml)",
     )
     parser.add_argument(
         "--output-dir",

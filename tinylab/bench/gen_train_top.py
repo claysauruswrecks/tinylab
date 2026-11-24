@@ -6,8 +6,8 @@ train_top.yaml with 5 epochs (1,629,040,640 tokens).
 Usage::
 
     PYTHONPATH=.. uv run -m tinylab.bench.gen_train_top \
-        --input bench/output/20261021_090000/fastest10.yaml \
-        --output bench/output/20261021_090000/train_top.yaml
+        --input tinylab/bench/output/20261021_090000/fastest10.yaml \
+        --output tinylab/bench/output/20261021_090000/train_top.yaml
 
 """
 
@@ -39,14 +39,14 @@ def main() -> None:
     parser.add_argument(
         "--input", "-i",
         type=str,
-        default="bench/output/fastest10.yaml",
-        help="Path to fastest{N}.yaml (default: bench/output/fastest10.yaml)",
+        default="tinylab/bench/output/fastest10.yaml",
+        help="Path to fastest{N}.yaml (default: tinylab/bench/output/fastest10.yaml)",
     )
     parser.add_argument(
         "--output", "-o",
         type=str,
-        default="bench/output/train_top.yaml",
-        help="Path to write train_top.yaml (default: bench/output/train_top.yaml)",
+        default="tinylab/bench/output/train_top.yaml",
+        help="Path to write train_top.yaml (default: tinylab/bench/output/train_top.yaml)",
     )
     args = parser.parse_args()
 
