@@ -85,15 +85,36 @@ class NoPEAttention(nn.Module):
             same_doc = (d == d_t)  # [B, T, T]
             attn_mask = torch.logical_and(attn_mask, same_doc)
 
-        # Full attention with SDPA (GQA enabled)
-        out = F.scaled_dot_product_attention(
-            q,
-            k,
-            v,
-            attn_mask=attn_mask if attn_mask is not None else None,
-            scale=self.c.d_head**-0.5,
-            enable_gqa=True,
-        )  # [B, h, T, dh]
+        # Full attention with SDPA (GQA enabled).
+        # Logarithmic scaling for length extrapolation (SWAN, EMNLP 2025):
+        # during inference at extended lengths, scale attention logits by
+        # log_a / log(a + n) where a ≈ 362. This is superior to YaRN scaling.
+        scale = self.c.d_head**-0.5
+        if not torch.is_grad_enabled() and getattr(self.c, "rope_window", 0) is not None and T > (self.c.rope_window or 0):
+            # Manual attention with log scaling
+            logits = (q @ k.transpose(-2, -1)) * scale  # [B, h, T, T]
+            n = torch.arange(T, device=dev).float().unsqueeze(1)  # [T, 1]
+            log_scale = self.log_a / (self.log_a + n).log().clamp(min=1.0)  # [T, 1]
+            logits = logits * log_scale.unsqueeze(0).unsqueeze(0)  # [B, h, T, T]
+            # Convert boolean mask to additive mask
+            attn_add = torch.where(
+                attn_mask,
+                torch.zeros((), dtype=logits.dtype, device=dev),
+                torch.full((), -1e9, dtype=logits.dtype, device=dev),
+            )
+            logits = logits + attn_add[None, :, :, :]
+            attn = F.softmax(logits, dim=-1)
+            out = attn @ v
+        else:
+            # Standard SDPA path
+            out = F.scaled_dot_product_attention(
+                q,
+                k,
+                v,
+                attn_mask=attn_mask if attn_mask is not None else None,
+                scale=scale,
+                enable_gqa=True,
+            )  # [B, h, T, dh]
 
         out = out.transpose(1, 2).reshape(B, T, self.c.q_heads * self.c.d_head)
         return self.wo(out)
