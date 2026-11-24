@@ -89,6 +89,9 @@ class CompositionModel(nn.Module):
         mol_n_shared: int = 1,
         mol_load_balancing_coef: float = 0.01,
         mol_layers: tuple[int, ...] = (),
+        # LoGo hybrid attention
+        logo: bool = False,
+        logo_pool_ratio: int = 4,
     ) -> None:
         super().__init__()
         self.c = c
@@ -172,7 +175,8 @@ class CompositionModel(nn.Module):
                               stochastic_act=stochastic_act,
                               stochastic_sparsity=stochastic_sparsity,
                               venom_sparsity=venom_sparsity,
-                              wasi_rank=wasi_rank)
+                              wasi_rank=wasi_rank,
+                              logo=logo, logo_pool_ratio=logo_pool_ratio)
             self.blocks.append(block)
 
         # Layer 0 is the anchor (never looped)
