@@ -1031,6 +1031,325 @@ def benchmark_param_count(config: ModelConfig) -> ParamCountResult:
 
 
 # ──────────────────────────────────────────────────────────────────
+# LoGo + MoL hybrid benchmarks
+# ──────────────────────────────────────────────────────────────────
+
+
+def benchmark_logo_attention(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark LoGoAttention in isolation.
+
+    LoGo has two branches (local SWA + global pooled) plus a learned gate.
+    """
+    from ...model.logo_attention import LoGoAttention
+
+    model = LoGoAttention(
+        d_model=config.d_model,
+        q_heads=config.q_heads,
+        d_head=config.d_head,
+        kv_heads=config.kv_heads,
+        window=config.window if config.window > 0 else 256,
+        pool_ratio=4,
+    )
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+    mask = torch.zeros(1, 1, seq_len, seq_len, dtype=torch.float32, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x, mask)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x, mask)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="logo_attention",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_thin_block(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark ThinBlock (SWA variant) in isolation.
+
+    ThinBlock at full d_model width — same footprint as a regular Block
+    but without the outer residual injection pattern.
+    """
+    from ...model.mixture_of_layers import ThinBlock
+
+    d = config.d_model
+    model = ThinBlock(
+        d_thin=d,
+        n_heads=config.q_heads,
+        d_ff=config.d_ff,
+        window=config.window if config.window > 0 else 256,
+        use_delta=False,
+        rms_eps=config.rms_eps,
+    )
+    x = torch.randn(1, seq_len, d, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="thin_block_swa",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_thin_block_delta(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark ThinBlock (DeltaNet variant) in isolation."""
+    from ...model.mixture_of_layers import ThinBlock
+
+    d = config.d_model
+    model = ThinBlock(
+        d_thin=d,
+        n_heads=config.q_heads,
+        d_ff=config.d_ff,
+        window=0,  # DeltaNet uses full attention
+        use_delta=True,
+        rms_eps=config.rms_eps,
+    )
+    x = torch.randn(1, seq_len, d, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = model(x)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = model(x)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="thin_block_delta",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_split_stage_hybrid(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark SplitStageHybrid (shared blocks + routed thin blocks).
+
+    Tests the full hybrid stage: n_shared shared SWA blocks + SparseDispatch
+    over n_blocks routed DeltaNet thin blocks.
+    """
+    from ...model.mixture_of_layers import SplitStageHybrid
+
+    stage = SplitStageHybrid(
+        d_model=config.d_model,
+        d_thin=256,
+        n_blocks=4,
+        k_active=1,
+        d_ff=config.d_ff,
+        window=config.window if config.window > 0 else 256,
+        n_shared=1,
+        rms_eps=config.rms_eps,
+    )
+    x = torch.randn(1, seq_len, config.d_model, device=device)
+    mask = torch.zeros(1, 1, seq_len, seq_len, dtype=torch.float32, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = stage(x, mask)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = stage(x, mask)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="split_stage_hybrid",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_split_stage_hybrid_logo(config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 100) -> BenchmarkResult:
+    """Benchmark SplitStageHybrid with LoGo on shared blocks.
+
+    This is the new design: shared blocks use LoGoAttention (local + global)
+    instead of plain SWA, giving routed thin blocks a better global context.
+    """
+    from ...model.mixture_of_layers import SplitStageHybrid, ThinBlock
+    from ...model.logo_attention import LoGoAttention
+
+    d = config.d_model
+    d_thin = 256
+    window = config.window if config.window > 0 else 256
+
+    # Build a SplitStageHybrid but replace shared blocks with LoGo
+    stage = SplitStageHybrid(
+        d_model=d,
+        d_thin=d_thin,
+        n_blocks=4,
+        k_active=1,
+        d_ff=config.d_ff,
+        window=window,
+        n_shared=1,
+        rms_eps=config.rms_eps,
+    )
+
+    # Replace shared blocks with LoGoAttention
+    stage.shared_blocks = nn.ModuleList([
+        LoGoAttention(
+            d_model=d,
+            q_heads=config.q_heads,
+            d_head=config.d_head,
+            kv_heads=config.kv_heads,
+            window=window,
+            pool_ratio=4,
+        )
+    ])
+
+    x = torch.randn(1, seq_len, d, device=device)
+    mask = torch.zeros(1, 1, seq_len, seq_len, dtype=torch.float32, device=device)
+
+    # Warmup
+    with torch.no_grad():
+        _ = stage(x, mask)
+    torch.compiler.reset()
+
+    # Benchmark
+    times = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = stage(x, mask)
+        t1 = time.perf_counter()
+        times.append((t1 - t0) * 1000)
+
+    return BenchmarkResult(
+        component="split_stage_hybrid_logo",
+        seq_len=seq_len,
+        mean_ms=sum(times) / len(times),
+        min_ms=min(times),
+        max_ms=max(times),
+        p95_ms=sorted(times)[int(len(times) * 0.95)],
+    )
+
+
+def benchmark_composition_model_logo(
+    config: ModelConfig, seq_len: int, device: str = "cpu", iters: int = 50,
+    **model_kwargs,
+) -> FullModelBenchmarkResult:
+    """Benchmark CompositionModel with LoGo on shared blocks.
+
+    Replaces shared SWA blocks in SplitStageHybrid with LoGoAttention
+    to provide global context for the routed thin blocks.
+    """
+    from ...model.composition_model import CompositionModel
+    from ...model.mixture_of_layers import SplitStageHybrid
+    from ...model.logo_attention import LoGoAttention
+
+    # Build with mol_enabled so shared blocks exist
+    comp_model = CompositionModel(config, **model_kwargs, mol_enabled=True)
+    comp_model.eval()
+
+    # Replace shared blocks in all SplitStageHybrid layers with LoGo
+    for block in comp_model.blocks:
+        if isinstance(block, SplitStageHybrid):
+            d = config.d_model
+            window = config.window if config.window > 0 else 256
+            block.shared_blocks = nn.ModuleList([
+                LoGoAttention(
+                    d_model=d,
+                    q_heads=config.q_heads,
+                    d_head=config.d_head,
+                    kv_heads=config.kv_heads,
+                    window=window,
+                    pool_ratio=4,
+                )
+            ])
+
+    idx = torch.randint(0, config.vocab_size, (1, seq_len), device=device)
+    mask = torch.zeros(1, seq_len, dtype=torch.float32, device=device)
+
+    # Warmup
+    _ = comp_model.body(idx, mask)
+    torch.compiler.reset()
+
+    # Benchmark forward
+    times_fw = []
+    for _ in range(iters):
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            _ = comp_model.body(idx, mask)
+        t1 = time.perf_counter()
+        times_fw.append((t1 - t0) * 1000)
+
+    # Benchmark backward (fewer iterations)
+    times_bw = []
+    comp_model.train()
+    with torch.no_grad():
+        x_embed = comp_model.emb[idx]
+    x_leaf = x_embed.clone().detach().requires_grad_(True)
+    for _ in range(max(1, iters // 5)):
+        t0 = time.perf_counter()
+        out = comp_model.body(idx, mask)
+        comp_model.zero_grad()
+        loss = out.sum()
+        loss.backward()
+        t1 = time.perf_counter()
+        times_bw.append((t1 - t0) * 1000)
+
+    tok_s_fwd = seq_len / (sum(times_fw) / len(times_fw)) * 1000 if times_fw else None
+    tok_s_bwd = seq_len / (sum(times_bw) / len(times_bw)) * 1000 if times_bw else None
+
+    return FullModelBenchmarkResult(
+        component="composition_model_logo",
+        seq_len=seq_len,
+        mean_ms=sum(times_fw) / len(times_fw),
+        min_ms=min(times_fw),
+        max_ms=max(times_fw),
+        p95_ms=sorted(times_fw)[int(len(times_fw) * 0.95)],
+        backward_mean_ms=sum(times_bw) / len(times_bw) if times_bw else None,
+        backward_min_ms=min(times_bw) if times_bw else None,
+        tok_s_fwd=tok_s_fwd,
+        tok_s_bwd=tok_s_bwd,
+    )
+
+
+# ──────────────────────────────────────────────────────────────────
 # Main benchmark runner
 # ──────────────────────────────────────────────────────────────────
 
@@ -1341,6 +1660,38 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
         except ImportError:
             print("    (wasi_attention module not available)")
 
+        # ── LoGo + MoL hybrid benchmarks ──
+
+        # LoGoAttention
+        print("  LoGoAttention (local + global pooled)...\n")
+        logo_result = benchmark_logo_attention(config, seq_len)
+        results.append(logo_result.to_dict())
+        print(f"    mean={logo_result.mean_ms:.1f}ms, min={logo_result.min_ms:.1f}ms, p95={logo_result.p95_ms:.1f}ms\n")
+
+        # ThinBlock (SWA)
+        print("  ThinBlock (SWA, full width)...\n")
+        tb_swa_result = benchmark_thin_block(config, seq_len)
+        results.append(tb_swa_result.to_dict())
+        print(f"    mean={tb_swa_result.mean_ms:.1f}ms, min={tb_swa_result.min_ms:.1f}ms, p95={tb_swa_result.p95_ms:.1f}ms\n")
+
+        # ThinBlock (DeltaNet)
+        print("  ThinBlock (DeltaNet, full width)...\n")
+        tb_delta_result = benchmark_thin_block_delta(config, seq_len)
+        results.append(tb_delta_result.to_dict())
+        print(f"    mean={tb_delta_result.mean_ms:.1f}ms, min={tb_delta_result.min_ms:.1f}ms, p95={tb_delta_result.p95_ms:.1f}ms\n")
+
+        # SplitStageHybrid (shared SWA + routed DeltaNet)
+        print("  SplitStageHybrid (shared SWA + routed DeltaNet)...\n")
+        hys_result = benchmark_split_stage_hybrid(config, seq_len)
+        results.append(hys_result.to_dict())
+        print(f"    mean={hys_result.mean_ms:.1f}ms, min={hys_result.min_ms:.1f}ms, p95={hys_result.p95_ms:.1f}ms\n")
+
+        # SplitStageHybrid with LoGo on shared blocks
+        print("  SplitStageHybrid (LoGo shared + routed DeltaNet)...\n")
+        hys_logo_result = benchmark_split_stage_hybrid_logo(config, seq_len)
+        results.append(hys_logo_result.to_dict())
+        print(f"    mean={hys_logo_result.mean_ms:.1f}ms, min={hys_logo_result.min_ms:.1f}ms, p95={hys_logo_result.p95_ms:.1f}ms\n")
+
         # CompositionModel end-to-end (baseline) -- skip if n_layers < 3
         if config.n_layers >= 3:
             print("  CompositionModel (baseline, n_rounds=3, n_experts=3)...\n")
@@ -1368,6 +1719,22 @@ def run_benchmarks(config: ModelConfig, seq_lens: list[int] = None, output_dir: 
                     print()
             except ImportError:
                 print("    (mixture_of_layers module not available)\n")
+
+            # CompositionModel with LoGo on shared blocks
+            print("  CompositionModel (LoGo shared + MoL, n_rounds=3, n_experts=3)...\n")
+            try:
+                comp_logo_result = benchmark_composition_model_logo(
+                    config, seq_len, n_rounds=3, n_experts=3,
+                    mol_d_thin=256, mol_n_blocks=4, mol_k_active=1,
+                )
+                results.append(comp_logo_result.to_dict())
+                print(f"    Forward: mean={comp_logo_result.mean_ms:.1f}ms, tok_s_fwd={comp_logo_result.tok_s_fwd:,.0f}\n")
+                if comp_logo_result.backward_mean_ms:
+                    print(f", tok_s_bwd={comp_logo_result.tok_s_bwd:,.0f}\n")
+                else:
+                    print()
+            except ImportError:
+                print("    (mixture_of_layers or logo module not available)\n")
         else:
             print(f"  CompositionModel (skipped, config has {config.n_layers} layers, needs >= 3)\n")
 

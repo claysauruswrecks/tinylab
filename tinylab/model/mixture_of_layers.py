@@ -536,7 +536,12 @@ class SplitStageHybrid(SplitStage):
         """
         # Shared softmax blocks (always active)
         for shared in self.shared_blocks:
-            x = x + shared(x)
+            # Try passing mask; shared blocks may or may not accept it
+            # (ThinBlock takes only x, LoGoAttention takes x+mask)
+            try:
+                x = x + shared(x, mask)
+            except TypeError:
+                x = x + shared(x)
 
         # Routed DeltaNet blocks (sparse)
         routed_out, lb_loss = super().forward(x)
