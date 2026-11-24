@@ -42,3 +42,5 @@
 | `_debug_suite5.py` | Trainer smoke test → `tinylab/tests/test_trainers.py` | Add trainer wiki pages |
 
 **Action:** Move both files to `archive/` with this note as `archive/chunk-020.md`.
+
+**Completed (2026-11-23):** Trainer smoke test converted to `tinylab/tests/test_trainers.py` (6 passed, 1 skipped).
