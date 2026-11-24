@@ -57,9 +57,8 @@ _MIN_V1 = V1Config(
 
 @dataclass
 class _CompositionOverride:
-    n_rounds: int = 1
+    n_rounds: int = 2
     n_experts: int = 2
-    n_blocks: int = 1
 
 
 @dataclass
@@ -134,9 +133,9 @@ def _min_cfg(name: str) -> Union[ModelConfig, V1Config]:
         "CodiModel": {},
         # SimCoTModel: n_layers, d_mem (d_mem handled separately)
         "SimCoTModel": {"n_layers": 1, "layer_types": ("swa",)},
-        # CompositionModel: n_rounds, n_experts, n_blocks (handled at
-        # model instantiation time, not config)
-        "CompositionModel": {},
+        # CompositionModel: n_rounds, n_experts (handled at
+        # model instantiation time), n_layers (needs >= 3)
+        "CompositionModel": {"n_layers": 3},
         # RLTModel: encoder_layers, decoder_layers (handled at model
         # instantiation time)
         "RLTModel": {},
@@ -208,9 +207,8 @@ def _min_cfg_with_kwargs(
         model_kwargs["n_layers"] = 1
         model_kwargs["d_mem"] = 16
     elif name == "CompositionModel":
-        model_kwargs["n_rounds"] = 1
+        model_kwargs["n_rounds"] = 2
         model_kwargs["n_experts"] = 2
-        model_kwargs["n_blocks"] = 1
     elif name == "RLTModel":
         model_kwargs["encoder_layers"] = 1
         model_kwargs["decoder_layers"] = 1

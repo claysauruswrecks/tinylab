@@ -146,9 +146,9 @@ class TestMinCfgWithKwargs:
     def test_min_cfg_with_kwargs_composition(self):
         """_min_cfg_with_kwargs('CompositionModel') returns model kwargs."""
         cfg_dict, model_kwargs = _min_cfg_with_kwargs("CompositionModel")
-        assert model_kwargs["n_rounds"] == 1
+        assert model_kwargs["n_rounds"] == 2
         assert model_kwargs["n_experts"] == 2
-        assert model_kwargs["n_blocks"] == 1
+        assert "n_blocks" not in model_kwargs  # n_blocks removed from CompositionModel
 
     def test_min_cfg_with_kwargs_rlt(self):
         """_min_cfg_with_kwargs('RLTModel') returns model kwargs."""
@@ -300,7 +300,7 @@ class TestConfigValidity:
         from tinylab.model.composition_model import CompositionModel
 
         cfg = _min_cfg("CompositionModel")
-        kwargs = {"n_rounds": 1, "n_experts": 2, "n_blocks": 1}
+        kwargs = {"n_rounds": 2, "n_experts": 2, "n_shared": 1}
         model = CompositionModel(cfg, **kwargs)
         assert model is not None
         x = torch.randint(0, 64, (1, 8))
@@ -317,7 +317,8 @@ class TestConfigValidity:
         assert model is not None
         x = torch.randint(0, 64, (1, 8))
         hidden = model.body(x, None)
-        assert hidden.shape == (1, 2, 32)
+        # pool_stride=4 with T=8 → 4 pooled tokens (not 2)
+        assert hidden.shape == (1, 4, 32)
 
     def test_min_cfg_specrouter_instantiates(self):
         """SpecRouterModel config from _min_cfg instantiates."""

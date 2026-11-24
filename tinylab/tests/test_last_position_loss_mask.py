@@ -83,6 +83,22 @@ def _make_data(B=4, T=16):
 def test_loss_mask_weighting(model_cls, model_kwargs):
     """Verify loss_mask[:, -1] weighting produces different loss values."""
     c = _make_config()
+    # CompositionModel requires n_layers >= 3
+    if model_cls is CompositionModel:
+        c = ModelConfig(
+            vocab_size=100,
+            d_model=32,
+            d_ff=64,
+            n_layers=3,
+            q_heads=2,
+            kv_heads=2,
+            d_head=16,
+            d_state=8,
+            rms_eps=1e-5,
+            layer_types=("swa", "swa", "swa"),
+            readout="tied",
+            logit_bias="none",
+        )
     model = model_cls(c, **model_kwargs)
     model.train()
 
@@ -115,6 +131,21 @@ def test_loss_mask_weighting(model_cls, model_kwargs):
 def test_loss_mask_all_zeros_masked(model_cls, model_kwargs):
     """Verify fully-masked sequence (mask=0) still returns finite loss via clamp."""
     c = _make_config()
+    if model_cls is CompositionModel:
+        c = ModelConfig(
+            vocab_size=100,
+            d_model=32,
+            d_ff=64,
+            n_layers=3,
+            q_heads=2,
+            kv_heads=2,
+            d_head=16,
+            d_state=8,
+            rms_eps=1e-5,
+            layer_types=("swa", "swa", "swa"),
+            readout="tied",
+            logit_bias="none",
+        )
     model = model_cls(c, **model_kwargs)
     model.train()
 
@@ -140,6 +171,21 @@ def test_loss_mask_all_zeros_masked(model_cls, model_kwargs):
 def test_all_zero_mask_no_crash(model_cls, model_kwargs):
     """Verify all-zero mask does not crash (clamp(min=1.0) prevents div by zero)."""
     c = _make_config()
+    if model_cls is CompositionModel:
+        c = ModelConfig(
+            vocab_size=100,
+            d_model=32,
+            d_ff=64,
+            n_layers=3,
+            q_heads=2,
+            kv_heads=2,
+            d_head=16,
+            d_state=8,
+            rms_eps=1e-5,
+            layer_types=("swa", "swa", "swa"),
+            readout="tied",
+            logit_bias="none",
+        )
     model = model_cls(c, **model_kwargs)
     model.train()
 
@@ -161,6 +207,21 @@ def test_all_zero_mask_no_crash(model_cls, model_kwargs):
 def test_use_checkpointing_accepted(model_cls, model_kwargs):
     """Verify use_checkpointing=False is accepted without crash."""
     c = _make_config()
+    if model_cls is CompositionModel:
+        c = ModelConfig(
+            vocab_size=100,
+            d_model=32,
+            d_ff=64,
+            n_layers=3,
+            q_heads=2,
+            kv_heads=2,
+            d_head=16,
+            d_state=8,
+            rms_eps=1e-5,
+            layer_types=("swa", "swa", "swa"),
+            readout="tied",
+            logit_bias="none",
+        )
     model = model_cls(c, **model_kwargs)
     model.train()
 
@@ -175,6 +236,21 @@ def test_use_checkpointing_accepted(model_cls, model_kwargs):
 def test_use_checkpointing_true(model_cls, model_kwargs):
     """Verify use_checkpointing=True is accepted without crash."""
     c = _make_config()
+    if model_cls is CompositionModel:
+        c = ModelConfig(
+            vocab_size=100,
+            d_model=32,
+            d_ff=64,
+            n_layers=3,
+            q_heads=2,
+            kv_heads=2,
+            d_head=16,
+            d_state=8,
+            rms_eps=1e-5,
+            layer_types=("swa", "swa", "swa"),
+            readout="tied",
+            logit_bias="none",
+        )
     model = model_cls(c, **model_kwargs)
     model.train()
 
@@ -194,6 +270,21 @@ def test_use_checkpointing_true(model_cls, model_kwargs):
 def test_loss_mask_selective_weighting(model_cls, model_kwargs):
     """Verify masking some samples changes the loss value."""
     c = _make_config()
+    if model_cls is CompositionModel:
+        c = ModelConfig(
+            vocab_size=100,
+            d_model=32,
+            d_ff=64,
+            n_layers=3,
+            q_heads=2,
+            kv_heads=2,
+            d_head=16,
+            d_state=8,
+            rms_eps=1e-5,
+            layer_types=("swa", "swa", "swa"),
+            readout="tied",
+            logit_bias="none",
+        )
     model = model_cls(c, **model_kwargs)
     model.train()
 

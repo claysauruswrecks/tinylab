@@ -37,4 +37,15 @@ def build_loss_mask(ids, vocab_size=16384, tokenizer_type="unicode"):
             for i in range(assistant_pos):
                 mask[i] = 0
 
+        # Apply PUA-safe ban during training — matches inference ban.
+        # Masks positions where the target token value is a banned byte.
+        # PUA-safe bytes: 128-142, 176, 243. All other bytes < 256 are banned.
+        PUA_SAFE_BYTES = frozenset({128, 129, 130, 131, 132, 133, 134, 135, 136, 137,
+                                    138, 139, 140, 141, 142, 176, 243})
+        limit = min(vocab_size, 256)
+        for i in range(len(clamped_ids)):
+            label_val = clamped_ids[i]
+            if label_val < limit and label_val not in PUA_SAFE_BYTES:
+                mask[i] = 0
+
     return mask

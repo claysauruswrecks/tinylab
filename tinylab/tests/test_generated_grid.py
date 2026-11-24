@@ -44,7 +44,7 @@ def test_grid_file_matches_generator():
     # Allow new families that aren't in the stale YAML yet
     yaml_names = {e["name"] for e in yaml_exp}
     obj_names = {e["name"] for e in obj_exp}
-    new_families = {"simv1", "hybridv2", "hybridv3"}
+    new_families = {"simv1", "hybridv2", "hybridv3", "chain-pool"}
     missing = obj_names - yaml_names
     # Missing names should only be from new families (check if name starts with grid-{family})
     for name in missing:
@@ -71,7 +71,7 @@ def test_smoke_file_matches_generator():
 
     # Smoke YAML should have at least as many experiments as config
     # (stale YAML may be missing new families)
-    assert len(smoke_yaml) >= len(config) - 3, f"YAML has {len(smoke_yaml)} experiments, config has {len(config)}"
+    assert len(smoke_yaml) >= len(config) - 4, f"YAML has {len(smoke_yaml)} experiments, config has {len(config)}"
 
     # All YAML experiments should have expected fields
     for e in smoke_yaml:
@@ -82,8 +82,8 @@ def test_smoke_file_matches_generator():
     # All trainable families should be present (or mostly present if YAML is stale)
     yaml_models = {row["model"] for row in smoke_yaml}
     config_models = set(trainable_names())
-    assert yaml_models.issuperset(config_models - {"simv1", "hybridv2", "hybridv3"}), \
-        f"YAML missing: {config_models - yaml_models - {'simv1', 'hybridv2', 'hybridv3'}}"
+    assert yaml_models.issuperset(config_models - {"simv1", "hybridv2", "hybridv3", "chain-pool"}), \
+        f"YAML missing: {config_models - yaml_models - {'simv1', 'hybridv2', 'hybridv3', 'chain-pool'}}"
     assert all(row["total_tokens"] == 1_000_000 for row in smoke_yaml)
 
 

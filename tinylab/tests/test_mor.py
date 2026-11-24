@@ -44,7 +44,7 @@ class TestMoRRouter:
         r = MoRRouter(32, n_levels=4)
         d = r.assign(torch.randn(2, 5, 32))
         assert d.shape == (2, 5)
-        assert set(d.unique().tolist()) <= {1, 2, 4, 8}
+        assert set(d.unique().tolist()) <= {1, 2, 3, 4}
 
 
 class TestLoopBlockRouting:

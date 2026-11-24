@@ -113,14 +113,14 @@ def build_run_slug(experiment: ExperimentDef | dict[str, Any]) -> str:
 
     for key in sweep_keys:
         val = _get(experiment, key, None)
-        if val is not None or key in ("d_model", "n_layers"):
+        if val is not None:
             if isinstance(val, bool):
                 if val:
                     slug_parts.append(key)
             elif isinstance(val, list):
                 slug_parts.append(key + "-".join(str(v) for v in val))
             else:
-                slug_parts.append(key + str(val) if val is not None else key + "None")
+                slug_parts.append(key + str(val))
 
     # Flag fields (True = include suffix)
     if _get(experiment, "coconut"):

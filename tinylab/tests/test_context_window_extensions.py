@@ -280,28 +280,29 @@ class TestCompositionNoPE:
 
     def test_composition_nope_layers_zero(self):
         """CompositionModel with nope_layers=0 builds all SWA blocks."""
-        c = _make_config(n_layers=3, nope_layers=0)
-        model = CompositionModel(c, n_blocks=3)
+        c = _make_config(n_layers=3, nope_layers=0, layer_types=("swa", "swa", "swa"))
+        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
         for i, blk in enumerate(model.blocks):
             assert blk.kind == "swa", f"block {i} should be swa, got {blk.kind}"
 
     def test_composition_nope_layers_one(self):
         """CompositionModel with nope_layers=1 has first block as NoPE."""
-        c = _make_config(n_layers=3, nope_layers=1)
-        model = CompositionModel(c, n_blocks=3)
+        c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
+        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
         assert model.blocks[0].kind == "nope"
 
     def test_composition_nope_layers_mixed_sequence(self):
-        """CompositionModel with nope_layers=2 has correct [nope, nope, swa] sequence."""
-        c = _make_config(n_layers=4, nope_layers=2)
-        model = CompositionModel(c, n_blocks=4)
+        """CompositionModel with nope_layers=2: only layer 0 is NoPE (per model design)."""
+        c = _make_config(n_layers=4, nope_layers=2, layer_types=("swa", "swa", "swa", "swa"))
+        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
         kinds = [b.kind for b in model.blocks]
-        assert kinds == ["nope", "nope", "swa", "swa"]
+        # CompositionModel only allows nope_layers on layer 0 (anchor)
+        assert kinds == ["nope", "swa", "swa", "swa"]
 
     def test_composition_nope_forward(self):
         """CompositionModel with NoPE blocks forward pass works."""
-        c = _make_config(n_layers=3, nope_layers=1)
-        model = CompositionModel(c, n_blocks=3)
+        c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
+        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
         x = torch.randint(0, 100, (2, 8))
         tgt = torch.randint(0, 100, (2, 9))
         loss = model.full_loss(x, tgt, None)
@@ -310,8 +311,8 @@ class TestCompositionNoPE:
 
     def test_composition_nope_gradient_flow(self):
         """CompositionModel with NoPE blocks backward pass works."""
-        c = _make_config(n_layers=3, nope_layers=1)
-        model = CompositionModel(c, n_blocks=3)
+        c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
+        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
         x = torch.randint(0, 100, (2, 8))
         tgt = torch.randint(0, 100, (2, 9))
         loss = model.full_loss(x, tgt, None)
@@ -321,8 +322,8 @@ class TestCompositionNoPE:
 
     def test_composition_nope_loss_finite(self):
         """CompositionModel loss is finite and positive."""
-        c = _make_config(n_layers=3, nope_layers=1)
-        model = CompositionModel(c, n_blocks=3)
+        c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
+        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
         x = torch.randint(0, 100, (2, 8))
         tgt = torch.randint(0, 100, (2, 9))
         loss = model.full_loss(x, tgt, None)

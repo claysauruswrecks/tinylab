@@ -602,7 +602,6 @@ class TestCompositionMinCfg:
         cfg_dict, model_kwargs = _min_cfg_with_kwargs("CompositionModel")
         assert "n_rounds" in model_kwargs
         assert "n_experts" in model_kwargs
-        assert "n_blocks" in model_kwargs
 
 
 # ---------------------------------------------------------------------------

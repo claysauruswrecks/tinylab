@@ -918,6 +918,10 @@ class TokenizedDataset:
                                 + "\n"
                                 + content
                             )
+                        elif reasoning_mode == "strip":
+                            # Strip: discard reasoning_content entirely
+                            reasoning_text = ""
+                            answer_text = content
                         else:
                             reasoning_text = reasoning_content or content
 
