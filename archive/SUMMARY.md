@@ -43,6 +43,22 @@ and wiki (source of inspiration) to determine integration needs before archiving
    - `tinylab/bench/suites/bench_dataloader.py` — Batch creation overhead
    - `tinylab/bench/suites/bench_mask_alignment.py` — SWA mask shape alignment
 
+3. **Inference server** — Moved `scripts/composition_infer.py` to
+   `tinylab/inference/composition_server.py` (OpenAI-compatible HTTP server).
+   Fixed package shadowing issue where `tinylab/infer/` directory would shadow
+   `tinylab/infer.py` module.
+
+4. **Performance fix** — Moved `name_to_str` import to module level in
+   `tinylab/data/dataset.py` to eliminate per-call import overhead.
+
+5. **Test coverage** — Created 3 test files:
+   - `tinylab/tests/test_infer_server.py` — 6 tests for encode/decode/chat
+   - `tinylab/tests/test_bench_suites.py` — 8 import tests for bench suites
+   - `tinylab/tests/test_trainers.py` — 7 smoke tests for Suite 5 trainers
+
+6. **Shebang repair** — Fixed 66 files where archival headers broke shebangs
+   (44 in Round 1, 22 in Round 2, 3 backup copies).
+
 ### Integration Actions Pending
 1. **Wiki pages** — Document:
    - LittleCurriculum-Chat dataset
