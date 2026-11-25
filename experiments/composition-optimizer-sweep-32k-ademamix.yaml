@@ -1,0 +1,59 @@
+compile:
+  mode: max-autotune
+data:
+  batch_size: 4
+  data_source: huggingface
+  tokenizer: unicode
+model:
+  act: relu2
+  d_ff: 512
+  d_head: 128
+  d_model: 256
+  d_state: 32
+  kv_heads: 2
+  n_experts: 3
+  n_layers: 3
+  n_rounds: 3
+  q_heads: 2
+  readout: tied
+  rms_eps: 1.0e-06
+  rope_base: 10000.0
+  type: composition
+  vocab_size: 16384
+  window: 128
+train:
+  beta1: 0.9
+  beta2: 0.95
+  ckpt_every: 100000000
+  dtype: fp32
+  grad_clip: 1.0
+  log_every: 5
+  lr: 0.001
+  min_tok_s: 0
+  seed: 42
+  val_every: 100000000
+  warmup_pct: 0.05
+  weight_decay: 0.1
+pipeline:
+- batch_size: 4
+  dataset: nemotron-pretrain-code-concepts
+  lr: 0.001
+  name: pretrain-code-concepts-32k
+  seed: 92
+  sequence_length: 32768
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-formal-logic
+  lr: 0.001
+  name: pretrain-formal-logic-32k
+  seed: 52
+  sequence_length: 32768
+  total_tokens: 1048576
+optim:
+  lr: 0.001
+  warmup_pct: 0.05
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  name: ademamix
