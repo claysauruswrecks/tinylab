@@ -46,12 +46,43 @@ def build_v1(cfg: V1Config):
     return model, None  # V1 computes mask internally
 
 
-def bench(model, mask, dataset, steps: int, compile_model: bool = False) -> BenchSpeedResult:
+def bench(model, mask, dataset, steps: int, compile_model: bool = False,
+          optimizer_name: str = "adamw") -> BenchSpeedResult:
     """Run `steps` training iterations and return timing stats."""
     model.train()
     if compile_model:
         model = torch.compile(model, mode="reduce-overhead")
-    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
+    from ...train.optimizers import get_optimizer, MuonWithAuxAdam
+    if optimizer_name == "muon":
+        # Muon requires 2D params only. Check if model has 1D params.
+        muon_params = [p for p in model.parameters() if p.ndim >= 2]
+        other_params = [p for p in model.parameters() if p.ndim < 2]
+        if other_params:
+            # Fall back to MuonWithAuxAdam with AdamW for 1D params
+            print(f"  [muon] Model has 1D params, using MuonWithAuxAdam instead")
+            optimizer = MuonWithAuxAdam([
+                dict(params=muon_params, lr=0.02, weight_decay=0.1, momentum=0.95,
+                     ns_steps=5, ns_coefficients=(3.4445, -4.775, 2.0315)),
+                dict(params=other_params, lr=1e-4, weight_decay=0.01, betas=(0.9, 0.95)),
+            ])
+        else:
+            optimizer = get_optimizer(optimizer_name, model.parameters(), lr=1e-4)
+    elif optimizer_name == "muon_with_aux_adam":
+        # MuonWithAuxAdam requires split param groups (2D+ vs 1D)
+        muon_params = [p for p in model.parameters() if p.ndim >= 2]
+        other_params = [p for p in model.parameters() if p.ndim < 2]
+        if not muon_params or not other_params:
+            raise ValueError(
+                "MuonWithAuxAdam requires both 2D+ and 1D parameters. "
+                "Use 'muon' for models with only 2D parameters."
+            )
+        optimizer = MuonWithAuxAdam([
+            dict(params=muon_params, lr=0.02, weight_decay=0.1, momentum=0.95,
+                 ns_steps=5, ns_coefficients=(3.4445, -4.775, 2.0315)),
+            dict(params=other_params, lr=1e-4, weight_decay=0.01, betas=(0.9, 0.95)),
+        ])
+    else:
+        optimizer = get_optimizer(optimizer_name, model.parameters(), lr=1e-4)
     dl = create_dataloader(dataset)
     model_vocab_size = model.c.vocab_size
 
@@ -120,6 +151,8 @@ def main():
     parser.add_argument("--n-layers", type=int, default=6, help="Number of layers")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile")
     parser.add_argument("--output-dir", default="bench", help="Output directory")
+    parser.add_argument("--optimizers", nargs="+", default=["adamw", "lion", "muon", "muon_with_aux_adam"],
+                        help="Optimizers to benchmark (default: adamw lion muon muon_with_aux_adam)")
     args = parser.parse_args()
 
     seq_len = args.seq_len
@@ -185,36 +218,44 @@ def main():
     v1_params = sum(p.numel() for p in v1.parameters())
     print(f"  V1 params: {v1_params:,}")
 
-    # Benchmark V0
     compile_label = " (compiled)" if args.compile else ""
-    print(f"\n=== Benchmarking V0{compile_label} ({args.steps} steps) ===")
-    r0 = bench(v0, mask_v0, ds_v0, args.steps, compile_model=args.compile)
-    print(
-        f"  V0  avg_loss={r0.avg_loss:.4f}  "
-        f"final={r0.final_loss:.4f}  "
-        f"{r0.steps_per_second:.3f} steps/s  "
-        f"{r0.elapsed:.1f}s"
-    )
 
-    # V1
-    print(f"\n=== Benchmarking V1{compile_label} ({args.steps} steps) ===")
-    r1 = bench(v1, mask_v1, ds_v1, args.steps, compile_model=args.compile)
-    print(
-        f"  V1  avg_loss={r1.avg_loss:.4f}  "
-        f"final={r1.final_loss:.4f}  "
-        f"{r1.steps_per_second:.3f} steps/s  "
-        f"{r1.elapsed:.1f}s"
-    )
+    # Collect results: {variant: {optim: result}}
+    results = {"V0": {}, "V1": {}}
 
-    # Comparison
-    print(f"\n{'=' * 60}")
-    print(f"{'Variant':<10} {'Params':>10} {'Steps/s':>10} {'Loss':>10} {'Total(s)':>10}")
-    print(f"{'=' * 60}")
-    print(f"{'V0':<10} {v0_params:>10,} {r0.steps_per_second:>10.3f} {r0.final_loss:>10.4f} {r0.elapsed:>10.1f}")
-    print(f"{'V1':<10} {v1_params:>10,} {r1.steps_per_second:>10.3f} {r1.final_loss:>10.4f} {r1.elapsed:>10.1f}")
-    ratio = r1.steps_per_second / r0.steps_per_second
-    print(f"{'V1/V0 ratio':<10} {'':>10} {ratio:>10.2f}x")
-    print(f"{'=' * 60}")
+    for opt_name in args.optimizers:
+        print(f"\n=== Benchmarking V0{compile_label} with {opt_name} ({args.steps} steps) ===")
+        r0 = bench(v0, mask_v0, ds_v0, args.steps, compile_model=args.compile,
+                   optimizer_name=opt_name)
+        print(
+            f"  V0/{opt_name}  avg_loss={r0.avg_loss:.4f}  "
+            f"final={r0.final_loss:.4f}  "
+            f"{r0.steps_per_second:.3f} steps/s  "
+            f"{r0.elapsed:.1f}s"
+        )
+        results["V0"][opt_name] = r0
+
+        print(f"\n=== Benchmarking V1{compile_label} with {opt_name} ({args.steps} steps) ===")
+        r1 = bench(v1, mask_v1, ds_v1, args.steps, compile_model=args.compile,
+                   optimizer_name=opt_name)
+        print(
+            f"  V1/{opt_name}  avg_loss={r1.avg_loss:.4f}  "
+            f"final={r1.final_loss:.4f}  "
+            f"{r1.steps_per_second:.3f} steps/s  "
+            f"{r1.elapsed:.1f}s"
+        )
+        results["V1"][opt_name] = r1
+
+    # Print comparison table
+    print(f"\n{'=' * 80}")
+    print(f"{'Variant':<10} {'Optimizer':<12} {'Params':>10} {'Steps/s':>10} {'Loss':>10} {'Total(s)':>10}")
+    print(f"{'=' * 80}")
+    for variant in ["V0", "V1"]:
+        for opt_name in args.optimizers:
+            r = results[variant][opt_name]
+            params = v0_params if variant == "V0" else v1_params
+            print(f"{variant:<10} {opt_name:<12} {params:>10,} {r.steps_per_second:>10.3f} {r.final_loss:>10.4f} {r.elapsed:>10.1f}")
+    print(f"{'=' * 80}")
 
     # Write CSV to output_dir
     out = Path(args.output_dir)
@@ -222,10 +263,13 @@ def main():
     csv_path = out / "bench_speed_results.csv"
     with open(csv_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["variant", "params", "steps_per_second", "final_loss", "elapsed"])
-        writer.writerow(["V0", v0_params, f"{r0.steps_per_second:.3f}", f"{r0.final_loss:.4f}", f"{r0.elapsed:.1f}"])
-        writer.writerow(["V1", v1_params, f"{r1.steps_per_second:.3f}", f"{r1.final_loss:.4f}", f"{r1.elapsed:.1f}"])
-        writer.writerow(["V1/V0 ratio", "", f"{ratio:.2f}x", "", ""])
+        writer.writerow(["variant", "optimizer", "params", "steps_per_second", "final_loss", "elapsed"])
+        for variant in ["V0", "V1"]:
+            params = v0_params if variant == "V0" else v1_params
+            for opt_name in args.optimizers:
+                r = results[variant][opt_name]
+                writer.writerow([variant, opt_name, params, f"{r.steps_per_second:.3f}",
+                                 f"{r.final_loss:.4f}", f"{r.elapsed:.1f}"])
     print(f"Results written to {csv_path}")
 
 
