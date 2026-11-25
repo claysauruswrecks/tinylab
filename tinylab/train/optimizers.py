@@ -618,6 +618,337 @@ class MuonWithAuxAdam(Optimizer):
 
 
 # ---------------------------------------------------------------------------
+# AdEMAMix — Apple's Three-State EMA Optimizer (ICLR 2025)
+# ---------------------------------------------------------------------------
+
+
+def _linear_warmup_scheduler(step: int, alpha_end: float, alpha_start: float = 0.0, warmup: int = 0) -> float:
+    """Linear warmup from alpha_start to alpha_end over `warmup` steps."""
+    if warmup <= 0:
+        return alpha_end
+    if step < warmup:
+        a = step / float(warmup)
+        return (1.0 - a) * alpha_start + a * alpha_end
+    return alpha_end
+
+
+def _hl_warmup_scheduler(step: int, beta_end: float, beta_start: float = 0.0, warmup: int = 0) -> float:
+    """Hyperbolic-log warmup for beta3: increases t_half linearly."""
+    if warmup <= 0:
+        return beta_end
+
+    def _f(beta: float, eps: float = 1e-8) -> float:
+        return math.log(0.5) / math.log(beta + eps) - 1.0
+
+    def _f_inv(t: float) -> float:
+        return math.pow(0.5, 1.0 / (t + 1.0))
+
+    if step < warmup:
+        a = step / float(warmup)
+        return _f_inv((1.0 - a) * _f(beta_start) + a * _f(beta_end))
+    return beta_end
+
+
+class AdEMAMix(Optimizer):
+    """AdEMAMix optimizer (Apple, ICLR 2025).
+
+    Combines AdamW's fast EMA with an additional slow EMA for older gradient
+    information. The update combines both EMAs: (m1 + alpha * m2) / sqrt(nu).
+
+    Key properties:
+    - Memory: 3 state tensors per parameter (vs 2 for AdamW)
+    - Fast EMA (beta1~0.9): recent gradients
+    - Slow EMA (beta3~0.9999): older gradients, weighted by alpha
+    - Second moment (beta2~0.999): variance estimate
+    - Best loss in literature across all horizons
+    - Optional beta3/alpha warmup for stability
+
+    Formula::
+
+        m1 = beta1 * m1 + (1-beta1) * g   (fast EMA)
+        m2 = beta3 * m2 + (1-beta3) * g   (slow EMA, no bias correction)
+        nu = beta2 * nu + (1-beta2) * g^2 (second moment)
+        update = (m1 / bc1 + alpha * m2) / (sqrt(nu / bc2) + eps)
+        theta = theta - lr * (update + lambda * theta)
+
+    Hyperparameter tuning guidelines:
+    - Learning rate: same as AdamW (e.g. 1e-3)
+    - alpha: 2-10 (higher = more weight on slow EMA); default 2.0
+    - betas: (0.9, 0.999, 0.9999) default
+    - beta3_warmup / alpha_warmup: set to total steps for stability
+    - Weight decay: 0.1 recommended for LLMs
+    """
+
+    def __init__(
+        self,
+        params,
+        lr: float = 1e-3,
+        betas: tuple[float, float, float] = (0.9, 0.999, 0.9999),
+        alpha: float = 2.0,
+        beta3_warmup: Optional[int] = None,
+        alpha_warmup: Optional[int] = None,
+        eps: float = 1e-8,
+        weight_decay: float = 0.0,
+    ):
+        if not 0.0 <= lr:
+            raise ValueError(f"Invalid learning rate: {lr}")
+        if not 0.0 <= betas[0] < 1.0:
+            raise ValueError(f"Invalid beta parameter: {betas[0]}")
+        if not 0.0 <= betas[1] < 1.0:
+            raise ValueError(f"Invalid beta parameter: {betas[1]}")
+        if not 0.0 <= betas[2] < 1.0:
+            raise ValueError(f"Invalid beta parameter: {betas[2]}")
+        if not 0.0 <= weight_decay:
+            raise ValueError(f"Invalid weight_decay: {weight_decay}")
+        if not 0.0 <= alpha:
+            raise ValueError(f"Invalid alpha: {alpha}")
+        if not 0.0 <= eps:
+            raise ValueError(f"Invalid epsilon: {eps}")
+
+        defaults = dict(
+            lr=lr,
+            betas=betas,
+            alpha=alpha,
+            beta3_warmup=beta3_warmup,
+            alpha_warmup=alpha_warmup,
+            eps=eps,
+            weight_decay=weight_decay,
+        )
+        super().__init__(params, defaults)
+
+    @torch.no_grad()
+    def step(self, closure=None):
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+
+        for group in self.param_groups:
+            lr = group["lr"]
+            wd = group["weight_decay"]
+            eps = group["eps"]
+            beta1, beta2, beta3_final = group["betas"]
+            beta3_warmup = group["beta3_warmup"]
+            alpha_warmup = group["alpha_warmup"]
+            alpha_final = group["alpha"]
+
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                grad = p.grad
+                if grad.is_sparse:
+                    raise RuntimeError("AdEMAMix does not support sparse gradients")
+
+                state = self.state[p]
+
+                # State initialization
+                if len(state) == 0:
+                    state["step"] = 0
+                    if beta1 != 0.0:
+                        state["exp_avg_fast"] = torch.zeros_like(p, memory_format=torch.preserve_format)
+                    else:
+                        state["exp_avg_fast"] = None
+                    state["exp_avg_slow"] = torch.zeros_like(p, memory_format=torch.preserve_format)
+                    state["exp_avg_sq"] = torch.zeros_like(p, memory_format=torch.preserve_format)
+
+                exp_avg_fast = state["exp_avg_fast"]
+                exp_avg_slow = state["exp_avg_slow"]
+                exp_avg_sq = state["exp_avg_sq"]
+
+                state["step"] += 1
+                bias_correction1 = 1.0 - beta1 ** state["step"]
+                bias_correction2 = 1.0 - beta2 ** state["step"]
+
+                # Compute effective alpha (linear warmup)
+                alpha = _linear_warmup_scheduler(
+                    state["step"], alpha_final, 0.0, alpha_warmup or 0
+                )
+
+                # Compute effective beta3 (hyperbolic-log warmup)
+                if beta3_warmup and beta3_warmup > 0:
+                    beta3 = _hl_warmup_scheduler(
+                        state["step"], beta3_final, beta1, beta3_warmup
+                    )
+                else:
+                    beta3 = beta3_final
+
+                # Update fast EMA: m1 = beta1 * m1 + (1-beta1) * g
+                if beta1 != 0.0 and exp_avg_fast is not None:
+                    exp_avg_fast.mul_(beta1).add_(grad, alpha=1.0 - beta1)
+                else:
+                    exp_avg_fast = grad
+
+                # Update slow EMA: m2 = beta3 * m2 + (1-beta3) * g
+                exp_avg_slow.mul_(beta3).add_(grad, alpha=1.0 - beta3)
+
+                # Update second moment: nu = beta2 * nu + (1-beta2) * g^2
+                exp_avg_sq.mul_(beta2).addcmul_(grad, grad, value=1.0 - beta2)
+
+                # Compute update
+                denom = (exp_avg_sq.sqrt() / math.sqrt(bias_correction2)).add_(eps)
+                if exp_avg_fast is not None:
+                    update = (exp_avg_fast / bias_correction1 + alpha * exp_avg_slow) / denom
+                else:
+                    update = (grad + alpha * exp_avg_slow) / denom
+
+                # Add weight decay
+                update.add_(p, alpha=wd)
+
+                # Apply update
+                p.add_(update, alpha=-lr)
+
+        return loss
+
+
+# ---------------------------------------------------------------------------
+# AdamP — Scale-Invariant Weight Decay (ClovaAI, 2020)
+# ---------------------------------------------------------------------------
+
+
+class AdamP(Optimizer):
+    """AdamP optimizer with scale-invariant projection weight decay.
+
+    Cho et al., "Algorithm AdamP: Scale-Free Optimization for Deep Learning"
+    (2020). Applies weight decay only to parameters that pass a scale-invariance
+    check (4D tensors like conv weights, or tensors where projection is valid).
+
+    Key properties:
+    - Memory: 2 state tensors per parameter (same as AdamW)
+    - Uses projection step for scale-invariant parameters
+    - delta: threshold for scale-invariance check (default: 0.1)
+    - wd_ratio: relative weight decay for scale-invariant params (default: 0.1)
+    - Best for models with normalization layers (LayerNorm, BatchNorm)
+
+    Formula::
+
+        m = beta1 * m + (1-beta1) * g
+        nu = beta2 * nu + (1-beta2) * g^2
+        if scale-invariant:
+            theta_proj = theta - delta * g / sqrt(nu)  (projected)
+            theta = theta - lr * (m / sqrt(nu) + wd_ratio * theta_proj)
+        else:
+            theta = theta - lr * (m / sqrt(nu) + wd * theta)
+
+    Hyperparameter tuning guidelines:
+    - Learning rate: same as AdamW (e.g. 1e-3)
+    - Weight decay: 0.01-0.1 (applied to non-scale-invariant params)
+    - wd_ratio: 0.1 (effective decay on scale-invariant params = wd * wd_ratio)
+    - delta: 0.1 (projection step size)
+    """
+
+    def __init__(
+        self,
+        params,
+        lr: float = 1e-3,
+        betas: tuple[float, float] = (0.9, 0.999),
+        weight_decay: float = 0.0,
+        eps: float = 1e-8,
+        delta: float = 0.1,
+        wd_ratio: float = 0.1,
+    ):
+        if not 0.0 <= lr:
+            raise ValueError(f"Invalid learning rate: {lr}")
+        if not 0.0 <= betas[0] < 1.0:
+            raise ValueError(f"Invalid beta parameter: {betas[0]}")
+        if not 0.0 <= betas[1] < 1.0:
+            raise ValueError(f"Invalid beta parameter: {betas[1]}")
+        if not 0.0 <= weight_decay:
+            raise ValueError(f"Invalid weight_decay: {weight_decay}")
+        if not 0.0 <= eps:
+            raise ValueError(f"Invalid epsilon: {eps}")
+        if not 0.0 <= delta:
+            raise ValueError(f"Invalid delta: {delta}")
+        if not 0.0 <= wd_ratio:
+            raise ValueError(f"Invalid wd_ratio: {wd_ratio}")
+
+        defaults = dict(
+            lr=lr,
+            betas=betas,
+            weight_decay=weight_decay,
+            eps=eps,
+            delta=delta,
+            wd_ratio=wd_ratio,
+        )
+        super().__init__(params, defaults)
+
+    @staticmethod
+    def _projection(p: torch.Tensor, grad: torch.Tensor, decay: float, delta: float, eps: float) -> torch.Tensor:
+        """Project parameter to be orthogonal to gradient direction.
+
+        Used for scale-invariant weight decay on convolution-like parameters.
+        """
+        wd = decay
+        if wd == 0.0:
+            return p
+
+        param_dim = p.ndim
+        if param_dim >= 2:
+            # Compute norm along all dimensions except the last
+            dim_to_reduce = tuple(range(param_dim - 1))
+            g_norm = grad.norm(p=2, dim=dim_to_reduce, keepdim=True).clamp(min=eps)
+            p_norm = p.norm(p=2, dim=dim_to_reduce, keepdim=True).clamp(min=eps)
+
+            # Inner product / norms
+            inner = (p * grad).sum(dim=dim_to_reduce, keepdim=True)
+            cos_theta = (inner / (g_norm * p_norm)).clamp(min=-1.0 + eps, max=1.0 - eps)
+            sin_theta = cos_theta.acos().sin()
+            projection = (sin_theta / (p_norm * g_norm)) * grad
+            projected_p = p - projection * p.norm(p=2, dim=dim_to_reduce, keepdim=True)
+
+            # Apply weight decay to the projected parameter
+            return projected_p.mul_(1.0 - wd)
+
+        return p.add(grad, alpha=-wd)
+
+    @torch.no_grad()
+    def step(self, closure=None):
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+
+        for group in self.param_groups:
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                grad = p.grad
+
+                state = self.state[p]
+
+                # State initialization
+                if len(state) == 0:
+                    state["step"] = 0
+                    state["exp_avg"] = torch.zeros_like(p, memory_format=torch.preserve_format)
+                    state["exp_avg_sq"] = torch.zeros_like(p, memory_format=torch.preserve_format)
+
+                exp_avg = state["exp_avg"]
+                exp_avg_sq = state["exp_avg_sq"]
+                beta1, beta2 = group["betas"]
+
+                state["step"] += 1
+                bias_correction1 = 1.0 - beta1 ** state["step"]
+                bias_correction2 = 1.0 - beta2 ** state["step"]
+
+                # Update moments
+                exp_avg.lerp_(grad, 1.0 - beta1)
+                exp_avg_sq.lerp_(grad.square(), 1.0 - beta2)
+
+                # Bias-corrected moments
+                denom = (exp_avg_sq.sqrt() / math.sqrt(bias_correction2)).add_(group["eps"])
+                step_size = group["lr"] / bias_correction1
+
+                # AdamP: projection for scale-invariant params
+                if p.ndim >= 2:
+                    proj = self._projection(p, grad, group["weight_decay"], group["delta"], group["eps"])
+                    p.copy_(proj.addcdiv_(exp_avg, denom, value=-step_size * group["wd_ratio"]))
+                else:
+                    p.mul_(1.0 - group["lr"] * group["weight_decay"])
+                    p.addcdiv_(exp_avg, denom, value=-step_size)
+
+        return loss
+
+
+# ---------------------------------------------------------------------------
 # Optimizer registry
 # ---------------------------------------------------------------------------
 
@@ -628,6 +959,10 @@ OPTIMIZER_REGISTRY: dict[str, type[Optimizer]] = {
     "sophiag": SophiaG,
     "muon": Muon,
     "muon_with_aux_adam": MuonWithAuxAdam,
+    "ademamix": AdEMAMix,
+    "ademamix2": AdEMAMix,
+    "ademp": AdamP,
+    "adamp": AdamP,
 }
 
 

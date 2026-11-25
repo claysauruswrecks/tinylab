@@ -13,6 +13,8 @@ import torch.nn as nn
 
 from tinylab.train.optimizers import (
     AdamW,
+    AdamP,
+    AdEMAMix,
     Lion,
     SophiaG,
     Muon,
@@ -21,6 +23,8 @@ from tinylab.train.optimizers import (
     list_optimizers,
     OPTIMIZER_REGISTRY,
 )
+
+import torch.nn.functional as F
 
 
 # ---------------------------------------------------------------------------
@@ -659,8 +663,151 @@ class TestRegistry:
 
     def test_registry_contains_all(self):
         """OPTIMIZER_REGISTRY should contain all expected optimizers."""
-        expected = {"adamw", "lion", "sophia", "sophiag", "muon", "muon_with_aux_adam"}
+        expected = {"adamw", "lion", "sophia", "sophiag", "muon", "muon_with_aux_adam",
+                    "ademamix", "ademamix2", "ademp", "adamp"}
         assert set(OPTIMIZER_REGISTRY.keys()) == expected
+
+
+# ---------------------------------------------------------------------------
+# AdEMAMix tests
+# ---------------------------------------------------------------------------
+
+
+class TestAdEMAMix:
+    """Tests for the AdEMAMix optimizer."""
+
+    def test_basic_step_reduces_loss(self):
+        """AdEMAMix should reduce loss on a simple regression problem."""
+        torch.manual_seed(42)
+        model = SimpleModel()
+        opt = AdEMAMix(model.parameters(), lr=1e-3, weight_decay=0.01)
+        losses = []
+        for _ in range(200):
+            X, y = make_data(16, 16)
+            opt.zero_grad()
+            loss = F.mse_loss(model(X), y)
+            loss.backward()
+            opt.step()
+            losses.append(loss.item())
+        assert losses[-1] < losses[0], f"Final loss {losses[-1]:.4f} should be < initial {losses[0]:.4f}"
+
+    def test_state_has_three_states(self):
+        """AdEMAMix should maintain 3 state tensors per parameter."""
+        model = SimpleModel()
+        opt = AdEMAMix(model.parameters(), lr=1e-3)
+        X, y = make_data(4, 16)
+        opt.zero_grad()
+        loss = F.mse_loss(model(X), y)
+        loss.backward()
+        opt.step()
+        for p in model.parameters():
+            if p.grad is not None:
+                state = opt.state[p]
+                assert "exp_avg_fast" in state
+                assert "exp_avg_slow" in state
+                assert "exp_avg_sq" in state
+                assert len(state) == 4  # step + 3 tensors
+
+    def test_weight_decay_reduces_norm(self):
+        """AdEMAMix with weight_decay should reduce parameter norm."""
+        torch.manual_seed(42)
+        model = SimpleModel()
+        # Start with large weights
+        for p in model.parameters():
+            p.data.mul_(10.0)
+        initial_norm = sum(p.norm().item() for p in model.parameters())
+        opt = AdEMAMix(model.parameters(), lr=1e-3, weight_decay=0.5)
+        for _ in range(200):
+            X, y = make_data(16, 16)
+            opt.zero_grad()
+            loss = F.mse_loss(model(X), y)
+            loss.backward()
+            opt.step()
+        final_norm = sum(p.norm().item() for p in model.parameters())
+        assert final_norm < initial_norm
+
+    def test_different_alpha(self):
+        """AdEMAMix should work with different alpha values."""
+        for alpha in [0.5, 2.0, 5.0, 10.0]:
+            torch.manual_seed(42)
+            model = SimpleModel()
+            opt = AdEMAMix(model.parameters(), lr=1e-3, alpha=alpha)
+            X, y = make_data(8, 16)
+            opt.zero_grad()
+            loss = F.mse_loss(model(X), y)
+            loss.backward()
+            opt.step()
+            # Should not raise
+
+
+# ---------------------------------------------------------------------------
+# AdamP tests
+# ---------------------------------------------------------------------------
+
+
+class TestAdamP:
+    """Tests for the AdamP optimizer."""
+
+    def test_basic_step_reduces_loss(self):
+        """AdamP should reduce loss on a simple regression problem."""
+        torch.manual_seed(42)
+        model = SimpleModel()
+        opt = AdamP(model.parameters(), lr=1e-3, weight_decay=0.01)
+        losses = []
+        for _ in range(200):
+            X, y = make_data(16, 16)
+            opt.zero_grad()
+            loss = F.mse_loss(model(X), y)
+            loss.backward()
+            opt.step()
+            losses.append(loss.item())
+        assert losses[-1] < losses[0], f"Final loss {losses[-1]:.4f} should be < initial {losses[0]:.4f}"
+
+    def test_state_has_two_moments(self):
+        """AdamP should maintain 2 state tensors per parameter."""
+        model = SimpleModel()
+        opt = AdamP(model.parameters(), lr=1e-3)
+        X, y = make_data(4, 16)
+        opt.zero_grad()
+        loss = F.mse_loss(model(X), y)
+        loss.backward()
+        opt.step()
+        for p in model.parameters():
+            if p.grad is not None:
+                state = opt.state[p]
+                assert "exp_avg" in state
+                assert "exp_avg_sq" in state
+
+    def test_weight_decay_reduces_norm(self):
+        """AdamP with weight_decay should reduce parameter norm."""
+        torch.manual_seed(42)
+        model = SimpleModel()
+        # Start with large weights
+        for p in model.parameters():
+            p.data.mul_(10.0)
+        initial_norm = sum(p.norm().item() for p in model.parameters())
+        opt = AdamP(model.parameters(), lr=1e-3, weight_decay=0.5, wd_ratio=0.01)
+        for _ in range(300):
+            X, y = make_data(16, 16)
+            opt.zero_grad()
+            loss = F.mse_loss(model(X), y)
+            loss.backward()
+            opt.step()
+        final_norm = sum(p.norm().item() for p in model.parameters())
+        assert final_norm < initial_norm
+
+    def test_different_delta(self):
+        """AdamP should work with different delta values."""
+        for delta in [0.01, 0.1, 1.0]:
+            torch.manual_seed(42)
+            model = SimpleModel()
+            opt = AdamP(model.parameters(), lr=1e-3, delta=delta)
+            X, y = make_data(8, 16)
+            opt.zero_grad()
+            loss = F.mse_loss(model(X), y)
+            loss.backward()
+            opt.step()
+            # Should not raise
 
 
 # ---------------------------------------------------------------------------
