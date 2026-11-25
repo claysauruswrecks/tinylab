@@ -1261,7 +1261,7 @@ class TokenizedDataset:
         Returns:
             Normalized probability distribution [vocab_size].
         """
-        from .adaptive_softmax import compute_neg_prob
+        from tinylab.model.adaptive_softmax import compute_neg_prob
 
         all_ids: list[int] = []
         count = 0
