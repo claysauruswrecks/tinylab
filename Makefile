@@ -83,7 +83,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled bench-composition-cpu-native-sweep bench-composition-cpu-native-sweep-compile bench-composition-full-frontier-sweep-8k bench-composition-full-frontier-sweep-16k bench-composition-full-frontier-sweep-8k-compile bench-composition-full-frontier-sweep-16k-compile dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp train-composition-ramp-smoke train-composition-optimized train-composition-optimized-smoke train-composition-optimized-infer bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled bench-composition-cpu-native-sweep bench-composition-cpu-native-sweep-compile bench-composition-full-frontier-sweep-8k bench-composition-full-frontier-sweep-16k bench-composition-full-frontier-sweep-8k-compile bench-composition-full-frontier-sweep-16k-compile dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -110,6 +110,9 @@ help:
 	@echo "  make train-composition-pretrain                  Staged pretrain: composition d128 l3 r3 w128 (6 stages, ~8.5B tokens)"
 	@echo "  make train-composition-ramp                  Ramp: 27 stages, 8k→16k→32k→64k + 7 reasoning (2.1B tokens)"
 	@echo "  make train-composition-ramp-smoke            Ramp smoketest: 27 stages, 1M tokens each"
+	@echo "  make train-composition-optimized             Optimized: Muon + MoL + MOR + LoGo + max-autotune, d256 l3 r3 w128"
+	@echo "  make train-composition-optimized-smoke       Optimized smoketest: 27 stages, 1M tokens each"
+	@echo "  make train-composition-optimized-infer       Optimized inference: verify MoL/LoGo, DRY-C + LZ penalties"
 	@echo "  make train-all-parallel Parallel grid runner (requires WORKERS=N)"
 	@echo ""
 	@echo "Benchmarking:"
@@ -963,6 +966,88 @@ train-composition-ramp-smoke:
 		--wandb-project m2r-composition-ramp-smoke-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition ramp smoketest complete ==="
+
+# ---------------------------------------------------------------------------
+# Composition Model Optimized: Muon + MoL + MOR + LoGo + max-autotune
+#
+# Architecture: d256 l3 r3 w128 (w256 d512 l3 r3)
+# Optimizer: MuonWithAuxAdam (muon for 2D params, AdamW for 1D params)
+# Compile: max-autotune (peak performance, disables checkpointing)
+# Structure: d512 split into 4 thin layers (MoL), 3/4 active (k_active=3, n_blocks=4)
+# Components: MoL (mixture-of-layers) + MOR (router) + LoGo (local-global attention)
+#
+# Usage:
+#   make train-composition-optimized
+# ---------------------------------------------------------------------------
+
+.PHONY: train-composition-optimized
+
+train-composition-optimized:
+	@echo "=== Composition Model Optimized: d256 l3 r3 w128, Muon + MoL + MOR + LoGo + max-autotune ==="
+	@echo "Pipeline: 27 stages, 50M tokens each (pretrain) + 100M tokens each (SFT reasoning) = ~2.04B total"
+	@echo "Optimizer: MuonWithAuxAdam | Compile: max-autotune | Checkpointing: disabled"
+	@echo "MoL: 4 thin layers, 3/4 active | LoGo: pool_ratio=4"
+	@echo "Dataset: Nemotron (HF cached), W&B online"
+	@echo "Config: experiments/composition-d256-l3-r3-w128-optimized.yaml"
+	@echo ""
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+		--model composition \
+		--config experiments/composition-d256-l3-r3-w128-optimized.yaml \
+		--data-source huggingface \
+		--compile \
+		--compile-mode max-autotune \
+		--wandb-project m2r-composition-optimized-$(shell date -u +%Y%m%dT%H%M%SZ)
+	@echo ""
+	@echo "=== Composition optimized pipeline complete ==="
+
+# ---------------------------------------------------------------------------
+# Composition Model Optimized — Smoketest
+#
+# Same pipeline as train-composition-optimized but 1M tokens per stage.
+# Fast validation run.
+#
+# Usage:
+#   make train-composition-optimized-smoke
+# ---------------------------------------------------------------------------
+
+.PHONY: train-composition-optimized-smoke train-composition-optimized-infer
+
+train-composition-optimized-smoke:
+	@echo "=== Composition Model Optimized Smoketest: d256 l3 r3 w128 ==="
+	@echo "Pipeline: 27 stages, 1M tokens each (smoketest)"
+	@echo "Optimizer: MuonWithAuxAdam | Compile: max-autotune | Checkpointing: disabled"
+	@echo "MoL: 4 thin layers, 3/4 active | LoGo: pool_ratio=4"
+	@echo "Dataset: Nemotron (HF cached), W&B online"
+	@echo "Config: experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml"
+	@echo ""
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+		--model composition \
+		--config experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml \
+		--data-source huggingface \
+		--compile \
+		--compile-mode max-autotune \
+		--wandb-project m2r-composition-optimized-smoke-$(shell date -u +%Y%m%dT%H%M%SZ)
+	@echo ""
+	@echo "=== Composition optimized smoketest complete ==="
+
+# ---------------------------------------------------------------------------
+# Composition Model Optimized — Inference Verification
+#
+# Loads the optimized model checkpoint, verifies MoL/LoGo config,
+# and tests generation with greedy, sampled, DRY-C, and LZ penalty modes.
+# Escapes character repetition basin via DRY-C + LZ penalties.
+#
+# Usage:
+#   make train-composition-optimized-infer
+# ---------------------------------------------------------------------------
+
+train-composition-optimized-infer:
+	@echo "=== Composition Model Optimized — Inference Verification ==="
+	@echo "Loading checkpoint, testing MoL/LoGo config, DRY-C + LZ penalties"
+	@echo ""
+	PYTHONPATH=.. uv run python scripts/verify_optimized_inference.py
+	@echo ""
+	@echo "=== Inference verification complete ==="
 
 # ---------------------------------------------------------------------------
 # Production Composition Benchmark: seq_len sweep (4k → 128k)

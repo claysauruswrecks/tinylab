@@ -129,6 +129,33 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.model, "n_rounds", args.n_rounds)
         if args.n_experts is not None:
             object.__setattr__(config.model, "n_experts", args.n_experts)
+        # MoL (Mixture of Layers)
+        if "mol_enabled" in exp_model:
+            object.__setattr__(config.model, "mol_enabled", exp_model["mol_enabled"])
+        if "mol_d_thin" in exp_model:
+            object.__setattr__(config.model, "mol_d_thin", exp_model["mol_d_thin"])
+        if "mol_n_blocks" in exp_model:
+            object.__setattr__(config.model, "mol_n_blocks", exp_model["mol_n_blocks"])
+        if "mol_k_active" in exp_model:
+            object.__setattr__(config.model, "mol_k_active", exp_model["mol_k_active"])
+        if "mol_d_ff" in exp_model:
+            object.__setattr__(config.model, "mol_d_ff", exp_model["mol_d_ff"])
+        if "mol_n_shared" in exp_model:
+            object.__setattr__(config.model, "mol_n_shared", exp_model["mol_n_shared"])
+        if "mol_load_balancing_coef" in exp_model:
+            object.__setattr__(config.model, "mol_load_balancing_coef", exp_model["mol_load_balancing_coef"])
+        if "mol_layers" in exp_model:
+            mol_layers = exp_model["mol_layers"]
+            if isinstance(mol_layers, list):
+                mol_layers = tuple(mol_layers)
+            elif isinstance(mol_layers, str) and mol_layers.strip():
+                mol_layers = tuple(int(x) for x in mol_layers.split(","))
+            object.__setattr__(config.model, "mol_layers", mol_layers if mol_layers else ())
+        # LoGo attention
+        if "logo" in exp_model:
+            object.__setattr__(config.model, "logo", exp_model["logo"])
+        if "logo_pool_ratio" in exp_model:
+            object.__setattr__(config.model, "logo_pool_ratio", exp_model["logo_pool_ratio"])
         # AMX v1 fixes: adaptive softmax, routing stat, imitation loss
         if args.adaptive_softmax is None and exp_model.get("adaptive_softmax"):
             args.adaptive_softmax = True
