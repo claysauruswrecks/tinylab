@@ -1,0 +1,70 @@
+# CompositionModel — Optimizer comparison: Lion
+# 2 stages × 1M tokens = 2M total
+# Model: composition-d256-l3-r3-w128
+
+model:
+  type: composition
+  d_model: 256
+  n_layers: 3
+  n_rounds: 3
+  n_experts: 3
+  window: 128
+  q_heads: 2
+  d_head: 128
+  kv_heads: 2
+  d_state: 32
+  d_ff: 512
+  vocab_size: 16384
+  rms_eps: 1e-6
+  rope_base: 10000.0
+  readout: tied
+  act: relu2
+
+optim:
+  name: lion
+  lr: 0.0001
+  warmup_pct: 0.05
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+
+train:
+  lr: 0.0001
+  warmup_pct: 0.05
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  dtype: fp32
+  seed: 42
+  log_every: 5
+  ckpt_every: 100000000
+  val_every: 100000000
+  min_tok_s: 0
+
+data:
+  sequence_length: 8192
+  batch_size: 4
+  data_source: huggingface
+  tokenizer: unicode
+
+compile:
+  mode: max-autotune
+
+pipeline:
+  - name: pretrain-code-concepts-8k
+    dataset: nemotron-pretrain-code-concepts
+    total_tokens: 1048576
+    lr: 0.0001
+    seed: 92
+    sequence_length: 8192
+    batch_size: 4
+
+  - name: pretrain-formal-logic-8k
+    dataset: nemotron-pretrain-formal-logic
+    total_tokens: 1048576
+    lr: 0.0001
+    seed: 52
+    sequence_length: 8192
+    batch_size: 4
