@@ -1491,3 +1491,14 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - Trade-off table comparing compute savings, stability, and complexity per method
 - Cross-references to context-window-extension, recurrent-looped-transformer, exposure-bias-literature-review, kaplan-hoffmann-scaling
 - index.md updated: total pages 293
+## [2026-11-24] create | Optimization Algorithms
+- New concept page: `concepts/optimization-algorithms.md` — comprehensive survey of 8 optimizers: AdamW (baseline), Lion (half-memory sign momentum), Sophia-G (diagonal Hessian), Muon (Newton-Schulz orthogonalization), MuonWithAuxAdam (hybrid), AdEMAMix (Apple, 3-state, best loss), AdamP (scale-invariant), SAGE (sign-adaptive gradient)
+- Includes formulas, defaults, state memory analysis, pros/cons, and benchmark findings
+- Cross-references to littlelearner-project, benchmarking-llm-pretraining, Deconstructing What Makes a Good Optimizer
+## [2026-11-24] create | Optimizer Comparison
+- New comparison page: `comparisons/optimizer-comparison.md` — side-by-side table of 9 optimizers across state tensors, memory, LR sensitivity, batch size sensitivity
+- Loss performance ranking for 124M Llama on FineWeb
+- Memory footprint ranking
+- Batch size sensitivity matrix
+- Recommendations for tinylab CPU-native training
+- index.md updated: total pages 315

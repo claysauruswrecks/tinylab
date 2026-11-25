@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-12 | Total pages: 293
+> Updated: 2026-11-24 | Total pages: 315
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -168,6 +168,7 @@
 - [[eliciting-invented-reasoning-traces|Eliciting Invented Reasoning Traces]] — STaR, TPT, Quiet-STaR, and outcome-RL as elicitation families for answer-only data
 |- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
 |- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
+|- [[optimization-algorithms|Optimization Algorithms]] — AdamW, Lion, Sophia-G, Muon, MuonWithAuxAdam, AdEMAMix, AdamP, SAGE: formulas, defaults, state memory, pros/cons, benchmark findings
 
 ## Looped Transformers (new 2026-09-24)
 
@@ -218,6 +219,7 @@
 ||- [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — Companion experiments: architecture efficiency vs. data curation precision; design rule for data mixes
 |||- [[frontier-learning-vs-curriculum-baselines|Frontier Learning vs Curriculum Baselines]] — Frontier learning expands support via mutation+exploration; fixed-pool methods only reweight; PLR is closest prior art; verdict: use frontier learning if task has a parameter vector, AdaRFT/CoDaPO if static set
 |||- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
+||- [[optimizer-comparison|Optimizer Comparison]] — AdamW, Lion, Sophia-G, Muon, AdEMAMix: state memory, loss ranking, batch sensitivity, tinylab recommendations
 
 ## Raw Articles
 
