@@ -951,6 +951,7 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     # Phase 2 block referenced 'dataset' which did not exist until Phase 3.
 
     # Resume: load model state, optimizer state, and training state from checkpoint if available
+    # Use strict=False to allow missing keys (e.g., adaptive_head when switching from CE to adaptive softmax)
     resume_step = 0
     resume_tokens_seen = 0
     resume_best_val_loss = float("inf")
@@ -959,7 +960,11 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         if ckpt_path.exists():
             ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
             if "model_state" in ckpt:
-                model.load_state_dict(ckpt["model_state"])
+                missing, unexpected = model.load_state_dict(ckpt["model_state"], strict=False)
+                if missing:
+                    print(f"  WARNING: missing keys (expected if switching loss type): {missing[:5]}")
+                if unexpected:
+                    print(f"  WARNING: unexpected keys: {unexpected[:5]}")
                 print(f"  Model state resumed from {ckpt_path}")
             else:
                 print(f"  WARNING: checkpoint {ckpt_path} has no model_state")
