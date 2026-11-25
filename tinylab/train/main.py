@@ -413,14 +413,63 @@ def train(args: argparse.Namespace) -> None:
         p.requires_grad = True
 
     # ------------------------------------------------------------------
-    # Optimizer
+    # Optimizer (factory — supports adamw, lion, sophia, muon)
     # ------------------------------------------------------------------
-    optimizer = torch.optim.AdamW(
-        model.parameters(),
-        lr=config.optim.lr,
-        weight_decay=config.optim.weight_decay,
-        betas=(config.optim.beta1, config.optim.beta2),
+    from tinylab.train.optimizers import (
+        AdamW,
+        Lion,
+        SophiaG,
+        Muon,
+        MuonWithAuxAdam,
     )
+
+    optimizer_name = config.optim.name.lower()
+
+    if optimizer_name == "muon":
+        muon_params = [p for p in model.parameters() if p.ndim >= 2]
+        other_params = [p for p in model.parameters() if p.ndim < 2]
+        ns_coefficients = tuple(float(x) for x in config.optim.muon_ns_coefficients.split(","))
+        optimizer = MuonWithAuxAdam([
+            dict(
+                params=muon_params,
+                lr=config.optim.lr,
+                weight_decay=config.optim.weight_decay,
+                momentum=config.optim.muon_momentum,
+                ns_steps=config.optim.muon_ns_steps,
+                ns_coefficients=ns_coefficients,
+                adjust_lr_fn=config.optim.muon_adjust_lr_fn,
+            ),
+            dict(
+                params=other_params,
+                lr=config.optim.lr * 0.1,
+                weight_decay=config.optim.weight_decay,
+                betas=(config.optim.beta1, config.optim.beta2),
+            ),
+        ])
+    elif optimizer_name == "sophia":
+        optimizer = SophiaG(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+            rho=config.optim.sophia_rho,
+            update_interval=config.optim.sophia_update_interval,
+        )
+        optimizer.set_batch_tokens(config.optim.sophia_batch_tokens)
+    elif optimizer_name == "lion":
+        optimizer = Lion(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+        )
+    else:
+        optimizer = AdamW(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+        )
 
     # ------------------------------------------------------------------
     # LR scheduler
@@ -1002,17 +1051,67 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     for p in model.parameters():
         p.requires_grad = True
 
-    # Optimizer
-    if config.optim.lr <= 0:
-        raise ValueError(f"Learning rate must be positive, got {config.optim.lr}")
-    if config.optim.warmup_steps < 0:
-        raise ValueError(f"Warmup steps must be non-negative, got {config.optim.warmup_steps}")
-    optimizer = torch.optim.AdamW(
-        model.parameters(),
-        lr=config.optim.lr,
-        weight_decay=config.optim.weight_decay,
-        betas=(config.optim.beta1, config.optim.beta2),
+    # ------------------------------------------------------------------
+    # Optimizer (factory — supports adamw, lion, sophia, muon)
+    # ------------------------------------------------------------------
+    from tinylab.train.optimizers import (
+        AdamW,
+        Lion,
+        SophiaG,
+        Muon,
+        MuonWithAuxAdam,
+        get_optimizer,
     )
+
+    optimizer_name = config.optim.name.lower()
+
+    if optimizer_name == "muon":
+        # Muon handles 2D params; AdamW handles 1D params (embeddings, biases)
+        muon_params = [p for p in model.parameters() if p.ndim >= 2]
+        other_params = [p for p in model.parameters() if p.ndim < 2]
+        ns_coefficients = tuple(float(x) for x in config.optim.muon_ns_coefficients.split(","))
+        optimizer = MuonWithAuxAdam([
+            dict(
+                params=muon_params,
+                lr=config.optim.lr,
+                weight_decay=config.optim.weight_decay,
+                momentum=config.optim.muon_momentum,
+                ns_steps=config.optim.muon_ns_steps,
+                ns_coefficients=ns_coefficients,
+                adjust_lr_fn=config.optim.muon_adjust_lr_fn,
+            ),
+            dict(
+                params=other_params,
+                lr=config.optim.lr * 0.1,  # 10x smaller for 1D params
+                weight_decay=config.optim.weight_decay,
+                betas=(config.optim.beta1, config.optim.beta2),
+            ),
+        ])
+    elif optimizer_name == "sophia":
+        optimizer = SophiaG(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+            rho=config.optim.sophia_rho,
+            update_interval=config.optim.sophia_update_interval,
+        )
+        optimizer.set_batch_tokens(config.optim.sophia_batch_tokens)
+    elif optimizer_name == "lion":
+        optimizer = Lion(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+        )
+    else:
+        # Default: AdamW (including torch.optim.AdamW compatibility)
+        optimizer = AdamW(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+        )
 
     # Resume: load optimizer state if available
     if args.resume_from is not None:

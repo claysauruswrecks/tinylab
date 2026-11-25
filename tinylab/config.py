@@ -654,6 +654,7 @@ class OptimConfig(BaseModel):
     """Optimizer configuration."""
 
     model_config = ConfigDict(frozen=True, from_attributes=True)
+    name: str = "adamw"  # adamw, lion, sophia, muon
     lr: float = 3e-3
     min_lr_ratio: float = 0.1
     warmup_steps: int = 200
@@ -662,6 +663,15 @@ class OptimConfig(BaseModel):
     beta1: float = 0.9
     beta2: float = 0.95
     grad_clip: float = 1.0
+    # Sophia-G specific
+    sophia_rho: float = 0.01  # GNB clipping bound
+    sophia_update_interval: int = 10  # Hessian update frequency
+    sophia_batch_tokens: int = 16384  # Batch tokens for GNB estimator
+    # Muon specific
+    muon_momentum: float = 0.95
+    muon_ns_steps: int = 5  # Newton-Schulz iterations
+    muon_ns_coefficients: str = "3.4445,-4.775,2.0315"  # Quintic NS coefficients
+    muon_adjust_lr_fn: str = "match_rms_adamw"  # LR scaling strategy
 
 
 @dataclass(init=False)
