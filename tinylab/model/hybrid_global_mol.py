@@ -30,14 +30,27 @@ from ..model.swa import SlidingWindowAttention, swa_mask
 
 
 def _make_thin_config(c: ModelConfig, d_thin: int) -> ModelConfig:
-    """Create a ModelConfig with d_model=d_thin for thin block SWA."""
+    """Create a ModelConfig with d_model=d_thin for thin block SWA.
+
+    Scales d_head so that q_heads * d_head == d_thin, keeping the same
+    number of query heads.  Shared SWA uses the full config (d_head=128);
+    thin SWA uses a reduced d_head (e.g. d_thin=128, q_heads=2 → d_head=64).
+    """
+    q_heads = max(1, c.q_heads)
+    thin_d_head = max(1, d_thin // q_heads)
+    kv_heads = max(1, c.kv_heads)
+    # Scale kv_heads to keep GQA ratio, but clamp to q_heads
+    if kv_heads == q_heads:
+        thin_kv_heads = q_heads  # MQA-style: keep same head count
+    else:
+        thin_kv_heads = max(1, kv_heads * q_heads // q_heads)
     return ModelConfig(
         d_model=d_thin,
         d_ff=c.d_ff,
         n_layers=c.n_layers,
-        q_heads=max(1, c.q_heads),
-        kv_heads=max(1, c.kv_heads),
-        d_head=c.d_head,
+        q_heads=q_heads,
+        kv_heads=thin_kv_heads,
+        d_head=thin_d_head,
         vocab_size=c.vocab_size,
         rms_eps=c.rms_eps,
         window=c.window,
@@ -188,8 +201,8 @@ class SharedLoGoBlock(nn.Module):
         super().__init__()
         self.d_model = c.d_model
         self.d_head = c.d_head
-        self.num_heads = c.q_heads
-        self.num_kv_heads = c.kv_heads
+        self.num_heads = max(1, c.q_heads)
+        self.num_kv_heads = max(1, c.kv_heads)
         self.head_dim = c.d_head
         self.window = c.window
         self.pool_ratio = getattr(c, "mol_pool_ratio", 4)
@@ -371,15 +384,14 @@ class ThinLoGoBlock(nn.Module):
         super().__init__()
         self.d_thin = d_thin
         self.d_model = c.d_model
-        self.d_head = c.d_head
-        self.num_heads = max(1, c.q_heads)
-        self.head_dim = c.d_head
         self.window = c.window
         self.pool_ratio = pool_ratio
 
         # === LOCAL SWA (use a thin config) ===
         thin_c = _make_thin_config(c, d_thin)
         self.swa = SlidingWindowAttention(thin_c)
+        # Use thin config's d_head for global attention scale
+        self.head_dim = thin_c.d_head
 
         # === TRANSITIVE GLOBAL PROJECTIONS ===
         # Q from thin block's own input (shared with local)
