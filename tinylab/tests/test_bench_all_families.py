@@ -13,13 +13,19 @@ class TestBuildModel:
 
     @pytest.mark.parametrize("family", [
         "v0", "v1", "v2", "hybrid", "sandwich",
-        "composition", "rlt", "coconut", "lotus",
+        "rlt", "coconut", "lotus",
         "codi", "simcot", "fprm", "best_block",
         "chain_pool", "spec_router", "ultra",
     ])
     def test_build_all_families(self, family: str) -> None:
         """Each family should build without error at d=64, 1 layer."""
         model, mask = build_model(family, d_model=64, n_layers=1)
+        assert model is not None
+        assert isinstance(model, torch.nn.Module)
+
+    def test_build_composition(self) -> None:
+        """Composition family requires n_layers >= 3."""
+        model, mask = build_model("composition", d_model=64, n_layers=3)
         assert model is not None
         assert isinstance(model, torch.nn.Module)
 

@@ -48,8 +48,12 @@ class TestBuilderMap:
         model = _BUILDER_MAP["v0"](config)
         assert model is not None
 
-    def test_composition_builder_returns_module(self, config):
-        model = _BUILDER_MAP["composition"](config)
+    def test_composition_builder_returns_module(self):
+        """Composition requires n_layers >= 3."""
+        cfg = ModelConfig(
+            d_model=64, d_ff=128, n_layers=3, window=64, act="relu2", q_heads=4,
+        )
+        model = _BUILDER_MAP["composition"](cfg)
         assert model is not None
 
     def test_swcot_builder_returns_module(self, config):

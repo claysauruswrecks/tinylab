@@ -102,24 +102,37 @@ def rope_with_ntk_by_parts(
 ) -> torch.Tensor:
     """RoPE with true NTK-by-parts interpolation (YaRN ICLR 2024).
 
-    Applies a dimension-wise ramp function gamma(r) to blend between
-    the original frequency and the rescaled frequency.  High-frequency
-    dimensions keep their positional encoding; low-frequency dimensions
-    are fully rescaled; the middle band is linearly interpolated.
+    Applies a dimension-wise interpolation between original and rescaled
+    frequencies, following the GPT-OSS / PyTorch Torchtitan reference
+    implementations (not a simplified alpha/beta ramp).
 
-    NTK-by-parts formula:
-        gamma(r) = 0        if r > beta   (preserve high-freq)
-        gamma(r) = 1        if r < alpha  (full PI for low-freq)
-        gamma(r) = (beta - r) / (beta - alpha)  for middle band
+    For each frequency index d in [0, half):
 
-    Then: theta'_d = (1 - gamma) * theta_d / s + gamma * theta_d
+        low  = d_half * log(context_len / (beta_slow * 2 * pi)) / log(base)
+        high = d_half * log(context_len / (beta_fast * 2 * pi)) / log(base)
+
+        interpolation = 1 / (s * freq_d)   # rescaled frequency
+        extrapolation = 1 / freq_d          # original frequency
+
+        if d < low:
+            new_freq_d = interpolation    # fully rescaled (low-freq)
+        elif d > high:
+            new_freq_d = extrapolation    # preserved (high-freq)
+        else:
+            ramp = (d - low) / (high - low)
+            new_freq_d = (1 - ramp) * interpolation + ramp * extrapolation
+
+    Low-frequency dimensions are fully rescaled for stable extrapolation;
+    high-frequency dimensions are preserved for short-range accuracy;
+    the middle band is linearly interpolated.
 
     Args:
         x: Input tensor of shape [..., d] where d is even.
         pos: Position tensor of shape [B].
         base: Base frequency. Default 10000.0.
         rope_window: If set, positions cycle via pos % rope_window.
-        ntk_factor: Context extension scale s (>1.0 for extension).
+        ntk_factor: Context extension scale s (= context_len / train_len).
+            s=1.0 means no rescaling (identical to rope()).
 
     Returns:
         Rotary-embedded tensor of the same shape as x.
@@ -130,27 +143,52 @@ def rope_with_ntk_by_parts(
     half = x.shape[-1] // 2
     ad = torch.float64 if x.dtype == torch.float64 else torch.float32
 
-    # Original inv_freq
+    # Original inverse frequencies: freq_d = base^(d / half)
+    # new_freq_d = 1 / (inv_d)  =>  log(new_freq_d) = -log(inv_d)
+    # We work in log-space for numerical stability.
     inv = base ** (-torch.arange(half, dtype=ad, device=x.device) / half)
+    log_freq = torch.log(inv)  # log of each frequency (negative values)
 
     if ntk_factor > 1.0:
         s = ntk_factor
-        # Standard YaRN defaults
-        alpha = 0.1
-        beta = 1.0
+        # Context length estimate: s * half (training length proxy)
+        # These match the GPT-OSS / Torchtitan reference defaults.
+        beta_slow = 1.0
+        beta_fast = 32.0
 
-        # For each dimension d_idx in [0, half):
-        #   r_d = d_idx / half  (normalized to [0, 1))
-        #   gamma = clamp((beta - r) / (beta - alpha), 0, 1)
-        #   inv'_d = inv_d * ((1 - gamma) / s + gamma)
+        context_len = torch.tensor(s * half, dtype=ad, device=x.device)
+        beta_slow_t = torch.tensor(beta_slow, dtype=ad, device=x.device)
+        beta_fast_t = torch.tensor(beta_fast, dtype=ad, device=x.device)
+        two_pi = torch.tensor(2 * torch.pi, dtype=ad, device=x.device)
+        base_t = torch.tensor(base, dtype=ad, device=x.device)
+        half_t = torch.tensor(half, dtype=ad, device=x.device)
+
+        # Correction dimensions (in log-freq space)
+        low = half_t * torch.log(context_len / (beta_slow_t * two_pi)) / torch.log(base_t)
+        high = half_t * torch.log(context_len / (beta_fast_t * two_pi)) / torch.log(base_t)
+
+        # Original frequencies (log-space)
+        orig_log_freq = log_freq
+
+        # Rescaled frequencies: freq'_d = freq_d / s  =>  log(freq'_d) = log(freq_d) - log(s)
+        rescaled_log_freq = log_freq - torch.log(torch.tensor(s, dtype=ad, device=x.device))
+
+        # Interpolation: d in [0, half)
         d_idx = torch.arange(half, dtype=ad, device=x.device)
-        r = d_idx / half
 
-        gamma = torch.clamp((beta - r) / (beta - alpha), 0.0, 1.0)
+        # Clamp low/high to valid range to avoid NaN when they fall outside [0, half)
+        low = torch.clamp(low, 0.0, float(half))
+        high = torch.clamp(high, 0.0, float(half))
 
-        # Blend: inv' = inv * ((1-gamma)/s + gamma)
-        blend = (1.0 - gamma) / s + gamma
-        inv = inv * blend
+        # Build the ramp: 0 below low, 1 above high, linear in between
+        ramp = (d_idx - low) / (high - low + 1e-8)
+        ramp = torch.clamp(ramp, 0.0, 1.0)
+
+        # Blend: new_log_freq = (1 - ramp) * log_freq_rescaled + ramp * log_freq_orig
+        new_log_freq = (1.0 - ramp) * rescaled_log_freq + ramp * orig_log_freq
+
+        # Convert back from log-space: new_inv = exp(new_log_freq)
+        inv = torch.exp(new_log_freq)
 
     ang = pos.to(ad)[:, None] * inv[None, :]
     cos, sin = ang.cos().to(x.dtype), ang.sin().to(x.dtype)

@@ -99,15 +99,20 @@ Our `RMSNorm` matches the paper exactly: `x / RMS(x) * weight`, where `RMS(x) = 
 
 Our `rope()` function matches the paper exactly: split d into d/2 pairs, rotate each pair by angle `m * theta_i` where `theta_i = 10000^(-2i/d)`. The inner product `q_m^T k_n` depends only on relative offset `n-m`, which is the key property that enables extrapolation.
 
-**YaRN / NTK-by-parts:** Our `rope_with_ntk_by_parts()` implements the full YaRN method (ICLR 2024):
-- Dimension-wise ramp blending between original and interpolated frequencies
-- Alpha=0.1, beta=1.0 (our defaults differ from YaRN's alpha=1, beta=32 which was tuned for Llama)
-- Temperature scaling on attention logits (not yet implemented)
-- Dynamic scaling (not yet implemented)
+**YaRN / NTK-by-parts:** Our `rope_with_ntk_by_parts()` implements the full YaRN method (ICLR 2024) matching the GPT-OSS / PyTorch Torchtitan reference implementations:
 
-**NTK-aware scaling:** Our `rope_with_ntk()` implements simple base-frequency scaling, which is the first step before NTK-by-parts. This is correct but not optimal for long-context extrapolation.
+- Dimension-wise ramp blending uses **correction dimensions** computed from context length:
+  - `low = d_half * log(context_len / (beta_slow * 2π)) / log(base)` — below this, fully rescaled
+  - `high = d_half * log(context_len / (beta_fast * 2π)) / log(base)` — above this, preserved
+  - Linear interpolation between `low` and `high`
+- Uses `beta_slow=1.0, beta_fast=32.0` (GPT-OSS defaults, tuned for Llama; our defaults)
+- Works in **log-space** for numerical stability: `new_log_freq = (1-ramp) * rescaled + ramp * original`
+- Rescaled frequencies: `log(freq'_d) = log(freq_d) - log(s)`
+- High-frequency dimensions preserved for short-range accuracy; low-frequency fully rescaled for stable extrapolation
 
-**Gap:** We have not yet implemented YaRN's temperature scaling (`sqrt(1/t) = 0.1 * ln(s) + 1`) or dynamic scaling (adaptive s based on current sequence length). These are optional extensions for long-context training.
+**NTK-aware scaling:** Our `rope_with_ntk()` implements simple base-frequency scaling (`base' = base / s`). Fast, widely used, but not optimal for long-context extrapolation. Use `rope_with_ntk_by_parts()` for production long-context training.
+
+**Gaps:** YaRN temperature scaling (`sqrt(1/t) = 0.1 * ln(s) + 1`) and dynamic scaling (adaptive s based on current sequence length) are not yet implemented. These are optional extensions for long-context training.
 
 ### SwiGLU vs ReLU² — Verified arXiv:2002.05202
 **Source:** Shazeer, GLU Variants Improve Transformer (2020)

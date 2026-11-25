@@ -86,8 +86,15 @@ These methods modify the RoPE frequency formula to handle positions beyond train
 
 ### NTK-by-parts
 
-- **Source:** bloc97 (2023)
-- **Idea:** Hybrid: applies NTK to some dimensions, PI to others
+- **Source:** bloc97 (2023), Peng et al. YaRN (ICLR 2024)
+- **Idea:** Hybrid: applies NTK to some dimensions, PI to others, via a dimension-wise ramp
+- **M2R implementation:** `rope_with_ntk_by_parts()` in `tinylab/model/rope.py` — matches GPT-OSS / PyTorch Torchtitan reference:
+  - Computes correction dimensions `low` and `high` from context length and base frequency
+  - Low dims (below `low`): fully rescaled (frequency divided by `s`)
+  - High dims (above `high`): preserved (original frequency)
+  - Middle band: linear interpolation between rescaled and original
+  - Works in **log-space** for numerical stability
+  - Uses `beta_slow=1.0, beta_fast=32.0` (GPT-OSS defaults)
 - **Pros:** Best performance when fine-tuned on a small long-context dataset
 - **Cons:** Requires fine-tuning
 

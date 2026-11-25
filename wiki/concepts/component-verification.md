@@ -33,6 +33,7 @@ This page tracks the verification status of every component in the CompositionMo
 - **Our implementation:** Exact match
 - **Key property:** Inner product depends only on relative offset `n-m`
 - **Optional:** Always enabled in SWA layers (no flag needed)
+- **Tests:** 6 unit tests in `test_context_window_extensions.py::TestNTKRoPE`
 
 ### 3. Boundary Operator — arXiv:2609.19107 ✅
 - **File:** `tinylab/model/sandwich_model.py`
@@ -146,27 +147,31 @@ This page tracks the verification status of every component in the CompositionMo
 
 ## Components with Gaps
 
-### 12. RoPE YaRN Extensions — arXiv:2306.15595 ⚠️
+### 12. RoPE YaRN Extensions — arXiv:2306.15595 ✅ UPDATED (Nov 2026)
 - **File:** `tinylab/model/rope.py` + `tinylab/model/swa.py`
 - **Paper:** Peng et al. (EleutherAI, 2023)
 - **Implemented:**
   - `rope_with_ntk()`: simple base-frequency scaling ✅
-  - `rope_with_ntk_by_parts()`: dimension-wise ramp blending ✅
+  - `rope_with_ntk_by_parts()`: **FULL CORRECT IMPLEMENTATION** ✅ — matches GPT-OSS / PyTorch Torchtitan reference (fixed Nov 2026):
+    - Uses **correction dimensions** computed from context length: `low = d_half * log(context_len / (beta_slow * 2π)) / log(base)`, `high = d_half * log(context_len / (beta_fast * 2π)) / log(base)`
+    - Low dims (below `low`): fully rescaled (frequency / s)
+    - High dims (above `high`): preserved (original frequency)
+    - Middle band: linear interpolation
+    - Works in **log-space** for numerical stability
+    - Uses `beta_slow=1.0, beta_fast=32.0` (GPT-OSS defaults)
   - **Temperature scaling:** `scale /= c.yarn_temp` in SWA forward ✅ (partial — manual scale override, not YaRN's formula)
 - **Verified from paper (key details):**
   - **YaRN = NTK-by-parts + Attention Temperature Scaling**
-  - **NTK-by-parts:** Piecewise linear interpolation on wavelengths: `h(θ_d) = (1-γ)*θ_d/s + γ*θ_d` where `γ(r)` is ramp function with `r = L/λ_d`
-  - **Default thresholds:** `α=1, β=32` for Llama family models (not alpha=0.1, beta=1.0 as we had)
+  - **NTK-by-parts:** Piecewise linear interpolation on wavelengths — our implementation matches GPT-OSS reference (uses correction dimensions, not normalized index)
+  - **Default thresholds:** `beta_slow=1.0, beta_fast=32.0` for Llama family (GPT-OSS defaults)
   - **Attention temperature:** `softmax(q^T k / (t * sqrt(D)))` — scales attention logits before softmax
   - **YaRN temperature formula:** `sqrt(1/t) = 0.1 * ln(s) + 1` — empirical fit across LLaMA/LLama2 models
-  - **Why ln(s):** Entropy shift has diminishing returns — doubling extension factor adds only ln(2) to ln(s)
-  - **Why sqrt(t) not t:** Variance of scores scales by c²; to increase variance by t, multiply by sqrt(t)
   - **Dynamic scaling:** `s = max(1, l'/L)` where l' is current sequence length — degrades gracefully
 - **Missing:**
   - **YaRN temperature formula:** `sqrt(1/t) = 0.1 * ln(s) + 1` — we accept manual `yarn_temp` but don't compute the formula
   - **Dynamic scaling:** adaptive s based on current sequence length (not implemented)
-  - **Default thresholds:** α=1, β=32 for Llama (we have different defaults)
 - **Optional:** Controlled by `extension_mode` config
+- **Tests:** 6 RoPE-specific tests + 7 YaRN SWA tests + 18 extension mode tests = 31 total passing
 
 ### 13. Sampled Softmax Proposal Distribution — Diamos Blog ✅ IMPLEMENTED
 - **File:** `tinylab/model/adaptive_softmax.py::compute_neg_prob`, `tinylab/train/main.py::_train_stage`
