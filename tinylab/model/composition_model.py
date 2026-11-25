@@ -148,12 +148,11 @@ class CompositionModel(nn.Module):
         effective_types = self.layer_types
 
         self.blocks = nn.ModuleList()
-        for k in effective_types:
+        for layer_idx, k in enumerate(effective_types):
             # Determine if this layer should use MoL
             is_mol_layer = (
                 self.mol_enabled
-                and len(self.mol_layers) == 0  # empty = all layers
-                or (len(self.mol_layers) > 0 and k in self.mol_layers)
+                and (len(self.mol_layers) == 0 or layer_idx in self.mol_layers)
             )
             if is_mol_layer:
                 from .mixture_of_layers import SplitStageHybrid
