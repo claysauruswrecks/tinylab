@@ -18,7 +18,7 @@ from tinylab.infer import generate, build_prompt, decode_generation, load_tokeni
 from tinylab.train.main import _load_experiment_config
 from pathlib import Path
 
-CHECKPOINT = "/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/final_composition__d256__3l256__lr0p001__uni__65536__20261125_0601.pt"
+CHECKPOINT = "/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/final_composition__d256__3l256__lr0p0001__uni__32768__20261125_1100.pt"
 PROMPT = "The capital of France is"
 MAX_TOKENS = 128
 
