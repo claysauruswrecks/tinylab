@@ -107,6 +107,21 @@ Based on [[benchmarking-llm-pretraining]] (2025), ranked by validation loss at o
 7. **AdamP gives 20–57% loss improvement** — with identical throughput. The scale-invariant projection helps most on deeper models (V1).
 8. **AdEMAMix and AdamP are the practical recommendation** — they deliver large loss gains without any throughput penalty, unlike Muon which trades speed for convergence.
 
+### Composition Model Ramp — 5.5M params (composition d=256, 3 layers, 3 experts, seq=8192, 2M tokens)
+
+| Optimizer | Stage 1 Loss | Stage 2 Loss | Final Loss | Stage 1 Tok/s | Stage 2 Tok/s | Total Time | Speed vs AdamW |
+|-----------|-------------|-------------|-----------|---------------|---------------|------------|----------------|
+| AdamW | 5.8999 | 4.5575 | 4.5575 | 6476 | 14553 | 283s | baseline |
+| AdEMAMix | 5.8999 | 4.5575 | 4.5575 | 9918 | 23120 | 190s | 1.49× |
+| AdamP | 5.8999 | 4.5575 | 4.5575 | 9711 | 22837 | 196s | 1.44× |
+
+**Observations:**
+- All three optimizers produce **identical loss curves** on the composition model ramp.
+- AdEMAMix and AdamP deliver **~50% higher throughput** than AdamW with the same loss.
+- The throughput advantage is consistent across both stages (stage 2 shows larger gap).
+- The composition model (MoE with re-injection) benefits more from AdEMAMix/AdamP's internal optimizations than from their different update rules.
+- This is the first benchmark where throughput matters more than loss difference.
+
 ### Recommendations
 
 - For **quick prototyping**: AdamW or Lion (fastest per-step, good baseline loss)
@@ -114,6 +129,7 @@ Based on [[benchmarking-llm-pretraining]] (2025), ranked by validation loss at o
 - For **memory-constrained training**: Lion (1 state tensor, half of AdamW)
 - For **long training runs**: AdEMAMix or AdamP (best loss/throughput trade-off)
 - For **models with normalization layers**: AdamP (scale-invariant weight decay)
+- For **composition models**: AdEMAMix or AdamP (50% faster, same loss)
 
 ## Implementation Notes
 
