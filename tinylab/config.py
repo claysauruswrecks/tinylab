@@ -672,6 +672,13 @@ class OptimConfig(BaseModel):
     muon_ns_steps: int = 5  # Newton-Schulz iterations
     muon_ns_coefficients: str = "3.4445,-4.775,2.0315"  # Quintic NS coefficients
     muon_adjust_lr_fn: str = "match_rms_adamw"  # LR scaling strategy
+    # AdEMAMix specific
+    ademamix_alpha: float = 2.0  # Weight for slow EMA
+    ademamix_beta3_warmup: int = 0  # Warmup steps for beta3 (0=disabled)
+    ademamix_alpha_warmup: int = 0  # Warmup steps for alpha (0=disabled)
+    # AdamP specific
+    ademp_delta: float = 0.1  # Projection threshold
+    ademp_wd_ratio: float = 0.1  # Relative weight decay for scale-invariant params
 
 
 @dataclass(init=False)

@@ -463,6 +463,27 @@ def train(args: argparse.Namespace) -> None:
             betas=(config.optim.beta1, config.optim.beta2),
             weight_decay=config.optim.weight_decay,
         )
+    elif optimizer_name == "ademamix":
+        from tinylab.train.optimizers import AdEMAMix
+        optimizer = AdEMAMix(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2, 0.9999),
+            weight_decay=config.optim.weight_decay,
+            alpha=config.optim.ademamix_alpha,
+            beta3_warmup=config.optim.ademamix_beta3_warmup,
+            alpha_warmup=config.optim.ademamix_alpha_warmup,
+        )
+    elif optimizer_name == "ademp":
+        from tinylab.train.optimizers import AdamP
+        optimizer = AdamP(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+            delta=config.optim.ademp_delta,
+            wd_ratio=config.optim.ademp_wd_ratio,
+        )
     else:
         optimizer = AdamW(
             model.parameters(),
@@ -1103,6 +1124,27 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
             lr=config.optim.lr,
             betas=(config.optim.beta1, config.optim.beta2),
             weight_decay=config.optim.weight_decay,
+        )
+    elif optimizer_name == "ademamix":
+        from tinylab.train.optimizers import AdEMAMix
+        optimizer = AdEMAMix(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2, 0.9999),
+            weight_decay=config.optim.weight_decay,
+            alpha=config.optim.ademamix_alpha,
+            beta3_warmup=config.optim.ademamix_beta3_warmup,
+            alpha_warmup=config.optim.ademamix_alpha_warmup,
+        )
+    elif optimizer_name == "ademp":
+        from tinylab.train.optimizers import AdamP
+        optimizer = AdamP(
+            model.parameters(),
+            lr=config.optim.lr,
+            betas=(config.optim.beta1, config.optim.beta2),
+            weight_decay=config.optim.weight_decay,
+            delta=config.optim.ademp_delta,
+            wd_ratio=config.optim.ademp_wd_ratio,
         )
     else:
         # Default: AdamW (including torch.optim.AdamW compatibility)
