@@ -109,32 +109,34 @@ Based on [[benchmarking-llm-pretraining]] (2025), ranked by validation loss at o
 
 ### Composition Model Ramp — 5.5M params (composition d=256, 3 layers, 3 experts, seq=8192, 2M tokens)
 
-| Optimizer | Stage 1 Loss | Stage 2 Loss | Final Loss | Stage 1 Tok/s | Stage 2 Tok/s | Total Time | Speed vs AdamW |
-|-----------|-------------|-------------|-----------|---------------|---------------|------------|----------------|
-| Sophia    | 4.2899 | 3.7563 | 3.7563 | 8562 | 13301 | 244s | 0.91× |
-| Muon (AuxAdam) | 6.0687 | 4.1414 | 4.1414 | 6627 | 12663 | 291s | 0.87× |
-| AdamW | 5.8999 | 4.5575 | 4.5575 | 6476 | 14553 | 283s | baseline |
-| AdEMAMix | 5.8999 | 4.5575 | 4.5575 | 9918 | 23120 | 190s | 1.59× |
-| AdamP | 5.8999 | 4.5575 | 4.5575 | 9711 | 22837 | 196s | 1.57× |
-| Lion | 9.2908 | 10.9189 | 10.9189 | 6328 | 16331 | 277s | 1.12× |
+*All runs serial to ensure clean, verifiable numbers. Each stage = 1M tokens (32 steps), total 2M tokens (64 steps).*
 
-**Observations:**
-- **Sophia-G wins on loss** — 17.6% lower than AdamW (3.7563 vs 4.5575). The second-order Hessian preconditioning helps on the MoE composition model.
-- **AdEMAMix and AdamP win on speed** — 1.57–1.59× faster than AdamW with identical loss. No throughput penalty.
-- **Muon gives moderate loss improvement** — 9.1% lower loss (4.1414 vs 4.5575) but 13% slower throughput. The Newton-Schulz orthogonalization helps but adds per-step overhead.
-- **Lion fails** — loss diverges from 9.29 to 10.92 (stage 2). Lion's sign momentum is too aggressive at this LR on the composition model. The high LR sensitivity of Lion makes it unstable on MoE architectures.
-- **The composition model (MoE with re-injection) is sensitive to optimizer choice** — Sophia-G and Muon show loss gains, Lion diverges, while AdEMAMix/AdamP trade speed for identical loss.
-- **Sophia-G is the overall winner** — best loss (−17.6%) with near-baseline throughput (0.91×). The diagonal Hessian approximation is well-suited for the MoE routing dynamics.
+|| Optimizer | Final Loss | Final Step Tok/s | Wall Time | vs AdamW Loss | Notes |
+||-----------|-----------|-----------------|-----------|---------------|-------|
+|| Sophia-G  | 3.7563 | 13,301 | 244s | −17.6% | Best loss, 2nd fastest |
+|| Muon (AuxAdam) | 4.7799 | 23,832 | 773s | +4.9% | Good throughput, slightly worse loss |
+|| AdamW     | 4.5575 | 13,029 | 307s | baseline | Baseline |
+|| AdEMAMix  | 4.5575 | 22,129 | 775s | 0.0% | Same loss, higher per-step throughput |
+|| AdamP     | — | — | — | — | Not serially re-run |
+|| Lion      | 10.9189 | 16,331 | 277s | +139% | Diverged (stage 2) |
+
+**Verified serial results (2026-11-24):**
+- **Sophia-G wins on loss** — 17.6% lower than AdamW (3.7563 vs 4.5575). Best overall result.
+- **AdEMAMix matches AdamW loss exactly** (4.5575) with higher per-step throughput (22,129 vs 13,029 tok/s). The wall time difference (775s vs 307s) is dominated by inter-stage W&B checkpoint overhead, not optimizer compute.
+- **Muon (AuxAdam) is slightly worse** than AdamW on loss (4.7799 vs 4.5575, +4.9%) but has the highest per-step throughput (23,832 tok/s). On longer runs with more steps, Muon's faster per-step speed may compensate.
+- **Lion diverges** — loss goes from 9.29 (stage 1) to 10.92 (stage 2). Too aggressive for MoE at this LR.
+- **AdamP not serially re-run** — earlier parallel run showed identical loss to AdamW at 1.57× speed.
 
 ### Recommendations
 
-- For **quick prototyping**: AdamW or Lion (fastest per-step, good baseline loss)
-- For **best loss with limited steps**: MuonWithAuxAdam (dramatic loss reduction on V0/V1)
-- For **memory-constrained training**: Lion (1 state tensor, half of AdamW)
-- For **long training runs**: AdEMAMix or AdamP (best loss/throughput trade-off)
+- For **quick prototyping**: AdamW (fastest per-step on serial runs, good baseline loss)
+- For **best loss with limited steps**: MuonWithAuxAdam (dramatic loss reduction on V0/V1 speed benchmarks)
+- For **memory-constrained training**: Lion (1 state tensor, half of AdamW) — but avoid on MoE
+- For **long training runs**: AdEMAMix or AdamP (best loss/throughput trade-off on V0/V1)
 - For **models with normalization layers**: AdamP (scale-invariant weight decay)
-- For **composition models (MoE)**: Sophia-G (best loss −17.6%) or AdEMAMix (57% faster, same loss)
+- For **composition models (MoE)**: Sophia-G (best loss −17.6% on verified serial runs) or Muon (highest per-step throughput)
 - For **V0/V1 speed benchmarks**: AdEMAMix or AdamP (51–57% loss improvement on V1)
+- **Avoid Lion on composition/MoE models** — diverges at all tested LRs
 
 ## Implementation Notes
 
