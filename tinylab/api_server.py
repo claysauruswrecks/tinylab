@@ -261,12 +261,14 @@ class M2RChatModel:
     def _encode(self, text: str) -> list[int]:
         """Encode text to token IDs."""
         if self.tokenizer_type == "amx_bpe":
+            if self.tokenizer is None:
+                # Fallback: use unicode encoding
+                return [ord(c) + 11 for c in text]
             enc = self.tokenizer.encode(text)
             return enc.ids
         else:
             # Unicode: encode characters as byte values + 11
-            ids = [ord(c) + 11 for c in text]
-            return ids
+            return [ord(c) + 11 for c in text]
 
     def _decode(self, ids: list[int]) -> str:
         """Decode token IDs to text."""
@@ -394,6 +396,12 @@ class OpenAIHandler(BaseHTTPRequestHandler):
                     },
                     {
                         "id": "m2r-simcot",
+                        "object": "model",
+                        "created": int(time.time()),
+                        "owned_by": "tinylab",
+                    },
+                    {
+                        "id": "m2r-composition",
                         "object": "model",
                         "created": int(time.time()),
                         "owned_by": "tinylab",
