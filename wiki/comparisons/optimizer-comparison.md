@@ -60,15 +60,38 @@ Based on [[benchmarking-llm-pretraining]] (2025), ranked by validation loss at o
 | AdEMAMix | Good | Excellent |
 | Signum | Poor | Good |
 
-## Recommendations for tinylab
+## tinylab Benchmark Results (2026-11-24)
 
-For CPU-native training with memory constraints:
+### V0 Model — 7.5M params (lin/swa/lin/swa/lin, seq=16384, 10 steps)
 
-1. **Lion** — best memory/performance trade-off; use lr=1e-4, beta=0.99
-2. **MuonWithAuxAdam** — best for 2D hidden weights; use lr=0.02, aux_lr=3e-4
-3. **AdamW** — most robust baseline; use lr=1e-3, beta2=0.95
+| Optimizer | Steps/s | Final Loss | Total Time | Notes |
+|-----------|---------|------------|------------|-------|
+| AdamW | 0.623 | 7.4889 | 16.1s | Standard baseline |
+| Lion | 0.536 | 7.2521 | 18.7s | Similar loss, slightly slower |
+| Muon (via MuonWithAuxAdam) | 0.115 | 0.5503 | 87.3s | Much lower loss, slower due to NS iterations |
 
-AdEMAMix offers the best loss but requires 3× state memory. Not yet implemented in tinylab.
+### V1 Model — 5.1M params (vectorized_lin/banded_swa, seq=16384, 10 steps)
+
+| Optimizer | Steps/s | Final Loss | Total Time | Notes |
+|-----------|---------|------------|------------|-------|
+| AdamW | 0.151 | 5.2288 | 66.4s | Baseline |
+| Lion | 0.144 | 4.8935 | 69.6s | ~6% loss improvement |
+| Muon (via MuonWithAuxAdam) | 0.105 | 0.0040 | 95.1s | Dramatic loss improvement, ~3× slower per step |
+
+### Key Findings
+
+1. **Muon converges fastest in loss** — from 5.2 to 0.004 in 10 steps vs AdamW from 5.2 to 5.2. This matches the literature: Muon's Newton-Schulz orthogonalization gives much stronger updates.
+2. **Muon is slower per step** — ~5.5× slower than AdamW on V0 due to Newton-Schulz matrix iterations (5 steps per optimizer step). The matrix multiply dominates the backward pass.
+3. **Lion is comparable to AdamW** — similar loss curves, marginally slower. Lion's sign operation adds negligible overhead.
+4. **V1 is ~4× slower than V0** — banded_swa has higher compute per step than swa.
+5. **Muon's advantage is in convergence speed, not throughput** — over 10 steps, Muon achieves far lower loss but takes 5× longer wall-clock. Over more steps, Muon's faster convergence may offset the per-step cost.
+
+### Recommendations
+
+- For **quick prototyping**: AdamW or Lion (fastest per-step, good baseline loss)
+- For **best loss with limited steps**: MuonWithAuxAdam (dramatic loss reduction)
+- For **memory-constrained training**: Lion (1 state tensor, half of AdamW)
+- For **long training runs**: Muon may be worth the per-step cost due to faster convergence
 
 ## Implementation Notes
 

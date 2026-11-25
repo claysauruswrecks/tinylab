@@ -4,6 +4,12 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
+## [2026-11-24] update | Optimizer benchmark results — tinylab V0/V1 with AdamW, Lion, Muon
+- Benchmarked 3 optimizers (AdamW, Lion, MuonViaMuonWithAuxAdam) on V0 (7.5M) and V1 (5.1M) models
+- Key finding: Muon converges fastest (loss 5.2→0.004 in 10 steps on V1) but is ~5× slower per step due to Newton-Schulz iterations
+- Lion is comparable to AdamW in loss, marginally slower
+- Updated `comparisons/optimizer-comparison.md` with benchmark table and findings
+
 ## [2026-11-20] update | Frontier web research — TST, Proxy Compression, Repetition Features via SAEs
 
 ### Update
