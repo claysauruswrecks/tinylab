@@ -8,6 +8,8 @@
 #
 # Smoketest: 1M tokens per stage, 1 epoch for small datasets.
 # Validates the optimized pipeline before full training.
+# - mol_d_thin=128 (d512/4 thin layers), mol_n_blocks=4, mol_k_active=3
+# - lr0.0001 for SFT stages (matches user spec), 0.001 for pretrain
 
 compile:
   mode: max-autotune  # torch.compile mode: default | reduce-overhead | max-autotune
@@ -29,9 +31,9 @@ model:
   rope_base: 10000.0
   readout: tied
   act: relu2
-  # MoL: split d512 into 4 thin layers, 3/4 active
+  # MoL: split d512 into 4 thin layers, 3/4 active (d512/4=128)
   mol_enabled: true
-  mol_d_thin: 256
+  mol_d_thin: 128
   mol_n_blocks: 4
   mol_k_active: 3
   mol_d_ff: 512
