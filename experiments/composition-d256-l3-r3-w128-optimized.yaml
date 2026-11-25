@@ -76,7 +76,7 @@ train:
   min_tok_s: 0  # disable throughput-based early stopping (CPU training)
 
 data:
-  sequence_length: 8192
+  sequence_length: 32768
   batch_size: 4
   data_source: huggingface
   tokenizer: unicode
