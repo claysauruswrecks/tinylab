@@ -18,7 +18,7 @@ from tinylab.infer import generate, build_prompt, decode_generation, load_tokeni
 from tinylab.train.main import _load_experiment_config
 from pathlib import Path
 
-CHECKPOINT = "/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/final_composition__d256__3l256__lr0p001__uni__16384__20261125_0335.pt"
+CHECKPOINT = "/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/final_composition__d256__3l256__lr0p001__uni__65536__20261125_0601.pt"
 PROMPT = "The capital of France is"
 MAX_TOKENS = 128
 
@@ -99,7 +99,21 @@ def main():
     if exp_model.get("adaptive_softmax"):
         object.__setattr__(config.model, "adaptive_softmax", True)
     
-    model = build_model(config, "composition")
+    model = build_model(config, "composition",
+        n_rounds=config.model.n_rounds,
+        n_experts=config.model.n_experts,
+        mol_enabled=config.model.mol_enabled,
+        mol_d_thin=config.model.mol_d_thin,
+        mol_n_blocks=config.model.mol_n_blocks,
+        mol_k_active=config.model.mol_k_active,
+        mol_d_ff=config.model.mol_d_ff,
+        mol_n_shared=config.model.mol_n_shared,
+        mol_load_balancing_coef=config.model.mol_load_balancing_coef,
+        mol_layers=config.model.mol_layers if hasattr(config.model, 'mol_layers') else (),
+        logo=config.model.logo,
+        logo_pool_ratio=config.model.logo_pool_ratio,
+        route_stat=config.model.route_stat if hasattr(config.model, 'route_stat') else 'prefix',
+    )
     
     # Load checkpoint
     ckpt = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
