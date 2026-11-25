@@ -191,44 +191,7 @@ pipeline:
     sequence_length: 32768
     batch_size: 4
 
-  # ===== Phase 4: 64k full context (1M × 5 = 5M tokens) =====
-  - name: pretrain-formal-logic-64k
-    dataset: nemotron-pretrain-formal-logic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 202
-    sequence_length: 65536
-    batch_size: 4
-  - name: pretrain-economics-64k
-    dataset: nemotron-pretrain-economics
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 212
-    sequence_length: 65536
-    batch_size: 4
-  - name: pretrain-multiple-choice-64k
-    dataset: nemotron-pretrain-multiple-choice
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 222
-    sequence_length: 65536
-    batch_size: 4
-  - name: pretrain-algorithmic-64k
-    dataset: nemotron-pretrain-unconditional-algorithmic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 232
-    sequence_length: 65536
-    batch_size: 4
-  - name: pretrain-code-concepts-64k
-    dataset: nemotron-pretrain-code-concepts
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 242
-    sequence_length: 65536
-    batch_size: 4
-
-  # ===== SFT Stage 5: RL OpenMathReasoning (sampled softmax to fix repetition) =====
+  # ===== SFT Stage 1: RL OpenMathReasoning (sampled softmax to fix repetition) =====
   - name: sft-rl-open-math-reasoning
     dataset: nemotron-rl-math-open-math-reasoning
     total_tokens: 1048576
@@ -236,14 +199,14 @@ pipeline:
     seed: 302
     warmup_pct: 0.05
     weight_decay: 0.01
-    sequence_length: 65536
+    sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
     adaptive_softmax_sample_softmax: true
     n_negatives: 128
     route_stat: prefix
 
-  # ===== SFT Stage 4: RL Stack Overflow =====
+  # ===== SFT Stage 2: RL Stack Overflow =====
   - name: sft-rl-stack-overflow
     dataset: nemotron-rl-math-stack-overflow
     total_tokens: 1048576
@@ -251,14 +214,14 @@ pipeline:
     seed: 312
     warmup_pct: 0.05
     weight_decay: 0.01
-    sequence_length: 65536
+    sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
     adaptive_softmax_sample_softmax: true
     n_negatives: 128
     route_stat: prefix
 
-  # ===== SFT Stage 2: OpenCodeReasoning =====
+  # ===== SFT Stage 3: OpenCodeReasoning =====
   - name: sft-opencode
     dataset: nemotron-sft-math-v4-opencode
     total_tokens: 1048576
@@ -266,14 +229,14 @@ pipeline:
     seed: 322
     warmup_pct: 0.05
     weight_decay: 0.01
-    sequence_length: 65536
+    sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
     adaptive_softmax_sample_softmax: true
     n_negatives: 128
     route_stat: prefix
 
-  # ===== SFT Stage 1: RL Advanced Calculations =====
+  # ===== SFT Stage 4: RL Advanced Calculations =====
   - name: sft-rl-advanced-calc
     dataset: nemotron-rl-math-advanced-calculations
     total_tokens: 1048576
@@ -281,14 +244,14 @@ pipeline:
     seed: 332
     warmup_pct: 0.05
     weight_decay: 0.01
-    sequence_length: 65536
+    sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
     adaptive_softmax_sample_softmax: true
     n_negatives: 128
     route_stat: prefix
 
-  # ===== SFT Stage 3: SFT Math v4 =====
+  # ===== SFT Stage 5: SFT Math v4 =====
   - name: sft-math-v4
     dataset: nemotron-sft-math-v4
     total_tokens: 1048576
@@ -296,7 +259,7 @@ pipeline:
     seed: 342
     warmup_pct: 0.05
     weight_decay: 0.01
-    sequence_length: 65536
+    sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
     adaptive_softmax_sample_softmax: true
@@ -311,7 +274,7 @@ pipeline:
     seed: 352
     warmup_pct: 0.05
     weight_decay: 0.01
-    sequence_length: 65536
+    sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
     adaptive_softmax_sample_softmax: true
@@ -326,7 +289,7 @@ pipeline:
     seed: 362
     warmup_pct: 0.05
     weight_decay: 0.01
-    sequence_length: 65536
+    sequence_length: 32768
     batch_size: 4
     adaptive_softmax: true
     adaptive_softmax_sample_softmax: true
