@@ -206,6 +206,38 @@ class M2RChatModel:
                 model_kwargs["n_rounds"] = chat_config.n_rounds
             if chat_config.n_experts is not None:
                 model_kwargs["n_experts"] = chat_config.n_experts
+            # Always read MoL/Logo config from checkpoint for composition model
+            ckpt_model_cfg = ckpt_config.get("model", {})
+            if "mol_enabled" in ckpt_model_cfg:
+                model_kwargs["mol_enabled"] = bool(ckpt_model_cfg["mol_enabled"])
+            if "mol_d_thin" in ckpt_model_cfg:
+                model_kwargs["mol_d_thin"] = int(ckpt_model_cfg["mol_d_thin"])
+            if "mol_n_blocks" in ckpt_model_cfg:
+                model_kwargs["mol_n_blocks"] = int(ckpt_model_cfg["mol_n_blocks"])
+            if "mol_k_active" in ckpt_model_cfg:
+                model_kwargs["mol_k_active"] = int(ckpt_model_cfg["mol_k_active"])
+            if "mol_d_ff" in ckpt_model_cfg:
+                model_kwargs["mol_d_ff"] = int(ckpt_model_cfg["mol_d_ff"])
+            if "mol_n_shared" in ckpt_model_cfg:
+                model_kwargs["mol_n_shared"] = int(ckpt_model_cfg["mol_n_shared"])
+            if "mol_load_balancing_coef" in ckpt_model_cfg:
+                model_kwargs["mol_load_balancing_coef"] = float(ckpt_model_cfg["mol_load_balancing_coef"])
+            if "mol_layers" in ckpt_model_cfg:
+                model_kwargs["mol_layers"] = tuple(ckpt_model_cfg["mol_layers"])
+            if "logo" in ckpt_model_cfg:
+                model_kwargs["logo"] = bool(ckpt_model_cfg["logo"])
+            if "logo_pool_ratio" in ckpt_model_cfg:
+                model_kwargs["logo_pool_ratio"] = int(ckpt_model_cfg["logo_pool_ratio"])
+            if "adaptive_softmax" in ckpt_model_cfg:
+                model_kwargs["adaptive_softmax"] = bool(ckpt_model_cfg["adaptive_softmax"])
+            if "sample_softmax" in ckpt_model_cfg:
+                model_kwargs["sample_softmax"] = bool(ckpt_model_cfg["sample_softmax"])
+            if "n_negatives" in ckpt_model_cfg:
+                model_kwargs["n_negatives"] = int(ckpt_model_cfg["n_negatives"])
+            if "gate" in ckpt_model_cfg:
+                model_kwargs["gating_type"] = str(ckpt_model_cfg["gate"])
+            if "route_stat" in ckpt_model_cfg:
+                model_kwargs["route_stat"] = str(ckpt_model_cfg["route_stat"])
         self.model = build_model(cfg, chat_config.model_type, **model_kwargs)
 
         # Extract model weights if checkpoint contains training state
