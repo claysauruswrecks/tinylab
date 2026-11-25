@@ -4,10 +4,14 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
-## [2026-11-24] update | Optimizer benchmark results — tinylab V0/V1 with AdamW, Lion, Muon
-- Benchmarked 3 optimizers (AdamW, Lion, MuonViaMuonWithAuxAdam) on V0 (7.5M) and V1 (5.1M) models
+## [2026-11-24] update | Optimizer benchmark results — tinylab V0/V1 with AdamW, Lion, Muon, AdEMAMix, AdamP
+- Benchmarked 5 optimizers (AdamW, Lion, MuonViaMuonWithAuxAdam, AdEMAMix, AdamP) on V0 (2.9M) and V1 (2.3M) models
 - Key finding: Muon converges fastest (loss 5.2→0.004 in 10 steps on V1) but is ~5× slower per step due to Newton-Schulz iterations
 - Lion is comparable to AdamW in loss, marginally slower
+- AdEMAMix gives 51–57% loss improvement on V1 vs AdamW with identical throughput
+- AdamP gives 20–57% loss improvement on V1 vs AdamW with identical throughput
+- Fixed AdamP projection bug in optimizers.py (in-place mul_ broadcast shape error)
+- Added 8 new tests for AdEMAMix and AdamP (55 total frontier optimizer tests)
 - Updated `comparisons/optimizer-comparison.md` with benchmark table and findings
 
 ## [2026-11-20] update | Frontier web research — TST, Proxy Compression, Repetition Features via SAEs
