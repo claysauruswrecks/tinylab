@@ -1193,13 +1193,20 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         )
 
     # Resume: load optimizer state if available
+    # Wrap in try/except because switching from CE to adaptive softmax
+    # adds adaptive_head parameters that don't exist in the checkpoint's
+    # optimizer state, causing a parameter group size mismatch.
     if args.resume_from is not None:
         ckpt_path = Path(args.resume_from)
         if ckpt_path.exists():
             ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
             if "optimizer_state" in ckpt:
-                optimizer.load_state_dict(ckpt["optimizer_state"])
-                print(f"  Optimizer state resumed from {ckpt_path}")
+                try:
+                    optimizer.load_state_dict(ckpt["optimizer_state"])
+                    print(f"  Optimizer state resumed from {ckpt_path}")
+                except (ValueError, RuntimeError) as exc:
+                    print(f"  WARNING: optimizer state mismatch ({exc}), starting fresh optimizer")
+                    print(f"    (expected when switching loss type or architecture)")
             else:
                 print(f"  WARNING: optimizer_state not in checkpoint, starting fresh")
 
