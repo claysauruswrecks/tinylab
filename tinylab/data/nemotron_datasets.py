@@ -255,3 +255,24 @@ class NemotronSFTDataset:
     def _pua_safe_banned_tokens(self, vocab_size: int) -> set[int]:
         """Delegate PUA banned token lookup to the underlying dataset."""
         return self._math_ds._pua_safe_banned_tokens(vocab_size)
+
+    def create_neg_prob(
+        self,
+        vocab_size: int,
+        sample_steps: int = 10000,
+        power: float = 0.75,
+        smoothing: float = 1.0,
+        floor: int = 0,
+    ) -> torch.Tensor:
+        """Compute unigram proposal distribution from the underlying datasets.
+
+        Delegates to the math dataset's create_neg_prob method since both
+        underlying datasets are TokenizedDataset instances.
+        """
+        return self._math_ds.create_neg_prob(
+            vocab_size=vocab_size,
+            sample_steps=sample_steps,
+            power=power,
+            smoothing=smoothing,
+            floor=floor,
+        )
