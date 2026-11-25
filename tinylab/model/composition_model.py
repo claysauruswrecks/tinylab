@@ -25,6 +25,8 @@ import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .core import Block
+from .hybrid_global_mol import HybridGlobalMoL
+from .mixture_of_layers import SplitStageHybrid
 from .mlp import RMSNorm
 from .mor_router import MoRRouter
 from .swa import doc_ids, DOC_ISOLATION
@@ -155,17 +157,10 @@ class CompositionModel(nn.Module):
                 and (len(self.mol_layers) == 0 or layer_idx in self.mol_layers)
             )
             if is_mol_layer:
-                from .mixture_of_layers import SplitStageHybrid
-                block = SplitStageHybrid(
-                    d_model=c.d_model,
+                block = HybridGlobalMoL(
+                    c=c,
                     d_thin=self.mol_d_thin,
                     n_blocks=self.mol_n_blocks,
-                    k_active=self.mol_k_active,
-                    d_ff=self.mol_d_ff,
-                    window=self.c.window if self.c.window > 0 else 256,
-                    n_shared=self.mol_n_shared,
-                    load_balancing_coef=self.mol_load_balancing_coef,
-                    rms_eps=getattr(self.c, "rms_eps", 1e-6),
                 )
             else:
                 block = Block(c, k, nope_log_a=c.nope_log_a, moe=n_shared > 0, spark_density=spark_density,
