@@ -947,27 +947,8 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     # Compute negative sampling proposal distribution from data.
     # This is the Word2Vec count^0.75 distribution — down-weights frequent
     # tokens so negative sampling is more informative (Mikolov et al., 2013).
-    if hasattr(model, "adaptive_softmax") and model.adaptive_softmax:
-        sample_softmax = getattr(args, "sample_softmax", False) or getattr(
-            config.model, "adaptive_softmax_sample_softmax", False
-        )
-        if sample_softmax:
-            print("Phase 2.5: Computing neg_prob from data...")
-            model_vocab_size = model.emb.shape[0]
-            # Use config values for power-law exponent and count floor
-            neg_power = getattr(args, "neg_power", None) or getattr(config.model, "neg_power", 0.75)
-            neg_floor = getattr(args, "neg_floor", None) or getattr(config.model, "neg_floor", 0)
-            neg_smoothing = 1.0
-            neg_prob = dataset.create_neg_prob(
-                vocab_size=model_vocab_size,
-                sample_steps=10000,
-                power=neg_power,
-                smoothing=neg_smoothing,
-                floor=neg_floor,
-            )
-            model.set_neg_prob(neg_prob)
-            nonzero = int((neg_prob > 0).sum())
-            print(f"  neg_prob: {nonzero:,}/{model_vocab_size:,} nonzero (power={neg_power}, floor={neg_floor})")
+    # Moved here (after dataset creation in Phase 3) because the original
+    # Phase 2 block referenced 'dataset' which did not exist until Phase 3.
 
     # Resume: load model state, optimizer state, and training state from checkpoint if available
     resume_step = 0
@@ -1048,6 +1029,30 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
             data_source=config.data.data_source,
             data_file=config.data.data_file,
         )
+
+    # Compute negative sampling proposal distribution from data.
+    # This is the Word2Vec count^0.75 distribution — down-weights frequent
+    # tokens so negative sampling is more informative (Mikolov et al., 2013).
+    # Placed after dataset creation because the original Phase 2 block
+    # referenced 'dataset' which did not exist until Phase 3.
+    if hasattr(model, "adaptive_softmax") and model.adaptive_softmax:
+        sample_softmax = getattr(args, "adaptive_softmax_sample_softmax", False)
+        if sample_softmax:
+            print("Phase 3.5: Computing neg_prob from data...")
+            model_vocab_size = model.emb.shape[0]
+            neg_power = getattr(args, "neg_power", None) or getattr(config.model, "neg_power", 0.75)
+            neg_floor = getattr(args, "neg_floor", None) or getattr(config.model, "neg_floor", 0)
+            neg_smoothing = 1.0
+            neg_prob = dataset.create_neg_prob(
+                vocab_size=model_vocab_size,
+                sample_steps=10000,
+                power=neg_power,
+                smoothing=neg_smoothing,
+                floor=neg_floor,
+            )
+            model.set_neg_prob(neg_prob)
+            nonzero = int((neg_prob > 0).sum())
+            print(f"  neg_prob: {nonzero:,}/{model_vocab_size:,} nonzero (power={neg_power}, floor={neg_floor})")
 
     # Compute steps
     num_epochs = getattr(args, "num_epochs", None)
