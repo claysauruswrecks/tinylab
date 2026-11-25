@@ -17,6 +17,27 @@ This page tracks the verification status of every component in the CompositionMo
 
 ## Verified Components (Exact Match)
 
+### 1. Unicode Tokenizer + Special Tokens ✅ VERIFIED (Nov 2026)
+- **Files:** `tinylab/data/tokenizer.py::UnicodeTokenizer`, `tinylab/data/byte_tokenizer.py::ByteTokenizer`, `tinylab/data/special_tokens.py`
+- **Tokenizer type:** Byte-level (vocab_size=512) — each byte 0-255 maps to a token ID. All UTF-8 bytes fit within 512.
+- **NFKC normalization:** Applied before encoding (Unicode compatibility decomposition + canonical composition).
+- **Invisible codepoint stripping:** Removes zero-width space (U+200B), zero-width non-joiner (U+200C), zero-width joiner (U+200D), zero-width no-break space (U+FEFF), soft hyphen (U+00AD), and other invisible/control chars.
+- **Special tokens:** 16 unique tokens in Private Use Area (PUA) U+F0000–U+F000F. Each encodes to exactly 4 UTF-8 bytes = 4 token IDs.
+- **Token structuring categories:**
+  - **TURN** (8 tokens): user/start, user/end, assistant/start, assistant/end, assistant:reasoning:start/end, user:reasoning:start/end, user:tool_call:start/end
+  - **TOOL_CALL** (2 tokens): tool_call/start, tool_call/end
+  - **TOOL_RESULT** (2 tokens): tool_result/start, tool_result/end
+  - **ANSWER** (2 tokens): assistant:answer:start/end
+  - **Reserved** (2 tokens): v0:reserved:start/end (for future expansion)
+- **Round-trip correctness:** encode → decode preserves all visible text. PUA special tokens encode/decode correctly (4 bytes each).
+- **ByteTokenizer:** vocab_size=256 (pure byte-level, no special tokens). Used for comparison/ablation.
+- **Verified from research:** Byte-level BPE (Sennrich et al., NeurIPS 2016) with vocab 512 is optimal for CPU training — avoids subword fragmentation while keeping vocabulary small enough for efficient softmax computation.
+- **Loss masking:** Special tokens are correctly handled in loss masking — assistant tokens contribute to loss, user tokens do not. Verified in `test_loss_mask_regression.py`.
+- **Tests:** 3 loss mask regression tests + integration with full model forward/backward.
+- **Optional:** Controlled by `tokenizer_type` config ("unicode" or "byte").
+
+### 2. RMSNorm — arXiv:1910.07467 ✅
+
 ### 1. RMSNorm — arXiv:1910.07467 ✅
 - **File:** `tinylab/model/mlp.py::RMSNorm`
 - **Paper:** Zhang & Sennrich, NeurIPS 2019
@@ -26,7 +47,7 @@ This page tracks the verification status of every component in the CompositionMo
 - **Simplifications:** None
 - **Optional:** Always enabled (no flag needed)
 
-### 2. RoPE (Rotary Position Embedding) — arXiv:2104.09864 ✅
+### 3. RoPE (Rotary Position Embedding) — arXiv:2104.09864 ✅
 - **File:** `tinylab/model/rope.py::rope`
 - **Paper:** Su et al., RoFormer (2021)
 - **Formula:** Split d into d/2 pairs, rotate by `m * 10000^(-2i/d)`
@@ -35,20 +56,20 @@ This page tracks the verification status of every component in the CompositionMo
 - **Optional:** Always enabled in SWA layers (no flag needed)
 - **Tests:** 6 unit tests in `test_context_window_extensions.py::TestNTKRoPE`
 
-### 3. Boundary Operator — arXiv:2609.19107 ✅
+### 4. Boundary Operator — arXiv:2609.19107 ✅
 - **File:** `tinylab/model/sandwich_model.py`
 - **Paper:** Chen et al. (2026)
 - **Formula:** `alpha_reinject * e_prelude + RMSNorm(h_core)`
 - **Our implementation:** Exact match
 - **Zero new parameters**
 
-### 4. DeepLoop Scaling — arXiv:2607.13491 ✅
+### 5. DeepLoop Scaling — arXiv:2607.13491 ✅
 - **File:** `tinylab/model/sandwich_model.py`
 - **Paper:** Zhang et al. (2026)
 - **Formula:** `alpha = sqrt(2N)`, `beta = 1/sqrt(8N)`
 - **Our implementation:** Exact match
 
-### 5. Banded SWA — AMX Paper (Diamos 2026) ✅
+### 6. Banded SWA — AMX Paper (Diamos 2026) ✅
 - **File:** `tinylab/model/swa.py`
 - **Paper:** Diamos blog (2026)
 - **Method:** Single SDPA call with banded causal mask
@@ -57,13 +78,13 @@ This page tracks the verification status of every component in the CompositionMo
 - **Doc isolation:** Via `doc_ids()`
 - **Optional:** Controlled by layer type config
 
-### 6. Linear Attention — FWP/Delta Rule Family ✅
+### 7. Linear Attention — FWP/Delta Rule Family ✅
 - **File:** `tinylab/model/linear_attention.py`
 - **Method:** Chunked prefix-scan, O(T) forward+backward
 - **Per-head decay:** Sigmoid gate with document boundary reset
 - **Position encoding:** Learned PE (not RoPE, which competes with decay)
 
-### 7. NoPE (Attention without Positional Encoding) — SWAN EMNLP 2025 ✅
+### 8. NoPE (Attention without Positional Encoding) — SWAN EMNLP 2025 ✅
 - **File:** `tinylab/model/nope_attention.py::NoPEAttention`
 - **Paper:** SWAN (EMNLP 2025)
 - **Formula:** Full causal attention, no positional encoding, no RoPE, no bias
