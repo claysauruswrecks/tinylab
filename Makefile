@@ -83,7 +83,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp train-composition-ramp-smoke train-composition-optimized train-composition-optimized-smoke train-composition-optimized-infer bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled bench-composition-cpu-native-sweep bench-composition-cpu-native-sweep-compile bench-composition-full-frontier-sweep-8k bench-composition-full-frontier-sweep-16k bench-composition-full-frontier-sweep-8k-compile bench-composition-full-frontier-sweep-16k-compile dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp train-composition-ramp-smoke train-composition-optimized train-composition-optimized-smoke train-composition-optimized-infer bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled bench-composition-cpu-native-sweep bench-composition-cpu-native-sweep-compile bench-composition-full-frontier-sweep-8k bench-composition-full-frontier-sweep-16k bench-composition-full-frontier-sweep-8k-compile bench-composition-full-frontier-sweep-16k-compile bench-composition-hybrid-seq-sweep bench-composition-hybrid-seq-sweep-compile bench-composition-hybrid-seq-sweep-uncompiled dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -171,6 +171,8 @@ help:
 	@echo "  make bench-composition-full-frontier-sweep-8k-compile    Full frontier sweep at 8k (compiled)"
 	@echo "  make bench-composition-full-frontier-sweep-16k-compile   Full frontier sweep at 16k (compiled)"
 	@echo "  make bench-composition-cpu-native-sweep-compile  CPU-native methods with torch.compile"
+	@echo "  make bench-composition-hybrid-seq-sweep    HybridGlobalMoL (MoL+LoGo): seq_len 1k→128k (compiled + uncompiled)"
+	@echo "  make bench-composition-hybrid-seq-sweep-compile    HybridGlobalMoL with torch.compile"
 	@echo ""
 	@echo "  NOTE: --workers N enables parallel execution across families."
 	@echo "  Each run writes to bench/<timestamp>/ and creates bench/latest symlink."
@@ -1429,6 +1431,102 @@ bench-composition-full-frontier-sweep-16k-compile:
 		--output-dir $(OUTPUT_DIR)
 	@echo ""
 	@echo "=== Full frontier 16k sweep (compiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# HybridGlobalMoL Seq Length Sweep — 1k/2k/4k/8k/16k/32k/64k/128k
+#
+# Model: composition-d256-l3-r3-w128 with HybridGlobalMoL
+# (MoL: 4 thin layers, k_active=3, two-level LoGo coupling)
+# Sweeps: seq_len [1k, 2k, 4k, 8k, 16k, 32k, 64k, 128k]
+#         × compile [false, true]
+#
+# Usage:
+#   make bench-composition-hybrid-seq-sweep      # runs both compiled and uncompiled
+#   make bench-composition-hybrid-seq-sweep-compile   # compiled only
+#   make bench-composition-hybrid-seq-sweep-uncompiled  # uncompiled only
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-composition-hybrid-seq-sweep bench-composition-hybrid-seq-sweep-compile bench-composition-hybrid-seq-sweep-uncompiled
+
+bench-composition-hybrid-seq-sweep:
+	@echo "============================================================"
+	@echo "HYBRIDGLOBALLMOL SEQ-LEN SWEEP (torch.compile)"
+	@echo "============================================================"
+	@$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_hybrid_global_mol_seq_sweep_compile.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== HybridGlobalMoL seq-len sweep (compiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+	@echo ""
+	@echo "============================================================"
+	@echo "HYBRIDGLOBALLMOL SEQ-LEN SWEEP (no-compile)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_hybrid_global_mol_seq_sweep.yaml"
+	@echo "Seq lengths: 1k, 2k, 4k, 8k, 16k, 32k, 64k, 128k"
+	@echo "Models: 8 experiments (uncompiled)"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_hybrid_global_mol_seq_sweep.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+
+bench-composition-hybrid-seq-sweep-compile:
+	@echo "============================================================"
+	@echo "HYBRIDGLOBALLMOL SEQ-LEN SWEEP (torch.compile)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_hybrid_global_mol_seq_sweep_compile.yaml"
+	@echo "Seq lengths: 1k, 2k, 4k, 8k, 16k, 32k, 64k, 128k"
+	@echo "Compile: max_autotune"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_hybrid_global_mol_seq_sweep_compile.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== HybridGlobalMoL seq-sweep (compiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+bench-composition-hybrid-seq-sweep-uncompiled:
+	@echo "============================================================"
+	@echo "HYBRIDGLOBALLMOL SEQ-LEN SWEEP (uncompiled)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_hybrid_global_mol_seq_sweep.yaml"
+	@echo "Seq lengths: 1k, 2k, 4k, 8k, 16k, 32k, 64k, 128k"
+	@echo "Compile: false"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_hybrid_global_mol_seq_sweep.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== HybridGlobalMoL seq-sweep (uncompiled) complete ==="
 	@echo "Results: $(OUTPUT_DIR)/"
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
