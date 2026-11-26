@@ -101,6 +101,7 @@ def build_run_slug(experiment: ExperimentDef | dict[str, Any]) -> str:
         "seq_len_cap",
         "tokens_per_step",
         "yarn_factor",
+        "extension_mode",
         "n_rounds",
         "n_experts",
     )
@@ -333,6 +334,8 @@ def build_train_args(
         args.extend(["--yarn-temp", str(experiment.yarn_temp)])
     if experiment.yarn_mode is not None:
         args.extend(["--yarn-mode", str(experiment.yarn_mode)])
+    if experiment.extension_mode is not None:
+        args.extend(["--extension-mode", str(experiment.extension_mode)])
 
     # Composition model args
     if experiment.n_rounds is not None:

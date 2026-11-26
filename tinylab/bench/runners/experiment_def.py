@@ -120,6 +120,7 @@ class ExperimentDef:
     yarn_factor: float | None = None
     yarn_temp: float | None = None
     yarn_mode: str | None = None
+    extension_mode: str | None = None
 
     # Composition model (composition)
     n_rounds: int | None = None
@@ -239,6 +240,7 @@ class ExperimentDef:
             yarn_factor=d.get("yarn_factor"),
             yarn_temp=d.get("yarn_temp"),
             yarn_mode=d.get("yarn_mode"),
+            extension_mode=d.get("extension_mode"),
             n_rounds=d.get("n_rounds"),
             n_experts=d.get("n_experts"),
             re_inject=bool(d.get("re_inject", False)),
