@@ -32,7 +32,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -61,7 +61,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -90,7 +90,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -119,7 +119,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -148,7 +148,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -178,7 +178,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -207,7 +207,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -236,7 +236,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
@@ -266,7 +266,7 @@ experiments:
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
-    tokenizer_type: unicode
+    tokenizer_type: bpe
     n_layers: 3
     n_rounds: 3
     n_experts: 3
