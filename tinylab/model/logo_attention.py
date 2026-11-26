@@ -214,9 +214,9 @@ class LoGoAttention(nn.Module):
     ) -> torch.Tensor:
         """Full-resolution global attention forward pass.
 
-        No pooling — all queries attend to all keys/values at full
-        sequence resolution, matching the original LoGo paper's global
-        branch (before budget-controller sparsification).
+        No pooling, no query-sparse — all queries attend to all keys/values
+        at full sequence resolution. This is the dense global branch from
+        the original LoGo paper before budget-controller sparsification.
 
         Args:
             h: Normalized input [B, T, d].
