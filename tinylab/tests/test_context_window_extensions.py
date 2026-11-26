@@ -721,3 +721,253 @@ class TestExtensionMode:
                 parse_args()
         finally:
             sys.argv = old_argv
+
+
+# ---------------------------------------------------------------------------
+# TestLoGoYaRN — logo_attention.py: YaRN RoPE support
+# ---------------------------------------------------------------------------
+
+
+class TestLoGoYaRN:
+    """Tests for YaRN RoPE support in LoGoAttention."""
+
+    def test_logo_no_yarn_without_config(self):
+        """LoGoAttention without config uses plain RoPE."""
+        from tinylab.model.logo_attention import LoGoAttention
+        att = LoGoAttention(d_model=128, q_heads=2, d_head=32, kv_heads=1, window=64, pool_ratio=4)
+        x = torch.randn(1, 64, 128)
+        mask = torch.ones(1, 1, 64, 64)
+        out = att(x, mask)
+        assert out.shape == x.shape
+        assert torch.isfinite(out).all()
+
+    def test_logo_yarn_no_config(self):
+        """LoGoAttention without config ignores yarn_factor (plain RoPE)."""
+        from tinylab.model.logo_attention import LoGoAttention
+        att = LoGoAttention(d_model=128, q_heads=2, d_head=32, kv_heads=1, window=64, pool_ratio=4)
+        x = torch.randn(1, 64, 128)
+        mask = torch.ones(1, 1, 64, 64)
+        out = att(x, mask)
+        assert out.shape == x.shape
+        assert torch.isfinite(out).all()
+
+    def test_logo_yarn_training(self):
+        """LoGoAttention applies YaRN when extension_mode='training' and in_grad."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
+                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+        x = torch.randn(1, 64, c.d_model)
+        mask = torch.ones(1, 1, 64, 64)
+        out = att(x, mask)
+        assert out.shape == x.shape
+        assert torch.isfinite(out).all()
+
+    def test_logo_yarn_training_gradient_flow(self):
+        """LoGoAttention backward works with YaRN in training context."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
+                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+        x = torch.randn(1, 64, c.d_model, requires_grad=True)
+        mask = torch.ones(1, 1, 64, 64)
+        out = att(x, mask)
+        loss = out.sum()
+        loss.backward()
+        assert x.grad is not None
+        assert torch.isfinite(x.grad).all()
+
+    def test_logo_yarn_ntk_by_parts(self):
+        """LoGoAttention with yarn_mode='ntk_by_parts' works."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts",
+        )
+        att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
+                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+        x = torch.randn(1, 64, c.d_model)
+        mask = torch.ones(1, 1, 64, 64)
+        out = att(x, mask)
+        assert out.shape == x.shape
+        assert torch.isfinite(out).all()
+
+    def test_logo_yarn_gradient_flow_ntk_by_parts(self):
+        """LoGoAttention backward works with yarn_mode='ntk_by_parts'."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts",
+        )
+        att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
+                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+        x = torch.randn(1, 64, c.d_model, requires_grad=True)
+        mask = torch.ones(1, 1, 64, 64)
+        out = att(x, mask)
+        loss = out.sum()
+        loss.backward()
+        assert x.grad is not None
+        assert torch.isfinite(x.grad).all()
+
+    def test_logo_yarn_both_mode(self):
+        """LoGoAttention applies YaRN in both training and inference with mode='both'."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0,
+        )
+        att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
+                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+        x = torch.randn(1, 64, c.d_model)
+        mask = torch.ones(1, 1, 64, 64)
+        out = att(x, mask)
+        assert out.shape == x.shape
+        assert torch.isfinite(out).all()
+
+    def test_logo_yarn_different_factor(self):
+        """Different yarn_factor values produce different outputs."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c1 = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0,
+        )
+        c2 = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=4.0,
+        )
+        att1 = LoGoAttention(c1.d_model, c1.q_heads, c1.d_head, c1.kv_heads,
+                             window=c1.window, pool_ratio=c1.logo_pool_ratio, c=c1)
+        att2 = LoGoAttention(c2.d_model, c2.q_heads, c2.d_head, c2.kv_heads,
+                             window=c2.window, pool_ratio=c2.logo_pool_ratio, c=c2)
+        # Share weights
+        att2.load_state_dict(att1.state_dict())
+        x = torch.randn(1, 64, c1.d_model)
+        mask = torch.ones(1, 1, 64, 64)
+        out1 = att1(x, mask)
+        out2 = att2(x, mask)
+        assert not torch.allclose(out1, out2, atol=1e-4), (
+            f"yarn_factor should affect output; max diff = {(out1 - out2).abs().max():.6f}"
+        )
+
+    def test_logo_block_yarn_forward(self):
+        """Block with logo=True and YaRN config forwards correctly."""
+        from tinylab.model.core import Block
+        c = _make_config(
+            d_model=128, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        block = Block(c, "swa", logo=True, logo_pool_ratio=4)
+        x = torch.randn(1, 64, c.d_model)
+        mask = torch.ones(1, 1, 64, 64)
+        out = block(x, mask)
+        assert out.shape == x.shape
+        assert torch.isfinite(out).all()
+
+    def test_logo_block_yarn_gradient_flow(self):
+        """Block with logo=True and YaRN backward works."""
+        from tinylab.model.core import Block
+        c = _make_config(
+            d_model=128, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        block = Block(c, "swa", logo=True, logo_pool_ratio=4)
+        x = torch.randn(1, 64, c.d_model, requires_grad=True)
+        mask = torch.ones(1, 1, 64, 64)
+        out = block(x, mask)
+        loss = out.sum()
+        loss.backward()
+        assert x.grad is not None
+        assert torch.isfinite(x.grad).all()
+
+    def test_composition_model_yarn_forward(self):
+        """CompositionModel with logo=True and YaRN forwards correctly."""
+        from tinylab.model.composition_model import CompositionModel
+        c = _make_config(
+            d_model=64, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
+            kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        model = CompositionModel(c, n_rounds=2, n_experts=2)
+        idx = torch.randint(0, c.vocab_size, (1, 32))
+        mask = torch.ones(1, 1, 32, 32)
+        h = model.body(idx, mask)
+        assert h.shape == (1, 32, c.d_model)
+        assert torch.isfinite(h).all()
+
+    def test_composition_model_yarn_loss_backward(self):
+        """CompositionModel with logo=True and YaRN loss backward works."""
+        from tinylab.model.composition_model import CompositionModel
+        c = _make_config(
+            d_model=64, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
+            kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        model = CompositionModel(c, n_rounds=2, n_experts=2)
+        idx = torch.randint(0, c.vocab_size, (1, 32))
+        tgt = torch.randint(0, c.vocab_size, (1, 32))
+        mask = torch.ones(1, 1, 32, 32)
+        loss = model.full_loss(idx, tgt, mask)
+        assert torch.isfinite(loss)
+        loss.backward()
+        has_grad = any(p.grad is not None for p in model.parameters())
+        assert has_grad
+
+    def test_composition_model_yarn_loss_finite(self):
+        """CompositionModel with logo=True and YaRN loss is finite and positive."""
+        from tinylab.model.composition_model import CompositionModel
+        c = _make_config(
+            d_model=64, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
+            kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        model = CompositionModel(c, n_rounds=2, n_experts=2)
+        idx = torch.randint(0, c.vocab_size, (1, 32))
+        tgt = torch.randint(0, c.vocab_size, (1, 32))
+        mask = torch.ones(1, 1, 32, 32)
+        loss = model.full_loss(idx, tgt, mask)
+        assert torch.isfinite(loss)
+        assert loss > 0
+
+    def test_logo_yarn_long_sequence(self):
+        """LoGoAttention with YaRN works at longer sequences."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c = _make_config(
+            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
+            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
+        )
+        att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
+                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+        x = torch.randn(1, 512, c.d_model)
+        mask = torch.ones(1, 1, 512, 512)
+        out = att(x, mask)
+        assert out.shape == x.shape
+        assert torch.isfinite(out).all()

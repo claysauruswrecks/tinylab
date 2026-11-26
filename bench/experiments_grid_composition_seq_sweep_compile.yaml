@@ -1,5 +1,6 @@
 # Production Composition Benchmark: seq_len sweep (4k → 128k)
-# Model: composition-d256-l3-r3-w128-ramp (d_model=256, n_layers=3, n_rounds=3, n_experts=3, window=128)
+# Model: composition-d256-l3-r3-w128-optimized (d_model=256, n_layers=3, n_rounds=3, n_experts=3, window=128)
+# Architecture: LoGoAttention (local SWA + dense global, no pooling), no MoL
 # Sweeps: seq_len [4k, 8k, 16k, 32k, 64k, 128k]
 # compile: true, compile_mode: max_autotune → all experiments run with torch.compile(max_autotune=True)
 # W&B project: m2r-composition-seq-sweep
@@ -10,12 +11,24 @@ compile_mode: max_autotune
 wandb_project: m2r-composition-seq-sweep
 data_source: local
 data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+optimizer:
+  name: muon
+  lr: 0.001
+  warmup_pct: 0.05
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  muon_momentum: 0.95
+  muon_ns_steps: 5
+  muon_ns_coefficients: "3.4445,-4.775,2.0315"
+  muon_adjust_lr_fn: match_rms_adamw
 experiments:
   # ---- 4k seq_len ----
   - name: comp-d256-l3-r3-w128-s4096
     model: composition
     total_tokens: 5000000
-    batch_size: 4
+    batch_size: 12
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -37,11 +50,14 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4
   # ---- 8k seq_len ----
   - name: comp-d256-l3-r3-w128-s8192
     model: composition
     total_tokens: 5000000
-    batch_size: 4
+    batch_size: 8
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -63,6 +79,9 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4
   # ---- 16k seq_len ----
   - name: comp-d256-l3-r3-w128-s16384
     model: composition
@@ -89,6 +108,9 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4
   # ---- 32k seq_len ----
   - name: comp-d256-l3-r3-w128-s32768
     model: composition
@@ -115,11 +137,14 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4
   # ---- 64k seq_len ----
   - name: comp-d256-l3-r3-w128-s65536
     model: composition
     total_tokens: 5000000
-    batch_size: 4
+    batch_size: 1
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -141,11 +166,14 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4
   # ---- 128k seq_len ----
   - name: comp-d256-l3-r3-w128-s131072
     model: composition
     total_tokens: 5000000
-    batch_size: 4
+    batch_size: 1
     dtype: fp32
     grad_clip: 1.0
     weight_decay: 0.1
@@ -167,3 +195,66 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4
+  # ---- 64k with YaRN (yarn_factor=8.0, extension_mode=both) ----
+  - name: comp-d256-l3-r3-w128-s65536-yarn8
+    model: composition
+    total_tokens: 5000000
+    batch_size: 1
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 65536
+    seq_len_cap: 65536
+    lr: 0.001
+    warmup: 2000
+    yarn_factor: 8.0
+    extension_mode: both
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4
+  # ---- 128k with YaRN (yarn_factor=8.0, extension_mode=both) ----
+  - name: comp-d256-l3-r3-w128-s131072-yarn8
+    model: composition
+    total_tokens: 5000000
+    batch_size: 1
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    n_layers: 3
+    n_rounds: 3
+    n_experts: 3
+    window: 128
+    kv_heads: 2
+    q_heads: 2
+    d_head: 128
+    act: relu2
+    dff: 512
+    d_model: 256
+    seq_len: 131072
+    seq_len_cap: 131072
+    lr: 0.001
+    warmup: 2000
+    yarn_factor: 8.0
+    extension_mode: both
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_pool_ratio: 4

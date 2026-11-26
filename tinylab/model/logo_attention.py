@@ -8,6 +8,12 @@ A learned gate (sigmoid) dynamically weights the two branches per token,
 allowing the model to route computation where needed.
 
 This is optional and composable — swap into any SWA layer.
+
+YaRN / NTK support:
+  The local branch applies RoPE with YaRN context extension when the
+  config has extension_mode set (training, inference, or both) and
+  yarn_factor > 1.0.  The global branch uses plain RoPE because it
+  attends to the full sequence — no extrapolation needed.
 """
 
 from __future__ import annotations
@@ -15,6 +21,8 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+from ..config import ModelConfig
 
 
 class LoGoAttention(nn.Module):
@@ -29,12 +37,18 @@ class LoGoAttention(nn.Module):
 
     The gate is a small MLP that takes the normalized hidden state as input.
 
+    The local branch applies YaRN / NTK RoPE when the config enables it
+    (extension_mode in [training, inference, both] with yarn_factor > 1.0).
+    The global branch uses plain RoPE.
+
     Args:
         d_model: Hidden dimension.
         q_heads: Number of query heads.
         d_head: Dimension per head.
         kv_heads: Key/value heads (GQA).
         window: Sliding window size for local branch.
+        pool_ratio: Kept for backward compat — no longer used.
+        c: ModelConfig (may be None for direct instantiation without YaRN).
     """
 
     def __init__(
@@ -45,6 +59,7 @@ class LoGoAttention(nn.Module):
         kv_heads: int = 1,
         window: int = 256,
         pool_ratio: int = 4,
+        c: ModelConfig | None = None,
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -56,6 +71,8 @@ class LoGoAttention(nn.Module):
         self.window = int(window)
         # pool_ratio kept for backward compat with existing configs,
         # but no longer used — global branch now uses full-resolution K/V.
+        # Store config for YaRN RoPE routing (may be None for direct init).
+        self._c = c
 
         # Local branch: sliding window attention (same structure as SWA).
         self.local_wq = nn.Linear(d_model, q_heads * d_head, bias=False)
@@ -162,6 +179,10 @@ class LoGoAttention(nn.Module):
     def _apply_rope(self, q: torch.Tensor, k: torch.Tensor | None, T: int) -> tuple:
         """Apply RoPE positional encoding to Q (and optionally K).
 
+        Uses YaRN / NTK RoPE when the config enables it (extension_mode
+        in [training, inference, both] with yarn_factor > 1.0).  Falls
+        back to plain RoPE otherwise.
+
         Args:
             q: [B, nc, h, T, d] or [B, h, T, d].
             k: [B, nc, kv, T, d] or [B, kv, T, d], or None.
@@ -172,25 +193,102 @@ class LoGoAttention(nn.Module):
         """
         b, nc, heads, t, d = q.shape
         half_d = d // 2
-        inv_freq = 1.0 / (10000 ** (torch.arange(0, half_d, device=q.device).float() / half_d))
-        t_pos = torch.arange(t, device=q.device, dtype=inv_freq.dtype)
-        freqs = torch.einsum("i,j->ij", t_pos, inv_freq)  # [t, d/2]
-        cos = freqs.cos().unsqueeze(0).unsqueeze(0).unsqueeze(0)  # [1, 1, 1, t, d/2]
-        sin = freqs.sin().unsqueeze(0).unsqueeze(0).unsqueeze(0)
 
-        q_rope = torch.cat([
-            q[..., :half_d] * cos - q[..., half_d:] * sin,
-            q[..., :half_d] * sin + q[..., half_d:] * cos,
-        ], dim=-1)
+        # Determine positions for this chunk.
+        t_pos = torch.arange(t, device=q.device, dtype=torch.float32)
 
+        # Check if YaRN should apply.
+        rope_base = 10000.0
+        rope_window = None
+        ntk_factor = 1.0
+        if self._c is not None:
+            rope_base = getattr(self._c, "rope_base", 10000.0)
+            rope_window = getattr(self._c, "rope_window", None)
+            if rope_window is not None:
+                t_pos = t_pos % rope_window
+            # YaRN: route to selected rope function by yarn_mode.
+            from .swa import _should_apply_yarn
+            if _should_apply_yarn(self._c, in_grad_context=True):
+                ntk_factor = getattr(self._c, "yarn_factor", None) or 2.0
+                mode = getattr(self._c, "yarn_mode", "ntk")
+                if mode == "ntk_by_parts":
+                    q = self._rope_ntk_by_parts(q, t_pos, rope_base, ntk_factor)
+                else:
+                    q = self._rope_ntk(q, t_pos, rope_base, ntk_factor)
+                if k is not None:
+                    k_cur = self._rope_ntk_by_parts(k, t_pos, rope_base, ntk_factor) if mode == "ntk_by_parts" else self._rope_ntk(k, t_pos, rope_base, ntk_factor)
+                    return q, k_cur
+                return q, None
+
+        # Plain RoPE (no YaRN).
+        return self._rope_plain(q, k, t_pos, rope_base)
+
+    def _rope_plain(self, q: torch.Tensor, k: torch.Tensor | None, t_pos: torch.Tensor, base: float) -> tuple:
+        """Plain RoPE without NTK scaling."""
+        q = self._rope_single(q, t_pos, base)
         if k is None:
-            return q_rope, None
+            return q, None
+        return q, self._rope_single(k, t_pos, base)
 
-        k_rope = torch.cat([
-            k[..., :half_d] * cos - k[..., half_d:] * sin,
-            k[..., :half_d] * sin + k[..., half_d:] * cos,
-        ], dim=-1)
-        return q_rope, k_rope
+    def _rope_single(self, x: torch.Tensor, t_pos: torch.Tensor, base: float) -> torch.Tensor:
+        """Apply plain RoPE to a single tensor."""
+        half = x.shape[-1] // 2
+        ad = torch.float64 if x.dtype == torch.float64 else torch.float32
+        inv = base ** (-torch.arange(half, dtype=ad, device=x.device) / half)
+        ang = t_pos.to(ad)[:, None] * inv[None, :]
+        cos, sin = ang.cos().to(x.dtype), ang.sin().to(x.dtype)
+        while cos.dim() < x.dim():
+            cos, sin = cos.unsqueeze(0), sin.unsqueeze(0)
+        x1, x2 = x[..., :half], x[..., half:]
+        return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+
+    def _rope_ntk(self, x: torch.Tensor, t_pos: torch.Tensor, base: float, ntk_factor: float) -> torch.Tensor:
+        """RoPE with simple NTK base-frequency scaling."""
+        half = x.shape[-1] // 2
+        ad = torch.float64 if x.dtype == torch.float64 else torch.float32
+        inv = base ** (-torch.arange(half, dtype=ad, device=x.device) / half)
+        if ntk_factor > 1.0:
+            inv = (base / ntk_factor) ** (-torch.arange(half, dtype=ad, device=x.device) / half)
+        ang = t_pos.to(ad)[:, None] * inv[None, :]
+        cos, sin = ang.cos().to(x.dtype), ang.sin().to(x.dtype)
+        while cos.dim() < x.dim():
+            cos, sin = cos.unsqueeze(0), sin.unsqueeze(0)
+        x1, x2 = x[..., :half], x[..., half:]
+        return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+
+    def _rope_ntk_by_parts(self, x: torch.Tensor, t_pos: torch.Tensor, base: float, ntk_factor: float) -> torch.Tensor:
+        """RoPE with true NTK-by-parts interpolation."""
+        half = x.shape[-1] // 2
+        ad = torch.float64 if x.dtype == torch.float64 else torch.float32
+        inv = base ** (-torch.arange(half, dtype=ad, device=x.device) / half)
+        log_freq = torch.log(inv)
+        if ntk_factor > 1.0:
+            s = ntk_factor
+            beta_slow = 1.0
+            beta_fast = 32.0
+            context_len = torch.tensor(s * half, dtype=ad, device=x.device)
+            beta_slow_t = torch.tensor(beta_slow, dtype=ad, device=x.device)
+            beta_fast_t = torch.tensor(beta_fast, dtype=ad, device=x.device)
+            two_pi = torch.tensor(2 * torch.pi, dtype=ad, device=x.device)
+            base_t = torch.tensor(base, dtype=ad, device=x.device)
+            half_t = torch.tensor(half, dtype=ad, device=x.device)
+            low = half_t * torch.log(context_len / (beta_slow_t * two_pi)) / torch.log(base_t)
+            high = half_t * torch.log(context_len / (beta_fast_t * two_pi)) / torch.log(base_t)
+            orig_log_freq = log_freq
+            rescaled_log_freq = log_freq - torch.log(torch.tensor(s, dtype=ad, device=x.device))
+            d_idx = torch.arange(half, dtype=ad, device=x.device)
+            low = torch.clamp(low, 0.0, float(half))
+            high = torch.clamp(high, 0.0, float(half))
+            ramp = (d_idx - low) / (high - low + 1e-8)
+            ramp = torch.clamp(ramp, 0.0, 1.0)
+            new_log_freq = (1.0 - ramp) * rescaled_log_freq + ramp * orig_log_freq
+            inv = torch.exp(new_log_freq)
+        ang = t_pos.to(ad)[:, None] * inv[None, :]
+        cos, sin = ang.cos().to(x.dtype), ang.sin().to(x.dtype)
+        while cos.dim() < x.dim():
+            cos, sin = cos.unsqueeze(0), sin.unsqueeze(0)
+        x1, x2 = x[..., :half], x[..., half:]
+        return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
 
     def _chunked_swa_mask(self, dtype: torch.dtype, device: torch.device) -> torch.Tensor:
         """Build the additive mask for chunked sliding window attention.

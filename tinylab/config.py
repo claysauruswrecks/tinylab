@@ -693,7 +693,7 @@ class TrainConfig(BaseModel):
     # Number of full passes through the dataset. When set, overrides
     # total_tokens (used by train-top to see data N times).
     num_epochs: int | None = None
-    dtype: str = "bfloat16"
+    dtype: str = "fp32"
     seed: int = 0
     log_every: int = 100
     ckpt_every: int = 1000

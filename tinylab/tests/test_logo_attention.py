@@ -30,7 +30,8 @@ class TestLoGoAttention:
         assert att.q_heads == 2
         assert att.d_head == 32
         assert att.kv_heads == 1
-        assert att.pool_ratio == 4
+        assert att.window == 64
+        assert att._c is None
 
     def test_forward_shape_basic(self) -> None:
         """Forward pass returns correct shape for basic config."""

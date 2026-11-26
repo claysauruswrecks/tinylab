@@ -101,24 +101,12 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
     # Model overrides
     if args.model == "composition":
         exp_model = exp.get("model", {})
-        for key in ("d_model", "n_layers", "window", "d_state", "d_ff", "act", "readout"):
-            if key in exp_model and getattr(args, f"d_model" if key == "d_model" else key, None) is None:
+        for key in ("d_model", "n_layers", "window", "d_state", "d_ff", "act", "readout", "d_head", "q_heads", "kv_heads"):
+            if key in exp_model and getattr(args, key, None) is None:
                 val = exp_model[key]
-                if key == "d_model":
-                    object.__setattr__(config.model, "d_model", val)
-                elif key == "n_layers":
-                    object.__setattr__(config.model, "n_layers", val)
-                elif key == "window":
-                    object.__setattr__(config.model, "window", val)
-                elif key == "d_state":
-                    object.__setattr__(config.model, "d_state", val)
-                elif key == "d_ff":
-                    object.__setattr__(config.model, "d_ff", val)
+                object.__setattr__(config.model, key, val)
+                if key == "d_ff":
                     object.__setattr__(config.model, "d_ff_override", val)
-                elif key == "act":
-                    object.__setattr__(config.model, "act", val)
-                elif key == "readout":
-                    object.__setattr__(config.model, "readout", val)
         # Composition-specific args — write to both args AND config.model
         # so they survive into the checkpoint config.
         if args.n_rounds is None and "n_rounds" in exp_model:
@@ -172,7 +160,7 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
 
     # Train overrides
     exp_train = exp.get("train", {})
-    for key in ("total_tokens", "lr", "warmup_steps", "warmup_pct", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every", "min_tok_s"):
+    for key in ("total_tokens", "lr", "warmup_steps", "warmup_pct", "weight_decay", "grad_clip", "seed", "log_every", "ckpt_every", "val_every", "min_tok_s", "dtype"):
         if key not in exp_train:
             continue
         val = exp_train[key]
@@ -213,6 +201,8 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.train, "ckpt_every", val)
         elif key == "val_every":
             object.__setattr__(config.train, "val_every", val)
+        elif key == "dtype":
+            object.__setattr__(config.train, "dtype", val)
 
     # Compile overrides
     exp_compile = exp.get("compile", {})
@@ -425,6 +415,10 @@ def train(args: argparse.Namespace) -> None:
         f"  Log every:   {effective_log_every} steps | Eval every: {config.train.val_every} steps | Snapshot every: {effective_log_every * 2} steps"
     )
     print(f"  Seed:        {config.train.seed}")
+    # Sync args.dtype from config when not set on CLI — ensures headers,
+    # W&B config, and amp logic all see the same value.
+    if args.dtype is None:
+        args.dtype = getattr(config.train, "dtype", None) or "fp32"
     use_amp = args.dtype is not None and args.dtype != "fp32"
     use_cp = args.use_checkpointing
     amp_dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16
@@ -1095,6 +1089,10 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     print(f"  Total steps: {total_steps:,}  (total tokens: {config.train.total_tokens:,})")
     print(f"  Log every:   {effective_log_every} steps")
     print(f"  Seed:        {config.train.seed}")
+    # Sync args.dtype from config when not set on CLI — ensures headers,
+    # W&B config, and amp logic all see the same value.
+    if args.dtype is None:
+        args.dtype = getattr(config.train, "dtype", None) or "fp32"
     use_amp = args.dtype is not None and args.dtype != "fp32"
     use_cp = args.use_checkpointing
     amp_dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16

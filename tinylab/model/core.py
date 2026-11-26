@@ -114,6 +114,7 @@ class Block(nn.Module):
                 self.mixer = LoGoAttention(
                     c.d_model, c.q_heads, c.d_head, c.kv_heads,
                     window=c.window, pool_ratio=logo_pool_ratio,
+                    c=c,
                 )
                 self._wasi = False
                 self._logo = True
