@@ -424,6 +424,8 @@ def build_train_args(
         args.extend(["--kv-heads", str(experiment.kv_heads)])
     if experiment.q_heads is not None:
         args.extend(["--q-heads", str(experiment.q_heads)])
+    if experiment.vocab_size is not None:
+        args.extend(["--vocab-size", str(experiment.vocab_size)])
 
     # Data / training budget (duplicate of seq_len/total_tokens check above — harmless)
     # Kept for backward compatibility with YAML experiments that only set these

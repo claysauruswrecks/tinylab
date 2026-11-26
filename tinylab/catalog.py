@@ -118,6 +118,7 @@ DATA_FILES: tuple[str, ...] = (
 
 # Flags the trainer already reads. Values are copied from the old grids.
 MODEL_FIELDS: dict[str, dict] = {
+    "composition": {"vocab_size": 256},
     "v0-coconut": {"coconut": True},
     "v0-fprm": {
         "fprm": True,

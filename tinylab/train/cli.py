@@ -740,6 +740,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Override q_heads (number of query heads). Defaults to config value.",
     )
+    p.add_argument(
+        "--vocab-size",
+        type=int,
+        default=None,
+        help="Override vocab_size. Defaults to config value. For unicode/byte tokenizers use 256.",
+    )
     # YAML experiment config (staged pipeline)
     p.add_argument(
         "--config",

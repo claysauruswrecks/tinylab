@@ -234,6 +234,9 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.q_heads is not None:
         object.__setattr__(config.model, "q_heads", args.q_heads)
         warnings.warn(f"q_heads override: {args.q_heads}")
+    if args.vocab_size is not None:
+        object.__setattr__(config.model, "vocab_size", args.vocab_size)
+        warnings.warn(f"vocab_size override: {args.vocab_size}")
 
 
 def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
