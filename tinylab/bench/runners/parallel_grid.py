@@ -87,7 +87,6 @@ def run_single_experiment(
                     "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
                     "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
                     "PYTHONUNBUFFERED": "1",
-                    "WANDB_MODE": "offline",
                 },
             )
             with _all_lock:
@@ -280,7 +279,6 @@ def main() -> None:
                         "NUMEXPR_NUM_THREADS": str(os.cpu_count()),
                         "VECLIB_MAXIMUM_THREADS": str(os.cpu_count()),
                         "PYTHONUNBUFFERED": "1",
-                        "WANDB_MODE": "offline",
                     },
                 )
                 running.append((proc, wa, time.time()))
