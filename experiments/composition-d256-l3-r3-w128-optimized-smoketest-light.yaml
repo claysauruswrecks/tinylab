@@ -15,7 +15,7 @@ model:
   rope_base: 10000.0
   readout: tied
   act: relu2
-  mol_enabled: true
+  mol_enabled: false
   mol_d_thin: 128
   mol_n_blocks: 4
   mol_k_active: 3

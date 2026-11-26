@@ -292,6 +292,14 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     mol_n_shared = int(kwargs.get("mol_n_shared", 1))
     mol_load_balancing_coef = float(kwargs.get("mol_load_balancing_coef", 0.01))
     mol_layers = tuple(kwargs.get("mol_layers", ()))
+    logo = bool(kwargs.get("logo", False))
+    logo_pool_ratio = int(kwargs.get("logo_pool_ratio", 4))
+    # Override n_layers from kwargs if provided (YAML config may differ)
+    if "n_layers" in kwargs:
+        n_layers = int(kwargs["n_layers"])
+        object.__setattr__(config.model, "n_layers", n_layers)
+        object.__setattr__(config.model, "layer_types", tuple("swa" for _ in range(n_layers)))
+
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
@@ -321,6 +329,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         mol_n_shared=mol_n_shared,
         mol_load_balancing_coef=mol_load_balancing_coef,
         mol_layers=mol_layers,
+        logo=logo,
+        logo_pool_ratio=logo_pool_ratio,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "

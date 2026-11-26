@@ -35,8 +35,8 @@ model:
   rope_base: 10000.0
   readout: tied
   act: relu2
-  # MoL: split d512 into 4 thin layers, 3/4 active (d512/4=128)
-  mol_enabled: true
+  # MoL: disabled — use plain LoGo blocks instead (faster, simpler)
+  mol_enabled: false
   mol_d_thin: 128
   mol_n_blocks: 4
   mol_k_active: 3
