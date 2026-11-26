@@ -23,7 +23,7 @@ model:
   kv_heads: 1
   d_state: 32
   d_ff: 512
-  vocab_size: 16384
+  vocab_size: 256
   rms_eps: 1e-6
   rope_base: 10000.0
   readout: tied

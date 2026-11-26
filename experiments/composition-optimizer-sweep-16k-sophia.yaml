@@ -19,7 +19,7 @@ model:
   rms_eps: 1.0e-06
   rope_base: 10000.0
   type: composition
-  vocab_size: 16384
+  vocab_size: 256
   window: 128
 train:
   beta1: 0.9

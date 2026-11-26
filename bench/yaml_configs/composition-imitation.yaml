@@ -21,7 +21,7 @@ model:
   window: 128
   d_state: 32
   d_ff: 1024
-  vocab_size: 16384
+  vocab_size: 256
   compile_mode: max-autotune
 
 imitation_flags:
@@ -57,4 +57,4 @@ bench:
 data:
   source: synthetic
   tokenizer_type: unicode
-  vocab_size: 16384
+  vocab_size: 256

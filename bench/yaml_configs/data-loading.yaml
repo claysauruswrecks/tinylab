@@ -11,7 +11,7 @@
 model:
   name: data-loading
   tokenizer_type: unicode
-  vocab_size: 16384
+  vocab_size: 256
 
 data:
   - name: littlecurriculum-chat-math
