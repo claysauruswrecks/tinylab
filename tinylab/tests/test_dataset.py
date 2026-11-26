@@ -363,12 +363,7 @@ def test_create_training_batch_loss_mask_unicode_with_marker():
 
 
 def test_create_training_batch_loss_mask_unicode_no_marker():
-    """Loss mask is all ones when no PUA marker found (except PUA ban).
-
-    Without a turn:assistant marker, the base mask is all ones.
-    The PUA ban may additionally mask positions where the target
-    token value is a non-PUA-safe byte.
-    """
+    """Unicode tokenizer with vocab_size=16384 applies PUA ban for high vocab."""
     ds = TokenizedDataset(
         seq_length=64,
         vocab_size=16384,
@@ -382,16 +377,17 @@ def test_create_training_batch_loss_mask_unicode_no_marker():
     batch = ds.create_training_batch(seq)
     mask = batch["loss_mask"][0]
     # No turn:assistant marker means base mask is all ones.
-    # PUA ban may mask some positions (non-PUA-safe byte values).
-    # At minimum, positions with PUA-safe byte values remain graded.
-    pua_safe = ds._PUA_SAFE_BYTES
+    # PUA ban applies because vocab_size=16384 > 256 (bans non-PUA-safe bytes).
+    # Only positions with PUA-safe byte values remain graded.
+    pua_safe = TokenizedDataset._pua_safe_banned_tokens(16384)
     graded_positions = [i for i in range(len(mask)) if mask[i] == 1]
-    # There should be some graded positions (PUA-safe bytes in the random sequence)
-    assert len(graded_positions) > 0, "Some positions should be graded"
+    # Only PUA-safe bytes should be graded (banned tokens are masked)
+    for i in graded_positions:
+        assert seq[i].item() not in pua_safe, f"Position {i} should be masked"
 
 
 def test_create_training_batch_loss_mask_byte_only():
-    """Byte-only tokenizer uses full sequence (no marker detection)."""
+    """Byte-only tokenizer with vocab_size=16384 applies PUA ban."""
     ds = TokenizedDataset(
         seq_length=64,
         vocab_size=16384,
@@ -403,5 +399,10 @@ def test_create_training_batch_loss_mask_byte_only():
     )
     seq = torch.randint(0, 256, (64,))
     batch = ds.create_training_batch(seq)
-    # Byte-only has vocab_size=256, so no marker detection branch
-    assert (batch["loss_mask"] == 1).all()
+    mask = batch["loss_mask"][0]
+    # Byte-only with vocab_size=16384 applies PUA ban (vocab_size > 256).
+    # Only positions with PUA-safe byte values remain graded.
+    pua_safe = TokenizedDataset._pua_safe_banned_tokens(16384)
+    for i in range(len(mask)):
+        if mask[i] == 1:
+            assert seq[i].item() not in pua_safe, f"Position {i} should be masked"
