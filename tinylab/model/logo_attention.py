@@ -22,7 +22,7 @@ class LoGoAttention(nn.Module):
 
     Two parallel branches:
       - Local: sliding window attention (O(T * W))
-      - Global: full-sequence attention with learned pooling (O(T^2 / p))
+      - Global: full-sequence attention (O(T^2))
 
     A learned gate g in [0, 1] weights the two branches:
         out = g * local + (1 - g) * global
@@ -35,8 +35,6 @@ class LoGoAttention(nn.Module):
         d_head: Dimension per head.
         kv_heads: Key/value heads (GQA).
         window: Sliding window size for local branch.
-        pool_ratio: Pooling ratio for global attention (default 4).
-            Global attention operates on pooled positions.
     """
 
     def __init__(
@@ -56,7 +54,8 @@ class LoGoAttention(nn.Module):
         self.head_dim = d_head
         self.inner_d = q_heads * d_head
         self.window = int(window)
-        self.pool_ratio = pool_ratio
+        # pool_ratio kept for backward compat with existing configs,
+        # but no longer used — global branch now uses full-resolution K/V.
 
         # Local branch: sliding window attention (same structure as SWA).
         self.local_wq = nn.Linear(d_model, q_heads * d_head, bias=False)
@@ -213,10 +212,11 @@ class LoGoAttention(nn.Module):
         self,
         h: torch.Tensor,
     ) -> torch.Tensor:
-        """Downsampled global attention forward pass.
+        """Full-resolution global attention forward pass.
 
-        Pool input positions by pool_ratio, run full attention on pooled
-        tokens, then upsample back to original resolution.
+        No pooling — all queries attend to all keys/values at full
+        sequence resolution, matching the original LoGo paper's global
+        branch (before budget-controller sparsification).
 
         Args:
             h: Normalized input [B, T, d].
@@ -225,9 +225,8 @@ class LoGoAttention(nn.Module):
             Global attention output [B, T, d].
         """
         B, T, _ = h.shape
-        P = (T + self.pool_ratio - 1) // self.pool_ratio  # Pooled sequence length
 
-        # Project to Q, K, V.
+        # Project to Q, K, V at full resolution.
         q = self.global_wq(h)  # [B, T, q_heads*d_head]
         k = self.global_wk(h)  # [B, T, kv_heads*d_head]
         v = self.global_wv(h)  # [B, T, kv_heads*d_head]
@@ -237,22 +236,15 @@ class LoGoAttention(nn.Module):
         k = k.view(B, T, self.kv_heads, self.d_head).transpose(1, 2)  # [B, h_kv, T, d]
         v = v.view(B, T, self.kv_heads, self.d_head).transpose(1, 2)  # [B, h_kv, T, d]
 
-        # Pool K, V over positions: [B, h_kv, T, d] -> [B, h_kv, P, d].
-        k_pool = k.transpose(1, 2).reshape(B, self.kv_heads, P, self.pool_ratio, self.d_head)  # [B, h_kv, P, p, d]
-        k_pool = k_pool.mean(dim=3)  # [B, h_kv, P, d]
-
-        v_pool = v.transpose(1, 2).reshape(B, self.kv_heads, P, self.pool_ratio, self.d_head)
-        v_pool = v_pool.mean(dim=3)  # [B, h_kv, P, d]
-
         # Expand K/V for GQA to match Q heads.
         if self.kv_heads < self.q_heads:
             factor = self.q_heads // self.kv_heads
-            k_pool = k_pool.repeat_interleave(factor, dim=1)
-            v_pool = v_pool.repeat_interleave(factor, dim=1)
+            k = k.repeat_interleave(factor, dim=1)
+            v = v.repeat_interleave(factor, dim=1)
 
-        # Attention: each full position attends to pooled K/V.
+        # Full-resolution attention: all positions attend to all positions.
         attn_out = F.scaled_dot_product_attention(
-            q, k_pool, v_pool,
+            q, k, v,
             dropout_p=0.0,
             is_causal=False,
         )
