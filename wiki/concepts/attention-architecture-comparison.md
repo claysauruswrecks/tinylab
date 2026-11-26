@@ -26,6 +26,7 @@ sources: [raw/research/attention-comparison.md]---
 | **codi 1l w64** | 1 | 1× swa | ~1.2M | ~1.4 | **638,735** | 355 | **N/A** | No |
 | **simcot 1l w64** | 1 | 1× swa | ~1.1M | ~1.5 | **534,278** | 344 | **N/A** | No |
 | **v2 d128 1l** | 1 | all-lin | ~0.3M | ~10.0 | **108,285** | 38 | **N/A** | No |
+| **SSD (chunkwise)** | 1 | SSD (C=64, N=64) | ~0.5M | — | — | — | **N/A** | No |
 
 ## Throughput composite score
 
@@ -125,6 +126,8 @@ Codi uses only SWA layers (encoder + decoder), yet collapses at val_loss ~4.5-4.
 3. **All-LIN (v2) is fast but weak.** Linear attention alone peaks at ~108k tok/s (d128 1l seq512) but degrades to 25k at 12 layers. Inference peaks at only 53 tok/s — slower than codi (355 tok/s) and simcot (344 tok/s). The O(T) attention math is offset by the sequential prefix-scan kernel and MLP-dominated FLOPs. Converges slower and reaches higher loss (~10.0). See [[m2r-train-all-empirical-results]] for full data.
 
 4. **Codi is a dead end.** The encoder-decoder bottleneck with latent token chains doesn't transfer learning capacity to the target task. The collapse is structural, not hyperparameter-related.
+
+5. **SSD (chunkwise) is a strong candidate for long-context.** SSD combines intra-chunk softmax attention with inter-chunk SSM state passing, giving O(T·(C·d + N²)) scaling. At T=16384 B=1, SSD (62ms) matches SWA (68ms) and outperforms LoGo pooled (87ms). It can replace the pooled global branch in LoGo attention for better recall with similar throughput. See [[ssd-chunkwise-attention]] for benchmarks and details.
 
 ### Experiment priorities:
 
