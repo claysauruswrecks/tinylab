@@ -51,6 +51,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 8k seq_len ----
   - name: comp-d256-l3-r3-w128-s8192
     model: composition
@@ -80,6 +81,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 16k seq_len ----
   - name: comp-d256-l3-r3-w128-s16384
     model: composition
@@ -109,6 +111,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 32k seq_len ----
   - name: comp-d256-l3-r3-w128-s32768
     model: composition
@@ -138,6 +141,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 32k with YaRN (yarn_factor=8.0, extension_mode=both) ----
   - name: comp-d256-l3-r3-w128-s32768-yarn8
     model: composition
@@ -168,6 +172,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 64k seq_len ----
   - name: comp-d256-l3-r3-w128-s65536
     model: composition
@@ -197,6 +202,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 128k seq_len ----
   - name: comp-d256-l3-r3-w128-s131072
     model: composition
@@ -226,6 +232,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 64k with YaRN (yarn_factor=8.0, extension_mode=both) ----
   - name: comp-d256-l3-r3-w128-s65536-yarn8
     model: composition
@@ -256,6 +263,7 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
   # ---- 128k with YaRN (yarn_factor=8.0, extension_mode=both) ----
   - name: comp-d256-l3-r3-w128-s131072-yarn8
     model: composition
@@ -286,3 +294,4 @@ experiments:
     mol_enabled: false
     logo: true
     logo_pool_ratio: 4
+    min_tok_s: 0
