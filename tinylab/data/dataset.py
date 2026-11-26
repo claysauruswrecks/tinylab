@@ -659,25 +659,25 @@ class TokenizedDataset:
                 yield from self._process_batch(token_buffer)
                 token_buffer = []
 
-    # PUA-safe ban set — tokens that must never be predicted during training.
-    # Matches the inference ban in fast_simcot_model.py: all bytes EXCEPT
-    # the PUA-safe set are banned (128-142, 176, 243 are PUA-safe).
-    _PUA_SAFE_BYTES: frozenset[int] = frozenset(
-        {128, 129, 130, 131, 132, 133, 134, 135, 136, 137,
-         138, 139, 140, 141, 142, 176, 243}
-    )
-
     @staticmethod
     def _pua_safe_banned_tokens(vocab_size: int) -> set[int]:
-        """Return token IDs that should never be predicted during training.
+        """Return token IDs that must never be predicted during training.
 
-        For the unicode tokenizer every byte 0-255 is a token ID.  We ban
-        all bytes except the PUA-safe set so the model learns not to
-        produce non-PUA bytes that would be blocked at inference time.
-        Token IDs >= 256 are not banned (they are multi-byte tokens).
+        For the unicode tokenizer (vocab_size <= 256) all byte values
+        0-255 are valid content.  No tokens are banned.
+
+        For BPE tokenizers (vocab_size > 256) the ban matches the
+        inference-time filter so the model does not learn to predict
+        tokens that would be blocked at inference.
         """
-        limit = min(vocab_size, 256)
-        return {i for i in range(limit) if i not in TokenizedDataset._PUA_SAFE_BYTES}
+        if vocab_size <= 256:
+            return set()
+        # BPE path: ban everything except PUA-safe bytes.
+        _PUA_SAFE_BYTES: frozenset[int] = frozenset(
+            {128, 129, 130, 131, 132, 133, 134, 135, 136, 137,
+             138, 139, 140, 141, 142, 176, 243}
+        )
+        return {i for i in range(vocab_size) if i not in _PUA_SAFE_BYTES}
 
     def _format_lc_row(self, problem: str, answer: str, solution: str) -> str:
         """Format a structured LC row with PUA special-token characters.
@@ -1346,10 +1346,11 @@ class TokenizedDataset:
                 loss_mask = torch.ones_like(batch, dtype=batch.dtype)
 
         # Apply PUA-safe ban during training — matches inference ban.
-        # Prevents the model from learning to predict bytes that would be
-        # blocked at inference time (fast_simcot_model.py).
-        # Masks positions where the target token value is a banned byte.
-        if self._tokenizer_type == "unicode" and self.model_vocab_size > 256:
+        # For unicode tokenizers (vocab_size <= 256) no tokens are banned:
+        # all byte values 0-255 are valid content (ASCII, UTF-8 multi-byte,
+        # PUA delimiters). For BPE tokenizers the ban prevents the model
+        # from learning to predict tokens blocked at inference.
+        if self.model_vocab_size > 256:
             banned = self._pua_safe_banned_tokens(self.model_vocab_size)
             if banned:
                 # labels == input_ids (shifted target). Mask positions where
@@ -1453,11 +1454,26 @@ def create_dataloader(
                         pass
 
                 if not found:
-                    for j in range(len(ids)):
-                        if ids[j] in dataset._pua_safe_banned_tokens(dataset.vocab_size):
-                            loss_mask[b, :j] = 0
-                            found = True
-                            break
+                    if getattr(dataset, "_tokenizer_type", None) == "unicode":
+                        # Byte-pattern search for turn:assistant PUA marker
+                        # (F3 B0 80 81).  This is the correct path for unicode
+                        # tokenizers regardless of vocab_size.
+                        ids_arr = stacked_input[b]
+                        for j in range(len(ids_arr) - 3):
+                            if (ids_arr[j].item() == 243
+                                    and ids_arr[j + 1].item() == 176
+                                    and ids_arr[j + 2].item() == 128
+                                    and ids_arr[j + 3].item() == 129):
+                                loss_mask[b, : j + 4] = 0
+                                found = True
+                                break
+                    else:
+                        for j in range(len(ids)):
+                            if ids[j] in dataset._pua_safe_banned_tokens(
+                                    dataset.vocab_size):
+                                loss_mask[b, :j] = 0
+                                found = True
+                                break
             batch["loss_mask"] = loss_mask
         return batch
 
