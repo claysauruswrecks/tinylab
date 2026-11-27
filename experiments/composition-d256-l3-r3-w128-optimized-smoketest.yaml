@@ -1,291 +1,253 @@
-# CompositionModel — Optimized ramp smoketest (Muon + MoL + MOR + LoGo + max-autotune)
-#
-# Architecture: w256 d512 l3 r3 lr0.0001 seqlen 32k
-# Optimizer: MuonWithAuxAdam (muon for 2D params, AdamW for 1D params)
-# Compile: max-autotune (peak performance, disables checkpointing)
-# Structure: d512 split into 4 thin layers (MoL), 3/4 active (k_active=3, n_blocks=4)
-# Components: MoL (mixture-of-layers) + MOR (router) + LoGo (local-global attention)
-#
-# Smoketest: 1M tokens per stage, 1 epoch for small datasets.
-# Validates the optimized pipeline before full training.
-# - mol_d_thin=128 (d512/4 thin layers), mol_n_blocks=4, mol_k_active=3
-# - lr0.0001 for SFT stages (matches user spec), 0.001 for pretrain
-
 compile:
-  mode: max-autotune  # torch.compile mode: default | reduce-overhead | max-autotune
-
+  mode: max-autotune
+data:
+  batch_size: 4
+  data_source: huggingface
+  sequence_length: 8192
+  tokenizer: unicode
 model:
-  type: composition
-  d_model: 256
-  n_layers: 3
-  n_rounds: 3
-  n_experts: 3
-  window: 128
-  q_heads: 2
-  d_head: 128
-  kv_heads: 2
-  d_state: 32
-  d_ff: 512
-  vocab_size: 256
-  rms_eps: 1e-6
-  rope_base: 10000.0
-  readout: tied
   act: relu2
-  # MoL: disabled — use plain LoGo blocks instead (faster, simpler)
-  mol_enabled: false
-  mol_d_thin: 128
-  mol_n_blocks: 4
-  mol_k_active: 3
-  mol_d_ff: 512
-  mol_n_shared: 1
-  mol_load_balancing_coef: 0.01
-  mol_layers: [0, 1, 2]  # Replace all 3 layers
-  # LoGo: dynamic local-global attention
+  d_ff: 512
+  d_head: 128
+  d_model: 256
+  d_state: 32
+  kv_heads: 2
   logo: true
   logo_pool_ratio: 4
-
+  mol_d_ff: 512
+  mol_d_thin: 128
+  mol_enabled: false
+  mol_k_active: 3
+  mol_layers:
+  - 0
+  - 1
+  - 2
+  mol_load_balancing_coef: 0.01
+  mol_n_blocks: 4
+  mol_n_shared: 1
+  n_experts: 3
+  n_layers: 3
+  n_rounds: 3
+  q_heads: 2
+  readout: tied
+  rms_eps: 1e-6
+  rope_base: 10000.0
+  type: composition
+  vocab_size: 256
+  window: 128
 optim:
-  name: muon
-  lr: 0.001
-  weight_decay: 0.1
   beta1: 0.9
   beta2: 0.95
   grad_clip: 1.0
-  muon_momentum: 0.95
-  muon_ns_steps: 5
-  muon_ns_coefficients: "3.4445,-4.775,2.0315"
+  lr: 0.01
   muon_adjust_lr_fn: match_rms_adamw
-
-train:
-  warmup_pct: 0.05
-  dtype: fp32
-  seed: 42
-  log_every: 100
-  ckpt_every: 100
-  val_every: 100
-  min_tok_s: 0  # disable throughput-based early stopping (CPU training)
-
-data:
-  sequence_length: 8192
-  batch_size: 4
-  data_source: huggingface
-  tokenizer: unicode
-
-# Pipeline: same structure as optimized but 1M tokens per stage (smoketest)
+  muon_momentum: 0.95
+  muon_ns_coefficients: 3.4445,-4.775,2.0315
+  muon_ns_steps: 5
+  name: muon
+  weight_decay: 0.1
 pipeline:
-
-  # ===== Phase 1: 8k foundation (1M × 5 = 5M tokens) =====
-  - name: pretrain-formal-logic-8k
-    dataset: nemotron-pretrain-formal-logic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 52
-    sequence_length: 8192
-    batch_size: 4
-  - name: pretrain-economics-8k
-    dataset: nemotron-pretrain-economics
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 62
-    sequence_length: 8192
-    batch_size: 4
-  - name: pretrain-multiple-choice-8k
-    dataset: nemotron-pretrain-multiple-choice
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 72
-    sequence_length: 8192
-    batch_size: 4
-  - name: pretrain-algorithmic-8k
-    dataset: nemotron-pretrain-unconditional-algorithmic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 82
-    sequence_length: 8192
-    batch_size: 4
-  - name: pretrain-code-concepts-8k
-    dataset: nemotron-pretrain-code-concepts
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 92
-    sequence_length: 8192
-    batch_size: 4
-
-  # ===== Phase 2: 16k expansion (1M × 5 = 5M tokens) =====
-  - name: pretrain-formal-logic-16k
-    dataset: nemotron-pretrain-formal-logic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 102
-    sequence_length: 16384
-    batch_size: 4
-  - name: pretrain-economics-16k
-    dataset: nemotron-pretrain-economics
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 112
-    sequence_length: 16384
-    batch_size: 4
-  - name: pretrain-multiple-choice-16k
-    dataset: nemotron-pretrain-multiple-choice
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 122
-    sequence_length: 16384
-    batch_size: 4
-  - name: pretrain-algorithmic-16k
-    dataset: nemotron-pretrain-unconditional-algorithmic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 132
-    sequence_length: 16384
-    batch_size: 4
-  - name: pretrain-code-concepts-16k
-    dataset: nemotron-pretrain-code-concepts
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 142
-    sequence_length: 16384
-    batch_size: 4
-
-  # ===== Phase 3: 32k stretch (1M × 5 = 5M tokens) =====
-  - name: pretrain-formal-logic-32k
-    dataset: nemotron-pretrain-formal-logic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 152
-    sequence_length: 32768
-    batch_size: 4
-  - name: pretrain-economics-32k
-    dataset: nemotron-pretrain-economics
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 162
-    sequence_length: 32768
-    batch_size: 4
-  - name: pretrain-multiple-choice-32k
-    dataset: nemotron-pretrain-multiple-choice
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 172
-    sequence_length: 32768
-    batch_size: 4
-  - name: pretrain-algorithmic-32k
-    dataset: nemotron-pretrain-unconditional-algorithmic
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 182
-    sequence_length: 32768
-    batch_size: 4
-  - name: pretrain-code-concepts-32k
-    dataset: nemotron-pretrain-code-concepts
-    total_tokens: 1048576
-    lr: 0.001
-    seed: 192
-    sequence_length: 32768
-    batch_size: 4
-
-  # ===== SFT Stage 1: RL OpenMathReasoning (sampled softmax to fix repetition) =====
-  - name: sft-rl-open-math-reasoning
-    dataset: nemotron-rl-math-open-math-reasoning
-    total_tokens: 1048576
-    lr: 0.0001
-    seed: 302
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 32768
-    batch_size: 4
-    adaptive_softmax: true
-    adaptive_softmax_sample_softmax: true
-    n_negatives: 128
-    route_stat: prefix
-
-  # ===== SFT Stage 2: RL Stack Overflow =====
-  - name: sft-rl-stack-overflow
-    dataset: nemotron-rl-math-stack-overflow
-    total_tokens: 1048576
-    lr: 0.0001
-    seed: 312
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 32768
-    batch_size: 4
-    adaptive_softmax: true
-    adaptive_softmax_sample_softmax: true
-    n_negatives: 128
-    route_stat: prefix
-
-  # ===== SFT Stage 3: OpenCodeReasoning =====
-  - name: sft-opencode
-    dataset: nemotron-sft-math-v4-opencode
-    total_tokens: 1048576
-    lr: 0.0001
-    seed: 322
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 32768
-    batch_size: 4
-    adaptive_softmax: true
-    adaptive_softmax_sample_softmax: true
-    n_negatives: 128
-    route_stat: prefix
-
-  # ===== SFT Stage 4: RL Advanced Calculations =====
-  - name: sft-rl-advanced-calc
-    dataset: nemotron-rl-math-advanced-calculations
-    total_tokens: 1048576
-    lr: 0.0001
-    seed: 332
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 32768
-    batch_size: 4
-    adaptive_softmax: true
-    adaptive_softmax_sample_softmax: true
-    n_negatives: 128
-    route_stat: prefix
-
-  # ===== SFT Stage 5: SFT Math v4 =====
-  - name: sft-math-v4
-    dataset: nemotron-sft-math-v4
-    total_tokens: 1048576
-    lr: 0.0001
-    seed: 342
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 32768
-    batch_size: 4
-    adaptive_softmax: true
-    adaptive_softmax_sample_softmax: true
-    n_negatives: 128
-    route_stat: prefix
-
-  # ===== SFT Stage 6: Math Proofs v2 =====
-  - name: sft-math-proofs-v2
-    dataset: nemotron-math-proofs-v2
-    total_tokens: 1048576
-    lr: 0.0001
-    seed: 352
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 32768
-    batch_size: 4
-    adaptive_softmax: true
-    adaptive_softmax_sample_softmax: true
-    n_negatives: 128
-    route_stat: prefix
-
-  # ===== SFT Stage 7: Human Reasoning =====
-  - name: sft-human-reasoning
-    dataset: nemotron-math-human-reasoning
-    total_tokens: 1048576
-    lr: 0.0001
-    seed: 362
-    warmup_pct: 0.05
-    weight_decay: 0.01
-    sequence_length: 32768
-    batch_size: 4
-    adaptive_softmax: true
-    adaptive_softmax_sample_softmax: true
-    n_negatives: 128
-    route_stat: prefix
+- batch_size: 4
+  dataset: nemotron-pretrain-formal-logic
+  lr: 0.01
+  name: pretrain-formal-logic-8k
+  seed: 52
+  sequence_length: 8192
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-economics
+  lr: 0.01
+  name: pretrain-economics-8k
+  seed: 62
+  sequence_length: 8192
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-multiple-choice
+  lr: 0.01
+  name: pretrain-multiple-choice-8k
+  seed: 72
+  sequence_length: 8192
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-unconditional-algorithmic
+  lr: 0.01
+  name: pretrain-algorithmic-8k
+  seed: 82
+  sequence_length: 8192
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-code-concepts
+  lr: 0.01
+  name: pretrain-code-concepts-8k
+  seed: 92
+  sequence_length: 8192
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-formal-logic
+  lr: 0.01
+  name: pretrain-formal-logic-16k
+  seed: 102
+  sequence_length: 16384
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-economics
+  lr: 0.01
+  name: pretrain-economics-16k
+  seed: 112
+  sequence_length: 16384
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-multiple-choice
+  lr: 0.01
+  name: pretrain-multiple-choice-16k
+  seed: 122
+  sequence_length: 16384
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-unconditional-algorithmic
+  lr: 0.01
+  name: pretrain-algorithmic-16k
+  seed: 132
+  sequence_length: 16384
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-code-concepts
+  lr: 0.01
+  name: pretrain-code-concepts-16k
+  seed: 142
+  sequence_length: 16384
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-formal-logic
+  lr: 0.01
+  name: pretrain-formal-logic-32k
+  seed: 152
+  sequence_length: 32768
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-economics
+  lr: 0.01
+  name: pretrain-economics-32k
+  seed: 162
+  sequence_length: 32768
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-multiple-choice
+  lr: 0.01
+  name: pretrain-multiple-choice-32k
+  seed: 172
+  sequence_length: 32768
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-unconditional-algorithmic
+  lr: 0.01
+  name: pretrain-algorithmic-32k
+  seed: 182
+  sequence_length: 32768
+  total_tokens: 1048576
+- batch_size: 4
+  dataset: nemotron-pretrain-code-concepts
+  lr: 0.01
+  name: pretrain-code-concepts-32k
+  seed: 192
+  sequence_length: 32768
+  total_tokens: 1048576
+- adaptive_softmax: true
+  adaptive_softmax_sample_softmax: true
+  batch_size: 4
+  dataset: nemotron-rl-math-open-math-reasoning
+  lr: 0.01
+  n_negatives: 128
+  name: sft-rl-open-math-reasoning
+  route_stat: prefix
+  seed: 302
+  sequence_length: 32768
+  total_tokens: 1048576
+  warmup_pct: 0.05
+  weight_decay: 0.01
+- adaptive_softmax: true
+  adaptive_softmax_sample_softmax: true
+  batch_size: 4
+  dataset: nemotron-rl-math-stack-overflow
+  lr: 0.01
+  n_negatives: 128
+  name: sft-rl-stack-overflow
+  route_stat: prefix
+  seed: 312
+  sequence_length: 32768
+  total_tokens: 1048576
+  warmup_pct: 0.05
+  weight_decay: 0.01
+- adaptive_softmax: true
+  adaptive_softmax_sample_softmax: true
+  batch_size: 4
+  dataset: nemotron-sft-math-v4-opencode
+  lr: 0.01
+  n_negatives: 128
+  name: sft-opencode
+  route_stat: prefix
+  seed: 322
+  sequence_length: 32768
+  total_tokens: 1048576
+  warmup_pct: 0.05
+  weight_decay: 0.01
+- adaptive_softmax: true
+  adaptive_softmax_sample_softmax: true
+  batch_size: 4
+  dataset: nemotron-rl-math-advanced-calculations
+  lr: 0.01
+  n_negatives: 128
+  name: sft-rl-advanced-calc
+  route_stat: prefix
+  seed: 332
+  sequence_length: 32768
+  total_tokens: 1048576
+  warmup_pct: 0.05
+  weight_decay: 0.01
+- adaptive_softmax: true
+  adaptive_softmax_sample_softmax: true
+  batch_size: 4
+  dataset: nemotron-sft-math-v4
+  lr: 0.01
+  n_negatives: 128
+  name: sft-math-v4
+  route_stat: prefix
+  seed: 342
+  sequence_length: 32768
+  total_tokens: 1048576
+  warmup_pct: 0.05
+  weight_decay: 0.01
+- adaptive_softmax: true
+  adaptive_softmax_sample_softmax: true
+  batch_size: 4
+  dataset: nemotron-math-proofs-v2
+  lr: 0.01
+  n_negatives: 128
+  name: sft-math-proofs-v2
+  route_stat: prefix
+  seed: 352
+  sequence_length: 32768
+  total_tokens: 1048576
+  warmup_pct: 0.05
+  weight_decay: 0.01
+- adaptive_softmax: true
+  adaptive_softmax_sample_softmax: true
+  batch_size: 4
+  dataset: nemotron-math-human-reasoning
+  lr: 0.01
+  n_negatives: 128
+  name: sft-human-reasoning
+  route_stat: prefix
+  seed: 362
+  sequence_length: 32768
+  total_tokens: 1048576
+  warmup_pct: 0.05
+  weight_decay: 0.01
+train:
+  ckpt_every: 100
+  dtype: fp32
+  log_every: 100
+  min_tok_s: 0
+  seed: 42
+  val_every: 100
+  warmup_pct: 0.05
