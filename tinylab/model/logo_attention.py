@@ -397,8 +397,15 @@ class LoGoAttention(nn.Module):
         # ---- Intra-chunk: full softmax attention ----
         dev = h.device
         q_pos = torch.arange(C, device=dev)
-        q_c_rope = self._apply_rope(q_c, q_pos, C)[0]
-        k_c_rope = self._apply_rope(k_c, q_pos, C)[0]
+
+        # Apply RoPE with config-based rope_base (plain, no YaRN).
+        # SSD intra-chunk attention uses positions [0, C) — always within
+        # chunk boundary, so YaN extrapolation is not needed.
+        rope_base = 10000.0
+        if self._c is not None:
+            rope_base = getattr(self._c, "rope_base", 10000.0)
+        q_c_rope = self._rope_single(q_c, q_pos, rope_base)
+        k_c_rope = self._rope_single(k_c, q_pos, rope_base)
 
         # Softmax attention within each chunk.
         attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)

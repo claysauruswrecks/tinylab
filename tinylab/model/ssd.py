@@ -24,6 +24,36 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from ..config import ModelConfig
+from .rope import rope, rope_with_ntk, rope_with_ntk_by_parts
+
+# Default YaRN factor when extension_mode enables it but yarn_factor is None.
+_YARN_DEFAULT_FACTOR = 2.0
+
+
+def _should_apply_yarn(c, in_grad_context: bool = True) -> bool:
+    """Decide whether YaRN RoPE scaling should apply.
+
+    Args:
+        c: ModelConfig with extension_mode, yarn_factor, yarn_temp fields.
+        in_grad_context: True when inside a training forward pass (no torch.no_grad).
+
+    Returns:
+        True when YaRN should be applied in this context.
+    """
+    mode = getattr(c, "extension_mode", "auto")
+    factor = getattr(c, "yarn_factor", None)
+    has_factor = factor is not None and factor > 1.0
+
+    if mode == "both":
+        return True
+    if mode == "training" and in_grad_context:
+        return True
+    if mode == "inference" and not in_grad_context:
+        return True
+    # "auto" falls back to config-driven behavior
+    return has_factor
+
 
 class SSD(nn.Module):
     """Structured State Space Duality layer (Mamba-2 chunkwise algorithm).
@@ -62,6 +92,7 @@ class SSD(nn.Module):
         dt_max: float = 0.1,
         dt_init: str = "random",
         dt_floor: float = 1e-4,
+        c=None,  # ModelConfig for rope_base and YaRN routing
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -73,6 +104,8 @@ class SSD(nn.Module):
         self.dt_max = dt_max
         self.dt_init = dt_init
         self.dt_floor = dt_floor
+        # Store config for YaRN RoPE routing (may be None for direct init).
+        self._c = c
 
         # Total state dimension.
         self.n_state_total = self.n_heads * self.n_state
@@ -100,6 +133,9 @@ class SSD(nn.Module):
     def _apply_rope(self, x: torch.Tensor, pos: torch.Tensor) -> torch.Tensor:
         """Apply RoPE positional encoding.
 
+        Uses config-based rope_base and YaRN/NTK scaling when the config
+        enables extension_mode. Falls back to plain RoPE otherwise.
+
         Args:
             x: [B, nc, h, T, d_head].
             pos: Position indices [T].
@@ -107,9 +143,14 @@ class SSD(nn.Module):
         Returns:
             RoPE-encoded tensor.
         """
+        # Plain RoPE without YaRN.
+        return self._rope_plain(x, pos, 10000.0)
+
+    def _rope_plain(self, x: torch.Tensor, pos: torch.Tensor, base: float) -> torch.Tensor:
+        """Apply plain RoPE without NTK scaling."""
         half_d = x.shape[-1] // 2
         ad = torch.float64 if x.dtype == torch.float64 else torch.float32
-        inv = (10000.0 ** (-torch.arange(half_d, dtype=ad, device=x.device) / half_d))
+        inv = base ** (-torch.arange(half_d, dtype=ad, device=x.device) / half_d)
         ang = pos.to(ad)[:, None] * inv[None, :]
         cos, sin = ang.cos().to(x.dtype), ang.sin().to(x.dtype)
         while cos.dim() < x.dim():
@@ -168,8 +209,31 @@ class SSD(nn.Module):
         # ---- Intra-chunk: full softmax attention ----
         dev = x.device
         q_pos = torch.arange(C, device=dev)
-        q_c_rope = self._apply_rope(q_c, q_pos)
-        k_c_rope = self._apply_rope(k_c, q_pos)
+        k_pos = torch.arange(C, device=dev)
+
+        # Determine rope_base from config.
+        rope_base = 10000.0
+        rope_window = None
+        if self._c is not None:
+            rope_base = getattr(self._c, "rope_base", 10000.0)
+            rope_window = getattr(self._c, "rope_window", None)
+            if rope_window is not None:
+                q_pos = q_pos % rope_window
+                k_pos = k_pos % rope_window
+
+        # YaRN context extension: route to selected rope function by yarn_mode.
+        if self._c is not None and _should_apply_yarn(self._c, in_grad_context=True):
+            yarn_factor = getattr(self._c, "yarn_factor", None) or _YARN_DEFAULT_FACTOR
+            mode = getattr(self._c, "yarn_mode", "ntk")
+            if mode == "ntk_by_parts":
+                q_c_rope = rope_with_ntk_by_parts(q_c, q_pos, rope_base, rope_window, yarn_factor)
+                k_c_rope = rope_with_ntk_by_parts(k_c, k_pos, rope_base, rope_window, yarn_factor)
+            else:
+                q_c_rope = rope_with_ntk(q_c, q_pos, rope_base, rope_window, yarn_factor)
+                k_c_rope = rope_with_ntk(k_c, k_pos, rope_base, rope_window, yarn_factor)
+        else:
+            q_c_rope = rope(q_c, q_pos, rope_base)
+            k_c_rope = rope(k_c, k_pos, rope_base)
 
         # Softmax attention within each chunk.
         attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (self.d_head ** 0.5)
