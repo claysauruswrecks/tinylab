@@ -5,6 +5,9 @@
 # compile: true, compile_mode: max_autotune → all experiments run with torch.compile(max_autotune=True)
 # W&B project: m2r-composition-seq-sweep
 # Used by: make bench-composition-seq-sweep (compiled run)
+# Purpose: measure tok/s throughput at each context length; chart scaling
+#
+# 9 experiments: 6 base seq lengths + 3 YaRN variants (32k, 64k, 128k, yarn_factor=8.0)
 
 compile: true
 compile_mode: max_autotune
@@ -51,9 +54,7 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 8k seq_len ----
   - name: comp-d256-l3-r3-w128-s8192
@@ -82,9 +83,7 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 16k seq_len ----
   - name: comp-d256-l3-r3-w128-s16384
@@ -113,9 +112,7 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 32k seq_len ----
   - name: comp-d256-l3-r3-w128-s32768
@@ -144,9 +141,7 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 32k with YaRN (yarn_factor=8.0, extension_mode=both) ----
   - name: comp-d256-l3-r3-w128-s32768-yarn8
@@ -176,9 +171,7 @@ experiments:
     extension_mode: both
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 64k seq_len ----
   - name: comp-d256-l3-r3-w128-s65536
@@ -207,9 +200,7 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 128k seq_len ----
   - name: comp-d256-l3-r3-w128-s131072
@@ -238,9 +229,7 @@ experiments:
     yarn_factor: 0.0
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 64k with YaRN (yarn_factor=8.0, extension_mode=both) ----
   - name: comp-d256-l3-r3-w128-s65536-yarn8
@@ -270,9 +259,7 @@ experiments:
     extension_mode: both
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
   # ---- 128k with YaRN (yarn_factor=8.0, extension_mode=both) ----
   - name: comp-d256-l3-r3-w128-s131072-yarn8
@@ -302,7 +289,5 @@ experiments:
     extension_mode: both
     throughput_sample_every: 10
     re_inject: true
-    mol_enabled: false
     logo: true
-    logo_pool_ratio: 4
     min_tok_s: 0
