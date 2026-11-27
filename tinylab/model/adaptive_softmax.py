@@ -199,11 +199,11 @@ class AdaptiveSoftmaxHead(nn.Module):
                 If provided, stored as a register_buffer for negative sampling.
         """
         if self.tied:
-            # Store as an nn.Parameter so it is trainable. The forward pass
-            # uses .clone() to break the in-place-update graph corruption
-            # that occurs when optimizer.step() modifies the parameter in
-            #-place after backward().
-            self.emb = nn.Parameter(emb.clone())
+            # Share the model's embedding parameter directly.
+            # Convert to nn.Parameter so it appears in named_parameters(),
+            # but keep the same underlying tensor so gradients update both
+            # the model's tied_logits() and the adaptive head in lockstep.
+            self.emb = emb if isinstance(emb, nn.Parameter) else nn.Parameter(emb)
         else:
             # Separate weights (not used in tied model)
             self.emb = nn.Parameter(emb.clone())
