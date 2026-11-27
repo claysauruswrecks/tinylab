@@ -51,7 +51,6 @@ model:
 optim:
   name: muon
   lr: 0.001
-  warmup_pct: 0.05
   weight_decay: 0.1
   beta1: 0.9
   beta2: 0.95
@@ -62,12 +61,7 @@ optim:
   muon_adjust_lr_fn: match_rms_adamw
 
 train:
-  lr: 0.001
   warmup_pct: 0.05
-  weight_decay: 0.1
-  beta1: 0.9
-  beta2: 0.95
-  grad_clip: 1.0
   dtype: fp32
   seed: 42
   log_every: 100
