@@ -94,6 +94,7 @@ class CompositionModel(nn.Module):
         # LoGo hybrid attention
         logo: bool = False,
         logo_pool_ratio: int = 4,
+        logo_local_mode: str = "swa",  # "swa" or "ssd" for local branch
     ) -> None:
         super().__init__()
         self.c = c
@@ -170,7 +171,8 @@ class CompositionModel(nn.Module):
                               stochastic_sparsity=stochastic_sparsity,
                               venom_sparsity=venom_sparsity,
                               wasi_rank=wasi_rank,
-                              logo=logo, logo_pool_ratio=logo_pool_ratio)
+                              logo=logo, logo_pool_ratio=logo_pool_ratio,
+                              logo_local_mode=logo_local_mode)
             self.blocks.append(block)
 
         # Layer 0 is the anchor (never looped)

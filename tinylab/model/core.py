@@ -106,6 +106,7 @@ class Block(nn.Module):
         logo_n_state: int | None = None,
         logo_dt_min: float = 0.001,
         logo_dt_max: float = 0.1,
+        logo_local_mode: str = "swa",  # "swa" or "ssd" for local branch
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -123,6 +124,7 @@ class Block(nn.Module):
                     dt_min=logo_dt_min,
                     dt_max=logo_dt_max,
                     c=c,
+                    logo_local_mode=logo_local_mode,
                 )
                 self._wasi = False
                 self._logo = True

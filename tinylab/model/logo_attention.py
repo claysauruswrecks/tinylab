@@ -66,6 +66,7 @@ class LoGoAttention(nn.Module):
         dt_min: float = 0.001,
         dt_max: float = 0.1,
         c: ModelConfig | None = None,
+        logo_local_mode: str = "swa",  # "swa" = SWA, "ssd" = SSD for local branch
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -79,6 +80,7 @@ class LoGoAttention(nn.Module):
         self.n_state = n_state if n_state is not None else (d_head // 2)
         self.dt_min = dt_min
         self.dt_max = dt_max
+        self.logo_local_mode = logo_local_mode
         # Store config for YaRN RoPE routing (may be None for direct init).
         self._c = c
 
@@ -469,6 +471,115 @@ class LoGoAttention(nn.Module):
         out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, n_heads * d_head)
         return self.ssd_out_proj(out[:, :orig_T])  # [B, T, d_model]
 
+    def _ssd_local_forward(
+        self,
+        h: torch.Tensor,
+    ) -> torch.Tensor:
+        """SSD local branch with window-sized chunks (tied weights with global).
+
+        Same SSD logic as _ssd_forward but chunks by window size instead of
+        chunk_size.  Shares ssd_in_proj / ssd_out_proj / ssd_readout with the
+        global branch so parameters are tied.
+
+        Args:
+            h: Normalized input [B, T, d_model].
+
+        Returns:
+            Local attention output [B, T, d_model].
+        """
+        B, T, _ = h.shape
+        C = self.window  # use window as chunk size for local branch
+        if T % C:
+            raise ValueError(f"sequence length {T} must be a multiple of window {C}")
+        nc = T // C
+        orig_T = T
+        d = self.d_model
+        n_heads = self.q_heads
+        d_head = self.d_head
+        n_state = self.n_state
+        n_state_total = n_heads * n_state
+
+        # Project to all components (tied weights with global branch).
+        proj = self.ssd_in_proj(h)  # [B, T, in_dim]
+
+        # Split projections.
+        q = proj[..., :d]  # [B, T, d]
+        k = proj[..., d:d + d]  # [B, T, d]
+        v = proj[..., d + d:d + d + d]  # [B, T, d]
+        dt = proj[..., d + d + d:d + d + d + n_heads]  # [B, T, n_heads]
+        B_mat = proj[..., d + d + d + n_heads:d + d + d + n_heads + n_state_total]  # [B, T, n_state_total]
+        C_mat = proj[..., d + d + d + n_heads + n_state_total:]  # [B, T, n_state_total]
+
+        # Reshape to chunk layout: [B, nc, C, heads, d_head].
+        sh = (B, nc, C, n_heads, d_head)
+        q_c = q.view(sh).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, d_head]
+        k_c = k.view(sh).permute(0, 1, 3, 2, 4)
+        v_c = v.view(sh).permute(0, 1, 3, 2, 4)
+        dt_c = dt.view(B, nc, C, n_heads).permute(0, 1, 3, 2)  # [B, nc, h, C]
+        B_c = B_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+        C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+
+        # Compute delta: exp(dt) gives the decay factor per position.
+        dt = dt_c.clamp(min=self.dt_min, max=self.dt_max)
+        A = torch.exp(-dt)  # [B, nc, h, C], decay per position in (0, 1)
+
+        # ---- Intra-chunk: full softmax attention ----
+        dev = h.device
+        q_pos = torch.arange(C, device=dev)
+
+        # Apply RoPE with config-based rope_base (plain, no YaRN).
+        rope_base = 10000.0
+        if self._c is not None:
+            rope_base = getattr(self._c, "rope_base", 10000.0)
+        q_c_rope = self._rope_single(q_c, q_pos, rope_base)
+        k_c_rope = self._rope_single(k_c, q_pos, rope_base)
+
+        # Softmax attention within each chunk.
+        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+
+        # Causal mask within chunk.
+        causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
+        attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
+
+        # Softmax.
+        attn_w = torch.softmax(attn_logits, dim=-1)  # [B, nc, h, C, C]
+
+        # Intra-chunk output: attn_w @ v -> [B, nc, h, C, d_head]
+        intra_out = torch.matmul(attn_w, v_c)  # [B, nc, h, C, d_head]
+
+        # ---- Inter-chunk: SSM state passing ----
+        log_A = torch.log(A + 1e-8)  # [B, nc, h, C]
+        log_A_cum = log_A.cumsum(dim=-1)  # [B, nc, h, C]
+        log_A_last = log_A_cum[..., -1]  # [B, nc, h]
+
+        G = log_A_last.cumsum(dim=1)  # [B, nc, h]
+        G_prev = torch.cat([torch.zeros(B, 1, n_heads, device=dev), G[:, :-1]], dim=1)  # [B, nc, h]
+        W_cross = torch.exp(G - G_prev)  # [B, nc, h]
+
+        weight = torch.exp(log_A_cum.unsqueeze(-1))  # [B, nc, h, C, 1]
+        B_weighted = B_c * weight  # [B, nc, h, C, n_state]
+        Bc = torch.einsum('bnhcs,bnhct->bnhst', B_weighted, C_c)  # [B, nc, h, n_state, n_state]
+
+        S_state = torch.zeros(B, n_heads, n_state, n_state, device=dev)  # [B, h, n_state, n_state]
+
+        for c_idx in range(nc):
+            if c_idx > 0:
+                w = W_cross[:, c_idx - 1:c_idx, :]  # [B, 1, h]
+                w = w.squeeze(1)  # [B, h]
+                S_state = w[:, :, None, None] * S_state  # [B, h, 1, 1] * [B, h, n, n] -> [B, h, n, n]
+            S_state = S_state + Bc[:, c_idx]  # [B, h, n, n] + [B, h, n, n] -> [B, h, n, n]
+
+        S_expanded = S_state.unsqueeze(1).expand(B, nc, n_heads, n_state, n_state)  # [B, nc, h, n_state, n_state]
+        state_readout = torch.matmul(C_c, S_expanded)  # [B, nc, h, C, n_state]
+        inter_out = torch.einsum('bnhcs,hsd->bnhcd', state_readout, self.ssd_readout)  # [B, nc, h, C, d_head]
+
+        # Combine intra-chunk and inter-chunk outputs.
+        out = intra_out + inter_out  # [B, nc, h, C, d_head]
+
+        # Reshape back to [B, T, d_model].
+        out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, n_heads * d_head)
+        return self.ssd_out_proj(out)  # [B, T, d_model]
+
     def forward(
         self,
         x: torch.Tensor,
@@ -490,8 +601,11 @@ class LoGoAttention(nn.Module):
         # Pre-normalization (caller handles RMSNorm, pass x as-is).
         h = x
 
-        # Compute both branches.
-        local_out = self._swa_forward(x, mask, h)
+        # Compute local branch: SWA or SSD depending on logo_local_mode.
+        if self.logo_local_mode == "ssd":
+            local_out = self._ssd_local_forward(h)
+        else:
+            local_out = self._swa_forward(x, mask, h)
         global_out = self._ssd_forward(h)
 
         # ContextNorm: head-wise RMSNorm per branch (paper Eq. 9).
