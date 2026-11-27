@@ -416,8 +416,10 @@ class LoGoAttention(nn.Module):
         G = log_A_last.cumsum(dim=1)  # [B, nc, h]
         G_prev = torch.cat([torch.zeros(B, 1, n_heads, device=dev), G[:, :-1]], dim=1)  # [B, nc, h]
 
-        # Cross-chunk decay: W[c] = exp(G_prev[c] - G[c]).
-        W_cross = torch.exp(G_prev - G)  # [B, nc, h]
+        # Cross-chunk decay: W[c] = exp(G[c] - G[c-1]).
+        # G is cumulative log-decay (negative, decreasing), so G[c] - G[c-1] < 0
+        # and exp(G[c] - G[c-1]) is a proper decay factor in (0, 1).
+        W_cross = torch.exp(G - G_prev)  # [B, nc, h]
 
         # Compute chunk-level state contributions.
         weight = torch.exp(log_A_cum.unsqueeze(-1))  # [B, nc, h, C, 1]
