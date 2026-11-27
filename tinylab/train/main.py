@@ -101,7 +101,7 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
     # Model overrides
     if args.model == "composition":
         exp_model = exp.get("model", {})
-        for key in ("d_model", "n_layers", "window", "d_state", "d_ff", "act", "readout", "d_head", "q_heads", "kv_heads"):
+        for key in ("d_model", "n_layers", "window", "d_state", "d_ff", "act", "readout", "d_head", "q_heads", "kv_heads", "vocab_size"):
             if key in exp_model and getattr(args, key, None) is None:
                 val = exp_model[key]
                 object.__setattr__(config.model, key, val)
