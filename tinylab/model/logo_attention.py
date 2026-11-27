@@ -100,6 +100,13 @@ class LoGoAttention(nn.Module):
             nn.Linear(d_model // 4, 1),
         )
 
+        # ContextNorm: head-wise RMSNorm per branch (paper Eq. 9).
+        # Prevents gate from compensating for branch-wise magnitude mismatch.
+        # One gain per head, broadcast over [B, T, n_heads, d_head].
+        self.ctx_norm_local = nn.Parameter(torch.ones(q_heads))
+        self.ctx_norm_global = nn.Parameter(torch.ones(q_heads))
+        self.ctx_norm_eps = 1e-5
+
         # Initialize gate to favor local (common pattern).
         with torch.no_grad():
             self.gate[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
@@ -480,10 +487,28 @@ class LoGoAttention(nn.Module):
         local_out = self._swa_forward(x, mask, h)
         global_out = self._ssd_forward(h)
 
+        # ContextNorm: head-wise RMSNorm per branch (paper Eq. 9).
+        # Reshape to [B, T, n_heads, d_head], normalize per head, reshape back.
+        B, T, _ = local_out.shape
+        n_heads = self.q_heads
+        d_head = self.d_head
+        local_normed = local_out.view(B, T, n_heads, d_head)
+        global_normed = global_out.view(B, T, n_heads, d_head)
+
+        # Per-head RMSNorm: normalize over d_head, scale by head-specific gain.
+        local_rms = local_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
+        local_normed = local_normed * local_rms * self.ctx_norm_local[None, None, :, None]
+
+        global_rms = global_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
+        global_normed = global_normed * global_rms * self.ctx_norm_global[None, None, :, None]
+
+        local_out = local_normed.view(B, T, n_heads * d_head)
+        global_out = global_normed.view(B, T, n_heads * d_head)
+
         # Compute gate.
         gate_val = torch.sigmoid(self.gate(h))  # [B, T, 1]
 
-        # Blend.
+        # Blend (paper convention: gate -> global weight, inverted from paper).
         out = gate_val * local_out + (1.0 - gate_val) * global_out
 
         # Residual.
