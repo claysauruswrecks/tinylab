@@ -204,7 +204,6 @@ pipeline:
   lr: 0.01
   name: sft-rl-open-math-reasoning
   rope_base: 262144.0
-  route_stat: prefix
   seed: 302
   sequence_length: 131072
   total_tokens: 5242880
@@ -215,7 +214,6 @@ pipeline:
   lr: 0.01
   name: sft-rl-stack-overflow
   rope_base: 262144.0
-  route_stat: prefix
   seed: 312
   sequence_length: 131072
   total_tokens: 5242880
@@ -226,7 +224,6 @@ pipeline:
   lr: 0.01
   name: sft-opencode
   rope_base: 262144.0
-  route_stat: prefix
   seed: 322
   sequence_length: 131072
   total_tokens: 5242880
@@ -237,7 +234,6 @@ pipeline:
   lr: 0.01
   name: sft-rl-advanced-calc
   rope_base: 262144.0
-  route_stat: prefix
   seed: 332
   sequence_length: 131072
   total_tokens: 5242880
@@ -248,7 +244,6 @@ pipeline:
   lr: 0.01
   name: sft-math-v4
   rope_base: 262144.0
-  route_stat: prefix
   seed: 342
   sequence_length: 131072
   total_tokens: 5242880
@@ -259,7 +254,6 @@ pipeline:
   lr: 0.01
   name: sft-math-proofs-v2
   rope_base: 262144.0
-  route_stat: prefix
   seed: 352
   sequence_length: 131072
   total_tokens: 5242880
@@ -270,7 +264,6 @@ pipeline:
   lr: 0.01
   name: sft-human-reasoning
   rope_base: 262144.0
-  route_stat: prefix
   seed: 362
   sequence_length: 131072
   total_tokens: 5242880
