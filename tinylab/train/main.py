@@ -806,6 +806,8 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             object.__setattr__(stage_config.data, "sequence_length", stage["sequence_length"])
         if "batch_size" in stage:
             object.__setattr__(stage_config.data, "batch_size", stage["batch_size"])
+        if "rope_base" in stage:
+            object.__setattr__(stage_config.model, "rope_base", stage["rope_base"])
         if "seed" in stage:
             object.__setattr__(stage_config.train, "seed", stage["seed"])
         if "num_epochs" in stage:
