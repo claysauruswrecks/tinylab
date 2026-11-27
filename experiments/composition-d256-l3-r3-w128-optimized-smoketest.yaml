@@ -17,7 +17,7 @@ model:
   n_rounds: 3
   q_heads: 2
   rms_eps: 1e-6
-  rope_base: 10000.0
+  rope_base: 262144
   type: composition
   vocab_size: 256
   window: 128
@@ -33,13 +33,13 @@ optim:
   name: muon
   weight_decay: 0.1
 pipeline:
-# === Pretrain 16K (rope_base=20000, seq_len=16384) ===
-# rope_base = 10000 * (seq_len / 8192)
+# === Pretrain 16K (rope_base=262144, seq_len=16384) ===
+# Constant rope_base=2^18 for all stages: wavelength 1.36M > 1M target, YaRN×8→2.1M
 - batch_size: 8
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-16k
-  rope_base: 20000.0
+  rope_base: 262144.0
   seed: 52
   sequence_length: 16384
   total_tokens: 5242880
@@ -47,7 +47,7 @@ pipeline:
   dataset: nemotron-pretrain-economics
   lr: 0.01
   name: pretrain-economics-16k
-  rope_base: 20000.0
+  rope_base: 262144.0
   seed: 62
   sequence_length: 16384
   total_tokens: 5242880
@@ -55,7 +55,7 @@ pipeline:
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
   name: pretrain-multiple-choice-16k
-  rope_base: 20000.0
+  rope_base: 262144.0
   seed: 72
   sequence_length: 16384
   total_tokens: 5242880
@@ -63,7 +63,7 @@ pipeline:
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
   name: pretrain-algorithmic-16k
-  rope_base: 20000.0
+  rope_base: 262144.0
   seed: 82
   sequence_length: 16384
   total_tokens: 5242880
@@ -71,16 +71,16 @@ pipeline:
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
   name: pretrain-code-concepts-16k
-  rope_base: 20000.0
+  rope_base: 262144.0
   seed: 92
   sequence_length: 16384
   total_tokens: 5242880
-# === Pretrain 32K (rope_base=40000, seq_len=32768) ===
+# === Pretrain 32K (rope_base=262144, seq_len=32768) ===
 - batch_size: 4
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-32k
-  rope_base: 40000.0
+  rope_base: 262144.0
   seed: 102
   sequence_length: 32768
   total_tokens: 5242880
@@ -88,7 +88,7 @@ pipeline:
   dataset: nemotron-pretrain-economics
   lr: 0.01
   name: pretrain-economics-32k
-  rope_base: 40000.0
+  rope_base: 262144.0
   seed: 112
   sequence_length: 32768
   total_tokens: 5242880
@@ -96,7 +96,7 @@ pipeline:
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
   name: pretrain-multiple-choice-32k
-  rope_base: 40000.0
+  rope_base: 262144.0
   seed: 122
   sequence_length: 32768
   total_tokens: 5242880
@@ -104,7 +104,7 @@ pipeline:
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
   name: pretrain-algorithmic-32k
-  rope_base: 40000.0
+  rope_base: 262144.0
   seed: 132
   sequence_length: 32768
   total_tokens: 5242880
@@ -112,16 +112,16 @@ pipeline:
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
   name: pretrain-code-concepts-32k
-  rope_base: 40000.0
+  rope_base: 262144.0
   seed: 142
   sequence_length: 32768
   total_tokens: 5242880
-# === Pretrain 64K (rope_base=80000, seq_len=65536) ===
+# === Pretrain 64K (rope_base=262144, seq_len=65536) ===
 - batch_size: 2
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-64k
-  rope_base: 80000.0
+  rope_base: 262144.0
   seed: 152
   sequence_length: 65536
   total_tokens: 5242880
@@ -129,7 +129,7 @@ pipeline:
   dataset: nemotron-pretrain-economics
   lr: 0.01
   name: pretrain-economics-64k
-  rope_base: 80000.0
+  rope_base: 262144.0
   seed: 162
   sequence_length: 65536
   total_tokens: 5242880
@@ -137,7 +137,7 @@ pipeline:
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
   name: pretrain-multiple-choice-64k
-  rope_base: 80000.0
+  rope_base: 262144.0
   seed: 172
   sequence_length: 65536
   total_tokens: 5242880
@@ -145,7 +145,7 @@ pipeline:
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
   name: pretrain-algorithmic-64k
-  rope_base: 80000.0
+  rope_base: 262144.0
   seed: 182
   sequence_length: 65536
   total_tokens: 5242880
@@ -153,16 +153,16 @@ pipeline:
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
   name: pretrain-code-concepts-64k
-  rope_base: 80000.0
+  rope_base: 262144.0
   seed: 192
   sequence_length: 65536
   total_tokens: 5242880
-# === Pretrain 128K (rope_base=160000, seq_len=131072) ===
+# === Pretrain 128K (rope_base=262144, seq_len=131072) ===
 - batch_size: 1
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-128k
-  rope_base: 160000.0
+  rope_base: 262144.0
   seed: 202
   sequence_length: 131072
   total_tokens: 5242880
@@ -170,7 +170,7 @@ pipeline:
   dataset: nemotron-pretrain-economics
   lr: 0.01
   name: pretrain-economics-128k
-  rope_base: 160000.0
+  rope_base: 262144.0
   seed: 212
   sequence_length: 131072
   total_tokens: 5242880
@@ -178,7 +178,7 @@ pipeline:
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
   name: pretrain-multiple-choice-128k
-  rope_base: 160000.0
+  rope_base: 262144.0
   seed: 222
   sequence_length: 131072
   total_tokens: 5242880
@@ -186,7 +186,7 @@ pipeline:
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
   name: pretrain-algorithmic-128k
-  rope_base: 160000.0
+  rope_base: 262144.0
   seed: 232
   sequence_length: 131072
   total_tokens: 5242880
@@ -194,11 +194,11 @@ pipeline:
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
   name: pretrain-code-concepts-128k
-  rope_base: 160000.0
+  rope_base: 262144.0
   seed: 242
   sequence_length: 131072
   total_tokens: 5242880
-# === SFT stages (rope_base=160000, seq_len=131072) ===
+# === SFT stages (rope_base=262144, seq_len=131072) ===
 - adaptive_softmax: true
   adaptive_softmax_sample_softmax: true
   batch_size: 1
@@ -206,7 +206,7 @@ pipeline:
   lr: 0.01
   name: sft-rl-open-math-reasoning
   n_negatives: 128
-  rope_base: 160000.0
+  rope_base: 262144.0
   route_stat: prefix
   seed: 302
   sequence_length: 131072
@@ -220,7 +220,7 @@ pipeline:
   lr: 0.01
   name: sft-rl-stack-overflow
   n_negatives: 128
-  rope_base: 160000.0
+  rope_base: 262144.0
   route_stat: prefix
   seed: 312
   sequence_length: 131072
@@ -234,7 +234,7 @@ pipeline:
   lr: 0.01
   name: sft-opencode
   n_negatives: 128
-  rope_base: 160000.0
+  rope_base: 262144.0
   route_stat: prefix
   seed: 322
   sequence_length: 131072
@@ -248,7 +248,7 @@ pipeline:
   lr: 0.01
   name: sft-rl-advanced-calc
   n_negatives: 128
-  rope_base: 160000.0
+  rope_base: 262144.0
   route_stat: prefix
   seed: 332
   sequence_length: 131072
@@ -262,7 +262,7 @@ pipeline:
   lr: 0.01
   name: sft-math-v4
   n_negatives: 128
-  rope_base: 160000.0
+  rope_base: 262144.0
   route_stat: prefix
   seed: 342
   sequence_length: 131072
@@ -276,7 +276,7 @@ pipeline:
   lr: 0.01
   name: sft-math-proofs-v2
   n_negatives: 128
-  rope_base: 160000.0
+  rope_base: 262144.0
   route_stat: prefix
   seed: 352
   sequence_length: 131072
@@ -290,7 +290,7 @@ pipeline:
   lr: 0.01
   name: sft-human-reasoning
   n_negatives: 128
-  rope_base: 160000.0
+  rope_base: 262144.0
   route_stat: prefix
   seed: 362
   sequence_length: 131072
