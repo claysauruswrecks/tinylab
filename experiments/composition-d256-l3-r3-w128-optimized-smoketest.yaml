@@ -199,13 +199,10 @@ pipeline:
   sequence_length: 131072
   total_tokens: 5242880
 # === SFT stages (rope_base=262144, seq_len=131072) ===
-- adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  batch_size: 1
+- batch_size: 1
   dataset: nemotron-rl-math-open-math-reasoning
   lr: 0.01
   name: sft-rl-open-math-reasoning
-  n_negatives: 128
   rope_base: 262144.0
   route_stat: prefix
   seed: 302
@@ -213,13 +210,10 @@ pipeline:
   total_tokens: 5242880
   warmup_pct: 0.05
   weight_decay: 0.01
-- adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  batch_size: 1
+- batch_size: 1
   dataset: nemotron-rl-math-stack-overflow
   lr: 0.01
   name: sft-rl-stack-overflow
-  n_negatives: 128
   rope_base: 262144.0
   route_stat: prefix
   seed: 312
@@ -227,13 +221,10 @@ pipeline:
   total_tokens: 5242880
   warmup_pct: 0.05
   weight_decay: 0.01
-- adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  batch_size: 1
+- batch_size: 1
   dataset: nemotron-sft-math-v4-opencode
   lr: 0.01
   name: sft-opencode
-  n_negatives: 128
   rope_base: 262144.0
   route_stat: prefix
   seed: 322
@@ -241,13 +232,10 @@ pipeline:
   total_tokens: 5242880
   warmup_pct: 0.05
   weight_decay: 0.01
-- adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  batch_size: 1
+- batch_size: 1
   dataset: nemotron-rl-math-advanced-calculations
   lr: 0.01
   name: sft-rl-advanced-calc
-  n_negatives: 128
   rope_base: 262144.0
   route_stat: prefix
   seed: 332
@@ -255,13 +243,10 @@ pipeline:
   total_tokens: 5242880
   warmup_pct: 0.05
   weight_decay: 0.01
-- adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  batch_size: 1
+- batch_size: 1
   dataset: nemotron-sft-math-v4
   lr: 0.01
   name: sft-math-v4
-  n_negatives: 128
   rope_base: 262144.0
   route_stat: prefix
   seed: 342
@@ -269,13 +254,10 @@ pipeline:
   total_tokens: 5242880
   warmup_pct: 0.05
   weight_decay: 0.01
-- adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  batch_size: 1
+- batch_size: 1
   dataset: nemotron-math-proofs-v2
   lr: 0.01
   name: sft-math-proofs-v2
-  n_negatives: 128
   rope_base: 262144.0
   route_stat: prefix
   seed: 352
@@ -283,13 +265,10 @@ pipeline:
   total_tokens: 5242880
   warmup_pct: 0.05
   weight_decay: 0.01
-- adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  batch_size: 1
+- batch_size: 1
   dataset: nemotron-math-human-reasoning
   lr: 0.01
   name: sft-human-reasoning
-  n_negatives: 128
   rope_base: 262144.0
   route_stat: prefix
   seed: 362
@@ -298,10 +277,10 @@ pipeline:
   warmup_pct: 0.05
   weight_decay: 0.01
 train:
-  ckpt_every: 100
+  ckpt_every: 10
   dtype: fp32
-  log_every: 100
+  log_every: 10
   min_tok_s: 0
   seed: 42
-  val_every: 100
+  val_every: 10
   warmup_pct: 0.05
