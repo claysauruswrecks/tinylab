@@ -30,7 +30,7 @@ class LoGoAttention(nn.Module):
 
     Two parallel branches:
       - Local: sliding window attention (O(T * W))
-      - Global: full-sequence attention with learned pooling (O(T^2 / p))
+      - Global: SSD chunkwise attention (O(T * (C * d + N^2)))
 
     A learned gate g in [0, 1] weights the two branches:
         out = g * local + (1 - g) * global
@@ -47,8 +47,10 @@ class LoGoAttention(nn.Module):
         d_head: Dimension per head.
         kv_heads: Key/value heads (GQA).
         window: Sliding window size for local branch.
-        pool_ratio: Pooling ratio for global attention (default 4).
-            Global attention operates on pooled positions.
+        chunk_size: Chunk size for SSD global branch (default 64).
+        n_state: SSM state dim per head for SSD (default d_head // 2).
+        dt_min: Minimum delta for SSD.
+        dt_max: Maximum delta for SSD.
         c: ModelConfig (may be None for direct instantiation without YaRN).
     """
 
@@ -59,7 +61,10 @@ class LoGoAttention(nn.Module):
         d_head: int,
         kv_heads: int = 1,
         window: int = 256,
-        pool_ratio: int = 4,
+        chunk_size: int = 64,
+        n_state: int | None = None,
+        dt_min: float = 0.001,
+        dt_max: float = 0.1,
         c: ModelConfig | None = None,
     ) -> None:
         super().__init__()
@@ -70,7 +75,10 @@ class LoGoAttention(nn.Module):
         self.head_dim = d_head
         self.inner_d = q_heads * d_head
         self.window = int(window)
-        self.pool_ratio = int(pool_ratio)
+        self.chunk_size = int(chunk_size)
+        self.n_state = n_state if n_state is not None else (d_head // 2)
+        self.dt_min = dt_min
+        self.dt_max = dt_max
         # Store config for YaRN RoPE routing (may be None for direct init).
         self._c = c
 
@@ -80,11 +88,8 @@ class LoGoAttention(nn.Module):
         self.local_wv = nn.Linear(d_model, kv_heads * d_head, bias=False)
         self.local_wo = nn.Linear(q_heads * d_head, d_model, bias=False)
 
-        # Global branch: downsampled attention via pooling.
-        self.global_wq = nn.Linear(d_model, q_heads * d_head, bias=False)
-        self.global_wk = nn.Linear(d_model, kv_heads * d_head, bias=False)
-        self.global_wv = nn.Linear(d_model, kv_heads * d_head, bias=False)
-        self.global_wo = nn.Linear(q_heads * d_head, d_model, bias=False)
+        # Global branch: SSD (Mamba-2 chunkwise, no pooling).
+        self._init_ssd(d_model, q_heads, d_head)
 
         # Learned gate: sigmoid MLP that maps h -> g in [0, 1].
         # g close to 1 = mostly local; g close to 0 = mostly global.
@@ -306,58 +311,147 @@ class LoGoAttention(nn.Module):
             torch.full((), -1e9, dtype=dtype, device=device),
         )
 
-    def _global_forward(
-        self,
-        h: torch.Tensor,
-    ) -> torch.Tensor:
-        """Downsampled global attention forward pass.
+    def _init_ssd(self, d_model: int, n_heads: int, d_head: int) -> None:
+        """Initialize SSD global branch.
 
-        Pool input positions by pool_ratio, run full attention on pooled
-        tokens, then upsample back to original resolution.
-        Reduces global attention from O(T^2) to O(T^2 / p).
+        SSD uses a single in_proj to produce [q, k, v, delta, B, C] from
+        the hidden state, then runs chunkwise intra-chunk softmax +
+        inter-chunk SSM state passing.
+        """
+        n_state_total = n_heads * self.n_state
+        # in_dim = 3*d_model + n_heads + 2*n_state_total
+        in_dim = 3 * d_model + n_heads + 2 * n_state_total
+        self.ssd_in_proj = nn.Linear(d_model, in_dim, bias=False)
+        self.ssd_out_proj = nn.Linear(d_model, d_model, bias=False)
+        self.ssd_readout = nn.Parameter(torch.randn(n_heads, self.n_state, d_head) / (d_head ** 0.5))
+        # Initialize SSD weights.
+        with torch.no_grad():
+            nn.init.kaiming_uniform_(self.ssd_in_proj.weight, a=2**0.5)
+            nn.init.kaiming_uniform_(self.ssd_out_proj.weight, a=2**0.5)
+
+    def _ssd_forward(self, h: torch.Tensor) -> torch.Tensor:
+        """SSD chunkwise global attention forward pass (no pooling).
+
+        Splits the sequence into chunks, computes intra-chunk softmax
+        attention, and passes SSM states between chunks.
+
+        Complexity:
+            - Intra-chunk: O(T * C * d)
+            - Inter-chunk: O(T * N^2)
+            - Total: O(T * (C * d + N^2))
 
         Args:
-            h: Normalized input [B, T, d].
+            h: Normalized input [B, T, d_model].
 
         Returns:
-            Global attention output [B, T, d].
+            Global attention output [B, T, d_model].
         """
         B, T, _ = h.shape
-        P = (T + self.pool_ratio - 1) // self.pool_ratio  # Pooled sequence length
+        orig_T = T
+        C = self.chunk_size
+        nc = (T + C - 1) // C
 
-        # Project to Q, K, V.
-        q = self.global_wq(h)  # [B, T, q_heads*d_head]
-        k = self.global_wk(h)  # [B, T, kv_heads*d_head]
-        v = self.global_wv(h)  # [B, T, kv_heads*d_head]
+        # Pad sequence to multiple of chunk size.
+        pad = nc * C - T
+        if pad > 0:
+            h = F.pad(h, (0, 0, 0, pad))
+            T = nc * C
 
-        # Reshape Q [B, T, q_heads, d_head], K/V [B, T, kv_heads, d_head].
-        q = q.view(B, T, self.q_heads, self.d_head).transpose(1, 2)  # [B, h_q, T, d]
-        k = k.view(B, T, self.kv_heads, self.d_head).transpose(1, 2)  # [B, h_kv, T, d]
-        v = v.view(B, T, self.kv_heads, self.d_head).transpose(1, 2)  # [B, h_kv, T, d]
+        d = self.d_model
+        n_heads = self.q_heads
+        d_head = self.d_head
+        n_state = self.n_state
+        n_state_total = n_heads * n_state
 
-        # Pool K, V over positions: [B, h_kv, T, d] -> [B, h_kv, P, d].
-        k_pool = k.transpose(1, 2).reshape(B, self.kv_heads, P, self.pool_ratio, self.d_head)
-        k_pool = k_pool.mean(dim=3)  # [B, h_kv, P, d]
+        # Project to all components: [B, T, d] -> [B, T, in_dim].
+        proj = self.ssd_in_proj(h)  # [B, T, in_dim]
 
-        v_pool = v.transpose(1, 2).reshape(B, self.kv_heads, P, self.pool_ratio, self.d_head)
-        v_pool = v_pool.mean(dim=3)  # [B, h_kv, P, d]
+        # Split projections.
+        q = proj[..., :d]  # [B, T, d]
+        k = proj[..., d:d + d]  # [B, T, d]
+        v = proj[..., d + d:d + d + d]  # [B, T, d]
+        dt = proj[..., d + d + d:d + d + d + n_heads]  # [B, T, n_heads]
+        B_mat = proj[..., d + d + d + n_heads:d + d + d + n_heads + n_state_total]  # [B, T, n_state_total]
+        C_mat = proj[..., d + d + d + n_heads + n_state_total:]  # [B, T, n_state_total]
 
-        # Expand K/V for GQA to match Q heads.
-        if self.kv_heads < self.q_heads:
-            factor = self.q_heads // self.kv_heads
-            k_pool = k_pool.repeat_interleave(factor, dim=1)
-            v_pool = v_pool.repeat_interleave(factor, dim=1)
+        # Reshape to chunk layout: [B, nc, C, heads, d_head].
+        sh = (B, nc, C, n_heads, d_head)
+        q_c = q.view(sh).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, d_head]
+        k_c = k.view(sh).permute(0, 1, 3, 2, 4)
+        v_c = v.view(sh).permute(0, 1, 3, 2, 4)
+        dt_c = dt.view(B, nc, C, n_heads).permute(0, 1, 3, 2)  # [B, nc, h, C]
+        B_c = B_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+        C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
 
-        # Attention: each full position attends to pooled K/V.
-        attn_out = F.scaled_dot_product_attention(
-            q, k_pool, v_pool,
-            dropout_p=0.0,
-            is_causal=False,
-        )
+        # Compute delta: exp(dt) gives the decay factor per position.
+        dt = dt_c.clamp(min=self.dt_min, max=self.dt_max)
+        A = torch.exp(-dt)  # [B, nc, h, C], decay per position in (0, 1)
 
-        # Project and reshape.
-        attn_out = attn_out.transpose(1, 2).reshape(B, T, self.inner_d)
-        return self.global_wo(attn_out)
+        # ---- Intra-chunk: full softmax attention ----
+        dev = h.device
+        q_pos = torch.arange(C, device=dev)
+        q_c_rope = self._apply_rope(q_c, q_pos, C)[0]
+        k_c_rope = self._apply_rope(k_c, q_pos, C)[0]
+
+        # Softmax attention within each chunk.
+        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+
+        # Causal mask within chunk.
+        causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
+        attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
+
+        # Softmax.
+        attn_w = torch.softmax(attn_logits, dim=-1)  # [B, nc, h, C, C]
+
+        # Intra-chunk output: attn_w @ v -> [B, nc, h, C, d_head]
+        intra_out = torch.matmul(attn_w, v_c)  # [B, nc, h, C, d_head]
+
+        # ---- Inter-chunk: SSM state passing ----
+        # Compute cumulative log-decay within each chunk.
+        log_A = torch.log(A + 1e-8)  # [B, nc, h, C]
+        log_A_cum = log_A.cumsum(dim=-1)  # [B, nc, h, C]
+        log_A_last = log_A_cum[..., -1]  # [B, nc, h]
+
+        # Cross-chunk cumulative: G[c] = sum of log_A_last up to chunk c.
+        G = log_A_last.cumsum(dim=1)  # [B, nc, h]
+        G_prev = torch.cat([torch.zeros(B, 1, n_heads, device=dev), G[:, :-1]], dim=1)  # [B, nc, h]
+
+        # Cross-chunk decay: W[c] = exp(G_prev[c] - G[c]).
+        W_cross = torch.exp(G_prev - G)  # [B, nc, h]
+
+        # Compute chunk-level state contributions.
+        weight = torch.exp(log_A_cum.unsqueeze(-1))  # [B, nc, h, C, 1]
+        B_weighted = B_c * weight  # [B, nc, h, C, n_state]
+
+        # State contribution from chunk c: sum_t (B_weighted[c,t] @ C_c[c,t]^T)
+        # -> [B, nc, h, n_state, n_state]
+        Bc = torch.einsum('bnhcs,bnhct->bnhst', B_weighted, C_c)  # [B, nc, h, n_state, n_state]
+
+        # Cross-chunk state accumulation: S[c] = W[c] * S[c-1] + Bc[c]
+        S_state = torch.zeros(B, n_heads, n_state, n_state, device=dev)  # [B, h, n_state, n_state]
+
+        for c in range(nc):
+            # Decay accumulated state by cross-chunk decay.
+            if c > 0:
+                w = W_cross[:, c - 1:c, :]  # [B, 1, h]
+                w = w.squeeze(1)  # [B, h]
+                S_state = w[:, :, None, None] * S_state  # [B, h, 1, 1] * [B, h, n, n] -> [B, h, n, n]
+            # Add current chunk's state contribution.
+            S_state = S_state + Bc[:, c]  # [B, h, n, n] + [B, h, n, n] -> [B, h, n, n]
+
+        # Apply the final accumulated state to all positions.
+        S_expanded = S_state.unsqueeze(1).expand(B, nc, n_heads, n_state, n_state)  # [B, nc, h, n_state, n_state]
+        # Apply to ALL positions in ALL chunks.
+        state_readout = torch.matmul(C_c, S_expanded)  # [B, nc, h, C, n_state]
+        # Project state readout to d_head via learned readout projection.
+        inter_out = torch.einsum('bnhcs,hsd->bnhcd', state_readout, self.ssd_readout)  # [B, nc, h, C, d_head]
+
+        # Combine intra-chunk and inter-chunk outputs.
+        out = intra_out + inter_out  # [B, nc, h, C, d_head]
+
+        # Reshape back to [B, T, d_model].
+        out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, n_heads * d_head)
+        return self.ssd_out_proj(out[:, :orig_T])  # [B, T, d_model]
 
     def forward(
         self,
@@ -382,7 +476,7 @@ class LoGoAttention(nn.Module):
 
         # Compute both branches.
         local_out = self._swa_forward(x, mask, h)
-        global_out = self._global_forward(h)
+        global_out = self._ssd_forward(h)
 
         # Compute gate.
         gate_val = torch.sigmoid(self.gate(h))  # [B, T, 1]

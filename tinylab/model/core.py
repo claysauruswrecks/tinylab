@@ -101,7 +101,11 @@ class Block(nn.Module):
         venom_sparsity: float = 0.0,
         wasi_rank: int = 0,
         logo: bool = False,
-        logo_pool_ratio: int = 4,
+        logo_pool_ratio: int = 4,  # now unused; kept for compat
+        logo_chunk_size: int = 64,  # SSD chunk size for global branch
+        logo_n_state: int | None = None,
+        logo_dt_min: float = 0.001,
+        logo_dt_max: float = 0.1,
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -113,7 +117,11 @@ class Block(nn.Module):
             if logo:
                 self.mixer = LoGoAttention(
                     c.d_model, c.q_heads, c.d_head, c.kv_heads,
-                    window=c.window, pool_ratio=logo_pool_ratio,
+                    window=c.window,
+                    chunk_size=logo_chunk_size,
+                    n_state=logo_n_state,
+                    dt_min=logo_dt_min,
+                    dt_max=logo_dt_max,
                     c=c,
                 )
                 self._wasi = False
