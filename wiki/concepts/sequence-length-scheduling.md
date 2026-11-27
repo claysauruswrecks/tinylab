@@ -57,16 +57,27 @@ Combines YaRN positional extrapolation with a curriculum that gradually exposes 
 
 ### ProLong Two-Stage Training — Princeton, 2024/2025
 
-Continued training at progressively longer sequence lengths with RoPE base and LR resets.
+Continued training at progressively longer sequence lengths with RoPE base and LR resets. See [[prolong-long-context-training]].
 
-- **Stage-1:** 20B tokens at **64K** sequence length (initialized from Llama-3-8B).
+- **Stage-1:** 20B tokens at **64K** sequence length (initialized from Llama-3-8B-Instruct).
 - **Stage-2:** 20B tokens at **512K** sequence length.
 - **RoPE base reset:** Changed from 8×10⁶ (64K) to 1.28×10⁸ (512K) between stages.
 - **LR schedule reset** between stages.
 - **Key finding — longer training length helps:** Training at 512K improved performance at 64K evaluation length on every metric (Recall 98.5 vs 95.0, RAG 56.9 vs 56.4, Re-rank 32.9 vs 28.0, ICL 79.2 vs 78.8).
 - **Key finding — only-long-data hurts:** Training only on long-context data degrades both long and short context performance. Optimal mix: **60% long data + 40% short data**.
-- **Hypothesis for why longer helps:** A document of length `n×d` has `(n-1)(d-1)` more dependencies of distance `d` than `n` documents of length `d`. More long sequences = more examples of long-range dependencies.
+- **Hypothesis for why longer helps:** A document of length `n×d` has `(n-1)(d-1)` more dependencies of distance `d` than `n` documents of length `d`.
 - [Paper: How to Train Long-Context Language Models (Effectively)](https://arxiv.org/abs/2410.02660)
+
+### Randomized YaRN — 2026
+
+Combines YaRN positional extrapolation with randomized positional encoding and a length curriculum during fine-tuning. See [[randomized-yarn]].
+
+- During short-context training, tokens get YaRN positional encodings sampled from a **larger position range** than their actual position
+- Length curriculum gradually increases the maximum sampling length across epochs (8K → 16K → 24K → ...)
+- At inference, standard YaRN is used
+- **Results:** Randomized YaRN achieves 90.3% accuracy on BABILong (vs 42.4% for Trained YaRN) on OOD 16K-128K. Gains largest at far out-of-distribution lengths.
+- **Key insight:** Progressively exposing models to OOD positional distributions improves length generalization.
+- [Paper: Randomized YaRN Improves Length Generalization for Long-Context Reasoning](https://arxiv.org/abs/2606.23687)
 
 ### CLEX — 2023
 

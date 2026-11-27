@@ -249,8 +249,12 @@ Added 2026-11-04. The `extension_mode` config field in `ModelConfig` controls wh
 - **YaRN (ICLR 2024):** "zero overhead during both inference and training"
 - **GeNE (ACL 2024):** trains with NTK-by-parts interpolation at both stages
 - **CLEX (arXiv:2310.16450):** trains with randomly sampled scaling factors during fine-tuning
-- **Resonance RoPE (ACL 2025):** refines interpolation for OOD positions during training
+- **Resonance RoPE (ACL 2024 Findings):** refines interpolation for OOD positions during training — [[resonance-rope]]
 - **Scaling Laws of RoPE (arXiv:2310.05209):** adjusts RoPE base during training
+- **ProLong (ACL 2025):** staged training at progressively longer sequences with RoPE base reset — [[prolong-long-context-training]]
+- **Randomized YaRN (EMNLP 2026):** combines YaRN with randomized position sampling and length curriculum — [[randomized-yarn]]
+- **GeNE (ACL 2024 Findings):** batch-wise random scaling of extrapolation ratio — [[gene-extrapolation-scale]]
+- **GrowLength (ICLR 2024):** progressive length growth during pretraining — [[growlength]]
 
 **`extension_mode='inference'`** — Matches Dynamic Scaling:
 - **YaRN Section 3.3:** Dynamic NTK "works exceptionally well on models pretrained on L without any finetuning"
