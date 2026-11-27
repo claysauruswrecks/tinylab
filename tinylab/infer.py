@@ -714,24 +714,72 @@ def main() -> None:
     if args.data_file is not None:
         object.__setattr__(config.data, "data_file", args.data_file)
 
-    model = build_model(
-        config,
-        args.model,
-        encoder_layers=args.encoder_layers,
-        decoder_layers=args.decoder_layers,
-        sliding_window=args.sliding_window,
-        readout=args.readout,
-    )
-
     if args.checkpoint:
         print(f"Loading checkpoint: {args.checkpoint}")
-        state_dict = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+        raw = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
         # Handle both direct state_dicts and wrapped dicts
+        state_dict = raw
         if "state_dict" in state_dict:
             state_dict = state_dict["state_dict"]
-        model.load_state_dict(state_dict, strict=False)
+        # Read model config from checkpoint to build the correct architecture
+        ckpt_config = state_dict.get("config", {}) if isinstance(state_dict, dict) else {}
+        if not ckpt_config:
+            ckpt_config = raw.get("config", {})
+        ckpt_model = ckpt_config.get("model", {})
+        ckpt_data = ckpt_config.get("data", {})
+        ckpt_optim = ckpt_config.get("optim", {})
+
+        # Apply checkpoint model config (CLI args override)
+        for key in [
+            "d_model", "n_layers", "d_ff", "window", "n_rounds", "n_experts",
+            "logo", "logo_pool_ratio", "mol_enabled", "mol_d_thin", "mol_n_blocks",
+            "mol_k_active", "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
+            "mol_layers", "act", "readout", "layer_types",
+        ]:
+            if key in ckpt_model:
+                val = ckpt_model[key]
+                cli_val = None
+                if key == "d_model":
+                    cli_val = args.d_model
+                elif key == "n_layers":
+                    cli_val = args.n_layers
+                elif key == "readout":
+                    cli_val = args.readout
+                if cli_val is None:
+                    if key == "mol_layers" and isinstance(val, list):
+                        val = tuple(val)
+                    object.__setattr__(config.model, key, val)
+                    print(f"  Model config from checkpoint: {key}={val}")
+
+        # Apply checkpoint data config
+        if "sequence_length" in ckpt_data and args.seq_len == 4096:
+            seq_len = ckpt_data["sequence_length"]
+            object.__setattr__(config.data, "sequence_length", seq_len)
+            print(f"  Data config from checkpoint: sequence_length={seq_len}")
+
+        # Build model with checkpoint config
+        model = build_model(
+            config,
+            args.model,
+            encoder_layers=args.encoder_layers,
+            decoder_layers=args.decoder_layers,
+            sliding_window=args.sliding_window,
+            readout=args.readout,
+        )
+
+        # Load state dict (weights only, not full checkpoint dict)
+        sd = raw.get("model_state", raw)
+        model.load_state_dict(sd, strict=False)
         print("Checkpoint loaded successfully")
     else:
+        model = build_model(
+            config,
+            args.model,
+            encoder_layers=args.encoder_layers,
+            decoder_layers=args.decoder_layers,
+            sliding_window=args.sliding_window,
+            readout=args.readout,
+        )
         stored, trainable = (
             sum(p.numel() for p in model.parameters()),
             sum(p.numel() for p in model.parameters() if p.requires_grad),
