@@ -280,3 +280,4 @@ Added 2026-11-04. The `extension_mode` config field in `ModelConfig` controls wh
 - [[sliding-window-attention]] — KV cache for sliding window attention
 - [[m2r-architecture]] — M2R model architecture overview
 - **RoPE** (Rotary Position Embedding) — half-split, cyclic window support
+- **[[ssd-rope-research-summary]]** — SSD (Mamba-2) attention and RoPE interaction, intra-chunk vs inter-chunk positional encoding

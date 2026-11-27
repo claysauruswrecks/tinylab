@@ -247,6 +247,7 @@
 ||- [[resonance-rope|Resonance RoPE — ACL 2024 Findings]] — Integer wavelength alignment for RoPE extrapolation.
 ||- [[gene-extrapolation-scale|GeNE — Context Length Extension via Generalized Extrapolation Scale]] — Batch-wise random scaling of extrapolation ratio. ACL 2024 Findings.
 ||- [[growlength|GrowLength — Accelerating LLM Pretraining by Progressively Growing Training Length]] — Continuous length growth from 128 to 1024 tokens. ICLR 2024.
+||- [[ssd-rope-research-summary|SSD Attention and RoPE — Research Summary]] — SSD (Mamba-2) intra-chunk attention with RoPE: why intra-chunk needs rope_base but not YaRN; Nemotron-H vs Jamba vs Kimi Linear comparative analysis
 
 ## 2026-11-08: Throughput Discrepancy Analysis
 
