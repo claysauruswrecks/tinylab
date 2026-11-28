@@ -8,14 +8,14 @@ data:
 model:
   act: relu2
   d_ff: 512
-  d_head: 128
+  d_head: 64
   d_model: 256
   kv_heads: 2
   logo: true
   n_experts: 3
   n_layers: 3
   n_rounds: 3
-  q_heads: 2
+  q_heads: 4
   rms_eps: 1e-6
   rope_base: 262144
   type: composition

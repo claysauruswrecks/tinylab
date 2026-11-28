@@ -82,11 +82,20 @@ class SSD(nn.Module):
         self.n_state_total = self.n_heads * self.n_state
 
         # Input projection: x -> [q, k, v, delta, B, C]
-        in_dim = 3 * d_model + n_heads + 2 * self.n_state_total
+        # Q/K/V project to head-dim, not d_model, so d_model can differ from n_heads*d_head.
+        q_dim = n_heads * d_head
+        kv_dim = n_heads * d_head  # SSD uses same heads for K/V as Q (GQA not needed for SSD)
+        in_dim = q_dim + kv_dim + kv_dim + n_heads + 2 * self.n_state_total
         self.in_proj = nn.Linear(d_model, in_dim, bias=False)
 
         # Output projection.
         self.out_proj = nn.Linear(d_model, d_model, bias=False)
+        # When n_heads*d_head != d_model, we need a mixer projection.
+        head_dim_total = n_heads * d_head
+        if head_dim_total != d_model:
+            self._out_mixer = nn.Linear(head_dim_total, d_model, bias=False)
+            with torch.no_grad():
+                nn.init.kaiming_uniform_(self._out_mixer.weight, a=2**0.5)
 
         # SSM readout projection: n_state -> d_head per head.
         # Shape: [n_heads, n_state, d_head]
@@ -136,12 +145,14 @@ class SSD(nn.Module):
         n_state_total = n_heads * n_state
 
         # Split projections.
-        q = proj[..., :d]  # [B, T, d]
-        k = proj[..., d:d + d]  # [B, T, d]
-        v = proj[..., d + d:d + d + d]  # [B, T, d]
-        dt = proj[..., d + d + d:d + d + d + n_heads]  # [B, T, n_heads]
-        B_mat = proj[..., d + d + d + n_heads:d + d + d + n_heads + n_state_total]  # [B, T, n_state_total]
-        C_mat = proj[..., d + d + d + n_heads + n_state_total:]  # [B, T, n_state_total]
+        q_dim = n_heads * d_head
+        kv_dim = n_heads * d_head
+        q = proj[..., :q_dim]  # [B, T, q_dim]
+        k = proj[..., q_dim:q_dim + kv_dim]  # [B, T, kv_dim]
+        v = proj[..., q_dim + kv_dim:q_dim + kv_dim + kv_dim]  # [B, T, kv_dim]
+        dt = proj[..., q_dim + kv_dim + kv_dim:q_dim + kv_dim + kv_dim + n_heads]  # [B, T, n_heads]
+        B_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads:q_dim + kv_dim + kv_dim + n_heads + n_state_total]  # [B, T, n_state_total]
+        C_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads + n_state_total:]  # [B, T, n_state_total]
 
         # Reshape to chunk layout: [B, nc, C, heads, d_head].
         sh = (B, nc, C, n_heads, d_head)
@@ -242,7 +253,13 @@ class SSD(nn.Module):
 
         # Reshape back to [B, T, d_model].
         out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, n_heads * d_head)
-        return self.out_proj(out[:, :orig_T])  # [B, T, d_model]
+        # Output projection: [B, T, n_heads*d_head] -> [B, T, d_model].
+        head_dim_total = n_heads * d_head
+        if head_dim_total != self.d_model:
+            out = self._out_mixer(out[:, :orig_T])
+        else:
+            out = self.out_proj(out[:, :orig_T])
+        return out
 
     def forward(
         self,
