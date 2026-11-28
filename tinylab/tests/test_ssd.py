@@ -9,13 +9,13 @@ Verifies:
 
 from __future__ import annotations
 
-import sys
 import unittest
 
 import torch
 
-sys.path.insert(0, "tinylab")
 from tinylab.model.ssd import SSD
+from tinylab.model.logo_attention import LoGoAttention
+from tinylab.config import ModelConfig
 
 
 class TestSSD(unittest.TestCase):
@@ -117,6 +117,79 @@ class TestSSD(unittest.TestCase):
             + self.n_heads * self.n_state * self.d_head
         )
         self.assertEqual(n_params, expected)
+
+
+class TestSSDWithConfig(unittest.TestCase):
+    """Tests for SSD with ModelConfig (rope_base routing)."""
+
+    def test_with_rope_base(self) -> None:
+        """SSD uses config rope_base for intra-chunk RoPE."""
+        c = ModelConfig(d_model=64, rope_base=262144)
+        ssd = SSD(
+            d_model=64,
+            n_heads=2,
+            d_head=32,
+            n_state=16,
+            chunk_size=32,
+            c=c,
+        )
+        x = torch.randn(1, 64, 64)
+        with torch.no_grad():
+            y = ssd(x)
+        self.assertEqual(y.shape, (1, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+
+
+class TestLoGoAttentionSSD(unittest.TestCase):
+    """Tests for LoGoAttention with SSD local branch."""
+
+    def test_swa_local(self) -> None:
+        """LoGoAttention with SWA local branch works."""
+        c = ModelConfig(d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32)
+        model = LoGoAttention(d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32, c=c)
+        x = torch.randn(2, 64, 64)
+        mask = torch.zeros(2, 1, 64, 64, dtype=torch.bool)
+        with torch.no_grad():
+            y = model(x, mask)
+        self.assertEqual(y.shape, (2, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+
+    def test_ssd_local(self) -> None:
+        """LoGoAttention with SSD local branch works."""
+        c = ModelConfig(d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32)
+        model = LoGoAttention(
+            d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32, c=c, logo_local_mode="ssd"
+        )
+        x = torch.randn(2, 64, 64)
+        mask = torch.zeros(2, 1, 64, 64, dtype=torch.bool)
+        with torch.no_grad():
+            y = model(x, mask)
+        self.assertEqual(y.shape, (2, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+
+    def test_ssd_local_tied_weights(self) -> None:
+        """SSD local branch shares weights with global branch."""
+        c = ModelConfig(d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32)
+        model = LoGoAttention(
+            d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32, c=c, logo_local_mode="ssd"
+        )
+        self.assertIs(model._ssd_in_proj, model.ssd_global.in_proj)
+        self.assertIs(model._ssd_out_proj, model.ssd_global.out_proj)
+        self.assertIs(model._ssd_readout, model.ssd_global.readout_proj)
+
+    def test_ssd_local_gradients(self) -> None:
+        """Gradients flow through SSD local branch."""
+        c = ModelConfig(d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32)
+        model = LoGoAttention(
+            d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32, c=c, logo_local_mode="ssd"
+        )
+        x = torch.randn(2, 64, 64, requires_grad=True)
+        mask = torch.zeros(2, 1, 64, 64, dtype=torch.bool)
+        y = model(x, mask)
+        loss = y.sum()
+        loss.backward()
+        self.assertIsNotNone(x.grad)
+        self.assertFalse(torch.isnan(x.grad).any())
 
 
 if __name__ == "__main__":

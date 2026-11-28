@@ -2,15 +2,19 @@
 
 Implements the SSD layer from "Transformers are SSMs" (Gu & Dao, 2024).
 
-The SSD layer has two equivalent forms:
-  1. Linear (SSM) mode:  h_t = A_t * h_{t-1} + B_t * x_t,  y_t = C_t * h_t
-  2. Quadratic (attention) mode:  O = (L o QK^T) @ V,  L_ij = product of A_k
+The chunkwise algorithm combines both (Paper Section 6, Listing 1):
+  Step 1  Diagonal blocks (intra-chunk):  Y_diag = einsum(C, B, L, X)
+          where L = exp(segsum(A)) is the linear attention kernel.
+  Step 2  Right factors (inputs -> chunk state):
+          states = einsum(B, decay_states, X)
+  Step 3  Center factors (chunk state -> chunk state):
+          new_states = einsum(decay_chunk, states)  via scalar scan
+  Step 4  Left factors (chunk state -> outputs):
+          Y_off = einsum(C, states, state_decay_out)
 
-The chunkwise algorithm combines both:
-  - Intra-chunk: full quadratic attention (O(C^2) per chunk)
-  - Inter-chunk: SSM state passing (O(T * N^2) total)
+  Output: Y = Y_diag + Y_off
 
-This gives O(T * C) for intra-chunk + O(T * N^2) for inter-chunk,
+This gives O(T * C * d) for intra-chunk + O(T * N^2) for inter-chunk,
 which is much better than O(T^2) when C << T and N << T.
 
 References:
@@ -25,46 +29,19 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ..config import ModelConfig
-from .rope import rope, rope_with_ntk, rope_with_ntk_by_parts
-
-# Default YaRN factor when extension_mode enables it but yarn_factor is None.
-_YARN_DEFAULT_FACTOR = 2.0
-
-
-def _should_apply_yarn(c, in_grad_context: bool = True) -> bool:
-    """Decide whether YaRN RoPE scaling should apply.
-
-    Args:
-        c: ModelConfig with extension_mode, yarn_factor, yarn_temp fields.
-        in_grad_context: True when inside a training forward pass (no torch.no_grad).
-
-    Returns:
-        True when YaRN should be applied in this context.
-    """
-    mode = getattr(c, "extension_mode", "auto")
-    factor = getattr(c, "yarn_factor", None)
-    has_factor = factor is not None and factor > 1.0
-
-    if mode == "both":
-        return True
-    if mode == "training" and in_grad_context:
-        return True
-    if mode == "inference" and not in_grad_context:
-        return True
-    # "auto" falls back to config-driven behavior
-    return has_factor
+from .rope import rope
 
 
 class SSD(nn.Module):
     """Structured State Space Duality layer (Mamba-2 chunkwise algorithm).
 
     Combines intra-chunk softmax attention with inter-chunk SSM state passing.
-    Each chunk of size C attends to itself with full softmax attention.
-    Between chunks, information flows through a small SSM state of size N^2
+    Each chunk of size C attends to itself with softmax attention.
+    Between chunks, information flows through a small SSM state of size N
     per head.
 
     Complexity:
-        - Intra-chunk: O(T * C^2 * d / C) = O(T * C * d)
+        - Intra-chunk: O(T * C * d)
         - Inter-chunk: O(T * N^2)
         - Total: O(T * (C * d + N^2))
         - Inference: O(T * N) constant state
@@ -77,8 +54,7 @@ class SSD(nn.Module):
         chunk_size: Chunk size C for intra-chunk attention (default: 64).
         dt_min: Minimum delta time step (for numerical stability).
         dt_max: Maximum delta time step.
-        dt_init: Initial delta scaling method ('random', 'constant', 'uniform').
-        dt_floor: Floor value for delta to avoid zero.
+        c: ModelConfig for rope_base (plain RoPE on QK intra-chunk only).
     """
 
     def __init__(
@@ -90,9 +66,7 @@ class SSD(nn.Module):
         chunk_size: int = 64,
         dt_min: float = 0.001,
         dt_max: float = 0.1,
-        dt_init: str = "random",
-        dt_floor: float = 1e-4,
-        c=None,  # ModelConfig for rope_base and YaRN routing
+        c: ModelConfig | None = None,
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -102,9 +76,6 @@ class SSD(nn.Module):
         self.chunk_size = chunk_size
         self.dt_min = dt_min
         self.dt_max = dt_max
-        self.dt_init = dt_init
-        self.dt_floor = dt_floor
-        # Store config for YaRN RoPE routing (may be None for direct init).
         self._c = c
 
         # Total state dimension.
@@ -130,39 +101,14 @@ class SSD(nn.Module):
             nn.init.kaiming_uniform_(self.in_proj.weight, a=2**0.5)
             nn.init.kaiming_uniform_(self.out_proj.weight, a=2**0.5)
 
-    def _apply_rope(self, x: torch.Tensor, pos: torch.Tensor) -> torch.Tensor:
-        """Apply RoPE positional encoding.
-
-        Uses config-based rope_base and YaRN/NTK scaling when the config
-        enables extension_mode. Falls back to plain RoPE otherwise.
-
-        Args:
-            x: [B, nc, h, T, d_head].
-            pos: Position indices [T].
-
-        Returns:
-            RoPE-encoded tensor.
-        """
-        # Plain RoPE without YaRN.
-        return self._rope_plain(x, pos, 10000.0)
-
-    def _rope_plain(self, x: torch.Tensor, pos: torch.Tensor, base: float) -> torch.Tensor:
-        """Apply plain RoPE without NTK scaling."""
-        half_d = x.shape[-1] // 2
-        ad = torch.float64 if x.dtype == torch.float64 else torch.float32
-        inv = base ** (-torch.arange(half_d, dtype=ad, device=x.device) / half_d)
-        ang = pos.to(ad)[:, None] * inv[None, :]
-        cos, sin = ang.cos().to(x.dtype), ang.sin().to(x.dtype)
-        while cos.dim() < x.dim():
-            cos, sin = cos.unsqueeze(0), sin.unsqueeze(0)
-        x1, x2 = x[..., :half_d], x[..., half_d:]
-        return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
-
     def _chunkwise_forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Chunkwise SSD forward pass.
+        """Chunkwise SSD forward pass (Mamba-2 paper Section 6, Listing 1).
 
-        Splits the sequence into chunks, computes intra-chunk softmax
-        attention, and passes SSM states between chunks.
+        Four steps:
+          1. Diagonal blocks: intra-chunk softmax attention (Y_diag)
+          2. Right factors: per-chunk state from inputs (states)
+          3. Center factors: scalar scan across chunks (new_states)
+          4. Left factors: state -> output per chunk (Y_off)
 
         Args:
             x: Input tensor [B, T, d_model].
@@ -181,121 +127,121 @@ class SSD(nn.Module):
             x = F.pad(x, (0, 0, 0, pad))
             T = nc * C
 
-        # Project to all components.
+        # Project to all components: [B, T, d] -> [B, T, in_dim].
         proj = self.in_proj(x)  # [B, T, in_dim]
         d = self.d_model
+        n_heads = self.n_heads
+        d_head = self.d_head
+        n_state = self.n_state
+        n_state_total = n_heads * n_state
 
         # Split projections.
         q = proj[..., :d]  # [B, T, d]
         k = proj[..., d:d + d]  # [B, T, d]
         v = proj[..., d + d:d + d + d]  # [B, T, d]
-        dt = proj[..., d + d + d:d + d + d + self.n_heads]  # [B, T, n_heads]
-        B_mat = proj[..., d + d + d + self.n_heads:d + d + d + self.n_heads + self.n_state_total]  # [B, T, n_state_total]
-        C_mat = proj[..., d + d + d + self.n_heads + self.n_state_total:]  # [B, T, n_state_total]
+        dt = proj[..., d + d + d:d + d + d + n_heads]  # [B, T, n_heads]
+        B_mat = proj[..., d + d + d + n_heads:d + d + d + n_heads + n_state_total]  # [B, T, n_state_total]
+        C_mat = proj[..., d + d + d + n_heads + n_state_total:]  # [B, T, n_state_total]
 
         # Reshape to chunk layout: [B, nc, C, heads, d_head].
-        sh = (B, nc, C, self.n_heads, self.d_head)
+        sh = (B, nc, C, n_heads, d_head)
         q_c = q.view(sh).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, d_head]
         k_c = k.view(sh).permute(0, 1, 3, 2, 4)
         v_c = v.view(sh).permute(0, 1, 3, 2, 4)
-        dt_c = dt.view(B, nc, C, self.n_heads).permute(0, 1, 3, 2)  # [B, nc, h, C]
-        B_c = B_mat.view(B, nc, C, self.n_heads, self.n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
-        C_c = C_mat.view(B, nc, C, self.n_heads, self.n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+        dt_c = dt.view(B, nc, C, n_heads).permute(0, 1, 3, 2)  # [B, nc, h, C]
+        B_c = B_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+        C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
 
-        # Compute delta: exp(dt) gives the decay factor per position.
+        # Compute delta: clamp then exp gives decay A in (0, 1).
         dt = dt_c.clamp(min=self.dt_min, max=self.dt_max)
         A = torch.exp(-dt)  # [B, nc, h, C], decay per position in (0, 1)
 
-        # ---- Intra-chunk: full softmax attention ----
-        dev = x.device
-        q_pos = torch.arange(C, device=dev)
-        k_pos = torch.arange(C, device=dev)
-
-        # Determine rope_base from config.
-        rope_base = 10000.0
-        rope_window = None
-        if self._c is not None:
-            rope_base = getattr(self._c, "rope_base", 10000.0)
-            rope_window = getattr(self._c, "rope_window", None)
-            if rope_window is not None:
-                q_pos = q_pos % rope_window
-                k_pos = k_pos % rope_window
-
-        # YaRN context extension: route to selected rope function by yarn_mode.
-        if self._c is not None and _should_apply_yarn(self._c, in_grad_context=True):
-            yarn_factor = getattr(self._c, "yarn_factor", None) or _YARN_DEFAULT_FACTOR
-            mode = getattr(self._c, "yarn_mode", "ntk")
-            if mode == "ntk_by_parts":
-                q_c_rope = rope_with_ntk_by_parts(q_c, q_pos, rope_base, rope_window, yarn_factor)
-                k_c_rope = rope_with_ntk_by_parts(k_c, k_pos, rope_base, rope_window, yarn_factor)
-            else:
-                q_c_rope = rope_with_ntk(q_c, q_pos, rope_base, rope_window, yarn_factor)
-                k_c_rope = rope_with_ntk(k_c, k_pos, rope_base, rope_window, yarn_factor)
-        else:
-            q_c_rope = rope(q_c, q_pos, rope_base)
-            k_c_rope = rope(k_c, k_pos, rope_base)
-
-        # Softmax attention within each chunk.
-        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (self.d_head ** 0.5)
-
-        # Causal mask within chunk.
-        causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
-        attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
-
-        # Softmax.
-        attn_w = torch.softmax(attn_logits, dim=-1)  # [B, nc, h, C, C]
-
-        # Intra-chunk output: attn_w @ v -> [B, nc, h, C, d_head]
-        intra_out = torch.matmul(attn_w, v_c)  # [B, nc, h, C, d_head]
-
-        # ---- Inter-chunk: SSM state passing ----
-        # Compute cumulative log-decay within each chunk.
+        # Cumulative log-decay within each chunk.
         log_A = torch.log(A + 1e-8)  # [B, nc, h, C]
         log_A_cum = log_A.cumsum(dim=-1)  # [B, nc, h, C]
+
+        dev = x.device
+
+        # =========================================================
+        # Step 1: Diagonal blocks — intra-chunk softmax attention
+        # =========================================================
+        rope_base = 10000.0
+        if self._c is not None:
+            rope_base = getattr(self._c, "rope_base", 10000.0)
+        q_c_rope = rope(q_c, torch.arange(C, device=dev), rope_base)
+        k_c_rope = rope(k_c, torch.arange(C, device=dev), rope_base)
+
+        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+        causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
+        attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
+        attn_w = torch.softmax(attn_logits, dim=-1)  # [B, nc, h, C, C]
+        intra_out = torch.matmul(attn_w, v_c)  # [B, nc, h, C, d_head]
+
+        # =========================================================
+        # Step 2: Right factors — per-chunk state from inputs
+        # =========================================================
+        # decay[t] = exp(log_A_cum[t_end] - log_A_cum[t]) for each position t in chunk
+        # log_A_cum: [B, nc, h, C]
+        # log_A_cum[..., -1:] -> [B, nc, h, 1] (last position in each chunk)
+        # Broadcasting: [B, nc, h, 1] - [B, nc, h, C] -> [B, nc, h, C]
+        decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, nc, h, C]
+
+        # states[c] = sum_t B[c,t] * v[c,t] * decay[t]
+        # B_c: [B, nc, h, C, n_state], v_c: [B, nc, h, C, d_head], decay: [B, nc, h, C]
+        # Result: [B, nc, h, n_state, d_head] (sum over C)
+        weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
+        # weighted_B: [B, nc, h, C, n_state] -> b,n,h,c,s
+        # v_c: [B, nc, h, C, d_head] -> b,n,h,c,d
+        # Output: [B, nc, h, n_state, d_head] -> b,n,h,s,d (sum over c)
+        states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)
+
+        # =========================================================
+        # Step 3: Center factors — scalar SSM scan across chunks
+        # =========================================================
+        # Cross-chunk decay: W[c] = exp(sum of log_A_last up to chunk c)
         log_A_last = log_A_cum[..., -1]  # [B, nc, h]
-
-        # Cross-chunk cumulative: G[c] = sum of log_A_last up to chunk c.
         G = log_A_last.cumsum(dim=1)  # [B, nc, h]
-        G_prev = torch.cat([torch.zeros(B, 1, self.n_heads, device=dev), G[:, :-1]], dim=1)  # [B, nc, h]
+        G_prev = torch.cat([torch.zeros(B, 1, n_heads, device=dev), G[:, :-1]], dim=1)  # [B, nc, h]
+        W_cross = torch.exp(G - G_prev)  # [B, nc, h]
 
-        # Cross-chunk decay: W[c] = exp(G_prev[c] - G[c]).
-        W_cross = torch.exp(G_prev - G)  # [B, nc, h]
+        # Accumulate states across chunks.
+        # S_state: [B, h, n_state, d_head]
+        S_state = torch.zeros(B, n_heads, n_state, d_head, device=dev)
 
-        # Compute chunk-level state contributions.
-        # Weight each position by its cumulative decay.
-        weight = torch.exp(log_A_cum.unsqueeze(-1))  # [B, nc, h, C, 1]
-        B_weighted = B_c * weight  # [B, nc, h, C, n_state]
-
-        # State contribution from chunk c: Bc[c] = sum_t (B_weighted[c,t] @ C_c[c,t]^T)
-        # -> [B, nc, h, n_state, n_state]
-        Bc = torch.einsum('bnhcs,bnhct->bnhst', B_weighted, C_c)  # [B, nc, h, n_state, n_state]
-
-        # Cross-chunk state accumulation: S[c] = W[c] * S[c-1] + Bc[c]
-        # We accumulate the state across chunks, then apply it to all positions.
-        S_state = torch.zeros(B, self.n_heads, self.n_state, self.n_state, device=dev)  # [B, h, n_state, n_state]
-
-        for c in range(nc):
-            # Decay accumulated state by cross-chunk decay.
-            if c > 0:
-                w = W_cross[:, c - 1:c, :]  # [B, 1, h]
+        for c_idx in range(nc):
+            if c_idx > 0:
+                w = W_cross[:, c_idx - 1:c_idx, :]  # [B, 1, h]
                 w = w.squeeze(1)  # [B, h]
-                S_state = w[:, :, None, None] * S_state  # [B, h, 1, 1] * [B, h, n, n] -> [B, h, n, n]
-            # Add current chunk's state contribution.
-            S_state = S_state + Bc[:, c]  # [B, h, n, n] + [B, h, n, n] -> [B, h, n, n]
+                S_state = w[:, :, None, None] * S_state  # [B, h, n_state, d_head]
+            # states[c_idx]: [B, h, n_state, d_head]
+            S_state = S_state + states[:, c_idx]  # [B, h, n_state, d_head]
 
-        # Apply the final accumulated state to all positions.
-        # The state after the last chunk includes contributions from all previous chunks.
-        S_expanded = S_state.unsqueeze(1).expand(B, nc, self.n_heads, self.n_state, self.n_state)  # [B, nc, h, n_state, n_state]
-        # Apply to ALL positions in ALL chunks.
-        state_readout = torch.matmul(C_c, S_expanded)  # [B, nc, h, C, n_state]
-        # Project state readout to d_head via learned readout projection.
-        inter_out = torch.einsum('bnhcs,hsd->bnhcd', state_readout, self.readout_proj)  # [B, nc, h, C, d_head]
+        # =========================================================
+        # Step 4: Left factors — state -> output per chunk
+        # =========================================================
+        # state_decay_out[c, t] = exp(log_A_cum[c, t])  [B, nc, h, C]
+        state_decay_out = torch.exp(log_A_cum)  # [B, nc, h, C]
 
-        # Combine intra-chunk and inter-chunk outputs.
+        # Expand accumulated state to all chunks.
+        S_expanded = S_state.unsqueeze(1).expand(B, nc, n_heads, n_state, d_head)  # [B, nc, h, n_state, d_head]
+
+        # Y_off[c, t] = sum_n C[c, t, n] * S[n] * state_decay_out[c, t]
+        # C_c: [B, nc, h, C, n_state], S_expanded: [B, nc, h, n_state, d_head],
+        #       state_decay_out: [B, nc, h, C]
+        # Result: [B, nc, h, C, d_head]
+        weighted_C = C_c * state_decay_out.unsqueeze(-1)  # [B, nc, h, C, n_state]
+        # weighted_C: [B, nc, h, C, n_state] -> b,n,h,c,s
+        # S_expanded: [B, nc, h, n_state, d_head] -> b,n,h,s,d
+        # Output: [B, nc, h, C, d_head] -> b,n,h,c,d (sum over s)
+        inter_out = torch.einsum('bnhcs,bnhsd->bnhcd', weighted_C, S_expanded)
+
+        # =========================================================
+        # Combine and reshape
+        # =========================================================
         out = intra_out + inter_out  # [B, nc, h, C, d_head]
 
         # Reshape back to [B, T, d_model].
-        out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, self.n_heads * self.d_head)
+        out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, n_heads * d_head)
         return self.out_proj(out[:, :orig_T])  # [B, T, d_model]
 
     def forward(
