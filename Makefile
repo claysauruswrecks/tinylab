@@ -46,6 +46,10 @@ M2R_MODULE := tinylab.bench.runners
 GRID_CONFIG := tinylab/bench/experiments_grid_reduced.yaml
 RLT_CONFIG := tinylab/bench/experiments_rlt_grid.yaml
 UV_RUN := PYTHONPATH=.. uv run
+# Disable inductor precompiled headers to avoid stale PCH crashes across staged training runs.
+# See: https://maskray.me/blog/precompiled-headers (clang PCH mtime validation)
+# Each torch.compile stage rebuilds the graph; PCH timestamps diverge between stages.
+INDUCTOR_FLAGS := TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0
 
 # Override total tokens per run (default 500k for train-all).
 # Use short values for quick tests:
@@ -896,7 +900,7 @@ train-composition-pretrain:
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128.yaml"
 	@echo ""
-	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) $(INDUCTOR_FLAGS) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128.yaml \
 		--compile \
@@ -933,7 +937,7 @@ train-composition-ramp:
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-ramp.yaml"
 	@echo ""
-	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) $(INDUCTOR_FLAGS) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-ramp.yaml \
 		--data-source huggingface \
@@ -960,7 +964,7 @@ train-composition-ramp-smoke:
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-ramp-smoketest.yaml"
 	@echo ""
-	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) $(INDUCTOR_FLAGS) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-ramp-smoketest.yaml \
 		--data-source huggingface \
@@ -992,7 +996,7 @@ train-composition-optimized:
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-optimized.yaml"
 	@echo ""
-	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) $(INDUCTOR_FLAGS) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-optimized.yaml \
 		--data-source huggingface \
@@ -1022,7 +1026,7 @@ train-composition-optimized-smoke:
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml"
 	@echo ""
-	HF_DATASETS_OFFLINE=1 $(UV_RUN) python -m tinylab.train \
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) $(INDUCTOR_FLAGS) python -m tinylab.train \
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml \
 		--data-source huggingface \
