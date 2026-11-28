@@ -87,6 +87,18 @@ def ids_to_text_unicode(ids, show_special=True):
                     i += 1
                     continue
                 if tid_list[i] >= 256:
+                    # Flush any accumulated byte_run before emitting the bracketed token
+                    if byte_run:
+                        try:
+                            text = bytes(byte_run).decode("utf-8")
+                            parts.append(text)
+                        except (UnicodeDecodeError, ValueError):
+                            for b in byte_run:
+                                if 32 <= b <= 126:
+                                    parts.append(chr(b))
+                                else:
+                                    parts.append(f"\\x{b:02x}")
+                        byte_run = []
                     parts.append(f"[{tid_list[i]}]")
                     i += 1
                     break
@@ -103,8 +115,15 @@ def ids_to_text_unicode(ids, show_special=True):
                     text = bytes(byte_run).decode("utf-8")
                     parts.append(text)
                 except (UnicodeDecodeError, ValueError):
+                    # Decode failed — emit each byte individually.
+                    # ASCII bytes (<128) show as their character;
+                    # high bytes (128-255) show as \xNN;
+                    # tokens >=256 are already handled above.
                     for b in byte_run:
-                        parts.append(f"[{b}]")
+                        if 32 <= b <= 126:
+                            parts.append(chr(b))
+                        else:
+                            parts.append(f"\\x{b:02x}")
     return "".join(parts)
 
 
@@ -130,7 +149,13 @@ def ids_to_text_amx(ids, amx_tok):
             if t and t.strip():
                 parts.append(t)
             else:
-                parts.append(f"[{tok_id}]")
+                # Token not decodable — show as \xNN for single-byte, [N] for >=256
+                if tok_id >= 256:
+                    parts.append(f"[{tok_id}]")
+                elif 32 <= tok_id <= 126:
+                    parts.append(chr(tok_id))
+                else:
+                    parts.append(f"\\x{tok_id:02x}")
         text = "".join(parts)
     # Replace PUA characters with their canonical display markers.
     for pua_code, canonical_name in PUA_TO_NAME.items():
