@@ -151,6 +151,7 @@ class ModelConfig(BaseModel):
     logo: bool = False  # Enable LoGo attention (replaces SWA in swa layers)
     logo_pool_ratio: int = 4  # Global branch pooling ratio
     logo_local_mode: str = "swa"  # "swa" = sliding window, "ssd" = SSD for local branch
+    logo_window: int | None = None  # Override window for LoGo local branch (None = use window)
 
     # Mixture of Layers (MoL, arXiv:2605.09516)
     mol_enabled: bool = False  # Enable Mixture of Layers
@@ -372,6 +373,7 @@ class ModelConfig(BaseModel):
             "logo",
             "logo_pool_ratio",
             "logo_local_mode",
+            "logo_window",
             # Sampled softmax proposal distribution
             "neg_power",
             "neg_floor",
@@ -570,6 +572,7 @@ class ModelConfig(BaseModel):
             "logo",
             "logo_pool_ratio",
             "logo_local_mode",
+            "logo_window",
             # Adaptive softmax
             "adaptive_softmax",
             "chunks",

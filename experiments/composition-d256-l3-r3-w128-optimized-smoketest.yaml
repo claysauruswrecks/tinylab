@@ -21,8 +21,9 @@ model:
   rope_base: 262144
   type: composition
   vocab_size: 256
-  window: 32       # local SSD chunk size (optimal: 32)
-  chunk_size: 512  # global SSD chunk size (optimal: 512)
+  window: 128        # SWA window for non-logo mixer blocks
+  logo_window: 32    # LoGo local branch window (separate from SWA window)
+  chunk_size: 512    # global SSD chunk size (optimal: 512)
 optim:
   beta1: 0.9
   beta2: 0.95

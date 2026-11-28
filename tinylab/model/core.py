@@ -107,6 +107,7 @@ class Block(nn.Module):
         logo_dt_min: float = 0.001,
         logo_dt_max: float = 0.1,
         logo_local_mode: str = "swa",  # "swa" or "ssd" for local branch
+        logo_window: int | None = None,  # Override window for LoGo local branch (None = use window)
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -125,6 +126,7 @@ class Block(nn.Module):
                     dt_max=logo_dt_max,
                     c=c,
                     logo_local_mode=logo_local_mode,
+                    logo_window=logo_window,
                 )
                 self._wasi = False
                 self._logo = True
@@ -592,6 +594,7 @@ class Model(ModelMixin, nn.Module):
                 venom_sparsity=c.venom_sparsity,
                 logo=c.logo,
                 logo_pool_ratio=c.logo_pool_ratio,
+                logo_window=c.logo_window,
             )
             for i, k in enumerate(self._effective_types)
         )
@@ -939,6 +942,7 @@ class HybridModel(ModelMixin, nn.Module):
                     venom_sparsity=c.venom_sparsity,
                     logo=c.logo,
                     logo_pool_ratio=c.logo_pool_ratio,
+                    logo_window=c.logo_window,
                 )
             else:
                 # Linear attention layer: O(T) throughput

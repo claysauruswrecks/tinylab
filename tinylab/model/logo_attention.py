@@ -68,6 +68,7 @@ class LoGoAttention(nn.Module):
         dt_max: float = 0.1,
         c: ModelConfig | None = None,
         logo_local_mode: str = "swa",  # "swa" = SWA, "ssd" = SSD for local branch
+        logo_window: int | None = None,  # Override window for local branch (None = use window)
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -77,6 +78,7 @@ class LoGoAttention(nn.Module):
         self.head_dim = d_head
         self.inner_d = q_heads * d_head
         self.window = int(window)
+        self.local_window = int(logo_window) if logo_window is not None else self.window
         self.chunk_size = int(chunk_size)
         self.n_state = n_state if n_state is not None else (d_head // 2)
         self.dt_min = dt_min
@@ -135,7 +137,7 @@ class LoGoAttention(nn.Module):
             Local attention output [B, T, d].
         """
         B, T, _ = x.shape
-        W = min(self.window, T)
+        W = min(self.local_window, T)
         if T % W:
             raise ValueError(f"sequence length {T} must be a multiple of window {W}")
         nc = T // W
@@ -312,9 +314,9 @@ class LoGoAttention(nn.Module):
         j in [i, 2W) subject to causal constraint i >= j within the same
         chunk, plus full access to the previous chunk.
         """
-        i = torch.arange(self.window, device=device)
-        j = torch.arange(2 * self.window, device=device)
-        ok = (i[:, None] + self.window >= j[None, :]) & (i[:, None] + self.window - j[None, :] < self.window)
+        i = torch.arange(self.local_window, device=device)
+        j = torch.arange(2 * self.local_window, device=device)
+        ok = (i[:, None] + self.local_window >= j[None, :]) & (i[:, None] + self.local_window - j[None, :] < self.local_window)
         return torch.where(
             ok,
             torch.zeros((), dtype=dtype, device=device),
@@ -385,7 +387,7 @@ class LoGoAttention(nn.Module):
             n_heads=self.q_heads,
             d_head=self.d_head,
             n_state=self.n_state,
-            chunk_size=self.window,
+            chunk_size=self.local_window,
             dt_min=self.dt_min,
             dt_max=self.dt_max,
             c=self._c,
