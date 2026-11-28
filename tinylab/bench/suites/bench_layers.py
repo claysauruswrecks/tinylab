@@ -1048,7 +1048,6 @@ def benchmark_logo_attention(config: ModelConfig, seq_len: int, device: str = "c
         d_head=config.d_head,
         kv_heads=config.kv_heads,
         window=config.window if config.window > 0 else 256,
-        pool_ratio=4,
     )
     x = torch.randn(1, seq_len, config.d_model, device=device)
     mask = torch.zeros(1, 1, seq_len, seq_len, dtype=torch.float32, device=device)
@@ -1237,7 +1236,6 @@ def benchmark_split_stage_hybrid_logo(config: ModelConfig, seq_len: int, device:
             d_head=config.d_head,
             kv_heads=config.kv_heads,
             window=window,
-            pool_ratio=4,
         )
     ])
 
@@ -1297,7 +1295,6 @@ def benchmark_composition_model_logo(
                     d_head=config.d_head,
                     kv_heads=config.kv_heads,
                     window=window,
-                    pool_ratio=4,
                 )
             ])
 

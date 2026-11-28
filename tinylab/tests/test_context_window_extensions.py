@@ -734,8 +734,8 @@ class TestLoGoYaRN:
     def test_logo_no_yarn_without_config(self):
         """LoGoAttention without config uses plain RoPE."""
         from tinylab.model.logo_attention import LoGoAttention
-        att = LoGoAttention(d_model=128, q_heads=2, d_head=32, kv_heads=1, window=64, pool_ratio=4)
-        x = torch.randn(1, 64, 128)
+        att = LoGoAttention(d_model=64, q_heads=2, d_head=32, kv_heads=1, window=64)
+        x = torch.randn(1, 64, 64)
         mask = torch.ones(1, 1, 64, 64)
         out = att(x, mask)
         assert out.shape == x.shape
@@ -744,8 +744,8 @@ class TestLoGoYaRN:
     def test_logo_yarn_no_config(self):
         """LoGoAttention without config ignores yarn_factor (plain RoPE)."""
         from tinylab.model.logo_attention import LoGoAttention
-        att = LoGoAttention(d_model=128, q_heads=2, d_head=32, kv_heads=1, window=64, pool_ratio=4)
-        x = torch.randn(1, 64, 128)
+        att = LoGoAttention(d_model=64, q_heads=2, d_head=32, kv_heads=1, window=64)
+        x = torch.randn(1, 64, 64)
         mask = torch.ones(1, 1, 64, 64)
         out = att(x, mask)
         assert out.shape == x.shape
@@ -755,13 +755,13 @@ class TestLoGoYaRN:
         """LoGoAttention applies YaRN when extension_mode='training' and in_grad."""
         from tinylab.model.logo_attention import LoGoAttention
         c = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="training", yarn_factor=2.0, yarn_mode="ntk",
         )
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
-                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+                            window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model)
         mask = torch.ones(1, 1, 64, 64)
         out = att(x, mask)
@@ -772,13 +772,13 @@ class TestLoGoYaRN:
         """LoGoAttention backward works with YaRN in training context."""
         from tinylab.model.logo_attention import LoGoAttention
         c = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="training", yarn_factor=2.0, yarn_mode="ntk",
         )
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
-                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+                            window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model, requires_grad=True)
         mask = torch.ones(1, 1, 64, 64)
         out = att(x, mask)
@@ -791,13 +791,13 @@ class TestLoGoYaRN:
         """LoGoAttention with yarn_mode='ntk_by_parts' works."""
         from tinylab.model.logo_attention import LoGoAttention
         c = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts",
         )
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
-                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+                            window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model)
         mask = torch.ones(1, 1, 64, 64)
         out = att(x, mask)
@@ -808,13 +808,13 @@ class TestLoGoYaRN:
         """LoGoAttention backward works with yarn_mode='ntk_by_parts'."""
         from tinylab.model.logo_attention import LoGoAttention
         c = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts",
         )
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
-                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+                            window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model, requires_grad=True)
         mask = torch.ones(1, 1, 64, 64)
         out = att(x, mask)
@@ -827,13 +827,13 @@ class TestLoGoYaRN:
         """LoGoAttention applies YaRN in both training and inference with mode='both'."""
         from tinylab.model.logo_attention import LoGoAttention
         c = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="both", yarn_factor=2.0,
         )
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
-                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+                            window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model)
         mask = torch.ones(1, 1, 64, 64)
         out = att(x, mask)
@@ -844,21 +844,21 @@ class TestLoGoYaRN:
         """Different yarn_factor values produce different outputs."""
         from tinylab.model.logo_attention import LoGoAttention
         c1 = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="both", yarn_factor=2.0,
         )
         c2 = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="both", yarn_factor=4.0,
         )
         att1 = LoGoAttention(c1.d_model, c1.q_heads, c1.d_head, c1.kv_heads,
-                             window=c1.window, pool_ratio=c1.logo_pool_ratio, c=c1)
+                             window=c1.window, c=c1)
         att2 = LoGoAttention(c2.d_model, c2.q_heads, c2.d_head, c2.kv_heads,
-                             window=c2.window, pool_ratio=c2.logo_pool_ratio, c=c2)
+                             window=c2.window, c=c2)
         # Share weights
         att2.load_state_dict(att1.state_dict())
         x = torch.randn(1, 64, c1.d_model)
@@ -873,12 +873,12 @@ class TestLoGoYaRN:
         """Block with logo=True and YaRN config forwards correctly."""
         from tinylab.model.core import Block
         c = _make_config(
-            d_model=128, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa"], logo=True,
             extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
         )
-        block = Block(c, "swa", logo=True, logo_pool_ratio=4)
+        block = Block(c, "swa", logo=True)
         x = torch.randn(1, 64, c.d_model)
         mask = torch.ones(1, 1, 64, 64)
         out = block(x, mask)
@@ -889,12 +889,12 @@ class TestLoGoYaRN:
         """Block with logo=True and YaRN backward works."""
         from tinylab.model.core import Block
         c = _make_config(
-            d_model=128, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa"], logo=True,
             extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
         )
-        block = Block(c, "swa", logo=True, logo_pool_ratio=4)
+        block = Block(c, "swa", logo=True)
         x = torch.randn(1, 64, c.d_model, requires_grad=True)
         mask = torch.ones(1, 1, 64, 64)
         out = block(x, mask)
@@ -907,9 +907,9 @@ class TestLoGoYaRN:
         """CompositionModel with logo=True and YaRN forwards correctly."""
         from tinylab.model.composition_model import CompositionModel
         c = _make_config(
-            d_model=64, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
+            d_model=32, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
             kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa", "swa"], logo=True,
             extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
         )
         model = CompositionModel(c, n_rounds=2, n_experts=2)
@@ -923,9 +923,9 @@ class TestLoGoYaRN:
         """CompositionModel with logo=True and YaRN loss backward works."""
         from tinylab.model.composition_model import CompositionModel
         c = _make_config(
-            d_model=64, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
+            d_model=32, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
             kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa", "swa"], logo=True,
             extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
         )
         model = CompositionModel(c, n_rounds=2, n_experts=2)
@@ -942,9 +942,9 @@ class TestLoGoYaRN:
         """CompositionModel with logo=True and YaRN loss is finite and positive."""
         from tinylab.model.composition_model import CompositionModel
         c = _make_config(
-            d_model=64, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
+            d_model=32, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
             kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa", "swa"], logo=True,
             extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
         )
         model = CompositionModel(c, n_rounds=2, n_experts=2)
@@ -959,13 +959,13 @@ class TestLoGoYaRN:
         """LoGoAttention with YaRN works at longer sequences."""
         from tinylab.model.logo_attention import LoGoAttention
         c = _make_config(
-            d_model=128, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
+            d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
-            layer_types=["swa", "swa"], logo=True, logo_pool_ratio=4,
+            layer_types=["swa", "swa"], logo=True,
             extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
         )
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
-                            window=c.window, pool_ratio=c.logo_pool_ratio, c=c)
+                            window=c.window, c=c)
         x = torch.randn(1, 512, c.d_model)
         mask = torch.ones(1, 1, 512, 512)
         out = att(x, mask)
