@@ -7,10 +7,10 @@ data:
   tokenizer: unicode
 model:
   act: relu2
-  d_ff: 512
+  d_ff: 256
   d_head: 64
   d_model: 256
-  kv_heads: 2
+  kv_heads: 1
   logo: true
   logo_local_mode: ssd
   n_experts: 3
