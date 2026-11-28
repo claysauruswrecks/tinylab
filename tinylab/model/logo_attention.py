@@ -425,22 +425,28 @@ class LoGoAttention(nn.Module):
         global_out = self._ssd_forward(h)
 
         # ContextNorm: head-wise RMSNorm per branch (paper Eq. 9).
-        # Reshape to [B, T, n_heads, d_head], normalize per head, reshape back.
+        # Both branches output d_model. When d_model == n_heads*d_head,
+        # reshape to head layout for per-head normalization.
+        # When they differ, skip head-level norm entirely.
         B, T, _ = local_out.shape
         n_heads = self.q_heads
         d_head = self.d_head
-        local_normed = local_out.view(B, T, n_heads, d_head)
-        global_normed = global_out.view(B, T, n_heads, d_head)
+        head_dim = n_heads * d_head
 
-        # Per-head RMSNorm: normalize over d_head, scale by head-specific gain.
-        local_rms = local_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
-        local_normed = local_normed * local_rms * self.ctx_norm_local[None, None, :, None]
+        if self.d_model == head_dim:
+            local_normed = local_out.view(B, T, n_heads, d_head)
+            global_normed = global_out.view(B, T, n_heads, d_head)
 
-        global_rms = global_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
-        global_normed = global_normed * global_rms * self.ctx_norm_global[None, None, :, None]
+            # Per-head RMSNorm: normalize over d_head, scale by head-specific gain.
+            local_rms = local_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
+            local_normed = local_normed * local_rms * self.ctx_norm_local[None, None, :, None]
 
-        local_out = local_normed.view(B, T, n_heads * d_head)
-        global_out = global_normed.view(B, T, n_heads * d_head)
+            global_rms = global_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
+            global_normed = global_normed * global_rms * self.ctx_norm_global[None, None, :, None]
+
+            local_out = local_normed.view(B, T, head_dim)
+            global_out = global_normed.view(B, T, head_dim)
+        # else: d_model != head_dim, keep outputs as [B, T, d_model] — skip ContextNorm.
 
         # Compute gate.
         gate_val = torch.sigmoid(self.gate(h))  # [B, T, 1]

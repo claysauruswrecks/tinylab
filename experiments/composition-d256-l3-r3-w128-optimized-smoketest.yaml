@@ -12,10 +12,11 @@ model:
   d_model: 256
   kv_heads: 2
   logo: true
+  logo_local_mode: ssd
   n_experts: 3
   n_layers: 3
   n_rounds: 3
-  q_heads: 4
+  q_heads: 2
   rms_eps: 1e-6
   rope_base: 262144
   type: composition
@@ -35,7 +36,7 @@ optim:
 pipeline:
 # === Pretrain 16K (rope_base=262144, seq_len=16384) ===
 # Constant rope_base=2^18 for all stages: wavelength 1.36M > 1M target, YaRN×8→2.1M
-- batch_size: 8
+- batch_size: 4
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-16k
@@ -43,7 +44,7 @@ pipeline:
   seed: 52
   sequence_length: 16384
   total_tokens: 5242880
-- batch_size: 8
+- batch_size: 4
   dataset: nemotron-pretrain-economics
   lr: 0.01
   name: pretrain-economics-16k
@@ -51,7 +52,7 @@ pipeline:
   seed: 62
   sequence_length: 16384
   total_tokens: 5242880
-- batch_size: 8
+- batch_size: 4
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
   name: pretrain-multiple-choice-16k
@@ -59,7 +60,7 @@ pipeline:
   seed: 72
   sequence_length: 16384
   total_tokens: 5242880
-- batch_size: 8
+- batch_size: 4
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
   name: pretrain-algorithmic-16k
@@ -67,7 +68,7 @@ pipeline:
   seed: 82
   sequence_length: 16384
   total_tokens: 5242880
-- batch_size: 8
+- batch_size: 4
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
   name: pretrain-code-concepts-16k
@@ -76,7 +77,7 @@ pipeline:
   sequence_length: 16384
   total_tokens: 5242880
 # === Pretrain 32K (rope_base=262144, seq_len=32768) ===
-- batch_size: 4
+- batch_size: 2
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-32k
@@ -84,7 +85,7 @@ pipeline:
   seed: 102
   sequence_length: 32768
   total_tokens: 5242880
-- batch_size: 4
+- batch_size: 2
   dataset: nemotron-pretrain-economics
   lr: 0.01
   name: pretrain-economics-32k
@@ -92,7 +93,7 @@ pipeline:
   seed: 112
   sequence_length: 32768
   total_tokens: 5242880
-- batch_size: 4
+- batch_size: 2
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
   name: pretrain-multiple-choice-32k
@@ -100,7 +101,7 @@ pipeline:
   seed: 122
   sequence_length: 32768
   total_tokens: 5242880
-- batch_size: 4
+- batch_size: 2
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
   name: pretrain-algorithmic-32k
@@ -108,7 +109,7 @@ pipeline:
   seed: 132
   sequence_length: 32768
   total_tokens: 5242880
-- batch_size: 4
+- batch_size: 2
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
   name: pretrain-code-concepts-32k
@@ -117,7 +118,7 @@ pipeline:
   sequence_length: 32768
   total_tokens: 5242880
 # === Pretrain 64K (rope_base=262144, seq_len=65536) ===
-- batch_size: 2
+- batch_size: 1
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-64k
@@ -125,7 +126,7 @@ pipeline:
   seed: 152
   sequence_length: 65536
   total_tokens: 5242880
-- batch_size: 2
+- batch_size: 1
   dataset: nemotron-pretrain-economics
   lr: 0.01
   name: pretrain-economics-64k
@@ -133,7 +134,7 @@ pipeline:
   seed: 162
   sequence_length: 65536
   total_tokens: 5242880
-- batch_size: 2
+- batch_size: 1
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
   name: pretrain-multiple-choice-64k
@@ -141,7 +142,7 @@ pipeline:
   seed: 172
   sequence_length: 65536
   total_tokens: 5242880
-- batch_size: 2
+- batch_size: 1
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
   name: pretrain-algorithmic-64k
@@ -149,7 +150,7 @@ pipeline:
   seed: 182
   sequence_length: 65536
   total_tokens: 5242880
-- batch_size: 2
+- batch_size: 1
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
   name: pretrain-code-concepts-64k
