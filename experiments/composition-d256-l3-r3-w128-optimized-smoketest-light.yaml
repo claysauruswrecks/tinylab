@@ -46,13 +46,13 @@ pipeline:
   seed: 52
   sequence_length: 16384
   total_tokens: 1048576
-- batch_size: 1
+- batch_size: 4
   dataset: little_curriculum_math
   lr: 0.01
   name: sft-little-curriculum-math
   rope_base: 262144.0
   seed: 372
-  sequence_length: 131072
+  sequence_length: 32768
   total_tokens: 1048576
   warmup_pct: 0.05
   weight_decay: 0.01
