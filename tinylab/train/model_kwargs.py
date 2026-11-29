@@ -119,6 +119,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         # LoGo attention
         "logo",
         "logo_pool_ratio",
+        "logo_local_mode",
         ]
 )
 
@@ -220,6 +221,7 @@ class ModelKwargs:
     # LoGo attention (arXiv:2608.29539)
     logo: bool | None = None
     logo_pool_ratio: int | None = None
+    logo_local_mode: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""
