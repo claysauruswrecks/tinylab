@@ -288,10 +288,10 @@ def test_ids_to_text_unicode_multi_byte_utf8():
 
 
 def test_ids_to_text_unicode_non_printable():
-    """ids_to_text_unicode represents non-printable bytes as [decimal]."""
+    """ids_to_text_unicode represents non-printable bytes as \\xNN."""
     ids = torch.tensor([0xFF])
     text = ids_to_text_unicode(ids)
-    assert "[255]" in text, f"Expected [255], got '{text}'"
+    assert "\\xff" in text, f"Expected \\xff, got '{text}'"
 
 
 # ------------------------------------------------------------------

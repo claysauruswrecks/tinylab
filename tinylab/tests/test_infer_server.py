@@ -20,8 +20,8 @@ class TestEncodeUnicode:
     def test_simple_text(self) -> None:
         ids = encode_unicode("hello")
         assert len(ids) == 5
-        # ord('h')=104, +11=115
-        assert ids[0] == 115
+        # ord('h')=104, raw bytes (no offset)
+        assert ids[0] == 104
 
     def test_empty_string(self) -> None:
         ids = encode_unicode("")

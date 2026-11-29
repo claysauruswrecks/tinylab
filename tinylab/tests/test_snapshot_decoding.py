@@ -326,7 +326,7 @@ class TestAmxBpeSnapshot:
         )
         # The fix ensures per-token fallback when batch decode is empty
         assert snapshot.strip(), "Snapshot should not be empty with all-pad input"
-        assert "[0]" in snapshot, "Pad token IDs should be visible as [0]"
+        assert "\\x00" in snapshot, "Pad token IDs should be visible as \\x00"
 
     def test_amx_prediction_is_decoded_text(self):
         """AMX prediction shows decoded text, not raw token IDs like [N].
