@@ -24,14 +24,20 @@
 
 ### OMP Thread Count (batch=4, seq=16384, compile reduce-overhead)
 
-| Threads | Throughput |
-|---------|-----------|
-| 1 | 10,543 tok/s |
-| 4 | 19,426 tok/s (optimal) |
-| 8 | 15,293 tok/s |
-| 12 | 17,088 tok/s |
+**System:** 16-core macOS aarch64 CPU
 
-**Finding:** OMP=4 is optimal. More threads cause contention — the compiled kernels are already vectorized. Set `OMP_NUM_THREADS=4` and `MKL_NUM_THREADS=4`.
+| Threads | Throughput | ms/step | Notes |
+|---------|-----------|---------|-------|
+| 1 | 11,546 tok/s | 5,676 | Single-threaded baseline |
+| 4 | 15,306 tok/s | 4,282 | Sub-optimal — below 8-thread mark |
+| 8 | 16,034 tok/s | 4,087 | Still in memory-bound regime |
+| 10 | 33,445 tok/s | 1,960 | **Jump** — parallel kernels activate |
+| 11 | 38,403 tok/s | 1,707 | Near peak |
+| **12** | **39,508 tok/s** | **1,659** | **Optimal** |
+| 14 | 37,709 tok/s | 1,738 | Slight drop from contention |
+| 16 | 36,621 tok/s | 1,790 | Full core count — minor contention |
+
+**Finding:** OMP=12 is optimal on this 16-core CPU. There is a sharp transition at OMP=10 from memory-bound (~16k tok/s) to compute-bound (~39k tok/s). The compiled kernels launch parallel work across threads, and 12 threads gives the best balance of parallelism vs contention. Set `OMP_NUM_THREADS=12` and `MKL_NUM_THREADS=12`.
 
 ### Data Pipeline
 
@@ -45,10 +51,10 @@
 ## Recommendations
 
 1. **Keep `--compile --compile-mode reduce-overhead`** — gives 2.6x speedup over no-compile.
-2. **Set `OMP_NUM_THREADS=4`** in Makefile — optimal thread count for this model size.
+2. **Set `OMP_NUM_THREADS=12`** in Makefile — optimal thread count for this 16-core CPU. Clear inductor cache between runs.
 3. **Keep batch=4, seq=16384** for pretrain — best throughput shape.
 4. **For SFT stages**, expect ~4x more data pipeline overhead per sample. Consider larger batch sizes for SFT to amortize formatting cost.
-5. **Clear torch inductor cache** (`rm -rf /var/folders/.../torchinductor_*`) between compile mode changes to avoid precompiled header errors.
+5. **Set `TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0`** — prevents C++ precompiled header errors across staged training runs. Already in Makefile (`INDUCTOR_FLAGS`).
 6. **Avoid `max-autotune`** on macOS — triggers C++ compilation errors with precompiled headers.
 
 ## Real-World Smoketest Results (2026-11-29)
@@ -106,7 +112,8 @@ The model-only throughput (36k tok/s) is ~9x higher than the full pipeline (3,92
 | Action | Commit | Impact |
 |--------|--------|--------|
 | `torch.compile(mode='reduce-overhead')` | `8b549d3` | +160% speedup (13.9k → 36.2k tok/s model-only) |
-| `OMP_NUM_THREADS=4` | `8b549d3` | +84% speedup (10.5k → 19.4k tok/s) |
+| `OMP_NUM_THREADS=12` | this commit | +147% speedup over OMP=4 (15k → 39.5k tok/s); +176% over OMP=1 (11.5k → 39.5k tok/s) |
+| `TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0` | Makefile (INDUCTOR_FLAGS) | Prevents C++ PCH crashes across staged training runs |
 | SFT seq 131,072 → 32,768 | `3c49687` | Fixes kernel timeout (8x faster SFT) |
 | SFT batch 1 → 4 | `3c49687` | Amortizes data pipeline overhead |
 
