@@ -1,107 +1,66 @@
+compile:
+  mode: max-autotune
+data:
+  batch_size: 4
+  data_source: huggingface
+  sequence_length: 16384
+  tokenizer: unicode
 model:
-  type: composition
+  act: relu2
+  d_ff: 256
+  d_head: 64
   d_model: 256
+  kv_heads: 1
+  logo: true
+  logo_local_mode: ssd
+  n_experts: 3
   n_layers: 3
   n_rounds: 3
-  n_experts: 3
-  window: 128
   q_heads: 2
-  d_head: 128
-  kv_heads: 2
-  d_state: 32
-  d_ff: 512
-  vocab_size: 256
   rms_eps: 1e-6
-  rope_base: 10000.0
-  readout: tied
-  act: relu2
-  mol_enabled: false
-  mol_d_thin: 128
-  mol_n_blocks: 4
-  mol_k_active: 3
-  mol_d_ff: 512
-  mol_n_shared: 1
-  mol_load_balancing_coef: 0.01
-  mol_layers:
-  - 0
-  - 1
-  - 2
-  logo: true
-  logo_pool_ratio: 4
-train:
-  lr: 0.001
-  warmup_pct: 0.05
-  weight_decay: 0.1
+  rope_base: 262144
+  type: composition
+  vocab_size: 256
+  window: 128        # SWA window for non-logo mixer blocks
+  logo_window: 32    # LoGo local branch window (separate from SWA window)
+  chunk_size: 512    # global SSD chunk size (optimal: 512)
+optim:
   beta1: 0.9
   beta2: 0.95
   grad_clip: 1.0
-  dtype: fp32
-  seed: 42
-  log_every: 100
-  ckpt_every: 100
-  val_every: 100
-  min_tok_s: 0
-data:
-  sequence_length: 8192
-  batch_size: 4
-  data_source: huggingface
-  tokenizer: unicode
+  lr: 0.01
+  muon_adjust_lr_fn: match_rms_adamw
+  muon_momentum: 0.95
+  muon_ns_coefficients: 3.4445,-4.775,2.0315
+  muon_ns_steps: 5
+  name: muon
+  weight_decay: 0.1
 pipeline:
-- name: pretrain-formal-logic-8k
-  dataset: pretrain-formal-logic-8k
-  total_tokens: 1048576
-  lr: 0.001
-  sequence_length: 8192
-  warmup_pct: 0.1
-- name: pretrain-economics-8k
-  dataset: pretrain-economics-8k
-  total_tokens: 1048576
-  lr: 0.001
-  sequence_length: 8192
-  warmup_pct: 0.1
-- name: pretrain-formal-logic-16k
-  dataset: pretrain-formal-logic-16k
-  total_tokens: 1048576
-  lr: 0.001
+# === Pretrain 16K (rope_base=262144, seq_len=16384) ===
+# Constant rope_base=2^18 for all stages: wavelength 1.36M > 1M target, YaRN×8→2.1M
+- batch_size: 4
+  dataset: nemotron-pretrain-formal-logic
+  lr: 0.01
+  name: pretrain-formal-logic-16k
+  rope_base: 262144.0
+  seed: 52
   sequence_length: 16384
-  warmup_pct: 0.1
-- name: pretrain-economics-16k
-  dataset: pretrain-economics-16k
   total_tokens: 1048576
-  lr: 0.001
-  sequence_length: 16384
-  warmup_pct: 0.1
-- name: pretrain-formal-logic-32k
-  dataset: pretrain-formal-logic-32k
+- batch_size: 1
+  dataset: little_curriculum_math
+  lr: 0.01
+  name: sft-little-curriculum-math
+  rope_base: 262144.0
+  seed: 372
+  sequence_length: 131072
   total_tokens: 1048576
-  lr: 0.001
-  sequence_length: 32768
-  warmup_pct: 0.1
-- name: pretrain-economics-32k
-  dataset: pretrain-economics-32k
-  total_tokens: 1048576
-  lr: 0.001
-  sequence_length: 32768
-  warmup_pct: 0.1
-- name: sft-math
-  dataset: sft-math
-  total_tokens: 524288
-  lr: 0.0001
-  sequence_length: 32768
   warmup_pct: 0.05
-  adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  n_negatives: 128
-  neg_power: 0.75
-  neg_floor: 0
-- name: sft-code
-  dataset: sft-code
-  total_tokens: 524288
-  lr: 0.0001
-  sequence_length: 32768
+  weight_decay: 0.01
+train:
+  ckpt_every: 10
+  dtype: fp32
+  log_every: 10
+  min_tok_s: 0
+  seed: 42
+  val_every: 10
   warmup_pct: 0.05
-  adaptive_softmax: true
-  adaptive_softmax_sample_softmax: true
-  n_negatives: 128
-  neg_power: 0.75
-  neg_floor: 0
