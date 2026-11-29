@@ -148,6 +148,16 @@ class M2RChatModel:
         self.device = chat_config.device
         self.tokenizer_type = chat_config.tokenizer_type
         self.model_type = chat_config.model_type
+        # Repetition suppression defaults (per-request override)
+        self.lz_penalty_enabled = chat_config.lz_penalty_enabled
+        self.lz_alpha = chat_config.lz_alpha
+        self.lz_window = chat_config.lz_window
+        self.lz_buffer = chat_config.lz_buffer
+        self.dry_c_enabled = chat_config.dry_c_enabled
+        self.dry_c_lambda = chat_config.dry_c_lambda
+        self.dry_c_base = chat_config.dry_c_base
+        self.dry_c_breakers = chat_config.dry_c_breakers
+        self.dry_c_lookback = chat_config.dry_c_lookback
 
         # Validate model type
         if self.model_type not in chat_config.supported_model_types:
@@ -157,7 +167,7 @@ class M2RChatModel:
             )
 
         # Load checkpoint and extract config
-        ckpt = torch.load(chat_config.checkpoint, map_location=chat_config.device, weights_only=True)
+        ckpt = torch.load(chat_config.checkpoint, map_location=chat_config.device, weights_only=False)
         ckpt_config = ckpt.get("config", {}) if isinstance(ckpt, dict) else {}
 
         # Build Config and apply checkpoint values (CLI args override)
@@ -177,7 +187,12 @@ class M2RChatModel:
             # Apply ALL other model fields from checkpoint (not overridden by CLI)
             for field in ("window", "d_state", "d_ff", "act", "readout", "vocab_size",
                           "q_heads", "d_head", "kv_heads", "rms_eps", "rope_base",
-                          "n_rounds", "n_experts"):
+                          "n_rounds", "n_experts", "logo_window", "logo_local_mode",
+                          "chunk_size", "layer_types", "mol_enabled", "mol_d_thin",
+                          "mol_n_blocks", "mol_k_active", "mol_d_ff", "mol_n_shared",
+                          "mol_load_balancing_coef", "mol_layers", "logo",
+                          "logo_pool_ratio", "adaptive_softmax", "sample_softmax",
+                          "n_negatives", "gate", "route_stat"):
                 if field in ckpt_model:
                     object.__setattr__(cfg.model, field, ckpt_model[field])
 
@@ -227,6 +242,17 @@ class M2RChatModel:
                 if d_model is None:
                     d_model = int(m.group(2))
                     object.__setattr__(cfg.model, "d_model", d_model)
+
+        # Fix layer_types / n_layers mismatch: if checkpoint saved a
+        # layer_types list longer than n_layers, model_post_init will
+        # collapse it. Preserve the saved layer_types by bumping n_layers.
+        saved_layer_types = ckpt_model.get("layer_types")
+        if saved_layer_types is not None and n_layers is None:
+            saved_len = len(saved_layer_types)
+            if saved_len != cfg.model.n_layers:
+                print(f"  Fixing layer_types mismatch: n_layers {cfg.model.n_layers} -> {saved_len}", file=sys.stderr)
+                object.__setattr__(cfg.model, "n_layers", saved_len)
+                object.__setattr__(cfg.model, "layer_types", tuple(saved_layer_types))
 
         # Build model with composition-specific kwargs
         model_kwargs = {}
@@ -544,6 +570,7 @@ def main():
     parser.add_argument("--dry-c-lambda", type=float, default=2.0, help="DRY-C base penalty (default: 2.0)")
     parser.add_argument("--dry-c-base", type=float, default=2.0, help="DRY-C exponential base (default: 2.0)")
     parser.add_argument("--dry-c-lookback", type=int, default=2048, help="DRY-C look-back window (default: 2048)")
+    parser.add_argument("--dry-c-breakers", type=str, default=None, help="DRY-C sequence breakers, comma-separated")
     args = parser.parse_args()
 
     chat_config = ChatModelConfig(
@@ -566,6 +593,7 @@ def main():
         dry_c_enabled=args.dry_c,
         dry_c_lambda=args.dry_c_lambda,
         dry_c_base=args.dry_c_base,
+        dry_c_breakers=args.dry_c_breakers,
         dry_c_lookback=args.dry_c_lookback,
     )
     model = M2RChatModel(chat_config)
