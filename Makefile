@@ -49,7 +49,7 @@ UV_RUN := PYTHONPATH=.. uv run
 # Disable inductor precompiled headers to avoid stale PCH crashes across staged training runs.
 # See: https://maskray.me/blog/precompiled-headers (clang PCH mtime validation)
 # Each torch.compile stage rebuilds the graph; PCH timestamps diverge between stages.
-INDUCTOR_FLAGS := TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0
+INDUCTOR_FLAGS := env TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0
 
 # Override total tokens per run (default 500k for train-all).
 # Use short values for quick tests:
