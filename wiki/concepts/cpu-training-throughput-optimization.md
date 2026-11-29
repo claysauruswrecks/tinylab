@@ -84,42 +84,56 @@ Full pipeline run with `reduce-overhead` + `OMP_NUM_THREADS=4` + `batch=4, seq=1
 
 The model-only throughput (36k tok/s) is ~9x higher than the full pipeline (3,921 tok/s), confirming the data pipeline (formatting, tokenization, batch streaming) is the dominant bottleneck for this model size.
 
-## Bottleneck Analysis (2026-11-29)
+## Actual Training Step Profiling (2026-11-29)
 
-### Full Profiling Results
+### Per-Phase Breakdown (5-step average, steps 1-4 excluding compile warmup)
 
-| Component | Time/Call | Calls/Step | Total/Step | % of Step |
-|-----------|----------|-----------|-----------|----------|
-| Model forward+backward | 1,812ms | 1 | 1,812ms | ~98% |
-| _format_messages | 4.1ms | 4 | 16ms | ~1% |
-| Tokenizer | 0.5ms | 4 | 2ms | ~0.1% |
-| Optimizer step | ~10ms | 1 | 10ms | ~0.5% |
-| Padding/device transfer | ~5ms | 1 | 5ms | ~0.3% |
-| **Total** | | | **~1,845ms** | **100%** |
+#### Pretrain Shape: batch=4, seq_len=16,384 (65,536 tokens/step)
 
-### Key Conclusions
+| Phase | Avg Time | % of Step |
+|-------|---------|----------|
+| backward | 15,736 ms | 74.3% |
+| forward | 4,754 ms | 22.4% |
+| optimizer_step | 691 ms | 3.3% |
+| grad_clip | 2.0 ms | 0.0% |
+| batch_create | 0.2 ms | 0.0% |
+| **Total** | **21,183 ms** | **100%** |
+| **Throughput** | **3,094 tok/s** | |
 
-1. **Model compute is the dominant bottleneck** at ~98% of step time. The `torch.compile(mode='reduce-overhead')` optimization already provides the best available speedup on CPU.
-2. **Data pipeline overhead is negligible** at ~2% of step time. `_format_messages` at 4.1ms/call is not worth optimizing further.
-3. **SFT seq=131,072 causes 8x slowdown** vs pretrain seq=16,384 (model compute scales linearly with sequence length on CPU). This was the root cause of kernel timeouts.
-4. **The 9x gap between model-only (36k) and pipeline (3.9k) tok/s** is explained by:
-   - Compile warmup (~6s upfront, amortized over first few steps)
-   - Throughput calculation method (deducts batch_prep and snapshot time from denominator)
-   - Data loading from HF datasets (network + parsing overhead on first access)
+#### SFT Shape: batch=1, seq_len=131,072 (131,072 tokens/step)
 
-### Optimization Actions Taken
+| Phase | Avg Time | % of Step |
+|-------|---------|----------|
+| backward | 16,873 ms | 77.9% |
+| forward | 3,890 ms | 18.0% |
+| optimizer_step | 903 ms | 4.2% |
+| grad_clip | 3.7 ms | 0.0% |
+| batch_create | 0.5 ms | 0.0% |
+| **Total** | **21,669 ms** | **100%** |
+| **Throughput** | **6,049 tok/s** | |
 
-| Action | Commit | Impact |
-|--------|--------|--------|
-| `torch.compile(mode='reduce-overhead')` | `8b549d3` | +160% speedup (13.9k → 36.2k tok/s model-only) |
-| `OMP_NUM_THREADS=12` | this commit | +147% speedup over OMP=4 (15k → 39.5k tok/s); +176% over OMP=1 (11.5k → 39.5k tok/s) |
-| `TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0` | Makefile (INDUCTOR_FLAGS) | Prevents C++ PCH crashes across staged training runs |
-| SFT seq 131,072 → 32,768 | `3c49687` | Fixes kernel timeout (8x faster SFT) |
-| SFT batch 1 → 4 | `3c49687` | Amortizes data pipeline overhead |
+### Key Findings
 
-### Remaining Optimization Opportunities
+1. **Backward pass dominates** at 74-78% of step time. Forward is 18-22%. The backward pass is the primary optimization target.
+2. **Optimizer step is small** at 3-4% — Muon NS iteration cost is negligible (53 ms per largest 2D param, processed across all params in one step).
+3. **SFT throughput is HIGHER than pretrain** (6,049 vs 3,094 tok/s) despite 8x longer sequences. This is because tok/s = batch_size × seq_len / step_time, and the step time barely increases (21.2s → 21.7s) because the backward pass scales sub-linearly with sequence length on CPU for this architecture (SSD + LoGo attention).
+4. **Compile warmup is severe for 131k**: Step 0 takes 86s vs 20s for subsequent steps. The first step at 131k is ~4x slower due to `torch.compile` recompilation at the new sequence length.
+5. **Data pipeline is truly negligible** at <0.1% of step time. The bottleneck is entirely in model compute.
+6. **Muon NS cost analysis**: All 2D params are ≤514×256. Largest NS cost is ~53 ms (5 iterations of gram matrix + 2 addmm ops). Muon processes all 2D params together in one optimizer step, so the total NS overhead is bounded by the largest param per layer, not the sum of all params.
 
-- **Further model-level**: Minimal on CPU. `torch.compile` already at optimal mode.
-- **Data pipeline**: Could cache formatted samples to skip repeated formatting, but only saves ~2% of step time.
-- **Sequence length**: Consider reducing pretrain seq from 16,384 to 8,192 if faster iteration needed (2x throughput), at cost of less context.
-- **Batch size**: batch=4 is optimal for pretrain. batch=8 could help SFT formatting amortization but may hurt compilation efficiency.
+### Muon Newton-Schulz Cost by Parameter Shape
+
+| Shape | Total NS (5 iters) |
+|-------|-------------------|
+| 256×256 | 56.5 ms |
+| 514×256 | 52.8 ms |
+| 256×128 | 7.9 ms |
+| 128×256 | 9.0 ms |
+| 64×256 | 2.0 ms |
+
+### Optimization Implications
+
+- **Backward pass optimization** is the highest-value target. This is where the gradient computation for attention + FFN + SSD happens.
+- **Muon optimizer is not a bottleneck** — 3-4% of step time. No need to replace with AdamW.
+- **SFT at 131k is feasible** — throughput is actually 6,049 tok/s (vs 3,094 for pretrain), so 1M tokens takes ~165s instead of ~210s.
+- **Compile warmup is the real killer** — first step at a new sequence length takes 4x longer. Cache compiled graphs or use `reduce-overhead` (already done).
