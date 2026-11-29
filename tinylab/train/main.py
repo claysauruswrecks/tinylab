@@ -857,11 +857,31 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             # Single dataset resolution from datasets.yaml via get_dataset_config
             resolved = get_dataset_config(dataset_key)
             if resolved is not None:
-                object.__setattr__(stage_config.data, "data_source", "huggingface")
-                object.__setattr__(stage_config.data, "dataset_name", resolved["source"])
-                if resolved.get("dataset_config"):
-                    object.__setattr__(stage_config.data, "dataset_config", resolved["dataset_config"])
-                print(f"  Resolved: {dataset_key} -> {resolved['source']} (config={resolved.get('dataset_config', 'N/A')})")
+                source = resolved.get("source", "")
+                if source == "local":
+                    # Local data source: use data_file from the resolved config
+                    data_file = resolved.get("data_file", "")
+                    if not data_file:
+                        raise ValueError(
+                            f"Dataset key {dataset_key!r} has source 'local' but no 'data_file' field."
+                        )
+                    # Expand ~ in data_file path
+                    data_file = os.path.expanduser(data_file)
+                    if not os.path.isfile(data_file):
+                        raise FileNotFoundError(
+                            f"Local data file not found: {data_file}"
+                        )
+                    object.__setattr__(stage_config.data, "data_source", "local")
+                    object.__setattr__(stage_config.data, "data_file", data_file)
+                    object.__setattr__(stage_config.data, "dataset_name", dataset_key)
+                    print(f"  Resolved: {dataset_key} -> local ({data_file})")
+                else:
+                    # HuggingFace dataset source
+                    object.__setattr__(stage_config.data, "data_source", "huggingface")
+                    object.__setattr__(stage_config.data, "dataset_name", resolved["source"])
+                    if resolved.get("dataset_config"):
+                        object.__setattr__(stage_config.data, "dataset_config", resolved["dataset_config"])
+                    print(f"  Resolved: {dataset_key} -> {resolved['source']} (config={resolved.get('dataset_config', 'N/A')})")
             else:
                 raise ValueError(
                     f"Unknown dataset key {dataset_key!r} in pipeline stage "

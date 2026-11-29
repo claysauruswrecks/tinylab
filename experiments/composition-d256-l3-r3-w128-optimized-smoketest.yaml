@@ -38,6 +38,16 @@ optim:
 pipeline:
 # === Pretrain 16K (rope_base=262144, seq_len=16384) ===
 # Constant rope_base=2^18 for all stages: wavelength 1.36M > 1M target, YaRN×8→2.1M
+- batch_size: 1
+  dataset: little_curriculum_math
+  lr: 0.01
+  name: sft-little-curriculum-math
+  rope_base: 262144.0
+  seed: 372
+  sequence_length: 131072
+  total_tokens: 5242880
+  warmup_pct: 0.05
+  weight_decay: 0.01
 - batch_size: 4
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
@@ -268,6 +278,16 @@ pipeline:
   name: sft-human-reasoning
   rope_base: 262144.0
   seed: 362
+  sequence_length: 131072
+  total_tokens: 5242880
+  warmup_pct: 0.05
+  weight_decay: 0.01
+- batch_size: 1
+  dataset: little_curriculum_math
+  lr: 0.01
+  name: sft-little-curriculum-math
+  rope_base: 262144.0
+  seed: 372
   sequence_length: 131072
   total_tokens: 5242880
   warmup_pct: 0.05
