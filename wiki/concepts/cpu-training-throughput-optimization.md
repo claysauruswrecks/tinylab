@@ -51,6 +51,33 @@
 5. **Clear torch inductor cache** (`rm -rf /var/folders/.../torchinductor_*`) between compile mode changes to avoid precompiled header errors.
 6. **Avoid `max-autotune`** on macOS — triggers C++ compilation errors with precompiled headers.
 
+## Real-World Smoketest Results (2026-11-29)
+
+Full pipeline run with `reduce-overhead` + `OMP_NUM_THREADS=4` + `batch=4, seq=16384`:
+
+### Stage 1: Pretrain (seq_len=16384, 1M tokens, 16 steps)
+
+| Step | Throughput | Elapsed |
+|------|-----------|---------|
+| 0    | 0 tok/s   | 26s     |
+| 4    | 2,740 tok/s | 96s   |
+| 8    | 3,084 tok/s | 174s  |
+| 12   | 3,127 tok/s | 260s  |
+| **Overall** | **3,921 tok/s** | ~260s |
+
+- Loss: 5.5645, Val loss: 6.8065
+- Compile warmup: ~6s
+- Model: 1,706,132 params (stored + trainable)
+
+### Model-Only Benchmark (no data pipeline)
+
+| Config | Throughput | Time/Step |
+|--------|-----------|-----------|
+| No compile | 13,918 tok/s | 4,709 ms |
+| compile reduce-overhead | **36,168 tok/s** | 1,812 ms |
+
+The model-only throughput (36k tok/s) is ~9x higher than the full pipeline (3,921 tok/s), confirming the data pipeline (formatting, tokenization, batch streaming) is the dominant bottleneck for this model size.
+
 ## Files
 
 - `tinylab/train/loop.py` — training loop, throughput calculation, early stopping
