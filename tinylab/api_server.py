@@ -262,13 +262,13 @@ class M2RChatModel:
         """Encode text to token IDs."""
         if self.tokenizer_type == "amx_bpe":
             if self.tokenizer is None:
-                # Fallback: use unicode encoding
-                return [ord(c) + 11 for c in text]
+                # Fallback: use unicode encoding (raw bytes)
+                return [ord(c) for c in text]
             enc = self.tokenizer.encode(text)
             return enc.ids
         else:
-            # Unicode: encode characters as byte values + 11
-            return [ord(c) + 11 for c in text]
+            # Unicode: encode characters as raw byte values
+            return [ord(c) for c in text]
 
     def _decode(self, ids: list[int]) -> str:
         """Decode token IDs to text."""

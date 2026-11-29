@@ -74,8 +74,8 @@ def build_and_load():
 
 
 def encode_unicode(text):
-    """Encode text using unicode tokenizer (char ord + 11)."""
-    return [ord(c) + 11 for c in text]
+    """Encode text using unicode tokenizer (raw UTF-8 bytes)."""
+    return [ord(c) for c in text]
 
 
 def decode_unicode(ids, show_special=False):

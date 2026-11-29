@@ -54,7 +54,11 @@ def parse_breakers(s: str) -> list[str]:
 
 
 def ids_to_text_unicode(ids) -> str:
-    """Decode token IDs using unicode tokenizer (character-level)."""
+    """Decode token IDs using unicode tokenizer (character-level).
+
+    The unicode tokenizer encodes as raw UTF-8 bytes, so decoding
+    converts each byte directly to a character.
+    """
     if isinstance(ids, torch.Tensor):
         ids = ids.tolist()
     return "".join(chr(i) if 32 <= i < 127 else f"<{i}>" for i in ids)
@@ -108,7 +112,7 @@ def build_prompt(token: str, tokenizer_type: str, tokenizer=None) -> torch.Tenso
         return torch.tensor([enc.ids], dtype=torch.long)
     elif tokenizer_type == "unicode":
         chars = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
-        ids = [ord(c) + 11 for c in chars]
+        ids = [ord(c) for c in chars]
         return torch.tensor([ids], dtype=torch.long)
     else:
         text = f"<|atom:tinylab:v0:turn:user:start|>{token}<|atom:tinylab:v0:turn:assistant:start|>"
@@ -117,8 +121,8 @@ def build_prompt(token: str, tokenizer_type: str, tokenizer=None) -> torch.Tenso
             if isinstance(enc, list):
                 return torch.tensor([enc], dtype=torch.long)
             return torch.tensor([enc.ids], dtype=torch.long)
-        # Fallback: treat as unicode
-        ids = [ord(c) + 11 for c in text]
+        # Fallback: treat as unicode (raw bytes)
+        ids = [ord(c) for c in text]
         return torch.tensor([ids], dtype=torch.long)
 
 
@@ -756,6 +760,18 @@ def main() -> None:
             seq_len = ckpt_data["sequence_length"]
             object.__setattr__(config.data, "sequence_length", seq_len)
             print(f"  Data config from checkpoint: sequence_length={seq_len}")
+
+        # Fix layer_types / n_layers mismatch: if checkpoint saved a
+        # layer_types list longer than n_layers, model_post_init will
+        # collapse it to (lin, swa, lin, ...).  Preserve the saved
+        # layer_types by bumping n_layers to match first.
+        saved_layer_types = ckpt_model.get("layer_types")
+        if saved_layer_types is not None and args.n_layers is None:
+            saved_len = len(saved_layer_types)
+            if saved_len != config.model.n_layers:
+                print(f"  Fixing layer_types mismatch: n_layers {config.model.n_layers} -> {saved_len}")
+                object.__setattr__(config.model, "n_layers", saved_len)
+                object.__setattr__(config.model, "layer_types", tuple(saved_layer_types))
 
         # Build model with checkpoint config
         model = build_model(
