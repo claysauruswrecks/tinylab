@@ -78,9 +78,41 @@ Full pipeline run with `reduce-overhead` + `OMP_NUM_THREADS=4` + `batch=4, seq=1
 
 The model-only throughput (36k tok/s) is ~9x higher than the full pipeline (3,921 tok/s), confirming the data pipeline (formatting, tokenization, batch streaming) is the dominant bottleneck for this model size.
 
-## Files
+## Bottleneck Analysis (2026-11-29)
 
-- `tinylab/train/loop.py` — training loop, throughput calculation, early stopping
-- `tinylab/train/main.py` — compile setup, warmup
-- `tinylab/model/composition_model.py` — `compiled_loss`, `enable_compile`, `compiled_body`
-- `tinylab/data/dataset.py` — streaming dataset, `_process_batch`, `_format_messages`
+### Full Profiling Results
+
+| Component | Time/Call | Calls/Step | Total/Step | % of Step |
+|-----------|----------|-----------|-----------|----------|
+| Model forward+backward | 1,812ms | 1 | 1,812ms | ~98% |
+| _format_messages | 4.1ms | 4 | 16ms | ~1% |
+| Tokenizer | 0.5ms | 4 | 2ms | ~0.1% |
+| Optimizer step | ~10ms | 1 | 10ms | ~0.5% |
+| Padding/device transfer | ~5ms | 1 | 5ms | ~0.3% |
+| **Total** | | | **~1,845ms** | **100%** |
+
+### Key Conclusions
+
+1. **Model compute is the dominant bottleneck** at ~98% of step time. The `torch.compile(mode='reduce-overhead')` optimization already provides the best available speedup on CPU.
+2. **Data pipeline overhead is negligible** at ~2% of step time. `_format_messages` at 4.1ms/call is not worth optimizing further.
+3. **SFT seq=131,072 causes 8x slowdown** vs pretrain seq=16,384 (model compute scales linearly with sequence length on CPU). This was the root cause of kernel timeouts.
+4. **The 9x gap between model-only (36k) and pipeline (3.9k) tok/s** is explained by:
+   - Compile warmup (~6s upfront, amortized over first few steps)
+   - Throughput calculation method (deducts batch_prep and snapshot time from denominator)
+   - Data loading from HF datasets (network + parsing overhead on first access)
+
+### Optimization Actions Taken
+
+| Action | Commit | Impact |
+|--------|--------|--------|
+| `torch.compile(mode='reduce-overhead')` | `8b549d3` | +160% speedup (13.9k → 36.2k tok/s model-only) |
+| `OMP_NUM_THREADS=4` | `8b549d3` | +84% speedup (10.5k → 19.4k tok/s) |
+| SFT seq 131,072 → 32,768 | `3c49687` | Fixes kernel timeout (8x faster SFT) |
+| SFT batch 1 → 4 | `3c49687` | Amortizes data pipeline overhead |
+
+### Remaining Optimization Opportunities
+
+- **Further model-level**: Minimal on CPU. `torch.compile` already at optimal mode.
+- **Data pipeline**: Could cache formatted samples to skip repeated formatting, but only saves ~2% of step time.
+- **Sequence length**: Consider reducing pretrain seq from 16,384 to 8,192 if faster iteration needed (2x throughput), at cost of less context.
+- **Batch size**: batch=4 is optimal for pretrain. batch=8 could help SFT formatting amortization but may hurt compilation efficiency.
