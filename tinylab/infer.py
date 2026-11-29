@@ -738,7 +738,7 @@ def main() -> None:
             "d_model", "n_layers", "d_ff", "window", "n_rounds", "n_experts",
             "logo", "logo_pool_ratio", "mol_enabled", "mol_d_thin", "mol_n_blocks",
             "mol_k_active", "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
-            "mol_layers", "act", "readout", "layer_types",
+            "mol_layers", "act", "readout", "layer_types", "vocab_size",
         ]:
             if key in ckpt_model:
                 val = ckpt_model[key]
