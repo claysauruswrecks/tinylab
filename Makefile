@@ -1016,7 +1016,7 @@ train-composition-optimized:
 #   make train-composition-optimized-smoke
 # ---------------------------------------------------------------------------
 
-.PHONY: train-composition-optimized-smoke train-composition-optimized-infer
+.PHONY: train-composition-optimized-smoke train-composition-optimized-infer train-composition-optimized-smoke-light
 
 train-composition-optimized-smoke:
 	@echo "=== Composition Model Optimized Smoketest: d256 l3 r3 w128 ==="
@@ -1033,6 +1033,24 @@ train-composition-optimized-smoke:
 		--compile \
 		--compile-mode max-autotune \
 		--wandb-project m2r-composition-optimized-smoke-$(shell date -u +%Y%m%dT%H%M%SZ)
+	@echo ""
+	@echo "=== Composition optimized smoketest complete ==="
+
+train-composition-optimized-smoke-light:
+	@echo "=== Composition Model Optimized Smoketest: d256 l3 r3 w128 ==="
+	@echo "Pipeline: 27 stages, 1M tokens each (smoketest)"
+	@echo "Optimizer: MuonWithAuxAdam | Compile: max-autotune | Checkpointing: disabled"
+	@echo "MoL: 4 thin layers (d_thin=128), 3/4 active | LoGo: pool_ratio=4"
+	@echo "Dataset: Nemotron (HF cached), W&B online"
+	@echo "Config: experiments/composition-d256-l3-r3-w128-optimized-smoketest-light.yaml"
+	@echo ""
+	HF_DATASETS_OFFLINE=1 $(UV_RUN) $(INDUCTOR_FLAGS) python -m tinylab.train \
+		--model composition \
+		--config experiments/composition-d256-l3-r3-w128-optimized-smoketest-light.yaml \
+		--data-source huggingface \
+		--compile \
+		--compile-mode max-autotune \
+		--wandb-project m2r-composition-optimized-smoke-light$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition optimized smoketest complete ==="
 
