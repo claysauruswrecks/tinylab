@@ -390,6 +390,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
         if getattr(config.model, "logo", False):
             model_kwargs["logo"] = True
             model_kwargs["logo_pool_ratio"] = getattr(config.model, "logo_pool_ratio", 4)
+            model_kwargs["logo_local_mode"] = getattr(config.model, "logo_local_mode", "swa")
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

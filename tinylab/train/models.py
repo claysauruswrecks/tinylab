@@ -294,6 +294,7 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     mol_layers = tuple(kwargs.get("mol_layers", ()))
     logo = bool(kwargs.get("logo", False))
     logo_pool_ratio = int(kwargs.get("logo_pool_ratio", 4))
+    logo_local_mode = str(kwargs.get("logo_local_mode", "swa"))
     # Override n_layers from kwargs if provided (YAML config may differ)
     if "n_layers" in kwargs:
         n_layers = int(kwargs["n_layers"])
@@ -331,6 +332,7 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         mol_layers=mol_layers,
         logo=logo,
         logo_pool_ratio=logo_pool_ratio,
+        logo_local_mode=logo_local_mode,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "
