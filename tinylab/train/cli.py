@@ -760,4 +760,10 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Path to checkpoint .pt file to resume training from (loads model state, optimizer state, step counter).",
     )
+    p.add_argument(
+        "--debug",
+        action="store_true",
+        default=False,
+        help="Enable debug output: per-step timing logs ([TIMING] prints) in the training loop. Disabled by default to avoid stdout flush overhead on training throughput.",
+    )
     return p.parse_args()

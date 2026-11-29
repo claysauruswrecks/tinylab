@@ -175,27 +175,33 @@ def training_loop(session: TrainingSession) -> None:
         print(f"  batch_size={batch_size}, seq_length={config.data.sequence_length}", flush=True)
         t0 = time.time()
         dl = create_dataloader(dataset, batch_size=batch_size)
-        print(f"  [TIMING] dataloader created in {time.time()-t0:.1f}s, type={type(dl).__name__}", flush=True)
+        if args.debug:
+            print(f"  [TIMING] dataloader created in {time.time()-t0:.1f}s, type={type(dl).__name__}", flush=True)
         t0 = time.time()
         batch_iter = iter(dl)
-        print(f"  [TIMING] batch_iter created in {time.time()-t0:.1f}s", flush=True)
+        if args.debug:
+            print(f"  [TIMING] batch_iter created in {time.time()-t0:.1f}s", flush=True)
         t0 = time.time()
         batch = next(batch_iter)
-        print(f"  [TIMING] first batch received in {time.time()-t0:.1f}s, keys={list(batch.keys())}", flush=True)
+        if args.debug:
+            print(f"  [TIMING] first batch received in {time.time()-t0:.1f}s, keys={list(batch.keys())}", flush=True)
         # Iterate: first batch already fetched, then continue from iterator
         while True:
             prep_start = time.time()
             t0 = time.time()
             input_ids = batch["input_ids"].to(device)
-            print(f"  [TIMING] step={step} input_ids .to(device) in {time.time()-t0:.1f}s", flush=True)
+            if args.debug:
+                print(f"  [TIMING] step={step} input_ids .to(device) in {time.time()-t0:.1f}s", flush=True)
             t0 = time.time()
             labels = batch["labels"].to(device)
-            print(f"  [TIMING] step={step} labels .to(device) in {time.time()-t0:.1f}s", flush=True)
+            if args.debug:
+                print(f"  [TIMING] step={step} labels .to(device) in {time.time()-t0:.1f}s", flush=True)
             loss_mask = batch.get("loss_mask", None)
             if loss_mask is not None:
                 t0 = time.time()
                 loss_mask = loss_mask.to(device)
-                print(f"  [TIMING] step={step} loss_mask .to(device) in {time.time()-t0:.1f}s", flush=True)
+                if args.debug:
+                    print(f"  [TIMING] step={step} loss_mask .to(device) in {time.time()-t0:.1f}s", flush=True)
 
             # Apply seq_len_cap and padding
             cap = args.seq_len_cap or config.data.sequence_length
@@ -207,14 +213,17 @@ def training_loop(session: TrainingSession) -> None:
 
             t0 = time.time()
             input_ids, _ = _pad_to_fit(input_ids, model)
-            print(f"  [TIMING] step={step} pad input_ids in {time.time()-t0:.1f}s", flush=True)
+            if args.debug:
+                print(f"  [TIMING] step={step} pad input_ids in {time.time()-t0:.1f}s", flush=True)
             t0 = time.time()
             labels, _ = _pad_to_fit(labels, model)
-            print(f"  [TIMING] step={step} pad labels in {time.time()-t0:.1f}s", flush=True)
+            if args.debug:
+                print(f"  [TIMING] step={step} pad labels in {time.time()-t0:.1f}s", flush=True)
             if loss_mask is not None:
                 t0 = time.time()
                 loss_mask, _ = _pad_to_fit(loss_mask, model)
-                print(f"  [TIMING] step={step} pad loss_mask in {time.time()-t0:.1f}s", flush=True)
+                if args.debug:
+                    print(f"  [TIMING] step={step} pad loss_mask in {time.time()-t0:.1f}s", flush=True)
             batch_prep_elapsed_total += time.time() - prep_start
 
             # ------------------------------------------------------------------
@@ -254,12 +263,14 @@ def training_loop(session: TrainingSession) -> None:
                     use_cp,
                     use_amp,
                 )
-            print(f"  [TIMING] step={step} forward+loss in {time.time()-t0:.1f}s", flush=True)
+            if args.debug:
+                print(f"  [TIMING] step={step} forward+loss in {time.time()-t0:.1f}s", flush=True)
 
             # Backward pass
             t0 = time.time()
             loss.backward()
-            print(f"  [TIMING] step={step} backward in {time.time()-t0:.1f}s", flush=True)
+            if args.debug:
+                print(f"  [TIMING] step={step} backward in {time.time()-t0:.1f}s", flush=True)
 
             # Gradient clipping
             if config.optim.grad_clip > 0:
