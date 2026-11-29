@@ -67,6 +67,16 @@ class ChatModelConfig:
         "n_rounds",
         "n_experts",
         "supported_model_types",
+        # Repetition suppression (server defaults, per-request override)
+        "lz_penalty_enabled",
+        "lz_alpha",
+        "lz_window",
+        "lz_buffer",
+        "dry_c_enabled",
+        "dry_c_lambda",
+        "dry_c_base",
+        "dry_c_breakers",
+        "dry_c_lookback",
     )
 
     def __init__(
@@ -83,6 +93,16 @@ class ChatModelConfig:
         d_ff: int | None = None,
         n_rounds: int | None = None,
         n_experts: int | None = None,
+        # Repetition suppression defaults
+        lz_penalty_enabled: bool = False,
+        lz_alpha: float = 0.15,
+        lz_window: int = 512,
+        lz_buffer: int = 32,
+        dry_c_enabled: bool = False,
+        dry_c_lambda: float = 2.0,
+        dry_c_base: float = 2.0,
+        dry_c_breakers: list[str] | None = None,
+        dry_c_lookback: int = 2048,
     ) -> None:
         self.checkpoint = checkpoint
         self.tokenizer_type = tokenizer_type
@@ -96,6 +116,15 @@ class ChatModelConfig:
         self.d_ff = d_ff
         self.n_rounds = n_rounds
         self.n_experts = n_experts
+        self.lz_penalty_enabled = lz_penalty_enabled
+        self.lz_alpha = lz_alpha
+        self.lz_window = lz_window
+        self.lz_buffer = lz_buffer
+        self.dry_c_enabled = dry_c_enabled
+        self.dry_c_lambda = dry_c_lambda
+        self.dry_c_base = dry_c_base
+        self.dry_c_breakers = dry_c_breakers
+        self.dry_c_lookback = dry_c_lookback
         # Supported model types: v0, v1, v2, hybrid, simcot, lotus, codi, etc.
         self.supported_model_types = (
             "v0", "v1", "v2", "hybrid", "simcot",
@@ -306,12 +335,17 @@ class M2RChatModel:
         tokens = torch.tensor(self._encode(prompt), dtype=torch.long, device=self.device)
         tokens = tokens.unsqueeze(0)  # [1, seq_len]
 
+        # Per-request overrides (request params override server defaults)
+        max_new = kwargs.get("max_tokens", self.max_new_tokens)
+        temperature = kwargs.get("temperature", self.temperature)
+        top_p = kwargs.get("top_p", self.top_p)
+
+        # Repetition suppression: per-request overrides server defaults
+        lz_enabled = kwargs.get("lz_penalty_enabled", self.lz_penalty_enabled)
+        dry_enabled = kwargs.get("dry_c_enabled", self.dry_c_enabled)
+
         # Generate using infer.py's generate function
         with torch.no_grad():
-            max_new = kwargs.get("max_tokens", self.max_new_tokens)
-            temperature = kwargs.get("temperature", self.temperature)
-            top_p = kwargs.get("top_p", self.top_p)
-
             generated, _ = generate(
                 self.model,
                 tokens,
@@ -320,6 +354,16 @@ class M2RChatModel:
                 max_new_tokens=max_new,
                 temperature=temperature,
                 top_p=top_p,
+                # Repetition suppression (passed through)
+                lz_penalty_enabled=lz_enabled,
+                lz_alpha=kwargs.get("lz_alpha", self.lz_alpha),
+                lz_window=kwargs.get("lz_window", self.lz_window),
+                lz_buffer=kwargs.get("lz_buffer", self.lz_buffer),
+                dry_c_enabled=dry_enabled,
+                dry_c_lambda=kwargs.get("dry_c_lambda", self.dry_c_lambda),
+                dry_c_base=kwargs.get("dry_c_base", self.dry_c_base),
+                dry_c_breakers=kwargs.get("dry_c_breakers", self.dry_c_breakers),
+                dry_c_lookback=kwargs.get("dry_c_lookback", self.dry_c_lookback),
             )
 
         return self._decode(generated[0].tolist())
@@ -349,12 +393,35 @@ class OpenAIHandler(BaseHTTPRequestHandler):
         temperature = request.get("temperature", 0.7)
         top_p = request.get("top_p", 0.95)
 
+        # Extract repetition suppression params from request body
+        # (request params override server defaults)
+        extra_kwargs = {}
+        if "lz_penalty_enabled" in request:
+            extra_kwargs["lz_penalty_enabled"] = request["lz_penalty_enabled"]
+        if "lz_alpha" in request:
+            extra_kwargs["lz_alpha"] = request["lz_alpha"]
+        if "lz_window" in request:
+            extra_kwargs["lz_window"] = request["lz_window"]
+        if "lz_buffer" in request:
+            extra_kwargs["lz_buffer"] = request["lz_buffer"]
+        if "dry_c_enabled" in request:
+            extra_kwargs["dry_c_enabled"] = request["dry_c_enabled"]
+        if "dry_c_lambda" in request:
+            extra_kwargs["dry_c_lambda"] = request["dry_c_lambda"]
+        if "dry_c_base" in request:
+            extra_kwargs["dry_c_base"] = request["dry_c_base"]
+        if "dry_c_breakers" in request:
+            extra_kwargs["dry_c_breakers"] = request["dry_c_breakers"]
+        if "dry_c_lookback" in request:
+            extra_kwargs["dry_c_lookback"] = request["dry_c_lookback"]
+
         start_time = time.time()
         response_text = self.model.chat(
             messages,
             max_tokens=max_tokens,
             temperature=temperature,
             top_p=top_p,
+            **extra_kwargs,
         )
         elapsed = time.time() - start_time
 
@@ -468,6 +535,15 @@ def main():
         "lotus", "codi", "composition",
         "v0-coconut", "v0-fprm", "v0-rlt", "v0-looped-sandwich",
     ], help="Model architecture type")
+    # Repetition suppression (server defaults, per-request override)
+    parser.add_argument("--lz-penalty", action="store_true", help="Apply LZ77 codelength penalty (server default)")
+    parser.add_argument("--lz-alpha", type=float, default=0.15, help="LZ penalty strength (default: 0.15)")
+    parser.add_argument("--lz-window", type=int, default=512, help="LZ sliding window (default: 512)")
+    parser.add_argument("--lz-buffer", type=int, default=32, help="LZ buffer size (default: 32)")
+    parser.add_argument("--dry-c", action="store_true", help="Apply DRY-C exponential count penalty (server default)")
+    parser.add_argument("--dry-c-lambda", type=float, default=2.0, help="DRY-C base penalty (default: 2.0)")
+    parser.add_argument("--dry-c-base", type=float, default=2.0, help="DRY-C exponential base (default: 2.0)")
+    parser.add_argument("--dry-c-lookback", type=int, default=2048, help="DRY-C look-back window (default: 2048)")
     args = parser.parse_args()
 
     chat_config = ChatModelConfig(
@@ -482,6 +558,15 @@ def main():
         d_ff=args.dff,
         n_rounds=args.n_rounds,
         n_experts=args.n_experts,
+        # Repetition suppression defaults
+        lz_penalty_enabled=args.lz_penalty,
+        lz_alpha=args.lz_alpha,
+        lz_window=args.lz_window,
+        lz_buffer=args.lz_buffer,
+        dry_c_enabled=args.dry_c,
+        dry_c_lambda=args.dry_c_lambda,
+        dry_c_base=args.dry_c_base,
+        dry_c_lookback=args.dry_c_lookback,
     )
     model = M2RChatModel(chat_config)
     OpenAIHandler.model = model

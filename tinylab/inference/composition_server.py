@@ -83,11 +83,31 @@ def decode_unicode(ids, show_special=False):
     return ids_to_text_unicode(ids, show_special=show_special)
 
 
-def do_chat(model, messages, max_tokens=256, temperature=0.0, top_p=0.95):
+def do_chat(model, messages, max_tokens=256, temperature=0.0, top_p=0.95,
+            # Repetition suppression
+            lz_penalty_enabled=False, lz_alpha=0.15, lz_window=512, lz_buffer=32,
+            dry_c_enabled=False, dry_c_lambda=2.0, dry_c_base=2.0,
+            dry_c_breakers=None, dry_c_lookback=2048):
     """Generate response to chat messages.
 
     Builds a prompt from the message history and runs autoregressive
     generation.
+
+    Args:
+        model: The trained model.
+        messages: List of message dicts with role/content.
+        max_tokens: Maximum new tokens to generate.
+        temperature: Sampling temperature (0 = greedy).
+        top_p: Nucleus sampling threshold.
+        lz_penalty_enabled: Apply LZ77 codelength penalty.
+        lz_alpha: LZ penalty strength.
+        lz_window: LZ sliding window size.
+        lz_buffer: LZ buffer for match length encoding.
+        dry_c_enabled: Apply DRY-C exponential count penalty.
+        dry_c_lambda: DRY-C base penalty.
+        dry_c_base: DRY-C exponential base.
+        dry_c_breakers: DRY-C sequence breakers.
+        dry_c_lookback: DRY-C look-back window.
     """
     prompt = ""
     for msg in messages:
@@ -115,6 +135,16 @@ def do_chat(model, messages, max_tokens=256, temperature=0.0, top_p=0.95):
             max_new_tokens=max_tokens,
             temperature=temperature,
             top_p=top_p,
+            # Repetition suppression
+            lz_penalty_enabled=lz_penalty_enabled,
+            lz_alpha=lz_alpha,
+            lz_window=lz_window,
+            lz_buffer=lz_buffer,
+            dry_c_enabled=dry_c_enabled,
+            dry_c_lambda=dry_c_lambda,
+            dry_c_base=dry_c_base,
+            dry_c_breakers=dry_c_breakers,
+            dry_c_lookback=dry_c_lookback,
         )
 
     # Extract just the generated portion
@@ -146,12 +176,26 @@ class OpenAIHandler(BaseHTTPRequestHandler):
         temperature = request.get("temperature", 0.0)
         top_p = request.get("top_p", 0.95)
 
+        # Extract repetition suppression params from request body
+        lz_enabled = request.get("lz_penalty_enabled", False)
+        dry_enabled = request.get("dry_c_enabled", False)
+
         try:
             response_text, tok_s = do_chat(
                 handler_model, messages,
                 max_tokens=max_tokens,
                 temperature=temperature,
                 top_p=top_p,
+                # Repetition suppression
+                lz_penalty_enabled=lz_enabled,
+                lz_alpha=request.get("lz_alpha", 0.15),
+                lz_window=request.get("lz_window", 512),
+                lz_buffer=request.get("lz_buffer", 32),
+                dry_c_enabled=dry_enabled,
+                dry_c_lambda=request.get("dry_c_lambda", 2.0),
+                dry_c_base=request.get("dry_c_base", 2.0),
+                dry_c_breakers=request.get("dry_c_breakers", None),
+                dry_c_lookback=request.get("dry_c_lookback", 2048),
             )
         except Exception as e:
             print(f"ERROR during generation: {e}", flush=True)
