@@ -508,6 +508,38 @@ Config loader in `main.py` now reads `compile.env` dict and applies env vars bef
 
 **Expected impact:** 2-5% backward speedup. Element-wise ops are already fast in absolute terms, so this is a marginal but zero-cost optimization.
 
+### TorchInductor Fusion Analysis (2026-11-30)
+
+**Method:** Compiled the full loss function (body forward + tied_logits + cross_entropy + backward) with `torch.compile(mode='max-autotune')` and enabled `TORCH_LOGS=output_code,autotuning` to inspect generated C++ code. Config: BS=4, seq=16K, d_model=256, n_layers=5, n_rounds=2, logo=True, logo_local_mode='ssd'.
+
+**Results:**
+
+| Category | Count | Details |
+|----------|-------|---------|
+| Fused C++ kernels | 52 unique | Element-wise ops fused into single kernels |
+| Separate matmul calls | 58 total | `bmm: 30, mm: 24, addmm: 3, _mm_plus_mm: 1` |
+| Graph partitions | 67 | Each partition has its own fused kernels |
+| Matmuls in single partition | 58 | The backward pass is one massive partition |
+
+**What is fused (element-wise ops):**
+- `cpp_fused__unsafe_view_mul_silu_split_18` — view + mul + SiLU + split
+- `cpp_fused__unsafe_view_relu_threshold_backward_16` — view + ReLU + threshold_backward
+- `cpp_fused__softmax__unsafe_view_clone_div_masked_fill_permute_slice_unsqueeze_view_3` — softmax backward chain
+- `cpp_fused__to_copy__unsafe_view_add_arange_cos_div_flip_gt_logical_and_lt_masked_fill_mul_neg_permute_pow_sin_slice_slice_backward_squeeze_transpose_unsqueeze_view_where_19` — RoPE backward chain (50+ ops fused)
+- `cpp_fused_select_backward_sigmoid_backward_0` — cross_entropy backward chain
+
+**What is NOT fused (matmuls):**
+- Each `extern_kernels.mm()` and `extern_kernels.bmm()` is a separate kernel launch
+- Compiled via `cpp_CppMicroGemmFP32Vec_*` autotuning (separate kernel per shape)
+- No fusion of consecutive matmul chains (e.g., gate×up is two separate mm calls)
+
+**Conclusion:** TorchInductor on CPU C++ backend fuses element-wise ops aggressively but does NOT fuse matmul operations. Each `bmm`/`mm` is a separate kernel launch. The bottleneck is the **58 separate matmul kernel calls** causing memory bandwidth pressure, not unfused element-wise ops.
+
+**Optimization implications:**
+1. **Fused MLP** (weight concatenation): Reduces up-projection from 2 matmuls to 1, saving ~33% of up-projection matmul calls and ~33% of up-projection memory bandwidth. Already implemented.
+2. **Algorithmic changes**: Reducing `d_ff` (up-projection dim) or using gated linear units with fewer parameters would have the biggest impact.
+3. **No custom Triton kernel needed**: Triton is GPU-only. The CPU equivalent would be a C++ extension, but `torch.compile` with `max-autotune` already provides good GEMM performance via the C++ backend.
+
 ### Notes
 
 - The `center_factors` vectorization is mathematically equivalent to the original loop (verified with unit tests).
