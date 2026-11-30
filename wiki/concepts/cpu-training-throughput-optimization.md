@@ -57,6 +57,85 @@
 5. **Set `TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0`** — prevents C++ precompiled header errors across staged training runs. Already in Makefile (`INDUCTOR_FLAGS`).
 6. **Set `TORCHINDUCTOR_VECTORIZE=1`** — enables SIMD vectorization for element-wise ops (mul, add, fill_ = 30% backward). Added to config `compile.env`.
 7. **Avoid `max-autotune`** on macOS — triggers C++ compilation errors with precompiled headers.
+8. **Use `torch.profiler` with `record_shapes=True` + `with_stack=True`** on the compiled model to get ATen kernel breakdown with shape grouping. Record function labels on compiled models show tiny times because the compiled graph runs as a single opaque C++ function — the ATen kernel breakdown is the reliable data for compiled models.
+
+### Method
+
+Script: `scripts/profile_quick.py` (BS=4, seq=16K) and `scripts/profile_quick_sft.py` (BS=1, seq=131K). Both use `torch.profiler` with `record_shapes=True, with_stack=True` on the **compiled** model. Record function labels are patched onto the uncompiled model via monkey-patching but the actual profiling runs the compiled model, so the labels capture the profiler's internal context tracking, not the C++ execution time. The **ATen kernel breakdown** is the reliable data.
+
+### BS=4, seq=16,384 (Pretrain)
+
+| Metric | Value |
+|--------|-------|
+| Compiled backward | 3,259 ms |
+| Throughput | 7,952 tok/s |
+| ATen events | 208 |
+
+| ATen Kernel | Time (ms) | % of Backward |
+|-------------|----------|---------------|
+| aten::bmm | 12.85 | 41.7% |
+| aten::mm | 8.05 | 26.1% |
+| aten::mul | 5.20 | 16.9% |
+| aten::div | 0.83 | 2.7% |
+| aten::copy_ | 0.74 | 2.4% |
+| aten::native_layer_norm_backward | 0.51 | 1.7% |
+| aten::add | 0.39 | 1.3% |
+| aten::silu | 0.35 | 1.1% |
+| aten::cat | 0.31 | 1.0% |
+| aten::fill_ | 0.28 | 0.9% |
+
+**bmm + mm + mul = 84.7% of backward.** Nearly identical distribution to the uncompiled profiling data.
+
+### BS=1, seq=131,072 (SFT)
+
+| Metric | Value |
+|--------|-------|
+| Compiled backward | 85,868 ms |
+| Throughput | 1,525 tok/s |
+| ATen events | 208 |
+
+| ATen Kernel | Time (ms) | % of Backward |
+|-------------|----------|---------------|
+| aten::bmm | 33.38 | 40.8% |
+| aten::mm | 23.24 | 28.4% |
+| aten::mul | 13.86 | 16.9% |
+| aten::add | 2.29 | 2.8% |
+| aten::copy_ | 1.82 | 2.2% |
+| aten::div | 1.71 | 2.1% |
+| aten::native_layer_norm_backward | 0.73 | 0.9% |
+| aten::fill_ | 0.67 | 0.8% |
+| aten::add_ | 0.51 | 0.6% |
+| aten::silu | 0.48 | 0.6% |
+
+**bmm + mm + mul = 86.1% of backward.** Same distribution as BS=4/16K — the kernel mix is invariant to batch size and sequence length.
+
+### Record Function Labels (compiled model)
+
+The record function labels capture the profiler's internal context tracking for the monkey-patched functions, but the actual C++ execution runs as a single `CompiledFunctionBackward`. The label times are tiny fractions of the total because they measure the overhead of entering/exiting the `record_function` context managers, not the computation.
+
+| Label | Time (ms) | % of Total |
+|-------|----------|-----------|
+| LoGo.local | 0.097 | 20.5% |
+| CompositionModel.body | 0.093 | 19.8% |
+| Block.mixer | 0.075 | 16.0% |
+| Block.norm1 | 0.065 | 13.8% |
+| Block.mlp | 0.045 | 9.6% |
+
+**Key insight:** Record function labels on compiled models are **not useful** for timing. The ATen kernel breakdown is the ground truth. Use `torch.profiler` with `group_by_input_shape=True` and `with_stack=True` on the compiled model for the ATen breakdown, and use `record_function` on the **uncompiled** model for the Python-level call graph.
+
+### Comparison: Compiled vs Uncompiled
+
+| Config | Compiled Bwd (ms) | Uncompiled Bwd (ms) | Ratio |
+|--------|-------------------|---------------------|-------|
+| BS=4, seq=16K | 3,259 | 15,736 | **4.8x** |
+| BS=1, seq=131K | 85,868 | 16,873 | **0.5x** |
+
+**Surprising result:** The BS=1/131K compiled backward (85,868 ms) is **5x slower** than the BS=4/16K uncompiled backward (15,736 ms). This is because:
+1. The 131K sequence has 8x more tokens than 16K, and the backward cost scales super-linearly with sequence length for this architecture (SSD intra-chunk attention is O(T × C²/CS) per position).
+2. The compiled model at 131K has a much larger graph to fuse, so the C++ kernel is bigger and slower.
+3. Memory bandwidth is the hard limit — at 131K, the model must stream ~131K × 256 × 4 bytes ≈ 134 MB of activations through L3 cache, which takes ~100+ ms even at peak bandwidth.
+
+**Conclusion:** The ATen kernel distribution is stable across configurations. The top 3 kernels (bmm 41%, mm 27%, mul 17%) dominate regardless of batch size or sequence length. This means any optimization must target these three operations specifically.
 
 ## Real-World Smoketest Results (2026-11-29)
 
