@@ -55,7 +55,8 @@
 3. **Keep batch=4, seq=16384** for pretrain — best throughput shape.
 4. **For SFT stages**, expect ~4x more data pipeline overhead per sample. Consider larger batch sizes for SFT to amortize formatting cost.
 5. **Set `TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS=0`** — prevents C++ precompiled header errors across staged training runs. Already in Makefile (`INDUCTOR_FLAGS`).
-6. **Avoid `max-autotune`** on macOS — triggers C++ compilation errors with precompiled headers.
+6. **Set `TORCHINDUCTOR_VECTORIZE=1`** — enables SIMD vectorization for element-wise ops (mul, add, fill_ = 30% backward). Added to config `compile.env`.
+7. **Avoid `max-autotune`** on macOS — triggers C++ compilation errors with precompiled headers.
 
 ## Real-World Smoketest Results (2026-11-29)
 
@@ -409,13 +410,24 @@ Config loader in `main.py` now reads `compile.env` dict and applies env vars bef
 
 ### Expected Impact
 
-| Optimization | Target | Estimated Impact |
+|| Optimization | Target | Estimated Impact |
 |-------------|--------|-----------------|
 | Vectorized center_factors | 13.1% backward | 5-15% backward speedup (loop elimination) |
 | Pre-created local SSD | 7.7% local branch | 1-3% total (allocation overhead) |
 | max-autotune + CPP GEMM | 21.8% tied_logits | 5-10% tied_logits speedup |
+| TORCHINDUCTOR_VECTORIZE=1 | 37% aten::mul/add/fill_ | 2-5% backward speedup (SIMD vectorization) |
 
-**Combined estimated improvement:** 10-25% backward speedup → 3-8% total step speedup.
+**Combined estimated improvement:** 10-30% backward speedup → 3-10% total step speedup.
+
+### TORCHINDUCTOR_VECTORIZE=1 (2026-11-29)
+
+**Bottleneck:** `aten::mul` (17%), `aten::add_` (8.4%), `aten::fill_` (4.4%) = 30% of backward. These are element-wise operations — gradient scaling, gate blending, residual connections, softmax normalization.
+
+**What it does:** Tells TorchInductor to emit vectorized SIMD instructions (AVX2/NEON) for element-wise loops instead of scalar Python/Tensor op dispatch. On Apple M-series (aarch64), this means NEON 128-bit vector ops.
+
+**Implementation:** Added `TORCHINDUCTOR_VECTORIZE: "1"` to `compile.env` in the optimized smoketest config. `main.py` already loads `compile.env` vars before training.
+
+**Expected impact:** 2-5% backward speedup. Element-wise ops are already fast in absolute terms, so this is a marginal but zero-cost optimization.
 
 ### Notes
 
