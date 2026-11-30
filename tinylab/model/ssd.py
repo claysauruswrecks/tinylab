@@ -215,17 +215,41 @@ class SSD(nn.Module):
         G_prev = torch.cat([torch.zeros(B, 1, n_heads, device=dev), G[:, :-1]], dim=1)  # [B, nc, h]
         W_cross = torch.exp(G - G_prev)  # [B, nc, h]
 
-        # Accumulate states across chunks.
-        # S_state: [B, h, n_state, d_head]
-        S_state = torch.zeros(B, n_heads, n_state, d_head, device=dev)
+        # Accumulate states across chunks (vectorized).
+        #
+        # Recurrence: S[c] = W[c-1] * S[c-1] + states[c]
+        # where W[c] = exp(G[c] - G[c-1]) is the per-chunk decay.
+        #
+        # Closed form: S[c] = P[c] * cumsum_{k=0}^{c}(states[k] / P[k])
+        # where P[c] = prod_{j=0}^{c-1} W[j] = exp(G[c-1]).
+        # This replaces the Python for loop with torch.cumsum (Mamba2 blog, Feb 2026).
+        #
+        # G_prev: [B, nc, h] — G shifted by 1 (zeros at c=0).
+        # P[c] = exp(G_prev[c]): accumulated decay up to chunk c.
+        #
+        # Note: the original loop returns a SINGLE accumulated state (final S_state
+        # after all chunks), which is then broadcast to all chunks in step 4.
+        # We compute per-chunk S_state but extract only the final state to match.
 
-        for c_idx in range(nc):
-            if c_idx > 0:
-                w = W_cross[:, c_idx - 1:c_idx, :]  # [B, 1, h]
-                w = w.squeeze(1)  # [B, h]
-                S_state = w[:, :, None, None] * S_state  # [B, h, n_state, d_head]
-            # states[c_idx]: [B, h, n_state, d_head]
-            S_state = S_state + states[:, c_idx]  # [B, h, n_state, d_head]
+        # P[c] = exp(G_prev[c]) for all c (P[0] = exp(0) = 1).
+        P = torch.exp(G_prev)  # [B, nc, h]
+
+        # S[c] = P[c] * cumsum_{k=0}^{c}(states[k] / P[k])
+        # Expand P for broadcasting: [B, nc, h, 1, 1]
+        P_exp = P.unsqueeze(-1).unsqueeze(-1)  # [B, nc, h, 1, 1]
+        inv_P_exp = (1.0 / P).unsqueeze(-1).unsqueeze(-1)  # [B, nc, h, 1, 1]
+
+        # states / P: [B, nc, h, n_state, d_head]
+        weighted = inv_P_exp * states
+        # Cumulative sum over chunks (dim=1).
+        cumsum_weighted = torch.cumsum(weighted, dim=1)
+        # S[c] = P[c] * cumsum_weighted[c]
+        S_state = P_exp * cumsum_weighted  # [B, nc, h, n_state, d_head]
+
+        # Extract final accumulated state (matches original loop's single output).
+        # The original loop returns S_state after all chunks, which is then
+        # broadcast to all chunks in step 4.
+        S_state = S_state[:, -1]  # [B, h, n_state, d_head]
 
         # =========================================================
         # Step 4: Left factors — state -> output per chunk

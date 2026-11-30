@@ -1,5 +1,15 @@
 compile:
-  mode: reduce-overhead
+  mode: max-autotune
+  # CPU env vars: max-autotune uses C++ template GEMM (PyTorch 2.5+).
+  # Outperforms ATen/mkl GEMMs for linear/tied_logits matmuls.
+  # TORCHINDUCTOR_FREEZING=1 enables weight packing at compile time.
+  env:
+    OMP_NUM_THREADS: "12"
+    MKL_NUM_THREADS: "12"
+    OPENBLAS_NUM_THREADS: "12"
+    TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS: "CPP"
+    TORCHINDUCTOR_FREEZING: "1"
+    TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS: "0"
 data:
   batch_size: 4
   data_source: huggingface

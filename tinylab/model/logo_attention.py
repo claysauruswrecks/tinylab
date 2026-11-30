@@ -346,6 +346,21 @@ class LoGoAttention(nn.Module):
         self._ssd_out_proj = self.ssd_global.out_proj
         self._ssd_readout = self.ssd_global.readout_proj
 
+        # Pre-create local SSD instance for tied local branch (avoids per-forward allocation).
+        self._local_ssd = SSD(
+            d_model=self.d_model,
+            n_heads=self.q_heads,
+            d_head=self.d_head,
+            n_state=self.n_state,
+            chunk_size=self.local_window,
+            dt_min=self.dt_min,
+            dt_max=self.dt_max,
+            c=self._c,
+        )
+        self._local_ssd.in_proj = self._ssd_in_proj
+        self._local_ssd.out_proj = self._ssd_out_proj
+        self._local_ssd.readout_proj = self._ssd_readout
+
     def _ssd_forward(self, h: torch.Tensor) -> torch.Tensor:
         """SSD chunkwise global attention forward pass (no pooling).
 
@@ -370,9 +385,9 @@ class LoGoAttention(nn.Module):
     ) -> torch.Tensor:
         """SSD local branch with window-sized chunks (tied weights with global).
 
-        Same SSD logic as _ssd_forward but chunks by window size instead of
-        chunk_size.  Shares ssd_in_proj / ssd_out_proj / ssd_readout with the
-        global branch so parameters are tied.
+        Uses the pre-created local SSD instance with tied weight references
+        to the global branch. Avoids per-forward allocation (Mamba2 blog,
+        Feb 2026: fuse all SSD kernels into a single launch).
 
         Args:
             h: Normalized input [B, T, d_model].
@@ -380,23 +395,7 @@ class LoGoAttention(nn.Module):
         Returns:
             Local attention output [B, T, d_model].
         """
-        # Create a temporary SSD instance with window chunk size,
-        # sharing the same projection modules (tied weights).
-        local_ssd = SSD(
-            d_model=self.d_model,
-            n_heads=self.q_heads,
-            d_head=self.d_head,
-            n_state=self.n_state,
-            chunk_size=self.local_window,
-            dt_min=self.dt_min,
-            dt_max=self.dt_max,
-            c=self._c,
-        )
-        # Tie weights: replace local's modules with global's.
-        local_ssd.in_proj = self._ssd_in_proj
-        local_ssd.out_proj = self._ssd_out_proj
-        local_ssd.readout_proj = self._ssd_readout
-        return local_ssd(h)
+        return self._local_ssd(h)
 
     def forward(
         self,
