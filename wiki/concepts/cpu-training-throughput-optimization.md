@@ -276,4 +276,74 @@ Top individual params:
 
 5. **SWA local attention is 2-3x slower in backward than forward**. This is expected — softmax attention backward requires storing the attention weights and computing the full gradient through the softmax.
 
-6. **The backward pass is ~3.3x the forward pass** (15,736ms vs 4,754ms for pretrain). This is typical for transformer models — backward needs to re-compute intermediate activations and apply chain rule through all operations.
+5. **The backward pass is ~3.3x the forward pass** (15,736ms vs 4,754ms for pretrain). This is typical for transformer models — backward needs to re-compute intermediate activations and apply chain rule through all operations.
+
+## Python-Level Call Graph Profiling (2026-11-29)
+
+### Method
+
+`torch.compile` replaces the Python autograd graph with a single `CompiledFunctionBackward`, so `torch.autograd.profiler.group_by_stack_n` returns empty stacks. The solution is to profile the **uncompiled** model with `torch.profiler.record_function` labels on every Python function. This gives the per-function call graph. The ATen kernel breakdown from compiled profiling is the ground truth for *what* operations are slow; the record_function profiling tells us *which Python functions* produce them.
+
+### record_function Labels (uncompiled model)
+
+#### Pretrain: batch=4, seq_len=16,384
+
+| Function | Time (ms) | % of Total |
+|----------|----------|-----------|
+| CompositionModel.body | 70,563 | 34.6% |
+| CompositionModel.tied_logits | 44,489 | 21.8% |
+| LoGoAttention._ssd_forward | 13,703 | 6.7% |
+| MulBackward0 | 13,348 | 6.5% |
+| LoGoAttention.local | 13,148 | 6.4% |
+| SSD.center_factors | 11,079 | 5.4% |
+| SSD.dt_clamp | 4,677 | 2.3% |
+| SSD.intra_output | 3,088 | 1.5% |
+| LoGoAttention.gate | 2,019 | 1.0% |
+| SSD.out_proj | 1,823 | 0.9% |
+
+#### SFT: batch=1, seq_len=131,072
+
+| Function | Time (ms) | % of Total |
+|----------|----------|-----------|
+| SSD.in_proj | 386,337 | 23.3% |
+| LoGoAttention._ssd_forward | 217,292 | 13.1% |
+| SSD.center_factors | 216,316 | 13.1% |
+| SSD.dt_clamp | 205,063 | 12.4% |
+| LoGoAttention.global | 183,002 | 11.0% |
+| LoGoAttention.local | 128,121 | 7.7% |
+| MulBackward0 | 69,023 | 4.2% |
+| CompositionModel.body | 51,190 | 3.1% |
+| LoGoAttention.gate | 45,368 | 2.7% |
+| SSD.right_factors | 31,724 | 1.9% |
+
+### Granular SSD._chunkwise_forward Breakdown (SFT: batch=1, seq_len=131,072)
+
+| SSD Step | Time (ms) | % of SSD |
+|----------|----------|---------|
+| **in_proj** (Linear forward) | 386,337 | 23.3% |
+| **center_factors** (SSM scan loop) | 216,316 | 13.1% |
+| **dt_clamp** (clamp + exp + cumsum) | 205,063 | 12.4% |
+| LoGoAttention._ssd_forward (wrapper) | 217,292 | 13.1% |
+| LoGoAttention.global (SSD branch) | 183,002 | 11.0% |
+| LoGoAttention.local (SSD local branch) | 128,121 | 7.7% |
+| right_factors (einsum B×V) | 31,724 | 1.9% |
+| left_factors (einsum C×S) | 1,520 | 0.1% |
+| intra_attn_logits (matmul Q×K) | 3,037 | 0.2% |
+| intra_softmax (softmax) | 10,981 | 0.7% |
+| intra_output (matmul @V) | 4,088 | 0.2% |
+| combine (add + reshape) | 1,117 | 0.1% |
+| out_proj (Linear forward) | 14,172 | 0.9% |
+
+### Key Findings
+
+1. **SSD.in_proj is the single largest function** at 23.3% of backward time for SFT. This is the large input projection `Linear(d_model, in_dim)` where `in_dim = q_dim + 2*kv_dim + n_heads + 2*n_state_total = 128 + 128 + 2 + 256 = 514`. For seq=131K, this is a `Linear(131072, 514)` matmul in the backward pass.
+
+2. **SSD.center_factors (SSM scan loop) is 13.1%** — the scalar scan across chunks. For 131K with chunk_size=512, this is 256 iterations of the loop. Each iteration does a weighted state update. The loop is Python-level, not fused, so it cannot benefit from `torch.compile` kernel fusion.
+
+3. **SSD.dt_clamp is 12.4%** — `dt.clamp(min, max)`, `exp(-dt)`, `log(A + 1e-8)`, `cumsum`. These are all element-wise operations on the full sequence, so they scale as O(T).
+
+4. **LoGoAttention.local (SSD mode) is 7.7%** — the local branch uses SSD with window-sized chunks (chunk_size=32), so for 131K that is 4,096 chunks. The local and global branches share `in_proj` weights, but the local branch creates a temporary SSD instance and runs a second forward pass.
+
+5. **CompositionModel.tied_logits is 21.8% for pretrain** — this includes the `log_softmax` + `gather` for negative sampling (n_negatives=128). With 128 negatives, the logit computation is expensive.
+
+6. **The record_function total (1,657,523ms for SFT) is ~2.6x the compiled backward time (64,244ms)**. This confirms that `torch.compile` is doing massive kernel fusion — the uncompiled model does the same operations but with many more Python-level dispatches and intermediate tensor allocations.
