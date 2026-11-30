@@ -137,3 +137,143 @@ The model-only throughput (36k tok/s) is ~9x higher than the full pipeline (3,92
 - **Muon optimizer is not a bottleneck** — 3-4% of step time. No need to replace with AdamW.
 - **SFT at 131k is feasible** — throughput is actually 6,049 tok/s (vs 3,094 for pretrain), so 1M tokens takes ~165s instead of ~210s.
 - **Compile warmup is the real killer** — first step at a new sequence length takes 4x longer. Cache compiled graphs or use `reduce-overhead` (already done).
+
+## Backward Pass Deep Profiling (2026-11-29)
+
+### Per-Parameter Gradient Norms
+
+#### Pretrain Shape: batch=4, seq_len=16,384
+
+| Component | Grad Norm | % of Total |
+|-----------|----------|-----------|
+| _emb | 20.35 | 92.9% |
+| blocks (all) | 7.75 | 35.4% |
+| nf | 2.33 | 10.6% |
+| alpha_reinject | 0.50 | 2.3% |
+| router | 0.11 | 0.5% |
+
+Top individual params:
+- `_emb`: 20.35 (92.9%)
+- `blocks.0.mixer.ssd_global.in_proj.weight`: 5.74 (26.2%)
+- `blocks.1.mixer.ssd_global.in_proj.weight`: 3.77 (17.2%)
+- `nf.weight`: 2.33 (10.6%)
+- `blocks.2.mixer.ssd_global.in_proj.weight`: 1.24 (5.6%)
+
+#### SFT Shape: batch=1, seq_len=131,072
+
+| Component | Grad Norm | % of Total |
+|-----------|----------|-----------|
+| _emb | 31.59 | 95.1% |
+| blocks (all) | 9.98 | 30.0% |
+| nf | 2.52 | 7.6% |
+| alpha_reinject | 0.54 | 1.6% |
+| router | 0.07 | 0.2% |
+
+### ATen Kernel Breakdown (torch.autograd.profiler)
+
+#### Pretrain: batch=4, seq_len=16,384
+
+| Function | Time (ms) | % of Backward |
+|----------|----------|---------------|
+| aten::bmm | 5,842 | 37.3% |
+| aten::mm | 4,732 | 30.2% |
+| aten::mul | 2,731 | 17.4% |
+| aten::fill_ | 449 | 2.9% |
+| aten::add_ | 411 | 2.6% |
+| aten::div | 310 | 2.0% |
+| aten::native_layer_norm_backward | 248 | 1.6% |
+| aten::copy_ | 235 | 1.5% |
+| aten::silu_backward | 233 | 1.5% |
+
+#### SFT: batch=1, seq_len=131,072
+
+| Function | Time (ms) | % of Backward |
+|----------|----------|---------------|
+| aten::bmm | 21,005 | 35.2% |
+| aten::mm | 15,928 | 26.7% |
+| aten::mul | 10,354 | 17.4% |
+| aten::add_ | 5,017 | 8.4% |
+| aten::fill_ | 2,622 | 4.4% |
+| aten::div | 893 | 1.5% |
+| aten::native_layer_norm_backward | 723 | 1.2% |
+| aten::silu_backward | 554 | 0.9% |
+
+### SSD Internal Forward Breakdown (uncompiled)
+
+#### Pretrain: batch=4, seq_len=16,384, chunk_size=64 (256 chunks)
+
+| SSD Operation | Time (ms) | % of SSD |
+|---------------|----------|---------|
+| in_proj | 37.5 | 5.4% |
+| dt clamp+exp | 1.2 | 0.2% |
+| log_A cumsum | 0.6 | 0.1% |
+| **RoPE** | **103.0** | **14.8%** |
+| **Intra-chunk attention (QK+softmax@V)** | **319.9** | **46.0%** |
+| Right factors (einsum) | 30.7 | 4.4% |
+| Center scan (256 chunks) | 9.6 | 1.4% |
+| Left factors (einsum) | 133.7 | 19.2% |
+| Combine+out_proj | 58.9 | 8.5% |
+| **Total SSD forward** | **695.1** | **100%** |
+
+#### SFT: batch=1, seq_len=131,072, chunk_size=64 (2,048 chunks)
+
+| SSD Operation | Time (ms) | % of SSD |
+|---------------|----------|---------|
+| in_proj | 32.2 | 18.1% |
+| dt clamp+exp | 2.0 | 1.1% |
+| log_A cumsum | 0.3 | 0.2% |
+| RoPE | 39.5 | 22.2% |
+| Intra-chunk attention | 36.3 | 20.5% |
+| Right factors | 13.9 | 7.8% |
+| Center scan (2,048 chunks) | 14.9 | 8.4% |
+| Left factors | 14.7 | 8.3% |
+| Combine+out_proj | 23.9 | 13.5% |
+| **Total SSD forward** | **177.6** | **100%** |
+
+### Mixer Component Breakdown (Block 0, uncompiled)
+
+#### Pretrain: batch=4, seq_len=16,384
+
+| Component | Forward (ms) | Backward (ms) |
+|-----------|-------------|---------------|
+| SWA local | 76.5 | 91.6 |
+| SSD global | 41.6 | 250.1 |
+| GLU MLP | 15.6 | 153.8 |
+| ContextNorm | ~0 | ~0 |
+| Gate MLP | 3.4 | — |
+| Blend | 1.8 | — |
+| **Block total** | **~144** | **~844** |
+
+#### SFT: batch=1, seq_len=131,072
+
+| Component | Forward (ms) | Backward (ms) |
+|-----------|-------------|---------------|
+| SWA local | 90.5 | 615.4 |
+| SSD global | 240.2 | 1,709.2 |
+| GLU MLP | 163.8 | 396.6 |
+| ContextNorm | ~0 | ~0 |
+| Gate MLP | 7.3 | — |
+| Blend | 101.6 | — |
+| **Block total** | **~772** | **~3,603** |
+
+### Key Findings
+
+1. **aten::bmm + aten::mm + aten::mul = 85% of backward pass**. These are the three dominant ATen kernels. bmm (37%) and mm (30%) are matrix multiplications — attention QK^T, FFN projections, and SSD intra-chunk attention. mul (17%) is element-wise ops — gradient scaling, gate blending, residual connections.
+
+2. **Embedding gradients dominate** (93-95% of total gradient norm). The embedding layer receives gradient signal from every position in the sequence, so its gradient norm is proportional to sequence length. However, the embedding has only ~65K params (256 vocab × 256 dim), so the compute cost is low.
+
+3. **SSD backward is the largest single mixer component** (250ms pretrain, 1,709ms SFT). The backward through SSD involves:
+   - Reversing in_proj (matmul backward)
+   - Reversing intra-chunk attention (softmax backward + matmul backward)
+   - Reversing right/left factor einsums
+   - Reversing out_proj (matmul backward)
+
+4. **SSD forward scales sub-linearly with sequence length** (695ms → 178ms for 8x more tokens). This is because:
+   - Chunking keeps intra-chunk attention at O(C²) per chunk, not O(T²)
+   - RoPE is O(T) but only sin/cos lookup
+   - Center scan is O(T) with small state (64 per head)
+   - The batch=1 vs batch=4 difference also matters (memory bandwidth vs compute bound)
+
+5. **SWA local attention is 2-3x slower in backward than forward**. This is expected — softmax attention backward requires storing the attention weights and computing the full gradient through the softmax.
+
+6. **The backward pass is ~3.3x the forward pass** (15,736ms vs 4,754ms for pretrain). This is typical for transformer models — backward needs to re-compute intermediate activations and apply chain rule through all operations.
