@@ -347,3 +347,78 @@ Top individual params:
 5. **CompositionModel.tied_logits is 21.8% for pretrain** — this includes the `log_softmax` + `gather` for negative sampling (n_negatives=128). With 128 negatives, the logit computation is expensive.
 
 6. **The record_function total (1,657,523ms for SFT) is ~2.6x the compiled backward time (64,244ms)**. This confirms that `torch.compile` is doing massive kernel fusion — the uncompiled model does the same operations but with many more Python-level dispatches and intermediate tensor allocations.
+
+## Research-Backed Optimizations Applied (2026-11-29)
+
+### 1. SSD `center_factors` — Python for loop → vectorized cumsum
+
+**Bottleneck:** `SSD.center_factors` accounts for 13.1% of SFT backward time. It is a Python `for` loop over 256 chunks (for 131K seq, chunk_size=512). Each iteration does a weighted state update: `S = W[c-1] * S + states[c]`.
+
+**Research source:** PyTorch Mamba2 fused kernel blog (Feb 2026) identifies the State Passing loop as the primary serialization bottleneck. Tri Dao's Mamba2 algorithm (Part III) derives the closed-form solution for the chunkwise SSM scan.
+
+**Mathematical derivation:**
+
+The recurrence `S[c] = W[c-1] * S[c-1] + states[c]` where `W[c] = exp(G[c] - G[c-1])` expands to:
+
+```
+S[c] = P[c] * states[0] + P[c]/P[1] * states[1] + ... + states[c]
+     = P[c] * cumsum_{k=0}^{c}(states[k] / P[k])
+```
+
+where `P[c] = prod_{j=0}^{c-1} W[j] = exp(G[c-1])` (with `P[0] = 1 = exp(0)`).
+
+**Implementation:** Replaced the for loop with:
+```python
+P = torch.exp(G_prev)  # [B, nc, h]
+weighted = (1.0 / P).unsqueeze(-1).unsqueeze(-1) * states
+cumsum_weighted = torch.cumsum(weighted, dim=1)
+S_state = P.unsqueeze(-1).unsqueeze(-1) * cumsum_weighted
+S_state = S_state[:, -1]  # Final accumulated state (matches original)
+```
+
+**Verification:** Forward and backward pass match the original loop exactly (max diff < 1e-7). All 31 SSD + LoGo tests pass.
+
+### 2. LoGo local SSD duplication — pre-create instance
+
+**Bottleneck:** `_ssd_local_forward` creates a new `SSD` instance per forward pass and ties weights by replacing attributes. For `logo_local_mode="ssd"`, this means instantiating a full SSD module + replacing 3 Linear/Parameter attributes on every forward pass.
+
+**Research source:** PyTorch Mamba2 blog emphasizes eliminating redundant kernel launches and allocations. Creating a new module per forward is wasteful even if weights are shared.
+
+**Implementation:** Pre-create `_local_ssd` at `__init__` time with tied weight references:
+```python
+self._local_ssd = SSD(d_model=..., n_heads=..., d_head=..., ...)
+self._local_ssd.in_proj = self._ssd_in_proj
+self._local_ssd.out_proj = self._ssd_out_proj
+self._local_ssd.readout_proj = self._ssd_readout
+```
+
+Then `_ssd_local_forward` simply calls `return self._local_ssd(h)`.
+
+### 3. Compile mode + CPU env vars
+
+**Bottleneck:** `reduce-overhead` mode minimizes kernel launch overhead but does not optimize GEMM selection. The `tied_logits` matmul (`hidden @ emb.t()`) costs 21.8% of pretrain backward.
+
+**Research source:** PyTorch 2.5 max-autotune CPU GEMM tutorial shows C++ template GEMM outperforms ATen/mkl for linear operations. Up to 7% geomean speedup, 20% next-token latency improvement. Requires `TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS=CPP` and `TORCHINDUCTOR_FREEZING=1`.
+
+**Implementation:** Updated smoketest config to:
+- `compile.mode: max-autotune`
+- `TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS: "CPP"`
+- `TORCHINDUCTOR_FREEZING: "1"` (enables weight packing at compile time)
+
+Config loader in `main.py` now reads `compile.env` dict and applies env vars before training starts.
+
+### Expected Impact
+
+| Optimization | Target | Estimated Impact |
+|-------------|--------|-----------------|
+| Vectorized center_factors | 13.1% backward | 5-15% backward speedup (loop elimination) |
+| Pre-created local SSD | 7.7% local branch | 1-3% total (allocation overhead) |
+| max-autotune + CPP GEMM | 21.8% tied_logits | 5-10% tied_logits speedup |
+
+**Combined estimated improvement:** 10-25% backward speedup → 3-8% total step speedup.
+
+### Notes
+
+- The `center_factors` vectorization is mathematically equivalent to the original loop (verified with unit tests).
+- `max-autotune` on macOS may still have C++ compilation issues (see previous wiki note about `reduce-overhead`). If it crashes, fall back to `reduce-overhead` with `TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS=CPP` only.
+- The `tied_logits` cost for pretrain (21.8%) is separate from the SSD bottleneck and may benefit more from adaptive_softmax / sampled softmax than from GEMM optimization.
