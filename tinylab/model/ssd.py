@@ -20,6 +20,7 @@ which is much better than O(T^2) when C << T and N << T.
 References:
     https://arxiv.org/abs/2405.21060
     https://tridao.me/blog/2024/mamba2-part1-model/
+    https://github.com/state-spaces/mamba/blob/main/mamba_ssm/modules/ssd_minimal.py
 """
 
 from __future__ import annotations
@@ -30,6 +31,30 @@ import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .rope import rope
+
+
+def segsum(x: torch.Tensor) -> torch.Tensor:
+    """More stable segment sum calculation (no subtractions).
+
+    Uses einops.repeat semantics: repeat(x, "... d -> ... d e", e=T)
+    to expand the last dim, then cumsum along dim=-2.
+
+    Args:
+        x: Input tensor [..., T] where T is the segment length.
+
+    Returns:
+        Segment sum tensor [..., T, T] where result[i, j] = sum(x[i, :j])
+        for j <= i, and -inf for j > i (lower triangular including diag).
+    """
+    T = x.size(-1)
+    # repeat(x, "... d -> ... d e", e=T) — expand last dim
+    x = x.unsqueeze(-1).expand(*x.shape, T)  # [..., T, T]
+    mask = torch.tril(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=-1)
+    x = x.masked_fill(~mask, 0)
+    x_segsum = torch.cumsum(x, dim=-2)
+    mask = torch.tril(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=0)
+    x_segsum = x_segsum.masked_fill(~mask, -torch.inf)
+    return x_segsum
 
 
 class SSD(nn.Module):
@@ -90,16 +115,14 @@ class SSD(nn.Module):
 
         # Output projection.
         self.out_proj = nn.Linear(d_model, d_model, bias=False)
+        # readout_proj is an alias for out_proj (compatibility with LoGoAttention).
+        self.readout_proj = self.out_proj
         # When n_heads*d_head != d_model, we need a mixer projection.
         head_dim_total = n_heads * d_head
         if head_dim_total != d_model:
             self._out_mixer = nn.Linear(head_dim_total, d_model, bias=False)
             with torch.no_grad():
                 nn.init.kaiming_uniform_(self._out_mixer.weight, a=2**0.5)
-
-        # SSM readout projection: n_state -> d_head per head.
-        # Shape: [n_heads, n_state, d_head]
-        self.readout_proj = nn.Parameter(torch.randn(n_heads, n_state, d_head) / (d_head ** 0.5))
 
         # Initialize.
         self._init_weights()
@@ -164,8 +187,8 @@ class SSD(nn.Module):
         C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
 
         # Compute delta: clamp then exp gives decay A in (0, 1).
-        dt = dt_c.clamp(min=self.dt_min, max=self.dt_max)
-        A = torch.exp(-dt)  # [B, nc, h, C], decay per position in (0, 1)
+        dt_c = dt_c.clamp(min=self.dt_min, max=self.dt_max)
+        A = torch.exp(-dt_c)  # [B, nc, h, C], decay per position in (0, 1)
 
         # Cumulative log-decay within each chunk.
         log_A = torch.log(A + 1e-8)  # [B, nc, h, C]
@@ -185,6 +208,7 @@ class SSD(nn.Module):
         attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
         causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
         attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
+        attn_logits = attn_logits.clone()  # detach from any view that masked_fill may have created
         attn_w = torch.softmax(attn_logits, dim=-1)  # [B, nc, h, C, C]
         intra_out = torch.matmul(attn_w, v_c)  # [B, nc, h, C, d_head]
 
@@ -192,64 +216,36 @@ class SSD(nn.Module):
         # Step 2: Right factors — per-chunk state from inputs
         # =========================================================
         # decay[t] = exp(log_A_cum[t_end] - log_A_cum[t]) for each position t in chunk
-        # log_A_cum: [B, nc, h, C]
-        # log_A_cum[..., -1:] -> [B, nc, h, 1] (last position in each chunk)
-        # Broadcasting: [B, nc, h, 1] - [B, nc, h, C] -> [B, nc, h, C]
         decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, nc, h, C]
 
         # states[c] = sum_t B[c,t] * v[c,t] * decay[t]
-        # B_c: [B, nc, h, C, n_state], v_c: [B, nc, h, C, d_head], decay: [B, nc, h, C]
-        # Result: [B, nc, h, n_state, d_head] (sum over C)
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
-        # weighted_B: [B, nc, h, C, n_state] -> b,n,h,c,s
-        # v_c: [B, nc, h, C, d_head] -> b,n,h,c,d
-        # Output: [B, nc, h, n_state, d_head] -> b,n,h,s,d (sum over c)
-        states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)
+        states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)  # [B, nc, h, n_state, d_head]
 
         # =========================================================
-        # Step 3: Center factors — scalar SSM scan across chunks
+        # Step 3: Center factors — stable inter-chunk SSM scan
         # =========================================================
-        # Cross-chunk decay: W[c] = exp(sum of log_A_last up to chunk c)
-        log_A_last = log_A_cum[..., -1]  # [B, nc, h]
-        G = log_A_last.cumsum(dim=1)  # [B, nc, h]
-        G_prev = torch.cat([torch.zeros(B, 1, n_heads, device=dev), G[:, :-1]], dim=1)  # [B, nc, h]
-        W_cross = torch.exp(G - G_prev)  # [B, nc, h]
+        # Cross-chunk log-decay: last position of each chunk, cumsummed.
+        # Reference rearranges A to [B, h, nc, C] so cumsum is [B, h, nc, C]
+        # and A_cumsum[:, :, :, -1] is [B, h, nc].
+        # Our log_A_cum is [B, nc, h, C] so we rearrange to [B, h, nc] first.
+        log_A_last = log_A_cum.transpose(1, 2)[..., -1]  # [B, h, nc]
+        log_A_last_padded = F.pad(log_A_last, (1, 0))  # [B, h, nc+1]
 
-        # Accumulate states across chunks (vectorized).
-        #
-        # Recurrence: S[c] = W[c-1] * S[c-1] + states[c]
-        # where W[c] = exp(G[c] - G[c-1]) is the per-chunk decay.
-        #
-        # Closed form: S[c] = P[c] * cumsum_{k=0}^{c}(states[k] / P[k])
-        # where P[c] = prod_{j=0}^{c-1} W[j] = exp(G[c-1]).
-        # This replaces the Python for loop with torch.cumsum (Mamba2 blog, Feb 2026).
-        #
-        # G_prev: [B, nc, h] — G shifted by 1 (zeros at c=0).
-        # P[c] = exp(G_prev[c]): accumulated decay up to chunk c.
-        #
-        # Note: the original loop returns a SINGLE accumulated state (final S_state
-        # after all chunks), which is then broadcast to all chunks in step 4.
-        # We compute per-chunk S_state but extract only the final state to match.
+        # Stable inter-chunk decay matrix: [B, h, nc+1, nc+1]
+        decay_chunk_log = segsum(log_A_last_padded)  # lower-triangular, -inf above diag
+        decay_chunk = torch.exp(decay_chunk_log)  # [B, h, nc+1, nc+1]
 
-        # P[c] = exp(G_prev[c]) for all c (P[0] = exp(0) = 1).
-        P = torch.exp(G_prev)  # [B, nc, h]
+        # Prepend zero state for initial_states = 0.
+        zero_state = torch.zeros(B, 1, n_heads, n_state, d_head, device=dev)
+        states_padded = torch.cat([zero_state, states], dim=1)  # [B, nc+1, h, n_state, d_head]
 
-        # S[c] = P[c] * cumsum_{k=0}^{c}(states[k] / P[k])
-        # Expand P for broadcasting: [B, nc, h, 1, 1]
-        P_exp = P.unsqueeze(-1).unsqueeze(-1)  # [B, nc, h, 1, 1]
-        inv_P_exp = (1.0 / P).unsqueeze(-1).unsqueeze(-1)  # [B, nc, h, 1, 1]
+        # Inter-chunk state accumulation: einsum 'bhzc,bchpn->bzhpn'
+        new_states = torch.einsum('bhzc,bchpn->bzhpn', decay_chunk, states_padded)
 
-        # states / P: [B, nc, h, n_state, d_head]
-        weighted = inv_P_exp * states
-        # Cumulative sum over chunks (dim=1).
-        cumsum_weighted = torch.cumsum(weighted, dim=1)
-        # S[c] = P[c] * cumsum_weighted[c]
-        S_state = P_exp * cumsum_weighted  # [B, nc, h, n_state, d_head]
-
-        # Extract final accumulated state (matches original loop's single output).
-        # The original loop returns S_state after all chunks, which is then
-        # broadcast to all chunks in step 4.
-        S_state = S_state[:, -1]  # [B, h, n_state, d_head]
+        # Extract per-chunk states (excluding the prepended zero) and final state.
+        states_out = new_states[:, :-1].contiguous()  # [B, nc, h, n_state, d_head]
+        final_state = new_states[:, -1]  # [B, h, n_state, d_head]
 
         # =========================================================
         # Step 4: Left factors — state -> output per chunk
@@ -257,18 +253,9 @@ class SSD(nn.Module):
         # state_decay_out[c, t] = exp(log_A_cum[c, t])  [B, nc, h, C]
         state_decay_out = torch.exp(log_A_cum)  # [B, nc, h, C]
 
-        # Expand accumulated state to all chunks.
-        S_expanded = S_state.unsqueeze(1).expand(B, nc, n_heads, n_state, d_head)  # [B, nc, h, n_state, d_head]
-
         # Y_off[c, t] = sum_n C[c, t, n] * S[n] * state_decay_out[c, t]
-        # C_c: [B, nc, h, C, n_state], S_expanded: [B, nc, h, n_state, d_head],
-        #       state_decay_out: [B, nc, h, C]
-        # Result: [B, nc, h, C, d_head]
         weighted_C = C_c * state_decay_out.unsqueeze(-1)  # [B, nc, h, C, n_state]
-        # weighted_C: [B, nc, h, C, n_state] -> b,n,h,c,s
-        # S_expanded: [B, nc, h, n_state, d_head] -> b,n,h,s,d
-        # Output: [B, nc, h, C, d_head] -> b,n,h,c,d (sum over s)
-        inter_out = torch.einsum('bnhcs,bnhsd->bnhcd', weighted_C, S_expanded)
+        inter_out = torch.einsum('bnhcs,bnhsd->bnhcd', weighted_C, states_out)  # [B, nc, h, C, d_head]
 
         # =========================================================
         # Combine and reshape

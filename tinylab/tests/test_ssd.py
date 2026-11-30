@@ -109,12 +109,11 @@ class TestSSD(unittest.TestCase):
     def test_parameter_count(self) -> None:
         """Layer has a reasonable number of parameters."""
         n_params = sum(p.numel() for p in self.ssd.parameters())
-        # Should be roughly: in_proj (d_model * in_dim) + out_proj (d_model^2)
-        # + readout_proj (n_heads * n_state * d_head)
+        # SSD has: in_proj (d_model * in_dim) + out_proj (d_model^2)
+        # readout_proj is an alias for out_proj (not a separate layer).
         expected = (
             self.d_model * (3 * self.d_model + self.n_heads + 2 * self.n_heads * self.n_state)
             + self.d_model ** 2
-            + self.n_heads * self.n_state * self.d_head
         )
         self.assertEqual(n_params, expected)
 
