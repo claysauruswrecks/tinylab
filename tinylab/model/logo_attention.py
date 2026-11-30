@@ -452,8 +452,10 @@ class LoGoAttention(nn.Module):
         # Compute gate.
         gate_val = torch.sigmoid(self.gate(h))  # [B, T, 1]
 
-        # Blend (paper convention: gate -> global weight, inverted from paper).
-        out = gate_val * local_out + (1.0 - gate_val) * global_out
+        # Blend: gate_val = sigmoid(gate MLP) ≈ p_t from LoGo paper Eq. 7.
+        # When p_t is high (strong global preference), weight global more.
+        # Matches paper Eq. 10: (1 - p_t) * O^L + p_t * O^G for selected tokens.
+        out = (1.0 - gate_val) * local_out + gate_val * global_out
 
         # Residual.
         return x + out
