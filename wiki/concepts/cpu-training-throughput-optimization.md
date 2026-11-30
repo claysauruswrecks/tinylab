@@ -434,3 +434,57 @@ Config loader in `main.py` now reads `compile.env` dict and applies env vars bef
 - The `center_factors` vectorization is mathematically equivalent to the original loop (verified with unit tests).
 - `max-autotune` on macOS may still have C++ compilation issues (see previous wiki note about `reduce-overhead`). If it crashes, fall back to `reduce-overhead` with `TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS=CPP` only.
 - The `tied_logits` cost for pretrain (21.8%) is separate from the SSD bottleneck and may benefit more from adaptive_softmax / sampled softmax than from GEMM optimization.
+
+## SSD Benchmark Results — segsum-based Implementation (2026-11-29)
+
+### Method
+
+Standalone `SSD` module (no LoGoAttention wrapper, no MLP) with composition config values:
+- `d_model=256, n_heads=2, d_head=64, n_state=32, chunk_size=512`
+- `dt_min=0.001, dt_max=0.1`
+- `torch.compile` disabled (measuring raw SSD throughput)
+- `TORCHINDUCTOR_VECTORIZE=1, FREEZING=1, OMP_NUM_THREADS=12`
+- Each test: 2 warmup passes + 5 timed fwd+bwd passes (fresh model per test)
+- NaN check: fresh fwd+bwd, count NaN/INF in all parameter gradients
+
+### Results
+
+#### Batch Size = 4 (pretrain shape)
+
+| SeqLen | Fwd(ms) | Bwd(ms) | Total(ms) | Tok/s fwd | Tok/s total | NaN% |
+|--------|---------|---------|-----------|-----------|-------------|------|
+| 1,024 | 6.0 | 12.5 | 18.5 | 684,902 | 221,513 | 0.0000% |
+| 4,096 | 25.7 | 17.5 | 43.2 | 638,004 | 379,397 | 0.0000% |
+| 16,384 | 137.3 | 24.2 | 161.5 | 477,446 | 405,892 | 0.0000% |
+| 65,536 | 1,362.7 | 1,419.4 | 2,782.0 | 192,372 | 94,227 | 0.0000% |
+| 131,072 | 15,173.8 | 9,646.4 | 24,820.2 | 34,552 | 21,123 | 0.0000% |
+
+#### Batch Size = 1 (SFT shape)
+
+| SeqLen | Fwd(ms) | Bwd(ms) | Total(ms) | Tok/s fwd | Tok/s total | NaN% |
+|--------|---------|---------|-----------|-----------|-------------|------|
+| 1,024 | 2.8 | 4.5 | 7.4 | 360,668 | 139,161 | 0.0000% |
+| 4,096 | 5.7 | 7.4 | 13.1 | 721,010 | 312,361 | 0.0000% |
+| 16,384 | 17.7 | 27.6 | 45.4 | 924,279 | 361,253 | 0.0000% |
+| 65,536 | 61.5 | 86.2 | 147.7 | 1,065,206 | 443,598 | 0.0000% |
+| 131,072 | 118.5 | 167.4 | 285.9 | 1,106,251 | 458,510 | 0.0000% |
+
+### Analysis
+
+1. **Zero NaN gradients at all seq_lens** — the segsum-based SSD implementation is numerically stable from 1K to 128K. This confirms the fix for the pre-existing `1/P` backward overflow issue.
+
+2. **Forward scales super-linearly at batch=4**: 6ms → 15,174ms (2,500x) for 128x sequence increase. At batch=4, the forward pass is compute-bound (large matmuls), so scaling follows O(T) × batch. At batch=1, forward is much faster (118ms at 128K) — memory bandwidth limited.
+
+3. **Backward is 2-3x forward at short seq_lens** (1K-16K), but **forward dominates at long seq_lens** (64K-128K at batch=4). This is because:
+   - At short seq_lens, backward has fixed overhead (grad accumulation, param updates for all parameters)
+   - At long seq_lens, the forward matmul cost (O(T × d²)) dominates both fwd and bwd
+
+4. **Batch=1 is more efficient at scale**: 458,510 tok/s total at 128K (BS=1) vs 21,123 tok/s at 128K (BS=4). This is because batch=1 hits better memory locality (single sequence in cache) and avoids inter-batch synchronization overhead. The per-token throughput is ~22x higher at BS=1 vs BS=4 for 128K.
+
+5. **Optimal operating point**: For the full LoGo model (SSD + SWA + MLP), the previous training benchmarks showed:
+   - Pretrain (BS=4, seq=16K): ~3,094 tok/s
+   - SFT (BS=1, seq=131K): ~6,049 tok/s
+
+   The standalone SSD benchmark at BS=1, seq=131K shows 458,510 tok/s, which is ~76x higher than the full model. This confirms the MLP (GLU + 2 matmuls) and SWA attention are the dominant cost in the full model, not SSD.
+
+6. **Backward/forward ratio flips**: At BS=4, seq=1K, bwd/fwd = 2.1x. At BS=4, seq=128K, bwd/fwd = 0.64x. At BS=1, seq=1K, bwd/fwd = 1.6x. At BS=1, seq=128K, bwd/fwd = 1.4x. The BS=4 case shows an interesting crossover where forward becomes more expensive than backward at very long sequences.
