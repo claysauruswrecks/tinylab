@@ -17,9 +17,14 @@ import torch.nn.functional as F
 class GLUMLP(nn.Module):
     """GLU-MLP with SiLU gating.
 
-    Args:
-        d_model: Hidden dimension size.
-        hidden_dim: Feed-forward hidden dimension. Defaults to 4 * d_model.
+    Gated Linear Unit (GLU) variant of the feed-forward layer. Uses SiLU
+    activation on the gate branch. Standard in modern architectures (PaLM,
+    Mixtral, etc.).
+
+    Uses separate gate/up/down projections (w1, w2, w3) for API compat.
+    For production throughput, use FusedGLUMLP instead.
+
+    Reference: Shazeer et al., "GLU Variants Improve Transformer" (2020).
     """
 
     def __init__(self, d_model: int, hidden_dim: int | None = None) -> None:

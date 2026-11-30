@@ -37,13 +37,19 @@ class TestLookupFFNIntegration:
         assert type(block.mlp).__name__ == "LookupFFN"
 
     def test_lookup_ffn_disabled_falls_back_to_glu(self, config):
-        """Block uses plain GLU when lookup_ffn=False and spark_density=1.0."""
+        """Block uses FusedGLUMLP when lookup_ffn=False and spark_density=1.0."""
         from tinylab.model.core import Block
+        from tinylab.model.fused_glu_mlp import FusedGLUMLP
         block = Block(config, "swa", lookup_ffn=False)
         assert block.mlp is None
         assert block.g is not None
-        assert block.u is not None
-        assert block.d is not None
+        assert isinstance(block.g, FusedGLUMLP)
+        # FusedGLUMLP encapsulates gate/up/down in w_gu and w3
+        assert block.g.w_gu is not None
+        assert block.g.w3 is not None
+        # u and d are None aliases for compat with old API
+        assert block.u is None
+        assert block.d is None
 
     def test_lookup_ffn_composition_model_forward(self, config):
         """CompositionModel works with lookup_ffn=True."""

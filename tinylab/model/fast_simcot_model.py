@@ -248,9 +248,16 @@ class FastSimCoTModel(TiedReadoutMixin, nn.Module):
         self._init_swa_mixer(block.mixer)
         # MLP weights
         if block.moe is None:
-            block.g.weight.data = self._init_linear_weight(block.g)
-            block.u.weight.data = self._init_linear_weight(block.u)
-            block.d.weight.data = self._init_linear_weight(block.d)
+            # FusedGLUMLP: w_gu and w3 are Linear layers; u and d may be None
+            if hasattr(block.g, "w_gu"):
+                block.g.w_gu.weight.data = self._init_linear_weight(block.g.w_gu)
+                block.g.w3.weight.data = self._init_linear_weight(block.g.w3)
+            else:
+                block.g.weight.data = self._init_linear_weight(block.g)
+            if block.u is not None:
+                block.u.weight.data = self._init_linear_weight(block.u)
+            if block.d is not None:
+                block.d.weight.data = self._init_linear_weight(block.d)
         else:
             for expert in block.moe.experts:
                 expert.w1.weight.data = self._init_linear_weight(expert.w1)

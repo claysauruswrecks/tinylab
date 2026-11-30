@@ -23,6 +23,7 @@ from .moe import MoEMLP
 from .mlp import RMSNorm, ScalarRMSNorm
 from .spark_mlp import SparkGLUMLP
 from .lookup_ffn import LookupFFN
+from .fused_glu_mlp import FusedGLUMLP
 from .stochastic_act import StochasticActivation
 from .venom_sparsity import VenomSparsity
 from .lin_attn import LinearAttention, DOC_RESET
@@ -162,9 +163,9 @@ class Block(nn.Module):
                 self.mlp = SparkGLUMLP(c.d_model, c.d_ff, spark_density=spark_density)
             else:
                 self.mlp = None
-                self.g = nn.Linear(c.d_model, c.d_ff, bias=False)
-                self.u = nn.Linear(c.d_model, c.d_ff, bias=False)
-                self.d = nn.Linear(c.d_ff, c.d_model, bias=False)
+                self.g = FusedGLUMLP(c.d_model, c.d_ff)
+                self.u = None  # unused alias for compat
+                self.d = None  # unused alias for compat
 
         # Stochastic activations (optional, training-time only)
         self.stochastic_act = StochasticActivation(
@@ -207,8 +208,9 @@ class Block(nn.Module):
                 # SparkGLUMLP path
                 out = self.mlp(h2)
             else:
-                # SiLU-gated linear unit.
-                out = self.d(F.silu(self.g(h2)) * self.u(h2))
+                # SiLU-gated linear unit (fused gate+up via FusedGLUMLP).
+                # self.g is a FusedGLUMLP; self.u and self.d are None aliases.
+                out = self.g(h2)
 
             # Apply venom sparsity if enabled
             if self.venom_sparsity is not None:
