@@ -739,7 +739,7 @@ def main() -> None:
         for key in [
             # Core architecture
             "d_model", "n_layers", "d_ff", "window", "act", "readout",
-            "vocab_size", "layer_types",
+            "vocab_size", "layer_types", "logit_bias",
             # LoGo attention
             "logo", "logo_pool_ratio", "logo_window",
             "logo_local_mode", "logo_local_window", "logo_local_chunk_size",
@@ -814,6 +814,7 @@ def main() -> None:
         build_kwargs = {}
         for _k in (
             "chunk_size",
+            "adaptive_softmax", "chunks",
             "logo_local_mode", "logo_local_window", "logo_local_chunk_size",
             "logo_local_recurrent",
             "logo_global_window", "logo_global_chunk_size",
