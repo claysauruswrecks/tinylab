@@ -599,3 +599,87 @@ Standalone `SSD` module (no LoGoAttention wrapper, no MLP) with composition conf
    The standalone SSD benchmark at BS=1, seq=131K shows 458,510 tok/s, which is ~76x higher than the full model. This confirms the MLP (GLU + 2 matmuls) and SWA attention are the dominant cost in the full model, not SSD.
 
 6. **Backward/forward ratio flips**: At BS=4, seq=1K, bwd/fwd = 2.1x. At BS=4, seq=128K, bwd/fwd = 0.64x. At BS=1, seq=1K, bwd/fwd = 1.6x. At BS=1, seq=128K, bwd/fwd = 1.4x. The BS=4 case shows an interesting crossover where forward becomes more expensive than backward at very long sequences.
+
+## Mamba-2 Recurrent Mode (2026-11-30)
+
+### Overview
+
+Mamba-2 has two execution modes:
+
+1. **SSD (chunkwise) mode** — used for training/prefill. Splits the sequence into chunks of size C. Each chunk attends to itself with softmax attention (intra-chunk). Between chunks, a short SSM scan of length T/C passes states forward. Most work is matrix multiplications (tensor-core friendly). This is what our current SSD implements.
+
+2. **Recurrent (step) mode** — used for autoregressive decoding. Processes one token at a time with a constant-size state of N per head. O(1) per step, O(N) memory. The per-step update is:
+   ```
+   A_bar_t = exp(dt_t * A)          # decay per head, in (0, 1)
+   B_bar_t = dt_t * B_t             # discretized input
+   h_t = A_bar_t * h_{t-1} + B_bar_t * x_t  # state update (outer product)
+   y_t = C_t^T * h_t + D * x_t    # output
+   ```
+   This is the same recurrence that Mamba-1 uses for decoding.
+
+### Chunkwise vs Recurrent Interpretation of SSD
+
+Tri Dao's blog (Part III, Algorithm) explains that the SSD algorithm has two equivalent interpretations:
+
+**Block Matrix Decomposition:**
+- Partition the semiseparable matrix into C×C blocks
+- Diagonal blocks → intra-chunk attention (softmax form)
+- Off-diagonal blocks → low-rank factorization via batched matmuls + SSM scan
+
+**Chunking and State Passing (the recurrent view):**
+- Step 1: Intra-chunk outputs — what is the output per chunk assuming initial state = 0?
+- Step 2: Chunk states — what is the final state per chunk assuming initial state = 0?
+- Step 3: **Pass states** — a recurrence on chunk final states (short sequence T/C)
+- Step 4: Output states — given the true initial state, compute output contribution from carry
+
+Step 3 is the only sequential part. It operates on T/C chunks (not T tokens), so it is tiny compared to the rest.
+
+### Recurrent Mode for Training?
+
+**Key insight from Tri Dao's blog:** The recurrent mode is designed for inference (token-by-token decoding). For training, the SSD chunkwise mode is preferred because:
+- It uses matrix multiplications (tensor cores) — 16x faster FLOPs on GPU
+- The only sequential part (Step 3: inter-chunk scan) is on T/C chunks, not T tokens
+- Total training FLOPs are the same, but hardware efficiency is much better
+
+**However, there is a potential CPU benefit:** On CPU, the bottleneck is separate kernel launches (58 matmul calls). The SSD chunkwise mode has O(T/C) intra-chunk matmuls (QK^T, attention output, decay, states, readout). If we **process chunks sequentially** (like recurrent mode but at the chunk level), we eliminate the per-chunk loop overhead and can fuse more operations.
+
+### Recurrent Chunk Mode (Hybrid)
+
+A "chunkwise recurrent" mode would:
+1. Process one chunk at a time (not all in parallel)
+2. Carry the SSM state forward between chunks
+3. Eliminate the T/C separate intra-chunk matmul launches
+4. Replace with a single larger fused kernel per chunk
+
+This is what the RetNet "chunkwise algorithm" does: compute the quadratic form on each chunk one-at-a-time, pass the final state to the next chunk. Tri Dao's blog notes this is "essentially equivalent to the SSD algorithm specialized to a restricted case."
+
+### Trade-offs for Our Model
+
+| Aspect | SSD Chunkwise (current) | Recurrent Chunk |
+|--------|------------------------|-----------------|
+| Parallelism | High (all chunks at once) | Low (chunks sequential) |
+| Kernel launches | O(T/C) per round | O(1) per chunk round |
+| Memory | O(T) activations | O(C) activations |
+| GPU fit | Good (tensor cores) | Bad (no parallelism) |
+| CPU fit | Poor (58 separate launches) | Potentially better (fusable) |
+| Seq len scaling | O(T) with large constant | O(T) with smaller constant |
+
+### Recommendation
+
+For CPU training, the recurrent chunk mode could reduce the 58 matmul kernel launches by fusing per-chunk operations. The implementation would:
+1. Replace the parallel chunk loop with a sequential chunk loop
+2. Carry `states` and `final_state` between chunks
+3. Eliminate the `segsum` inter-chunk scan (replaced by single-state recurrence)
+4. Allow torch.compile to fuse intra-chunk operations into fewer kernels
+
+The cost: loss of parallelism across chunks. On CPU with OMP=12, this may not matter much because the chunks are already being parallelized by OpenMP. The real gain would be from fewer kernel launches and better fusion.
+
+### Config Parameters
+
+The `logo_local_window`, `logo_local_chunk_size`, `logo_global_window`, `logo_global_chunk_size` params are now passed through the training pipeline. They allow tuning:
+- **Local window** (SWA or SSD): sliding window size for local context
+- **Local chunk size**: chunk size for intra-chunk SSD attention
+- **Global window**: not yet used (future recurrent mode target)
+- **Global chunk size**: chunk size for global SSD attention
+
+Increasing `logo_global_chunk_size` from 512 to 1024 or 2048 would reduce the number of chunks, directly cutting SSD bmm kernel launches by 2-4x. This is the highest-impact tuning knob available today.
