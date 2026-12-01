@@ -1,0 +1,310 @@
+{
+  "checkpoint": "checkpoints/final_composition__d256__5l256__lr0p01__uni__131072__20261201_1329.pt",
+  "config": {
+    "d_model": 256,
+    "n_layers": 5,
+    "n_rounds": 2,
+    "d_ff": 128,
+    "vocab_size": 256,
+    "seq_len": 131072,
+    "logo": true,
+    "chunk_size": 64
+  },
+  "params": {
+    "total": 2449818,
+    "trainable": 2449818
+  },
+  "compile_env": {
+    "OMP_NUM_THREADS": "12",
+    "MKL_NUM_THREADS": "12",
+    "OPENBLAS_NUM_THREADS": "12",
+    "TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS": "CPP",
+    "TORCHINDUCTOR_FREEZING": "1",
+    "TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS": "0",
+    "TORCHINDUCTOR_VECTORIZE": "1"
+  },
+  "tests": [
+    {
+      "phase": 1,
+      "test": "prompt_eager",
+      "mode": "eager",
+      "prompt_len": 128,
+      "avg_ms": 20.9,
+      "tok_s": 6116,
+      "min_ms": 20.0,
+      "max_ms": 22.7
+    },
+    {
+      "phase": 1,
+      "test": "prompt_compiled",
+      "mode": "compiled (reduce-overhead)",
+      "prompt_len": 128,
+      "avg_ms": 60.8,
+      "tok_s": 2106,
+      "min_ms": 21.2,
+      "max_ms": 145.7
+    },
+    {
+      "phase": 1,
+      "test": "gen_eager_greedy",
+      "mode": "eager",
+      "gen_tokens": 20,
+      "avg_ms": 735.5,
+      "tok_s": 27.2,
+      "min_ms": 586.2,
+      "max_ms": 943.7
+    },
+    {
+      "phase": 1,
+      "test": "gen_eager_sampled",
+      "mode": "eager",
+      "gen_tokens": 20,
+      "avg_ms": 717.3,
+      "tok_s": 27.9,
+      "min_ms": 688.1,
+      "max_ms": 748.7
+    },
+    {
+      "phase": 1,
+      "test": "gen_compiled_greedy",
+      "mode": "compiled",
+      "gen_tokens": 20,
+      "avg_ms": 704.7,
+      "tok_s": 28.4,
+      "min_ms": 593.1,
+      "max_ms": 875.8
+    },
+    {
+      "phase": 1,
+      "test": "gen_compiled_sampled",
+      "mode": "compiled",
+      "gen_tokens": 20,
+      "avg_ms": 584.0,
+      "tok_s": 34.2,
+      "min_ms": 578.8,
+      "max_ms": 586.6
+    },
+    {
+      "phase": 1,
+      "test": "gen_recurrent_greedy",
+      "mode": "recurrent",
+      "gen_tokens": 20,
+      "avg_ms": 242.9,
+      "tok_s": 82.3,
+      "min_ms": 238.4,
+      "max_ms": 251.5
+    },
+    {
+      "phase": 1,
+      "test": "gen_recurrent_sampled",
+      "mode": "recurrent",
+      "gen_tokens": 20,
+      "avg_ms": 317.8,
+      "tok_s": 62.9,
+      "min_ms": 250.4,
+      "max_ms": 426.9
+    },
+    {
+      "phase": 1,
+      "test": "gen_compiled_recurrent_greedy",
+      "mode": "compiled_recurrent",
+      "gen_tokens": 20,
+      "avg_ms": 245.3,
+      "tok_s": 81.5,
+      "min_ms": 240.7,
+      "max_ms": 250.0
+    },
+    {
+      "phase": 1,
+      "test": "gen_compiled_recurrent_sampled",
+      "mode": "compiled_recurrent",
+      "gen_tokens": 20,
+      "avg_ms": 252.6,
+      "tok_s": 79.2,
+      "min_ms": 251.3,
+      "max_ms": 254.1
+    }
+  ],
+  "seq_len_sweep": {
+    "16384": {
+      "prompt_eager": {
+        "mode": "eager",
+        "prompt_len": 16384,
+        "avg_ms": 472.6,
+        "tok_s": 34665,
+        "min_ms": 363.2,
+        "max_ms": 703.2
+      },
+      "prompt_compiled": {
+        "mode": "compiled (reduce-overhead)",
+        "prompt_len": 16384,
+        "avg_ms": 336.1,
+        "tok_s": 48745,
+        "min_ms": 267.3,
+        "max_ms": 404.9
+      },
+      "gen_eager_greedy": {
+        "mode": "eager",
+        "gen_tokens": 16,
+        "avg_ms": 10760.7,
+        "tok_s": 1.5,
+        "min_ms": 10511.9,
+        "max_ms": 10911.7
+      },
+      "gen_recurrent_greedy": {
+        "mode": "recurrent",
+        "gen_tokens": 16,
+        "avg_ms": 942.6,
+        "tok_s": 17.0,
+        "min_ms": 865.1,
+        "max_ms": 1021.2
+      },
+      "gen_compiled_recurrent_greedy": {
+        "mode": "compiled_recurrent",
+        "gen_tokens": 16,
+        "avg_ms": 914.2,
+        "tok_s": 17.5,
+        "min_ms": 874.8,
+        "max_ms": 937.9
+      },
+      "recurrent_speedup": 11.33,
+      "compiled_recurrent_speedup": 11.67,
+      "prompt_compile_speedup": 1.41
+    },
+    "32768": {
+      "prompt_eager": {
+        "mode": "eager",
+        "prompt_len": 32768,
+        "avg_ms": 1284.2,
+        "tok_s": 25516,
+        "min_ms": 1083.7,
+        "max_ms": 1547.4
+      },
+      "prompt_compiled": {
+        "mode": "compiled (reduce-overhead)",
+        "prompt_len": 32768,
+        "avg_ms": 1153.0,
+        "tok_s": 28420,
+        "min_ms": 1057.0,
+        "max_ms": 1226.5
+      },
+      "gen_eager_greedy": {
+        "mode": "eager",
+        "gen_tokens": 20,
+        "avg_ms": 26312.0,
+        "tok_s": 0.8,
+        "min_ms": 25310.8,
+        "max_ms": 27498.7
+      },
+      "gen_recurrent_greedy": {
+        "mode": "recurrent",
+        "gen_tokens": 20,
+        "avg_ms": 1398.5,
+        "tok_s": 14.3,
+        "min_ms": 1273.3,
+        "max_ms": 1556.1
+      },
+      "gen_compiled_recurrent_greedy": {
+        "mode": "compiled_recurrent",
+        "gen_tokens": 20,
+        "avg_ms": 1427.3,
+        "tok_s": 14.0,
+        "min_ms": 1315.1,
+        "max_ms": 1613.1
+      },
+      "recurrent_speedup": 17.88,
+      "compiled_recurrent_speedup": 17.5,
+      "prompt_compile_speedup": 1.11
+    },
+    "65536": {
+      "prompt_eager": {
+        "mode": "eager",
+        "prompt_len": 65536,
+        "avg_ms": 2481.7,
+        "tok_s": 26408,
+        "min_ms": 2034.2,
+        "max_ms": 2964.1
+      },
+      "prompt_compiled": {
+        "mode": "compiled (reduce-overhead)",
+        "prompt_len": 65536,
+        "avg_ms": 2376.5,
+        "tok_s": 27577,
+        "min_ms": 2294.7,
+        "max_ms": 2426.0
+      },
+      "gen_eager_greedy": {
+        "mode": "eager",
+        "gen_tokens": 20,
+        "avg_ms": 49478.0,
+        "tok_s": 0.4,
+        "min_ms": 49387.0,
+        "max_ms": 49536.1
+      },
+      "gen_recurrent_greedy": {
+        "mode": "recurrent",
+        "gen_tokens": 20,
+        "avg_ms": 3067.2,
+        "tok_s": 6.5,
+        "min_ms": 3001.9,
+        "max_ms": 3123.1
+      },
+      "gen_compiled_recurrent_greedy": {
+        "mode": "compiled_recurrent",
+        "gen_tokens": 20,
+        "avg_ms": 3105.9,
+        "tok_s": 6.4,
+        "min_ms": 2260.2,
+        "max_ms": 4038.1
+      },
+      "recurrent_speedup": 16.25,
+      "compiled_recurrent_speedup": 16.0,
+      "prompt_compile_speedup": 1.04
+    },
+    "131072": {
+      "prompt_eager": {
+        "mode": "eager",
+        "prompt_len": 131072,
+        "avg_ms": 5265.6,
+        "tok_s": 24892,
+        "min_ms": 4587.7,
+        "max_ms": 5828.2
+      },
+      "prompt_compiled": {
+        "mode": "compiled (reduce-overhead)",
+        "prompt_len": 131072,
+        "avg_ms": 4715.1,
+        "tok_s": 27798,
+        "min_ms": 4180.7,
+        "max_ms": 4947.7
+      },
+      "gen_eager_greedy": {
+        "mode": "eager",
+        "gen_tokens": 20,
+        "avg_ms": 85732.2,
+        "tok_s": 0.2,
+        "min_ms": 74423.5,
+        "max_ms": 102752.7
+      },
+      "gen_recurrent_greedy": {
+        "mode": "recurrent",
+        "gen_tokens": 20,
+        "avg_ms": 3886.3,
+        "tok_s": 5.1,
+        "min_ms": 3791.3,
+        "max_ms": 3948.1
+      },
+      "gen_compiled_recurrent_greedy": {
+        "mode": "compiled_recurrent",
+        "gen_tokens": 20,
+        "avg_ms": 3840.0,
+        "tok_s": 5.2,
+        "min_ms": 3824.4,
+        "max_ms": 3867.7
+      },
+      "recurrent_speedup": 25.5,
+      "compiled_recurrent_speedup": 26.0,
+      "prompt_compile_speedup": 1.12
+    }
+  }
+}
