@@ -42,6 +42,13 @@ class LoGoAttention(nn.Module):
     (extension_mode in [training, inference, both] with yarn_factor > 1.0).
     The global branch uses plain RoPE.
 
+    Recurrent mode:
+      When logo_local_recurrent=True, the local SSD branch uses step()
+      for O(1) decoding. The SWA local branch caches KV pairs for
+      autoregressive decode.
+      When logo_global_recurrent=True, the global SSD branch uses step()
+      for O(1) decoding with cached SSM state.
+
     Args:
         d_model: Hidden dimension.
         q_heads: Number of query heads.
@@ -53,6 +60,14 @@ class LoGoAttention(nn.Module):
         dt_min: Minimum delta for SSD.
         dt_max: Maximum delta for SSD.
         c: ModelConfig (may be None for direct instantiation without YaRN).
+        logo_local_mode: "swa" or "ssd" for local branch.
+        logo_window: Override window for local branch (None = use window).
+        logo_local_window: Override window size for local branch.
+        logo_local_chunk_size: Chunk size for local SSD branch.
+        logo_global_window: Override window for global branch.
+        logo_global_chunk_size: Chunk size for global SSD branch.
+        logo_local_recurrent: Use recurrent mode for local SSD branch.
+        logo_global_recurrent: Use recurrent mode for global SSD branch.
     """
 
     def __init__(
@@ -349,6 +364,9 @@ class LoGoAttention(nn.Module):
         When logo_local_mode="ssd", the local branch shares the same
         in_proj / out_proj / readout_proj with the global branch (tied weights),
         differing only in chunk_size (local vs global).
+
+        Both SSD instances are created in "parallel" mode; mode switching
+        happens at inference time via set_mode().
         """
         self.ssd_global = SSD(
             d_model=d_model,
@@ -359,6 +377,7 @@ class LoGoAttention(nn.Module):
             dt_min=self.dt_min,
             dt_max=self.dt_max,
             c=self._c,
+            mode="parallel",  # Mode set at inference time
         )
         # For tied local branch: store references to global's shared modules.
         self._ssd_in_proj = self.ssd_global.in_proj
@@ -375,6 +394,7 @@ class LoGoAttention(nn.Module):
             dt_min=self.dt_min,
             dt_max=self.dt_max,
             c=self._c,
+            mode="parallel",  # Mode set at inference time
         )
         self._local_ssd.in_proj = self._ssd_in_proj
         self._local_ssd.out_proj = self._ssd_out_proj
@@ -416,6 +436,57 @@ class LoGoAttention(nn.Module):
         """
         return self._local_ssd(h)
 
+    def set_mode(self, mode: str) -> None:
+        """Switch between parallel and recurrent modes for both SSD branches.
+
+        Args:
+            mode: "parallel" for full-sequence processing,
+                  "recurrent" for single-token decode via step().
+        """
+        self.ssd_global.set_mode(mode)
+        self._local_ssd.set_mode(mode)
+
+    def reset_ssd_state(self, B: int, device: torch.device) -> tuple:
+        """Reset SSM state for both SSD branches.
+
+        Args:
+            B: Batch size.
+            device: Device for the state tensors.
+
+        Returns:
+            (global_state, local_state) tuples ready for step().
+        """
+        global_state = self.ssd_global.reset_state(B, device)
+        local_state = self._local_ssd.reset_state(B, device) if self.logo_local_mode == "ssd" else None
+        return global_state, local_state
+
+    def step_ssd(
+        self,
+        h: torch.Tensor,
+        global_state: torch.Tensor,
+        local_state: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
+        """Single-token recurrent decode step for SSD branches.
+
+        Args:
+            h: Input tensor [B, 1, d_model].
+            global_state: Global SSD state [B, n_heads, n_state, d_head].
+            local_state: Local SSD state (if logo_local_mode == "ssd").
+
+        Returns:
+            (global_out, new_global_state, local_out_or_None, new_local_state_or_None)
+        """
+        # Global branch
+        global_out, new_global_state = self.ssd_global.step(h, global_state)
+
+        # Local branch (only if SSD mode)
+        local_out = None
+        new_local_state = None
+        if self.logo_local_mode == "ssd" and local_state is not None:
+            local_out, new_local_state = self._local_ssd.step(h, local_state)
+
+        return global_out, new_global_state, local_out, new_local_state
+
     def forward(
         self,
         x: torch.Tensor,
@@ -423,6 +494,10 @@ class LoGoAttention(nn.Module):
         doc: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """LoGo attention forward pass.
+
+        In parallel mode: processes the full sequence at once.
+        In recurrent mode: falls back to parallel for full-sequence
+        processing (recurrent mode uses step() instead).
 
         Args:
             x: Input tensor [B, T, d_model].
@@ -478,3 +553,96 @@ class LoGoAttention(nn.Module):
 
         # Residual.
         return x + out
+
+    def step(
+        self,
+        h: torch.Tensor,
+        **cache,
+    ) -> tuple:
+        """Single-token recurrent decode step for LoGoAttention.
+
+        Handles both SWA (KV cache) and SSD (SSM state) branches.
+
+        Args:
+            h: Normalized input [B, 1, d_model].
+            **cache: KV cache (for SWA) and/or SSM states (for SSD).
+
+        Returns:
+            Tuple of (output, new_cache_dict).
+            For LoGo: (global_out, new_global_state, local_out, new_local_state)
+            where local_out may be None if SWA branch.
+        """
+        B = h.shape[0]
+
+        # Determine branch types
+        is_local_swa = self.logo_local_mode == "swa"
+        is_local_ssd = self.logo_local_mode == "ssd"
+
+        # --- Global SSD branch ---
+        global_state = cache.get("global_state")
+        if global_state is not None:
+            global_out, new_global_state = self.ssd_global.step(h, global_state)
+        else:
+            # First step: run parallel forward to init state
+            global_out, new_global_state = self.ssd_global.step(h, self.ssd_global.reset_state(B, h.device))
+
+        # --- Local branch ---
+        local_out = None
+        new_local_state = None
+
+        if is_local_swa:
+            # SWA: cache KV pairs
+            local_q = self.local_wq(h)  # [B, 1, d_model]
+            local_k = self.local_wk(h)  # [B, 1, kv_heads*d_head]
+            local_v = self.local_wv(h)  # [B, 1, kv_heads*d_head]
+
+            # Get cached KV
+            cached_k = cache.get("local_k")
+            cached_v = cache.get("local_v")
+
+            if cached_k is not None and cached_v is not None:
+                # Append to cache
+                k_cat = torch.cat([cached_k, local_k], dim=1)
+                v_cat = torch.cat([cached_v, local_v], dim=1)
+            else:
+                k_cat = local_k
+                v_cat = local_v
+
+            # Apply RoPE
+            local_q_rope, _ = self._rope_plain(
+                local_q.view(B, 1, self.q_heads, self.d_head).transpose(1, 2),
+                None,
+                torch.tensor([0], device=h.device, dtype=torch.float32),
+                10000.0,
+            )
+            local_q_rope = local_q_rope.transpose(1, 2).view(B, 1, self.q_heads * self.d_head)
+
+            # Attention over cached + new
+            k_rope, _ = self._rope_plain(
+                k_cat.view(B, k_cat.shape[1], self.kv_heads, self.d_head).transpose(1, 2),
+                None,
+                torch.arange(k_cat.shape[1], device=h.device, dtype=torch.float32),
+                10000.0,
+            )
+            k_rope = k_rope.transpose(1, 2).view(B, k_cat.shape[1], self.kv_heads * self.d_head)
+
+            # Simple attention (causal over all cached tokens)
+            scale = self.d_head**-0.5
+            attn_scores = torch.matmul(local_q_rope, k_rope.transpose(1, 2)) * scale
+            T_k = k_cat.shape[1]
+            causal_mask = torch.tril(torch.ones(T_k, T_k, device=h.device, dtype=torch.bool))
+            attn_scores = attn_scores.masked_fill(~causal_mask[None, None, :, :], float("-inf"))
+            attn_weights = torch.softmax(attn_scores, dim=-1)
+            local_out = torch.matmul(attn_weights, v_cat)
+
+            new_local_state = {"local_k": k_cat, "local_v": v_cat}
+
+        elif is_local_ssd:
+            # SSD local branch
+            local_state = cache.get("local_state")
+            if local_state is not None:
+                local_out, new_local_state = self._local_ssd.step(h, local_state)
+            else:
+                local_out, new_local_state = self._local_ssd.step(h, self._local_ssd.reset_state(B, h.device))
+
+        return global_out, new_global_state, local_out, new_local_state

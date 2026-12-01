@@ -143,20 +143,30 @@ class Block(nn.Module):
                 )
                 self._wasi = False
                 self._logo = True
+                self.q_heads = c.q_heads
+                self.d_head = c.d_head
             elif wasi_rank > 0:
                 from .wasi_attention import WASIAttention
                 self.mixer = WASIAttention(c.d_model, c.q_heads, c.d_head, wasi_rank=wasi_rank)
                 self._wasi = True
+                self.q_heads = c.q_heads
+                self.d_head = c.d_head
             else:
                 self.mixer = SlidingWindowAttention(c)
                 self._wasi = False
                 self._logo = False
+                self.q_heads = c.q_heads
+                self.d_head = c.d_head
         elif kind == "lin":
             self.mixer = LinearAttention(c)
             self._wasi = False
+            self.q_heads = c.q_heads
+            self.d_head = c.d_head
         elif kind == "nope":
             self.mixer = NoPEAttention(c, log_a=nope_log_a)
             self._wasi = False
+            self.q_heads = c.q_heads
+            self.d_head = c.d_head
         else:
             raise ValueError(f"unknown block kind {kind!r}")
         self.moe = MoEMLP(c) if moe else None
@@ -198,6 +208,97 @@ class Block(nn.Module):
         aux: list[torch.Tensor] | None = None,
         nope_log_a: float = 362.0,
     ) -> torch.Tensor:
+        return self._forward_impl(x, mask, doc, aux, nope_log_a)
+
+    def step(
+        self,
+        h: torch.Tensor,
+        mask: torch.Tensor,
+        doc: torch.Tensor | None = None,
+        aux: list[torch.Tensor] | None = None,
+        nope_log_a: float = 362.0,
+        **cache,
+    ) -> tuple[torch.Tensor, dict]:
+        """Single-token recurrent decode step for this block.
+
+        Only LoGoAttention blocks support recurrent mode. For other
+        mixers (SWA, LinearAttention, NoPE), falls back to forward.
+
+        Args:
+            h: Normalized input [B, 1, d_model].
+            mask: Attention mask (unused in step).
+            doc: Document IDs (unused in step).
+            aux: Aux loss list (unused in step).
+            nope_log_a: NoPE log_a (unused in step).
+            **cache: Additional cache kwargs passed to mixer step.
+
+        Returns:
+            (output, new_cache) where output is [B, 1, d_model]
+            and new_cache contains updated KV/SSM states.
+        """
+        if self._logo:
+            # LoGo step returns (global_out, new_global_state, local_out, new_local_state)
+            result = self.mixer.step(h, **cache)
+            global_out = result[0]
+            new_global_state = result[1]
+            local_out = result[2] if len(result) > 2 else None
+            new_local_state = result[3] if len(result) > 3 else None
+
+            # ContextNorm
+            B, T, _ = global_out.shape
+            n_heads = self.q_heads
+            d_head = self.d_head
+            head_dim = n_heads * d_head
+            if self.d_model == head_dim:
+                global_normed = global_out.view(B, T, n_heads, d_head)
+                local_normed = local_out.view(B, T, n_heads, d_head) if local_out is not None else global_out.view(B, T, n_heads, d_head)
+
+                local_rms = local_normed.pow(2).mean(-1, keepdim=True).add(self.mixer.ctx_norm_eps).rsqrt()
+                local_normed = local_normed * local_rms * self.mixer.ctx_norm_local[None, None, :, None]
+
+                global_rms = global_normed.pow(2).mean(-1, keepdim=True).add(self.mixer.ctx_norm_eps).rsqrt()
+                global_normed = global_normed * global_rms * self.mixer.ctx_norm_global[None, None, :, None]
+
+                local_out = local_normed.view(B, T, head_dim)
+                global_out = global_normed.view(B, T, head_dim)
+
+            # Gate
+            gate_val = torch.sigmoid(self.mixer.gate(h))
+            out = (1.0 - gate_val) * local_out + gate_val * global_out
+
+            # Add residual (h is already pre-normalized, so x=h here)
+            x = h + out
+
+            # MLP
+            h2 = self.n2(x)
+            if self.moe is None:
+                if self.mlp is not None:
+                    out = self.mlp(h2)
+                else:
+                    out = self.g(h2)
+                if self.venom_sparsity is not None:
+                    out = self.venom_sparsity(out)
+                if self.stochastic_act is not None:
+                    out = self.stochastic_act(out)
+                return x + out, {"global_state": new_global_state, "local_state": new_local_state}
+            y, a = self.moe(h, x)
+            if aux is not None:
+                aux.append(a)
+            return (y if MOE_NOSKIP else x + y), {"global_state": new_global_state, "local_state": new_local_state}
+        # Non-LoGo blocks: fall back to full forward (no O(1) step).
+        out = self.forward(h, mask, doc, aux, nope_log_a)
+        return out, cache
+
+    # Pre-MLP normalization.
+    def _forward_impl(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor,
+        doc: torch.Tensor | None = None,
+        aux: list[torch.Tensor] | None = None,
+        nope_log_a: float = 362.0,
+    ) -> torch.Tensor:
+        """Internal forward implementation (called by forward method)."""
         # Pre-normalization.
         h = self.n1(x)
         # Mixer: SWA returns (B, T, d) directly; LinearAttention returns
@@ -213,6 +314,7 @@ class Block(nn.Module):
             x = x + self.mixer(h, None, doc)
         else:
             x = x + self.mixer(h, None, doc)[0]
+
         # Pre-MLP normalization.
         h2 = self.n2(x)
         if self.moe is None:

@@ -65,11 +65,15 @@ class SSD(nn.Module):
     Between chunks, information flows through a small SSM state of size N
     per head.
 
+    Modes:
+      - "parallel" (default): full chunkwise forward, O(T) for T tokens.
+      - "recurrent": single-token decode via _step, O(1) per token.
+
     Complexity:
         - Intra-chunk: O(T * C * d)
         - Inter-chunk: O(T * N^2)
         - Total: O(T * (C * d + N^2))
-        - Inference: O(T * N) constant state
+        - Inference (recurrent): O(T * N) constant state
 
     Args:
         d_model: Hidden dimension.
@@ -80,6 +84,8 @@ class SSD(nn.Module):
         dt_min: Minimum delta time step (for numerical stability).
         dt_max: Maximum delta time step.
         c: ModelConfig for rope_base (plain RoPE on QK intra-chunk only).
+        mode: "parallel" or "recurrent". In recurrent mode, use step()
+              for autoregressive decoding with cached state.
     """
 
     def __init__(
@@ -92,6 +98,7 @@ class SSD(nn.Module):
         dt_min: float = 0.001,
         dt_max: float = 0.1,
         c: ModelConfig | None = None,
+        mode: str = "parallel",  # "parallel" | "recurrent"
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -102,6 +109,7 @@ class SSD(nn.Module):
         self.dt_min = dt_min
         self.dt_max = dt_max
         self._c = c
+        self.mode = mode
 
         # Total state dimension.
         self.n_state_total = self.n_heads * self.n_state
@@ -272,6 +280,126 @@ class SSD(nn.Module):
             out = self.out_proj(out[:, :orig_T])
         return out
 
+    def _chunkwise_forward_step(
+        self,
+        x: torch.Tensor,
+        state: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Single-chunk SSD forward pass for recurrent decoding.
+
+        Processes one token at a time by accumulating into the SSM state.
+        This is the recurrent (O(1) per token) mode.
+
+        Args:
+            x: Input tensor [B, 1, d_model] — single token.
+            state: Previous SSM state [B, n_heads, n_state, d_head].
+
+        Returns:
+            Output tensor [B, 1, d_model] and updated state.
+        """
+        B, T, _ = x.shape
+        assert T == 1, f"recurrent mode expects single token, got T={T}"
+
+        C = self.chunk_size
+        dev = x.device
+
+        # Pad single token to chunk size for intra-chunk processing.
+        # First token: pad with zeros.
+        x_padded = F.pad(x, (0, 0, 0, C - 1))  # [B, C, d_model]
+
+        # Project to all components.
+        proj = self.in_proj(x_padded)  # [B, C, in_dim]
+        n_heads = self.n_heads
+        d_head = self.d_head
+        n_state = self.n_state
+        n_state_total = n_heads * n_state
+
+        q_dim = n_heads * d_head
+        kv_dim = n_heads * d_head
+        q = proj[..., :q_dim]  # [B, C, q_dim]
+        k = proj[..., q_dim:q_dim + kv_dim]
+        v = proj[..., q_dim + kv_dim:q_dim + kv_dim + kv_dim]
+        dt = proj[..., q_dim + kv_dim + kv_dim:q_dim + kv_dim + kv_dim + n_heads]
+        B_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads:q_dim + kv_dim + kv_dim + n_heads + n_state_total]
+        C_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads + n_state_total:]
+
+        # Reshape: [B, C, heads, d_head]
+        q_c = q.view(B, C, n_heads, d_head).permute(0, 2, 1, 3)  # [B, h, C, d_head]
+        k_c = k.view(B, C, n_heads, d_head).permute(0, 2, 1, 3)
+        v_c = v.view(B, C, n_heads, d_head).permute(0, 2, 1, 3)
+        dt_c = dt.view(B, C, n_heads).permute(0, 2, 1)  # [B, h, C]
+        B_c = B_mat.view(B, C, n_heads, n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state]
+        C_c = C_mat.view(B, C, n_heads, n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state]
+
+        # Delta -> decay A.
+        dt_c = dt_c.clamp(min=self.dt_min, max=self.dt_max)
+        A = torch.exp(-dt_c)  # [B, h, C]
+        log_A = torch.log(A + 1e-8)  # [B, h, C]
+        log_A_cum = log_A.cumsum(dim=-1)  # [B, h, C]
+
+        # ---- Step 1: Intra-chunk attention (only first token is real) ----
+        rope_base = 10000.0
+        if self._c is not None:
+            rope_base = getattr(self._c, "rope_base", 10000.0)
+        q_c_rope = rope(q_c, torch.arange(C, device=dev), rope_base)
+        k_c_rope = rope(k_c, torch.arange(C, device=dev), rope_base)
+
+        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+        causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
+        attn_logits = attn_logits.masked_fill(~causal_mask[None, None, :, :], float('-inf'))
+        attn_w = torch.softmax(attn_logits, dim=-1)  # [B, h, C, C]
+        intra_out = torch.matmul(attn_w, v_c)  # [B, h, C, d_head]
+
+        # ---- Step 2: Right factors — new contribution from this chunk ----
+        decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, h, C]
+        weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, h, C, n_state]
+        new_contrib = torch.einsum('bhcs,bhcd->bhsd', weighted_B, v_c)  # [B, h, n_state, d_head]
+
+        # ---- Step 3: Update state with decay ----
+        # Inter-chunk decay from last position: exp(log_A_cum[..., -1])
+        last_log_A = log_A_cum[..., -1]  # [B, h]
+        decay_chunk = torch.exp(last_log_A)  # [B, h] — scalar per head
+
+        # Decay previous state and add new contribution.
+        # decay_chunk: [B, h] -> [B, h, 1, 1]
+        new_state = state * decay_chunk[..., None, None] + new_contrib  # [B, h, n_state, d_head]
+
+        # ---- Step 4: Left factors — state contribution to output ----
+        state_decay_out = torch.exp(log_A_cum)  # [B, h, C]
+        weighted_C = C_c * state_decay_out.unsqueeze(-1)  # [B, h, C, n_state]
+
+        # Use updated state for output.
+        inter_out = torch.einsum('bhcs,bhsd->bhcd', weighted_C, new_state)  # [B, h, C, d_head]
+
+        # Combine and extract first token output.
+        out = intra_out + inter_out  # [B, h, C, d_head]
+        out = out.permute(0, 2, 1, 3).reshape(B, C, n_heads * d_head)  # [B, C, d_mixer]
+        out = out[:, :1]  # [B, 1, d_mixer] — only first token is real
+
+        # Output projection.
+        head_dim_total = n_heads * d_head
+        if head_dim_total != self.d_model:
+            out = self._out_mixer(out)
+        else:
+            out = self.out_proj(out)
+
+        return out, new_state
+
+    def _reset_state(self, B: int, device: torch.device) -> torch.Tensor:
+        """Return zero-initialized SSM state.
+
+        Args:
+            B: Batch size.
+            device: Device for the state tensor.
+
+        Returns:
+            Zero state [B, n_heads, n_state, d_head].
+        """
+        return torch.zeros(
+            B, self.n_heads, self.n_state, self.d_head,
+            device=device, dtype=torch.float32,
+        )
+
     def forward(
         self,
         x: torch.Tensor,
@@ -279,6 +407,10 @@ class SSD(nn.Module):
         doc: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """SSD layer forward pass.
+
+        In "parallel" mode (default): processes the full sequence at once.
+        In "recurrent" mode: calls _step internally with cached state
+        (state must be managed externally via step/reset_state).
 
         Args:
             x: Input tensor [B, T, d_model].
@@ -288,4 +420,49 @@ class SSD(nn.Module):
         Returns:
             Output tensor [B, T, d_model].
         """
+        if self.mode == "recurrent":
+            # In recurrent mode, forward is not used for generation.
+            # Use step() instead. This path is a fallback for compatibility.
+            return self._chunkwise_forward(x)
         return self._chunkwise_forward(x)
+
+    def step(
+        self,
+        x: torch.Tensor,
+        state: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Single-token recurrent decode step.
+
+        Processes one token and returns the updated SSM state.
+        This is O(1) per token — ideal for autoregressive generation.
+
+        Args:
+            x: Input tensor [B, 1, d_model] — single token embedding.
+            state: Previous SSM state [B, n_heads, n_state, d_head].
+
+        Returns:
+            (output, new_state) where output is [B, 1, d_model]
+            and new_state is the updated SSM state.
+        """
+        return self._chunkwise_forward_step(x, state)
+
+    def reset_state(self, B: int, device: torch.device) -> torch.Tensor:
+        """Return zero-initialized SSM state for recurrent decoding.
+
+        Args:
+            B: Batch size.
+            device: Device for the state tensor.
+
+        Returns:
+            Zero state [B, n_heads, n_state, d_head].
+        """
+        return self._reset_state(B, device)
+
+    def set_mode(self, mode: str) -> None:
+        """Switch between parallel and recurrent modes.
+
+        Args:
+            mode: "parallel" for full-sequence processing,
+                  "recurrent" for single-token decode via step().
+        """
+        self.mode = mode
