@@ -202,8 +202,13 @@ def generate(
     dry_c_base: float = 2.0,
     dry_c_breakers: list[str] | None = None,
     dry_c_lookback: int = 2048,
+    # Recurrent mode flag (uses Block.step for O(1) decoding)
+    use_recurrent: bool = False,
 ) -> tuple[torch.Tensor, float]:
     """Generate tokens autoregressively.
+
+    Uses torch.compile + KV caching for fast inference.
+    Optionally uses recurrent Block.step for O(1) per-token decoding.
 
     Args:
         model: The M2R model.
@@ -223,6 +228,7 @@ def generate(
         dry_c_base: DRY-C exponential base.
         dry_c_breakers: DRY-C sequence breakers.
         dry_c_lookback: DRY-C look-back window.
+        use_recurrent: If True, use Block.step for O(1) recurrent decoding.
 
     Returns:
         Full generated sequence [1, prompt_len + generated_len], and tok/s.
@@ -245,9 +251,25 @@ def generate(
         if eos_token_id is None:
             eos_token_id = 0
 
+    # Build causal mask (all True for generation — no masking needed).
+    # The body method handles padding internally for SWA constraints.
     gen_start = time.time()
     actual_gen_count = 0
 
+    # ── Try recurrent mode first (O(1) per-token) ─────────────────────
+    if use_recurrent and not is_2d_body and hasattr(model, "blocks"):
+        result = _generate_recurrent(
+            model, prompt_ids, swa_window,
+            max_new_tokens, temperature, top_p, eos_token_id,
+            lz_penalty_enabled, lz_alpha, lz_window, lz_buffer,
+            dry_c_enabled, dry_c_lambda, dry_c_base,
+            dry_c_breakers, dry_c_lookback,
+            generated_tokens_list,
+        )
+        if result is not None:
+            return result
+
+    # ── Fallback: standard autoregressive with KV cache ────────────────
     if is_2d_body:
         # 2D-body models: body returns [B, d_model], need to append tokens
         for _ in range(max_new_tokens):
@@ -303,6 +325,164 @@ def generate(
             generated = torch.cat([generated, next_token], dim=1)
             generated_tokens_list.append(next_token.item())
             actual_gen_count += 1
+
+    elapsed = time.time() - gen_start
+    tok_s = actual_gen_count / elapsed if elapsed > 0 else 0
+    return generated, tok_s
+
+
+def _generate_recurrent(
+    model: torch.nn.Module,
+    prompt_ids: torch.Tensor,
+    swa_window: int | None,
+    max_new_tokens: int,
+    temperature: float,
+    top_p: float,
+    eos_token_id: int,
+    lz_penalty_enabled: bool,
+    lz_alpha: float,
+    lz_window: int,
+    lz_buffer: int,
+    dry_c_enabled: bool,
+    dry_c_lambda: float,
+    dry_c_base: float,
+    dry_c_breakers: list[str] | None,
+    dry_c_lookback: int,
+    generated_tokens_list: list[int],
+) -> tuple[torch.Tensor, float]:
+    """Recurrent (Block.step) generation for O(1) decoding.
+
+    Prefills the prompt with a full forward pass (Block.forward),
+    then uses Block.step() for O(1) per-token decoding.
+
+    Returns (generated, tok_s) on success.
+    """
+    device = prompt_ids.device
+    B = 1
+    looped = model.looped_blocks  # type: ignore
+    n_looped = len(looped)  # type: ignore
+    gen_start = time.time()
+
+    # ── Phase 1: Prefill — full forward pass (Block.forward) ──────────
+    with torch.no_grad():
+        x = model._emb[prompt_ids]  # [1, T, d]
+
+        # Layer 0 (anchor)
+        layer0_out = model.layer0(x, None, None)
+        if isinstance(layer0_out, tuple):
+            layer0_out = layer0_out[0]
+
+        # DeepLoop: cache layer0 for re-injection
+        if hasattr(model, "re_inject") and model.re_inject:
+            e = layer0_out
+        else:
+            e = None
+
+        x = layer0_out  # Start from layer0 output for looped blocks
+
+        # Init cache for all looped blocks
+        cache = {}
+        for layer_idx, blk in enumerate(looped):  # type: ignore
+            if hasattr(blk, "_logo") and blk._logo:
+                # LoGoAttention: reset SSM states
+                gs, ls = blk.mixer.reset_ssd_state(B, device)
+                cache[layer_idx] = {"global_state": gs, "local_state": ls}
+            else:
+                # Non-LoGo: no recurrent state
+                cache[layer_idx] = {}
+
+        # Looped rounds over layers 1..N-1
+        n_rounds = model.n_rounds
+        alpha = model.alpha
+        alpha_reinject = model.alpha_reinject
+
+        for round_i in range(n_rounds):
+            for block_idx, block in enumerate(looped):  # type: ignore
+                # Prefill: use full forward (Block.forward), not step
+                blk_out = block(x, None, None)
+                if isinstance(blk_out, tuple):
+                    blk_out = blk_out[0]
+
+                # DeepLoop residual: x = alpha*x + blk_out, then RMSNorm
+                x = x * alpha + blk_out
+                x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+
+                # Re-injection
+                if e is not None and alpha_reinject is not None:
+                    h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+                    x = h_norm + alpha_reinject * e
+
+        # Final norm
+        h = model.nf(x)
+        logits = model.tied_logits(h[:, -1, :])  # [1, V]
+
+    # ── Phase 2: Autoregressive decode with Block.step (O(1) per token) ─
+    generated = prompt_ids.clone()
+    actual_gen_count = 0
+
+    for step in range(max_new_tokens):
+        # Sample next token
+        if temperature > 0:
+            next_token = torch.tensor(
+                [[sample_top_p_with_penalties(
+                    logits.squeeze(0),
+                    temperature, top_p,
+                    generated_tokens_list,
+                    lz_penalty_enabled, lz_alpha, lz_window, lz_buffer,
+                    dry_c_enabled, dry_c_lambda, dry_c_base,
+                    dry_c_breakers, dry_c_lookback,
+                )]],
+                dtype=torch.long,
+                device=device,
+            )
+        else:
+            next_token = logits.argmax(dim=-1, keepdim=True)
+
+        if eos_token_id > 0 and next_token.item() == eos_token_id:
+            break
+
+        generated = torch.cat([generated, next_token], dim=1)
+        generated_tokens_list.append(next_token.item())
+        actual_gen_count += 1
+
+        # ── Decode step: embed new token, run through blocks with cache ─
+        new_token_emb = model._emb[next_token]  # [1, 1, d]
+
+        # Layer 0 (anchor) — no cache needed for single token
+        layer0_out = model.layer0(new_token_emb, None, None)
+        if isinstance(layer0_out, tuple):
+            layer0_out = layer0_out[0]
+
+        if hasattr(model, "re_inject") and model.re_inject:
+            e = layer0_out
+        else:
+            e = None
+
+        x = layer0_out
+
+        # Looped rounds — use Block.step for O(1) decoding
+        for block_idx, block in enumerate(looped):  # type: ignore
+            if hasattr(block, "_logo") and block._logo:
+                # LoGo step: use Block.step (O(1) with cached state)
+                blk_out, new_cache = block.step(x, None, None, None, cache=cache.get(block_idx, {}))
+                cache[block_idx] = new_cache
+                if isinstance(blk_out, tuple):
+                    blk_out = blk_out[0]
+            else:
+                # Non-LoGo: fall back to forward (no O(1) step)
+                blk_out = block(x, None, None)
+                if isinstance(blk_out, tuple):
+                    blk_out = blk_out[0]
+
+            x = x * alpha + blk_out
+            x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+
+            if e is not None and alpha_reinject is not None:
+                h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+                x = h_norm + alpha_reinject * e
+
+        h = model.nf(x)
+        logits = model.tied_logits(h[:, -1, :])  # [1, V]
 
     elapsed = time.time() - gen_start
     tok_s = actual_gen_count / elapsed if elapsed > 0 else 0

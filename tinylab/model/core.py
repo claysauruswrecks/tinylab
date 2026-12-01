@@ -249,7 +249,9 @@ class Block(nn.Module):
             n_heads = self.q_heads
             d_head = self.d_head
             head_dim = n_heads * d_head
-            if self.d_model == head_dim:
+            # d_model is the dim of the RMSNorm (self.n1.weight)
+            d_model = int(self.n1.weight.numel())
+            if d_model == head_dim:
                 global_normed = global_out.view(B, T, n_heads, d_head)
                 local_normed = local_out.view(B, T, n_heads, d_head) if local_out is not None else global_out.view(B, T, n_heads, d_head)
 
