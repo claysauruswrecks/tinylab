@@ -1124,14 +1124,10 @@ def _log_step(
         flush=True,
     )
 
-    # Model I/O snapshots — skip first step to avoid slow inference on
-    # long sequences (YaRN extension makes 64-token generation very slow).
-    snap_latency = None
-    snap_tok_s = None
-    snap_actual_gen = None
-    snap_gen_elapsed = None
-    snap_text = ""
-    if step % effective_log_every == 0 and step > 0:
+    # Model I/O snapshots — disabled by default (snapshot_every=0) because
+    # text generation on CPU is slow and adds significant overhead during
+    # training.  Set snapshot_every > 0 in the config to enable for debugging.
+    if config.train.snapshot_every > 0 and step % config.train.snapshot_every == 0 and step > 0:
         _name = type(model).__name__
         _is_slow = any(
             _k in _name
@@ -1254,44 +1250,45 @@ def _run_validation(
     sacc = icl_results.get("icl_sum_accuracy", 0.0)
     print(f"  ICL probes: reverse_acc={acc:.3f}, sum_acc={sacc:.3f}")
 
-    # Inference metrics to W&B
-    _is_slow = any(
-        _k in type(model).__name__
-        for _k in [
-            "RLTModel",
-            "CoconutModel",
-            "FPRMModel",
-            "LotusModel",
-            "CodiModel",
-            "SimCoTModel",
-            "CompositionModel",
-            "SandwichModel",
-        ]
-    )
-    _wbtoks = 16 if _is_slow else 64
-    _wb_snap = full_io_snapshot(
-        model,
-        input_ids,
-        labels,
-        tk_cache.get("tokenizer") if tk_cache else None,
-        device=device,
-        max_new_tokens=_wbtoks,
-        tokenizer_type=args.tokenizer_type,
-        tokenizer_cache=tk_cache,
-        reasoning_mode=False,
-        think_temp=getattr(args, "think_temperature", 0.7),
-        think_top_p=getattr(args, "think_top_p", 0.95),
-        return_latency=True,
-    )
-    if isinstance(_wb_snap, tuple):
-        _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[3], _wb_snap[4]
-        snap_latency = _slat
-        snap_tok_s = _stoks
-        snap_actual_gen = _sagen
-    else:
-        snap_latency = None
-        snap_tok_s = None
-        snap_actual_gen = None
+    # Inference metrics to W&B — only run when snapshot_every > 0
+    if config.train.snapshot_every > 0:
+        _is_slow = any(
+            _k in type(model).__name__
+            for _k in [
+                "RLTModel",
+                "CoconutModel",
+                "FPRMModel",
+                "LotusModel",
+                "CodiModel",
+                "SimCoTModel",
+                "CompositionModel",
+                "SandwichModel",
+            ]
+        )
+        _wbtoks = 16 if _is_slow else 64
+        _wb_snap = full_io_snapshot(
+            model,
+            input_ids,
+            labels,
+            tk_cache.get("tokenizer") if tk_cache else None,
+            device=device,
+            max_new_tokens=_wbtoks,
+            tokenizer_type=args.tokenizer_type,
+            tokenizer_cache=tk_cache,
+            reasoning_mode=False,
+            think_temp=getattr(args, "think_temperature", 0.7),
+            think_top_p=getattr(args, "think_top_p", 0.95),
+            return_latency=True,
+        )
+        if isinstance(_wb_snap, tuple):
+            _slat, _stoks, _sagen = _wb_snap[1], _wb_snap[3], _wb_snap[4]
+            snap_latency = _slat
+            snap_tok_s = _stoks
+            snap_actual_gen = _sagen
+        else:
+            snap_latency = None
+            snap_tok_s = None
+            snap_actual_gen = None
 
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1

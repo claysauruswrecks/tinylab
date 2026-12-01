@@ -736,6 +736,7 @@ class TrainConfig(BaseModel):
     ckpt_every: int = 1000
     val_every: int = 500
     val_tokens: int = 1_048_576
+    snapshot_every: int = 0  # Generate text snapshots every N steps (0 = disabled by default; set > 0 to enable for debugging)
     warmup_pct: float | None = None  # percentage-based warmup (overrides warmup_steps when set)
     wandb_project: str = "m2r"  # W&B project name (can be overridden via CLI)
     loss: str = "factorized"  # factorized, sampled, full
@@ -820,6 +821,7 @@ class Config(BaseModel):
                 "ckpt_every": self.train.ckpt_every,
                 "val_every": self.train.val_every,
                 "val_tokens": self.train.val_tokens,
+                "snapshot_every": self.train.snapshot_every,
                 "warmup_pct": self.train.warmup_pct,
                 "wandb_project": self.train.wandb_project,
                 "loss": self.train.loss,
