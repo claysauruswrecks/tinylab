@@ -109,6 +109,12 @@ class Block(nn.Module):
         logo_dt_max: float = 0.1,
         logo_local_mode: str = "swa",  # "swa" or "ssd" for local branch
         logo_window: int | None = None,  # Override window for LoGo local branch (None = use window)
+        logo_local_window: int | None = None,  # Override window size for local branch
+        logo_local_chunk_size: int | None = None,  # Chunk size for local SSD branch
+        logo_global_window: int | None = None,  # Override window for global branch
+        logo_global_chunk_size: int | None = None,  # Chunk size for global SSD branch
+        logo_local_recurrent: bool = False,  # Sequential chunk loop for local SSD
+        logo_global_recurrent: bool = False,  # Sequential chunk loop for global SSD
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -128,6 +134,12 @@ class Block(nn.Module):
                     c=c,
                     logo_local_mode=logo_local_mode,
                     logo_window=logo_window,
+                    logo_local_window=logo_local_window,
+                    logo_local_chunk_size=logo_local_chunk_size,
+                    logo_global_window=logo_global_window,
+                    logo_global_chunk_size=logo_global_chunk_size,
+                    logo_local_recurrent=logo_local_recurrent,
+                    logo_global_recurrent=logo_global_recurrent,
                 )
                 self._wasi = False
                 self._logo = True

@@ -69,6 +69,12 @@ class LoGoAttention(nn.Module):
         c: ModelConfig | None = None,
         logo_local_mode: str = "swa",  # "swa" = SWA, "ssd" = SSD for local branch
         logo_window: int | None = None,  # Override window for local branch (None = use window)
+        logo_local_window: int | None = None,  # Override window size for local branch
+        logo_local_chunk_size: int | None = None,  # Chunk size for local SSD branch
+        logo_global_window: int | None = None,  # Override window for global branch
+        logo_global_chunk_size: int | None = None,  # Chunk size for global SSD branch
+        logo_local_recurrent: bool = False,  # Sequential chunk loop for local SSD
+        logo_global_recurrent: bool = False,  # Sequential chunk loop for global SSD
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -78,12 +84,25 @@ class LoGoAttention(nn.Module):
         self.head_dim = d_head
         self.inner_d = q_heads * d_head
         self.window = int(window)
-        self.local_window = int(logo_window) if logo_window is not None else self.window
-        self.chunk_size = int(chunk_size)
+        # Local branch window: prefer logo_local_window, fall back to logo_window, then window.
+        self.local_window = int(logo_local_window) if logo_local_window is not None else (
+            int(logo_window) if logo_window is not None else self.window
+        )
+        # Local chunk size: prefer logo_local_chunk_size, fall back to chunk_size.
+        self.local_chunk_size = int(logo_local_chunk_size) if logo_local_chunk_size is not None else int(chunk_size)
+        # Global chunk size: prefer logo_global_chunk_size, fall back to logo_global_window, fall back to chunk_size.
+        if logo_global_chunk_size is not None:
+            self.global_chunk_size = int(logo_global_chunk_size)
+        elif logo_global_window is not None:
+            self.global_chunk_size = int(logo_global_window)
+        else:
+            self.global_chunk_size = int(chunk_size)
         self.n_state = n_state if n_state is not None else (d_head // 2)
         self.dt_min = dt_min
         self.dt_max = dt_max
         self.logo_local_mode = logo_local_mode
+        self.logo_local_recurrent = logo_local_recurrent
+        self.logo_global_recurrent = logo_global_recurrent
         # Store config for YaRN RoPE routing (may be None for direct init).
         self._c = c
 
@@ -329,14 +348,14 @@ class LoGoAttention(nn.Module):
         Uses the unified SSD class with chunk_size for the global branch.
         When logo_local_mode="ssd", the local branch shares the same
         in_proj / out_proj / readout_proj with the global branch (tied weights),
-        differing only in chunk_size (window vs chunk_size).
+        differing only in chunk_size (local vs global).
         """
         self.ssd_global = SSD(
             d_model=d_model,
             n_heads=n_heads,
             d_head=d_head,
             n_state=self.n_state,
-            chunk_size=self.chunk_size,
+            chunk_size=self.global_chunk_size,
             dt_min=self.dt_min,
             dt_max=self.dt_max,
             c=self._c,
@@ -352,7 +371,7 @@ class LoGoAttention(nn.Module):
             n_heads=self.q_heads,
             d_head=self.d_head,
             n_state=self.n_state,
-            chunk_size=self.local_window,
+            chunk_size=self.local_chunk_size,
             dt_min=self.dt_min,
             dt_max=self.dt_max,
             c=self._c,
