@@ -70,10 +70,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "readout",
         # composition
         "n_rounds",
-        "n_experts",
         "re_inject",
         "nope_layers",
-        "route_stat",
         "imitation_lambda",
         "imitation_use_hidden_mse",
         "unlikelihood_alpha",
@@ -194,10 +192,8 @@ class ModelKwargs:
     readout: str | None = None
     # composition
     n_rounds: int | None = None
-    n_experts: int | None = None
     re_inject: bool | None = None
     nope_layers: int | None = None
-    route_stat: str | None = None
     imitation_lambda: float | None = None
     imitation_use_hidden_mse: bool | None = None
     unlikelihood_alpha: float | None = None

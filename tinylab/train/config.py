@@ -111,9 +111,6 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if hasattr(args, "neg_floor") and args.neg_floor is not None:
         object.__setattr__(config.model, "neg_floor", args.neg_floor)
         warnings.warn(f"Sampled softmax neg_floor: {args.neg_floor}")
-    if hasattr(args, "route_stat") and args.route_stat is not None:
-        object.__setattr__(config.model, "route_stat", args.route_stat)
-        warnings.warn(f"Routing statistic mode: {args.route_stat}")
     if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
         object.__setattr__(config.model, "imitation_lambda", args.imitation_lambda)
         warnings.warn(f"Imitation loss weight: {args.imitation_lambda}")
@@ -296,14 +293,10 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
     if args.model == "composition":
         if args.n_rounds is not None:
             model_kwargs["n_rounds"] = args.n_rounds
-        if args.n_experts is not None:
-            model_kwargs["n_experts"] = args.n_experts
         if args.depth_scale is not None:
             model_kwargs["depth_scale"] = args.depth_scale
         if args.re_inject:
             model_kwargs["re_inject"] = True
-        if hasattr(args, "route_stat") and args.route_stat is not None:
-            model_kwargs["route_stat"] = args.route_stat
         if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
             model_kwargs["imitation_lambda"] = args.imitation_lambda
         # AMX v1: adaptive softmax for composition model

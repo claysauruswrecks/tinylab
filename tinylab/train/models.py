@@ -263,10 +263,8 @@ def _build_simcot(config: Config, **kwargs) -> torch.nn.Module:
 @register_model("composition")
 def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     n_rounds = int(kwargs.get("n_rounds", 3))
-    n_experts = int(kwargs.get("n_experts", 3))
     re_inject = bool(kwargs.get("re_inject", True))
     nope_layers = int(kwargs.get("nope_layers", 0))
-    route_stat = str(kwargs.get("route_stat", "prefix"))
     sample_softmax = bool(kwargs.get("sample_softmax", False))
     n_negatives = int(kwargs.get("n_negatives", 128))
     unlikelihood_alpha = float(kwargs.get("unlikelihood_alpha", 0.0))
@@ -311,10 +309,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     model = CompositionModel(
         config.model,
         n_rounds=n_rounds,
-        n_experts=n_experts,
         re_inject=re_inject,
         nope_layers=nope_layers,
-        route_stat=route_stat,
         sample_softmax=sample_softmax,
         n_negatives=n_negatives,
         gating_type=gating_type,
@@ -349,15 +345,15 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         logo_global_recurrent=logo_global_recurrent,
     )
     warnings.warn(
-        "CompositionModel: layers={}, rounds={}, experts={}, "
-        "re_inject={}, route_stat={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
+        "CompositionModel: layers={}, rounds={}, "
+        "re_inject={}, unrolled_depth={}, alpha={:.2f}, alpha_reinject={:.3f}, "
         "sample_softmax={}, n_negatives={}, unlikelihood_alpha={:.2f}, unlikelihood_level={}, "
         "gating_type={}, spark_density={}, hapax={}, hapax_window={}, lookup_ffn={}, lookup_hash_bits={}, lookup_n_hashes={}, "
         "stochastic_act={}, stochastic_sparsity={}, venom_sparsity={}, wasi_rank={}, "
         "n_shared={}, mol_enabled={}, mol_d_thin={}, mol_n_blocks={}, mol_k_active={}, "
         "params={:,}".format(
-            config.model.n_layers, n_rounds, n_experts,
-            re_inject, route_stat, model.N, model.alpha, float(model.alpha_reinject),
+            config.model.n_layers, n_rounds,
+            re_inject, model.N, model.alpha, float(model.alpha_reinject),
             sample_softmax, n_negatives, unlikelihood_alpha, unlikelihood_level,
             gating_type, spark_density, hapax, hapax_window, lookup_ffn, lookup_hash_bits, lookup_n_hashes,
             stochastic_act, stochastic_sparsity, venom_sparsity, wasi_rank,

@@ -1,17 +1,16 @@
-"""CompositionModel — Sandwich + MoR + DeepLoop composition.
+"""CompositionModel — Sandwich + DeepLoop composition.
 
-A looped transformer with token-adaptive recursion. Each token is assigned
-a recursion depth by MoRRouter, and tokens with depth <= current step are
-frozen (their state is carried forward unchanged). This implements the
-Mixture-of-Recursions pattern from Bae et al. (arXiv:2507.10524).
+A looped transformer with fixed-depth recursion. All tokens pass through
+all n_rounds iterations of the block stack. This is a standard residual
+stack with skip connections, without the MoR router overhead.
 
-Optimized for throughput (AMX v0 paper principles):
-1. Router depth assigned ONCE — saves (n_rounds-1) head passes.
-2. Per-token early exit — tokens with depth <= round_i skip SWA+MLP.
-3. Early break — if all tokens are frozen at a round, skip remaining rounds.
+Optimized for throughput:
+1. No router forward pass — saves ~1K params and one linear layer per step.
+2. No data-dependent branching — fully compatible with torch.compile.
+3. All tokens always process all rounds — deterministic, branchless.
 
 Architecture:
-    x -> embedding -> layer0 (anchor) -> [n_rounds of: router + scale + looped_blocks + re-inject] -> norm -> logits
+    x -> embedding -> layer0 (anchor) -> [n_rounds of: looped_blocks + re-inject] -> norm -> logits
 """
 
 from __future__ import annotations
@@ -28,26 +27,22 @@ from .core import Block
 from .hybrid_global_mol import HybridGlobalMoL
 from .mixture_of_layers import SplitStageHybrid
 from .mlp import RMSNorm
-from .mor_router import MoRRouter
 from .swa import doc_ids, DOC_ISOLATION
 from .adaptive_softmax import AdaptiveSoftmaxHead
 
 
 class CompositionModel(nn.Module):
-    """Combined Sandwich + MoR + DeepLoop model with layer 0 anchor.
+    """Combined Sandwich + DeepLoop model with layer 0 anchor.
 
     Architecture:
       - Layer 0: fixed anchor block (never looped). Its output is cached.
       - Layers 1..N-1: looped blocks, processed n_rounds times.
-      - MoR: per-token recursion depth gating via MoRRouter.
       - DeepLoop: alpha = sqrt(2N) skip scaling (fixed)
-      - Q Labs boundary: learnable re-injection α (init = 1/sqrt(8N))
-      - Learned scale: per-token scale in [0.0, 1.0] modulates branch output.
+      - Q Labs boundary: learnable re-injection alpha (init = 1/sqrt(8N))
 
     Args:
         c: ModelConfig.
         n_rounds: Number of depth-loop iterations over layers[1:] (default 3).
-        n_experts: Number of discrete depth levels in the router (default 3, = n_rounds).
         re_inject: Enable boundary operator re-injection (default True).
         nope_layers: Number of NoPE layers (only layer 0 can be NoPE, default 0).
 
@@ -63,10 +58,8 @@ class CompositionModel(nn.Module):
         self,
         c: ModelConfig,
         n_rounds: int = 3,
-        n_experts: int = 3,      # discrete experts from {1..6}, defaults to n_rounds
         re_inject: bool = True,
         nope_layers: int = 0,
-        route_stat: str = "prefix",
         sample_softmax: bool = False,
         n_negatives: int = 0,
         gating_type: str = "softmax",
@@ -106,9 +99,7 @@ class CompositionModel(nn.Module):
         super().__init__()
         self.c = c
         self.n_rounds = n_rounds
-        self.n_experts = n_experts
         self.re_inject = re_inject
-        self.route_stat = route_stat
         self.sample_softmax = sample_softmax
         self.n_negatives = n_negatives
         self.gating_type = gating_type
@@ -135,21 +126,17 @@ class CompositionModel(nn.Module):
         self.mol_routing = None  # SparseDispatch — set during init if mol_enabled
 
         # Validate constraints
-        assert n_experts <= n_rounds, f"n_experts ({n_experts}) must be <= n_rounds ({n_rounds})"
         assert c.n_layers >= 3, f"CompositionModel requires n_layers >= 3, got {c.n_layers}"
 
-        # If shared experts are enabled, the config must have n_experts set
+        # If shared experts are enabled, the config must have k_experts set
         # so MoEMLP can compute d_ff_e from d_ff // k_experts.
         if n_shared > 0:
-            object.__setattr__(c, "n_experts", n_experts)
-            if c.d_ff % c.k_experts:
+            k_experts = getattr(c, "k_experts", 2)
+            if c.d_ff % k_experts:
                 raise ValueError(
-                    f"d_ff {c.d_ff} is not divisible by k_experts {c.k_experts}; set d_ff_e explicitly"
+                    f"d_ff {c.d_ff} is not divisible by k_experts {k_experts}; set d_ff_e explicitly"
                 )
-            object.__setattr__(c, "d_ff_e", c.d_ff // c.k_experts)
-            # k_experts must not exceed n_experts
-            if c.k_experts > n_experts:
-                object.__setattr__(c, "k_experts", n_experts)
+            object.__setattr__(c, "d_ff_e", c.d_ff // k_experts)
 
         # Build physical layers: layer 0 (anchor) + layers 1..N-1 (looped)
         self.n_blocks = c.n_layers
@@ -206,14 +193,6 @@ class CompositionModel(nn.Module):
         init_alpha = 1.0 / math.sqrt(8 * self.N)  # β from DeepLoop
         self.alpha_reinject = nn.Parameter(
             torch.tensor(init_alpha, dtype=torch.get_default_dtype())
-        )
-
-        # MoR router with learned scale expert
-        self.router = MoRRouter(
-            d_model=c.d_model,
-            n_levels=n_experts,
-            scale_range=(0.0, 1.0),
-            route_stat=route_stat,
         )
 
         # Embedding: shared for input and tied readout
@@ -293,12 +272,10 @@ class CompositionModel(nn.Module):
         mask: torch.Tensor,
         use_checkpointing: bool = False,
     ) -> torch.Tensor:
-        """Forward: embed -> layer0 (anchor) -> n_rounds of MoR + blocks + DeepLoop -> norm.
+        """Forward: embed -> layer0 (anchor) -> n_rounds of blocks + DeepLoop -> norm.
 
-        Optimizations:
-          1. Router depth assigned ONCE (not per-round).
-          2. Per-token early exit: tokens with depth <= round_i skip SWA+MLP.
-          3. Early break: if all tokens are frozen at a round, skip remaining rounds.
+        All tokens always process all n_rounds iterations. No router, no early
+        exit, no data-dependent branching — fully compatible with torch.compile.
         """
         doc = doc_ids(idx) if DOC_ISOLATION else None
         x = self._emb[idx]  # [B, T, d_model]
@@ -319,19 +296,8 @@ class CompositionModel(nn.Module):
         if self.re_inject:
             e = layer0_out
 
-        # Get per-token scale factors and assign recursion depths.
-        # Use assign_with_stat() which respects route_stat (prefix vs windowed).
-        token_depth, scale = self.router.assign_with_stat(x)  # [B, T], [B, T]
-
-        # Looped rounds over layers 1..N-1
+        # Looped rounds over layers 1..N-1 — all tokens, all rounds
         for round_i in range(self.n_rounds):
-            # Compute active mask: tokens with depth > round_i need processing
-            active = (token_depth > round_i).unsqueeze(-1)  # [B, T, 1]
-
-            # Early break: if all tokens are frozen, skip remaining rounds
-            if not active.any():
-                break
-
             for block in self.looped_blocks:
                 if use_checkpointing:
                     block_out = torch.utils.checkpoint.checkpoint(
@@ -344,11 +310,11 @@ class CompositionModel(nn.Module):
                 if isinstance(block_out, tuple):
                     block_out = block_out[0]
 
-                # DeepLoop residual: x = RMSNorm(alpha * x + scale * block_out)
-                x = x * self.alpha + scale.unsqueeze(-1) * block_out
+                # DeepLoop residual: x = RMSNorm(alpha * x + block_out)
+                x = x * self.alpha + block_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
 
-                # Re-injection: Q Labs boundary operator BO(h,e) = RMSNorm(h) + αe
+                # Re-injection: Q Labs boundary operator BO(h,e) = RMSNorm(h) + alpha*e
                 if self.re_inject:
                     h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
                     x = h_norm + self.alpha_reinject * e
@@ -717,7 +683,7 @@ class CompositionModel(nn.Module):
     # ------------------------------------------------------------------ #
 
     def stored_params(self) -> int:
-        """Parameter count: embedding + blocks + router + final norm."""
+        """Parameter count: embedding + blocks + final norm."""
         d = self.c.d_model
         vocab = self.c.vocab_size
         nb = self.n_blocks
@@ -733,13 +699,7 @@ class CompositionModel(nn.Module):
         swa_cost = d * qh * dh + 2 * d * kvh * dh + qh * dh * d
         blocks_total = nb * (swa_cost + mlp)
 
-        n_router_heads = self.router.n_levels + (1 if self.router.has_scale else 0)
-        router_params = d * n_router_heads + n_router_heads
-        # Windowed routing head adds another n_heads if route_stat == "windowed"
-        if self.route_stat == "windowed" and self.router.head_windowed is not None:
-            router_params += d * n_router_heads + n_router_heads
-
         bias = vocab if self.c.logit_bias != "none" else 0
         # Q Labs boundary: 1 learnable re-injection scale parameter
         boundary = 1 if self.re_inject else 0
-        return emb + norms + blocks_total + router_params + bias + boundary
+        return emb + norms + blocks_total + bias + boundary

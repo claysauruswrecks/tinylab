@@ -584,8 +584,6 @@ def training_loop(session: TrainingSession) -> None:
         d_model=config.model.d_model,
         n_layers=config.model.n_layers,
         n_rounds=int(getattr(args, "n_rounds", getattr(config.model, "n_rounds", 0) or 0)),
-        n_experts=int(getattr(args, "n_experts", getattr(config.model, "n_experts", 0) or 0)),
-        route_stat=str(getattr(args, "route_stat", getattr(config.model, "route_stat", "") or "")),
         layer_types=list(model.layer_types) if hasattr(model, "layer_types") and isinstance(model.layer_types, (list, tuple)) else list(config.model.layer_types),
         window=config.model.window,
         d_ff=config.model.d_ff,

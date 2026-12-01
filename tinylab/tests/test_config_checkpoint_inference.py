@@ -38,7 +38,6 @@ def _make_training_config():
             "readout": "tied",
             "logit_bias": "none",
             "n_rounds": 2,
-            "n_experts": 2,
             "k_experts": 4,
             "logo": True,
             "logo_local_mode": "ssd",
@@ -219,8 +218,8 @@ def _load_inference_model(ckpt_path, device="cpu"):
         "logo_global_window", "logo_global_chunk_size",
         "logo_global_recurrent",
         "logo_n_state", "logo_dt_min", "logo_dt_max",
-        "n_rounds", "n_experts", "re_inject", "nope_layers",
-        "route_stat", "sample_softmax", "n_negatives", "gating_type",
+        "n_rounds", "re_inject", "nope_layers",
+        "sample_softmax", "n_negatives", "gating_type",
         "spark_density", "hapax", "hapax_window",
         "lookup_ffn", "lookup_hash_bits", "lookup_n_hashes",
         "stochastic_act", "stochastic_sparsity", "venom_sparsity",
@@ -256,7 +255,6 @@ class TestConfigCheckpointInference:
         assert restored.model.d_model == cfg.model.d_model
         assert restored.model.n_layers == cfg.model.n_layers
         assert restored.model.n_rounds == cfg.model.n_rounds
-        assert restored.model.n_experts == cfg.model.n_experts
         assert restored.model.logo is True
         assert restored.model.logo_local_mode == "ssd"
         assert restored.model.logo_local_window == 128
@@ -275,7 +273,7 @@ class TestConfigCheckpointInference:
         """Model builds with all LoGo config params applied."""
         cfg = _make_training_config()
         model = build_model(cfg, "composition", logo=True, logo_local_mode="ssd",
-                            n_rounds=2, n_experts=2)
+                            n_rounds=2)
         assert model is not None
         assert hasattr(model, "body")
         assert hasattr(model, "tied_logits")
@@ -289,7 +287,7 @@ class TestConfigCheckpointInference:
         """Saved weights load back identically."""
         cfg = _make_training_config()
         model = build_model(cfg, "composition", logo=True, logo_local_mode="ssd",
-                            n_rounds=2, n_experts=2)
+                            n_rounds=2)
 
         # Run one forward to populate activations
         x = torch.randint(0, 256, (1, 16))
@@ -301,7 +299,7 @@ class TestConfigCheckpointInference:
         _save_checkpoint(cfg, model, ckpt_path)
 
         new_model = build_model(cfg, "composition", logo=True, logo_local_mode="ssd",
-                                n_rounds=2, n_experts=2)
+                                n_rounds=2)
         raw = torch.load(ckpt_path, map_location="cpu", weights_only=False)
         new_model.load_state_dict(raw["model_state"], strict=False)
 
@@ -315,7 +313,7 @@ class TestConfigCheckpointInference:
         """The inference harness rebuilds the model from checkpoint config."""
         cfg = _make_training_config()
         model = build_model(cfg, "composition", logo=True, logo_local_mode="ssd",
-                            n_rounds=2, n_experts=2)
+                            n_rounds=2)
 
         # Forward pass to get a reference output
         x = torch.randint(0, 256, (1, 16))
@@ -339,7 +337,7 @@ class TestConfigCheckpointInference:
         """Inference model produces valid logits after loading checkpoint."""
         cfg = _make_training_config()
         model = build_model(cfg, "composition", logo=True, logo_local_mode="ssd",
-                            n_rounds=2, n_experts=2)
+                            n_rounds=2)
 
         # Save checkpoint (trained weights won't be useful, but structure must work)
         ckpt_path = tmp_path / "test_ckpt.pt"
@@ -364,7 +362,7 @@ class TestConfigCheckpointInference:
         """Config fields from checkpoint actually affect the rebuilt model."""
         cfg = _make_training_config()
         model = build_model(cfg, "composition", logo=True, logo_local_mode="ssd",
-                            n_rounds=2, n_experts=2)
+                            n_rounds=2)
 
         ckpt_path = tmp_path / "test_ckpt.pt"
         _save_checkpoint(cfg, model, ckpt_path)
@@ -375,7 +373,6 @@ class TestConfigCheckpointInference:
         # Verify architecture-affecting fields were applied
         # infer_model.c is a ModelConfig (CompositionModel stores config in .c)
         assert infer_model.c.n_rounds == cfg.model.n_rounds
-        assert infer_model.c.n_experts == cfg.model.n_experts
         assert infer_model.c.logo is True
         assert infer_model.c.logo_local_mode == "ssd"
         assert infer_model.c.logo_local_window == 128
@@ -396,7 +393,7 @@ class TestConfigCheckpointInference:
         """Gradients flow through a model loaded from checkpoint."""
         cfg = _make_training_config()
         model = build_model(cfg, "composition", logo=True, logo_local_mode="ssd",
-                            n_rounds=2, n_experts=2)
+                            n_rounds=2)
 
         ckpt_path = tmp_path / "test_ckpt.pt"
         _save_checkpoint(cfg, model, ckpt_path)
