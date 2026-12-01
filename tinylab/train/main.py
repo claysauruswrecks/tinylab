@@ -162,6 +162,10 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.model, "logo_dt_min", exp_model["logo_dt_min"])
         if "logo_dt_max" in exp_model:
             object.__setattr__(config.model, "logo_dt_max", exp_model["logo_dt_max"])
+        if "logo_local_recurrent" in exp_model:
+            object.__setattr__(config.model, "logo_local_recurrent", exp_model["logo_local_recurrent"])
+        if "logo_global_recurrent" in exp_model:
+            object.__setattr__(config.model, "logo_global_recurrent", exp_model["logo_global_recurrent"])
         # AMX v1 fixes: adaptive softmax, routing stat, imitation loss
         if args.adaptive_softmax is None and exp_model.get("adaptive_softmax"):
             args.adaptive_softmax = True

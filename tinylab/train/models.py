@@ -295,6 +295,13 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     logo = bool(kwargs.get("logo", False))
     logo_pool_ratio = int(kwargs.get("logo_pool_ratio", 4))
     logo_local_mode = str(kwargs.get("logo_local_mode", "swa"))
+    logo_window = kwargs.get("logo_window", None)
+    logo_local_window = kwargs.get("logo_local_window", None)
+    logo_local_chunk_size = kwargs.get("logo_local_chunk_size", None)
+    logo_global_window = kwargs.get("logo_global_window", None)
+    logo_global_chunk_size = kwargs.get("logo_global_chunk_size", None)
+    logo_local_recurrent = bool(kwargs.get("logo_local_recurrent", False))
+    logo_global_recurrent = bool(kwargs.get("logo_global_recurrent", False))
     # Override n_layers from kwargs if provided (YAML config may differ)
     if "n_layers" in kwargs:
         n_layers = int(kwargs["n_layers"])
@@ -333,6 +340,13 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         logo=logo,
         logo_pool_ratio=logo_pool_ratio,
         logo_local_mode=logo_local_mode,
+        logo_window=logo_window,
+        logo_local_window=logo_local_window,
+        logo_local_chunk_size=logo_local_chunk_size,
+        logo_global_window=logo_global_window,
+        logo_global_chunk_size=logo_global_chunk_size,
+        logo_local_recurrent=logo_local_recurrent,
+        logo_global_recurrent=logo_global_recurrent,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, experts={}, "

@@ -152,6 +152,17 @@ class ModelConfig(BaseModel):
     logo_pool_ratio: int = 4  # Global branch pooling ratio
     logo_local_mode: str = "swa"  # "swa" = sliding window, "ssd" = SSD for local branch
     logo_window: int | None = None  # Override window for LoGo local branch (None = use window)
+    logo_local_window: int | None = None  # Override window size for local branch (replaces logo_window)
+    logo_local_chunk_size: int | None = None  # Chunk size for local SSD branch (overrides chunk_size)
+    logo_global_window: int | None = None  # Override window for global branch (replaces chunk_size)
+    logo_global_chunk_size: int | None = None  # Chunk size for global SSD branch (overrides chunk_size)
+    # Legacy chunk_size: used by LoGo as fallback when logo_local/global_chunk_size are None.
+    chunk_size: int = 64  # SSD chunk size (legacy compat — prefer logo_local/global_chunk_size)
+    logo_n_state: int | None = None  # SSM state dim per head for SSD (overrides d_head//2)
+    logo_dt_min: float = 0.001  # Minimum delta for SSD
+    logo_dt_max: float = 0.1  # Maximum delta for SSD
+    logo_local_recurrent: bool = False  # Sequential chunk loop for local SSD branch
+    logo_global_recurrent: bool = False  # Sequential chunk loop for global SSD branch
 
     # Mixture of Layers (MoL, arXiv:2605.09516)
     mol_enabled: bool = False  # Enable Mixture of Layers
@@ -374,6 +385,16 @@ class ModelConfig(BaseModel):
             "logo_pool_ratio",
             "logo_local_mode",
             "logo_window",
+            "logo_local_window",
+            "logo_local_chunk_size",
+            "logo_global_window",
+            "logo_global_chunk_size",
+            "chunk_size",
+            "logo_n_state",
+            "logo_dt_min",
+            "logo_dt_max",
+            "logo_local_recurrent",
+            "logo_global_recurrent",
             # Sampled softmax proposal distribution
             "neg_power",
             "neg_floor",
@@ -573,6 +594,16 @@ class ModelConfig(BaseModel):
             "logo_pool_ratio",
             "logo_local_mode",
             "logo_window",
+            "logo_local_window",
+            "logo_local_chunk_size",
+            "logo_global_window",
+            "logo_global_chunk_size",
+            "chunk_size",
+            "logo_n_state",
+            "logo_dt_min",
+            "logo_dt_max",
+            "logo_local_recurrent",
+            "logo_global_recurrent",
             # Adaptive softmax
             "adaptive_softmax",
             "chunks",

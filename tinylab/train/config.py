@@ -398,6 +398,8 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["logo_n_state"] = getattr(config.model, "logo_n_state", None)
             model_kwargs["logo_dt_min"] = getattr(config.model, "logo_dt_min", None)
             model_kwargs["logo_dt_max"] = getattr(config.model, "logo_dt_max", None)
+            model_kwargs["logo_local_recurrent"] = getattr(config.model, "logo_local_recurrent", False)
+            model_kwargs["logo_global_recurrent"] = getattr(config.model, "logo_global_recurrent", False)
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

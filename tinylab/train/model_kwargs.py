@@ -116,10 +116,21 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "mol_n_shared",
         "mol_load_balancing_coef",
         "mol_layers",
-        # LoGo attention
+        # LoGo attention (arXiv:2608.29539)
         "logo",
         "logo_pool_ratio",
         "logo_local_mode",
+        "logo_window",
+        "logo_local_window",
+        "logo_local_chunk_size",
+        "logo_global_window",
+        "logo_global_chunk_size",
+        "chunk_size",
+        "logo_local_recurrent",
+        "logo_global_recurrent",
+        "logo_n_state",
+        "logo_dt_min",
+        "logo_dt_max",
         ]
 )
 
@@ -222,6 +233,17 @@ class ModelKwargs:
     logo: bool | None = None
     logo_pool_ratio: int | None = None
     logo_local_mode: str | None = None
+    logo_window: int | None = None
+    logo_local_window: int | None = None
+    logo_local_chunk_size: int | None = None
+    logo_global_window: int | None = None
+    logo_global_chunk_size: int | None = None
+    chunk_size: int | None = None
+    logo_local_recurrent: bool | None = None
+    logo_global_recurrent: bool | None = None
+    logo_n_state: int | None = None
+    logo_dt_min: float | None = None
+    logo_dt_max: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""
