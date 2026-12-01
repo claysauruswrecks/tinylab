@@ -1127,6 +1127,11 @@ def _log_step(
     # Model I/O snapshots — disabled by default (snapshot_every=0) because
     # text generation on CPU is slow and adds significant overhead during
     # training.  Set snapshot_every > 0 in the config to enable for debugging.
+    snap_latency: float | None = None
+    snap_tok_s: float | None = None
+    snap_gen_elapsed: float | None = None
+    snap_actual_gen: int | None = None
+    snap_text: str = ""
     if config.train.snapshot_every > 0 and step % config.train.snapshot_every == 0 and step > 0:
         _name = type(model).__name__
         _is_slow = any(
