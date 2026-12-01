@@ -750,7 +750,7 @@ def main() -> None:
             # Attention heads
             "d_head", "q_heads", "kv_heads",
             # Chunking
-            "chunk_size",
+            "chunk_size", "n_rounds",
             # MoE / router
             "n_experts", "k_experts", "route_stat", "route_block",
             "router_noise", "re_inject",
