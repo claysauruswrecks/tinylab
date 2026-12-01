@@ -146,6 +146,22 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.model, "logo_pool_ratio", exp_model["logo_pool_ratio"])
         if "logo_local_mode" in exp_model:
             object.__setattr__(config.model, "logo_local_mode", exp_model["logo_local_mode"])
+        if "logo_local_window" in exp_model:
+            object.__setattr__(config.model, "logo_local_window", exp_model["logo_local_window"])
+        if "logo_local_chunk_size" in exp_model:
+            object.__setattr__(config.model, "logo_local_chunk_size", exp_model["logo_local_chunk_size"])
+        if "logo_global_window" in exp_model:
+            object.__setattr__(config.model, "logo_global_window", exp_model["logo_global_window"])
+        if "logo_global_chunk_size" in exp_model:
+            object.__setattr__(config.model, "logo_global_chunk_size", exp_model["logo_global_chunk_size"])
+        if "chunk_size" in exp_model:
+            object.__setattr__(config.model, "chunk_size", exp_model["chunk_size"])
+        if "logo_n_state" in exp_model:
+            object.__setattr__(config.model, "logo_n_state", exp_model["logo_n_state"])
+        if "logo_dt_min" in exp_model:
+            object.__setattr__(config.model, "logo_dt_min", exp_model["logo_dt_min"])
+        if "logo_dt_max" in exp_model:
+            object.__setattr__(config.model, "logo_dt_max", exp_model["logo_dt_max"])
         # AMX v1 fixes: adaptive softmax, routing stat, imitation loss
         if args.adaptive_softmax is None and exp_model.get("adaptive_softmax"):
             args.adaptive_softmax = True
