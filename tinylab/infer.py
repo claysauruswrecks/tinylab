@@ -733,20 +733,47 @@ def main() -> None:
         ckpt_data = ckpt_config.get("data", {})
         ckpt_optim = ckpt_config.get("optim", {})
 
-        # Apply checkpoint model config (CLI args override)
-        # Includes all ModelConfig fields so inference matches training config.
+        # Apply checkpoint model config (CLI args override).
+        # Covers all fields that _build_composition reads from kwargs
+        # and all fields that CompositionModel reads from config.model.
         for key in [
-            "d_model", "n_layers", "d_ff", "window", "n_rounds", "n_experts",
-            "logo", "logo_pool_ratio", "mol_enabled", "mol_d_thin", "mol_n_blocks",
-            "mol_k_active", "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
-            "mol_layers", "act", "readout", "layer_types", "vocab_size",
-            "chunk_size",
+            # Core architecture
+            "d_model", "n_layers", "d_ff", "window", "act", "readout",
+            "vocab_size", "layer_types",
+            # LoGo attention
+            "logo", "logo_pool_ratio", "logo_window",
             "logo_local_mode", "logo_local_window", "logo_local_chunk_size",
             "logo_local_recurrent",
             "logo_global_window", "logo_global_chunk_size",
             "logo_global_recurrent",
             "logo_n_state", "logo_dt_min", "logo_dt_max",
+            # Attention heads
             "d_head", "q_heads", "kv_heads",
+            # Chunking
+            "chunk_size",
+            # MoE / router
+            "n_experts", "k_experts", "route_stat", "route_block",
+            "router_noise", "re_inject",
+            # NoPe attention
+            "nope_layers", "nope_log_a", "nope_pattern",
+            # Unlikelihood
+            "unlikelihood_alpha", "unlikelihood_level", "unlikelihood_window",
+            # MoL
+            "mol_enabled", "mol_d_thin", "mol_n_blocks", "mol_k_active",
+            "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef", "mol_layers",
+            # Lookup FFN
+            "lookup_ffn", "lookup_hash_bits", "lookup_n_hashes",
+            # Hapax
+            "hapax", "hapax_window",
+            # Stochastic
+            "stochastic_act", "stochastic_sparsity", "venom_sparsity",
+            # Gating / sampling
+            "gating_type", "sample_softmax", "n_negatives", "spark_density",
+            "gate", "gate_margin",
+            # Misc
+            "n_shared", "wasi_rank", "d_state", "d_ff_e", "d_ff_override",
+            "balance_coef", "e_start", "grow_by", "neg_floor", "neg_power",
+            "extension_mode", "rms_eps", "rope_base", "rope_window",
         ]:
             if key in ckpt_model:
                 val = ckpt_model[key]
@@ -781,10 +808,10 @@ def main() -> None:
                 object.__setattr__(config.model, "n_layers", saved_len)
                 object.__setattr__(config.model, "layer_types", tuple(saved_layer_types))
 
-        # Build model with checkpoint config
-        # Extract LoGo params from config.model so build_model receives them
-        # as kwargs (matching what assemble_model_kwargs does in training).
-        logo_kwargs = {}
+        # Build model with checkpoint config.
+        # Extract all _build_composition kwargs from config.model so
+        # the model is built with the same architecture as training.
+        build_kwargs = {}
         for _k in (
             "chunk_size",
             "logo_local_mode", "logo_local_window", "logo_local_chunk_size",
@@ -792,10 +819,19 @@ def main() -> None:
             "logo_global_window", "logo_global_chunk_size",
             "logo_global_recurrent",
             "logo_n_state", "logo_dt_min", "logo_dt_max",
+            "n_rounds", "n_experts", "re_inject", "nope_layers",
+            "route_stat", "sample_softmax", "n_negatives", "gating_type",
+            "spark_density", "hapax", "hapax_window",
+            "lookup_ffn", "lookup_hash_bits", "lookup_n_hashes",
+            "stochastic_act", "stochastic_sparsity", "venom_sparsity",
+            "wasi_rank", "n_shared",
+            "mol_enabled", "mol_d_thin", "mol_n_blocks", "mol_k_active",
+            "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
+            "logo", "logo_pool_ratio", "logo_window",
         ):
             _v = getattr(config.model, _k, None)
             if _v is not None:
-                logo_kwargs[_k] = _v
+                build_kwargs[_k] = _v
 
         model = build_model(
             config,
@@ -804,11 +840,7 @@ def main() -> None:
             decoder_layers=args.decoder_layers,
             sliding_window=args.sliding_window,
             readout=args.readout,
-            n_rounds=config.model.n_rounds,
-            n_experts=config.model.n_experts,
-            logo=bool(config.model.logo),
-            logo_pool_ratio=config.model.logo_pool_ratio,
-            **logo_kwargs,
+            **build_kwargs,
         )
 
         # Load state dict (weights only, not full checkpoint dict)
