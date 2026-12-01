@@ -4,6 +4,13 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
+## [2026-12-01] inference benchmark | Inference Throughput Benchmark (16k–128k)
+
+- Created `wiki/research-logs/2026-12-01-inference-throughput-benchmark.md` — Full inference benchmark sweep across 4 sequence lengths (16k, 32k, 65k, 128k) and 4 inference modes (eager, compiled, recurrent, compiled+recurrent)
+- Key findings: recurrent decode gives 11–26x speedup over eager (essential for long context), torch.compile on generation adds negligible overhead, prompt compilation gives 1–1.4x speedup
+- Benchmark harness: `scripts/bench_inference.py`, raw results: `bench_full.json`
+- Updated `wiki/index.md` to include new research log entry
+
 ## [2026-11-24] update | Optimizer benchmark results — tinylab V0/V1 with AdamW, Lion, Muon, AdEMAMix, AdamP
 - Benchmarked 5 optimizers (AdamW, Lion, MuonViaMuonWithAuxAdam, AdEMAMix, AdamP) on V0 (2.9M) and V1 (2.3M) models
 - Key finding: Muon converges fastest (loss 5.2→0.004 in 10 steps on V1) but is ~5× slower per step due to Newton-Schulz iterations
