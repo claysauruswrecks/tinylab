@@ -734,11 +734,19 @@ def main() -> None:
         ckpt_optim = ckpt_config.get("optim", {})
 
         # Apply checkpoint model config (CLI args override)
+        # Includes all ModelConfig fields so inference matches training config.
         for key in [
             "d_model", "n_layers", "d_ff", "window", "n_rounds", "n_experts",
             "logo", "logo_pool_ratio", "mol_enabled", "mol_d_thin", "mol_n_blocks",
             "mol_k_active", "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
             "mol_layers", "act", "readout", "layer_types", "vocab_size",
+            "chunk_size",
+            "logo_local_mode", "logo_local_window", "logo_local_chunk_size",
+            "logo_local_recurrent",
+            "logo_global_window", "logo_global_chunk_size",
+            "logo_global_recurrent",
+            "logo_n_state", "logo_dt_min", "logo_dt_max",
+            "d_head", "q_heads", "kv_heads",
         ]:
             if key in ckpt_model:
                 val = ckpt_model[key]
@@ -774,6 +782,21 @@ def main() -> None:
                 object.__setattr__(config.model, "layer_types", tuple(saved_layer_types))
 
         # Build model with checkpoint config
+        # Extract LoGo params from config.model so build_model receives them
+        # as kwargs (matching what assemble_model_kwargs does in training).
+        logo_kwargs = {}
+        for _k in (
+            "chunk_size",
+            "logo_local_mode", "logo_local_window", "logo_local_chunk_size",
+            "logo_local_recurrent",
+            "logo_global_window", "logo_global_chunk_size",
+            "logo_global_recurrent",
+            "logo_n_state", "logo_dt_min", "logo_dt_max",
+        ):
+            _v = getattr(config.model, _k, None)
+            if _v is not None:
+                logo_kwargs[_k] = _v
+
         model = build_model(
             config,
             args.model,
@@ -781,6 +804,11 @@ def main() -> None:
             decoder_layers=args.decoder_layers,
             sliding_window=args.sliding_window,
             readout=args.readout,
+            n_rounds=config.model.n_rounds,
+            n_experts=config.model.n_experts,
+            logo=bool(config.model.logo),
+            logo_pool_ratio=config.model.logo_pool_ratio,
+            **logo_kwargs,
         )
 
         # Load state dict (weights only, not full checkpoint dict)
