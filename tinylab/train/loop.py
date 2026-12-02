@@ -240,11 +240,12 @@ def training_loop(session: TrainingSession) -> None:
                 if args.debug:
                     print(f"  [TIMING] step={step} pad loss_mask in {time.time()-t0:.1f}s", flush=True)
             batch_prep_elapsed_total += time.time() - prep_start
+            prep_elapsed = time.time() - prep_start
 
             # ------------------------------------------------------------------
             # Quiet-STaR-Lite: thought generation + REINFORCE
             # ------------------------------------------------------------------
-            t0 = time.time()
+            compute_start = time.time()
             if reasoning_mode:
                 loss = _run_reasoning_step(
                     model,
@@ -296,7 +297,7 @@ def training_loop(session: TrainingSession) -> None:
             for param_group in optimizer.param_groups:
                 param_group["lr"] = lr
             optimizer.step()
-            step_compute_s = time.time() - prep_start
+            step_compute_s = time.time() - compute_start
             print(f"  [BATCH] step={step} optimizer step done", flush=True)
 
             # Gradient-overlap tracking
@@ -329,7 +330,7 @@ def training_loop(session: TrainingSession) -> None:
             _snap_txt = ""
             if step % effective_log_every == 0:
                 step_tokens = batch_size * config.data.sequence_length
-                # Compute rolling throughput from the last N steps
+                # Compute rolling throughput from the last N steps (model compute only)
                 if step_compute_s is not None and step_compute_s > 0:
                     step_throughput_history.append((step_compute_s, step_tokens))
                     rolling_tok_s = _rolling_throughput(step_throughput_history, _throughput_window)
@@ -363,6 +364,8 @@ def training_loop(session: TrainingSession) -> None:
                     batch_prep_elapsed_total,
                     run=run,
                     rolling_tok_s=rolling_tok_s,
+                    prep_elapsed=prep_elapsed,
+                    step_compute_s=step_compute_s,
                 )
                 # Propagate snapshot data to loop scope so it survives
                 # when validation never runs (short grid runs).
@@ -524,6 +527,8 @@ def training_loop(session: TrainingSession) -> None:
                         batch_prep_elapsed_total,
                         run=run,
                         rolling_tok_s=rolling_tok_s,
+                        prep_elapsed=prep_elapsed,
+                        step_compute_s=step_compute_s,
                     )
                 print(f"Reached target tokens ({tokens_added:,} added / {tokens_seen:,} total). Stopping.")
                 break
@@ -1111,6 +1116,8 @@ def _log_step(
     batch_prep_elapsed_total: float = 0.0,
     run=None,
     rolling_tok_s: float | None = None,
+    prep_elapsed: float = 0.0,
+    step_compute_s: float = 0.0,
 ) -> tuple[float, float, float, float, float, float, float, int]:
     """Log per-step metrics to W&B and console.
 
@@ -1162,6 +1169,9 @@ def _log_step(
                 "alpha": alpha,
                 "l3_mb": l3_mb,
                 "efficiency_ratio": efficiency_ratio,
+                # Timing breakdown
+                "prep_elapsed_s": prep_elapsed,
+                "batch_prep_elapsed_total": batch_prep_elapsed_total,
                 # Pareto metrics (logged every step)
                 "pareto_throughput": tok_per_sec,
                 "pareto_intelligence": 1.0 / max(loss_val, 1e-10),
@@ -1179,6 +1189,8 @@ def _log_step(
         f"Toks {tokens_seen:>12d} | "
         f"{tok_per_sec:.0f} tok/s | "
         f"Gnorm {grad_norm:.4f} | "
+        f"Compute {step_compute_s:.1f}s | "
+        f"Prep {prep_elapsed:.2f}s | "
         f"Elapsed {elapsed:.0f}s",
         flush=True,
     )
