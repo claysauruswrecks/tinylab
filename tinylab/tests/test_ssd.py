@@ -9,6 +9,7 @@ Verifies:
 
 from __future__ import annotations
 
+import time
 import unittest
 
 import torch
@@ -75,7 +76,6 @@ class TestSSD(unittest.TestCase):
             with torch.no_grad():
                 _ = self.ssd(x)
             # Measure
-            import time
             runs = 3
             t0 = time.time()
             for _ in range(runs):
@@ -326,7 +326,6 @@ class TestMamba3SSD(unittest.TestCase):
 
     def test_logo_step_with_mamba3(self) -> None:
         """LoGoAttention.step() works with all Mamba-3 features."""
-        from tinylab.model.logo_attention import LoGoAttention
         c = ModelConfig(
             d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32,
             mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,

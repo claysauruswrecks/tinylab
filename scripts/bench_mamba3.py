@@ -16,7 +16,7 @@ import time
 
 import torch
 
-# Multi-core threading
+# Multi-core threading: use all available cores for CPU throughput.
 os.environ.setdefault("OMP_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("MKL_NUM_THREADS", str(os.cpu_count()))
 

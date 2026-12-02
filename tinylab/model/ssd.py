@@ -116,7 +116,7 @@ class SSD(nn.Module):
         self.n_state_total = self.n_heads * self.n_state
 
         # MIMO: expand B from [n_state] to [n_state * R] for matrix-multiply state updates.
-        # When R=1, recovers SISO. Must come before in_dim computation.
+        # R=1 = SISO (default); R>1 = MIMO enabled. Must come before in_dim computation.
         self.mimo_rank = 1  # default SISO
         if self._c is not None:
             rank = getattr(self._c, "mamba3_mimo_rank", 1)
@@ -181,7 +181,8 @@ class SSD(nn.Module):
         Returns:
             gamma weights of the same shape as dt_c.
         """
-        return 0.5 * dt_c
+        lam = 0.5  # midpoint interpolation factor
+        return lam * dt_c
 
     def _chunkwise_forward(self, x: torch.Tensor) -> torch.Tensor:
         """Chunkwise SSD forward pass (Mamba-2 paper Section 6, Listing 1).
@@ -239,8 +240,14 @@ class SSD(nn.Module):
         C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
         # Mamba-3 BC normalization
         if self.bc_norm:
-            B_c = self.ssd_B_norm(B_c.reshape(B * nc * C, n_heads * self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state_total)).reshape(B, nc, n_heads, C, self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state)
-            C_c = self.ssd_C_norm(C_c.reshape(B * nc * C, n_heads * self.n_state)).reshape(B, nc, n_heads, C, self.n_state)
+            b_dim = n_heads * self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state_total
+            c_dim = n_heads * self.n_state
+            B_c = B_c.reshape(B * nc * C, b_dim)
+            B_c = self.ssd_B_norm(B_c)
+            B_c = B_c.reshape(B, nc, n_heads, C, self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state)
+            C_c = C_c.reshape(B * nc * C, c_dim)
+            C_c = self.ssd_C_norm(C_c)
+            C_c = C_c.reshape(B, nc, n_heads, C, self.n_state)
 
         # Compute delta: clamp then exp gives decay A in (0, 1).
         dt_c = dt_c.clamp(min=self.dt_min, max=self.dt_max)
@@ -276,7 +283,7 @@ class SSD(nn.Module):
 
         # states[c] = sum_t B[c,t] * v[c,t] * decay[t]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
-        # MIMO expansion: [B, nc, h, C, n_state*R] -> [B, nc, h, C, n_state]
+        # MIMO expansion: [B*nc, h, C, n_state*R] -> [B*nc, h, C, n_state]
         if self.mimo_B_expand is not None:
             # Use einsum to project: (B*nc, h, C, n_state*R) x (h, n_state, n_state*R) -> (B*nc, h, C, n_state)
             # Preserves C dimension through the matrix multiply.
@@ -395,8 +402,14 @@ class SSD(nn.Module):
         C_c = C_mat.view(B, C, n_heads, n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state]
         # Mamba-3 BC normalization
         if self.bc_norm:
-            B_c = self.ssd_B_norm(B_c.reshape(B * C, n_heads * self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state_total)).reshape(B, C, n_heads, self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state).permute(0, 2, 1, 3)
-            C_c = self.ssd_C_norm(C_c.reshape(B * C, n_heads * self.n_state)).reshape(B, C, n_heads, self.n_state).permute(0, 2, 1, 3)
+            b_dim = n_heads * self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state_total
+            c_dim = n_heads * self.n_state
+            B_c = B_c.reshape(B * C, b_dim)
+            B_c = self.ssd_B_norm(B_c)
+            B_c = B_c.reshape(B, C, n_heads, self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state).permute(0, 2, 1, 3)
+            C_c = C_c.reshape(B * C, c_dim)
+            C_c = self.ssd_C_norm(C_c)
+            C_c = C_c.reshape(B, C, n_heads, self.n_state).permute(0, 2, 1, 3)
 
         # Delta -> decay A.
         dt_c = dt_c.clamp(min=self.dt_min, max=self.dt_max)
@@ -506,7 +519,8 @@ class SSD(nn.Module):
         """
         if self.mode == "recurrent":
             # In recurrent mode, forward is not used for generation.
-            # Use step() instead. This path is a fallback for compatibility.
+            # Falls through to _chunkwise_forward for compatibility.
+            # Use step() for autoregressive decoding.
             return self._chunkwise_forward(x)
         return self._chunkwise_forward(x)
 
