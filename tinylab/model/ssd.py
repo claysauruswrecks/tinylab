@@ -31,6 +31,7 @@ import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .rope import rope
+from .mlp import RMSNorm
 
 
 def segsum(x: torch.Tensor) -> torch.Tensor:
@@ -152,6 +153,14 @@ class SSD(nn.Module):
         # Mamba-3: log of continuous A for trapezoidal discretization.
         # A_continuous = -1.0 so that A_discrete = exp(dt * A_continuous) = exp(-dt).
         self.register_buffer("log_A_continuous", torch.full((self.n_heads,), -1.0))
+        # Mamba-3 BC normalization: RMSNorm after B and C projections.
+        # Mirrors QKNorm in modern Transformers. Stabilizes large-scale runs.
+        self.bc_norm = self._c is not None and getattr(self._c, "mamba3_bc_norm", False)
+        if self.bc_norm:
+            # When MIMO is enabled, B has n_state*R channels per head.
+            b_norm_dim = self.n_heads * self.n_state * self.mimo_rank if self.mimo_rank > 1 else self.n_state_total
+            self.ssd_B_norm = RMSNorm(b_norm_dim, eps=1e-5)
+            self.ssd_C_norm = RMSNorm(self.n_state_total, eps=1e-5)
         self._init_weights()
 
     def _init_weights(self) -> None:
@@ -228,6 +237,10 @@ class SSD(nn.Module):
         dt_c = dt.view(B, nc, C, n_heads).permute(0, 1, 3, 2)  # [B, nc, h, C]
         B_c = B_mat.view(B, nc, C, n_heads, self.mimo_rank * n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state*R]
         C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+        # Mamba-3 BC normalization
+        if self.bc_norm:
+            B_c = self.ssd_B_norm(B_c.reshape(B * nc * C, n_heads * self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state_total)).reshape(B, nc, n_heads, C, self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state)
+            C_c = self.ssd_C_norm(C_c.reshape(B * nc * C, n_heads * self.n_state)).reshape(B, nc, n_heads, C, self.n_state)
 
         # Compute delta: clamp then exp gives decay A in (0, 1).
         dt_c = dt_c.clamp(min=self.dt_min, max=self.dt_max)
@@ -380,6 +393,10 @@ class SSD(nn.Module):
         dt_c = dt.view(B, C, n_heads).permute(0, 2, 1)  # [B, h, C]
         B_c = B_mat.view(B, C, n_heads, self.mimo_rank * n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state*R]
         C_c = C_mat.view(B, C, n_heads, n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state]
+        # Mamba-3 BC normalization
+        if self.bc_norm:
+            B_c = self.ssd_B_norm(B_c.reshape(B * C, n_heads * self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state_total)).reshape(B, C, n_heads, self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state).permute(0, 2, 1, 3)
+            C_c = self.ssd_C_norm(C_c.reshape(B * C, n_heads * self.n_state)).reshape(B, C, n_heads, self.n_state).permute(0, 2, 1, 3)
 
         # Delta -> decay A.
         dt_c = dt_c.clamp(min=self.dt_min, max=self.dt_max)
