@@ -45,3 +45,4 @@ bench/*.log
 bench/*.jsonl
 bench/*.md
 results/
+.hermes/cache/
