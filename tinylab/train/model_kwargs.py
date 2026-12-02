@@ -129,6 +129,10 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "logo_n_state",
         "logo_dt_min",
         "logo_dt_max",
+        # Mamba-3 alignment (arXiv:2603.15569)
+        "mamba3_mimo_rank",
+        "mamba3_trapezoidal",
+        "mamba3_bc_norm",
         ]
 )
 
@@ -240,6 +244,10 @@ class ModelKwargs:
     logo_n_state: int | None = None
     logo_dt_min: float | None = None
     logo_dt_max: float | None = None
+    # Mamba-3 alignment (arXiv:2603.15569)
+    mamba3_mimo_rank: int | None = None
+    mamba3_trapezoidal: bool | None = None
+    mamba3_bc_norm: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a dict of only the non-None fields."""

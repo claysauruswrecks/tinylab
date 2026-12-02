@@ -954,6 +954,8 @@ def main() -> None:
             "n_shared", "wasi_rank", "d_state", "d_ff_e", "d_ff_override",
             "balance_coef", "e_start", "grow_by", "neg_floor", "neg_power",
             "extension_mode", "rms_eps", "rope_base", "rope_window",
+            # Mamba-3 alignment (arXiv:2603.15569)
+            "mamba3_mimo_rank", "mamba3_trapezoidal", "mamba3_bc_norm",
         ]:
             if key in ckpt_model:
                 val = ckpt_model[key]
