@@ -133,6 +133,9 @@ class SSD(nn.Module):
                 nn.init.kaiming_uniform_(self._out_mixer.weight, a=2**0.5)
 
         # Initialize.
+        # Mamba-3: log of continuous A for trapezoidal discretization.
+        # A_continuous = -1.0 so that A_discrete = exp(dt * A_continuous) = exp(-dt).
+        self.register_buffer("log_A_continuous", torch.full((self.n_heads,), -1.0))
         self._init_weights()
 
     def _init_weights(self) -> None:
@@ -140,6 +143,20 @@ class SSD(nn.Module):
         with torch.no_grad():
             nn.init.kaiming_uniform_(self.in_proj.weight, a=2**0.5)
             nn.init.kaiming_uniform_(self.out_proj.weight, a=2**0.5)
+
+    def _trapezoidal_gamma(self, dt_c: torch.Tensor) -> torch.Tensor:
+        """Exponential-trapezoidal gamma for implicit size-2 convolution.
+
+        gamma = lam * dt_c where lam = 0.5 (midpoint interpolation).
+        More expressive than exponential-Euler (Mamba-1/2).
+
+        Args:
+            dt_c: Delta values, clamped and in linear space. Shape [B, nc, h, C] or [B, h, C].
+
+        Returns:
+            gamma weights of the same shape as dt_c.
+        """
+        return 0.5 * dt_c
 
     def _chunkwise_forward(self, x: torch.Tensor) -> torch.Tensor:
         """Chunkwise SSD forward pass (Mamba-2 paper Section 6, Listing 1).
@@ -229,6 +246,11 @@ class SSD(nn.Module):
         # states[c] = sum_t B[c,t] * v[c,t] * decay[t]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
         states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)  # [B, nc, h, n_state, d_head]
+        # Mamba-3 trapezoidal: add implicit size-2 convolution on state-input.
+        if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
+            gamma = self._trapezoidal_gamma(dt_c)  # [B, nc, h, C]
+            gamma_states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B * gamma.unsqueeze(-1), v_c)
+            states = states + gamma_states
 
         # =========================================================
         # Step 3: Center factors — stable inter-chunk SSM scan
@@ -354,11 +376,20 @@ class SSD(nn.Module):
         decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, h, C]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, h, C, n_state]
         new_contrib = torch.einsum('bhcs,bhcd->bhsd', weighted_B, v_c)  # [B, h, n_state, d_head]
+        # Mamba-3 trapezoidal: add implicit size-2 convolution on state-input.
+        if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
+            gamma = self._trapezoidal_gamma(dt_c)  # [B, h, C]
+            gamma_contrib = torch.einsum('bhcs,bhcd->bhsd', weighted_B * gamma.unsqueeze(-1), v_c)
+            new_contrib = new_contrib + gamma_contrib
 
         # ---- Step 3: Update state with decay ----
         # Inter-chunk decay from last position: exp(log_A_cum[..., -1])
         last_log_A = log_A_cum[..., -1]  # [B, h]
         decay_chunk = torch.exp(last_log_A)  # [B, h] — scalar per head
+        # Mamba-3 trapezoidal: alpha = exp(dt * A_continuous) for inter-chunk decay.
+        if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
+            last_dt = dt_c[..., -1]  # [B, h]
+            decay_chunk = torch.exp(last_dt * self.log_A_continuous)  # [B, h]
 
         # Decay previous state and add new contribution.
         # decay_chunk: [B, h] -> [B, h, 1, 1]
