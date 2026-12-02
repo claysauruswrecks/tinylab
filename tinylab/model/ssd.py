@@ -114,11 +114,27 @@ class SSD(nn.Module):
         # Total state dimension.
         self.n_state_total = self.n_heads * self.n_state
 
+        # MIMO: expand B from [n_state] to [n_state * R] for matrix-multiply state updates.
+        # When R=1, recovers SISO. Must come before in_dim computation.
+        self.mimo_rank = 1  # default SISO
+        if self._c is not None:
+            rank = getattr(self._c, "mamba3_mimo_rank", 1)
+            if rank > 1:
+                self.mimo_rank = rank
+        if self.mimo_rank > 1:
+            self.mimo_B_expand = nn.Parameter(
+                torch.randn(self.n_heads, self.n_state, self.n_state * self.mimo_rank) * 0.02
+            )
+        else:
+            self.mimo_B_expand = None
+
         # Input projection: x -> [q, k, v, delta, B, C]
         # Q/K/V project to head-dim, not d_model, so d_model can differ from n_heads*d_head.
         q_dim = n_heads * d_head
         kv_dim = n_heads * d_head  # SSD uses same heads for K/V as Q (GQA not needed for SSD)
-        in_dim = q_dim + kv_dim + kv_dim + n_heads + 2 * self.n_state_total
+        # MIMO: B projection is expanded by rank R, so B size = n_state_total * R
+        mimo_B_size = self.n_state_total * self.mimo_rank if self.mimo_rank > 1 else self.n_state_total
+        in_dim = q_dim + kv_dim + kv_dim + n_heads + mimo_B_size + self.n_state_total
         self.in_proj = nn.Linear(d_model, in_dim, bias=False)
 
         # Output projection.
@@ -199,8 +215,10 @@ class SSD(nn.Module):
         k = proj[..., q_dim:q_dim + kv_dim]  # [B, T, kv_dim]
         v = proj[..., q_dim + kv_dim:q_dim + kv_dim + kv_dim]  # [B, T, kv_dim]
         dt = proj[..., q_dim + kv_dim + kv_dim:q_dim + kv_dim + kv_dim + n_heads]  # [B, T, n_heads]
-        B_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads:q_dim + kv_dim + kv_dim + n_heads + n_state_total]  # [B, T, n_state_total]
-        C_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads + n_state_total:]  # [B, T, n_state_total]
+        # MIMO: B projection is expanded by rank R
+        mimo_B_size = n_state_total * self.mimo_rank if self.mimo_rank > 1 else n_state_total
+        B_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads:q_dim + kv_dim + kv_dim + n_heads + mimo_B_size]  # [B, T, n_state_total*R]
+        C_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads + mimo_B_size:]  # [B, T, n_state_total]
 
         # Reshape to chunk layout: [B, nc, C, heads, d_head].
         sh = (B, nc, C, n_heads, d_head)
@@ -208,7 +226,7 @@ class SSD(nn.Module):
         k_c = k.view(sh).permute(0, 1, 3, 2, 4)
         v_c = v.view(sh).permute(0, 1, 3, 2, 4)
         dt_c = dt.view(B, nc, C, n_heads).permute(0, 1, 3, 2)  # [B, nc, h, C]
-        B_c = B_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+        B_c = B_mat.view(B, nc, C, n_heads, self.mimo_rank * n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state*R]
         C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
 
         # Compute delta: clamp then exp gives decay A in (0, 1).
@@ -245,6 +263,14 @@ class SSD(nn.Module):
 
         # states[c] = sum_t B[c,t] * v[c,t] * decay[t]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
+        # MIMO expansion: [B, nc, h, C, n_state*R] -> [B, nc, h, C, n_state]
+        if self.mimo_B_expand is not None:
+            # Use einsum to project: (B*nc, h, C, n_state*R) x (h, n_state, n_state*R) -> (B*nc, h, C, n_state)
+            # Preserves C dimension through the matrix multiply.
+            B_flat = weighted_B.reshape(B * nc, n_heads, C, self.mimo_rank * n_state)
+            B_proj = torch.einsum('bhcr,hnr->bhcn', B_flat, self.mimo_B_expand)  # [B*nc, h, C, n_state]
+            weighted_B = B_proj.reshape(B, nc, n_heads, C, self.n_state)
+
         states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)  # [B, nc, h, n_state, d_head]
         # Mamba-3 trapezoidal: add implicit size-2 convolution on state-input.
         if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
@@ -342,15 +368,17 @@ class SSD(nn.Module):
         k = proj[..., q_dim:q_dim + kv_dim]
         v = proj[..., q_dim + kv_dim:q_dim + kv_dim + kv_dim]
         dt = proj[..., q_dim + kv_dim + kv_dim:q_dim + kv_dim + kv_dim + n_heads]
-        B_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads:q_dim + kv_dim + kv_dim + n_heads + n_state_total]
-        C_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads + n_state_total:]
+        # MIMO: B projection is expanded by rank R
+        mimo_B_size = n_state_total * self.mimo_rank if self.mimo_rank > 1 else n_state_total
+        B_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads:q_dim + kv_dim + kv_dim + n_heads + mimo_B_size]
+        C_mat = proj[..., q_dim + kv_dim + kv_dim + n_heads + mimo_B_size:]
 
         # Reshape: [B, C, heads, d_head]
         q_c = q.view(B, C, n_heads, d_head).permute(0, 2, 1, 3)  # [B, h, C, d_head]
         k_c = k.view(B, C, n_heads, d_head).permute(0, 2, 1, 3)
         v_c = v.view(B, C, n_heads, d_head).permute(0, 2, 1, 3)
         dt_c = dt.view(B, C, n_heads).permute(0, 2, 1)  # [B, h, C]
-        B_c = B_mat.view(B, C, n_heads, n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state]
+        B_c = B_mat.view(B, C, n_heads, self.mimo_rank * n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state*R]
         C_c = C_mat.view(B, C, n_heads, n_state).permute(0, 2, 1, 3)  # [B, h, C, n_state]
 
         # Delta -> decay A.
@@ -375,6 +403,14 @@ class SSD(nn.Module):
         # ---- Step 2: Right factors — new contribution from this chunk ----
         decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, h, C]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, h, C, n_state]
+        # MIMO expansion: [B, h, C, n_state*R] -> [B, h, C, n_state]
+        if self.mimo_B_expand is not None:
+            # Flatten B*h together: [B*h, C, n_state*R] x [h, n_state, n_state*R] -> [B*h, C, n_state]
+            # Then reshape back: [B, h, C, n_state]
+            Bh = weighted_B.reshape(B * n_heads, C, self.mimo_rank * self.n_state)
+            B_proj = torch.einsum('bcr,hnr->bcn', Bh, self.mimo_B_expand)
+            weighted_B = B_proj.reshape(B, n_heads, C, self.n_state)
+
         new_contrib = torch.einsum('bhcs,bhcd->bhsd', weighted_B, v_c)  # [B, h, n_state, d_head]
         # Mamba-3 trapezoidal: add implicit size-2 convolution on state-input.
         if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
