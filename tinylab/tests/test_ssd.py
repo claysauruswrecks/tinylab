@@ -191,5 +191,158 @@ class TestLoGoAttentionSSD(unittest.TestCase):
         self.assertFalse(torch.isnan(x.grad).any())
 
 
+class TestMamba3SSD(unittest.TestCase):
+    """Tests for Mamba-3 alignment features in SSD."""
+
+    def test_trapezoidal_parallel(self) -> None:
+        """SSD with trapezoidal discretization produces valid output in parallel mode."""
+        c = ModelConfig(d_model=64, mamba3_trapezoidal=True)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        x = torch.randn(1, 64, 64)
+        with torch.no_grad():
+            y = ssd(x)
+        self.assertEqual(y.shape, (1, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+        self.assertFalse(torch.isinf(y).any())
+
+    def test_trapezoidal_recurrent(self) -> None:
+        """SSD with trapezoidal discretization produces valid output in recurrent mode."""
+        c = ModelConfig(d_model=64, mamba3_trapezoidal=True)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        x = torch.randn(1, 1, 64)
+        state = ssd.reset_state(1, x.device)
+        with torch.no_grad():
+            out, new_state = ssd.step(x, state)
+        self.assertEqual(out.shape, (1, 1, 64))
+        self.assertFalse(torch.isnan(out).any())
+        self.assertFalse(torch.isnan(new_state).any())
+
+    def test_trapezoidal_gradients(self) -> None:
+        """Gradients flow through trapezoidal SSD."""
+        c = ModelConfig(d_model=64, mamba3_trapezoidal=True)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        x = torch.randn(1, 64, 64, requires_grad=True)
+        y = ssd(x)
+        y.sum().backward()
+        self.assertIsNotNone(x.grad)
+        self.assertFalse(torch.isnan(x.grad).any())
+        self.assertFalse(torch.isinf(x.grad).any())
+
+    def test_mimo_ssm_parallel(self) -> None:
+        """SSD with MIMO rank-2 produces valid output in parallel mode."""
+        c = ModelConfig(d_model=64, mamba3_mimo_rank=2)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        # Verify MIMO projection exists
+        self.assertIsNotNone(ssd.mimo_B_expand)
+        self.assertEqual(ssd.mimo_B_expand.shape, (2, 16, 32))
+        x = torch.randn(1, 64, 64)
+        with torch.no_grad():
+            y = ssd(x)
+        self.assertEqual(y.shape, (1, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+
+    def test_mimo_ssm_recurrent(self) -> None:
+        """SSD with MIMO rank-2 produces valid output in recurrent mode."""
+        c = ModelConfig(d_model=64, mamba3_mimo_rank=2)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        x = torch.randn(1, 1, 64)
+        state = ssd.reset_state(1, x.device)
+        with torch.no_grad():
+            out, new_state = ssd.step(x, state)
+        self.assertEqual(out.shape, (1, 1, 64))
+        self.assertFalse(torch.isnan(out).any())
+
+    def test_mimo_gradients(self) -> None:
+        """Gradients flow through MIMO SSD."""
+        c = ModelConfig(d_model=64, mamba3_mimo_rank=2)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        x = torch.randn(1, 64, 64, requires_grad=True)
+        y = ssd(x)
+        y.sum().backward()
+        self.assertIsNotNone(x.grad)
+        self.assertFalse(torch.isnan(x.grad).any())
+
+    def test_bc_normalization_parallel(self) -> None:
+        """SSD with BC normalization produces valid output in parallel mode."""
+        c = ModelConfig(d_model=64, mamba3_bc_norm=True)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        self.assertIsNotNone(ssd.ssd_B_norm)
+        self.assertIsNotNone(ssd.ssd_C_norm)
+        x = torch.randn(1, 64, 64)
+        with torch.no_grad():
+            y = ssd(x)
+        self.assertEqual(y.shape, (1, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+
+    def test_bc_normalization_recurrent(self) -> None:
+        """SSD with BC normalization produces valid output in recurrent mode."""
+        c = ModelConfig(d_model=64, mamba3_bc_norm=True)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        x = torch.randn(1, 1, 64)
+        state = ssd.reset_state(1, x.device)
+        with torch.no_grad():
+            out, new_state = ssd.step(x, state)
+        self.assertEqual(out.shape, (1, 1, 64))
+        self.assertFalse(torch.isnan(out).any())
+
+    def test_combined_mamba3(self) -> None:
+        """All Mamba-3 features together produce valid output."""
+        c = ModelConfig(
+            d_model=64,
+            mamba3_mimo_rank=2,
+            mamba3_trapezoidal=True,
+            mamba3_bc_norm=True,
+        )
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        x = torch.randn(1, 64, 64)
+        with torch.no_grad():
+            y = ssd(x)
+        self.assertEqual(y.shape, (1, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+        self.assertFalse(torch.isinf(y).any())
+        # Test recurrent too
+        state = ssd.reset_state(1, x.device)
+        out, new_state = ssd.step(x[:, :1], state)
+        self.assertEqual(out.shape, (1, 1, 64))
+        self.assertFalse(torch.isnan(out).any())
+
+    def test_mimo_rank_1_is_siso(self) -> None:
+        """MIMO with rank=1 behaves like SISO (no extra params)."""
+        c = ModelConfig(d_model=64, mamba3_mimo_rank=1)
+        ssd = SSD(d_model=64, n_heads=2, d_head=32, n_state=16, chunk_size=32, c=c)
+        # Rank-1 MIMO should have no extra projection
+        self.assertIsNone(ssd.mimo_B_expand)
+        x = torch.randn(2, 32, 64)
+        with torch.no_grad():
+            y = ssd(x)
+        self.assertEqual(y.shape, (2, 32, 64))
+
+    def test_config_validation(self) -> None:
+        """Config rejects invalid Mamba-3 parameters."""
+        with self.assertRaises(ValueError):
+            ModelConfig(mamba3_mimo_rank=-1)
+        with self.assertRaises(ValueError):
+            ModelConfig(mamba3_mimo_rank=64)  # d_head=32, must be <= d_head
+
+    def test_logo_step_with_mamba3(self) -> None:
+        """LoGoAttention.step() works with all Mamba-3 features."""
+        from tinylab.model.logo_attention import LoGoAttention
+        c = ModelConfig(
+            d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32,
+            mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,
+        )
+        model = LoGoAttention(
+            d_model=64, q_heads=2, d_head=32, kv_heads=2, window=32, c=c,
+            logo_global_recurrent=True,
+        )
+        x = torch.randn(1, 1, 64)
+        result = model.step(x)
+        # Returns 4-tuple: (global_out, new_global_state, local_out, new_local_state)
+        self.assertEqual(len(result), 4)
+        global_out, new_global_state, local_out, new_local_state = result
+        self.assertEqual(global_out.shape, (1, 1, 64))
+        self.assertFalse(torch.isnan(global_out).any())
+
+
 if __name__ == "__main__":
     unittest.main()
