@@ -164,6 +164,11 @@ class ModelConfig(BaseModel):
     logo_local_recurrent: bool = False  # Sequential chunk loop for local SSD branch
     logo_global_recurrent: bool = False  # Sequential chunk loop for global SSD branch
 
+    # Mamba-3 alignment (arXiv:2603.15569, ICLR 2026)
+    mamba3_mimo_rank: int = 0  # MIMO SSM rank (0 = disabled, SISO). R=1 recovers Mamba-2.
+    mamba3_trapezoidal: bool = False  # Exponential-trapezoidal discretization (default: exponential-Euler).
+    mamba3_bc_norm: bool = False  # RMS normalization after B,C projections (mirrors QKNorm).
+
     # Mixture of Layers (MoL, arXiv:2605.09516)
     mol_enabled: bool = False  # Enable Mixture of Layers
     mol_d_thin: int = 256  # Reduced dimensionality for thin blocks
@@ -269,6 +274,12 @@ class ModelConfig(BaseModel):
             if self.mol_layers:
                 if max(self.mol_layers) >= self.n_layers:
                     raise ValueError(f"mol_layers max ({max(self.mol_layers)}) must be < n_layers ({self.n_layers})")
+
+        # Validate Mamba-3 config
+        if self.mamba3_mimo_rank < 0:
+            raise ValueError(f"mamba3_mimo_rank must be >= 0, got {self.mamba3_mimo_rank}")
+        if self.mamba3_mimo_rank > 1 and self.mamba3_mimo_rank > self.d_head:
+            raise ValueError(f"mamba3_mimo_rank ({self.mamba3_mimo_rank}) must be <= d_head ({self.d_head})")
 
     def model(self, name: str) -> "ModelConfig":
         """Return a model-specific config copy with overrides applied.
@@ -395,6 +406,10 @@ class ModelConfig(BaseModel):
             "logo_dt_max",
             "logo_local_recurrent",
             "logo_global_recurrent",
+            # Mamba-3 alignment
+            "mamba3_mimo_rank",
+            "mamba3_trapezoidal",
+            "mamba3_bc_norm",
             # Sampled softmax proposal distribution
             "neg_power",
             "neg_floor",
@@ -549,6 +564,7 @@ class ModelConfig(BaseModel):
             "unlikelihood_alpha",
             "unlikelihood_level",
             "unlikelihood_window",
+            "n_rounds",
             "gate_margin",
             "e_start",
             "grow_by",
@@ -610,6 +626,10 @@ class ModelConfig(BaseModel):
             # Sampled softmax proposal distribution
             "neg_power",
             "neg_floor",
+            # Mamba-3 alignment
+            "mamba3_mimo_rank",
+            "mamba3_trapezoidal",
+            "mamba3_bc_norm",
         }
         filtered = {k: v for k, v in data.items() if k in known}
         return cls(**filtered)
@@ -790,6 +810,7 @@ class Config(BaseModel):
             "model": self.model.to_dict(),
             "data": {
                 "sequence_length": self.data.sequence_length,
+                "batch_size": self.data.batch_size,
                 "seq_len_cap": self.data.seq_len_cap,
                 "tokenizer": self.data.tokenizer,
                 "data_source": self.data.data_source,
@@ -800,6 +821,7 @@ class Config(BaseModel):
                 "datasets": [{"key": e.key, "tokens": e.tokens, "mix": e.mix, "weight_decay": e.weight_decay, "lr": e.lr} for e in self.data.datasets],
             },
             "optim": {
+                "name": self.optim.name,
                 "lr": self.optim.lr,
                 "min_lr_ratio": self.optim.min_lr_ratio,
                 "warmup_steps": self.optim.warmup_steps,
@@ -808,6 +830,22 @@ class Config(BaseModel):
                 "beta1": self.optim.beta1,
                 "beta2": self.optim.beta2,
                 "grad_clip": self.optim.grad_clip,
+                # Sophia-G specific
+                "sophia_rho": self.optim.sophia_rho,
+                "sophia_update_interval": self.optim.sophia_update_interval,
+                "sophia_batch_tokens": self.optim.sophia_batch_tokens,
+                # Muon specific
+                "muon_momentum": self.optim.muon_momentum,
+                "muon_ns_steps": self.optim.muon_ns_steps,
+                "muon_ns_coefficients": self.optim.muon_ns_coefficients,
+                "muon_adjust_lr_fn": self.optim.muon_adjust_lr_fn,
+                # AdEMAMix specific
+                "ademamix_alpha": self.optim.ademamix_alpha,
+                "ademamix_beta3_warmup": self.optim.ademamix_beta3_warmup,
+                "ademamix_alpha_warmup": self.optim.ademamix_alpha_warmup,
+                # AdamP specific
+                "ademp_delta": self.optim.ademp_delta,
+                "ademp_wd_ratio": self.optim.ademp_wd_ratio,
             },
             "train": {
                 "tokens_per_step": self.train.tokens_per_step,

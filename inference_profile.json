@@ -1,0 +1,118 @@
+{
+  "checkpoint": "/Users/couchetard/openagent-workspace/private/tinylab/checkpoints/final_composition__d256__5l256__lr0p01__uni__16384__20261201_1323.pt",
+  "config": {
+    "d_model": 256,
+    "n_layers": 5,
+    "n_rounds": 2,
+    "d_ff": 128,
+    "vocab_size": 256,
+    "seq_len": 16384
+  },
+  "params": {
+    "total": 2449818,
+    "trainable": 2449818
+  },
+  "compile_env": {
+    "OMP_NUM_THREADS": "12",
+    "MKL_NUM_THREADS": "12",
+    "OPENBLAS_NUM_THREADS": "12",
+    "TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS": "CPP",
+    "TORCHINDUCTOR_FREEZING": "1",
+    "TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS": "0",
+    "TORCHINDUCTOR_VECTORIZE": "1"
+  },
+  "tests": [
+    {
+      "name": "prompt_short",
+      "prompt": "the cat sat on the",
+      "prompt_len": 18,
+      "avg_ms": 17.3,
+      "tok_s": 1041.0
+    },
+    {
+      "name": "prompt_short",
+      "prompt": "hello world",
+      "prompt_len": 11,
+      "avg_ms": 17.7,
+      "tok_s": 622.0
+    },
+    {
+      "name": "prompt_short",
+      "prompt": "in the beginning there was",
+      "prompt_len": 26,
+      "avg_ms": 17.6,
+      "tok_s": 1480.0
+    },
+    {
+      "name": "prompt_long",
+      "prompt": "the quick brown fox jumps over the lazy dog and then the cat",
+      "prompt_len": 138,
+      "avg_ms": 27.2,
+      "tok_s": 5082.0
+    },
+    {
+      "name": "prompt_compiled",
+      "prompt": "the cat sat on the",
+      "prompt_len": 18,
+      "avg_ms": 14.1,
+      "tok_s": 1276.0,
+      "compile_mode": "reduce-overhead"
+    },
+    {
+      "name": "gen_standard",
+      "prompt": "the cat sat on the",
+      "gen_tokens": 30,
+      "avg_ms": 705.7,
+      "tok_s": 42.5,
+      "sampling": "temp=0.8,top_p=0.95"
+    },
+    {
+      "name": "gen_standard",
+      "prompt": "hello world",
+      "gen_tokens": 30,
+      "avg_ms": 733.1,
+      "tok_s": 40.9,
+      "sampling": "temp=0.8,top_p=0.95"
+    },
+    {
+      "name": "gen_standard",
+      "prompt": "in the beginning there was",
+      "gen_tokens": 30,
+      "avg_ms": 748.5,
+      "tok_s": 40.1,
+      "sampling": "temp=0.8,top_p=0.95"
+    },
+    {
+      "name": "gen_greedy",
+      "prompt": "the cat sat on the",
+      "gen_tokens": 30,
+      "avg_ms": 739.4,
+      "tok_s": 40.6,
+      "sampling": "greedy"
+    },
+    {
+      "name": "gen_dryc",
+      "prompt": "the cat sat on the",
+      "gen_tokens": 30,
+      "avg_ms": 746.4,
+      "tok_s": 40.2,
+      "sampling": "dry-c"
+    },
+    {
+      "name": "gen_lz",
+      "prompt": "the cat sat on the",
+      "gen_tokens": 30,
+      "avg_ms": 756.2,
+      "tok_s": 39.7,
+      "sampling": "lz-penalty"
+    },
+    {
+      "name": "gen_combined",
+      "prompt": "the cat sat on the",
+      "gen_tokens": 30,
+      "avg_ms": 751.1,
+      "tok_s": 39.9,
+      "sampling": "dry-c+lz"
+    }
+  ]
+}

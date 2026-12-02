@@ -18,12 +18,16 @@ data:
   tokenizer: unicode
 model:
   act: relu2
-  d_ff: 256
+  d_ff: 128
   d_head: 64
   d_model: 256
   kv_heads: 1
   logo: true
   logo_local_mode: ssd
+  logo_local_window: 32
+  logo_local_chunk_size: 128
+  logo_global_window: 512
+  logo_global_chunk_size: 512
   n_experts: 2
   n_layers: 5
   n_rounds: 2
@@ -33,8 +37,6 @@ model:
   type: composition
   vocab_size: 256
   window: 128        # SWA window for non-logo mixer blocks
-  logo_window: 32    # LoGo local branch window (separate from SWA window)
-  chunk_size: 512    # global SSD chunk size (optimal: 512)
 optim:
   beta1: 0.9
   beta2: 0.95
@@ -56,7 +58,7 @@ pipeline:
   rope_base: 262144.0
   seed: 52
   sequence_length: 16384
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 4
   dataset: nemotron-pretrain-economics
   lr: 0.01
@@ -64,7 +66,7 @@ pipeline:
   rope_base: 262144.0
   seed: 62
   sequence_length: 16384
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 4
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
@@ -72,7 +74,7 @@ pipeline:
   rope_base: 262144.0
   seed: 72
   sequence_length: 16384
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 4
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
@@ -80,7 +82,7 @@ pipeline:
   rope_base: 262144.0
   seed: 82
   sequence_length: 16384
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 4
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
@@ -88,7 +90,7 @@ pipeline:
   rope_base: 262144.0
   seed: 92
   sequence_length: 16384
-  total_tokens: 5242880
+  total_tokens: 524288
 # === Pretrain 32K (rope_base=262144, seq_len=32768) ===
 - batch_size: 2
   dataset: nemotron-pretrain-formal-logic
@@ -97,7 +99,7 @@ pipeline:
   rope_base: 262144.0
   seed: 102
   sequence_length: 32768
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 2
   dataset: nemotron-pretrain-economics
   lr: 0.01
@@ -105,7 +107,7 @@ pipeline:
   rope_base: 262144.0
   seed: 112
   sequence_length: 32768
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 2
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
@@ -113,7 +115,7 @@ pipeline:
   rope_base: 262144.0
   seed: 122
   sequence_length: 32768
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 2
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
@@ -121,7 +123,7 @@ pipeline:
   rope_base: 262144.0
   seed: 132
   sequence_length: 32768
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 2
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
@@ -129,7 +131,7 @@ pipeline:
   rope_base: 262144.0
   seed: 142
   sequence_length: 32768
-  total_tokens: 5242880
+  total_tokens: 524288
 # === Pretrain 64K (rope_base=262144, seq_len=65536) ===
 - batch_size: 1
   dataset: nemotron-pretrain-formal-logic
@@ -138,7 +140,7 @@ pipeline:
   rope_base: 262144.0
   seed: 152
   sequence_length: 65536
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-economics
   lr: 0.01
@@ -146,7 +148,7 @@ pipeline:
   rope_base: 262144.0
   seed: 162
   sequence_length: 65536
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
@@ -154,7 +156,7 @@ pipeline:
   rope_base: 262144.0
   seed: 172
   sequence_length: 65536
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
@@ -162,7 +164,7 @@ pipeline:
   rope_base: 262144.0
   seed: 182
   sequence_length: 65536
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
@@ -170,7 +172,7 @@ pipeline:
   rope_base: 262144.0
   seed: 192
   sequence_length: 65536
-  total_tokens: 5242880
+  total_tokens: 524288
 # === Pretrain 128K (rope_base=262144, seq_len=131072) ===
 - batch_size: 1
   dataset: nemotron-pretrain-formal-logic
@@ -179,7 +181,7 @@ pipeline:
   rope_base: 262144.0
   seed: 202
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-economics
   lr: 0.01
@@ -187,7 +189,7 @@ pipeline:
   rope_base: 262144.0
   seed: 212
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-multiple-choice
   lr: 0.01
@@ -195,7 +197,7 @@ pipeline:
   rope_base: 262144.0
   seed: 222
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-unconditional-algorithmic
   lr: 0.01
@@ -203,7 +205,7 @@ pipeline:
   rope_base: 262144.0
   seed: 232
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
 - batch_size: 1
   dataset: nemotron-pretrain-code-concepts
   lr: 0.01
@@ -211,7 +213,7 @@ pipeline:
   rope_base: 262144.0
   seed: 242
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
 # === SFT stages (rope_base=262144, seq_len=131072) ===
 - batch_size: 1
   dataset: nemotron-rl-math-open-math-reasoning
@@ -220,7 +222,7 @@ pipeline:
   rope_base: 262144.0
   seed: 302
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 - batch_size: 1
@@ -230,7 +232,7 @@ pipeline:
   rope_base: 262144.0
   seed: 312
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 - batch_size: 1
@@ -240,7 +242,7 @@ pipeline:
   rope_base: 262144.0
   seed: 322
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 - batch_size: 1
@@ -250,7 +252,7 @@ pipeline:
   rope_base: 262144.0
   seed: 332
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 - batch_size: 1
@@ -260,7 +262,7 @@ pipeline:
   rope_base: 262144.0
   seed: 342
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 - batch_size: 1
@@ -270,7 +272,7 @@ pipeline:
   rope_base: 262144.0
   seed: 352
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 - batch_size: 1
@@ -280,7 +282,7 @@ pipeline:
   rope_base: 262144.0
   seed: 362
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 - batch_size: 1
@@ -290,7 +292,7 @@ pipeline:
   rope_base: 262144.0
   seed: 372
   sequence_length: 131072
-  total_tokens: 5242880
+  total_tokens: 524288
   warmup_pct: 0.05
   weight_decay: 0.01
 train:

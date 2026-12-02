@@ -139,6 +139,13 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             elif isinstance(mol_layers, str) and mol_layers.strip():
                 mol_layers = tuple(int(x) for x in mol_layers.split(","))
             object.__setattr__(config.model, "mol_layers", mol_layers if mol_layers else ())
+        # Mamba-3 alignment (arXiv:2603.15569)
+        if "mamba3_mimo_rank" in exp_model:
+            object.__setattr__(config.model, "mamba3_mimo_rank", exp_model["mamba3_mimo_rank"])
+        if "mamba3_trapezoidal" in exp_model:
+            object.__setattr__(config.model, "mamba3_trapezoidal", exp_model["mamba3_trapezoidal"])
+        if "mamba3_bc_norm" in exp_model:
+            object.__setattr__(config.model, "mamba3_bc_norm", exp_model["mamba3_bc_norm"])
         # LoGo attention
         if "logo" in exp_model:
             object.__setattr__(config.model, "logo", exp_model["logo"])

@@ -1009,6 +1009,8 @@ def main() -> None:
             "mol_enabled", "mol_d_thin", "mol_n_blocks", "mol_k_active",
             "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
             "logo", "logo_pool_ratio", "logo_window",
+            # Mamba-3 alignment
+            "mamba3_mimo_rank", "mamba3_trapezoidal", "mamba3_bc_norm",
         ):
             _v = getattr(config.model, _k, None)
             if _v is not None:
