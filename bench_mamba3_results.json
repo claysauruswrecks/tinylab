@@ -1,0 +1,47 @@
+[
+  {
+    "name": "baseline",
+    "params": 7441665,
+    "train_tok_s": 2276.206783540043,
+    "avg_loss": 0.004021564417053014,
+    "overrides": {}
+  },
+  {
+    "name": "trapezoidal",
+    "params": 7441665,
+    "train_tok_s": 2436.464960247027,
+    "avg_loss": 0.0036968867876566946,
+    "overrides": {
+      "mamba3_trapezoidal": true
+    }
+  },
+  {
+    "name": "mimo_r2",
+    "params": 7441665,
+    "train_tok_s": 2441.4453921531176,
+    "avg_loss": 0.002630160434637219,
+    "overrides": {
+      "mamba3_mimo_rank": 2
+    }
+  },
+  {
+    "name": "bc_norm",
+    "params": 7441665,
+    "train_tok_s": 2418.8691568236623,
+    "avg_loss": 0.005854316079057753,
+    "overrides": {
+      "mamba3_bc_norm": true
+    }
+  },
+  {
+    "name": "all",
+    "params": 7441665,
+    "train_tok_s": 2447.5169144936503,
+    "avg_loss": 0.006279938761144877,
+    "overrides": {
+      "mamba3_mimo_rank": 2,
+      "mamba3_trapezoidal": true,
+      "mamba3_bc_norm": true
+    }
+  }
+]

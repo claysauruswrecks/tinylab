@@ -1,0 +1,37 @@
+/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/models.py:356: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  re_inject, model.N, model.alpha, float(model.alpha_reinject),
+/Users/couchetard/openagent-workspace/private/tinylab/tinylab/train/models.py:347: UserWarning: CompositionModel: layers=6, rounds=3, re_inject=True, unrolled_depth=15, alpha=5.48, alpha_reinject=0.091, sample_softmax=False, n_negatives=128, unlikelihood_alpha=0.00, unlikelihood_level=token, gating_type=softmax, spark_density=1.0, hapax=False, hapax_window=128, lookup_ffn=False, lookup_hash_bits=8, lookup_n_hashes=4, stochastic_act=False, stochastic_sparsity=0.9, venom_sparsity=0.0, wasi_rank=0, n_shared=0, mol_enabled=False, mol_d_thin=256, mol_n_blocks=4, mol_k_active=1, params=7,441,665
+  warnings.warn(
+
+=== baseline ===
+  Params: 7,441,665
+  Step 0: loss=0.0062
+  Train tok/s: 2276.2
+  Avg loss: 0.0040
+
+=== trapezoidal ===
+  Params: 7,441,665
+  Step 0: loss=0.0058
+  Train tok/s: 2436.5
+  Avg loss: 0.0037
+
+=== mimo_r2 ===
+  Params: 7,441,665
+  Step 0: loss=0.0039
+  Train tok/s: 2441.4
+  Avg loss: 0.0026
+
+=== bc_norm ===
+  Params: 7,441,665
+  Step 0: loss=0.0104
+  Train tok/s: 2418.9
+  Avg loss: 0.0059
+
+=== all ===
+  Params: 7,441,665
+  Step 0: loss=0.0090
+  Train tok/s: 2447.5
+  Avg loss: 0.0063
+
+Results saved to bench_mamba3_results.json
