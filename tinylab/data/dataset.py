@@ -1501,6 +1501,20 @@ class _SpawnIterable(torch.utils.data.IterableDataset):
         if worker_info is not None:
             worker_id = worker_info.id
             num_workers = worker_info.num_workers
+
+            # macOS only: demote data worker threads to efficiency cores.
+            # BACKGROUND QoS tells the Apple Silicon scheduler to place
+            # these threads on E-cores, freeing P-cores for the training loop.
+            # This is a hint — the scheduler may still move threads under
+            # extreme load, but it prevents E-cores from being starved.
+            try:
+                import ctypes, ctypes.util
+                _libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+                _libc.pthread_set_qos_class_self_np.argtypes = [ctypes.c_uint, ctypes.c_int]
+                QOS_BACKGROUND = 0x09  # 9
+                _libc.pthread_set_qos_class_self_np(QOS_BACKGROUND, 0)
+            except Exception:
+                pass  # non-macOS or ctypes unavailable — no-op
         else:
             worker_id = 0
             num_workers = 1

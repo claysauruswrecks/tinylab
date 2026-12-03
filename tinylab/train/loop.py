@@ -104,6 +104,20 @@ def training_loop(session: TrainingSession) -> None:
     - Checkpointing
     - Final metrics output
     """
+    # macOS only: pin main thread to performance cores via QoS hint.
+    # On Apple Silicon the scheduler routes USER_INITIATED threads to P-cores.
+    # This is a hint, not a hard pin — macOS may still spill to E-cores
+    # under extreme saturation, but it prevents the scheduler from demoting
+    # the training loop to E-cores when other system threads are active.
+    try:
+        import ctypes, ctypes.util
+        _libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+        _libc.pthread_set_qos_class_self_np.argtypes = [ctypes.c_uint, ctypes.c_int]
+        QOS_USER_INITIATED = 0x19  # 25
+        _libc.pthread_set_qos_class_self_np(QOS_USER_INITIATED, 0)
+    except Exception:
+        pass  # non-macOS or ctypes unavailable — no-op
+
     model = session.model
     optimizer = session.optimizer
     scheduler = session.scheduler
