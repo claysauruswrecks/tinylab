@@ -1,0 +1,724 @@
+[
+  {
+    "name": "baseline",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "swa",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 8492.8,
+        "time_s": 0.008,
+        "loss": 0.0044
+      },
+      "256": {
+        "tok_s": 18583.8,
+        "time_s": 0.014,
+        "loss": 0.0007
+      },
+      "1024": {
+        "tok_s": 31754.1,
+        "time_s": 0.032,
+        "loss": 0.0094
+      },
+      "4096": {
+        "tok_s": 48405.2,
+        "time_s": 0.085,
+        "loss": 0.0035
+      },
+      "16384": {
+        "tok_s": 44609.0,
+        "time_s": 0.367,
+        "loss": 0.0066
+      }
+    }
+  },
+  {
+    "name": "ssd_local",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 2903.8,
+        "time_s": 0.022,
+        "loss": 0.004
+      },
+      "256": {
+        "tok_s": 11726.2,
+        "time_s": 0.022,
+        "loss": 0.0037
+      },
+      "1024": {
+        "tok_s": 21822.6,
+        "time_s": 0.047,
+        "loss": 0.0072
+      },
+      "4096": {
+        "tok_s": 29558.9,
+        "time_s": 0.139,
+        "loss": 0.0055
+      },
+      "16384": {
+        "tok_s": 32715.6,
+        "time_s": 0.501,
+        "loss": 0.0029
+      }
+    }
+  },
+  {
+    "name": "ssd_local_w128",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": 128,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 4157.3,
+        "time_s": 0.015,
+        "loss": 0.0094
+      },
+      "256": {
+        "tok_s": 12547.0,
+        "time_s": 0.02,
+        "loss": 0.0049
+      },
+      "1024": {
+        "tok_s": 18772.9,
+        "time_s": 0.055,
+        "loss": 0.0158
+      },
+      "4096": {
+        "tok_s": 27547.6,
+        "time_s": 0.149,
+        "loss": 0.0097
+      },
+      "16384": {
+        "tok_s": 32949.3,
+        "time_s": 0.497,
+        "loss": 0.0012
+      }
+    }
+  },
+  {
+    "name": "ssd_local_w512",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": 512,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3536.2,
+        "time_s": 0.018,
+        "loss": 0.0123
+      },
+      "256": {
+        "tok_s": 12132.2,
+        "time_s": 0.021,
+        "loss": 0.0037
+      },
+      "1024": {
+        "tok_s": 21134.4,
+        "time_s": 0.048,
+        "loss": 0.0069
+      },
+      "4096": {
+        "tok_s": 32252.2,
+        "time_s": 0.127,
+        "loss": 0.0076
+      },
+      "16384": {
+        "tok_s": 32455.7,
+        "time_s": 0.505,
+        "loss": 0.0089
+      }
+    }
+  },
+  {
+    "name": "ssd_local_w1024",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": 1024,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3282.2,
+        "time_s": 0.019,
+        "loss": 0.0016
+      },
+      "256": {
+        "tok_s": 13786.0,
+        "time_s": 0.019,
+        "loss": 0.0041
+      },
+      "1024": {
+        "tok_s": 19830.1,
+        "time_s": 0.052,
+        "loss": 0.0015
+      },
+      "4096": {
+        "tok_s": 26601.7,
+        "time_s": 0.154,
+        "loss": 0.0077
+      },
+      "16384": {
+        "tok_s": 32571.1,
+        "time_s": 0.503,
+        "loss": 0.0025
+      }
+    }
+  },
+  {
+    "name": "ssd_local_c64",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": 64,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3084.9,
+        "time_s": 0.021,
+        "loss": 0.0084
+      },
+      "256": {
+        "tok_s": 12292.3,
+        "time_s": 0.021,
+        "loss": 0.0013
+      },
+      "1024": {
+        "tok_s": 21102.8,
+        "time_s": 0.049,
+        "loss": 0.0021
+      },
+      "4096": {
+        "tok_s": 29662.7,
+        "time_s": 0.138,
+        "loss": 0.0245
+      },
+      "16384": {
+        "tok_s": 31965.3,
+        "time_s": 0.513,
+        "loss": 0.0022
+      }
+    }
+  },
+  {
+    "name": "ssd_local_c128",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": 128,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 2644.3,
+        "time_s": 0.024,
+        "loss": 0.0064
+      },
+      "256": {
+        "tok_s": 11922.8,
+        "time_s": 0.021,
+        "loss": 0.0102
+      },
+      "1024": {
+        "tok_s": 20752.0,
+        "time_s": 0.049,
+        "loss": 0.0083
+      },
+      "4096": {
+        "tok_s": 26854.5,
+        "time_s": 0.153,
+        "loss": 0.0024
+      },
+      "16384": {
+        "tok_s": 33916.5,
+        "time_s": 0.483,
+        "loss": 0.0041
+      }
+    }
+  },
+  {
+    "name": "ssd_local_c256",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": 256,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3635.3,
+        "time_s": 0.018,
+        "loss": 0.0157
+      },
+      "256": {
+        "tok_s": 11022.0,
+        "time_s": 0.023,
+        "loss": 0.0103
+      },
+      "1024": {
+        "tok_s": 18257.6,
+        "time_s": 0.056,
+        "loss": 0.0083
+      },
+      "4096": {
+        "tok_s": 36977.8,
+        "time_s": 0.111,
+        "loss": 0.0124
+      },
+      "16384": {
+        "tok_s": 32297.6,
+        "time_s": 0.507,
+        "loss": 0.015
+      }
+    }
+  },
+  {
+    "name": "ssd_global_w128",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": 128,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 5137.9,
+        "time_s": 0.012,
+        "loss": 0.0072
+      },
+      "256": {
+        "tok_s": 9471.1,
+        "time_s": 0.027,
+        "loss": 0.0092
+      },
+      "1024": {
+        "tok_s": 22482.9,
+        "time_s": 0.046,
+        "loss": 0.0098
+      },
+      "4096": {
+        "tok_s": 30157.0,
+        "time_s": 0.136,
+        "loss": 0.0078
+      },
+      "16384": {
+        "tok_s": 33333.2,
+        "time_s": 0.492,
+        "loss": 0.0036
+      }
+    }
+  },
+  {
+    "name": "ssd_global_w512",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": 512,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3164.7,
+        "time_s": 0.02,
+        "loss": 0.0035
+      },
+      "256": {
+        "tok_s": 14907.2,
+        "time_s": 0.017,
+        "loss": 0.0044
+      },
+      "1024": {
+        "tok_s": 18250.5,
+        "time_s": 0.056,
+        "loss": 0.0046
+      },
+      "4096": {
+        "tok_s": 24694.4,
+        "time_s": 0.166,
+        "loss": 0.0083
+      },
+      "16384": {
+        "tok_s": 34361.6,
+        "time_s": 0.477,
+        "loss": 0.003
+      }
+    }
+  },
+  {
+    "name": "ssd_global_w1024",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": 1024,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 2655.2,
+        "time_s": 0.024,
+        "loss": 0.0066
+      },
+      "256": {
+        "tok_s": 11423.1,
+        "time_s": 0.022,
+        "loss": 0.0036
+      },
+      "1024": {
+        "tok_s": 20412.0,
+        "time_s": 0.05,
+        "loss": 0.0011
+      },
+      "4096": {
+        "tok_s": 31420.5,
+        "time_s": 0.13,
+        "loss": 0.0143
+      },
+      "16384": {
+        "tok_s": 32882.9,
+        "time_s": 0.498,
+        "loss": 0.0036
+      }
+    }
+  },
+  {
+    "name": "ssd_global_c64",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": 64
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 4611.2,
+        "time_s": 0.014,
+        "loss": 0.0102
+      },
+      "256": {
+        "tok_s": 9782.5,
+        "time_s": 0.026,
+        "loss": 0.0045
+      },
+      "1024": {
+        "tok_s": 19270.6,
+        "time_s": 0.053,
+        "loss": 0.0041
+      },
+      "4096": {
+        "tok_s": 27780.6,
+        "time_s": 0.147,
+        "loss": 0.0038
+      },
+      "16384": {
+        "tok_s": 32414.2,
+        "time_s": 0.505,
+        "loss": 0.0019
+      }
+    }
+  },
+  {
+    "name": "ssd_global_c128",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": 128
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 2983.1,
+        "time_s": 0.021,
+        "loss": 0.0159
+      },
+      "256": {
+        "tok_s": 11847.6,
+        "time_s": 0.022,
+        "loss": 0.0042
+      },
+      "1024": {
+        "tok_s": 20728.6,
+        "time_s": 0.049,
+        "loss": 0.0045
+      },
+      "4096": {
+        "tok_s": 26872.9,
+        "time_s": 0.152,
+        "loss": 0.0038
+      },
+      "16384": {
+        "tok_s": 33244.4,
+        "time_s": 0.493,
+        "loss": 0.0089
+      }
+    }
+  },
+  {
+    "name": "ssd_global_c256",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": 256
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3162.6,
+        "time_s": 0.02,
+        "loss": 0.005
+      },
+      "256": {
+        "tok_s": 11432.4,
+        "time_s": 0.022,
+        "loss": 0.0038
+      },
+      "1024": {
+        "tok_s": 20670.0,
+        "time_s": 0.05,
+        "loss": 0.0049
+      },
+      "4096": {
+        "tok_s": 35059.1,
+        "time_s": 0.117,
+        "loss": 0.0021
+      },
+      "16384": {
+        "tok_s": 32882.1,
+        "time_s": 0.498,
+        "loss": 0.0105
+      }
+    }
+  },
+  {
+    "name": "ssd_both_w128",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": 128,
+      "logo_global_window": 128,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 2917.8,
+        "time_s": 0.022,
+        "loss": 0.0075
+      },
+      "256": {
+        "tok_s": 11197.2,
+        "time_s": 0.023,
+        "loss": 0.0014
+      },
+      "1024": {
+        "tok_s": 21261.8,
+        "time_s": 0.048,
+        "loss": 0.0051
+      },
+      "4096": {
+        "tok_s": 31710.3,
+        "time_s": 0.129,
+        "loss": 0.0136
+      },
+      "16384": {
+        "tok_s": 35411.5,
+        "time_s": 0.463,
+        "loss": 0.004
+      }
+    }
+  },
+  {
+    "name": "ssd_both_w512",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": 512,
+      "logo_global_window": 512,
+      "logo_local_chunk_size": null,
+      "logo_global_chunk_size": null
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 2814.3,
+        "time_s": 0.023,
+        "loss": 0.0054
+      },
+      "256": {
+        "tok_s": 11866.2,
+        "time_s": 0.022,
+        "loss": 0.0046
+      },
+      "1024": {
+        "tok_s": 20827.9,
+        "time_s": 0.049,
+        "loss": 0.006
+      },
+      "4096": {
+        "tok_s": 30706.2,
+        "time_s": 0.133,
+        "loss": 0.0025
+      },
+      "16384": {
+        "tok_s": 32770.1,
+        "time_s": 0.5,
+        "loss": 0.0079
+      }
+    }
+  },
+  {
+    "name": "ssd_both_c64",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": 64,
+      "logo_global_chunk_size": 64
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3193.1,
+        "time_s": 0.02,
+        "loss": 0.0054
+      },
+      "256": {
+        "tok_s": 14152.0,
+        "time_s": 0.018,
+        "loss": 0.0185
+      },
+      "1024": {
+        "tok_s": 18650.5,
+        "time_s": 0.055,
+        "loss": 0.01
+      },
+      "4096": {
+        "tok_s": 27726.1,
+        "time_s": 0.148,
+        "loss": 0.0115
+      },
+      "16384": {
+        "tok_s": 32474.3,
+        "time_s": 0.505,
+        "loss": 0.011
+      }
+    }
+  },
+  {
+    "name": "ssd_both_c128",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": null,
+      "logo_global_window": null,
+      "logo_local_chunk_size": 128,
+      "logo_global_chunk_size": 128
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 3006.3,
+        "time_s": 0.021,
+        "loss": 0.0018
+      },
+      "256": {
+        "tok_s": 11674.0,
+        "time_s": 0.022,
+        "loss": 0.0078
+      },
+      "1024": {
+        "tok_s": 25432.6,
+        "time_s": 0.04,
+        "loss": 0.0088
+      },
+      "4096": {
+        "tok_s": 26692.3,
+        "time_s": 0.153,
+        "loss": 0.0121
+      },
+      "16384": {
+        "tok_s": 32734.9,
+        "time_s": 0.501,
+        "loss": 0.0109
+      }
+    }
+  },
+  {
+    "name": "ssd_both_w256_c256",
+    "params": 7441665,
+    "overrides": {
+      "logo_local_mode": "ssd",
+      "logo_local_window": 256,
+      "logo_global_window": 256,
+      "logo_local_chunk_size": 256,
+      "logo_global_chunk_size": 256
+    },
+    "parallel": {
+      "64": {
+        "tok_s": 2688.6,
+        "time_s": 0.024,
+        "loss": 0.0234
+      },
+      "256": {
+        "tok_s": 11508.1,
+        "time_s": 0.022,
+        "loss": 0.0073
+      },
+      "1024": {
+        "tok_s": 20258.9,
+        "time_s": 0.051,
+        "loss": 0.0087
+      },
+      "4096": {
+        "tok_s": 30036.0,
+        "time_s": 0.136,
+        "loss": 0.0134
+      },
+      "16384": {
+        "tok_s": 33401.9,
+        "time_s": 0.491,
+        "loss": 0.0071
+      }
+    }
+  }
+]
