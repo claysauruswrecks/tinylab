@@ -1,58 +1,62 @@
 # Dataset Token Counts
 
-All counts are for the **composition-optimized-smoketest** YAML pipeline (`experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml`), tokenizer: **unicode** (256-byte vocab), epoch=1.
+All counts are for the **composition-optimized-smoketest** YAML pipeline (`experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml`), tokenizer: **unicode** (256-byte vocab).
 
 ## How counts are computed
 
-The training loop uses `dataset.num_samples × sequence_length` to estimate total tokens per epoch. Each HF dataset reports `num_samples=8192`. The local `little_curriculum_math` parquet has 79,543 rows.
+The unicode tokenizer counts **1 byte = 1 token**. Each dataset's total tokens = `num_rows x avg_bytes_per_row`.
+
+**Important**: `dataset.num_samples=8192` is a hardcoded default in `TokenizedDataset.__init__` that is **never used for HF datasets**. The dataset streams infinitely. The pipeline consumes `total_tokens` per stage (5M tokens each).
+
+Row counts measured from cached parquet files via PyArrow metadata. Average bytes/sample measured from actual parquet data samples.
 
 ## Pretrain datasets (5 configs)
 
-All from `nvidia/Nemotron-Pretraining-Specialized-v1.1`, each config has **8,192 samples**.
+All from `nvidia/Nemotron-Pretraining-Specialized-v1.1`. Average: ~2,860 bytes/sample.
 
-| Dataset config | Samples | 16K tokens | 32K tokens | 64K tokens | 128K tokens |
-|---|---|---|---|---|---|
-| Nemotron-Pretraining-Formal-Logic | 8,192 | 134M | 268M | 537M | 1.07B |
-| Nemotron-Pretraining-Economics | 8,192 | 134M | 268M | 537M | 1.07B |
-| Nemotron-Pretraining-Multiple-Choice | 8,192 | 134M | 268M | 537M | 1.07B |
-| Nemotron-Pretraining-Unconditional-Algorithmic | 8,192 | 134M | 268M | 537M | 1.07B |
-| Nemotron-Pretraining-Code-Concepts | 8,192 | 134M | 268M | 537M | 1.07B |
-
-## SFT datasets (7 configs)
-
-Each HF dataset has **8,192 samples**. All SFT stages use 128K sequence length.
-
-| Dataset | HF Source | Samples | 128K tokens |
+| Dataset config | Rows | Avg bytes/row | Total tokens (unicode) |
 |---|---|---|---|
-| nemotron-rl-math-open-math-reasoning | nvidia/Nemotron-RL-math-OpenMathReasoning | 8,192 | 1.07B |
-| nemotron-rl-math-stack-overflow | nvidia/Nemotron-RL-math-stack_overflow | 8,192 | 1.07B |
-| nemotron-sft-math-v4-opencode | nvidia/OpenCodeReasoning (split_0) | 8,192 | 1.07B |
-| nemotron-rl-math-advanced-calculations | nvidia/Nemotron-RL-math-advanced_calculations | 8,192 | 1.07B |
-| nemotron-sft-math-v4 | nvidia/Nemotron-SFT-Math-v4 | 8,192 | 1.07B |
-| nemotron-math-proofs-v2 | nvidia/Nemotron-Math-Proofs-v2 | 8,192 | 1.07B |
-| nemotron-math-human-reasoning | nvidia/Nemotron-Math-HumanReasoning | 8,192 | 1.07B |
+| Formal-Logic | 490,648 | 2,860 | 1.40B |
+| Economics | 345,455 | 2,860 | 0.99B |
+| Multiple-Choice | 3,529,348 | 2,860 | 10.09B |
+| Unconditional-Algorithmic | 181,236 | 2,860 | 0.52B |
+| Code-Concepts | 15,225,409 | 2,860 | 43.54B |
+| **TOTAL** | **19,772,096** | | **56.55B** |
+
+## SFT datasets
+
+| Dataset | Rows | Avg bytes/row | Total tokens (unicode) | Cache status |
+|---|---|---|---|---|
+| Nemotron-SFT-Math-v4 | 545,431 | 65,348 | 35.64B | Cached |
+| OpenCodeReasoning (split_0) | 735,255 | 1,680 | 1.24B | Cached |
+| Nemotron-RL-math-advanced_calculations | 6,000 | 57 | 342K | Cached |
+| Nemotron-RL-math-OpenMathReasoning | — | — | — | Not cached |
+| Nemotron-RL-math-stack_overflow | — | — | — | Not cached |
+| Nemotron-Math-Proofs-v2 | — | — | — | Not cached |
+| Nemotron-Math-HumanReasoning | — | — | — | Not cached |
 
 ## Local datasets
 
-| Dataset | Source | Rows | Raw chars (problem col) | 128K tokens |
+| Dataset | Source | Rows | Avg bytes/row | Total tokens (unicode) |
 |---|---|---|---|---|
-| little_curriculum_math | local parquet | 79,543 | 10,160,362 | 10.43B |
+| LittleCurriculum-Chat | cached parquet | 564,330 | 571 | 0.32B |
+| little_curriculum_math | local parquet (training) | 79,543 | ~128 | ~10M |
 
 ## Pipeline stage token budget
 
 Each stage requests **5,242,880 tokens** (5M).
 
-| Stage seq_len | Stage budget | Dataset tokens (epoch=1) | Epochs consumed | % of dataset |
-|---|---|---|---|---|
-| 16K | 5M | 134M | 0.0391 | 3.91% |
-| 32K | 5M | 268M | 0.0195 | 1.95% |
-| 64K | 5M | 537M | 0.0098 | 0.98% |
-| 128K | 5M | 1.07B | 0.0049 | 0.49% |
+| Stage seq_len | Stage budget | Sequences consumed |
+|---|---|---|
+| 16K | 5M | 322 |
+| 32K | 5M | 161 |
+| 64K | 5M | 81 |
+| 128K | 5M | 40 |
 
 ## Pipeline summary (27 stages)
 
-The pipeline has **27 stages**: 5 pretrain datasets × 4 sequence lengths (16K/32K/64K/128K) = **20 stages**, plus **7 SFT stages** at 128K.
+The pipeline has **27 stages**: 5 pretrain datasets x 4 sequence lengths (16K/32K/64K/128K) = **20 stages**, plus **7 SFT stages** at 128K.
 
-Total pipeline token budget: 27 × 5M = **135M tokens**.
+Total pipeline token budget: 27 x 5M = **135M tokens**.
 
-Each stage uses less than 1% of its dataset, so the pipeline streams through each dataset without completing a full epoch.
+Each stage uses **<0.1%** of its dataset. The pipeline streams through each dataset without completing a full epoch.
