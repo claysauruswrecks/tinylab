@@ -92,7 +92,7 @@ def benchmark_parallel(model, config, seq_len, n_runs=5, compile_model=False):
 def main():
     import argparse
     parser = argparse.ArgumentParser(description="Mamba-3 LoGo param sweep")
-    parser.add_argument("--seq-lens", nargs="+", type=int, default=[64, 256, 1024, 4096, 16384])
+    parser.add_argument("--seq-lens", nargs="+", type=int, default=[16384, 32768, 65536, 131072])
     parser.add_argument("--compile", action="store_true", help="Run with torch.compile")
     parser.add_argument("--parallel-runs", type=int, default=5)
     parser.add_argument("--output", type=str, default="bench_mamba3_logo_sweep.json")
