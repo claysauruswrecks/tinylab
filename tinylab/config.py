@@ -702,6 +702,7 @@ class DataConfig(BaseModel):
     data_source: str = "huggingface"  # "huggingface", "mathcamps", "local"
     # Legacy: "littlelearner/LittleCurriculum-Chat" (disabled by default, use --dataset-name to enable)
     data_file: str = ""  # local parquet path when data_source="local"
+    num_workers: int = 4  # DataLoader workers for parallel preprocessing (0 = single-threaded)
     # New: multi-dataset pipeline support
     datasets: list[DatasetEntry] = field(default_factory=list)
 

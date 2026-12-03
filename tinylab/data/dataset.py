@@ -157,6 +157,9 @@ class TokenizedDataset:
         # Internal token buffer shared across calls.
         self._buffer: list[int] = []
 
+        # Worker offset for multiprocessing sharding.
+        self._worker_offset = 0
+
         # Dataset configuration.
         self.dataset_name = dataset_name
         self.dataset_config = dataset_config
@@ -201,6 +204,42 @@ class TokenizedDataset:
 
         # Lazy-loaded streaming dataset.
         self._dataset = None  # type: Optional[Any]
+
+    # -- pickling support (spawn-safe multiprocessing) ------------------------
+
+    def __getstate__(self) -> dict:
+        """Serialize constructor args for spawn-safe pickling."""
+        state = self.__dict__.copy()
+        # Remove unpicklable attributes (tokenizers, datasets).
+        state["tokenizer"] = None
+        state["_dataset"] = None
+        return state
+
+    def __setstate__(self, state: dict) -> None:
+        """Restore state and reconstruct unpicklable attributes."""
+        self.__dict__.update(state)
+        # Reconstruct tokenizer from constructor args.
+        if self.tokenizer is None:
+            if self._tokenizer_type == "amx_bpe":
+                self.tokenizer = self._load_amx_tokenizer()
+            elif self._tokenizer_type == "bpe":
+                self.tokenizer = ensure_tokenizer(
+                    self.tokenizer_name, self.cache_dir / ".." / "tokenizer"
+                )
+            elif self._tokenizer_type == "unicode":
+                from .tokenizer import UnicodeTokenizer
+                self.tokenizer = UnicodeTokenizer(vocab_size=self.model_vocab_size)
+            elif self._tokenizer_type == "byte_only":
+                from .byte_tokenizer import ByteTokenizer
+                self.tokenizer = ByteTokenizer(vocab_size=self.model_vocab_size)
+            elif self._tokenizer_type == "closed_vocab":
+                from .closed_vocab import build_closed_vocab
+                self.tokenizer = build_closed_vocab(
+                    [], vocab_size=self.model_vocab_size, min_freq=1
+                )
+            else:
+                raise ValueError(f"Unknown tokenizer_type: {self._tokenizer_type!r}")
+        # _dataset is lazy-loaded and will be reconstructed on access.
 
     def _load_amx_tokenizer(self) -> Any:
         """Load the AMX vendor's ByteLevel BPE tokenizer.
@@ -618,9 +657,28 @@ class TokenizedDataset:
             split_name = "train" if "train" in splits else splits[0]
             split_data = stream[split_name]
 
-            # Apply shuffle only for HF Dataset objects (not plain lists).
-            # HF datasets 5.x removed buffer_size; use seed only.
-            if hasattr(split_data, "shuffle"):
+            # Apply shuffle only for HF IterableDataset objects (not plain lists
+            # or map-style Dataset).  HF 5.x shuffle() collapses num_shards to 1,
+            # which disables multiprocessing in PyTorch DataLoader.
+            _bypass_hf_worker_info = False
+            if hasattr(split_data, "shuffle") and hasattr(split_data, "reshard"):
+                # Ensure enough logical shards for num_workers parallelism.
+                # reshard() splits Parquet by row group, creating more shards.
+                split_data = split_data.reshard()
+                split_data = split_data.shuffle(
+                    seed=self.seed, max_buffer_input_shards=1,
+                )
+                # HF IterableDataset inherits from torch.utils.data.IterableDataset.
+                # When inside a PyTorch worker, HF's __iter__ calls _iter_pytorch
+                # which checks ex_iterable.num_shards and may stop workers if
+                # num_shards < num_workers. We bypass HF's PyTorch integration
+                # by hiding get_worker_info() during iteration — our outer
+                # _SpawnIterable already handles correct sharding.
+                orig_get_worker_info = torch.utils.data.get_worker_info
+                torch.utils.data.get_worker_info = lambda: None
+                _bypass_hf_worker_info = True
+            elif hasattr(split_data, "shuffle"):
+                # Map-style Dataset: just shuffle, no sharding bypass needed.
                 split_data = split_data.shuffle(seed=self.seed)
 
             stream = split_data
@@ -641,23 +699,27 @@ class TokenizedDataset:
                 stream.set_epoch(epoch)
             epoch += 1
 
-            for item in stream:
-                if isinstance(item, dict) and "problem" in item and "solution" in item:
-                    token_buffer.append(item)
-                elif isinstance(item, dict) and "messages" in item:
-                    token_buffer.append(item)
-                elif isinstance(item, dict):
-                    token_buffer.append(item[self.text_column])
-                else:
-                    token_buffer.append(item)
-                if len(token_buffer) == batch_size:
+            try:
+                for item in stream:
+                    if isinstance(item, dict) and "problem" in item and "solution" in item:
+                        token_buffer.append(item)
+                    elif isinstance(item, dict) and "messages" in item:
+                        token_buffer.append(item)
+                    elif isinstance(item, dict):
+                        token_buffer.append(item[self.text_column])
+                    else:
+                        token_buffer.append(item)
+                    if len(token_buffer) == batch_size:
+                        yield from self._process_batch(token_buffer)
+                        token_buffer = []
+
+                # Process any remaining text at end of epoch.
+                if token_buffer:
                     yield from self._process_batch(token_buffer)
                     token_buffer = []
-
-            # Process any remaining text at end of epoch.
-            if token_buffer:
-                yield from self._process_batch(token_buffer)
-                token_buffer = []
+            finally:
+                if _bypass_hf_worker_info:
+                    torch.utils.data.get_worker_info = orig_get_worker_info
 
     @staticmethod
     def _pua_safe_banned_tokens(vocab_size: int) -> set[int]:
@@ -1275,6 +1337,109 @@ class TokenizedDataset:
         token_ids = torch.tensor(all_ids, dtype=torch.long)
         return compute_neg_prob(token_ids, vocab_size, power, smoothing, floor)
 
+    def _create_training_batch(self, seq: torch.Tensor) -> Dict[str, torch.Tensor]:
+        """Wrap a batched token tensor into a training batch dict.
+
+        Handles both single-sequence ``[seq_length]`` and batched
+        ``[batch_size, seq_length]`` inputs.  For batched input the
+        loss mask is computed per-sequence.
+
+        Args:
+            seq: ``[seq_length]`` or ``[batch_size, seq_length]`` tensor.
+
+        Returns:
+            Dict with keys ``input_ids``, ``labels``, and ``loss_mask``,
+            each shaped ``[1, seq_length]`` or ``[batch_size, seq_length]``.
+        """
+        if seq.dim() == 1:
+            batch = seq.unsqueeze(0)  # [1, seq_length]
+        else:
+            batch = seq.clone()  # [batch_size, seq_length]
+        loss_mask = torch.ones_like(batch, dtype=batch.dtype)
+
+        # For unicode tokenizer, mask out everything before the first
+        # turn:assistant PUA sequence (bytes F3 B0 80 81 = 243 176 128 129).
+        # For amx_bpe, use text-based detection since PUA tokens decode to
+        # actual PUA characters that ids_to_text_amx replaces with markers.
+        if hasattr(self.tokenizer, "vocab_size") and self.tokenizer.vocab_size > 256:
+            if batch.shape[0] == 1:
+                ids = batch[0]  # [seq_length]
+                found = False
+
+                if getattr(self, "_tokenizer_type", None) == "amx_bpe":
+                    # amx_bpe: use text-based detection
+                    try:
+                        from tokenizers import Tokenizer
+                        amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
+                        amx_tok = Tokenizer.from_file(str(amx_path))
+
+                        from ..train.snapshot import ids_to_text_amx
+                        text = ids_to_text_amx(seq if seq.dim() == 1 else seq[0], amx_tok)
+                        assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
+                        marker_pos = text.find(assistant_marker)
+                        if marker_pos >= 0:
+                            # Binary search: find token count up to marker
+                            lo, hi = 0, len(ids)
+                            while lo < hi:
+                                mid = (lo + hi) // 2
+                                chunk_text = ids_to_text_amx(seq if seq.dim() == 1 else seq[0][:mid], amx_tok)
+                                if assistant_marker in chunk_text:
+                                    hi = mid
+                                else:
+                                    lo = mid + 1
+                            marker_token_count = lo
+                            loss_mask[0, :marker_token_count] = 0
+                            found = True
+                    except Exception as e:
+                        warnings.warn(f"AMX tokenizer unavailable for loss mask: {e}")
+                else:
+                    # unicode: byte-pattern search
+                    for i in range(len(ids) - 3):
+                        if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
+                            # Mask positions 0..i+3 (the turn:assistant PUA marker).
+                            # Everything after is graded so the model learns to
+                            # generate the newline, reasoning:start marker, and
+                            # reasoning content.
+                            loss_mask[0, : i + 4] = 0
+                            found = True
+                            break
+
+                if not found:
+                    # No turn:assistant found — train on full sequence
+                    loss_mask = torch.ones_like(batch, dtype=batch.dtype)
+            else:
+                # Batched: compute loss mask per sequence
+                for b in range(batch.shape[0]):
+                    ids = batch[b]
+                    found = False
+                    for i in range(len(ids) - 3):
+                        if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
+                            loss_mask[b, : i + 4] = 0
+                            found = True
+                            break
+                    if not found:
+                        loss_mask[b] = 1
+
+        # Apply PUA-safe ban during training — matches inference ban.
+        # For unicode tokenizers (vocab_size <= 256) no tokens are banned:
+        # all byte values 0-255 are valid content (ASCII, UTF-8 multi-byte,
+        # PUA delimiters). For BPE tokenizers the ban prevents the model
+        # from learning to predict tokens blocked at inference.
+        if self.model_vocab_size > 256:
+            banned = self._pua_safe_banned_tokens(self.model_vocab_size)
+            if banned:
+                for b in range(loss_mask.shape[0]):
+                    for pos in range(loss_mask.shape[-1]):
+                        label_val = batch[b, pos].item()
+                        if label_val in banned:
+                            loss_mask[b, pos] = 0
+
+        return {
+            "input_ids": batch.clone(),
+            "labels": batch.clone(),
+            "loss_mask": loss_mask,
+        }
+
     def create_training_batch(self, seq: torch.Tensor) -> Dict[str, torch.Tensor]:
         """Wrap a raw token sequence into a training batch.
 
@@ -1292,79 +1457,7 @@ class TokenizedDataset:
             Dict with keys ``input_ids``, ``labels``, and ``loss_mask``,
             each ``[1, seq_length]``.
         """
-        batch = seq.unsqueeze(0)  # [1, seq_length]
-        loss_mask = torch.ones_like(batch, dtype=batch.dtype)
-
-        # For unicode tokenizer, mask out everything before the first
-        # turn:assistant PUA sequence (bytes F3 B0 80 81 = 243 176 128 129).
-        # For amx_bpe, use text-based detection since PUA tokens decode to
-        # actual PUA characters that ids_to_text_amx replaces with markers.
-        if hasattr(self.tokenizer, "vocab_size") and self.tokenizer.vocab_size > 256:
-            ids = batch[0]  # [seq_length]
-            found = False
-
-            if getattr(self, "_tokenizer_type", None) == "amx_bpe":
-                # amx_bpe: use text-based detection
-                try:
-                    from tokenizers import Tokenizer
-                    amx_path = Path(__file__).parent / "tokenizer" / "amx-v1-16k-bpe.json"
-                    amx_tok = Tokenizer.from_file(str(amx_path))
-
-                    from ..train.snapshot import ids_to_text_amx
-                    text = ids_to_text_amx(seq, amx_tok)
-                    assistant_marker = "<|atom:tinylab:v0:turn:assistant:start|>"
-                    marker_pos = text.find(assistant_marker)
-                    if marker_pos >= 0:
-                        # Binary search: find token count up to marker
-                        lo, hi = 0, len(ids)
-                        while lo < hi:
-                            mid = (lo + hi) // 2
-                            chunk_text = ids_to_text_amx(seq[:mid], amx_tok)
-                            if assistant_marker in chunk_text:
-                                hi = mid
-                            else:
-                                lo = mid + 1
-                        marker_token_count = lo
-                        loss_mask[0, :marker_token_count] = 0
-                        found = True
-                except Exception as e:
-                    warnings.warn(f"AMX tokenizer unavailable for loss mask: {e}")
-            else:
-                # unicode: byte-pattern search
-                for i in range(len(ids) - 3):
-                    if ids[i] == 243 and ids[i + 1] == 176 and ids[i + 2] == 128 and ids[i + 3] == 129:
-                        # Mask positions 0..i+3 (the turn:assistant PUA marker).
-                        # Everything after is graded so the model learns to
-                        # generate the newline, reasoning:start marker, and
-                        # reasoning content.
-                        loss_mask[0, : i + 4] = 0
-                        found = True
-                        break
-
-            if not found:
-                # No turn:assistant found — train on full sequence
-                loss_mask = torch.ones_like(batch, dtype=batch.dtype)
-
-        # Apply PUA-safe ban during training — matches inference ban.
-        # For unicode tokenizers (vocab_size <= 256) no tokens are banned:
-        # all byte values 0-255 are valid content (ASCII, UTF-8 multi-byte,
-        # PUA delimiters). For BPE tokenizers the ban prevents the model
-        # from learning to predict tokens blocked at inference.
-        if self.model_vocab_size > 256:
-            banned = self._pua_safe_banned_tokens(self.model_vocab_size)
-            if banned:
-                # labels == input_ids (shifted target). Mask positions where
-                # the label token value is in the banned set.
-                for pos in range(loss_mask.shape[-1]):
-                    label_val = batch[0, pos].item()
-                    if label_val in banned:
-                        loss_mask[0, pos] = 0
-
-        return {
-            "input_ids": batch.clone(),
-            "labels": batch.clone(),
-            "loss_mask": loss_mask,
-        }
+        return self._create_training_batch(seq)
 
 
 # ---------------------------------------------------------------------------
@@ -1381,6 +1474,62 @@ def create_dataset(**kwargs: Any) -> TokenizedDataset:
     return TokenizedDataset(**kwargs)
 
 
+# ---------------------------------------------------------------------------
+# Worker-aware iterable for multiprocessing DataLoader
+# ---------------------------------------------------------------------------
+
+
+def _build_worker_dataset(kwargs: dict) -> TokenizedDataset:
+    """Reconstruct a TokenizedDataset from constructor kwargs (spawn-safe)."""
+    return TokenizedDataset(**kwargs)
+
+
+class _SpawnIterable(torch.utils.data.IterableDataset):
+    """Reconstructs TokenizedDataset per worker for spawn mode.
+
+    Each worker process gets its own dataset instance with a unique seed
+    offset.  The stream is sharded by yielding every N-th item.
+    """
+
+    def __init__(self, kwargs: dict, seed_offset: int = 0, num_shards: int = 4) -> None:
+        self._kwargs = kwargs
+        self._seed_offset = seed_offset
+        self.num_shards = num_shards
+
+    def __iter__(self) -> Iterator[torch.Tensor]:
+        worker_info = torch.utils.data.get_worker_info()
+        if worker_info is not None:
+            worker_id = worker_info.id
+            num_workers = worker_info.num_workers
+        else:
+            worker_id = 0
+            num_workers = 1
+
+        # Each worker gets a unique seed offset for shuffling.
+        wkwargs = dict(self._kwargs)
+        wkwargs["seed"] = self._seed_offset + worker_id
+
+        # Reconstruct the dataset in this worker process.
+        ds = _build_worker_dataset(wkwargs)
+
+        # Enumerate and shard.
+        for i, seq in enumerate(ds):
+            if i % num_workers == worker_id:
+                yield seq
+
+    def __len__(self) -> Optional[int]:
+        return None
+
+
+def _spawn_collate_fn(dataset: TokenizedDataset, batch: list[torch.Tensor]) -> Dict[str, torch.Tensor]:
+    """Collate a batch of sequences using the dataset's create_training_batch.
+
+    Runs in the main process (spawn mode) — dataset is pickled and sent
+    to the collate worker.
+    """
+    return dataset.create_training_batch(torch.stack(batch))
+
+
 def create_dataloader(
     dataset: TokenizedDataset,
     batch_size: int = 1,
@@ -1388,6 +1537,12 @@ def create_dataloader(
     num_workers: int = 0,
 ) -> Iterator[Dict[str, torch.Tensor]]:
     """Create an iterator that yields training-ready batches.
+
+    When ``num_workers`` is 0 the loader uses the legacy single-threaded
+    generator path (backward-compatible).  When ``num_workers > 0`` the
+    loader uses a real ``torch.utils.data.DataLoader`` with multiprocessing
+    workers so that tokenization, message formatting, and loss-mask
+    computation happen in parallel with the training loop.
 
     The dataset streams sequences one at a time.  When ``batch_size > 1``
     the loader collects ``batch_size`` consecutive sequences, collates
@@ -1401,7 +1556,9 @@ def create_dataloader(
                     streaming (the legacy default).
         collate_fn: Optional custom collate.  Defaults to wrapping each
                     sequence with ``dataset.create_training_batch(seq)``.
-        num_workers: Ignored (single-threaded streaming).
+        num_workers: Number of worker processes for parallel preprocessing.
+                     0 = single-threaded (legacy default).  Recommended
+                     2-8 for CPU training.
 
     Yields:
         Dict with keys ``input_ids``, ``labels`` (and optionally
@@ -1410,6 +1567,9 @@ def create_dataloader(
     Returns:
         An ``Iterator[Dict[str, torch.Tensor]]``.
     """
+    # ------------------------------------------------------------------
+    # Collate helpers for the legacy (single-threaded) path.
+    # ------------------------------------------------------------------
     def _collate_single(seq: torch.Tensor) -> Dict[str, torch.Tensor]:
         """Collate one sequence into [1, seq_length] batch."""
         return dataset.create_training_batch(seq)
@@ -1477,22 +1637,123 @@ def create_dataloader(
             batch["loss_mask"] = loss_mask
         return batch
 
-    if batch_size <= 1:
-        # Legacy single-sequence streaming
-        if collate_fn is None:
-            collate_fn = _collate_single
-        def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
-            for seq in dataset:
-                yield collate_fn(seq)
-        return _batch_stream()
+    if num_workers <= 0:
+        # ---- Legacy single-threaded generator path ----
+        if batch_size <= 1:
+            if collate_fn is None:
+                collate_fn = _collate_single
+            def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
+                for seq in dataset:
+                    yield collate_fn(seq)
+            return _batch_stream()
+        else:
+            def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
+                buffer: list[torch.Tensor] = []
+                for seq in dataset:
+                    buffer.append(seq)
+                    if len(buffer) == batch_size:
+                        yield _collate_batch(buffer)
+                        buffer = []
+            return _batch_stream()
+
     else:
-        # Multi-sequence batching
-        def _batch_stream() -> Iterator[Dict[str, torch.Tensor]]:
-            buffer: list[torch.Tensor] = []
-            for seq in dataset:
-                buffer.append(seq)
-                if len(buffer) == batch_size:
-                    yield _collate_batch(buffer)
-                    buffer = []
-        return _batch_stream()
+        # ---- Multiprocessing DataLoader path ----
+        # Use spawn start method (safe with multi-threaded PyTorch).
+        # We pass constructor args (not the dataset itself) so each worker
+        # can reconstruct its own dataset from picklable state.
+
+        # Determine dataset type and extract picklable kwargs.
+        if isinstance(dataset, TokenizedDataset):
+            ds_type = "tokenized"
+            ds_kwargs = {
+                "tokenizer_name": dataset.tokenizer_name,
+                "cache_dir": str(dataset.cache_dir),
+                "seq_length": dataset.seq_length,
+                "pad_token_id": dataset.pad_token_id,
+                "vocab_size": dataset.model_vocab_size,
+                "tokenizer_type": dataset._tokenizer_type,
+                "dataset_name": dataset.dataset_name,
+                "dataset_config": dataset.dataset_config,
+                "data_source": dataset.data_source,
+                "data_file": dataset.data_file,
+                "seed": dataset.seed,
+                "num_samples": dataset.num_samples,
+                "window": dataset.window,
+            }
+        else:
+            # NemotronPretrainDataset or NemotronSFTDataset wrapper.
+            # Extract the first inner TokenizedDataset's args.
+            from .nemotron_datasets import (
+                NemotronPretrainDataset,
+                NemotronSFTDataset,
+            )
+            if isinstance(dataset, NemotronPretrainDataset):
+                # Use the first inner dataset's config.
+                inner = dataset._datasets[0]
+                from .nemotron_datasets import HF_PRETRAIN_NAME
+
+                ds_type = "nemotron_pretrain"
+                ds_kwargs = {
+                    "tokenizer_name": inner.tokenizer_name,
+                    "cache_dir": str(inner.cache_dir),
+                    "seq_length": dataset.seq_length,
+                    "pad_token_id": inner.pad_token_id,
+                    "vocab_size": dataset.vocab_size,
+                    "tokenizer_type": dataset._tokenizer_type,
+                    "dataset_name": HF_PRETRAIN_NAME,
+                    "dataset_config": dataset.dataset_config,
+                    "data_source": "huggingface",
+                    "data_file": "",
+                    "seed": dataset.seed,
+                    "num_samples": 8192,
+                    "window": 512,
+                }
+            elif isinstance(dataset, NemotronSFTDataset):
+                inner = dataset._math_ds
+                from .nemotron_datasets import HF_SFT_MATH_NAME
+
+                ds_type = "nemotron_sft"
+                ds_kwargs = {
+                    "tokenizer_name": inner.tokenizer_name,
+                    "cache_dir": str(inner.cache_dir),
+                    "seq_length": dataset.seq_length,
+                    "pad_token_id": inner.pad_token_id,
+                    "vocab_size": dataset.vocab_size,
+                    "tokenizer_type": dataset._tokenizer_type,
+                    "dataset_name": HF_SFT_MATH_NAME,
+                    "dataset_config": None,
+                    "data_source": "huggingface",
+                    "data_file": "",
+                    "seed": dataset.seed,
+                    "num_samples": 8192,
+                    "window": 512,
+                }
+            else:
+                raise TypeError(
+                    f"Unsupported dataset type {type(dataset).__name__}. "
+                    f"Expected TokenizedDataset, NemotronPretrainDataset, or NemotronSFTDataset."
+                )
+
+        import multiprocessing
+        ctx = multiprocessing.get_context('spawn')
+
+        # IterableDataset that reconstructs the dataset per worker.
+        worker_ds = _SpawnIterable(ds_kwargs, seed_offset=dataset.seed, num_shards=num_workers)
+
+        # Use functools.partial to bind the dataset to the collate function.
+        from functools import partial
+        collate = partial(_spawn_collate_fn, dataset)
+
+        loader = torch.utils.data.DataLoader(
+            worker_ds,
+            batch_size=batch_size,
+            collate_fn=collate,
+            num_workers=num_workers,
+            prefetch_factor=2,
+            persistent_workers=num_workers > 1,
+            pin_memory=False,
+        )
+
+        print(f"  [DATALOADER] num_workers={num_workers}, dataset.num_shards={getattr(worker_ds, 'num_shards', 'NOT_FOUND')}", flush=True)
+        return iter(loader)
 

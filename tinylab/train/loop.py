@@ -24,14 +24,6 @@ from .session import TrainingSession
 from .snapshot import full_io_snapshot
 
 
-def _rolling_throughput(history, window=10):
-    """Compute rolling-average throughput from a list of (elapsed_s, tokens) tuples."""
-    recent = history[-window:]
-    total_s = sum(t for t, _ in recent)
-    total_t = sum(t for _, t in recent)
-    return total_t / total_s if total_s > 0 else 0.0
-
-
 def _pad_to_fit(x: torch.Tensor, model) -> tuple[torch.Tensor, int]:
     """Pad sequence length to fit SWA window and chunking constraints.
 
@@ -166,13 +158,6 @@ def training_loop(session: TrainingSession) -> None:
     throughput_samples: list[tuple[int, float, float, float]] = []
     sample_every = config.train.throughput_sample_every  # None = disabled, 0 = every step, N = every N steps
 
-    # Per-step throughput tracking — measures each batch's forward+backward
-    # time independently, then reports a rolling average.  This avoids the
-    # compile-warmup bias of the old cumulative formula.
-    # List of (elapsed_s_for_step, tokens_in_step) tuples.
-    step_throughput_history: list[tuple[float, int]] = []
-    _throughput_window = 10  # number of recent steps to average
-
     # Cumulative batch-preparation time — includes dataloader iteration,
     # device transfer (`.to(device)`), seq_len_cap truncation, and SWA
     # padding.  This is deducted from the denominator so that the
@@ -189,7 +174,11 @@ def training_loop(session: TrainingSession) -> None:
         print("Starting training loop...", flush=True)
         print(f"  batch_size={batch_size}, seq_length={config.data.sequence_length}", flush=True)
         t0 = time.time()
-        dl = create_dataloader(dataset, batch_size=batch_size)
+        dl = create_dataloader(
+            dataset,
+            batch_size=batch_size,
+            num_workers=config.data.num_workers,
+        )
         if args.debug:
             print(f"  [TIMING] dataloader created in {time.time()-t0:.1f}s, type={type(dl).__name__}", flush=True)
         t0 = time.time()
@@ -330,12 +319,6 @@ def training_loop(session: TrainingSession) -> None:
             _snap_txt = ""
             if step % effective_log_every == 0:
                 step_tokens = batch_size * config.data.sequence_length
-                # Compute rolling throughput from the last N steps (model compute only)
-                if step_compute_s is not None and step_compute_s > 0:
-                    step_throughput_history.append((step_compute_s, step_tokens))
-                    rolling_tok_s = _rolling_throughput(step_throughput_history, _throughput_window)
-                else:
-                    rolling_tok_s = None
                 step_metrics = _log_step(
                     step,
                     tokens_seen,
@@ -363,7 +346,7 @@ def training_loop(session: TrainingSession) -> None:
                     snapshot_elapsed_total,
                     batch_prep_elapsed_total,
                     run=run,
-                    rolling_tok_s=rolling_tok_s,
+                    step_tokens=step_tokens,
                     prep_elapsed=prep_elapsed,
                     step_compute_s=step_compute_s,
                 )
@@ -385,13 +368,7 @@ def training_loop(session: TrainingSession) -> None:
                     elapsed = time.time() - train_start
                     effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
                     tokens_added = tokens_seen - resume_tokens_seen
-                    tok_per_sec_cumul = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
-                    # Use per-step rolling average if available
-                    if step_compute_s is not None and step_compute_s > 0:
-                        step_throughput_history.append((step_compute_s, step_tokens))
-                        tok_per_sec = _rolling_throughput(step_throughput_history, _throughput_window)
-                    else:
-                        tok_per_sec = tok_per_sec_cumul
+                    tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
                     wall_elapsed = elapsed
                     wall_tok_s = tokens_added / wall_elapsed if wall_elapsed > 0 else 0.0
                     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
@@ -442,11 +419,10 @@ def training_loop(session: TrainingSession) -> None:
             if effective_elapsed > 300:
                 tokens_added = tokens_seen - resume_tokens_seen
                 effective_elapsed_no_prep = effective_elapsed - batch_prep_elapsed_total
-                # Use per-step rolling average when available
-                if step_compute_s is not None and step_compute_s > 0:
-                    step_tokens = batch_size * config.data.sequence_length
-                    step_throughput_history.append((step_compute_s, step_tokens))
-                    train_tok_s = _rolling_throughput(step_throughput_history, _throughput_window)
+                # Use instantaneous throughput (tokens / compute time)
+                step_tokens = batch_size * config.data.sequence_length
+                if step_compute_s > 0:
+                    train_tok_s = step_tokens / step_compute_s
                 else:
                     train_tok_s = tokens_added / effective_elapsed_no_prep if effective_elapsed_no_prep > 0 else 0.0
                 wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0.0
@@ -474,11 +450,10 @@ def training_loop(session: TrainingSession) -> None:
                 elapsed = time.time() - train_start
                 effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
                 tokens_added = tokens_seen - resume_tokens_seen
-                # Use per-step rolling average when available
-                if step_compute_s is not None and step_compute_s > 0:
-                    step_tokens = batch_size * config.data.sequence_length
-                    step_throughput_history.append((step_compute_s, step_tokens))
-                    train_tok_s = _rolling_throughput(step_throughput_history, _throughput_window)
+                # Use instantaneous throughput (tokens / compute time)
+                step_tokens = batch_size * config.data.sequence_length
+                if step_compute_s > 0:
+                    train_tok_s = step_tokens / step_compute_s
                 else:
                     train_tok_s = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
                 wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0.0
@@ -493,11 +468,6 @@ def training_loop(session: TrainingSession) -> None:
             if tokens_added >= config.train.total_tokens:
                 # Log the final step before exiting so W&B has complete data.
                 step_tokens = batch_size * config.data.sequence_length
-                if step_compute_s is not None and step_compute_s > 0:
-                    step_throughput_history.append((step_compute_s, step_tokens))
-                    rolling_tok_s = _rolling_throughput(step_throughput_history, _throughput_window)
-                else:
-                    rolling_tok_s = None
                 if step % effective_log_every != 0:
                     _log_step(
                         step,
@@ -526,7 +496,7 @@ def training_loop(session: TrainingSession) -> None:
                         snapshot_elapsed_total,
                         batch_prep_elapsed_total,
                         run=run,
-                        rolling_tok_s=rolling_tok_s,
+                        step_tokens=step_tokens,
                         prep_elapsed=prep_elapsed,
                         step_compute_s=step_compute_s,
                     )
@@ -606,9 +576,10 @@ def training_loop(session: TrainingSession) -> None:
     elapsed_total = time.time() - train_start
     effective_elapsed = elapsed_total - snapshot_elapsed_total - batch_prep_elapsed_total
     tokens_added = tokens_seen - resume_tokens_seen
-    # Use per-step rolling average when available, else fall back to cumulative
-    if step_throughput_history:
-        tok_per_sec = _rolling_throughput(step_throughput_history, _throughput_window)
+    # Use instantaneous throughput (tokens / compute time) from last step
+    step_tokens = batch_size * config.data.sequence_length
+    if step_compute_s > 0:
+        tok_per_sec = step_tokens / step_compute_s
     else:
         tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
     _loss_val = 0.0
@@ -1115,7 +1086,7 @@ def _log_step(
     snapshot_elapsed_total: float = 0.0,
     batch_prep_elapsed_total: float = 0.0,
     run=None,
-    rolling_tok_s: float | None = None,
+    step_tokens: int = 0,
     prep_elapsed: float = 0.0,
     step_compute_s: float = 0.0,
 ) -> tuple[float, float, float, float, float, float, float, int]:
@@ -1130,10 +1101,9 @@ def _log_step(
     effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
     tokens_added = tokens_seen - resume_tokens_seen
 
-    # Use pre-computed rolling per-step average if available,
-    # else fall back to cumulative average from step 0.
-    if rolling_tok_s is not None:
-        tok_per_sec = rolling_tok_s
+    # Instantaneous throughput: tokens in this step / compute time for this step.
+    if step_compute_s > 0 and step_tokens > 0:
+        tok_per_sec = step_tokens / step_compute_s
     else:
         tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0
 
