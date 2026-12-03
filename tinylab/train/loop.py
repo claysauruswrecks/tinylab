@@ -1124,6 +1124,9 @@ def _log_step(
     loss_history.append((tokens_seen, loss_val))
     alpha = compute_alpha(loss_history, window=50)
 
+    # Wall-clock throughput: total tokens seen / total elapsed time.
+    wall_tok_s = tokens_seen / elapsed if elapsed > 0 else 0.0
+
     if run is not None:
         wandb.log(
             {
@@ -1133,6 +1136,7 @@ def _log_step(
                 "tokens_seen": tokens_seen,
                 "step": step,
                 "throughput_tok_s": tok_per_sec,
+                "wall_tok_s": wall_tok_s,
                 "grad_norm": grad_norm,
                 "grad_overlap": grad_overlap,
                 "elapsed_s": elapsed,
@@ -1161,7 +1165,8 @@ def _log_step(
         f"Gnorm {grad_norm:.4f} | "
         f"Compute {step_compute_s:.1f}s | "
         f"Prep {prep_elapsed:.2f}s | "
-        f"Elapsed {elapsed:.0f}s",
+        f"Elapsed {elapsed:.0f}s | "
+        f"Wall {wall_tok_s:.0f} tok/s",
         flush=True,
     )
 
