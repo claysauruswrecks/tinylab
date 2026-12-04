@@ -647,11 +647,12 @@ class TokenizedDataset:
 
         For cached Nemotron pretrain/SFT datasets loaded from parquet,
         this counts rows from parquet metadata (fast, no data loading).
-        For other sources (arithmetic, local, streaming HF), returns 0.
+        For local files, reads via pandas.
+        For other streaming sources, returns 0.
 
         This is the correct value to use for epoch-based token calculations.
         """
-        if self._is_nemotron_dataset() and self._is_offline():
+        if self._is_nemotron_dataset():
             return self._count_cached_parquet_rows()
         if self.data_source == "local" and self.data_file:
             import pandas as pd

@@ -871,8 +871,11 @@ def _train_pipeline(args: argparse.Namespace) -> None:
             object.__setattr__(stage_config.model, "rope_base", stage["rope_base"])
         if "seed" in stage:
             object.__setattr__(stage_config.train, "seed", stage["seed"])
-        if "num_epochs" in stage:
-            object.__setattr__(stage_config.data, "num_epochs", stage["num_epochs"])
+        # Accept both "num_epochs" (explicit) and "epoch" (shorthand) keys.
+        for _key in ("num_epochs", "epoch"):
+            if _key in stage:
+                object.__setattr__(stage_config.data, "num_epochs", stage[_key])
+                break
 
         # Stage-level AMX feature overrides (for grid smoketest)
         if args.model == "composition":
