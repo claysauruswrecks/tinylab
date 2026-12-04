@@ -192,7 +192,8 @@ class SimCoTAllSWAModel(TiedReadoutMixin, nn.Module):
     def _apply_ban(self, logits: torch.Tensor) -> torch.Tensor:
         """Apply banned token mask to logits."""
         if getattr(self, 'banned_tokens', None) is not None:
-            logits[:, self.banned_tokens] = -1e9
+            mask_val = -65504.0 if logits.dtype == torch.float16 else (-32768.0 if logits.dtype == torch.bfloat16 else -1e9)
+            logits[:, self.banned_tokens] = mask_val
         if self.logit_bias is not None:
             logits = logits + self.logit_bias
         return logits

@@ -26,6 +26,7 @@ import torch.nn.functional as F
 
 from ...config import ModelConfig
 from ...model.rope import rope
+from ..swa import _attn_mask_value
 
 
 class BandedSlidingWindowAttention(nn.Module):
@@ -97,7 +98,7 @@ class BandedSlidingWindowAttention(nn.Module):
         banded_mask = torch.where(
             banded_mask,
             torch.zeros((), dtype=q.dtype, device=dev),
-            torch.full((), -1e9, dtype=q.dtype, device=dev),
+            _attn_mask_value(q.dtype, dev),
         )
 
         # Apply document isolation (same as v0)
@@ -112,7 +113,7 @@ class BandedSlidingWindowAttention(nn.Module):
             banded_mask = torch.where(
                 same,
                 banded_mask,
-                torch.full((), -1e9, dtype=banded_mask.dtype, device=dev),
+                _attn_mask_value(banded_mask.dtype, dev),
             )
 
         # Standard SDPA with banded mask

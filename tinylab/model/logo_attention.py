@@ -24,6 +24,7 @@ import torch.nn.functional as F
 
 from ..config import ModelConfig
 from .ssd import SSD
+from .swa import _attn_mask_value
 
 
 class LoGoAttention(nn.Module):
@@ -193,7 +194,7 @@ class LoGoAttention(nn.Module):
         causal = torch.where(
             i[:, None] >= i[None, :],
             torch.zeros((), dtype=k_cur.dtype, device=dev),
-            torch.full((), -1e9, dtype=k_cur.dtype, device=dev),
+            _attn_mask_value(k_cur.dtype, dev),
         )
         o0 = F.scaled_dot_product_attention(
             q[:, 0].contiguous(),
@@ -354,7 +355,7 @@ class LoGoAttention(nn.Module):
         return torch.where(
             ok,
             torch.zeros((), dtype=dtype, device=device),
-            torch.full((), -1e9, dtype=dtype, device=device),
+            _attn_mask_value(dtype, device),
         )
 
     def _init_ssd(self, d_model: int, n_heads: int, d_head: int) -> None:

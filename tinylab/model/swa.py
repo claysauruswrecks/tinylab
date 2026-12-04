@@ -22,6 +22,20 @@ from .rope import rope, rope_with_ntk, rope_with_ntk_by_parts
 _YARN_DEFAULT_FACTOR = 2.0
 
 
+def _attn_mask_value(dtype: torch.dtype, device: torch.device) -> torch.Tensor:
+    """Return the attention mask fill value for the given dtype.
+
+    Uses -inf for fp32 and a dtype-safe minimum for half-precision types.
+    fp16 max is ~65504, so -1e9 overflows to inf.  bf16 max is ~32768.
+    """
+    if dtype == torch.float16:
+        return torch.full((), -65504.0, dtype=dtype, device=device)
+    elif dtype == torch.bfloat16:
+        return torch.full((), -32768.0, dtype=dtype, device=device)
+    else:
+        return torch.full((), -1e9, dtype=dtype, device=device)
+
+
 def _should_apply_yarn(c: ModelConfig, in_grad_context: bool = True) -> bool:
     """Decide whether YaRN RoPE scaling should apply.
 
@@ -72,7 +86,7 @@ def doc_ids(idx: torch.Tensor) -> torch.Tensor:
 def swa_mask(
     c: ModelConfig,
     dtype: torch.dtype = torch.float32,
-    device: str = "cpu",
+    device: torch.device | str = "cpu",
 ) -> torch.Tensor:
     """Additive mask for the chunked layout.
 
@@ -91,7 +105,7 @@ def swa_mask(
     return torch.where(
         ok,
         torch.zeros((), dtype=dtype, device=device),
-        torch.full((), -1e9, dtype=dtype, device=device),
+        _attn_mask_value(dtype, torch.device(device) if isinstance(device, str) else device),
     )
 
 
@@ -242,7 +256,7 @@ class SlidingWindowAttention(nn.Module):
         causal = torch.where(
             i[:, None] >= i[None, :],
             torch.zeros((), dtype=k_cur.dtype, device=dev),
-            torch.full((), -1e9, dtype=k_cur.dtype, device=dev),
+            _attn_mask_value(k_cur.dtype, dev),
         )
         m0 = causal
         if doc is not None:
@@ -251,7 +265,7 @@ class SlidingWindowAttention(nn.Module):
             m0 = torch.where(
                 same0,
                 causal,
-                torch.full((), -1e9, dtype=causal.dtype, device=dev),
+                _attn_mask_value(causal.dtype, dev),
             )
         # YaRN temperature scaling: adjust scale so softmax sees scaled logits
         scale = c.d_head**-0.5
@@ -282,7 +296,7 @@ class SlidingWindowAttention(nn.Module):
                 am = torch.where(
                     same.reshape(n, 1, W, 2 * W),
                     am,
-                    torch.full((), -1e9, dtype=am.dtype, device=dev),
+                    _attn_mask_value(am.dtype, dev),
                 )
             # YaRN temperature scaling
             scale = c.d_head**-0.5

@@ -1000,9 +1000,10 @@ train-composition-optimized:
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-optimized.yaml \
 		--data-source huggingface \
+		--device mps \
 		--compile \
 		--compile-mode max-autotune \
-		--wandb-project m2r-composition-optimized-$(shell date -u +%Y%m%dT%H%M%SZ)
+		--wandb-project composition-optimized-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition optimized pipeline complete ==="
 
@@ -1030,6 +1031,7 @@ train-composition-optimized-smoke:
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml \
 		--data-source huggingface \
+		--device mps \
 		--compile \
 		--compile-mode max-autotune \
 		--wandb-project m2r-composition-optimized-smoke-$(shell date -u +%Y%m%dT%H%M%SZ)

@@ -3,6 +3,7 @@ compile:
   # CPU env vars: max-autotune uses C++ template GEMM (PyTorch 2.5+).
   # Outperforms ATen/mkl GEMMs for linear/tied_logits matmuls.
   # TORCHINDUCTOR_FREEZING=1 enables weight packing at compile time.
+
   env:
     OMP_NUM_THREADS: "12"
     MKL_NUM_THREADS: "12"
@@ -11,11 +12,13 @@ compile:
     TORCHINDUCTOR_FREEZING: "1"
     TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS: "0"
     TORCHINDUCTOR_VECTORIZE: "1"
+
 data:
   batch_size: 4
   data_source: huggingface
   sequence_length: 16384
   tokenizer: unicode
+
 model:
   act: relu2
   d_ff: 128
@@ -24,10 +27,10 @@ model:
   kv_heads: 1
   logo: true
   logo_local_mode: ssd
-  logo_local_window: 32
+  logo_local_window: null
   logo_local_chunk_size: 128
-  logo_global_window: 512
-  logo_global_chunk_size: 512
+  logo_global_window: null
+  logo_global_chunk_size: 128
   n_experts: 2
   n_layers: 5
   n_rounds: 2
@@ -41,6 +44,7 @@ model:
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
   mamba3_bc_norm: true      # RMS normalization after B,C projections
+
 optim:
   beta1: 0.9
   beta2: 0.95
@@ -52,6 +56,7 @@ optim:
   muon_ns_steps: 5
   name: muon
   weight_decay: 0.1
+
 pipeline:
 # === Pretrain 16K (rope_base=262144, seq_len=16384) ===
 # Constant rope_base=2^18 for all stages: wavelength 1.36M > 1M target, YaRN×8→2.1M
@@ -95,6 +100,7 @@ pipeline:
   seed: 92
   sequence_length: 16384
   total_tokens: 5242880
+
 # === Pretrain 32K (rope_base=262144, seq_len=32768) ===
 - batch_size: 2
   dataset: nemotron-pretrain-formal-logic
@@ -136,6 +142,7 @@ pipeline:
   seed: 142
   sequence_length: 32768
   total_tokens: 5242880
+
 # === Pretrain 64K (rope_base=262144, seq_len=65536) ===
 - batch_size: 1
   dataset: nemotron-pretrain-formal-logic
@@ -177,6 +184,7 @@ pipeline:
   seed: 192
   sequence_length: 65536
   total_tokens: 5242880
+
 # === Pretrain 128K (rope_base=262144, seq_len=131072) ===
 - batch_size: 1
   dataset: nemotron-pretrain-formal-logic
@@ -218,6 +226,7 @@ pipeline:
   seed: 242
   sequence_length: 131072
   total_tokens: 5242880
+
 # === SFT stages (rope_base=262144, seq_len=131072) ===
 - batch_size: 1
   dataset: nemotron-rl-math-open-math-reasoning
@@ -299,9 +308,10 @@ pipeline:
   total_tokens: 5242880
   warmup_pct: 0.05
   weight_decay: 0.01
+
 train:
   ckpt_every: 10
-  dtype: fp32
+  dtype: fp16
   log_every: 10
   min_tok_s: 0
   seed: 42

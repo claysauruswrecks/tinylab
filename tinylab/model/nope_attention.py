@@ -17,6 +17,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ..config import ModelConfig
+from .swa import _attn_mask_value
 
 
 class NoPEAttention(nn.Module):
@@ -100,7 +101,7 @@ class NoPEAttention(nn.Module):
             attn_add = torch.where(
                 attn_mask,
                 torch.zeros((), dtype=logits.dtype, device=dev),
-                torch.full((), -1e9, dtype=logits.dtype, device=dev),
+                _attn_mask_value(logits.dtype, dev),
             )
             logits = logits + attn_add[None, :, :, :]
             attn = F.softmax(logits, dim=-1)
