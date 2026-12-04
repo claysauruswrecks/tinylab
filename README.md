@@ -177,7 +177,8 @@ The project ships a Makefile with 100+ targets. Key ones:
 ### Logging
 
 Training logs are saved to the `logs/` directory (gitignored). W&B logging is
-configured via `WANDB_API_KEY` in `.env`.
+configured via `WANDB_API_KEY` in `.env` — copy `env.example` to `.env` and fill
+in your keys.
 
 ## Benchmarking
 
