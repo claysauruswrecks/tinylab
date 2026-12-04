@@ -53,19 +53,19 @@ Load and run a trained checkpoint with the CLI harness:
 
 ```bash
 # Greedy decode from checkpoint
-python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --tokenizer-type amx_bpe
+python -m tinylab.infer --checkpoint checkpoints/final_composition__d256__5l256__lr0p01__uni__16384__20261204_1229.pt --tokenizer-type unicode
 
 # Sampled generation
-python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --temperature 0.7 --top-p 0.95
+python -m tinylab.infer --checkpoint checkpoints/final_composition__d256__5l256__lr0p01__uni__16384__20261204_1229.pt --temperature 0.7 --top-p 0.95
 
 # Single prompt (non-interactive)
-python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --prompt "What is 2+2?"
+python -m tinylab.infer --checkpoint checkpoints/final_composition__d256__5l256__lr0p01__uni__16384__20261204_1229.pt --prompt "What is 2+2?"
 
 # Interactive chat
-python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --interactive
+python -m tinylab.infer --checkpoint checkpoints/final_composition__d256__5l256__lr0p01__uni__16384__20261204_1229.pt --interactive
 
 # Evaluate on dataset samples
-python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --eval-samples 5
+python -m tinylab.infer --checkpoint checkpoints/final_composition__d256__5l256__lr0p01__uni__16384__20261204_1229.pt --eval-samples 5
 ```
 
 #### OpenAI-compatible API server
@@ -74,8 +74,8 @@ Run a local HTTP server exposing `/v1/chat/completions`:
 
 ```bash
 python -m tinylab.api_server \
-  --checkpoint checkpoints/v0-rlt-best.pt \
-  --tokenizer-type amx_bpe \
+  --checkpoint checkpoints/final_composition__d256__5l256__lr0p01__uni__16384__20261204_1229.pt \
+  --tokenizer-type unicode \
   --device cpu \
   --port 8000
 ```
