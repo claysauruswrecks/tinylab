@@ -138,6 +138,17 @@ class MixedDataset:
         return total if total > 0 else None
 
     @property
+    def num_rows(self):
+        """Total rows across all underlying datasets."""
+        total = 0
+        for ds in self._datasets:
+            try:
+                total += ds.num_rows
+            except (AttributeError, TypeError):
+                pass
+        return total if total > 0 else 0
+
+    @property
     def tokenizer(self):
         """Return the tokenizer from the first underlying dataset."""
         return self._datasets[0].tokenizer

@@ -583,6 +583,85 @@ class TokenizedDataset:
             )
         }
 
+    def _count_cached_parquet_rows(self) -> int:
+        """Count total rows in cached parquet files for this dataset.
+
+        Uses pyarrow parquet metadata (fast, no data loading).
+        Returns 0 if parquet files are not available.
+        """
+        import os
+        import pyarrow.parquet as pq
+
+        cache_dir = os.environ.get(
+            "HF_HOME", os.path.expanduser("~/.cache/huggingface")
+        )
+        repo_slug = "datasets--" + self.dataset_name.replace("/", "--")
+        snapshots_dir = os.path.join(cache_dir, "hub", repo_slug, "snapshots")
+
+        if not os.path.isdir(snapshots_dir):
+            return 0
+
+        snapshot_dirs = [
+            d for d in os.listdir(snapshots_dir)
+            if os.path.isdir(os.path.join(snapshots_dir, d))
+        ]
+        if not snapshot_dirs:
+            return 0
+        snapshot_dir = os.path.join(snapshots_dir, snapshot_dirs[0])
+
+        # Try the same three layouts as _load_cached_parquet
+        parquet_files = []
+        config_dir = os.path.join(snapshot_dir, self.dataset_config or "default")
+        if os.path.isdir(config_dir):
+            parquet_files = sorted(
+                os.path.join(config_dir, f)
+                for f in os.listdir(config_dir) if f.endswith(".parquet")
+            )
+        if not parquet_files:
+            data_dir = os.path.join(snapshot_dir, "data")
+            if os.path.isdir(data_dir):
+                parquet_files = sorted(
+                    os.path.join(data_dir, f)
+                    for f in os.listdir(data_dir) if f.endswith(".parquet")
+                )
+        if not parquet_files:
+            parquet_files = sorted(
+                os.path.join(snapshot_dir, f)
+                for f in os.listdir(snapshot_dir) if f.endswith(".parquet")
+            )
+        if not parquet_files:
+            return 0
+
+        total = 0
+        for pf in parquet_files:
+            try:
+                meta = pq.read_metadata(pf)
+                total += meta.num_rows
+            except Exception:
+                pass
+        return total
+
+    @property
+    def num_rows(self) -> int:
+        """Actual number of rows in the dataset.
+
+        For cached Nemotron pretrain/SFT datasets loaded from parquet,
+        this counts rows from parquet metadata (fast, no data loading).
+        For other sources (arithmetic, local, streaming HF), returns 0.
+
+        This is the correct value to use for epoch-based token calculations.
+        """
+        if self._is_nemotron_dataset() and self._is_offline():
+            return self._count_cached_parquet_rows()
+        if self.data_source == "local" and self.data_file:
+            import pandas as pd
+            try:
+                df = pd.read_parquet(self.data_file)
+                return len(df)
+            except Exception:
+                pass
+        return 0
+
     @property
     def pad_id(self) -> int:
         """Pad token ID — tokenizer default or explicitly passed."""

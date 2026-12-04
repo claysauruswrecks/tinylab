@@ -417,16 +417,28 @@ def train(args: argparse.Namespace) -> None:
     # If num_epochs is set, compute total_tokens from dataset size.
     # Priority: CLI --num-epochs > config.data.num_epochs > default (1).
     # Otherwise use config.train.total_tokens as-is.
+    #
+    # For streaming HF datasets, dataset.num_samples is a meaningless
+    # hardcoded default (8192). Use dataset.num_rows instead, which
+    # counts actual rows from cached parquet metadata.
     num_epochs = getattr(args, "num_epochs", None)
     if num_epochs is None:
         num_epochs = config.data.num_epochs
     if num_epochs is not None and num_epochs > 0:
-        num_samples = dataset.num_samples
-        seq_len = config.data.sequence_length
-        est_dataset_tokens = num_samples * seq_len
-        total_tokens = num_epochs * est_dataset_tokens
-        object.__setattr__(config.train, "total_tokens", total_tokens)
-        print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,}")
+        num_rows = dataset.num_rows
+        if num_rows > 0:
+            seq_len = config.data.sequence_length
+            est_dataset_tokens = num_rows * seq_len
+            total_tokens = num_epochs * est_dataset_tokens
+            object.__setattr__(config.train, "total_tokens", total_tokens)
+            print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,} (num_rows={num_rows:,}, seq_len={seq_len:,})")
+        else:
+            raise ValueError(
+                f"num_epochs={num_epochs} is set but dataset.num_rows=0. "
+                "Cannot compute total_tokens from epochs. "
+                "Set total_tokens explicitly in the config or CLI, or "
+                "run the dataset once with internet access to cache parquet files."
+            )
     # Compute actual tokens per step (batch_size × seq_length).
     actual_tokens_per_step = config.data.batch_size * config.data.sequence_length
     total_steps = config.train.total_tokens // actual_tokens_per_step
@@ -1113,11 +1125,19 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     if num_epochs is None:
         num_epochs = config.data.num_epochs
     if num_epochs is not None and num_epochs > 0:
-        num_samples = dataset.num_samples
-        seq_len = config.data.sequence_length
-        est_dataset_tokens = num_samples * seq_len
-        total_tokens = num_epochs * est_dataset_tokens
-        object.__setattr__(config.train, "total_tokens", total_tokens)
+        num_rows = dataset.num_rows
+        if num_rows > 0:
+            seq_len = config.data.sequence_length
+            est_dataset_tokens = num_rows * seq_len
+            total_tokens = num_epochs * est_dataset_tokens
+            object.__setattr__(config.train, "total_tokens", total_tokens)
+            print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,} (num_rows={num_rows:,}, seq_len={seq_len:,})")
+        else:
+            raise ValueError(
+                f"num_epochs={num_epochs} is set but dataset.num_rows=0. "
+                "Cannot compute total_tokens from epochs. "
+                "Set total_tokens explicitly in the config or CLI."
+            )
     actual_tokens_per_step = config.data.batch_size * config.data.sequence_length
     total_steps = config.train.total_tokens // actual_tokens_per_step
     effective_log_every = min(config.train.log_every, max(1, total_steps // 4))
