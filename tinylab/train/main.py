@@ -557,11 +557,16 @@ def train(args: argparse.Namespace) -> None:
             wd_ratio=config.optim.ademp_wd_ratio,
         )
     else:
+        # AdamW: eps must be dtype-aware for fp16 training.
+        # eps=1e-8 underflows to 0.0 in fp16, causing division by zero.
+        # fp16-safe minimum: 1e-3 (fp16 denormal floor).
+        adamw_eps = 1e-3 if use_amp and amp_dtype == torch.float16 else 1e-8
         optimizer = AdamW(
             model.parameters(),
             lr=config.optim.lr,
             betas=(config.optim.beta1, config.optim.beta2),
             weight_decay=config.optim.weight_decay,
+            eps=adamw_eps,
         )
 
     # ------------------------------------------------------------------
@@ -1223,6 +1228,8 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         # Muon handles 2D params; AdamW handles 1D params (embeddings, biases)
         muon_params = [p for p in model.parameters() if p.ndim >= 2]
         other_params = [p for p in model.parameters() if p.ndim < 2]
+        # AdamW: eps must be dtype-aware for fp16 training.
+        adamw_eps = 1e-3 if use_amp and amp_dtype == torch.float16 else 1e-8
         ns_coefficients = tuple(float(x) for x in config.optim.muon_ns_coefficients.split(","))
         optimizer = MuonWithAuxAdam([
             dict(
@@ -1239,6 +1246,7 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
                 lr=config.optim.lr * 0.1,  # 10x smaller for 1D params
                 weight_decay=config.optim.weight_decay,
                 betas=(config.optim.beta1, config.optim.beta2),
+                eps=adamw_eps,
             ),
         ])
     elif optimizer_name == "sophia":
@@ -1281,11 +1289,16 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         )
     else:
         # Default: AdamW (including torch.optim.AdamW compatibility)
+        # AdamW: eps must be dtype-aware for fp16 training.
+        # eps=1e-8 underflows to 0.0 in fp16, causing division by zero.
+        # fp16-safe minimum: 1e-3 (fp16 denormal floor).
+        adamw_eps = 1e-3 if use_amp and amp_dtype == torch.float16 else 1e-8
         optimizer = AdamW(
             model.parameters(),
             lr=config.optim.lr,
             betas=(config.optim.beta1, config.optim.beta2),
             weight_decay=config.optim.weight_decay,
+            eps=adamw_eps,
         )
 
     # Resume: load optimizer state if available
