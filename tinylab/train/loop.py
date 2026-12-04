@@ -1179,8 +1179,7 @@ def _log_step(
         f"Gnorm {grad_norm:.4f} | "
         f"Compute {step_compute_s:.1f}s | "
         f"Prep {prep_elapsed:.2f}s | "
-        f"Elapsed {elapsed:.0f}s | "
-        f"Wall {wall_tok_s:.0f} tok/s",
+        f"Elapsed {elapsed:.0f}s",
         flush=True,
     )
 
