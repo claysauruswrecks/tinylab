@@ -2,8 +2,6 @@
 
 Tiny causal language models for CPU training and CPU inference.
 
-**Built on:** [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct), [LittleLearner](https://github.com/littlelearner-ll/littlecurriculum-filter), [fprm](https://github.com/nilskiKonjIzDunava/fprm) (vendored in `vendor/`).
-
 ## Quick start
 
 Clone the repo, install dependencies, and download datasets:
@@ -253,9 +251,95 @@ MIT License — see [`LICENSE`](LICENSE).
 
 ## Acknowledgments
 
+Originally written 100% local artisanal (M4 Max 48G) with [unsloth/Qwen3.6-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF):
+```bash
+/opt/homebrew/bin/llama-server \
+  --alias "qwen36-35b-a3b-q6k" \
+  --log-verbosity 3 \
+  --cache-type-k q8_0 \
+  --cache-type-v q8_0 \
+  --kv-unified \
+  --threads 16 \
+  --threads-batch 16 \
+  --spec-type draft-mtp,ngram-mod \
+  --spec-ngram-mod-n-match 24 \
+  --spec-ngram-mod-n-min 48 \
+  --spec-ngram-mod-n-max 64 \
+  --spec-draft-n-max 24 \
+  --spec-draft-n-min 4 \
+  --spec-draft-p-min 0.6 \
+  --spec-draft-ngl all \
+  --batch-size 16384 \
+  --cache-prompt \
+  --cache-ram 4096 \
+  --cache-reuse 256 \
+  --ctx-size 131072 \
+  --dry-allowed-length 2 \
+  --dry-base 1.75 \
+  --dry-multiplier 0.0 \
+  --flash-attn on \
+  --frequency-penalty 0.0 \
+  --host $LLAMA_HOST \
+  --jinja \
+  --metrics \
+  --min-p 0.0 \
+  --model $MODEL \
+  --n-gpu-layers all \
+  --parallel 1 \
+  --port $LLAMA_PORT \
+  --presence-penalty 0.0 \
+  --reasoning off \
+  --no-reasoning-preserve \
+  --reasoning-budget 0 \
+  --repeat-last-n 12000 \
+  --repeat-penalty 1.0 \
+  --temp 0.75 \
+  --timeout 3600 \
+  --top-k 20 \
+  --top-p 0.9 \
+  --ubatch-size 4096
+```
+
 tinylab builds on research and infrastructure from:
 
-- [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) — AMX acceleration for tiny LMs (vendored in `vendor/amx-reasoning-v1-instruct/`)
-- [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) — tiny LM training infrastructure (vendored in `vendor/littlecurriculum-filter/`)
-- FastSimCoT — `FastSimCoTModel` in `tinylab/model/fast_simcot_model.py` — GRU-based structured memory with chain-of-thought (not registered in models.py, used directly via model path)
-- [fprm](https://github.com/nilskiKonjIzDunava/fprm) — [Fixed-Point Reasoners paper](https://arxiv.org/abs/2606.18206) (vendored in `vendor/fprm/`)
+- [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) - AMX acceleration for tiny LMs (vendored in `vendor/amx-reasoning-v1-instruct/`)
+- [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) - tiny LM training infrastructure (vendored in `vendor/littlecurriculum-filter/`)
+- [Fixed-Point Reasoners paper](https://arxiv.org/abs/2606.18206) (vendored in `vendor/fprm/`)
+
+### Research papers
+
+tinylab implements or draws from the following published research:
+
+**State space / linear attention:**
+- [arXiv:2405.21060](https://arxiv.org/abs/2405.21060) — Mamba-2 (Selective State Space Models) — Gu & Dao
+- [arXiv:2006.16236](https://arxiv.org/abs/2006.16236) — Linformer (Linear Attention) — Wang et al.
+- [arXiv:2106.12481](https://arxiv.org/abs/2106.12481) — Performers (Kernelized Linear Attention) — Choromanski et al.
+
+**Attention architectures:**
+- [arXiv:2608.29539](https://arxiv.org/abs/2608.29539) — LoGo (Dynamic Local-Global Attention Coupling)
+- [arXiv:2510.09160](https://arxiv.org/abs/2510.09160) — WASI Attention
+- [arXiv:2602.06183](https://arxiv.org/abs/2602.06183) — Venom (2:4 Activation Sparsity)
+
+**Mixture / routing:**
+- [arXiv:2605.09516](https://arxiv.org/abs/2605.09516) — Mixture of Layers (MoL) — Ternovtsii & Bilak
+- [arXiv:2505.10860](https://arxiv.org/abs/2505.10860) — DeepSeekMoE (Normalized Sigmoid Gating) — Yang et al.
+
+**Looped / recurrent architectures:**
+- [arXiv:2609.19107](https://arxiv.org/abs/2609.19107) — Boundary Operators — Chen, Vegesna, Dahal, Wilson (Q Labs)
+- [arXiv:2602.11451](https://arxiv.org/abs/2602.11451) — LoopFormer (Iterative Supervision)
+- [arXiv:2412.06769](https://arxiv.org/abs/2412.06769) — Coconut (Latent Token Looping) — Hao et al.
+
+**Training methods:**
+- [arXiv:2301.13753](https://arxiv.org/abs/2301.13753) — Quiet-STaR — Lin et al.
+- [arXiv:2511.05743](https://arxiv.org/abs/2511.05743) — Hapax — Sahin et al.
+- [arXiv:2509.22358](https://arxiv.org/abs/2509.22358) — Stochastic Activations
+- [arXiv:2506.06644](https://arxiv.org/abs/2506.06644) — SparkMLP (CPU MLP optimization)
+
+**Data / curriculum:**
+- [arXiv:2608.13545](https://arxiv.org/abs/2608.13545) — LittleLearner (Qwen3-dense on K-5 curriculum)
+- [arXiv:1910.09362](https://arxiv.org/abs/1910.09362) — AMX — Damos et al.
+
+**Embeddings / penalties:**
+- [arXiv:2403.07221](https://arxiv.org/abs/2403.07221) — 4-Bit Colored Hashed Embeddings — Dettmers et al.
+- [arXiv:2304.10611](https://arxiv.org/abs/2304.10611) — DRY (Contextual Repetition Penalty)
+- [arXiv:2407.04811](https://arxiv.org/abs/2407.04811) — PQN (Positional Query Network)
