@@ -433,13 +433,11 @@ def train(args: argparse.Namespace) -> None:
     if num_epochs is None:
         num_epochs = config.data.num_epochs
     if num_epochs is not None and num_epochs > 0:
-        num_rows = dataset.num_rows
-        if num_rows > 0:
-            seq_len = config.data.sequence_length
-            est_dataset_tokens = num_rows * seq_len
-            total_tokens = num_epochs * est_dataset_tokens
+        num_tokens = dataset.num_rows
+        if num_tokens > 0:
+            total_tokens = int(num_epochs * num_tokens)
             object.__setattr__(config.train, "total_tokens", total_tokens)
-            print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,} (num_rows={num_rows:,}, seq_len={seq_len:,})")
+            print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,} (dataset_tokens={num_tokens:,})")
         else:
             raise ValueError(
                 f"num_epochs={num_epochs} is set but dataset.num_rows=0. "
@@ -1152,13 +1150,11 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     if num_epochs is None:
         num_epochs = config.data.num_epochs
     if num_epochs is not None and num_epochs > 0:
-        num_rows = dataset.num_rows
-        if num_rows > 0:
-            seq_len = config.data.sequence_length
-            est_dataset_tokens = num_rows * seq_len
-            total_tokens = num_epochs * est_dataset_tokens
+        num_tokens = dataset.num_rows
+        if num_tokens > 0:
+            total_tokens = int(num_epochs * num_tokens)
             object.__setattr__(config.train, "total_tokens", total_tokens)
-            print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,} (num_rows={num_rows:,}, seq_len={seq_len:,})")
+            print(f"  num_epochs={num_epochs} -> total_tokens={total_tokens:,} (dataset_tokens={num_tokens:,})")
         else:
             raise ValueError(
                 f"num_epochs={num_epochs} is set but dataset.num_rows=0. "
