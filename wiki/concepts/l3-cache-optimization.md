@@ -1,9 +1,9 @@
 ---
 title: L3-Cache Optimization for CPU Training
 created: 2026-09-23
-updated: 2026-09-23
+updated: 2026-12-04
 type: concept
-tags: [l3-cache, optimization, cpu-training, memory, gradient-checkpointing, mixed-precision]
+tags: [l3-cache, optimization, cpu-training, memory, gradient-checkpointing, mixed-precision, fp16, bf16, numerical-stability]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 state: [CURRENT]
 ---
@@ -80,6 +80,20 @@ def forward_with_checkpointing(self, hidden_states):
 - **fp32:** loss 7.13, 1.538 steps/s — slower convergence
 - **fp16:** NaN loss — unstable gradient underflow
 - **fp64:** loss 6.97, 0.345 steps/s — 4.5x slower, no benefit
+
+### fp16 vs bf16: Why fp16 Fails in Our Models
+
+fp16 has a 10-bit mantissa but only a 5-bit exponent (max value ~65,504). bf16 has a 7-bit exponent (max value ~3.4×10³⁸, same as fp32) but only a 7-bit mantissa.
+
+**Root cause:** During forward pass with CompositionModel (SSD + LoGo attention), activation values grow to ~75K, exceeding fp16's maximum representable value. This causes:
+1. **Overflow in attention logits** — attention masks with `-1e9` overflow to `-inf` in fp16 (max negative is -65,504). Fixed by using dtype-aware mask values: `-65504` for fp16, `-32768` for bf16.
+2. **Large activations overflow** — when activations exceed 65,504, they become `inf`, and `inf × weight = nan`. This happens consistently at step 8 in AdamW fp16 training.
+3. **AdamW eps underflow** — default `eps=1e-8` becomes 0.0 in fp16, causing division by zero in the adaptive denominator. Fixed by using `eps=1e-3` for fp16.
+4. **Muon NS instability** — Newton-Schulz iteration produces spurious negative eigenvalues in the Gram matrix `X @ X.T` in fp16. Fixed by Gram NS with fp32 normalization and restart at iteration 2.
+
+bf16 avoids all four issues because its 7-bit exponent gives it fp32-range (values up to ~3.4×10³⁸), while its 7-bit mantissa is sufficient for convergence (loss curves match fp32).
+
+**Our convention:** Use `dtype: bf16` for all CompositionModel training. fp16 is viable only with the fp16 stability fixes (dtype-aware masks, AdamW eps=1e-3, Gram NS), but bf16 is simpler and more robust.
 
 **Implementation pattern (PyTorch native AMP):**
 ```python

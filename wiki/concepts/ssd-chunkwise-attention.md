@@ -92,6 +92,16 @@ Key parameters:
 - `chunk_size`: Chunk size C (64)
 - `dt_min`, `dt_max`: Delta time step clamping range
 
+### MIMO State Expansion (Mamba3)
+
+The Mamba3 variant uses MIMO (Multiple-Input Multiple-Output) state expansion via three 3D parameters: `mimo_B_expand`, `mimo_C_expand`, `mimo_C_shift`. These have shape `[n_rounds, n_heads, d_head]` (e.g., `[2, 32, 64]`).
+
+- `mimo_B_expand`: Projects state expansion in the B projection via einsum `einsum('bhcr,hnr->bhcn', B_flat, self.mimo_B_expand)`
+- `mimo_C_expand`: Projects state expansion in the C readout via einsum `einsum('bhcn,hnr->bhcr', state, self.mimo_C_expand)`
+- `mimo_C_shift`: Per-head per-round learnable bias for C
+
+**Optimization routing:** These 3D parameters are **not** reshaped for Muon (unlike conv weights). They are routed to AdamW because they have semantically distinct dimensions (`n_rounds`, `n_heads`, `d_head`) that don't fit the fan_out/fan_in pattern. Flattening would destroy the per-head structure that the einsum depends on. See [[optimization-algorithms]] for details.
+
 See `tinylab/model/test_ssd.py` for unit tests.
 
 ## References

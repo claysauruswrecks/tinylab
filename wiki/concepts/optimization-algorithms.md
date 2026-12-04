@@ -1,9 +1,9 @@
 ---
 title: Optimization Algorithms
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-04
 type: concept
-tags: [optimization, training, adam, lion, muon, sophia, ademamix, adamp, sgd, adaptive-learning-rate]
+tags: [optimization, training, adam, lion, muon, sophia, ademamix, adamp, sgd, adaptive-learning-rate, 3d-params, gram-newton-schulz, fp16, bf16]
 sources: []
 confidence: medium
 ---
@@ -59,18 +59,51 @@ Muon orthogonalizes the momentum matrix using Newton-Schulz iteration. Only work
 - **Defaults:** lr=0.02, momentum=0.95, ns_steps=5, weight_decay=0.1
 - **LR adjustment:** `adjusted_lr = lr * sqrt(max(1, A/B))` (original) or `0.2 * lr * sqrt(max(A,B))` (match_rms_adamw)
 - **Pros:** Theoretically principled, state-of-the-art speed records (NanoGPT speedrun)
-- **Cons:** Only 2D params; Newton-Schulz is O(n³) per step; requires MuonWithAuxAdam for 1D params
+- **Cons:** Only 2D params; Newton-Schulz is O(n³) per step; requires MuonWithAuxAdam for 1D/3D+ params
 
 Muon is used in the [[littlelearner-project]] (LittleLearner 88B token training). [[Muon is Scalable for LLM Training]] (Moonshot, 2025) showed Muon can reuse AdamW learning rates with the `match_rms_adamw` scaling, making it practical for LLM training.
 
 PyTorch now includes Muon natively (`torch.optim.Muon`) as of 2025, confirming its production readiness.
 
+### Parameter Routing: 2D vs 1D/3D+
+
+Muon requires 2D parameters. The community convention (KellerJordan reference, PyTorch PR #180561, Microsoft Dion, timm) routes parameters as follows:
+
+| Param shape | Example | Optimizer |
+|-------------|---------|-----------|
+| 2D `[out, in]` | Linear weights, attention projections | Muon |
+| 1D `[d]` | Biases, embeddings, norm weights/gains | AdamW |
+| 3D+ `[a, b, c, ...]` | SSD state-space params, conv weights | AdamW or reshape |
+
+**Reshape-to-2D for conv-like weights:** For conv layers with shape `[C_out, C_in, kH, kW]`, the standard approach is to flatten to `[C_out, C_in × kH × kW]` before Newton-Schulz, then reshape back. This is a view (no copy), and the gradient flows correctly through the view. PyTorch's official `torch.optim.Muon` does this internally via `reshape_for_muon()`.
+
+**When NOT to flatten:** Parameters with semantically distinct dimensions (not fan_out/fan_in structure) should go to AdamW. Example: `mimo_B_expand` in SSD has shape `[n_rounds, n_heads, d_head]` and is used in an einsum `einsum('bhcr,hnr->bhcn')`. Flattening to `[2, 2048]` would destroy the per-head structure. The Microsoft Dion issue #119 confirmed this caveat: for Mamba/GDN hybrids, 3D params are a small fraction and often have non-standard structure.
+
+**Our convention:** `p.ndim == 2` → Muon, everything else → AdamW. No reshape.
+
+### fp16 Stability: Gram Newton-Schulz
+
+Newton-Schulz iteration is numerically unstable in fp16 due to spurious negative eigenvalues in the Gram matrix `X @ X.T`. The fix (per Tri Dao, 2026):
+
+1. **Normalize in fp32** before casting to fp16 for the iteration loop
+2. **Use fp16 (not bf16)** for the iteration — 10-bit mantissa vs 7-bit gives better precision for values near [0, 1]
+3. **Restart at iteration 2:** recompute `R = X @ X.T` to reset spurious negative eigenvalues
+4. **Safety factor 1.02** on normalization to handle roundoff drift
+5. **Gram variant:** iterate on the small Gram matrix `R = X @ X.T` instead of the full rectangular `X`, reducing FLOPs when m >> n
+
+Our implementation uses Gram NS with all four stability measures.
+
+### AdamW fp16 eps Underflow
+
+AdamW's default `eps=1e-8` underflows to 0.0 in fp16, causing division by zero in the adaptive denominator on step 0. Fix: use `eps=1e-3` for fp16 training. For bf16, `eps=1e-8` is safe (bf16 has fp32 range).
+
 ## MuonWithAuxAdam
 
-Composite optimizer: Muon for 2D hidden weights, AdamW for 1D params (biases, embeddings, norms). This is the recommended configuration for Muon.
+Composite optimizer: Muon for 2D hidden weights, AdamW for 1D and 3D+ params (biases, embeddings, norms, SSD state-space params). This is the recommended configuration for Muon.
 
-- **State:** 1 tensor for 2D params (Muon), 2 tensors for 1D params (AdamW)
+- **State:** 1 tensor for 2D params (Muon), 2 tensors for 1D/3D+ params (AdamW)
 - **Design:** Matches the official Muon usage pattern from Keller Jordan's repo and PyTorch docs
+- **Split:** `p.ndim == 2` → Muon, everything else → AdamW. No reshape.
 
 ## AdEMAMix (Apple, 2024)
 
