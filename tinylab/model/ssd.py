@@ -313,7 +313,7 @@ class SSD(nn.Module):
         decay_chunk = torch.exp(decay_chunk_log)  # [B, h, nc+1, nc+1]
 
         # Prepend zero state for initial_states = 0.
-        zero_state = torch.zeros(B, 1, n_heads, n_state, d_head, device=dev)
+        zero_state = torch.zeros(B, 1, n_heads, n_state, d_head, device=dev, dtype=x.dtype)
         states_padded = torch.cat([zero_state, states], dim=1)  # [B, nc+1, h, n_state, d_head]
 
         # Inter-chunk state accumulation: einsum 'bhzc,bchpn->bzhpn'
@@ -482,19 +482,20 @@ class SSD(nn.Module):
 
         return out, new_state
 
-    def _reset_state(self, B: int, device: torch.device) -> torch.Tensor:
+    def _reset_state(self, B: int, device: torch.device, dtype: torch.dtype = torch.float32) -> torch.Tensor:
         """Return zero-initialized SSM state.
 
         Args:
             B: Batch size.
             device: Device for the state tensor.
+            dtype: Data type for the state tensor.
 
         Returns:
             Zero state [B, n_heads, n_state, d_head].
         """
         return torch.zeros(
             B, self.n_heads, self.n_state, self.d_head,
-            device=device, dtype=torch.float32,
+            device=device, dtype=dtype,
         )
 
     def forward(
@@ -544,17 +545,18 @@ class SSD(nn.Module):
         """
         return self._chunkwise_forward_step(x, state)
 
-    def reset_state(self, B: int, device: torch.device) -> torch.Tensor:
+    def reset_state(self, B: int, device: torch.device, dtype: torch.dtype = torch.float32) -> torch.Tensor:
         """Return zero-initialized SSM state for recurrent decoding.
 
         Args:
             B: Batch size.
             device: Device for the state tensor.
+            dtype: Data type for the state tensor.
 
         Returns:
             Zero state [B, n_heads, n_state, d_head].
         """
-        return self._reset_state(B, device)
+        return self._reset_state(B, device, dtype=dtype)
 
     def set_mode(self, mode: str) -> None:
         """Switch between parallel and recurrent modes.
