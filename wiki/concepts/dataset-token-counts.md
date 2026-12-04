@@ -4,43 +4,45 @@ All counts are for the **composition-optimized-smoketest** YAML pipeline (`exper
 
 ## How counts are computed
 
-The unicode tokenizer counts **1 byte = 1 token**. Each dataset's total tokens = `num_rows x avg_bytes_per_row`.
+The unicode tokenizer counts **1 byte = 1 token**. Counts are **exact** — every row in every cached parquet file was read and all text column bytes were summed.
+
+Script: `scripts/count_dataset_tokens_exact.py`.
 
 **Important**: `dataset.num_samples=8192` is a hardcoded default in `TokenizedDataset.__init__` that is **never used for HF datasets**. The dataset streams infinitely. The pipeline consumes `total_tokens` per stage (5M tokens each).
 
-Row counts measured from cached parquet files via PyArrow metadata. Average bytes/sample measured from actual parquet data samples.
-
 ## Pretrain datasets (5 configs)
 
-All from `nvidia/Nemotron-Pretraining-Specialized-v1.1`. Average: ~2,860 bytes/sample.
+All from `nvidia/Nemotron-Pretraining-Specialized-v1.1`.
 
-| Dataset config | Rows | Avg bytes/row | Total tokens (unicode) |
-|---|---|---|---|
-| Formal-Logic | 490,648 | 2,860 | 1.40B |
-| Economics | 345,455 | 2,860 | 0.99B |
-| Multiple-Choice | 3,529,348 | 2,860 | 10.09B |
-| Unconditional-Algorithmic | 181,236 | 2,860 | 0.52B |
-| Code-Concepts | 15,225,409 | 2,860 | 43.54B |
-| **TOTAL** | **19,772,096** | | **56.55B** |
+| Dataset config | Rows | Exact tokens (unicode) |
+|---|---|---|
+| Formal-Logic | 490,648 | 460M |
+| Economics | 345,455 | 338M |
+| Multiple-Choice | 3,529,348 | 7.517B |
+| Unconditional-Algorithmic | 181,236 | 680M |
+| Code-Concepts | 15,225,409 | 27.405B |
+| **TOTAL** | **19,772,096** | **36.400B** |
+
+Note: Code-Concepts is 77% of all pretrain rows and 75% of all pretrain tokens.
 
 ## SFT datasets
 
-| Dataset | Rows | Avg bytes/row | Total tokens (unicode) | Cache status |
-|---|---|---|---|---|
-| Nemotron-SFT-Math-v4 | 545,431 | 65,348 | 35.64B | Cached |
-| OpenCodeReasoning (split_0) | 735,255 | 1,680 | 1.24B | Cached |
-| Nemotron-RL-math-advanced_calculations | 6,000 | 57 | 342K | Cached |
-| Nemotron-RL-math-OpenMathReasoning | — | — | — | Not cached |
-| Nemotron-RL-math-stack_overflow | — | — | — | Not cached |
-| Nemotron-Math-Proofs-v2 | — | — | — | Not cached |
-| Nemotron-Math-HumanReasoning | — | — | — | Not cached |
+| Dataset | Rows | Exact tokens (unicode) | Cache status |
+|---|---|---|---|
+| Nemotron-SFT-Math-v4 | 545,431 | 19.394B | Cached |
+| OpenCodeReasoning (split_0) | 567,850 | 1.010B | Cached |
+| Nemotron-RL-math-advanced_calculations | 6,000 | 2.874M | Cached |
+| Nemotron-RL-math-OpenMathReasoning | — | — | Not cached |
+| Nemotron-RL-math-stack_overflow | — | — | Not cached |
+| Nemotron-Math-Proofs-v2 | — | — | Not cached |
+| Nemotron-Math-HumanReasoning | — | — | Not cached |
 
 ## Local datasets
 
-| Dataset | Source | Rows | Avg bytes/row | Total tokens (unicode) |
-|---|---|---|---|---|
-| LittleCurriculum-Chat | cached parquet | 564,330 | 571 | 0.32B |
-| little_curriculum_math | local parquet (training) | 79,543 | ~128 | ~10M |
+| Dataset | Source | Rows | Exact tokens (unicode) |
+|---|---|---|---|
+| LittleCurriculum-Chat | cached parquet | 564,330 | 262M |
+| little_curriculum_math | local parquet (training) | 79,543 | ~10M |
 
 ## Pipeline stage token budget
 
