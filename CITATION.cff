@@ -8,7 +8,7 @@ abstract: >
   Research codebase for developing, training, and evaluating tiny
   causal language models optimized for CPU training and inference.
   Includes CompositionV3 with LoGo attention, Mamba-3 SSD layers,
-  Mixture of Layers, and torch.compile support.
+  Looped Layers, and torch.compile support.
 version: 0.1.0
 year: 2026
 license: MIT

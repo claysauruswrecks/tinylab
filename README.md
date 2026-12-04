@@ -1,6 +1,28 @@
 # tinylab
 
-Tiny causal language models for CPU training and CPU inference.
+tinylab is a research codebase for developing, training, evaluating, and serving tiny causal language models. It is optimized for **CPU training and inference** on Apple M-series chips, Intel Xeon, and other server-class CPUs.
+
+It builds on the ideas from [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
+and extends them into a composable framework:
+
+- **CompositionV3** — the flagship architecture: a looped transformer with
+  LoGo (local-global) attention. The 128-token sliding window attends to all
+  tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
+  comes from Mamba-3 SSD layers (with Mamba-2 compatibility). Each layer uses a fused GLU MLP.
+- **Input re-injection** — DeepLoop-style skip connections with a learnable
+  boundary operator that re-injects the anchor layer (layer 0) output into
+  every looped round.
+- **LoGo attention** — two coupled branches: a local sliding-window branch
+  and a global Mamba-3 SSD branch (with Mamba-2 compatibility). A learned gate weights them dynamically
+  per token. Supports YaRN / NTK context extension on the local branch.
+- **Mixture of Layers (MoL)** — 4 thin expert layers with k_active gating
+  (arXiv:2605.09516).
+- **Normalized Unicode byte encoder** — namespaced atomic special tokens.
+- **torch.compile support** — full forward+loss compilation with
+  `--compile --compile-mode max-autotune`.
+
+See the [wiki](wiki/) for detailed architecture documentation and training methodology.
+
 
 ## Quick start
 
@@ -12,6 +34,11 @@ cd tinylab
 uv sync --dev
 bash scripts/dl-datasets.sh
 ```
+
+Training logs are saved to the `logs/` directory (gitignored). W&B logging is
+configured via `WANDB_API_KEY` in `.env` — copy `env.example` to `.env` and fill
+in your keys.
+
 
 Run the main training pipeline:
 
@@ -93,33 +120,6 @@ Supported model types: `v0`, `v1`, `v2`, `hybrid`, `simcot`, `lotus`, `codi`, `c
 The server also exposes `/v1/models` (model listing) and `/health` (health check).
 
 
-## What this is
-
-tinylab is a research codebase for developing, training, and evaluating tiny
-causal language models. It is optimized for **CPU training and
-inference** on Apple M-series chips, Intel Xeon, and other server-class CPUs.
-
-It builds on the ideas from [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
-and extends them into a composable framework:
-
-- **CompositionV3** — the flagship architecture: a looped transformer with
-  LoGo (local-global) attention. The 128-token sliding window attends to all
-  tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
-  comes from Mamba-3 SSD layers (with Mamba-2 compatibility). Each layer uses a fused GLU MLP.
-- **Input re-injection** — DeepLoop-style skip connections with a learnable
-  boundary operator that re-injects the anchor layer (layer 0) output into
-  every looped round.
-- **LoGo attention** — two coupled branches: a local sliding-window branch
-  and a global Mamba-3 SSD branch (with Mamba-2 compatibility). A learned gate weights them dynamically
-  per token. Supports YaRN / NTK context extension on the local branch.
-- **Mixture of Layers (MoL)** — 4 thin expert layers with k_active gating
-  (arXiv:2605.09516).
-- **Normalized Unicode byte encoder** — namespaced atomic special tokens.
-- **torch.compile support** — full forward+loss compilation with
-  `--compile --compile-mode max-autotune`.
-
-See the [wiki](wiki/) for detailed architecture documentation and training methodology.
-
 ## How to cite
 
 If you use this codebase in your work, please cite it:
@@ -127,7 +127,7 @@ If you use this codebase in your work, please cite it:
 ```bibtex
 @software{tinylab2026,
   author = {Richardson, Clay},
-  title = {tinylab: Tiny causal language models on CPU},
+  title = {TinyLab: Tiny causal language models on CPU},
   year = {2026},
   url = {https://github.com/claysauruswrecks/tinylab},
   version = {0.1.0},
@@ -139,7 +139,7 @@ A machine-readable citation file is included as [`CITATION.cff`](CITATION.cff).
 
 ## Model registry
 
-tinylab registers 18 model families in `tinylab/train/models.py`:
+tinylab registers 33 model families in `tinylab/catalog.py`:
 
 | Family | Class | Notes |
 |--------|-------|-------|
@@ -155,12 +155,17 @@ tinylab registers 18 model families in `tinylab/train/models.py`:
 | `v0-looped-sandwich` | `SandwichModel` | Looped depth with early exit |
 | `v0-fprm` | `FPRMModel` | Fixed-point recurrent model |
 | `simcot` | `SimCoTModel` | Structured SSM with chain-of-thought |
+| `fast-simcot` | `FastSimCoTModel` | Optimized SimCoT |
+| `fast-simcot-v2` | `FastSimCoTV2Model` | Optimized SimCoT v2 |
 | `simcot-allswa` | `SimCoTAllSWAModel` | All-SWA SimCoT |
 | `simv1` | `SimV1Model` | First SimCoT iteration |
 | `lotus` | `LotusModel` | Pooling attention |
 | `codi` | `CodiModel` | Codi attention |
 | `codi-allswa` | `CodiAllSWAModel` | All-SWA Codi |
 | `chain-pool` | `ChainPoolModel` | Chain pooling blocks |
+| `best-block` | `BestBlockModel` | Best single block (not trainable) |
+| `spec-router` | `SpecRouterModel` | Speculative routing (not trainable) |
+| `ultra` | `UltraModel` | Ultra-scale variant (not trainable) |
 
 ### Makefile targets
 
@@ -188,15 +193,31 @@ The project ships a Makefile with 100+ targets. Key ones:
 `tinylab/train/` — training loop, evaluation, metrics, and checkpointing:
 
 - `main.py` — CLI entry point
+- `__main__.py` — `python -m tinylab.train` entry
+- `cli.py` — CLI argument parsing
 - `loop.py` — main training loop with gradient accumulation
 - `eval.py` — evaluation and metric tracking
 - `metrics.py` — loss, perplexity, accuracy metrics
+- `metrics_struct.py` — metric data structures
 - `snapshot.py` — model checkpoint saving/loading
 - `trainers.py` — training method factory (TPT, Quiet-STaR, GRPO, Critic-Free RL)
 - `optimizers.py` — optimizer selection (AdamW, Lion, Muon, etc.)
 - `scheduler.py` — learning rate scheduling
+- `session.py` — training session state management
+- `config.py` — training configuration
+- `models.py` — model registry and factory
+- `icl_structs.py` — in-context learning data structures
+- `model_kwargs.py` — model keyword argument helpers
+- `model_kwargs_struct.py` — model kwargs data structures
 
 ### RL trainers
+
+`tinylab/training/` — training utilities:
+
+- `next_token.py` — next token prediction
+- `tracer.py` — training trace collection
+- `train_results.py` — training result data structures
+- `__init__.py` — package init
 
 `tinylab/training/trainers/` — reinforcement learning methods:
 
@@ -206,12 +227,7 @@ The project ships a Makefile with 100+ targets. Key ones:
 - `tpt_trainer.py` — Test-Time Planning/Training
 - `critic_free_rl_trainer.py` — Critic-free RL baseline
 - `score_center.py` — score centering utilities
-
-### Logging
-
-Training logs are saved to the `logs/` directory (gitignored). W&B logging is
-configured via `WANDB_API_KEY` in `.env` — copy `env.example` to `.env` and fill
-in your keys.
+- `_helpers.py` — trainer helper utilities
 
 ## Benchmarking
 
@@ -251,57 +267,87 @@ make bench-composition-seq-sweep   # Composition seq_len 4k→128k
 - `parallel_grid.py` — parallel grid with `WORKERS=N`
 - `certification_bench.py` — certification benchmarks
 - `grid_bench.py` — component-level benchmarks
+- `launch.py` — experiment launcher
+- `suite4_smoke.py` — smoke test runner
+- `experiment_def.py` — experiment definitions
+- `experiment_structs.py` — experiment data structures
+- `certification_structs.py` — certification data structures
 
 ## Project structure
 
 ```
 tinylab/
 ├── tinylab/                  # Package
-│   ├── __init__.py           # Package entry point (v0.1.0)
+│   ├── __init__.py           # Package entry point (v0.0.0)
 │   ├── __main__.py           # `python -m tinylab` entry
+│   ├── catalog.py            # Model family registry (33 families)
 │   ├── config.py             # ModelConfig, Config, default hyperparameters
-│   ├── catalog.py            # Model catalog registry
-│   ├── infer.py              # Inference CLI (`tinylab-infer`)
-│   ├── api_server.py         # OpenAI-compatible API server
-│   ├── model/                # Model architectures (49 .py files)
+│   ├── infer.py              # Inference CLI
+│   └── api_server.py         # OpenAI-compatible API server
+│   ├── model/                # Model architectures (50 .py files)
 │   │   ├── core.py           # Model, V2Model, Block, LinearAttentionBlock
 │   │   ├── composition_model.py   # CompositionModel (CompositionV3)
 │   │   ├── logo_attention.py      # LoGoAttention (local + SSD global)
-│   │   ├── ssd.py                # SSD (Mamba-3 chunkwise attention, Mamba-2 compatible)
+│   │   ├── ssd.py                # SSD (Mamba-3 chunkwise attention)
 │   │   ├── hybrid_global_mol.py  # HybridGlobalMoL (MoL + LoGo coupling)
 │   │   ├── mixture_of_layers.py  # MoL: SplitStage, ThinBlock, SparseDispatch
 │   │   ├── swa.py              # SlidingWindowAttention
 │   │   ├── moe.py              # MoEMLP, MoRRouter
+│   │   ├── simcot_model.py     # SimCoTModel
+│   │   ├── fast_simcot_model.py    # FastSimCoTModel
+│   │   ├── fast_simcot_v2_model.py # FastSimCoTV2Model
+│   │   ├── lotus_model.py      # LotusModel
+│   │   ├── codi_model.py       # CodiModel
+│   │   ├── coconut_model.py    # CoconutModel
+│   │   ├── rlt_model.py        # RLTModel
+│   │   ├── sandwich_model.py   # SandwichModel
+│   │   ├── fprm_model.py       # FPRMModel
+│   │   ├── v1/                 # V1 model family (9 .py files)
 │   │   └── ...
-│   ├── train/                # Training infrastructure
-│   │   ├── main.py           # CLI entry point
-│   │   ├── loop.py           # Main training loop
-│   │   ├── eval.py           # Evaluation
-│   │   ├── metrics.py        # Metrics
-│   │   ├── snapshot.py       # Checkpointing
-│   │   ├── trainers.py       # Training method factory
-│   │   └── optimizers.py     # Optimizer selection
-│   ├── training/             # RL trainers
-│   │   └── trainers/         # GRPO, STAR, TPT, Critic-Free
-│   ├── bench/                # Benchmarking
-│   │   ├── runners/          # Grid, parallel grid, certification
-│   │   ├── suites/           # 54 suite files
-│   │   └── utils/            # Benchmark utilities
-│   ├── data/                 # Data pipeline (12 .py files)
-│   │   ├── byte_tokenizer.py # Normalized Unicode byte encoder
-│   │   ├── tokenizer.py      # BPE tokenizer
-│   │   └── special_tokens.py # Namespaced atomic special tokens
-│   ├── elicitation/          # Trace generation, filtering, retraining
-│   └── inference/            # API server, composition server
-├── scripts/                  # 90 utility and profiling scripts
-├── experiments/              # 45 YAML experiment configs
-├── wiki/                     # Documentation wiki (333 pages)
-├── benchmarks/               # Benchmark outputs (gitignored)
-├── checkpoints/              # Model checkpoints (gitignored)
-├── pyproject.toml            # Package configuration
-├── Makefile                  # 100+ make targets
-├── CITATION.cff              # Machine-readable citation
-├── LICENSE                   # MIT License
+│   ├── train/                  # Training infrastructure (18 .py files)
+│   │   ├── main.py             # CLI entry point
+│   │   ├── loop.py             # Main training loop
+│   │   ├── eval.py             # Evaluation
+│   │   ├── metrics.py          # Metrics
+│   │   ├── snapshot.py         # Checkpointing
+│   │   ├── trainers.py         # Training method factory
+│   │   ├── optimizers.py       # Optimizer selection
+│   │   ├── scheduler.py        # Learning rate scheduling
+│   │   ├── session.py          # Training session state
+│   │   ├── cli.py              # CLI argument parsing
+│   │   ├── config.py           # Training configuration
+│   │   ├── models.py           # Model registry and factory
+│   │   └── ...
+│   ├── training/               # Training utilities
+│   │   ├── next_token.py       # Next token prediction
+│   │   ├── tracer.py           # Training trace collection
+│   │   ├── train_results.py    # Training result data structures
+│   │   └── trainers/           # RL trainers (8 .py files)
+│   ├── bench/                  # Benchmarking
+│   │   ├── runners/            # Grid, parallel grid, certification (11 .py)
+│   │   ├── suites/             # 54 suite files
+│   │   └── utils/              # Benchmark utilities (7 .py files)
+│   ├── data/                   # Data pipeline (13 .py files)
+│   │   ├── byte_tokenizer.py   # Normalized Unicode byte encoder
+│   │   ├── tokenizer.py        # BPE tokenizer
+│   │   ├── special_tokens.py   # Namespaced atomic special tokens
+│   │   └── ...
+│   ├── elicitation/            # Trace generation, filtering, retraining (5 .py)
+│   └── inference/              # API server, composition server (4 .py)
+├── scripts/                    # 84 utility and profiling scripts
+├── experiments/                # YAML experiment configs
+├── wiki/                       # Documentation wiki
+├── benchmarks/                 # Benchmark outputs (gitignored)
+├── checkpoints/                # Model checkpoints (gitignored)
+├── archive/                    # Archived research notes
+├── wandb/                      # W&B offline runs
+├── vendor/                     # Vendored research repos
+├── pyproject.toml              # Package configuration
+├── requirements.txt            # Pip dependencies
+├── Makefile                    # 100+ make targets
+├── CITATION.cff                # Machine-readable citation
+├── CONTRIBUTING.md             # Contributing guidelines
+├── LICENSE                     # MIT License
 └── README.md
 ```
 
