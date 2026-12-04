@@ -1,6 +1,6 @@
 # Dataset Token Counts
 
-All counts are for the **composition-optimized-smoketest** YAML pipeline (`experiments/composition-d256-l3-r3-w128-optimized-smoketest.yaml`), tokenizer: **unicode** (256-byte vocab).
+All counts are for the **composition-optimized-smoketest** YAML pipeline (`experiments/composition-d256-l3-r3-w128-optimized.yaml`), tokenizer: **unicode** (256-byte vocab).
 
 ## How counts are computed
 
@@ -8,11 +8,11 @@ The unicode tokenizer counts **1 byte = 1 token**. Counts are **exact** — ever
 
 Script: `scripts/count_dataset_tokens_exact.py`.
 
-**Important**: `dataset.num_samples=8192` is a hardcoded default in `TokenizedDataset.__init__` that is **never used for HF datasets**. The dataset streams infinitely. The pipeline consumes `total_tokens` per stage (5M tokens each).
+**Important**: `dataset.num_samples=8192` is a hardcoded default in `TokenizedDataset.__init__` that is **never used for HF datasets**. The dataset streams infinitely. The pipeline consumes `total_tokens` per stage (driven by `epoch` x dataset total).
 
-## Pretrain datasets (5 configs)
+## Pretrain datasets (5 configs, active in optimized config)
 
-All from `nvidia/Nemotron-Pretraining-Specialized-v1.1`.
+All from `nvidia/Nemotron-Pretraining-Specialized-v1.1`, 4 sequence lengths (16K/32K/64K/128K).
 
 | Dataset config | Rows | Exact tokens (unicode) |
 |---|---|---|
@@ -25,40 +25,47 @@ All from `nvidia/Nemotron-Pretraining-Specialized-v1.1`.
 
 Note: Code-Concepts is 77% of all pretrain rows and 75% of all pretrain tokens.
 
-## SFT datasets
+## SFT datasets (commented out in optimized config, cached on disk)
 
-| Dataset | Rows | Exact tokens (unicode) | Cache status |
+| Dataset | Rows | Exact tokens (unicode) | Format |
 |---|---|---|---|
-| Nemotron-SFT-Math-v4 | 545,431 | 19.394B | Cached |
-| OpenCodeReasoning (split_0) | 567,850 | 1.010B | Cached |
-| Nemotron-RL-math-advanced_calculations | 6,000 | 2.874M | Cached |
-| Nemotron-RL-math-OpenMathReasoning | — | — | Not cached |
-| Nemotron-RL-math-stack_overflow | — | — | Not cached |
-| Nemotron-Math-Proofs-v2 | — | — | Not cached |
-| Nemotron-Math-HumanReasoning | — | — | Not cached |
+| Nemotron-SFT-Math-v4 | 545,431 | 19.394B | parquet (12 files) |
+| OpenCodeReasoning (split_0) | 567,850 | 1.010B | parquet (30 files) |
+| Nemotron-RL-math-advanced-calculations | 6,000 | 2.874M | parquet (1 file) |
+| Nemotron-Math-Proofs-v2 | 82,737 | 16.795B | JSONL (17 GB) |
+| Nemotron-RL-math-OpenMathReasoning | 112,897 | 57.100M | JSONL |
+| Nemotron-RL-math-StackOverflow | 436,337 | 229.453M | JSONL |
+| Nemotron-Math-HumanReasoning | 250 | 2.291M | JSONL |
+| **SFT TOTAL** | | **21.613B** | |
 
 ## Local datasets
 
 | Dataset | Source | Rows | Exact tokens (unicode) |
 |---|---|---|---|
-| LittleCurriculum-Chat | cached parquet | 564,330 | 262M |
-| little_curriculum_math | local parquet (training) | 79,543 | ~10M |
+| LittleCurriculum-Chat (math.parquet) | cached HF parquet | 564,330 | 44.1M |
+| LittleCurriculum-Chat (general_knowledge.parquet) | cached HF parquet | 484,787 | 285.6M |
 
-## Pipeline stage token budget
+## Pipeline stage token budget (optimized config)
 
-Each stage requests **5,242,880 tokens** (5M).
+The optimized config has **20 active stages** (5 pretrain x 4 seq lengths). SFT stages are commented out.
 
-| Stage seq_len | Stage budget | Sequences consumed |
-|---|---|---|
-| 16K | 5M | 322 |
-| 32K | 5M | 161 |
-| 64K | 5M | 81 |
-| 128K | 5M | 40 |
+Each stage uses `epoch: 0.025` — meaning 2.5% of the dataset's total tokens.
 
-## Pipeline summary (27 stages)
+| Dataset | Total tokens | epoch=0.025 | Sequences (16K) | Sequences (128K) |
+|---|---|---|---|---|
+| Formal-Logic | 460M | 11.5M | 722 | 90 |
+| Economics | 338M | 8.45M | 532 | 66 |
+| Multiple-Choice | 7.517B | 187.9M | 11.7M | 1.47M |
+| Unconditional-Algorithmic | 680M | 17.0M | 1.07M | 132K |
+| Code-Concepts | 27.405B | 685.1M | 42.8M | 5.35M |
 
-The pipeline has **27 stages**: 5 pretrain datasets x 4 sequence lengths (16K/32K/64K/128K) = **20 stages**, plus **7 SFT stages** at 128K.
+## Grand total (all datasets on disk)
 
-Total pipeline token budget: 27 x 5M = **135M tokens**.
+| Category | Tokens |
+|---|---|
+| Pretrain (5 datasets) | 36.400B |
+| SFT (7 datasets) | 21.613B |
+| Local (2 parquet files) | 329.7M |
+| **GRAND TOTAL** | **58.343B** |
 
-Each stage uses **<0.1%** of its dataset. The pipeline streams through each dataset without completing a full epoch.
+Note: The JSONL datasets (Proofs-v2, OpenMathReasoning, StackOverflow, HumanReasoning) count all text content recursively, including nested `responses_create_params.input` conversations.
