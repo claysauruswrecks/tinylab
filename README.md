@@ -17,9 +17,29 @@ and extends them into a composable framework:
   per token. Supports YaRN / NTK context extension on the local branch.
 - **Mixture of Layers (MoL)** — 4 thin expert layers with k_active gating
   (arXiv:2605.09516).
+- **Block-routed MoE** — per-block expert selection with shared GEMM fusion,
+  causal routing, and a growing expert bank (arXiv:2505.10860).
 - **Normalized Unicode byte encoder** — namespaced atomic special tokens.
 - **torch.compile support** — full forward+loss compilation with
   `--compile --compile-mode max-autotune`.
+- **Hapax** — loss masking for induction-predictable tokens, zero compute overhead,
+  masks ~31.7% of tokens by bigram matching (arXiv:2511.05743).
+- **SparkMLP** — top-k activation masking on FFN hidden units, 2.5x FLOP reduction
+  and 1.64-1.79x CPU speedup (arXiv:2506.06644).
+- **Venom sparsity** — structured 2:4 activation sparsity, 1.4-1.7x CPU training speedup
+  (arXiv:2602.06183).
+- **Stochastic activations** — Bernoulli SiLU/ReLU mixture during pretrain, ReLU-only at
+  inference. 90% FFN sparsity, 1.65x CPU speedup (arXiv:2509.22358).
+- **Iterative supervision** — loss computed at every loop step with configurable weight
+  schemes (final-only, equal, decay), enables depth extrapolation beyond training horizon
+  (arXiv:2602.11451).
+- **NoPE attention** — full causal attention without positional encoding. Develops implicit
+  positional awareness through the causal mask alone. Logarithmic scaling for length
+  extrapolation (SWAN, EMNLP 2025).
+- **WASI attention** — SVD subspace iteration for compressed attention, 62x memory reduction
+  and 2x FLOP reduction (arXiv:2510.09160).
+- **LookupFFN** — replaces GEMM FFN with memory lookups via Hadamard projections and 4-bit
+  colored hashed embeddings. 8x FLOP reduction, 2.51x CPU inference speedup (arXiv:2403.07221).
 
 See the [wiki](wiki/) for detailed architecture documentation and training methodology.
 
@@ -39,14 +59,13 @@ Training logs are saved to the `logs/` directory (gitignored). W&B logging is
 configured via `WANDB_API_KEY` in `.env` — copy `env.example` to `.env` and fill
 in your keys.
 
-
 Run the main training pipeline:
 
 ```bash
 make train-composition-optimized
 ```
 
-This produces a 2.5m (2,574,618) parameter pretrained base model from a 25-stage pipeline over 0.1 epoch total (3.64B tokens, 1,413.8 toks/param), through 4 context window extension ramps on MPS with this model config:
+This produces a 2.5m (2,574,618) parameter pretrained base model from a 25-stage pipeline over 0.2 epoch total (7.28B tokens, 2,827.6 toks/param), through 4 context window extension ramps on MPS with this model config:
 ```yaml
 model:
   act: relu2
