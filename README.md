@@ -2,7 +2,7 @@
 
 Tiny causal language models for CPU training and CPU inference.
 
-**Built on:** [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct), [LittleLearner](https://github.com/littlelearner-ll/littlecurriculum-filter), [FastSimCoT](https://github.com/nilskiKonjIzDunava/fprm) (vendored in `vendor/`).
+**Built on:** [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct), [LittleLearner](https://github.com/littlelearner-ll/littlecurriculum-filter), [FastSimCoT](https://github.com/0xgang/fast-simcot) (model code in `tinylab/model/fast_simcot_model.py`), [fprm](https://github.com/nilskiKonjIzDunava/fprm) (vendored in `vendor/`).
 
 ## Quick start
 
@@ -31,12 +31,12 @@ and extends it with:
 - **CompositionV3** — the flagship architecture: a looped transformer with
   LoGo (local-global) attention. The 128-token sliding window attends to all
   tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
-  comes from Mamba-2 SSD layers. Each layer uses a fused GLU MLP.
+  comes from Mamba-3 SSD layers (with Mamba-2 compatibility). Each layer uses a fused GLU MLP.
 - **Input re-injection** — DeepLoop-style skip connections with a learnable
   boundary operator that re-injects the anchor layer (layer 0) output into
   every looped round.
 - **LoGo attention** — two coupled branches: a local sliding-window branch
-  and a global Mamba-2 SSD branch. A learned gate weights them dynamically
+  and a global Mamba-3 SSD branch (with Mamba-2 compatibility). A learned gate weights them dynamically
   per token. Supports YaRN / NTK context extension on the local branch.
 - **Mixture of Layers (MoL)** — 4 thin expert layers with k_active gating
   (arXiv:2605.09516).
@@ -63,7 +63,9 @@ dependencies is vendored in `vendor/`:
   for reasoning tasks
 - **LittleLearner** — [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) — the foundational training infrastructure for sub-10M parameter
   models
-- **FastSimCoT** — [fprm](https://github.com/nilskiKonjIzDunava/fprm) — [Fixed-Point Reasoners: Stable and Adaptive Deep Looped Transformers](https://arxiv.org/abs/2606.18206) — structured state-space model research for efficient reasoning
+- **FastSimCoT** — an original tinylab model (`FastSimCoTModel` in `tinylab/model/fast_simcot_model.py`) — a GRU-based structured memory model with chain-of-thought
+  capabilities, improved on SimCoT with single-path SWA blocks and efficient readout
+- **fprm** — [Fixed-Point Reasoners: Stable and Adaptive Deep Looped Transformers](https://arxiv.org/abs/2606.18206) — [code](https://github.com/nilskiKonjIzDunava/fprm) (vendored in `vendor/fprm/`) — research on fixed-point reasoning with deep looped transformers
 
 Datasets used for training are downloaded via `scripts/dl-datasets.sh` from Hugging Face:
 
@@ -236,7 +238,7 @@ tinylab/
 │   │   ├── core.py           # Model, V2Model, Block, LinearAttentionBlock
 │   │   ├── composition_model.py   # CompositionModel (CompositionV3)
 │   │   ├── logo_attention.py      # LoGoAttention (local + SSD global)
-│   │   ├── ssd.py                # SSD (Mamba-2 chunkwise attention)
+│   │   ├── ssd.py                # SSD (Mamba-3 chunkwise attention, Mamba-2 compatible)
 │   │   ├── hybrid_global_mol.py  # HybridGlobalMoL (MoL + LoGo coupling)
 │   │   ├── mixture_of_layers.py  # MoL: SplitStage, ThinBlock, SparseDispatch
 │   │   ├── swa.py              # SlidingWindowAttention
@@ -284,6 +286,7 @@ tinylab builds on research and infrastructure from:
 
 - [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) — AMX acceleration for tiny LMs (vendored in `vendor/amx-reasoning-v1-instruct/`)
 - [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) — tiny LM training infrastructure (vendored in `vendor/littlecurriculum-filter/`)
+- FastSimCoT — `FastSimCoTModel` in `tinylab/model/fast_simcot_model.py` — GRU-based structured memory with chain-of-thought
 - [fprm](https://github.com/nilskiKonjIzDunava/fprm) — [Fixed-Point Reasoners paper](https://arxiv.org/abs/2606.18206) (vendored in `vendor/fprm/`)
 - [PyTorch](https://pytorch.org/) — deep learning framework
 - [W&B](https://wandb.ai/) — experiment tracking
