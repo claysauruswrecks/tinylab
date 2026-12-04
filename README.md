@@ -19,7 +19,79 @@ Run the main training pipeline:
 make train-composition-optimized
 ```
 
-This runs a 25-stage pipeline (50M tokens each, ~1.25B total) with d_model=256, 5 layers, 2 rounds, window=128, Muon optimizer (with AdamW RMS matching), MoL, LoGo attention, and torch.compile max-autotune on MPS.
+This produces a 2.5m (2,574,618) parameter pretrained base model from a 25-stage pipeline over 0.1 epoch total (3.64B tokens, 1,413.8 toks/param), through 4 context window extension ramps on MPS with this model config:
+```yaml
+model:
+  act: relu2
+  d_ff: 128
+  d_head: 64
+  d_model: 256
+  kv_heads: 1
+  logo: true
+  logo_local_mode: ssd
+  logo_local_window: null
+  logo_local_chunk_size: 128
+  logo_global_window: null
+  logo_global_chunk_size: 128
+  n_experts: 2
+  n_layers: 5
+  n_rounds: 2
+  q_heads: 2
+  rms_eps: 1e-6
+  rope_base: 262144
+  type: composition
+  vocab_size: 256
+  window: 128        # SWA window for non-logo mixer blocks
+  mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
+  mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
+  mamba3_bc_norm: true      # RMS normalization after B,C projections
+```
+
+### Inference
+
+Load and run a trained checkpoint with the CLI harness:
+
+```bash
+# Greedy decode from checkpoint
+python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --tokenizer-type amx_bpe
+
+# Sampled generation
+python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --temperature 0.7 --top-p 0.95
+
+# Single prompt (non-interactive)
+python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --prompt "What is 2+2?"
+
+# Interactive chat
+python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --interactive
+
+# Evaluate on dataset samples
+python -m tinylab.infer --checkpoint checkpoints/v0-rlt-best.pt --eval-samples 5
+```
+
+#### OpenAI-compatible API server
+
+Run a local HTTP server exposing `/v1/chat/completions`:
+
+```bash
+python -m tinylab.api_server \
+  --checkpoint checkpoints/v0-rlt-best.pt \
+  --tokenizer-type amx_bpe \
+  --device cpu \
+  --port 8000
+```
+
+Then call from any OpenAI-compatible client:
+
+```bash
+curl http://localhost:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"tinylab","messages":[{"role":"user","content":"What is 2+2?"}]}'
+```
+
+Supported model types: `v0`, `v1`, `v2`, `hybrid`, `simcot`, `lotus`, `codi`, `composition`, `v0-coconut`, `v0-fprm`, `v0-rlt`, `v0-looped-sandwich`.
+
+The server also exposes `/v1/models` (model listing) and `/health` (health check).
+
 
 ## What this is
 
@@ -89,16 +161,6 @@ tinylab registers 18 model families in `tinylab/train/models.py`:
 | `codi` | `CodiModel` | Codi attention |
 | `codi-allswa` | `CodiAllSWAModel` | All-SWA Codi |
 | `chain-pool` | `ChainPoolModel` | Chain pooling blocks |
-
-## Training
-
-### CLI
-
-After installing with `uv sync --dev`, run:
-
-```bash
-tinylab-train --model composition --config experiments/composition-d256-l3-r3-w128-optimized.yaml
-```
 
 ### Makefile targets
 
