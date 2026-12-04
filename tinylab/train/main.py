@@ -498,8 +498,9 @@ def train(args: argparse.Namespace) -> None:
     optimizer_name = config.optim.name.lower()
 
     if optimizer_name == "muon":
-        muon_params = [p for p in model.parameters() if p.ndim >= 2]
-        other_params = [p for p in model.parameters() if p.ndim < 2]
+        # Muon: 2D-only (SSD mimo_B_expand is 3D, goes to AdamW)
+        muon_params = [p for p in model.parameters() if p.ndim == 2]
+        other_params = [p for p in model.parameters() if p.ndim != 2]
         ns_coefficients = tuple(float(x) for x in config.optim.muon_ns_coefficients.split(","))
         optimizer = MuonWithAuxAdam([
             dict(
@@ -1226,8 +1227,9 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
 
     if optimizer_name == "muon":
         # Muon handles 2D params; AdamW handles 1D params (embeddings, biases)
-        muon_params = [p for p in model.parameters() if p.ndim >= 2]
-        other_params = [p for p in model.parameters() if p.ndim < 2]
+        # Muon: 2D-only (SSD mimo_B_expand is 3D, goes to AdamW)
+        muon_params = [p for p in model.parameters() if p.ndim == 2]
+        other_params = [p for p in model.parameters() if p.ndim != 2]
         # AdamW: eps must be dtype-aware for fp16 training.
         adamw_eps = 1e-3 if use_amp and amp_dtype == torch.float16 else 1e-8
         ns_coefficients = tuple(float(x) for x in config.optim.muon_ns_coefficients.split(","))

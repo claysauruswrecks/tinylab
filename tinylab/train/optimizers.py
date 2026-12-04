@@ -18,9 +18,10 @@ Usage::
     # Sophia-G: second-order diagonal Hessian, ~3-5x lr of AdamW
     optimizer = SophiaG(model.parameters(), lr=3e-4, weight_decay=0.1, betas=(0.965, 0.99), rho=0.01)
 
-    # Muon: matrix-only (2D params), paired with AdamW for 1D params
-    muon_params = [p for p in model.parameters() if p.ndim >= 2]
-    other_params = [p for p in model.parameters() if p.ndim < 2]
+    # Muon: matrix-only (2D params), paired with AdamW for 1D and 3D+ params
+    # 3D params (e.g. SSD mimo_B_expand) go to AdamW, not Muon
+    muon_params = [p for p in model.parameters() if p.ndim == 2]
+    other_params = [p for p in model.parameters() if p.ndim != 2]
     optimizer = MuonWithAuxAdam([
         dict(params=muon_params, lr=0.02, weight_decay=0.1, momentum=0.95),
         dict(params=other_params, lr=3e-4, weight_decay=0.01, betas=(0.9, 0.95)),
@@ -50,6 +51,7 @@ class AdamW(Optimizer):
     """AdamW with decoupled weight decay.
 
     Matches torch.optim.AdamW exactly for compatibility.
+    For fp16 training, use eps >= 1e-3 (1e-8 underflows to 0.0 in fp16).
     """
 
     def __init__(
@@ -355,7 +357,8 @@ class Muon(Optimizer):
     preventing weight matrices from learning along dominant directions.
 
     Key properties:
-    - Only for 2D parameters (weight matrices, NOT bias/embeddings)
+    - Only for 2D parameters (weight matrices, NOT bias/embeddings/3D)
+    - 3D parameters (e.g. SSD mimo_B_expand) must go to AdamW, not Muon
     - Newton-Schulz iteration: approximate (M M^T)^{-1/2} M = U V^T
     - Gram NS (default): iterate on R = X @ X.T for FLOP savings
     - fp16 stable: normalize in fp32, restart at iteration 2, use fp16 iter
@@ -632,13 +635,13 @@ class Muon(Optimizer):
 class MuonWithAuxAdam(Optimizer):
     """Muon paired with AdamW for non-matrix parameters.
 
-    Muon handles 2D+ hidden weights. AdamW handles 1D params
-    (embeddings, biases, norm weights/gains).
+    Muon handles 2D hidden weights. AdamW handles 1D and 3D+ params
+    (embeddings, biases, norm weights/gains, SSD 3D state-space params).
 
     Usage::
 
-        muon_params = [p for p in model.parameters() if p.ndim >= 2]
-        other_params = [p for p in model.parameters() if p.ndim < 2]
+        muon_params = [p for p in model.parameters() if p.ndim == 2]
+        other_params = [p for p in model.parameters() if p.ndim != 2]
         optimizer = MuonWithAuxAdam([
             dict(params=muon_params, lr=0.02, weight_decay=0.1),
             dict(params=other_params, lr=3e-4, weight_decay=0.01, betas=(0.9, 0.95)),
