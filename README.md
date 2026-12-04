@@ -34,7 +34,6 @@ inference** on Apple M-series chips, Intel Xeon, and other server-class CPUs.
 It builds on the ideas from [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
 and extends it with:
 
-- Compositional architecture search, and tools, etc.
 - **CompositionV3** — the flagship architecture: a looped transformer with
   LoGo (local-global) attention. The 128-token sliding window attends to all
   tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
@@ -50,30 +49,6 @@ and extends it with:
 - **Normalized Unicode byte encoder** — namespaced atomic special tokens.
 - **torch.compile support** — full forward+loss compilation with
   `--compile --compile-mode max-autotune`.
-
-The main entry point is:
-
-```bash
-make train-composition-optimized
-```
-
-This runs a 27-stage pipeline (50M tokens pretrain + 100M tokens SFT reasoning,
-~2.04B total) with d_model=256, 3 layers, 3 rounds, window=128, Muon optimizer,
-MoL, MOR router, LoGo attention, and torch.compile max-autotune.
-
-
-Datasets used for training are downloaded via `scripts/dl-datasets.sh` from Hugging Face:
-
-- `littlelearner/LittleCurriculum-Chat`
-- `yahma/alpaca-cleaned`
-- `nvidia/Nemotron-Pretraining-Specialized-v1.1`
-- `nvidia/Nemotron-RL-math-advanced_calculations`
-- `nvidia/Nemotron-RL-math-OpenMathReasoning`
-- `nvidia/Nemotron-RL-math-stack_overflow`
-- `nvidia/Nemotron-Math-Proofs-v2`
-- `nvidia/Nemotron-SFT-Math-v4`
-- `nvidia/OpenCodeReasoning`
-- `nvidia/Nemotron-Math-HumanReasoning`
 
 See the [wiki](wiki/) for detailed architecture documentation and training methodology.
 
@@ -96,7 +71,7 @@ A machine-readable citation file is included as [`CITATION.cff`](CITATION.cff).
 
 ## Model registry
 
-tinylab registers 17 model families in `tinylab/train/models.py`:
+tinylab registers 18 model families in `tinylab/train/models.py`:
 
 | Family | Class | Notes |
 |--------|-------|-------|
@@ -123,7 +98,7 @@ tinylab registers 17 model families in `tinylab/train/models.py`:
 
 ### CLI
 
-Install tinylab, then:
+After installing with `uv sync --dev`, run:
 
 ```bash
 tinylab-train --model composition --config experiments/composition-d256-l3-r3-w128-optimized.yaml
@@ -143,7 +118,7 @@ The project ships a Makefile with 100+ targets. Key ones:
 | `make train-composition-optimized-infer` | Verify MoL/LoGo config, DRY-C + LZ penalties |
 | `make train-pipeline` | train-all → train-fast → train-top |
 | `make bench` | Run full suite of quick benchmarks |
-| `make bench-all` | All 25 suites, run twice (no-compile + compile) |
+| `make bench-all` | All 54 suites, run twice (no-compile + compile) |
 | `make bench-composition-seq-sweep` | Composition seq_len 4k→128k (compiled + uncompiled) |
 | `make bench-composition-full-frontier-sweep` | All components sweep: Spark, Hapax, LoGo, MoL, etc. |
 | `make bench-composition-logo-sweep` | LoGo attention sweep |
@@ -191,13 +166,13 @@ python -m tinylab.bench.runners.grid --config <yaml> --total-tokens 500000
 Or use the Makefile:
 
 ```bash
-make bench-all          # All 25 suites, run twice
+make bench-all          # All 54 suites, run twice
 make bench-composition-seq-sweep   # Composition seq_len 4k→128k
 ```
 
 ### Suite files
 
-25 test suites in `tinylab/bench/suites/`:
+54 suite files in `tinylab/bench/suites/`:
 
 - **Loss functions** — cross-entropy, focal, label smoothing, adaptive softmax
 - **Mixture of experts** — MoE routing quality, load balancing, entropy
@@ -230,7 +205,7 @@ tinylab/
 │   ├── catalog.py            # Model catalog registry
 │   ├── infer.py              # Inference CLI (`tinylab-infer`)
 │   ├── api_server.py         # OpenAI-compatible API server
-│   ├── model/                # Model architectures (48 .py files, 71 classes)
+│   ├── model/                # Model architectures (49 .py files)
 │   │   ├── core.py           # Model, V2Model, Block, LinearAttentionBlock
 │   │   ├── composition_model.py   # CompositionModel (CompositionV3)
 │   │   ├── logo_attention.py      # LoGoAttention (local + SSD global)
@@ -252,17 +227,17 @@ tinylab/
 │   │   └── trainers/         # GRPO, STAR, TPT, Critic-Free
 │   ├── bench/                # Benchmarking
 │   │   ├── runners/          # Grid, parallel grid, certification
-│   │   ├── suites/           # 25 test suites
+│   │   ├── suites/           # 54 suite files
 │   │   └── utils/            # Benchmark utilities
-│   ├── data/                 # Data pipeline (12 files)
+│   ├── data/                 # Data pipeline (12 .py files)
 │   │   ├── byte_tokenizer.py # Normalized Unicode byte encoder
 │   │   ├── tokenizer.py      # BPE tokenizer
 │   │   └── special_tokens.py # Namespaced atomic special tokens
 │   ├── elicitation/          # Trace generation, filtering, retraining
 │   └── inference/            # API server, composition server
-├── scripts/                  # 80+ utility and profiling scripts
-├── experiments/              # 46 YAML experiment configs
-├── wiki/                     # Documentation wiki (330 pages)
+├── scripts/                  # 90 utility and profiling scripts
+├── experiments/              # 45 YAML experiment configs
+├── wiki/                     # Documentation wiki (333 pages)
 ├── benchmarks/               # Benchmark outputs (gitignored)
 ├── checkpoints/              # Model checkpoints (gitignored)
 ├── pyproject.toml            # Package configuration
@@ -278,57 +253,9 @@ MIT License — see [`LICENSE`](LICENSE).
 
 ## Acknowledgments
 
-Written 100% local artisnal with [unsloth/Quen3.6-35b-a3b](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF):
-```bash
-/opt/homebrew/bin/llama-server \
-  --alias "qwen36-35b-a3b-q6k:latest" \
-  --log-verbosity 3 \
-  --cache-type-k q8_0 \
-  --cache-type-v q8_0 \
-  --kv-unified \
-  --threads 16 \
-  --threads-batch 16 \
-  --spec-type draft-mtp,ngram-mod \
-  --spec-ngram-mod-n-match 24 \
-  --spec-ngram-mod-n-min 48 \
-  --spec-ngram-mod-n-max 64 \
-  --spec-draft-n-max 24 \
-  --spec-draft-n-min 4 \
-  --spec-draft-p-min 0.6 \
-  --spec-draft-ngl all \
-  --batch-size 16384 \
-  --cache-prompt \
-  --cache-ram 4096 \
-  --cache-reuse 256 \
-  --ctx-size 131072 \
-  --dry-allowed-length 2 \
-  --dry-base 1.75 \
-  --dry-multiplier 0.0 \
-  --flash-attn on \
-  --frequency-penalty 0.0 \
-  --host $LLAMA_HOST \
-  --jinja \
-  --metrics \
-  --min-p 0.0 \
-  --model $MODEL \
-  --n-gpu-layers all \
-  --parallel 1 \
-  --port $LLAMA_PORT \
-  --presence-penalty 0.0 \
-  --reasoning off \
-  --no-reasoning-preserve \
-  --reasoning-budget 0 \
-  --repeat-last-n 12000 \
-  --repeat-penalty 1.0 \
-  --temp 0.75 \
-  --timeout 3600 \
-  --top-k 20 \
-  --top-p 0.9 \
-  --ubatch-size 4096
-```
-
 tinylab builds on research and infrastructure from:
 
 - [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) — AMX acceleration for tiny LMs (vendored in `vendor/amx-reasoning-v1-instruct/`)
 - [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) — tiny LM training infrastructure (vendored in `vendor/littlecurriculum-filter/`)
+- FastSimCoT — `FastSimCoTModel` in `tinylab/model/fast_simcot_model.py` — GRU-based structured memory with chain-of-thought (not registered in models.py, used directly via model path)
 - [fprm](https://github.com/nilskiKonjIzDunava/fprm) — [Fixed-Point Reasoners paper](https://arxiv.org/abs/2606.18206) (vendored in `vendor/fprm/`)
