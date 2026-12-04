@@ -3,17 +3,18 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite tinylab"
 type: software
-title: "tinylab"
+title: "tinylab: Tiny causal language models on CPU"
 abstract: >
-  Research codebase for training tiny causal language models (under 10M parameters)
-  on single-core CPU hardware, with emphasis on Apple AMX acceleration,
-  structured state-space models, and reasoning-aware training loops.
+  Research codebase for developing, training, and evaluating tiny
+  causal language models optimized for CPU training and inference.
+  Includes CompositionV3 with LoGo attention, Mamba-3 SSD layers,
+  Mixture of Layers, and torch.compile support.
 version: 0.1.0
+year: 2026
 license: MIT
 authors:
-  - family-names: Gang
-    given-names: 0x
-    orcid: "https://orcid.org/0000-0001-0000-0000"
+  - family-names: Richardson
+    given-names: Clay
 repository-code: "https://github.com/claysauruswrecks/tinylab"
 repository-artifact: "https://huggingface.co/collections/claysauruswrecks/tinylab"
 codeurls:
@@ -22,14 +23,11 @@ url: "https://github.com/claysauruswrecks/tinylab"
 keywords:
   - language-models
   - causal-language-models
-  - apple-amx
+  - cpu-training
+  - cpu-inference
   - linear-attention
   - sliding-window-attention
-  - simcot
-  - fast-simcot
-  - reinforcement-learning
-  - grpo
-  - tiny-llm
-  - cpu-inference
   - structured-ssm
-  - mixture-of-experts
+  - mixture-of-layers
+  - reinforcement-learning
+  - tiny-llm
