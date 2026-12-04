@@ -19,9 +19,7 @@ Run the main training pipeline:
 make train-composition-optimized
 ```
 
-This runs a 27-stage pipeline (50M tokens pretrain + 100M tokens SFT reasoning,
-~2.04B total) with d_model=256, 3 layers, 3 rounds, window=128, Muon optimizer,
-MoL, MOR router, LoGo attention, and torch.compile max-autotune.
+This runs a 25-stage pipeline (50M tokens each, ~1.25B total) with d_model=256, 5 layers, 2 rounds, window=128, Muon optimizer (with AdamW RMS matching), MoL, LoGo attention, and torch.compile max-autotune on MPS.
 
 ## What this is
 
@@ -30,7 +28,7 @@ causal language models. It is optimized for **CPU training and
 inference** on Apple M-series chips, Intel Xeon, and other server-class CPUs.
 
 It builds on the ideas from [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
-and extends it with:
+and extends them into a composable framework:
 
 - **CompositionV3** — the flagship architecture: a looped transformer with
   LoGo (local-global) attention. The 128-token sliding window attends to all
@@ -111,8 +109,8 @@ The project ships a Makefile with 100+ targets. Key ones:
 | `make train-all` | Run 500k-token grid of ~222 experiments |
 | `make train-fast` | Select top-10 by composite score, re-run at 1B tokens |
 | `make train-top` | Train best model at 5 epochs |
-| `make train-composition-optimized` | CompositionV3: d256 l3 r3 w128, Muon+MoL+MOR+LoGo+compile |
-| `make train-composition-optimized-smoke` | 27 stages, 1M tokens each (smoketest) |
+| `make train-composition-optimized` | CompositionV3: d256 l5 r2 w128, Muon+MoL+LoGo+compile on MPS |
+| `make train-composition-optimized-smoke` | 25 stages, 5M tokens each (smoketest) |
 | `make train-composition-optimized-infer` | Verify MoL/LoGo config, DRY-C + LZ penalties |
 | `make train-pipeline` | train-all → train-fast → train-top |
 | `make bench` | Run full suite of quick benchmarks |
@@ -303,43 +301,39 @@ Originally written 100% local artisanal (M4 Max 48G) with [unsloth/Qwen3.6-35B-A
 tinylab builds on research and infrastructure from:
 
 - [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) - AMX acceleration for tiny LMs (vendored in `vendor/amx-reasoning-v1-instruct/`)
-- [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) - tiny LM training infrastructure (vendored in `vendor/littlecurriculum-filter/`)
 - [Fixed-Point Reasoners paper](https://arxiv.org/abs/2606.18206) (vendored in `vendor/fprm/`)
+- [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) - tiny LM training infrastructure (vendored in `vendor/littlecurriculum-filter/`)
 
-### Research papers
+- State space / linear attention:
+  - [arXiv:2405.21060](https://arxiv.org/abs/2405.21060) — Mamba-2 (Selective State Space Models) — Gu & Dao
+  - [arXiv:2006.16236](https://arxiv.org/abs/2006.16236) — Linformer (Linear Attention) — Wang et al.
+  - [arXiv:2106.12481](https://arxiv.org/abs/2106.12481) — Performers (Kernelized Linear Attention) — Choromanski et al.
 
-tinylab implements or draws from the following published research:
+- Attention architectures:
+  - [arXiv:2608.29539](https://arxiv.org/abs/2608.29539) — LoGo (Dynamic Local-Global Attention Coupling)
+  - [arXiv:2510.09160](https://arxiv.org/abs/2510.09160) — WASI Attention
+  - [arXiv:2602.06183](https://arxiv.org/abs/2602.06183) — Venom (2:4 Activation Sparsity)
 
-**State space / linear attention:**
-- [arXiv:2405.21060](https://arxiv.org/abs/2405.21060) — Mamba-2 (Selective State Space Models) — Gu & Dao
-- [arXiv:2006.16236](https://arxiv.org/abs/2006.16236) — Linformer (Linear Attention) — Wang et al.
-- [arXiv:2106.12481](https://arxiv.org/abs/2106.12481) — Performers (Kernelized Linear Attention) — Choromanski et al.
+- Mixture / routing:
+  - [arXiv:2605.09516](https://arxiv.org/abs/2605.09516) — Mixture of Layers (MoL) — Ternovtsii & Bilak
+  - [arXiv:2505.10860](https://arxiv.org/abs/2505.10860) — DeepSeekMoE (Normalized Sigmoid Gating) — Yang et al.
 
-**Attention architectures:**
-- [arXiv:2608.29539](https://arxiv.org/abs/2608.29539) — LoGo (Dynamic Local-Global Attention Coupling)
-- [arXiv:2510.09160](https://arxiv.org/abs/2510.09160) — WASI Attention
-- [arXiv:2602.06183](https://arxiv.org/abs/2602.06183) — Venom (2:4 Activation Sparsity)
+- Looped / recurrent architectures:
+  - [arXiv:2609.19107](https://arxiv.org/abs/2609.19107) — Boundary Operators — Chen, Vegesna, Dahal, Wilson (Q Labs)
+  - [arXiv:2602.11451](https://arxiv.org/abs/2602.11451) — LoopFormer (Iterative Supervision)
+  - [arXiv:2412.06769](https://arxiv.org/abs/2412.06769) — Coconut (Latent Token Looping) — Hao et al.
 
-**Mixture / routing:**
-- [arXiv:2605.09516](https://arxiv.org/abs/2605.09516) — Mixture of Layers (MoL) — Ternovtsii & Bilak
-- [arXiv:2505.10860](https://arxiv.org/abs/2505.10860) — DeepSeekMoE (Normalized Sigmoid Gating) — Yang et al.
+- Training methods:
+  - [arXiv:2301.13753](https://arxiv.org/abs/2301.13753) — Quiet-STaR — Lin et al.
+  - [arXiv:2511.05743](https://arxiv.org/abs/2511.05743) — Hapax — Sahin et al.
+  - [arXiv:2509.22358](https://arxiv.org/abs/2509.22358) — Stochastic Activations
+  - [arXiv:2506.06644](https://arxiv.org/abs/2506.06644) — SparkMLP (CPU MLP optimization)
 
-**Looped / recurrent architectures:**
-- [arXiv:2609.19107](https://arxiv.org/abs/2609.19107) — Boundary Operators — Chen, Vegesna, Dahal, Wilson (Q Labs)
-- [arXiv:2602.11451](https://arxiv.org/abs/2602.11451) — LoopFormer (Iterative Supervision)
-- [arXiv:2412.06769](https://arxiv.org/abs/2412.06769) — Coconut (Latent Token Looping) — Hao et al.
+- Data / curriculum:
+  - [arXiv:2608.13545](https://arxiv.org/abs/2608.13545) — LittleLearner (Qwen3-dense on K-5 curriculum)
+  - [arXiv:1910.09362](https://arxiv.org/abs/1910.09362) — AMX — Damos et al.
 
-**Training methods:**
-- [arXiv:2301.13753](https://arxiv.org/abs/2301.13753) — Quiet-STaR — Lin et al.
-- [arXiv:2511.05743](https://arxiv.org/abs/2511.05743) — Hapax — Sahin et al.
-- [arXiv:2509.22358](https://arxiv.org/abs/2509.22358) — Stochastic Activations
-- [arXiv:2506.06644](https://arxiv.org/abs/2506.06644) — SparkMLP (CPU MLP optimization)
-
-**Data / curriculum:**
-- [arXiv:2608.13545](https://arxiv.org/abs/2608.13545) — LittleLearner (Qwen3-dense on K-5 curriculum)
-- [arXiv:1910.09362](https://arxiv.org/abs/1910.09362) — AMX — Damos et al.
-
-**Embeddings / penalties:**
-- [arXiv:2403.07221](https://arxiv.org/abs/2403.07221) — 4-Bit Colored Hashed Embeddings — Dettmers et al.
-- [arXiv:2304.10611](https://arxiv.org/abs/2304.10611) — DRY (Contextual Repetition Penalty)
-- [arXiv:2407.04811](https://arxiv.org/abs/2407.04811) — PQN (Positional Query Network)
+- Embeddings / penalties:
+  - [arXiv:2403.07221](https://arxiv.org/abs/2403.07221) — 4-Bit Colored Hashed Embeddings — Dettmers et al.
+  - [arXiv:2304.10611](https://arxiv.org/abs/2304.10611) — DRY (Contextual Repetition Penalty)
+  - [arXiv:2407.04811](https://arxiv.org/abs/2407.04811) — PQN (Positional Query Network)
