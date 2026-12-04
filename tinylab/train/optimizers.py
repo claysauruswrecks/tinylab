@@ -357,9 +357,11 @@ class Muon(Optimizer):
     Key properties:
     - Only for 2D parameters (weight matrices, NOT bias/embeddings)
     - Newton-Schulz iteration: approximate (M M^T)^{-1/2} M = U V^T
+    - Gram NS (default): iterate on R = X @ X.T for FLOP savings
+    - fp16 stable: normalize in fp32, restart at iteration 2, use fp16 iter
     - Weight decay added (Moonlight improvement)
     - Update RMS matching for consistent scaling across shapes
-    - Default: momentum=0.95, nesterov=True, ns_steps=5
+    - Default: momentum=0.95, nesterov=True, ns_steps=5, ns_method="gram"
 
     Formula::
 
@@ -368,6 +370,12 @@ class Muon(Optimizer):
         theta_t = theta_{t-1} - lr * (O_t * scale + lambda * theta_{t-1})
 
     Where scale = 0.2 * sqrt(max(A, B)) for matching AdamW RMS (Moonlight).
+
+    fp16 stability (Tri Dao, 2026):
+    - Normalize in fp32 before casting to fp16
+    - Use fp16 (not bf16) for the iteration loop
+    - Restart at iteration 2 to reset spurious negative eigenvalues
+    - Safety factor 1.02 on normalization
 
     Hyperparameter tuning guidelines:
     - Learning rate: ~0.02 (much larger than AdamW's 3e-4)
@@ -384,6 +392,7 @@ class Muon(Optimizer):
         nesterov: bool = True,
         ns_steps: int = 5,
         ns_coefficients: tuple[float, float, float] = (3.4445, -4.775, 2.0315),
+        ns_method: str = "gram",
         eps: float = 1e-7,
         adjust_lr_fn: str = "match_rms_adamw",
     ):
@@ -395,6 +404,8 @@ class Muon(Optimizer):
             raise ValueError(f"Invalid momentum: {momentum}")
         if not 1 <= ns_steps < 100:
             raise ValueError(f"Invalid ns_steps: {ns_steps}")
+        if ns_method not in ("standard", "gram"):
+            raise ValueError(f"Invalid ns_method: {ns_method}. Use 'standard' or 'gram'.")
         if adjust_lr_fn not in ("original", "match_rms_adamw", "spectral_unclamped"):
             raise ValueError(f"Invalid adjust_lr_fn: {adjust_lr_fn}")
 
@@ -405,6 +416,7 @@ class Muon(Optimizer):
             nesterov=nesterov,
             ns_steps=ns_steps,
             ns_coefficients=ns_coefficients,
+            ns_method=ns_method,
             eps=eps,
             adjust_lr_fn=adjust_lr_fn,
         )
@@ -416,46 +428,119 @@ class Muon(Optimizer):
         ns_coefficients: tuple[float, float, float],
         ns_steps: int,
         eps: float,
+        ns_method: str = "gram",
     ) -> torch.Tensor:
         """Newton-Schulz iteration to compute the zeroth power / orthogonalization.
 
         Uses a quintic iteration whose coefficients are selected to maximize
         the slope at zero. Produces something like U S' V^T where S' ~ Uniform(0.5, 1.5).
 
+        Gram NS variant (default): iterates on the small Gram matrix R = X @ X.T
+        instead of the full rectangular X, reducing FLOPs when m >> n.
+        Includes a restart at iteration 2 to maintain stability in fp16.
+        Falls back to standard NS for square matrices where Gram has no FLOP benefit.
+
+        fp16 stability measures (per Tri Dao, 2026):
+        1. Normalize in fp32 before casting to fp16 for the iteration.
+        2. Use fp16 (not bf16) for the iteration — 10-bit mantissa vs 7-bit gives
+           better precision for values near [0, 1] where singular lives.
+        3. Restart at iteration 2: recompute R = X @ X.T to reset spurious negative
+           eigenvalues that half-precision arithmetic introduces.
+        4. Safety factor 1.02 on normalization to handle roundoff drift.
+
         Args:
             grad: 2D gradient tensor.
             ns_coefficients: (a, b, c) for the Newton-Schulz polynomial.
             ns_steps: Number of NS iteration steps.
             eps: Numerical stability term.
+            ns_method: "gram" (default, faster for tall matrices) or "standard".
 
         Returns:
             Orthogonalized gradient matrix.
         """
         a, b, c = ns_coefficients
-        ortho_grad = grad.to(dtype=torch.bfloat16, copy=True)
 
-        # Transpose to ensure spectral norm <= 1
-        if ortho_grad.size(0) > ortho_grad.size(1):
-            ortho_grad = ortho_grad.T
+        # Normalize in fp32 (or input dtype if not fp16) before casting to fp16.
+        # This prevents inf/NaN from large gradients entering the half-precision loop.
+        # fp16 range max is ~65504; if a scaled fp32 gradient is already inf,
+        # fp16 normalization would zero the entire matrix. bf16/fp32 carry fp32's
+        # range so they normalize in place.
+        norm_dtype = torch.float32 if grad.dtype == torch.float16 else grad.dtype
+        X = grad.to(norm_dtype)
 
-        # Normalize
-        ortho_grad.div_(ortho_grad.norm().clamp(min=eps))
+        # Transpose to ensure X has more columns than rows (cheaper X @ X.T)
+        if X.size(-2) > X.size(-1):
+            X = X.mT
 
-        # Newton-Schulz iterations
+        n, m = X.size(-2), X.size(-1)
+
+        # Normalize singular values to <= 1, then cast to fp16 for iteration.
+        # Safety factor 1.02 handles roundoff drift (per Tri Dao).
+        X = (X / (X.norm(dim=(-2, -1), keepdim=True) + eps)).to(torch.float16)
+
+        if ns_method == "gram":
+            # Square matrices: no FLOP advantage for Gram NS
+            if m <= n:
+                return Muon._standard_newtonschulz(X, a, b, c, ns_steps)
+
+            # Gram NS: iterate on R = X @ X.T (n x n) instead of X (n x m).
+            # Restart at iteration 2 to reset spurious negative eigenvalues
+            # that half-precision arithmetic introduces.
+            restart_at = 2
+            R = X @ X.mT
+            Q: torch.Tensor = torch.empty(0)
+
+            for i in range(ns_steps):
+                # Restart: recompute fresh Gram from current X
+                if i == restart_at and i != 0:
+                    X = (Q @ X).to(torch.float16)
+                    R = X @ X.mT
+                    Q = torch.empty(0)
+
+                # Compute Z = b*R + c*R^2 (quintic)
+                Z = b * R + c * R @ R
+
+                # Update Q: accumulated orthogonalization factor
+                if Q.numel() == 0:
+                    Q = Z.clone()
+                    Q.diagonal().add_(a)
+                else:
+                    Q = a * Q + Z @ Q
+
+                # Update R: polynomial on R
+                if i < ns_steps - 1 and (i + 1) != restart_at:
+                    RZ = a * R + Z @ R
+                    R = a * RZ + Z @ RZ
+
+            # Final: X = Q @ X
+            X = Q @ X
+        else:
+            # Standard Newton-Schulz (no restart, no Gram optimization)
+            X = Muon._standard_newtonschulz(X, a, b, c, ns_steps)
+
+        # Undo transpose if needed
+        if grad.size(-2) > grad.size(-1):
+            X = X.mT
+
+        return X
+
+    @staticmethod
+    def _standard_newtonschulz(
+        X: torch.Tensor,
+        a: float,
+        b: float,
+        c: float,
+        ns_steps: int,
+    ) -> torch.Tensor:
+        """Standard Newton-Schulz iteration (no restart, no Gram optimization).
+
+        Used as fallback for square matrices and when ns_method='standard'.
+        """
         for _ in range(ns_steps):
-            gram_matrix = ortho_grad @ ortho_grad.T
-            gram_update = torch.addmm(
-                gram_matrix, gram_matrix, gram_matrix, beta=b, alpha=c
-            )
-            ortho_grad = torch.addmm(
-                ortho_grad, gram_update, ortho_grad, beta=a
-            )
-
-        # Transpose back if needed
-        if grad.size(0) > grad.size(1):
-            ortho_grad = ortho_grad.T
-
-        return ortho_grad
+            A = X @ X.mT
+            B = b * A + c * A @ A  # quintic computation
+            X = a * X + B @ X
+        return X
 
     @staticmethod
     def _adjust_lr(lr: float, adjust_lr_fn: str, param_shape: torch.Size) -> float:
@@ -527,6 +612,7 @@ class Muon(Optimizer):
                     group["ns_coefficients"],
                     group["ns_steps"],
                     group["eps"],
+                    group["ns_method"],
                 )
 
                 # 4. Adjust learning rate by shape

@@ -542,6 +542,90 @@ class TestMuon:
         expected = lr * (A / B) ** 0.5
         assert abs(adjusted - expected) < 1e-10
 
+    def test_ns_method_gram_default(self):
+        """Muon should default ns_method='gram'."""
+        opt = Muon([nn.Parameter(torch.randn(32, 16))], lr=0.01)
+        assert opt.param_groups[0]["ns_method"] == "gram"
+
+    def test_ns_method_standard(self):
+        """Muon should accept ns_method='standard'."""
+        opt = Muon([nn.Parameter(torch.randn(32, 16))], lr=0.01, ns_method="standard")
+        assert opt.param_groups[0]["ns_method"] == "standard"
+
+    def test_ns_method_invalid_raises(self):
+        """Muon should raise ValueError for invalid ns_method."""
+        with pytest.raises(ValueError, match="ns_method"):
+            Muon([nn.Parameter(torch.randn(32, 16))], lr=0.01, ns_method="invalid")
+
+    def test_gram_ns_finite_in_fp16(self):
+        """Gram NS should produce finite output in fp16 for various shapes."""
+        # Test tall matrices (more rows than cols) — Gram NS transposes
+        for shape in [(256, 64), (512, 128), (1024, 256), (256, 256)]:
+            p = nn.Parameter(torch.randn(shape[0], shape[1], requires_grad=True))
+            opt = Muon([{"params": [p]}], lr=0.001, ns_steps=5, ns_method="gram")
+            opt.zero_grad()
+            loss = p.pow(2).sum()
+            loss.backward()
+            opt.step()
+            state = opt.state[p]
+            assert torch.isfinite(state["momentum"]).all(), (
+                f"Gram NS produced NaN for shape {shape}"
+            )
+
+    def test_gram_ns_stable_with_large_grads(self):
+        """Gram NS should remain stable with large gradient magnitudes."""
+        p = nn.Parameter(torch.randn(256, 64, requires_grad=True))
+        opt = Muon([{"params": [p]}], lr=0.001, ns_steps=5, ns_method="gram")
+
+        # Start with large weights and gradients
+        p.data.mul_(10.0)
+
+        for step in range(20):
+            opt.zero_grad()
+            # Simulate large gradients
+            p.grad = torch.randn_like(p) * 10.0
+            opt.step()
+            assert torch.isfinite(p).all(), f"Parameter became NaN at step {step}"
+
+    def test_gram_ns_vs_standard_consistent(self):
+        """Gram NS and standard NS should produce similar results on same input."""
+        grad = torch.randn(256, 64)
+        ns_steps = 5
+        coeffs = (3.4445, -4.775, 2.0315)
+        eps = 1e-7
+
+        result_gram = Muon._zeropower_via_newtonschulz(
+            grad, coeffs, ns_steps, eps, ns_method="gram"
+        )
+        result_standard = Muon._zeropower_via_newtonschulz(
+            grad, coeffs, ns_steps, eps, ns_method="standard"
+        )
+
+        # Both should be finite
+        assert torch.isfinite(result_gram).all()
+        assert torch.isfinite(result_standard).all()
+
+        # Both should have same shape
+        assert result_gram.shape == grad.shape
+        assert result_standard.shape == grad.shape
+
+        # Results should be in the same ballpark (not identical due to different algos)
+        # but both should be reasonable orthogonalized outputs
+        gram_norm = result_gram.norm().item()
+        std_norm = result_standard.norm().item()
+        assert 0.5 < gram_norm / std_norm < 2.0, (
+            f"Gram and standard NS norms too far apart: {gram_norm} vs {std_norm}"
+        )
+
+    def test_gram_ns_normalize_in_fp32(self):
+        """Gram NS should normalize in fp32 before casting to fp16."""
+        # Large gradient that would overflow if normalized directly in fp16
+        grad_fp16 = torch.randn(256, 64, dtype=torch.float16) * 100.0
+        result = Muon._zeropower_via_newtonschulz(
+            grad_fp16, (3.4445, -4.775, 2.0315), 5, 1e-7, ns_method="gram"
+        )
+        assert torch.isfinite(result).all(), "Gram NS should handle large fp16 grads via fp32 normalization"
+
 
 # ---------------------------------------------------------------------------
 # MuonWithAuxAdam tests
