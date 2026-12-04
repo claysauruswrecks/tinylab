@@ -61,7 +61,6 @@ class FinalMetrics:
     inference_actual_gen_count: int | None = None
     throughput_samples: list[dict[str, float]] = None  # type: ignore[assignment]
     batch_prep_elapsed_total: float = 0.0
-    wall_tok_s: float = 0.0
     # Composition-specific flags
     mol_enabled: bool = False
     mol_d_thin: int = 0

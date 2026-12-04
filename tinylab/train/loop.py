@@ -168,16 +168,14 @@ def training_loop(session: TrainingSession) -> None:
 
     # Throughput sampling — captures the ramp-over-time trajectory
     # because throughput on CPU ramps over several minutes.
-    # Tuple: (step, train_tok_s, wall_tok_s, elapsed_s)
-    throughput_samples: list[tuple[int, float, float, float]] = []
+    # Tuple: (step, train_tok_s, elapsed_s)
+    throughput_samples: list[tuple[int, float, float]] = []
     sample_every = config.train.throughput_sample_every  # None = disabled, 0 = every step, N = every N steps
 
     # Cumulative batch-preparation time — includes dataloader iteration,
     # device transfer (`.to(device)`), seq_len_cap truncation, and SWA
     # padding.  This is deducted from the denominator so that the
-    # "training_tok_s" metric reflects pure model computation, while the
-    # "wall_tok_s" metric (logged below) reflects end-to-end wall-clock
-    # time including all data-pipeline overhead.
+    # "training_tok_s" metric reflects pure model computation.
     batch_prep_elapsed_total: float = 0.0
 
     # Running max throughput tracking for early stopping
@@ -383,8 +381,6 @@ def training_loop(session: TrainingSession) -> None:
                     effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
                     tokens_added = tokens_seen - resume_tokens_seen
                     tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
-                    wall_elapsed = elapsed
-                    wall_tok_s = tokens_added / wall_elapsed if wall_elapsed > 0 else 0.0
                     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
                     efficiency_ratio = 0.0
                     alpha = 0.0
@@ -439,7 +435,6 @@ def training_loop(session: TrainingSession) -> None:
                     train_tok_s = step_tokens / step_compute_s
                 else:
                     train_tok_s = tokens_added / effective_elapsed_no_prep if effective_elapsed_no_prep > 0 else 0.0
-                wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0.0
                 # Update running max for training throughput
                 max_train_tok_s = max(max_train_tok_s, train_tok_s)
                 # Update running max for inference throughput
@@ -458,8 +453,7 @@ def training_loop(session: TrainingSession) -> None:
             tokens_seen += batch_size * config.data.sequence_length
 
             # Periodic throughput sampling — captures ramp-over-time trajectory.
-            # Deduct snapshot and batch-prep wall time so tok/s reflects
-            # pure model computation, while wall_tok_s reports end-to-end.
+            # Deduct snapshot wall time so tok/s reflects pure model computation.
             if sample_every is not None and (sample_every == 0 or step % sample_every == 0):
                 elapsed = time.time() - train_start
                 effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
@@ -470,8 +464,7 @@ def training_loop(session: TrainingSession) -> None:
                     train_tok_s = step_tokens / step_compute_s
                 else:
                     train_tok_s = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
-                wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0.0
-                throughput_samples.append((step, train_tok_s, wall_tok_s, elapsed))
+                throughput_samples.append((step, train_tok_s, elapsed))
                 if sample_every > 0 and step % (sample_every * 5) == 0:
                     print(f"  [SAMPLE] step={step} tok_s={train_tok_s:.1f} elapsed={elapsed:.0f}s", flush=True)
 
@@ -651,9 +644,8 @@ def training_loop(session: TrainingSession) -> None:
         inference_pp_latency=snap_latency,
         inference_tok_s=snap_tok_s,
         inference_actual_gen_count=snap_actual_gen,
-        throughput_samples=[{"step": s, "train_tok_s": t, "wall_tok_s": w, "elapsed_s": e} for s, t, w, e in throughput_samples],
+        throughput_samples=[{"step": s, "train_tok_s": t, "elapsed_s": e} for s, t, e in throughput_samples],
         batch_prep_elapsed_total=round(batch_prep_elapsed_total, 2),
-        wall_tok_s=round(tokens_added / elapsed_total if elapsed_total > 0 else 0.0, 1),
         # Composition-specific flags
         mol_enabled=getattr(args, "mol_enabled", False),
         mol_d_thin=int(getattr(args, "mol_d_thin", 0) or 0),
@@ -1138,9 +1130,6 @@ def _log_step(
     loss_history.append((tokens_seen, loss_val))
     alpha = compute_alpha(loss_history, window=50)
 
-    # Wall-clock throughput: total tokens seen / total elapsed time.
-    wall_tok_s = tokens_seen / elapsed if elapsed > 0 else 0.0
-
     if run is not None:
         wandb.log(
             {
@@ -1150,7 +1139,6 @@ def _log_step(
                 "tokens_seen": tokens_seen,
                 "step": step,
                 "throughput_tok_s": tok_per_sec,
-                "wall_tok_s": wall_tok_s,
                 "grad_norm": grad_norm,
                 "grad_overlap": grad_overlap,
                 "elapsed_s": elapsed,

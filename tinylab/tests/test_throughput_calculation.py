@@ -1,11 +1,10 @@
 """Tests for training-loop throughput calculations.
 
 Verifies that the training loop correctly tracks batch preparation time
-and computes two distinct throughput metrics:
+and computes pure model computation throughput:
 
 - ``train_tok_s``  — pure model computation throughput (excludes snapshot
   inference time and batch-prep overhead).
-- ``wall_tok_s``   — end-to-end wall-clock throughput (includes everything).
 
 These tests do NOT launch a real training run.  They mock the timing
 behaviour with a deterministic helper so the assertions are reproducible.
@@ -30,12 +29,9 @@ class TestThroughputCalculation(unittest.TestCase):
 
         effective = total_elapsed - snapshot_elapsed - batch_prep_elapsed
         train_tok_s = tokens_added / effective if effective > 0 else 0.0
-        wall_tok_s = tokens_added / total_elapsed if total_elapsed > 0 else 0.0
 
         # Effective time = 100 - 0 - 10 = 90 s → 11 111.1 tok/s
         self.assertAlmostEqual(train_tok_s, 1_000_000 / 90.0, places=1)
-        # Wall time = 100 s → 10 000 tok/s
-        self.assertAlmostEqual(wall_tok_s, 10_000.0, places=1)
 
     def test_train_tok_s_equals_wall_when_no_prep(self):
         """When batch_prep_elapsed == 0, train == wall."""
@@ -46,9 +42,8 @@ class TestThroughputCalculation(unittest.TestCase):
 
         effective = total_elapsed - snapshot_elapsed - batch_prep_elapsed
         train_tok_s = tokens_added / effective if effective > 0 else 0.0
-        wall_tok_s = tokens_added / total_elapsed if total_elapsed > 0 else 0.0
 
-        self.assertAlmostEqual(train_tok_s, wall_tok_s, places=6)
+        self.assertAlmostEqual(train_tok_s, 500_000 / 50.0, places=6)
 
     def test_snapshot_time_also_excluded(self):
         """Both snapshot inference time and batch prep are excluded."""
@@ -59,10 +54,8 @@ class TestThroughputCalculation(unittest.TestCase):
 
         effective = total_elapsed - snapshot_elapsed - batch_prep_elapsed
         train_tok_s = tokens_added / effective if effective > 0 else 0.0
-        wall_tok_s = tokens_added / total_elapsed if total_elapsed > 0 else 0.0
 
         self.assertAlmostEqual(train_tok_s, 2_000_000 / 150.0, places=1)
-        self.assertAlmostEqual(wall_tok_s, 10_000.0, places=1)
 
     def test_zero_tokens_yields_zero_throughput(self):
         """Zero tokens added must not divide by zero."""
@@ -86,20 +79,6 @@ class TestThroughputCalculation(unittest.TestCase):
         self.assertLessEqual(effective, 0)
         train_tok_s = tokens_added / effective if effective > 0 else 0.0
         self.assertEqual(train_tok_s, 0.0)
-
-    def test_wall_tok_s_always_leq_train_tok_s(self):
-        """Wall throughput should never exceed training throughput."""
-        tokens = 1_000_000
-        for total in [100, 200, 500]:
-            for snap in [0, 20, 50]:
-                for prep in [0, 10, 30]:
-                    eff = total - snap - prep
-                    train = tokens / eff if eff > 0 else 0.0
-                    wall = tokens / total if total > 0 else 0.0
-                    if eff > 0:
-                        self.assertGreaterEqual(train, wall,
-                                                msg=f"train={train:.1f} < wall={wall:.1f} "
-                                                    f"(total={total}, snap={snap}, prep={prep})")
 
 
 class TestBatchPrepTiming(unittest.TestCase):

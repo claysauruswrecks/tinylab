@@ -107,16 +107,15 @@ Global AMX features are OFF. All AMX overrides are per-stage in the pipeline sec
 
 ## Throughput Metric Tracking (Updated Nov 20, 2026)
 
-The training loop now tracks **two distinct throughput metrics** to account for batch preparation time:
+The training loop now tracks **pure model computation throughput** to account for batch preparation time:
 
 | Metric | Formula | What it measures |
 |--------|---------|-----------------|
 | `train_tok_s` | tokens / (elapsed − snapshot_time − batch_prep_time) | Pure model computation throughput |
-| `wall_tok_s` | tokens / elapsed | End-to-end wall-clock throughput |
 
 **Batch preparation time** includes: dataloader iteration, device transfer, `seq_len_cap` truncation, and SWA padding. These are data-pipeline overheads that do NOT involve model computation.
 
-**Why this matters:** On CPU, batch prep time varies significantly across steps (especially with variable-length sequences). The `train_tok_s` metric isolates the model's actual computation speed, while `wall_tok_s` captures the full pipeline cost. Both are reported to W&B and logged in the final metrics JSON (`batch_prep_elapsed_total`, `wall_tok_s`).
+**Why this matters:** On CPU, batch prep time varies significantly across steps (especially with variable-length sequences). The `train_tok_s` metric isolates the model's actual computation speed. The final metrics JSON includes `batch_prep_elapsed_total` for transparency.
 
 **Early stopping** uses `train_tok_s` (pure computation) to avoid premature termination caused by slow data loading.
 
