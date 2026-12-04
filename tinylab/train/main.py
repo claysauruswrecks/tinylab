@@ -700,7 +700,15 @@ def train(args: argparse.Namespace) -> None:
     # ------------------------------------------------------------------
     # torch.compile
     # ------------------------------------------------------------------
-    if args.compile:
+    # torch.compile on MPS is broken in PyTorch 2.15: Inductor's Metal
+    # backend fails to compile shaders for the backward pass
+    # ("failed to compile c10/metal/atomic.h"). The Metal kernels are
+    # already highly optimized, so there is no performance benefit to
+    # compiling on MPS. Disable compile when device is mps.
+    compile_enabled = args.compile and device_name != "mps"
+    if args.compile and device_name == "mps":
+        print("torch.compile: OFF (disabled on MPS — Metal kernels already optimized)")
+    elif compile_enabled:
         # compiled_loss chunks the vocab projection at 512 tokens,
         # giving ~7.7x speedup over naive tied_logits+CE.
         # enable_compile() wraps compiled_loss with torch.compile so
@@ -708,12 +716,6 @@ def train(args: argparse.Namespace) -> None:
         # Warmup uses the actual training sequence length so the graph
         # is valid for the full context size.
         compile_mode = getattr(args, "compile_mode", "reduce-overhead")
-        # max-autotune triggers MPS shader compilation bug in PyTorch 2.15
-        # (Inductor tries to compile Metal shaders for backward pass).
-        # Fall back to reduce-overhead on MPS.
-        if device_name == "mps" and compile_mode == "max-autotune":
-            compile_mode = "reduce-overhead"
-            print("torch.compile: max-autotune not supported on MPS, using reduce-overhead")
         print(f"torch.compile: ON (mode={compile_mode})")
         model.enable_compile(mode=compile_mode)
         warmup_seq = int(config.data.sequence_length)
@@ -1376,14 +1378,15 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     print(f"Loss normalization: enabled (raw / {model_vocab_entropy:.4f})")
 
     # torch.compile
-    if args.compile:
+    # torch.compile on MPS is broken in PyTorch 2.15: Inductor's Metal
+    # backend fails to compile shaders for the backward pass.
+    # The Metal kernels are already highly optimized, so there is no
+    # performance benefit to compiling on MPS. Disable compile on mps.
+    compile_enabled = args.compile and device_name != "mps"
+    if args.compile and device_name == "mps":
+        print("torch.compile: OFF (disabled on MPS — Metal kernels already optimized)")
+    elif compile_enabled:
         compile_mode = getattr(args, "compile_mode", "reduce-overhead")
-        # max-autotune triggers MPS shader compilation bug in PyTorch 2.15
-        # (Inductor tries to compile Metal shaders for backward pass).
-        # Fall back to reduce-overhead on MPS.
-        if device_name == "mps" and compile_mode == "max-autotune":
-            compile_mode = "reduce-overhead"
-            print("torch.compile: max-autotune not supported on MPS, using reduce-overhead")
         print(f"torch.compile: ON (mode={compile_mode})")
         model.enable_compile(mode=compile_mode)
         # Use the actual sequence length for this stage, not fixed 256
