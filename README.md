@@ -6,18 +6,24 @@ Tiny causal language models for CPU training and CPU inference.
 
 ## Quick start
 
+Clone the repo, install dependencies, and download datasets:
+
 ```bash
-pip install tinylab
+git clone https://github.com/claysauruswrecks/tinylab.git
+cd tinylab
+uv sync --dev
+bash scripts/dl-datasets.sh
 ```
 
-```python
-from tinylab.config import ModelConfig
-from tinylab.model.core import Model
+Run the main training pipeline:
 
-config = ModelConfig(d_model=256, n_layers=6, vocab_size=16384, max_seq_len=4096)
-model = Model(config)
-print(f"Parameters: {sum(p.numel() for p in model.parameters()):,}")
+```bash
+make train-composition-optimized
 ```
+
+This runs a 27-stage pipeline (50M tokens pretrain + 100M tokens SFT reasoning,
+~2.04B total) with d_model=256, 3 layers, 3 rounds, window=128, Muon optimizer,
+MoL, MOR router, LoGo attention, and torch.compile max-autotune.
 
 ## What this is
 
@@ -25,9 +31,10 @@ tinylab is a research codebase for developing, training, and evaluating tiny
 causal language models. It is optimized for **CPU training and
 inference** on Apple M-series chips, Intel Xeon, and other server-class CPUs.
 
-It builds on the original [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
+It builds on the ideas from [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
 and extends it with:
 
+- Compositional architecture search, and tools, etc.
 - **CompositionV3** — the flagship architecture: a looped transformer with
   LoGo (local-global) attention. The 128-token sliding window attends to all
   tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
@@ -54,18 +61,6 @@ This runs a 27-stage pipeline (50M tokens pretrain + 100M tokens SFT reasoning,
 ~2.04B total) with d_model=256, 3 layers, 3 rounds, window=128, Muon optimizer,
 MoL, MOR router, LoGo attention, and torch.compile max-autotune.
 
-## What it builds on
-
-tinylab extends prior work in tiny LM training. The source code for these
-dependencies is vendored in `vendor/`:
-
-- **amx-reasoning-v1-instruct** — [Hugging Face](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) — the first tiny LM trained with AMX acceleration
-  for reasoning tasks
-- **LittleLearner** — [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) — the foundational training infrastructure for sub-10M parameter
-  models
-- **FastSimCoT** — an original tinylab model (`FastSimCoTModel` in `tinylab/model/fast_simcot_model.py`) — a GRU-based structured memory model with chain-of-thought
-  capabilities, improved on SimCoT with single-path SWA blocks and efficient readout
-- **fprm** — [Fixed-Point Reasoners: Stable and Adaptive Deep Looped Transformers](https://arxiv.org/abs/2606.18206) — [code](https://github.com/nilskiKonjIzDunava/fprm) (vendored in `vendor/fprm/`) — research on fixed-point reasoning with deep looped transformers
 
 Datasets used for training are downloaded via `scripts/dl-datasets.sh` from Hugging Face:
 
@@ -88,7 +83,7 @@ If you use this codebase in your work, please cite it:
 
 ```bibtex
 @software{tinylab2026,
-  author = {Gang, 0x},
+  author = {Richardson, Clay},
   title = {tinylab: Tiny causal language models on CPU},
   year = {2026},
   url = {https://github.com/claysauruswrecks/tinylab},
@@ -105,7 +100,7 @@ tinylab registers 17 model families in `tinylab/train/models.py`:
 
 | Family | Class | Notes |
 |--------|-------|-------|
-| `v0` | `Model` | Base hybrid: SWA + linear attention blocks |
+| `v0` | `Model` | Base hybrid: SWA + linear attention blocks (see [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)) |
 | `v1` | `V1Model` | Unicode tokenizer, banded SWA + vectorized linear |
 | `v2` | `V2Model` | All linear attention blocks |
 | `hybrid` | `HybridModel` | 3 SWA + 3 linear, GRU readout |
@@ -282,11 +277,57 @@ MIT License — see [`LICENSE`](LICENSE).
 
 ## Acknowledgments
 
+Written 100% local artisnal with [unsloth/Quen3.6-35b-a3b](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF):
+```bash
+/opt/homebrew/bin/llama-server \
+  --alias "qwen36-35b-a3b-q6k:latest" \
+  --log-verbosity 3 \
+  --cache-type-k q8_0 \
+  --cache-type-v q8_0 \
+  --kv-unified \
+  --threads 16 \
+  --threads-batch 16 \
+  --spec-type draft-mtp,ngram-mod \
+  --spec-ngram-mod-n-match 24 \
+  --spec-ngram-mod-n-min 48 \
+  --spec-ngram-mod-n-max 64 \
+  --spec-draft-n-max 24 \
+  --spec-draft-n-min 4 \
+  --spec-draft-p-min 0.6 \
+  --spec-draft-ngl all \
+  --batch-size 16384 \
+  --cache-prompt \
+  --cache-ram 4096 \
+  --cache-reuse 256 \
+  --ctx-size 131072 \
+  --dry-allowed-length 2 \
+  --dry-base 1.75 \
+  --dry-multiplier 0.0 \
+  --flash-attn on \
+  --frequency-penalty 0.0 \
+  --host $LLAMA_HOST \
+  --jinja \
+  --metrics \
+  --min-p 0.0 \
+  --model $MODEL \
+  --n-gpu-layers all \
+  --parallel 1 \
+  --port $LLAMA_PORT \
+  --presence-penalty 0.0 \
+  --reasoning off \
+  --no-reasoning-preserve \
+  --reasoning-budget 0 \
+  --repeat-last-n 12000 \
+  --repeat-penalty 1.0 \
+  --temp 0.75 \
+  --timeout 3600 \
+  --top-k 20 \
+  --top-p 0.9 \
+  --ubatch-size 4096
+```
+
 tinylab builds on research and infrastructure from:
 
 - [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) — AMX acceleration for tiny LMs (vendored in `vendor/amx-reasoning-v1-instruct/`)
 - [littlecurriculum-filter](https://github.com/littlelearner-ll/littlecurriculum-filter) — tiny LM training infrastructure (vendored in `vendor/littlecurriculum-filter/`)
-- FastSimCoT — `FastSimCoTModel` in `tinylab/model/fast_simcot_model.py` — GRU-based structured memory with chain-of-thought
 - [fprm](https://github.com/nilskiKonjIzDunava/fprm) — [Fixed-Point Reasoners paper](https://arxiv.org/abs/2606.18206) (vendored in `vendor/fprm/`)
-- [PyTorch](https://pytorch.org/) — deep learning framework
-- [W&B](https://wandb.ai/) — experiment tracking

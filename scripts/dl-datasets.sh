@@ -1,19 +1,4 @@
 #!/bin/bash
-# ============================================================================
-# ARCHIVED — mark for archival
-# ============================================================================
-# This file is marked for archival in the tinylab cleanup (2026-11-23).
-# It is dead weight: superseded by the modern training pipeline
-# (``python -m tinylab.train``) and the golden on-ramps
-# (``make train-composition-ramp`` / ``make bench-composition-*``).
-#
-# Reason: Legacy shell script / backup file that predates the unified
-# training pipeline. Not used by the golden on-ramp.
-#
-# Future integration plan: None expected. These are artifacts from
-# historical training runs.
-# ============================================================================
-##!/bin/bash
 
 hf download --repo-type dataset littlelearner/LittleCurriculum-Chat
 hf download --repo-type dataset yahma/alpaca-cleaned
