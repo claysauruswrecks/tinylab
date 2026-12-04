@@ -708,6 +708,12 @@ def train(args: argparse.Namespace) -> None:
         # Warmup uses the actual training sequence length so the graph
         # is valid for the full context size.
         compile_mode = getattr(args, "compile_mode", "reduce-overhead")
+        # max-autotune triggers MPS shader compilation bug in PyTorch 2.15
+        # (Inductor tries to compile Metal shaders for backward pass).
+        # Fall back to reduce-overhead on MPS.
+        if device_name == "mps" and compile_mode == "max-autotune":
+            compile_mode = "reduce-overhead"
+            print("torch.compile: max-autotune not supported on MPS, using reduce-overhead")
         print(f"torch.compile: ON (mode={compile_mode})")
         model.enable_compile(mode=compile_mode)
         warmup_seq = int(config.data.sequence_length)
@@ -1372,6 +1378,12 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
     # torch.compile
     if args.compile:
         compile_mode = getattr(args, "compile_mode", "reduce-overhead")
+        # max-autotune triggers MPS shader compilation bug in PyTorch 2.15
+        # (Inductor tries to compile Metal shaders for backward pass).
+        # Fall back to reduce-overhead on MPS.
+        if device_name == "mps" and compile_mode == "max-autotune":
+            compile_mode = "reduce-overhead"
+            print("torch.compile: max-autotune not supported on MPS, using reduce-overhead")
         print(f"torch.compile: ON (mode={compile_mode})")
         model.enable_compile(mode=compile_mode)
         # Use the actual sequence length for this stage, not fixed 256
