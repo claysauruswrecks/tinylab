@@ -2,7 +2,7 @@
 
 Tiny causal language models for CPU training and CPU inference.
 
-**Built on:** [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct), [LittleLearner](https://github.com/littlelearner-ll/littlecurriculum-filter), [FastSimCoT](https://github.com/0xgang/fast-simcot) (model code in `tinylab/model/fast_simcot_model.py`), [fprm](https://github.com/nilskiKonjIzDunava/fprm) (vendored in `vendor/`).
+**Built on:** [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct), [LittleLearner](https://github.com/littlelearner-ll/littlecurriculum-filter), [fprm](https://github.com/nilskiKonjIzDunava/fprm) (vendored in `vendor/`).
 
 ## Quick start
 
@@ -91,7 +91,7 @@ If you use this codebase in your work, please cite it:
   author = {Gang, 0x},
   title = {tinylab: Tiny causal language models on CPU},
   year = {2026},
-  url = {https://github.com/0xgang/tinylab},
+  url = {https://github.com/claysauruswrecks/tinylab},
   version = {0.1.0},
   license = {MIT}
 }

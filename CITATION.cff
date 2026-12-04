@@ -14,11 +14,11 @@ authors:
   - family-names: Gang
     given-names: 0x
     orcid: "https://orcid.org/0000-0001-0000-0000"
-repository-code: "https://github.com/0xgang/tinylab"
-repository-artifact: "https://huggingface.co/collections/0xgang/tinylab"
+repository-code: "https://github.com/claysauruswrecks/tinylab"
+repository-artifact: "https://huggingface.co/collections/claysauruswrecks/tinylab"
 codeurls:
-  - "https://github.com/0xgang/tinylab"
-url: "https://github.com/0xgang/tinylab"
+  - "https://github.com/claysauruswrecks/tinylab"
+url: "https://github.com/claysauruswrecks/tinylab"
 keywords:
   - language-models
   - causal-language-models
