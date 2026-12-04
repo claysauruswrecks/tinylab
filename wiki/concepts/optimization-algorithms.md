@@ -3,7 +3,7 @@ title: Optimization Algorithms
 created: 2026-11-24
 updated: 2026-12-04
 type: concept
-tags: [optimization, training, adam, lion, muon, sophia, ademamix, adamp, sgd, adaptive-learning-rate, 3d-params, gram-newton-schulz, fp16, bf16]
+tags: [optimization, training, adam, lion, muon, sophia, ademamix, adamp, sgd, adaptive-learning-rate, 3d-params, gram-newton-schulz, fp16, bf16, activation-overflow, rmsnorm, amp]
 sources: []
 confidence: medium
 ---
@@ -83,7 +83,7 @@ Muon requires 2D parameters. The community convention (KellerJordan reference, P
 
 ### fp16 Stability: Gram Newton-Schulz
 
-Newton-Schulz iteration is numerically unstable in fp16 due to spurious negative eigenvalues in the Gram matrix `X @ X.T`. The fix (per Tri Dao, 2026):
+Newton-Schulz iteration is numerically unstable in fp16 due to spurious negative eigenvalues in the Gram matrix `X @ X.T`. The fix (per Tri Dao, Dion3, 2026):
 
 1. **Normalize in fp32** before casting to fp16 for the iteration loop
 2. **Use fp16 (not bf16)** for the iteration — 10-bit mantissa vs 7-bit gives better precision for values near [0, 1]
@@ -91,7 +91,25 @@ Newton-Schulz iteration is numerically unstable in fp16 due to spurious negative
 4. **Safety factor 1.02** on normalization to handle roundoff drift
 5. **Gram variant:** iterate on the small Gram matrix `R = X @ X.T` instead of the full rectangular `X`, reducing FLOPs when m >> n
 
-Our implementation uses Gram NS with all four stability measures.
+Our implementation uses Gram NS with all five stability measures.
+
+#### fp16 Stability Research Summary (Dec 2026)
+
+**Dion3 (Microsoft + Tri Dao, arXiv:2608.11612)** published the definitive analysis of Gram NS instability in half precision:
+- Naive Gram NS **diverges** in both bf16 and fp16 due to spurious negative eigenvalues in the Gram matrix
+- The negative eigenvalues start tiny (from the first `X @ X.T` multiplication) but grow exponentially because the update polynomial diverges for negative inputs
+- **Restart after 2 iterations** resets eigenvalues to near zero, restoring commutativity of X, Q, and R
+- **Float16 over bf16** for Newton-Schulz: fp16's 10-bit mantissa gives better precision for values in [0, 1], the relevant range for NS iterations
+- Safety factor 1.02 (or more conservative 1.05) ensures convergence even for singular values slightly above 1 due to roundoff
+- **Moonlight 3B/16B (Moonshot AI)**: Trained 5.7T tokens with Muon. Uses bf16 compute with fp32 accumulation. Notes NS "can be stably run in bfloat16" — but this is the standard NS, not Gram NS. They use weight decay (0.1) to control weight growth.
+- **CarnegieBin/muon**: Two implementations — `muon.py` (standard NS, bf16) and `muon_gram.py` (Gram NS, fp16). Uses Polar Express coefficients, restart stabilization, and `torch.baddbmm` for fused operations.
+- **i8muon**: CUTLASS CUDA kernels supporting all 9 paths: FP32/FP16/BF16 × Standard/Gram/INT8. Explicitly supports fp16.
+- **bab2min/muon_sr**: Stochastic rounding for bf16. Pure bf16 with SR matches FP32 loss. BF16 only (no fp16).
+- **DeepSpeed issue #8432**: Confirmed that Muon + fp16 ZeRO fails because the first loss-scale overflow permanently poisons the momentum buffer. This is a ZeRO-specific issue, not a fundamental fp16 problem.
+- **NVIDIA Megatron-LM**: Explicitly blocks fp16 (`raise Exception('muon with fp16 is not supported')`) — uses bf16.
+- **Full-stack FP4 paper**: Shows Newton-Schulz can work even in NVFP4 with shape-optimized coefficients.
+
+**Verdict:** Our implementation has all five stability measures from Dion3. The optimizer itself is fp16-stable. The remaining issue is the **forward pass**: large activations (~75K) exceed fp16's max value (65,504), causing overflow → inf → nan. This is a model-level problem, not an optimizer problem. The solution is bf16 (fp32 exponent range avoids overflow) or activation clipping/normalization.
 
 ### AdamW fp16 eps Underflow
 

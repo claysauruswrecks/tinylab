@@ -3,7 +3,7 @@ title: L3-Cache Optimization for CPU Training
 created: 2026-09-23
 updated: 2026-12-04
 type: concept
-tags: [l3-cache, optimization, cpu-training, memory, gradient-checkpointing, mixed-precision, fp16, bf16, numerical-stability]
+tags: [l3-cache, optimization, cpu-training, memory, gradient-checkpointing, mixed-precision, fp16, bf16, numerical-stability, activation-clipping, rmsnorm, amp]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 state: [CURRENT]
 ---
@@ -92,6 +92,26 @@ fp16 has a 10-bit mantissa but only a 5-bit exponent (max value ~65,504). bf16 h
 4. **Muon NS instability** — Newton-Schulz iteration produces spurious negative eigenvalues in the Gram matrix `X @ X.T` in fp16. Fixed by Gram NS with fp32 normalization and restart at iteration 2.
 
 bf16 avoids all four issues because its 7-bit exponent gives it fp32-range (values up to ~3.4×10³⁸), while its 7-bit mantissa is sufficient for convergence (loss curves match fp32).
+
+#### Solutions for fp16 Large Activation Overflow
+
+If fp16 training is required (e.g., for memory savings on constrained hardware), the community uses these techniques:
+
+1. **RMSNorm fp32 accumulation** (the standard fix): The most common overflow point in fp16 is the RMSNorm `sum(x²)` reduction. When any `|x| > 256`, its square overflows fp16 (256² = 65,536 > 65,504). Production kernels always upcast to fp32 for the sum-of-squares, then cast back. Llama `LlamaRMSNorm` does this: `hidden_states.to(torch.float32)` before `pow(2).mean()`. PyTorch PR #134106 confirmed that fused RMSNorm kernels that skip this upcast produce wrong answers in fp16.
+
+2. **Attention fp32 accumulation** (HuggingFace standard): Cast attention weights to fp32 before softmax, then cast back. The pattern from PR #17437 / #10956: `nn.functional.softmax(attn_weights, dim=-1, dtype=torch.float32).to(torch.float16)`. This prevents `inf` in the softmax from large QK dot products.
+
+3. **Activation clipping** (HuggingFace Pegasus PR #7243): Clamp activations near the fp16 boundary before they become `inf`. The pattern:
+   ```python
+   max_dtype = torch.finfo(hidden_states.dtype).max  # 65504
+   clamp_value = torch.where(torch.isinf(hidden_states).any(), max_dtype - 1000, max_dtype)
+   hidden_states = torch.clamp(hidden_states, min=-clamp_value, max=clamp_value)
+   ```
+   Applied at the output of each encoder/decoder layer. Improves ROUGE by 0.1 in fp16. Works for all models inheriting from Bart.
+
+4. **Loss scaling with GradScaler** (AMP pattern): Scale the loss by a factor S (default 2¹⁶) before backward, unscale gradients before the optimizer step. This handles gradient underflow but does NOT prevent activation overflow in the forward pass.
+
+5. **Switch to bf16** (the simplest fix): bf16 has fp32 exponent range, so values up to ~3.4×10³⁸ never overflow. The only trade-off is reduced mantissa precision (7 bits vs 10 bits for fp16), which affects convergence granularity but not stability.
 
 **Our convention:** Use `dtype: bf16` for all CompositionModel training. fp16 is viable only with the fp16 stability fixes (dtype-aware masks, AdamW eps=1e-3, Gram NS), but bf16 is simpler and more robust.
 
