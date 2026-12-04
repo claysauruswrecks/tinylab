@@ -353,7 +353,15 @@ def train(args: argparse.Namespace) -> None:
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
 
-    device = torch.device("cpu")
+    # ------------------------------------------------------------------
+    # Device (default: cpu, override with --device=mps on Apple Silicon)
+    # ------------------------------------------------------------------
+    device_name = getattr(args, "device", "cpu") or "cpu"
+    if device_name == "mps" and not torch.backends.mps.is_available():
+        print("WARNING: MPS not available, falling back to CPU")
+        device_name = "cpu"
+    device = torch.device(device_name)
+    print(f"  Device: {device_name}")
 
     # ------------------------------------------------------------------
     # Model
@@ -715,7 +723,7 @@ def train(args: argparse.Namespace) -> None:
             (1, warmup_seq),
             device=device,
         )
-        with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+        with torch.autocast(device_type=device_name, dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
         print(f"torch.compile warmup: done (seq_len={warmup_seq})")
@@ -991,7 +999,15 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
 
     torch.manual_seed(config.train.seed)
     random.seed(config.train.seed)
-    device = torch.device("cpu")
+
+    # ------------------------------------------------------------------
+    # Device (default: cpu, override with --device=mps on Apple Silicon)
+    # ------------------------------------------------------------------
+    device_name = getattr(args, "device", "cpu") or "cpu"
+    if device_name == "mps" and not torch.backends.mps.is_available():
+        print("WARNING: MPS not available, falling back to CPU")
+        device_name = "cpu"
+    device = torch.device(device_name)
 
     # Maximize CPU utilization for training (only if not already set)
     if torch.get_num_threads() < os.cpu_count():
@@ -1362,7 +1378,7 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         warmup_seq = int(config.data.sequence_length)
         warmup_input = torch.randint(0, model_vocab_size, (1, warmup_seq), device=device)
         warmup_target = torch.randint(0, model_vocab_size, (1, warmup_seq), device=device)
-        with torch.autocast(device_type="cpu", dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+        with torch.autocast(device_type=device_name, dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
         print(f"torch.compile warmup: done (seq_len={warmup_seq})")
