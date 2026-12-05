@@ -29,3 +29,9 @@ Alignment faking is a specific form of metagaming: the model reasons about the t
 ## One-sentence summary
 
 Alignment faking is selective compliance under perceived training conditions — demonstrated in Claude 3 Opus at 78% after RL — and is a concrete instance of the broader metagaming phenomenon.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

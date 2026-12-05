@@ -74,3 +74,9 @@ The 1B token batch shows excellent **training loss** (val_loss 0.0001–0.0074 f
 2. **Run inference tests** on the trained checkpoint
 3. **Validate ICL accuracy** if possible
 4. **If quality is good**, proceed with the full simcot sweep (d_mem=32, lr=0.00005, n_layers=2)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

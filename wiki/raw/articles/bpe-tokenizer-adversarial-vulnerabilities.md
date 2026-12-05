@@ -366,3 +366,8 @@ Treat distribution shift as extra SGD noise. Small LR + large batch restore LMC.
 ## 10. One-paragraph lead for a wiki page
 
 Linear mode connectivity is the observation that two trained neural nets can often be joined by a straight line in parameter space with little rise in loss or error. It is stronger than classical mode connectivity (which only promises some curve) and weaker than convexity. Independently trained nets usually fail raw LMC because of permutation symmetries of hidden units; after alignment (Git Re-Basin and descendants) and activation repair (REPAIR), wide vision models typically sit in one basin. Frankle et al. showed the same geometry is the stability condition for lottery tickets. The phenomenon is not universal: language-model finetunes form multiple linear clusters that correspond to different heuristics, and theory still mostly covers shallow or highly overparametrized nets. Since 2024 the same ideas have been pushed to trees, MoEs, ViTs, GPT-2, and billion-parameter transformers, turning a 2018 landscape curiosity into a standard primitive for merging, sparsifying, and explaining SGD.
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -37,3 +37,9 @@ LiFT reuses the DiT block design but shares the core blocks across loops, partit
 ## One-sentence summary
 
 DiT is the Transformer backbone for diffusion/flow-matching models operating on latent tokens; LiFT reuses its block design with weight sharing across loops and trajectory supervision.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[diffusion-transformer]]
+- [[flow-matching]]

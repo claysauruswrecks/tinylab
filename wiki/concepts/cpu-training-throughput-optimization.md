@@ -692,3 +692,9 @@ The `logo_local_window`, `logo_local_chunk_size`, `logo_global_window`, `logo_gl
 - **Global chunk size**: chunk size for global SSD attention
 
 Increasing `logo_global_chunk_size` from 512 to 1024 or 2048 would reduce the number of chunks, directly cutting SSD bmm kernel launches by 2-4x. This is the highest-impact tuning knob available today.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

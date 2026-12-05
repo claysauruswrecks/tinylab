@@ -148,3 +148,9 @@ The upgrade path for the nemotron pipeline:
 1. **Phase 1:** Apply NTK-aware RoPE scaling to SWA layers (works with current standard SWA)
 2. **Phase 2:** Switch to banded SWA for throughput gains
 3. **Phase 3:** Consider YaRN for 4× extension if needed
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

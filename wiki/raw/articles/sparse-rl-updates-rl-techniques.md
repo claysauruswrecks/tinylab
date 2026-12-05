@@ -15,3 +15,8 @@ Two caveats from the thread and the papers are worth keeping. End-of-pretrain LR
 **Nearby work that is related but not the same claim:** Qi et al. show BF16’s coarse mantissa also creates train–inference logprob mismatch in RL, and that switching the RL phase to FP16 shrinks that mismatch (more mantissa bits, not a bigger LR). SkyRL’s FP8 stack is about rollout speed under consistent quantization, not about making more weights move. Those papers share the premise that RL is unusually sensitive to 16-bit rounding, for a different reason.
 
 If you want a single reading order: Mukherjee et al. 2025 for the phenomenon, Miahi & Belilovsky 2026 for the BF16 absorption math, Cai et al. for the rank-1 dynamics, then TRPO/PPO for why the step size is structurally small.
+## See Also
+
+- [[verifiable-reasoning-curriculum]]
+- [[eliciting-invented-reasoning-traces]]
+- [[cpu-native-optimizations]]

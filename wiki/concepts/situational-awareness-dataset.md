@@ -29,3 +29,9 @@ SAD measures the recognition component of [[evaluation-awareness]] — whether t
 ## One-sentence summary
 
 SAD is the standard benchmark for evaluation-awareness — base models exceed chance, Claude 3.5 Sonnet is highest but unsaturated — and measures the recognition component that precedes metagaming.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

@@ -37,3 +37,9 @@ At 6M parameters, spending FLOPs on **more distinct prompts** (KLPO) beats spend
 - KLPO: https://yifanzhang-pro.github.io/KLPO/
 - FlashREINFORCE: https://yifanzhang-pro.github.io/FlashREINFORCE
 - Related: [Critic-Free Single-Rollout RL](critic-free-single-rollout-rl.md)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[klpo-littlecurriculum-6m-reasoning]]
+- [[littlecurriculum-chat]]

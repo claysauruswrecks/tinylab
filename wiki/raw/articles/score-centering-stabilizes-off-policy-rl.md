@@ -503,3 +503,8 @@ TRPO (2015) ──clip proxy──► PPO (2017) ──no critic──► GRPO (
 ## 11. One-paragraph ingest summary
 
 RL post-training of LLMs produces large behavioral gains from small parameter motion. After a full run, 70–95% of weights are unchanged within ordinary tolerances (Mukherjee). After a single Adam step cast to BF16, ~99% of weights are bitwise unchanged because typical RL LRs (\(1\)–\(3\times 10^{-6}\)) put most updates below \(|w|/256\) (Miahi; SparseRL-Sync). Gradients are dense; the invisibility is a cast. FP32 masters still accumulate. Separately, the useful part of \(\Delta W\) is extremely low-rank (Cai). The small LR is not an accident of BF16: it is inherited from TRPO/PPO trust-region logic plus a non-stationary on-policy objective that diverges if you copy SFT LRs (InstructGPT already diverged above ~8e-6). Implementers should keep FP32 masters, measure BF16 visibility and train/rollout KL separately, sync only compute-visible BF16 values, and treat FP16 as a mismatch fix rather than an absorption fix.
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

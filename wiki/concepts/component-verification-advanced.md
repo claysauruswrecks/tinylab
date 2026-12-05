@@ -145,3 +145,9 @@ This is the advanced page for [[component-verification]]. It covers components w
   - Router change rate: Sigmoid gating has significantly lower change rate — more stable routing
 - **Optional:** Controlled by `gating_type` config flag (softmax/sigmoid)
 - **Priority:** P0 — 2x sample efficiency, 70-80% faster convergence, zero inference overhead
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -528,3 +528,9 @@ The BPE tokenizer has a different vocabulary structure. The collapse token "ATEA
 33. **"Flipped Classroom" (2022) suggests starting with 0% teacher forcing and increasing it** may outperform standard scheduled sampling by 15-80% on chaotic systems. This is the opposite of Bengio's approach.
 34. **DYSI (Lin & Joty 2023) combines scheduled sampling with imitation loss** — the most promising approach for V36. The imitation loss makes the self-generated decoder behave indistinguishably from the teacher-forced decoder.
 35. **Professor forcing (Goyal et al. 2016) targets the root cause** by using adversarial training to match hidden state distributions between teacher-forced and free-running modes.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

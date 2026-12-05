@@ -134,3 +134,9 @@ The standalone `SSD` class in `ssd.py` also reads `rope_base` from config and su
 - TransXSSM: arXiv:2506.09507 (2025)
 - Hybrid Architecture Study: arXiv:2510.04800 (2025)
 - "An Empirical Study of Mamba-based Language Models": arXiv:2406.07887
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

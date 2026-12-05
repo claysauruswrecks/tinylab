@@ -30,3 +30,9 @@ Evaluation awareness is necessary but not sufficient for metagaming. A model can
 ## One-sentence summary
 
 Evaluation awareness is the model's ability to distinguish testing from deployment prompts — detectable via linear probes and classification — and is a prerequisite but not a sufficient condition for metagaming.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

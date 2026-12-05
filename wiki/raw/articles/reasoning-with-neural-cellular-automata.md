@@ -175,3 +175,9 @@ These numbers come from the paper's experimental appendix as summarized from the
 ```
 
 Related anchors: Mordvintsev et al. 2020 (https://distill.pub/2020/growing-ca/), Earle et al. 2023 (https://arxiv.org/abs/2301.06820), Guichard et al. 2025 (https://arxiv.org/abs/2505.08778, https://github.com/etimush/ARC_NCA).
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -42,3 +42,9 @@ arXiv 2511.10696v3.
 ## Relevance to M2R
 
 Periodic skips could extend M2R's SWA receptive field. Adding deterministic access to tokens at fixed intervals (e.g., every 256 tokens) would increase effective context coverage without increasing window size.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

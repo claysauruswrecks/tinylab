@@ -376,7 +376,7 @@ MIT License — see [`LICENSE`](LICENSE).
 
 ## Acknowledgments
 
-Originally written 100% local artisanal (M4 Max 48G) with [unsloth/Qwen3.6-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF):
+Originally written 100% local artisanal (M4 Max 48G) with [unsloth/Qwen3.6-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF) and [Hermes Agent](https://github.com/nousresearch/hermes-agent):
 ```bash
 /opt/homebrew/bin/llama-server \
   --alias "qwen36-35b-a3b-q6k" \

@@ -185,6 +185,9 @@ The public-data setup should have explicit prohibitions:
 7. **Release:** generators, verifier hashes, train/dev manifests, decontamination logs, config files, checkpoint-selection rule, and raw per-item predictions.
 
 ## See Also
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]
 
 - training-methods — supervised fine-tuning, CoT, RL methods
 - open-r1-math-220k — public CoT transfer dataset

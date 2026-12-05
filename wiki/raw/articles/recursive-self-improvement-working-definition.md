@@ -276,3 +276,8 @@ That stack is not a singularity engine. It is the intersection of the methods th
 ## 10. Ingest instruction for Hermes
 
 Index each method by editable object, frozen object, scoring signal, search cost, reported transfer, and named failure mode. Do not collapse self-refine, self-train, harness search, memory evolution, and improver rewrite into one node. Prefer held-out and OOD numbers over evolve-split numbers. Prefer methods that reduce serving tokens or evaluation calls, not only methods that raise a familiar bench. When implementing, start from RRSI constraints plus Recuris memory plus a SelfSearch or Dream-RSI cheap scorer. Add Bayesian keep-or-replace and information-gain tests only after the log of verified outcomes exists. Fetch PDFs before coding from abstracts. Re-check author-reported closed-model comparisons independently.
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

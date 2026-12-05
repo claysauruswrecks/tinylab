@@ -58,3 +58,9 @@ A complete elicitation playbook includes:
 
 - Source: [elicitation-playbook-star-tpt-quiet-star.md](../raw/articles/elicitation-playbook-star-tpt-quiet-star.md)
 - Related: [Elicitation Methods](elicitation-methods.md), [Elicitation vs Acquisition](elicitation-vs-acquisition.md)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[data-pipeline-review]]
+- [[edu-datasets-comparison]]

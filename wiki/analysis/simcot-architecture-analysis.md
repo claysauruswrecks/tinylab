@@ -193,3 +193,9 @@ SimCoT's readout: `concat(h, m, a) → [d_model]` is more effective than:
 2. **Reduce learning rate** (0.0001 → 0.00005) — simcot lr=0.0001 already has val_loss=0.0002, which is near-perfect
 3. **Try deeper encoder** (n_layers=2 or 3) — simcot uses n_layers=1 for encoder, but the decoder also uses n_layers=1
 4. **Test inference quality** — val_loss=0.0002 is excellent, but does it translate to reasoning capability?
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

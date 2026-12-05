@@ -92,3 +92,9 @@ For 100k-token training on 4k sequences, **raw 4k is the better choice** — it 
 - `scripts/train_131k_all.py.noyarn` — Raw 4k script
 - `bench/output/20261108_170000/` — 4k+8x sweep logs
 - `bench/output/20261108_180000/` — Raw 4k sweep logs
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

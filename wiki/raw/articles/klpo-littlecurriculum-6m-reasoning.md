@@ -225,3 +225,9 @@ Stop if K–5 pass@1 is flat for 2k KLPO steps; inspect whether *R* is 95% zero 
 ### Tiny-model priors
 - TinyStories: https://arxiv.org/abs/2305.07759
 - FineWeb-Edu: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu-score-2
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

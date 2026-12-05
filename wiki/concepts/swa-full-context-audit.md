@@ -183,3 +183,9 @@ The consolidated plan is at `.hermes/plans/nemotron-pipeline-top-models.md` and 
 | V1 | 50% | Linear KV (banded) | No | Moderate |
 
 **None of our models attend to full context natively.** The best we have is V0 and Composition, which have partial global channels through linear attention and DeepLoop respectively.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

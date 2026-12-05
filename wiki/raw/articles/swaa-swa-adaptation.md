@@ -31,3 +31,9 @@ SWAA is a toolkit for adapting FA-pretrained models to SWA. It requires neither 
 ## Relevance to M2R
 
 SWAA's FA Decode strategy (SWA prefill, FA decode) could be explored for M2R's SWA layers — the SWA layers handle prefill efficiently, then the Linear layers (position-agnostic) handle decode with full effective context.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

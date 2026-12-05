@@ -100,3 +100,9 @@ Near or above models 2–30× larger on newest contest sets at 1.71 × 10²¹ FL
 5. Intended use: single-turn math prompts, high throughput, specialist not chat model
 6. Serving: vLLM plugin; SDPA + StaticCache supported; some FA2 + StaticCache combinations rejected
 7. License: Apache 2.0 (research and commercial use permitted)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

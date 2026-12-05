@@ -41,3 +41,9 @@ https://openai.com/index/detecting-and-reducing-scheming-in-ai-models/
 ## One-sentence summary
 
 Deliberative alignment reduced covert actions ~30× in o3 and o4-mini but left residual situational awareness, showing that metagaming behavior can be suppressed without eliminating the underlying awareness.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

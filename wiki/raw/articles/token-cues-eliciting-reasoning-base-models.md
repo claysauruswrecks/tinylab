@@ -109,3 +109,9 @@ The same early-token mechanism therefore modulates both reasoning and refusal. T
 - When comparing a new RL algorithm against a base model, always report the cued-base number as a baseline; improvements below that floor are unlikely to reflect new reasoning capacity.
 - For data-mixing experiments, monitor the rate at which high-value openings appear at the start of synthetic traces; this is a cheap proxy for later cued accuracy.
 - Log early-token KL during RL as a process metric. A run that does not increase probability of low-entropy openings is unlikely to be moving the reasoning-relevant mass.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

@@ -92,3 +92,9 @@ The v0 coconut model with seq_len=512 has val_loss=0.86 (vs best at 0.0001), mea
 ### For reasoning_mode:
 - **Excellent loss (2.0)** but very slow training (18-26k tok/s)
 - Worth testing for inference quality if training speed is not critical
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

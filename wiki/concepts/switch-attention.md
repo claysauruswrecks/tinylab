@@ -34,3 +34,9 @@ ACL 2026. arXiv 2603.26380.
 ## Relevance to M2R
 
 Validates dynamic per-token routing between attention types. For M2R, replaces fixed SWA/Linear layer boundaries with learned token-level gating.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

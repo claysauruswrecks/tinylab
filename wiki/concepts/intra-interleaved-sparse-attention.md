@@ -55,3 +55,9 @@ For M2R's 64-token-window setup, INTRA-style relay groups could replace recurren
 - **vs SSA/Gist Tokens:** INTRA uses explicit token-level relay; SSA uses learned gist summaries. INTRA preserves exact token values; SSA compresses via summaries.
 - **vs MiniCPM-SALA:** INTRA uses static interleaved patterns across layers; SALA uses per-layer static assignment. Both avoid recurrent state.
 - **vs Gated DeltaNet-2:** INTRA preserves exact token-level access; DeltaNet-2 compresses history into bounded recurrent state. INTRA needs GPU for sparse kernel; DeltaNet-2 works on CPU.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

@@ -61,3 +61,9 @@ Our implementation places NoPE layers at the beginning of the layer stack (befor
 - SWA layers refine local positional structure on top
 - The residual stream accumulates both global (from NoPE) and local (from SWA) positional signals
 - This matches the hybrid NoPE pattern validated by Dawes et al.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -128,3 +128,9 @@ Already contains all Mamba-3 mechanics from previous commits:
 3. **Inference works end-to-end** with checkpoint loading, config reconstruction, and generation.
 4. **Loss is comparable** to non-Mamba-3 runs, suggesting the changes are architecturally sound.
 5. **Next steps:** Run a larger-scale comparison (baseline vs Mamba-3) to measure the actual quality/throughput trade-off at scale.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[ssd-state-space-diffusion]]
+- [[m2r-architecture]]

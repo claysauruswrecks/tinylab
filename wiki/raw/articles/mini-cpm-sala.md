@@ -44,3 +44,9 @@ The sparse branch avoids making all long-range information pass through one fixe
 - Demonstrates that compressed global memory + selective token-level retrieval complement each other
 - The 1:3 ratio is illustrative; the principle (not the exact ratio) transfers
 - Transformer-to-hybrid paradigm could work for small models too (transform existing SWA+Linear into sparse+linear hybrid)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

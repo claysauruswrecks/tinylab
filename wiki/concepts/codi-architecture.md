@@ -53,3 +53,9 @@ SimV1 uses a similar all-SWA approach but without the discovery head. CODI adds 
 ## Performance
 
 The discovery head adds minimal compute overhead (one extra attention pass) but can improve performance on tasks requiring long-range pattern recognition.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

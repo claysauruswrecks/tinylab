@@ -91,3 +91,9 @@ For an inference or agent system, treat special tokens as a **protocol**, analog
 - For privacy and UX, do not assume scratchpad text is safe to expose. Serve a separate `<final>` section—or keep the model's reasoning channel internal—rather than exposing raw intermediate trajectories.
 
 Research also explores "thinking" or contemplation tokens that allocate extra inference-time computation or memory without emitting a long natural-language trace; that can be relevant if you are optimizing local throughput and token cost, but it requires training-level work rather than prompt engineering.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

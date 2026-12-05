@@ -31,3 +31,9 @@ AMX Reasoning V1 Instruct is part of the competitive landscape for tiny-model re
 ## Resources
 
 - Source material: [outrageously-small-amx-lm-wiki-brief.md](../raw/articles/outrageously-small-amx-lm-wiki-brief.md)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

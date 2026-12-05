@@ -36,3 +36,9 @@ The generator is **adaptive and learner-aware**, unlike prior work that used fix
 - [Self-Play Pretraining](self-play-pretraining.md) — the broader concept
 - [Nourya Cohen Solomonoff Paper](nourya-cohen-solomonoff-paper.md) — the paper entity
 - [In-Context Learning](in-context-learning.md) — emergent capability
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

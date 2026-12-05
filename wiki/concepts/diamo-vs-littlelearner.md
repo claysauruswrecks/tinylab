@@ -27,3 +27,9 @@ Both approaches converge on the same conclusion: **data curation quality matters
 
 - Source: [outrageously-small-amx-lm-wiki-brief.md](../raw/articles/outrageously-small-amx-lm-wiki-brief.md)
 - Related: [K5 Knowledge Boundary](k5-knowledge-boundary.md), [LittleCurriculum](littlecurriculum.md)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[verifiable-reasoning-curriculum]]
+- [[eliciting-invented-reasoning-traces]]

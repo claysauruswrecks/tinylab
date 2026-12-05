@@ -40,3 +40,8 @@ They train with Muon on matrix weights, AdamW on embeddings/head, RoPE + SwiGLU 
 - Reports that OpenAI Astra and some Chinese frontier models use recurrent depth; Pachocki pushed back that the graph is not wildly deeper than GPT-4.
 
 Adjacent mitigations of the same bottleneck: LayerNorm Scaling (Sun et al., 2025), gradual middle-stacking growth (MIDAS/LIDAS), and attention residuals over the residual stream. Nobody is training \(10^7\) distinct layers. The edge is: make later layers actually compute, then buy extra serial steps by looping or growing cores rather than by stacking another hundred unique blocks. Q Labs’ bet is that *untied* growth plus boundary operators beat pure looping on the compute-optimal (single-epoch) curve, while tied looping is better when data is scarce and you repeat tokens.
+## See Also
+
+- [[m2r-architecture]]
+- [[cpu-native-optimizations]]
+- [[hybrid-model]]

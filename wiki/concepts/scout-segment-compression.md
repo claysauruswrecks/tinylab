@@ -39,3 +39,9 @@ arXiv 2509.00935, 2025.
 ## Relevance to M2R
 
 Avoids full attention layers entirely — uses compressed checkpoints instead. For M2R, an alternative to SWA/Linear split: compress segments and attend to checkpoints.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

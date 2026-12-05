@@ -63,3 +63,9 @@ The paper uses chunks of 64, but carries a recurrent state **between chunks**. T
 - Kimi Delta Attention (KDA) — channel-wise decay on key dimension
 - Mamba-2 — data-dependent scalar decay
 - Mamba-3 — exponential-trapezoidal discretization, complex-valued state transitions
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

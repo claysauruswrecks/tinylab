@@ -36,3 +36,9 @@ Design should focus less on increasing the intrinsic capability of efficient att
 ## Relevance to M2R
 
 M2R's Linear attention layers already serve as position-agnostic context integrators (conceptually equivalent to NoPE layers). The Large Window Laziness finding suggests that M2R's SWA window size (w=256) is well-chosen — if it were larger, the Linear layers might develop retrieval capabilities more slowly.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

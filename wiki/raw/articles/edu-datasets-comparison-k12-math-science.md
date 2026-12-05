@@ -63,3 +63,9 @@ sha256: f8b2c4d6a3e1
 5. Add OpenStax sections as explanation-first training examples.
 6. Construct held-out tests by standard and source-unit.
 7. Audit per-grade distributions.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[cpu-training-throughput-optimization]]
+- [[edu-datasets-comparison]]

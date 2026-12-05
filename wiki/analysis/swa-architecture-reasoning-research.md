@@ -297,3 +297,9 @@ This validates our allSWA architecture:
 8. Hajra (2025). "Dense Local Dependencies Induce Attention-Logit Explosion." arXiv:2505.15548.
 9. Xiao et al. (2024). "StreamingLLM: Efficient Streaming Language Models with Attention Sinks."
 10. Bai et al. (2024). "SWAT: FPGA-Accelerated Sliding Window Attention."
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

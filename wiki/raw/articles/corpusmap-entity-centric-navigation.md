@@ -186,3 +186,9 @@ Evaluation axes the paper already uses and that a follow-on project should keep:
 ## 7. One-sentence positioning for later implementation
 
 Build the cross-document entity index once, with a resolver that can be LLM or GLiNER/GLinker, expose only multi-document entities as source-grounded pages with backlinks, and let the agent traverse that bipartite map instead of re-discovering the same links on every query.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

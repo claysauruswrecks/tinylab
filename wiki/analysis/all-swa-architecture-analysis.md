@@ -89,3 +89,9 @@ A single-path all-SWA model (fastsimcot, simcot-allswa, codi-allswa) processes e
 - `tinylab/model/fast_simcot_model.py` — FastSimCoT (1-path all-SWA)
 - `tinylab/model/simcot_allswa_model.py` — new simcot-allswa (1-path)
 - `tinylab/model/codi_allswa_model.py` — new codi-allswa (1-path)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

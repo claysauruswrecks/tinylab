@@ -41,3 +41,9 @@ arXiv 2603.17484v2, ICML 2026. github.com/awslabs/hybrid-model-factory (Apache 2
 ## Relevance to M2R
 
 L2A's token-wise routing could replace M2R's fixed SWA/Linear layer assignment. Instead of layers 0-2 always SWA and 3-5 always Linear, a learned router could dynamically route each token to the appropriate branch based on long-range dependency needs.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

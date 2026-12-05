@@ -23,3 +23,9 @@ Static hybrid schemes (alternating FA/SWA with fixed ratio) limit efficient allo
 ## Relevance to M2R
 
 SwiAttn validates the dynamic routing paradigm. For M2R, instead of fixed layers 0-2 being SWA and 3-5 being Linear, a learned router could dynamically select between SWA and Linear attention per token per layer.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

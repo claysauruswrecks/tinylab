@@ -132,3 +132,9 @@ This experiment took **1512s (25 minutes)** vs ~300s for all other l12 configs. 
 - `bench/output/composition_16k_sweep_20261111/grid_metrics.jsonl` — Full results
 - `tinylab/model/composition_model.py` — Composition model implementation
 - `tinylab/model/mor_router.py` — MoR router (fixed in commit 51981a9)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

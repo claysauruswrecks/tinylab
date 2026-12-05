@@ -32,3 +32,9 @@ GrowLength is the simplest form of sequence length scheduling — continuous gro
 GrowLength's key contribution: **no RoPE base adjustment** — they train at the same RoPE base throughout, relying on the model's ability to adapt to longer contexts. This is the same approach we use.
 
 The paper shows this works for small models (transformer-based LLMs). For our composition model, the question is whether continuous growth or staged hard-switch gives better results.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

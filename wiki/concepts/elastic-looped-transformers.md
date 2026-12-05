@@ -43,3 +43,9 @@ LiFT deliberately avoids self-distillation and instead assigns distinct path tar
 ## One-sentence summary
 
 ELT uses intra-loop self-distillation from a detached full-depth teacher for any-time inference in visual generation, but quality often degrades past training loop count — LiFT's fractional path targets avoid this limitation without requiring a teacher.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[diffusion-transformer]]
+- [[flow-matching]]

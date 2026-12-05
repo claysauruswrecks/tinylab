@@ -30,3 +30,9 @@ Instead of attending to all previous tokens or just a local window, SCOUT compre
 ## Relevance to M2R
 
 SCOUT avoids full attention layers entirely — it uses compressed checkpoints instead. For M2R, this suggests an alternative to the SWA/Linear split: compress segments into checkpoints and attend to checkpoints, combining the efficiency of both SWA and linear approaches.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

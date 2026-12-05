@@ -201,3 +201,9 @@ The script's `build_loss_mask()` matches `dataset.py.create_training_batch()` ex
 ## Test Results
 - 17/17 loss mask tests pass (sample script matches dataset.py exactly)
 - 21/21 snapshot tests pass (rendering and decoding correct)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

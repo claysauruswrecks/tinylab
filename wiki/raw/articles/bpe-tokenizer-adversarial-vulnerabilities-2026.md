@@ -97,3 +97,9 @@ If you only read a handful of papers:
 Production systems in 2026 are still overwhelmingly BPE/tiktoken/SentencePiece with 100k–256k vocabs. Tokenizer-free models are real and scaling, but inference stacks and chat-template ecosystems are built around discrete token IDs. The boring, high-leverage mitigation remains: **normalize and strip Unicode, then tokenize**, and if you have a separate guard model, **give it the same tokenizer as the target**.
 
 Your Unicode-table idea is the right instinct for “make the atoms linguistically real.” The reason it is not the default is quadratic sequence length plus the fact that many attacks live in *which codepoints are present*, not in how BPE merges them. Combining a byte/char backbone (BLT-style) with an explicit ignorable/confusable filter is the direction that actually closes both halves of the problem.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -109,3 +109,9 @@ The missing piece is the **instruction SFT mix** (not published). We'd need to a
 5. **Greedy decoding + generation.json mask** for inference
 
 This is the same 3-stage pipeline. The architecture is already correct.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[edu-datasets-comparison]]
+- [[dataset-token-counts]]

@@ -250,3 +250,8 @@ Do not scale past 50M or add Python/AlphaEvolve until Phase 3 shows transfer. Th
 
 Implement a bounded Brainfuck UTM with SPP macros; train a small generator and a small inverter; warm-start inversion with gold programs and masks; switch to execution match plus length penalty; train the generator with GRPO on learnability, not failure; keep a PQT-style pool of mutated winners; evaluate first on rediscovery of simple computable streams, then as a frozen masked model on SPP’s natural byte corpora; judge success by short stable programs that reconstruct structure, not by parameter count. Use Absolute Zero’s induction task as the conceptual template and SPP’s machine plus reward philosophy as the engineering template. Do not introduce Python, pretrained 7B solvers, or AlphaEvolve until that loop works.
 ```
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

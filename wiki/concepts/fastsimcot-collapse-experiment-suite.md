@@ -181,6 +181,9 @@ For each experiment, we measure:
 6. **5-Axis Score:** Composite metric (train_tok_s × infer_tok_s)^0.5 (Target: > 4000)
 
 ## See Also
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]
 
 - M2R Mode Collapse Analysis — Root cause analysis
 - M2R Mode Collapse Experiment Design — Original experiment design

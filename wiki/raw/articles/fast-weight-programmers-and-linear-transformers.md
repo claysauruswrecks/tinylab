@@ -204,3 +204,9 @@ Hybrid pattern that transfers from larger models: 3–6 linear layers per softma
 - Yang et al., DeltaNet, arXiv:2406.06484: https://arxiv.org/abs/2406.06484
 - Irie & Gershman 2025 primer, arXiv:2508.08435: https://arxiv.org/abs/2508.08435
 - Widrow & Hoff 1960 delta rule: the error-correcting instruction cited by Schlag et al. 2021
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[linear-attention]]
+- [[m2r-architecture]]

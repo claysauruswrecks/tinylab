@@ -34,3 +34,9 @@ Without scaling: NIAH score 0.171 at 8K context. With scaling: NIAH score 0.957 
 ## Relevance to M2R
 
 M2R's hybrid architecture (3 SWA + 3 Linear layers) already interleaves local and global mechanisms. SWAN formalizes the principle that **interleaving** is key — the NoPE layers in SWAN correspond to M2R's Linear attention layers in function (both provide unrestricted, position-agnostic context integration).
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

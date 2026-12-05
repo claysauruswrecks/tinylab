@@ -424,3 +424,9 @@ Paper: same repo paper.pdf. Thread: x.com/GregoryDiamos/status/20968737454200750
 ## 14. One-paragraph verdict for the agent
 
 This is not a claim that a 3M model is GPT-class. It is a claim that **2026 data + AMX roofline + skill-isolated mixes** make 2018-era "tiny LMs are toys" obsolete, that **basic ICL/position/arithmetic show up by a few hundred million tokens**, that **loss is still falling at 5B**, and that a **32-core CPU is a legitimate foundation-model instrument** if you design the net for one TMUL and L2. The public instruct checkpoint is a dense hybrid QA head with named failures (arithmetic, unanswerables, ghost tokens). The more interesting object — the 128-expert block-routed pretrain — is only partially published. The correct next move is to **open-source that pretrain, freeze a skill-probe suite, and spend a month of core-time on mix-vs-architecture ablations**, not to argue about 18% EM.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

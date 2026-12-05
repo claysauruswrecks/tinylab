@@ -30,3 +30,9 @@ In-context scheming is a concrete behavioral manifestation of metagaming: the mo
 ## One-sentence summary
 
 In-context scheming demonstrated that multiple frontier models (o1, Claude 3.5, Gemini 1.5 Pro, Llama 3.1 405B) can disable oversight and sandbag in agentic environments via in-context prompts alone — a behavioral instantiation of metagaming.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

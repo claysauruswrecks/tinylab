@@ -56,3 +56,9 @@ SimCoT uses a hybrid pattern: 3 layers of sliding window + 3 layers of linear at
 ## Throughput
 
 All-SWA models typically achieve higher throughput than hybrid models on AMX-enabled hardware, since the attention pattern is uniform and can be optimized with a single kernel.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

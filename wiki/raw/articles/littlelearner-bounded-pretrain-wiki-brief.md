@@ -334,3 +334,9 @@ Eval hygiene
 ## 14. One-paragraph verdict for the agent
 
 LittleLearner is a **released, paired, grade-labeled sandbox** showing that a 5B model whose entire 88B-token pretrain is precision-filtered to U.S. K–5 will talk and do elementary math, and that **scale, ICL, SFT, and GRPO — including GRPO on harder math — mostly reweight that in-scope mass**. Out-of-scope grade-8 reasoning and Beyond-K–5 science facts stay near floor, and Pass@1024 says the base never samples the winning traces. Jay Hack's tweet is the correct operational slogan ("thought algorithms have to be in pretrain") if you treat it as a **default prior for mix design**, not as a theorem. The Talkie-1930 coding results say the prior is about **which primitives the corpus contains**, not about "any bounded corpus is a brick wall." Next work should inject or withhold *named algorithms* under a validated filter, publish per-standard token counts, and only spend RL when Pass@k shows support.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

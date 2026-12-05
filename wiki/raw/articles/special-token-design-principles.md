@@ -196,3 +196,9 @@ For an existing model such as a Qwen/Llama-family local instruct checkpoint:
 3. If you only need formatting, try a multi-token textual convention first.
 4. If you need stable, low-overhead machine parsing, register a **small fixed set** as atomic tokens, resize embeddings, and train the embedding and LM head on ample examples using them.
 5. Test the literal encode/decode result, stream parsing, `skip_special_tokens` behavior, quantized serving compatibility, and behavior under user-injected lookalike delimiters before standardizing it.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

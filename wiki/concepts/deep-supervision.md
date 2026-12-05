@@ -29,3 +29,9 @@ LiFT's trajectory supervision is a form of deep supervision but with structured 
 ## One-sentence summary
 
 Deep supervision applies training losses at intermediate layers or loops; LiFT's variant uses structured fractional targets along a chord from an anchor to the final target, enabling depth extrapolation that naive deep supervision cannot achieve.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[diffusion-transformer]]
+- [[flow-matching]]

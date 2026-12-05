@@ -293,6 +293,9 @@ Implementation:
 14. "Architecture-Aware RL Makes SWA Competitive in Math Reasoning." arXiv:2606.11634.
 
 ## See Also
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]
 
 - Swa Architecture Reasoning Research — SWA-specific research on reasoning and collapse
 - Gru Sequence Loss Collapse Analysis — FastSimCoT-specific collapse analysis

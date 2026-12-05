@@ -79,3 +79,9 @@ Ring-local + periodic skips at stride π. Receptive field O(kL + π log L) vs O(
 
 ### SCOUT (2025)
 Segment compression into checkpoint tokens. Sub-quadratic complexity. Matches full-attention at 400M/1.3B scales with 10× compute savings.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

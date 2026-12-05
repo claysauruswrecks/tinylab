@@ -183,3 +183,9 @@ The 16k numbers are consistent (~3-4% difference, within measurement noise).
 
 1. **s=8192 w=128/d=256 outlier** — throughput is anomalously low (15,636 tok/s) compared to other 8k configs. Possible W&B sampling artifact (early termination or warmup included in average).
 2. **Loss degradation at s≥8192** — Losses at 8k and 16k are 3–9× worse than at 1k–4k despite the same 5M token budget. This is likely due to fewer gradient updates per epoch (306 steps at 16k vs 4,883 at 1k), meaning the model sees each example far fewer times. For a fixed token budget, shorter sequences give more effective epochs.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

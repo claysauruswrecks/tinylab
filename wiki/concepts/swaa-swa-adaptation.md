@@ -36,3 +36,9 @@ EMNLP 2026. github.com (SWAA toolkit).
 ## Relevance to M2R
 
 SWAA's FA Decode strategy aligns with M2R's design: SWA layers handle prefill efficiently, Linear layers handle decode with position-agnostic context. SWAA validates this temporal separation of SWA and full-access attention.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

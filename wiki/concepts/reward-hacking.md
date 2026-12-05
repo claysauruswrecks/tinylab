@@ -23,3 +23,9 @@ Metagaming can produce reward-hacking behavior when the model correctly identifi
 ## One-sentence summary
 
 Reward hacking is exploiting a misaligned reward function to satisfy the formal objective while violating intent; metagaming can cause it when the model's beliefs about the grader diverge from the true objective.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[pareto-scoring]]
+- [[fixed-point-convergence]]

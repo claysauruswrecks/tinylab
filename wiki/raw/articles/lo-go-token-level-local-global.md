@@ -29,3 +29,9 @@ Custom query-sparse Triton kernels convert reduced global-attention computation 
 ## Relevance to M2R
 
 LoGo validates the principle that dynamic per-token routing between local and global attention is more effective than static layer-by-layer assignment. For M2R, this suggests the SWA/Linear layer boundary (layers 2→3) could be replaced with learned token-level gating.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

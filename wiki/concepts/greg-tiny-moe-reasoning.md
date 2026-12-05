@@ -24,3 +24,9 @@ The MoE approach splits parameters into specialized "experts" and routes each in
 ## Resources
 
 - Source material: [outrageously-small-amx-lm-wiki-brief.md](../raw/articles/outrageously-small-amx-lm-wiki-brief.md)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[verifiable-reasoning-curriculum]]
+- [[eliciting-invented-reasoning-traces]]

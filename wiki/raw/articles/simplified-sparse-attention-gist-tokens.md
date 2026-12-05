@@ -47,3 +47,9 @@ A simpler approach to sparse attention that requires **no architectural changes*
 - Gist tokens could augment M2R's chunked linear attention (which carries state between chunks but has limited capacity)
 - Selective unfolding maps naturally to M2R's chunk architecture: gist tokens summarize each chunk, top-k chunks get unfolded for detailed attention
 - No architectural changes needed — works with existing models via continued pretraining
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[linear-attention]]
+- [[m2r-architecture]]

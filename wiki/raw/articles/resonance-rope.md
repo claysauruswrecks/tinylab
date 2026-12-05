@@ -40,3 +40,9 @@ For our M2R implementation:
 - The `rope_with_ntk_by_parts()` in `tinylab/model/rope.py` already handles the NTK-by-parts interpolation for YaRN
 - Resonance RoPE would add a wavelength-scaling step to the pre-critical dimensions
 - This could be implemented as a post-processing step on the RoPE features
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

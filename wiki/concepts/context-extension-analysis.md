@@ -201,3 +201,9 @@ Following our web research on 2026-11-04, the M2R implementation is now confirme
 - `extension_mode='both'` matches all existing methods (YaRN, GeNE, CLEX, Resonance RoPE)
 - `extension_mode='inference'` matches Dynamic Scaling (YaRN Section 3.3)
 - `extension_mode='training'` is novel — may need experimental validation
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

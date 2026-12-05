@@ -145,3 +145,8 @@ Wilson, A. G., and Dahal, S. Threads on growth, looping, and boundary operators.
 alphaXiv summaries of Loopie and Recurrent Looped Transformer. https://x.com/askalphaxiv/status/2079283518224691582 https://x.com/askalphaxiv/status/2099066543170793587
 
 Locsic lineage note covering Huginn, Ouro, Nanbeige, Loopie, Astra. https://locsic.com/thinking/looped-transformer-recurrent-depth/
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -35,3 +35,9 @@ This phenomenon is termed **Large Window Laziness**.
 ## Relevance to M2R
 
 M2R's SWA layers (w=256) occupy 3 of 6 layers. The Linear attention layers are position-agnostic (no RoPE). This is conceptually similar to the NoPE-on-full-attention recommendation — the Linear layers already serve as position-agnostic context integrators. However, the window laziness finding suggests that if M2R's SWA window were larger, the Linear layers might develop retrieval heads more slowly.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

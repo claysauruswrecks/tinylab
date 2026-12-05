@@ -53,3 +53,9 @@ The key takeaway for our ramped training:
 - This exposes the model to OOD positional representations even on short-context inputs
 
 The `extension_mode='training'` in our codebase is related but different — it applies YaRN only during training. Randomized YaRN applies YaRN + random position sampling during training, and standard YaRN at inference.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

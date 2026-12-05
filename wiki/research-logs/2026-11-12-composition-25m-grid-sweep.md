@@ -252,3 +252,9 @@ Inference tok/s is much lower than training tok/s (3–37 vs 5k–99k) because i
 - `tinylab/bench/experiments_grid_global_new.yaml` — Grid config (108 exps)
 - `bench/output/20261111_204716/grid_metrics.jsonl` — Full results
 - `bench/output/20261111_204716/grid_run.log` — Run log
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

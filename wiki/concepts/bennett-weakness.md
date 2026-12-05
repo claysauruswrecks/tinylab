@@ -65,3 +65,9 @@ This is the natural reading of why @sadasant cited Bennett against the 2026 self
 - Bennett. *Are Flat Minima an Illusion?* arXiv:2605.05209 (2026). https://arxiv.org/abs/2605.05209
 - Simmons. Comment on *Is Complexity an Illusion?*. arXiv:2411.08897. https://arxiv.org/abs/2411.08897
 - X thread: @sadasant, 25 Sep 2026, https://x.com/sadasant/status/2103624519978000550
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

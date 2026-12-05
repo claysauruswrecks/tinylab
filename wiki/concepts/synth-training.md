@@ -74,3 +74,9 @@ Sits closer to "engineered curriculum from encyclopedic seeds" than to pure web 
 ## Epistemic calibration
 
 Emerging at ~300M parameters: models trained on SYNTH show elevated abstention on out-of-seed content, suggesting built-in uncertainty estimation without dedicated calibration data.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

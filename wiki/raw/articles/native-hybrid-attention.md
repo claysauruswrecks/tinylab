@@ -22,3 +22,9 @@ NHA unifies intra-layer and inter-layer hybridization into a single layer design
 ## Relevance to M2R
 
 NHA's single-layer approach could simplify M2R's hybrid architecture. Instead of separate SWA and Linear layers, each layer could use NHA with a tunable window size — effectively making the SWA/Linear boundary a continuous hyperparameter rather than a discrete architectural split.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -47,3 +47,9 @@ Static sparse patterns with guaranteed reachability across layers. INTRA's relay
 - **vs LoGo:** INTRA is static (input-independent); LoGo is dynamic (learned per-token gate). INTRA needs no training; LoGo requires coupled branches.
 - **vs MiniCPM-SALA:** INTRA uses static interleaved patterns; SALA uses per-layer static assignment (75/25 ratio). Both provide long-range without recurrent state.
 - **vs Gated DeltaNet-2:** INTRA preserves exact token-level access; DeltaNet-2 compresses history into bounded recurrent state.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

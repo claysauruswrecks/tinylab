@@ -56,3 +56,8 @@ What is *not* prior art: using the trained inverter as a general masked model ov
 - **Compute.** UTM steps dominate. Cap steps aggressively; batch the interpreter in C/Rust, not Python.
 
 The shortest path to a paper is Phase 1–3 on a 10–50M model: show that masked inversion of self-generated BF streams produces programs that (a) reconstruct synthetic structure better than a same-size byte LM, and (b) transfer as a compressor/explainer on at least one natural 8-bit modality. Everything else is scale theater until that inversion actually works.
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

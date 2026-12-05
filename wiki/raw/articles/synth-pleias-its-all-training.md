@@ -48,3 +48,9 @@ SYNTH's distinctive combination is therefore (1) fully open seed+generator licen
 **Evaluation protocol used in the paper:** Zero-shot or lightly prompted MCQ and open-ended suites, LLM-as-judge for free answers, FActScore-style atomic fact checking on in-seed vs. held-out entities, and explicit abstention rate. Report tokens seen, not merely steps. Compare against both web-only runs taken to similar compute and published open models whose token counts are public.
 
 **Known limits:** Parametric knowledge is largely bounded by the seed corpus; cultural coverage reflects English Wikipedia contributor skew even in the multilingual slice; generative quality remains that of small models; full generation code was not released at submission (dataset construction, hyperparameters, and evaluation protocol are documented at re-implementation level). Safety/integrity scores track the Wikipedia-derived distribution.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

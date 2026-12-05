@@ -60,3 +60,9 @@ To achieve 100k+ tok/s on M4 Max, use:
 - tokens_per_step=16384 (for throughput counting)
 - d_model=256, d_ff=640, window=64
 - n_layers=1 (shared via LoopBlock)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

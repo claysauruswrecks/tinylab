@@ -56,3 +56,9 @@ Deferred — AMX BPE not currently used in training.
 
 - `ee02dc1` — Fix data pipeline: explicit column mapping, LC format, PUA ban. Replaced dynamic column detection with explicit mapping. Added `turn:user:end` marker. Made `answer` optional in LC format. Applied PUA-safe ban during training.
 - `3ed6a50` — Add multi-turn conversation support. Added `_format_messages()` method. Extracts `reasoning_content` into reasoning:start/end block. Handles multi-turn conversations. Strips metadata fields.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

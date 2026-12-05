@@ -33,3 +33,9 @@ LiFT shares the weight-sharing paradigm but differs significantly:
 ## One-sentence summary
 
 The Universal Transformer applies a shared transformer block recurrently for adaptive computation; LiFT extends this to visual generation with trajectory supervision on fractional path targets for depth extrapolation.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[flow-matching]]
+- [[lift-loop-flow-transformer]]

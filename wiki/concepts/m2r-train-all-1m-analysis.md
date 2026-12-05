@@ -137,3 +137,9 @@ Efficiency ratio = throughput / L3 cache usage (MB). Higher is better.
 4. **Test composition with different architectures** — loss is stable at 1.82, which is competitive with simcot/lotus.
 5. **Run ablation on window size** for codi to find optimal balance of throughput/loss.
 6. **The live run** (`simcot-nemotron-pretrain-test`) should be monitored for completion — it may extend these results with real pretraining data.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

@@ -37,3 +37,9 @@ Online/streaming paradigm — never materializes a full-sequence mask. At each s
 ## Relevance to M2R
 
 pi-Attention's periodic skips could be applied to M2R's SWA layers to give each SWA layer deterministic access to tokens at fixed intervals, effectively increasing the receptive field without increasing window size.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

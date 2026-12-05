@@ -35,3 +35,9 @@ Existing sparse attention methods compute attention for every query over a spars
 ## Relevance to M2R
 
 L2A's router could replace M2R's fixed SWA/Linear layer assignment. Instead of layers 0-2 always being SWA and layers 3-5 always being Linear, a router could dynamically route each token to the appropriate branch based on whether it needs long-range retrieval.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

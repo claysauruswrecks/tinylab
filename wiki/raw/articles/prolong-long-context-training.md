@@ -52,3 +52,9 @@ ProLong is the definitive reference for staged context extension training. Our c
 The ProLong paper shows that training at progressively longer sequences with a **reset RoPE base** and **reset LR schedule** is the standard recipe. They train at 512K to improve 64K eval — suggesting our 8k→16k→32k ramp should use increasing RoPE bases at each stage.
 
 The RoPE base scaling follows: for a target length L, use base ≈ 10⁶ × (L / 64K). So for 8K: ~1.25×10⁶, for 16K: ~2.5×10⁶, for 32K: ~5×10⁶, for 64K: ~10×10⁶.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

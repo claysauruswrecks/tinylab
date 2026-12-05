@@ -19,3 +19,8 @@ The entropy-vector method is a **functional gradient** construction: sample the 
 **EOS / repetition as extra functionals.** Activation steering papers often *observe* repetition collapse at high \(\alpha\) (especially toxicity and open-ended summarization steering) rather than treating repetition as a first-class functional. The repo’s `repmass` / `eos` gradients plus `*_perp` isolation are a direct attempt to turn those failure modes into controllable axes. Margin aligning with \(-\,v\) (\(\cos \approx -0.91\)) is a sharp, testable claim that sits next to “confidence / value axis” work that reads decision certainty from residual geometry.
 
 **What looks actually new vs inherited.** Inherited: residual addition, unit vectors scaled by residual norm, contrastive temperature as baseline, orthogonal cleanup, sampling-then-reforward. Distinctive combination: (1) entropy as the *objective*, not a weight or a schedule; (2) no labels at all; (3) band-limited covariance projection of that gradient; (4) using the resulting \(v\) as a known contaminant to Gram-Schmidt other functional vectors; (5) explicit “not just temperature rescale” logit test. A fair citation list for a writeup would start with Turner et al. ActAdd, Rimsky/Panickssery CAA, Zou et al. RepE, Rahn et al. EAST, Mack & Turner MELBO, plus FishBack/GrAInS if framing it as functional pullback rather than contrast.
+## See Also
+
+- [[eliciting-invented-reasoning-traces]]
+- [[verifiable-reasoning-curriculum]]
+- [[cpu-native-optimizations]]

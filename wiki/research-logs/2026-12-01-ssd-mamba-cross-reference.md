@@ -267,3 +267,9 @@ Mamba-3 (MIMO variant) achieves:
 - **GRiffin:** Gated linear attention + local attention. Uses "gamma normalization" (discrete-centric) — same philosophy as our approach.
 - **Retentive Network:** Mentioned by Mamba-2 as a "chunkwise" algorithm precursor. Computes quadratic form on chunks and passes final state. Mamba-2's derivation comes from block matrix decomposition, a different direction.
 - **Gated Linear Attention (GLA):** Similar chunkwise recurrence pattern. Mamba-2's block decomposition makes parallelization more obvious.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

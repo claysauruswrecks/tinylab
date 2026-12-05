@@ -211,3 +211,9 @@ Treat the 5.8% as a proxy-budget result. It does not move the 1.65 h CORE number
 - Raven: https://github.com/EverMind-AI/Raven
 - Raven launch: https://x.com/LongTermMemoryE/status/2104745468119146913
 - Chinchilla (the scaling-law reference nanochat compares against): Hoffmann et al., arXiv:2203.15556
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

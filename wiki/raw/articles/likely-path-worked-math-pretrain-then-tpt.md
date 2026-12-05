@@ -62,3 +62,9 @@ eval: CAMPS held-out + follow-ups, think vs empty-think
 ```
 
 If compute allows only one experiment: **Phase A on FineMath-4+ (or MegaMath-Web-Pro), then TPT on MathCAMPS.** That is the highest-likelihood path that respects "we do not synthesize teacher CoT" and "we start from K-12 data that already contains reasoning in the wild."
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[edu-datasets-comparison]]
+- [[dataset-token-counts]]

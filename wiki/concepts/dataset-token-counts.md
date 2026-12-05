@@ -78,3 +78,9 @@ Each stage uses `epoch: 0.025` — meaning 2.5% of the dataset's total tokens.
 | **GRAND TOTAL** | **58.343B** |
 
 Note: The JSONL datasets (Proofs-v2, OpenMathReasoning, StackOverflow, HumanReasoning) count all text content recursively, including nested `responses_create_params.input` conversations.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

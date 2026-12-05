@@ -122,3 +122,9 @@ The training throughput numbers from the Mamba-3 runs (1,448 tok/s at 131K, 13,5
 - torch.compile fusion (reduces per-kernel overhead)
 
 The throughput difference between the slow Dec1 runs (1,092-1,448 tok/s) and fast Dec2 run (13,540 tok/s) is **9.4×** — far exceeding the ~20% Mamba-3 cost. This confirms the slowdown is environmental (cold cache/thermal), not architectural.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[ssd-state-space-diffusion]]
+- [[m2r-architecture]]

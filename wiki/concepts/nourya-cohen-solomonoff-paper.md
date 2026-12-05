@@ -55,3 +55,9 @@ The work is an **existence proof**, not a practical recipe: models remain small 
 - [Acowsik Self-Play Pretraining](acowsik-self-play-pretraining.md) — the implementation
 - [In-Context Learning](in-context-learning.md) — emergent capability
 - [Epiplexity](https://github.com/shikaiqiu/epiplexity) — measure of reusable structure
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[context-window-extension]]
+- [[sliding-window-attention]]

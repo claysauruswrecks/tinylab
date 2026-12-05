@@ -37,3 +37,9 @@ arXiv 2506.15545.
 ## Relevance to M2R
 
 Shows that small windows can match full attention when paired with the right residual mechanism. M2R's SWA layers (w=256) could potentially use even smaller windows if paired with a residual linear component, freeing capacity for Linear attention layers.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

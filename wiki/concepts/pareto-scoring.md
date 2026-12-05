@@ -127,3 +127,9 @@ uv run tinylab/bench/select_fastest.py --top 10 --output bench/output/fastest10.
 - **v1 (original)**: `train_tok_s × 1/val_loss × gen_tok_s` (3-axis geometric mean)
 - **v2**: `sqrt(train_tok_s × inference_tok_s)` (2-axis, name not updated)
 - **v3 (current)**: Pareto Pareto with log normalization, step-averaging, and collapse detection
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[cpu-training-throughput-optimization]]
+- [[cpu-native-optimizations]]

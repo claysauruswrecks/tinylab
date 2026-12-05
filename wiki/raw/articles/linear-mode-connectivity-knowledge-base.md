@@ -299,3 +299,8 @@ Linear mode connectivity
 ## 9. One-paragraph canonical summary (for wiki lead)
 
 Linear mode connectivity is the empirical fact that two neural nets trained with different SGD noise often can be joined by a straight line in weight space with little or no rise in loss—especially after a permutation that aligns hidden units. Rohan Anil’s 2022 MLP-MNIST Git Re-Basin plots made the phenomenon vivid by showing connectivity on **test** loss (not train) and near-zero train loss under Distributed Shampoo. Comments on his 2026 reminder place the observation in a longer arc: Nagarajan’s earlier test-loss result, Frankle et al.’s use of LMC as the stability condition for lottery tickets, Entezari/Ainsworth re-basin algorithms, and Benzing et al.’s finding that the same permutation already helps at initialization. The practical upshot is that after a short period of SGD the network’s hidden-unit “language” is largely fixed, which is why branch-train-merge, model soups, and sparse averaging work at all—and why the phenomenon is still described as underrated in 2026.
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

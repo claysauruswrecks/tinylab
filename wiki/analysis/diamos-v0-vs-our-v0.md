@@ -187,3 +187,9 @@ The templates match. Our `render_prompt()` imports from the same codebase.
 The 6-layer SWA architecture **is sufficient for reasoning**. The difference is in the **data quality, training stages, and token budget**. We were trying to fix a data/training problem with architecture changes. That's why all our architecture experiments (V1, Hybrid, FastSimCoT) collapsed — the root cause was never the architecture.
 
 **Next step:** Train an instruction SFT checkpoint on diverse data, then evaluate autoregressive generation. This is the same 3-stage pipeline Diamos used.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

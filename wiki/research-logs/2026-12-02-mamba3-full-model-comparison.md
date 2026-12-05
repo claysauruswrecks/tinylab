@@ -77,3 +77,9 @@ Mamba-3 features have a **40% uncompiled overhead** but are **completely free wi
 | All combined | +8-15% throughput | 0% overhead (compiled) |
 
 The isolated SSD benchmarks showed +8-15% throughput improvement because they measured only the SSD layer in isolation. The full model shows -40% uncompiled overhead because the Mamba-3 FLOPs compound across all blocks. But with compilation, the overhead disappears entirely.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[ssd-state-space-diffusion]]
+- [[m2r-architecture]]

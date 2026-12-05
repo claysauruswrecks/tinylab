@@ -42,3 +42,9 @@ Flow matching is closely related to score-based diffusion models but operates in
 ## One-sentence summary
 
 Flow matching learns a velocity field v_θ(x, t) by regressing against the straight-path transport target u* = x₁ - x₀, providing an ODE-based generative model that serves as the backbone for LiFT's looped architecture.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[diffusion-transformer]]
+- [[flow-matching]]

@@ -39,3 +39,9 @@ state: current
 ## Verdict for a research project
 
 If the task already has a parameter vector, implement frontier learning and ablate mutation. If the task is a static math set, AdaRFT, CoDaPO, or a proposer is the closer tool; frontier learning's reported gains do not license a claim on MATH or AIME without a generator. If the failure mode is all-wrong groups because the base model has never solved the task, easier seeds matter more than mutation into harder levels. See [[grpo-gradient-starvation]].
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[verifiable-reasoning-curriculum]]
+- [[eliciting-invented-reasoning-traces]]

@@ -33,3 +33,9 @@ ACL 2026. github.com/JusenD/NHA.
 ## Relevance to M2R
 
 NHA's single-layer approach could simplify M2R's hybrid architecture. Instead of separate SWA and Linear layers, each layer could use NHA with a tunable window size — making the SWA/Linear boundary a continuous hyperparameter rather than a discrete split.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

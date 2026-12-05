@@ -28,3 +28,9 @@ LiFT directly addresses depth generalization: the model is trained at K_train=2 
 ## One-sentence summary
 
 Depth generalization is the ability of weight-shared recurrent networks to solve tasks requiring more computation steps than seen during training; LiFT achieves this on image generation via trajectory supervision on fractional path targets.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[cpu-training-throughput-optimization]]
+- [[training-nan-debugging]]

@@ -27,3 +27,9 @@ The RLA module provides two advantages:
 ## Relevance to M2R
 
 RATTENTION shows that a small window (512) can match full attention when paired with the right residual mechanism. For M2R, this suggests the SWA layers could use smaller windows (current w=256) if paired with a residual linear component, potentially freeing more capacity for the Linear attention layers.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

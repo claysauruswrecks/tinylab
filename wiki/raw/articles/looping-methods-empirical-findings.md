@@ -30,3 +30,8 @@ Additional cited or inspirational works listed by the authors include Schmidhube
 - Original X thread (figures and intuition thread): https://x.com/michaelyli_/status/2103534415033119001
 
 The work is framed as an existence proof rather than a practical recipe: models remain small (<25 M parameters), the UTM is deliberately minimal, and contingent world knowledge is by construction absent. The authors suggest that future systems could initialize from a modest natural-data seed and then continue scaling on self-generated universal structure, or that the same loop could be run at far larger scale once the compute cost of program search becomes acceptable.
+## See Also
+
+- [[m2r-architecture]]
+- [[cpu-native-optimizations]]
+- [[cpu-training-throughput-optimization]]

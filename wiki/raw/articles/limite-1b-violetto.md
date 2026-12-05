@@ -113,3 +113,9 @@ The full eval suite is released. Recommended sampling: temperature 0.6, top_p 0.
 6. **Licensing** permits research and commercial use of weights, value model, and serving plugin. Independent ports (e.g., MLX experiments) exist but have not matched official logits.
 
 All numbers and architectural claims above are taken from the Paradigma technical report, Hugging Face model card, and linked repositories as of the October 2026 release. External benchmark numbers flagged by the authors as not re-evaluated should be treated as such when reproducing.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[yarn-rope-extension]]
+- [[no-positional-encoding]]

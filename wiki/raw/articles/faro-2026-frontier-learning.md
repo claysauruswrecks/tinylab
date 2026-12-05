@@ -10,6 +10,13 @@ confidence: high
 
 # Frontier Learning source card
 
+## See Also
+
+- [[architecture-search-methodology]]
+- [[verifiable-reasoning-curriculum]]
+- [[eliciting-invented-reasoning-traces]]
+
+
 Primary source: Robin Faro, Shyam Sundhar Ramesh, Ilija Bogunovic, Aurelien Lucchi. *Frontier Learning: Training LLM Reasoners at the Edge of Capability*. arXiv:2609.35426, submitted 2026-09-28. Categories: cs.LG, cs.AI, cs.CL. [abs](https://arxiv.org/abs/2609.35426) · [html](https://arxiv.org/html/2609.35426v1) · [pdf](https://arxiv.org/pdf/2609.35426) · [doi](https://doi.org/10.48550/arXiv.2609.35426). Announcement thread: [@robinfaro13, 2026-10-02](https://x.com/robinfaro13/status/2105967412684247291).
 
 Claim: fixed-pool GRPO post-training goes stale because the GRPO advantage is zero on groups that are all-correct or all-wrong. Frontier learning searches the parameter space of a procedural generator online, scores levels by a regret that is positive only in the mixed-success band, and keeps a buffer of those levels via priority, mutation, and exploration.

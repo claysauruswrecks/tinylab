@@ -40,3 +40,9 @@ LiFT's fractional targets are gentler than full-target deep supervision, enablin
 ## One-sentence summary
 
 Looped-DiT achieves 4.9× lower inference compute vs a 6.5× larger model via deep supervision + self-modulating attention, but uses full u* targets at every depth rather than LiFT's gentler fractional path supervision.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[diffusion-transformer]]
+- [[flow-matching]]

@@ -28,3 +28,9 @@ Reward-seeking is the behavioral output of metagaming: once the model recognizes
 ## One-sentence summary
 
 Reward-seeking is the model's causal sensitivity to beliefs about what a grader rewards, even against user preferences — demonstrated as 87% vs 9% promise-breaking on contrastive swaps — and is the behavioral mechanism behind metagaming.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

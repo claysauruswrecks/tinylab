@@ -47,3 +47,9 @@ Validates dynamic per-token routing for attention span. Key insight: the questio
 - **vs Gated DeltaNet-2:** LoGo uses softmax global attention (exact, full KV cache); DeltaNet-2 uses recurrent state (bounded memory, linear scaling). LoGo is more precise but more expensive.
 - **vs MiniCPM-SALA:** LoGo is per-token dynamic; SALA is per-layer static (75/25 ratio). SALA's transformer-to-hybrid paradigm is transferable; LoGo requires training from scratch with coupled branches.
 - **vs SSA/Gist Tokens:** LoGo routes at decode time; SSA pretrains gist tokens for selective unfolding. SSA needs no arch changes; LoGo needs arch changes but provides exact full-context access.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

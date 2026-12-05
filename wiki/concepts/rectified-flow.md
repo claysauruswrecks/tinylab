@@ -27,3 +27,9 @@ Rectified flow is a refinement of basic flow matching. The straight-path interpo
 ## One-sentence summary
 
 Rectified flow iteratively straightens transport trajectories by retraining on generated paths, improving sampling efficiency over basic flow matching's straight-path interpolation.
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[flow-matching]]
+- [[lift-loop-flow-transformer]]

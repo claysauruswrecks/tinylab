@@ -127,6 +127,9 @@ Investigate alternative memory mechanisms (e.g., different recurrent architectur
 - **Starting with free-running may work better:** "Flipped Classroom" (2022) found that starting with 0% teacher forcing and increasing it outperforms all other strategies on chaotic systems.
 
 ## See Also
+- [[architecture-search-methodology]]
+- [[cpu-training-throughput-optimization]]
+- [[cpu-native-optimizations]]
 
 - Fastsimcot Collapse Experiment Suite — Full experiment catalog
 - Fastsimcot Collapse Experiment Results — Detailed results

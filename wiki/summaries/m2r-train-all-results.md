@@ -338,3 +338,9 @@ This experiment's data corrects several claims in existing wiki pages. See [[m2r
 2. `attention-architecture-comparison.md` claimed v2 is "good for inference speed" — actual peak is only 53 tok/s, slower than codi (355) and simcot (344)
 3. `m2r-train-all-results.md` (this file) line 250: hybrid (3+3) throughput claim is misleading — hybrid avg 66k is only 9% faster than v2 avg 60k
 4. Whitepaper Table 1: FastSimCoT throughput figures are from separate, older runs (torch.compile ON vs OFF)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[sliding-window-attention]]
+- [[banded-swa]]

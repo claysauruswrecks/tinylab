@@ -461,6 +461,9 @@ The architecture has a credible reasoning advantage if it shows:
 - Better performance from more model parameters, larger context, or more training tokens without matched controls
 
 ## See Also
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]
 
 - verifiable-reasoning-curriculum — curriculum design and dataset selection
 - open-r1-math-220k — public CoT transfer dataset

@@ -43,3 +43,9 @@ For our implementation:
 - The `yarn_factor` config currently uses a fixed scale
 - Adding `yarn_random_scale` would implement GeNE's batch-wise random scaling
 - Sample s̃ from {1, ..., yarn_factor} per batch and multiply the extrapolation ratio
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]
