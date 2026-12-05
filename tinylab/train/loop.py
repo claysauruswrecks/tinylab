@@ -190,6 +190,7 @@ def training_loop(session: TrainingSession) -> None:
             dataset,
             batch_size=batch_size,
             num_workers=config.data.num_workers,
+            device=device_name,
         )
         if args.debug:
             print(f"  [TIMING] dataloader created in {time.time()-t0:.1f}s, type={type(dl).__name__}", flush=True)

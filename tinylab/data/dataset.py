@@ -1637,10 +1637,17 @@ class _SpawnIterable(torch.utils.data.IterableDataset):
     offset.  The stream is sharded by yielding every N-th item.
     """
 
-    def __init__(self, kwargs: dict, seed_offset: int = 0, num_shards: int = 4) -> None:
+    def __init__(
+        self,
+        kwargs: dict,
+        seed_offset: int = 0,
+        num_shards: int = 4,
+        device: str = "cpu",
+    ) -> None:
         self._kwargs = kwargs
         self._seed_offset = seed_offset
         self.num_shards = num_shards
+        self._device = device  # "cpu" or "mps"
 
     def __iter__(self) -> Iterator[torch.Tensor]:
         worker_info = torch.utils.data.get_worker_info()
@@ -1648,17 +1655,19 @@ class _SpawnIterable(torch.utils.data.IterableDataset):
             worker_id = worker_info.id
             num_workers = worker_info.num_workers
 
-            # macOS only: demote data worker threads to efficiency cores.
-            # BACKGROUND QoS tells the Apple Silicon scheduler to place
-            # these threads on E-cores, freeing P-cores for the training loop.
-            # This is a hint — the scheduler may still move threads under
-            # extreme load, but it prevents E-cores from being starved.
+            # macOS QoS routing for data workers.
+            # CPU mode:  BACKGROUND QoS → E-cores, freeing P-cores for training.
+            # MPS mode:  USER_INITIATED QoS → P-cores, keeping data loading fast
+            #            so GPU kernel launches do not starve.
             try:
                 import ctypes, ctypes.util
                 _libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
                 _libc.pthread_set_qos_class_self_np.argtypes = [ctypes.c_uint, ctypes.c_int]
-                QOS_BACKGROUND = 0x09  # 9
-                _libc.pthread_set_qos_class_self_np(QOS_BACKGROUND, 0)
+                if self._device == "mps":
+                    QOS = 0x19  # USER_INITIATED = 25
+                else:
+                    QOS = 0x09  # BACKGROUND = 9
+                _libc.pthread_set_qos_class_self_np(QOS, 0)
             except Exception:
                 pass  # non-macOS or ctypes unavailable — no-op
         else:
@@ -1695,6 +1704,7 @@ def create_dataloader(
     batch_size: int = 1,
     collate_fn: Any = None,
     num_workers: int = 0,
+    device: str = "cpu",
 ) -> Iterator[Dict[str, torch.Tensor]]:
     """Create an iterator that yields training-ready batches.
 
@@ -1719,6 +1729,9 @@ def create_dataloader(
         num_workers: Number of worker processes for parallel preprocessing.
                      0 = single-threaded (legacy default).  Recommended
                      2-8 for CPU training.
+        device: Device string for QoS routing.  "cpu" pins workers to
+                E-cores (BACKGROUND).  "mps" pins workers to P-cores
+                (USER_INITIATED).
 
     Yields:
         Dict with keys ``input_ids``, ``labels`` (and optionally
@@ -1898,7 +1911,12 @@ def create_dataloader(
         ctx = multiprocessing.get_context('spawn')
 
         # IterableDataset that reconstructs the dataset per worker.
-        worker_ds = _SpawnIterable(ds_kwargs, seed_offset=dataset.seed, num_shards=num_workers)
+        worker_ds = _SpawnIterable(
+            ds_kwargs,
+            seed_offset=dataset.seed,
+            num_shards=num_workers,
+            device=device,
+        )
 
         # Use functools.partial to bind the dataset to the collate function.
         from functools import partial
