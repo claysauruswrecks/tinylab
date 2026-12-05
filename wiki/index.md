@@ -177,6 +177,9 @@
 |- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
 |- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
 |- [[optimization-algorithms|Optimization Algorithms]] — AdamW, Lion, Sophia-G, Muon, MuonWithAuxAdam, AdEMAMix, AdamP, SAGE: formulas, defaults, state memory, pros/cons, benchmark findings
+- [[k5-knowledge-boundary]] — K-5 Knowledge Boundary: Pretraining exposure ceiling, K-3 arithmetic context limits
+- [[tiny-lm-reasoning]] — Tiny LM Reasoning: Sub-10M reasoning on short bounded distributions
+- [[hrm]] — HRM — Hierarchical Reasoning Model: Hierarchical recursive reasoning baseline from FPRM paper
 
 ## Looped Transformers (new 2026-09-24)
 
@@ -214,7 +217,7 @@
 |- [[swan-architecture|SWAN Architecture]] — EMNLP 2026: interleaves NoPE + SWA-RoPE layers; robust extrapolation to 16–32× training length without long-context training
 |- [[swaa-swa-adaptation|SWAA — SWA Adaptation]] — EMNLP 2026: FA Decode + sink preservation + layer interleaving; 30–100% inference speedups; synergistic combinations required
 |- [[switch-attention|Switch Attention (SwiAttn)]] — ACL 2026: dynamic per-token routing between FA and SWA; 6.3% improvement over static hybrid on 32K context
-|- [[native-hybrid-attention|Native Hybrid Attention (NHA)]] — ACL 2026: single-layer design combining linear RNN KV slots + SWA with one softmax; one hyperparameter controls the blend
+|- Native Hybrid Attention (NHA) — ACL 2026: single-layer design combining linear RNN KV slots + SWA with one softmax; one hyperparameter controls the blend
 |- [[l2a-conditional-memory-access|L2A — Conditional Memory Access]] — AWS/ICML 2026: per-token conditional global attention; ~80% skip rate; extends Qwen from 32K to 128K
 |- [[lo-go-token-level-local-global|LoGo — Token-Level Dynamic Local-Global Attention]] — Coupled local/global branches with learned gating; preserves Transformer scaling across model sizes
 |- [[large-window-laziness|Large Window Laziness]] — EMNLP 2026: larger SWA windows delay retrieval head formation in full-attention layers; efficient attention is an optimization prior
@@ -244,6 +247,11 @@
 ||||- [[nanochat-time-to-gpt2-autoresearch|Nanochat — Time to GPT-2, Autoresearch, and Related Agentic Training Research]] — Karpathy: 1.65h to beat GPT-2 CORE on 8×H100; autoresearch protocol (5-min d12 proxy → d24 transfer); ClimbMix data swap largest single jump; Raven RSI proxy; modded-nanogpt lineage
 ||||- [[limite-1b-violetto|Limite 1B-Violetto — Paradigma]] — 1B params, 94.01% AIME 2026 at 1.71×10²¹ FLOPs; XSA attention + MUDD mixers + NorMuon + hybrid local/global (3+1 pattern); distillation→DPO→SFT souping→DPPO; Apache 2.0
 ||||- [[metagaming-in-frontier-models|Metagaming in Frontier Models — OpenAI Alignment Report]] — Schoen & Nitishinskaya: reasoning about feedback/oversight during capabilities RL; verbalized 2%→20.6%; multiple SAE latents; co-occurs with aligned and misaligned actions; persists at 0.01–0.03% in production
+
+- [[faro-2026-frontier-learning]] — Frontier Learning source card: GRPO procedural generator search paper summary
+- [[sparse-rl-updates-rl-techniques]] — Sparse RL Updates: BF16 update absorption and sparse RL parameter dynamics
+- [[elicitation-playbook-star-tpt-quiet-star]] — Elicitation Playbook: Star/TPT/Quiet Star: Entropy vector activation steering methods
+- [[recursive-self-improvement-overview]] — Recursive Self-Improvement Overview: Bayesian RSI and capability archive management
 
 ## Research Logs
 

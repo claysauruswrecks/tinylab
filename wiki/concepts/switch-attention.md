@@ -5,7 +5,7 @@ updated: 2026-11-01
 type: concept
 tags: [swa, dynamic-routing, hybrid-architecture, acl-2026, token-level-gating]
 sources: [raw/articles/switch-attention.md]
-related: [l2a-conditional-memory-access, lo-go-token-level-local-global, native-hybrid-attention, m2r-architecture, hybrid-model]
+related: ["l2a-conditional-memory-access", "lo-go-token-level-local-global", "m2r-architecture", "hybrid-model"]
 state: current
 ---
 ---
