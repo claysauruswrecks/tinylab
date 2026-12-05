@@ -57,13 +57,13 @@ This page consolidates all frontier methods for suppressing repetition in langua
 - **Composable with:** LZ Penalty (DRY-C handles training-time loops, LZ handles inference-time)
 - **Optional:** controlled by `--dry-c` CLI flag, `dry_c.lambda`, `dry_c.base`, `dry_c.breakers` config flags
 
-### 3. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
+### 5. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
 - **Training cost:** 29x slower (iterative n-gram checks)
 - **Effectiveness:** cuts n-gram repetition by 90%
 - **CPU suitability:** POOR — too expensive for CPU training
 - **Optimization path:** could be batched or approximated on CPU
 
-### 4. Contrastive Token Learning with Similarity Decay (CTSD) — arXiv:2409.19877
+### 6. Contrastive Token Learning with Similarity Decay (CTSD) — arXiv:2409.19877
 - **Training cost:** unknown (contrastive)
 - **Effectiveness:** outperforms existing approaches in precision and generalizability
 - **CPU suitability:** UNTESTED
@@ -104,7 +104,7 @@ This page consolidates all frontier methods for suppressing repetition in langua
 
 **Optional:** Controlled by `moe.shared_expert_count`, `moe.gating_type` (softmax/sigmoid) config flags.
 
-### 6. FTPO (Final Token Preference Optimization) — arXiv:2510.15061 (Antislop, Oct 2025)
+### 17. FTPO (Antislop ICLR 2026) — arXiv:2510.15061
 
 **Source:** Paech et al., Antislop framework — ICLR 2026
 
@@ -342,7 +342,7 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 
 **Optional:** Controlled by `mol_enabled`, `mol_d_thin`, `mol_n_blocks`, `mol_k_active`, `mol_d_ff`, `mol_n_shared`, `mol_load_balancing_coef`, `mol_layers` config flags.
 
-### 15. ParaPO (Paraphrase Preference Optimization) — arXiv:2504.14452 (Apr 2025)
+### 18. ParaPO (Paraphrase Preference Optimization) — arXiv:2504.14452 (Apr 2025)
 
 **Source:** Chen et al. (University of Washington, Jul 2025)
 
@@ -362,7 +362,7 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 
 **Optional:** Controlled by `parapo.enabled`, `parapo.lam` config flags.
 
-### 10. Flash Attention for CPU — PyTorch RFC-0025
+### 19. Flash Attention for CPU — PyTorch RFC-0025
 
 **Key findings:**
 - FlashAttention-4 is GPU-only (CUDA/Hopper/Blackwell)
@@ -374,9 +374,9 @@ L_nontarget = (1/|N|) Σ_j (y[j] - y_ref[j])²
 
 **Implementation status:** N/A — no CPU implementation available.
 
-### 3. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
+### 20. Unlikelihood Loss (Sequence-level) — arXiv:2304.10611
 
-|| Method | Ghost Tokens | Repetition | Throughput | CPU Cost |
+||| Method | Ghost Tokens | Repetition | Throughput | CPU Cost |
 ||--------|-------------|------------|------------|----------|
 || AMX: Sampled Softmax | Reduces | Some | High | Low |
 || AMX: Ban List | Blocks | Some | High | None |

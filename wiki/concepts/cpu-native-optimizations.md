@@ -80,7 +80,7 @@ This page consolidates frontier CPU training and inference optimizations relevan
 - **CPU suitability:** EXCELLENT — native PyTorch CPU support
 - **Implementation status:** 🔲 In PyTorch upstream (PT 2.1+), not yet available in all PyTorch versions
 
-### 3. LoGo (Token-Level Dynamic Local-Global) — arXiv:2608.29539
+### 5. LoGo (Token-Level Dynamic Local-Global) — arXiv:2608.29539
 - **Source:** Pan et al. (Aug 2026)
 - **Method:** Token-level dynamic local-global attention with query-sparse kernels
 - **How it works:**
@@ -99,7 +99,7 @@ This page consolidates frontier CPU training and inference optimizations relevan
 - **API:** `logos.enabled`, `logos.global_ratio`, `logos.window`
 - **Implementation status:** 🔲 Not implemented — requires new layer type with local+global branches
 
-### 4. LookupFFN — arXiv:2403.07221
+### 6. LookupFFN — arXiv:2403.07221
 - **Source:** Zeng et al. (2024)
 - **Method:** Replaces GEMM-based FFNs with memory lookups using Locality Sensitive Hashing (LSH)
 - **Key insight:** CPUs offer memory in abundance. LookupFFN recasts FFN operations as lookups, trading compute for memory
@@ -111,7 +111,7 @@ This page consolidates frontier CPU training and inference optimizations relevan
 
 ## torch.compile CPU Optimizations
 
-### 5. torch.compile max-autotune on CPU — PyTorch 2.x
+### 7. torch.compile max-autotune on CPU — PyTorch 2.x
 - **Source:** PyTorch docs (2025)
 - **Method:** Profiles multiple GEMM implementations at compile time and selects the fastest
 - **Backend:** C++ template-based GEMM (alternative to ATen/oneDNN/MKL)
@@ -120,7 +120,7 @@ This page consolidates frontier CPU training and inference optimizations relevan
 - **CPU suitability:** EXCELLENT — native torch.compile feature
 - **Our usage:** Already using torch.compile for training; max-autotune could improve GEMM performance
 
-### 6. torch.compile Graph Break Reduction — PyTorch 2.x
+### 8. torch.compile Graph Break Reduction — PyTorch 2.x
 - **Source:** ezyang's blog (Aug 2025)
 - **Key challenge:** Graph breaks disable compilation for portions of the model
 - **Solutions:**
@@ -131,7 +131,7 @@ This page consolidates frontier CPU training and inference optimizations relevan
 - **Effect:** 10-23% MFU improvement for Llama models
 - **CPU suitability:** HIGH — applies to all torch.compile users
 
-### 7. Activation Checkpointing — torch.compile
+### 9. Activation Checkpointing — torch.compile
 - **Source:** PyTorch blog (2024)
 - **Method:** Global optimization of memory-compute tradeoff
 - **Effect:** Better than manual activation checkpointing APIs
@@ -140,14 +140,14 @@ This page consolidates frontier CPU training and inference optimizations relevan
 
 ## KV Cache Optimizations (Inference)
 
-### 8. DuoAttention — arXiv:2410.10819
+### 10. DuoAttention — arXiv:2410.10819
 - **Source:** (2024)
 - **Method:** Split heads into Retrieval Heads (full KV cache) and Streaming Heads (constant-length cache)
 - **Effect:** 2.55x memory reduction for MHA, 1.67x for GQA; 2.18x decoding speedup
 - **CPU suitability:** GOOD for inference — reduces KV cache pressure
 - **Composable with:** GQA, SWA, all inference penalties
 
-### 9. H2O (Heavy-Hitter Oracle) — arXiv:2304.04160
+### 11. H2O (Heavy-Hitter Oracle) — arXiv:2304.04160
 - **Source:** Zhang et al. (2024)
 - **Method:** Dynamic KV cache eviction based on accumulated attention scores
 - **Effect:** 29x throughput improvement over DeepSpeed Zero-Inference
