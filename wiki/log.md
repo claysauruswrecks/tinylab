@@ -1539,3 +1539,10 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - Batch size sensitivity matrix
 - Recommendations for tinylab CPU-native training
 - index.md updated: total pages 315
+## [2026-12-05] create | looped-residual-scaling.md
+- New concept page: DeepLoop, Loop-μP, DeepNorm, and half-compromise scaling (p=3/8)
+- Documents the gradient flow problem in looped models (tied-depth aggregation)
+- Covers looped Mamba-SSD literature (arXiv:2607.10110) and Mamba-3 SSD (arXiv:2603.15569)
+- Practical recommendations: half-compromise scaling (α=2.83, β=0.210 for N=8) gives 2.38× better gradient flow
+- References: DeepLoop, Loop-μP, Looped Mamba, Parcae, LoopMDM, RLT, Fixed-Point Reasoners
+- index.md updated: total pages 316

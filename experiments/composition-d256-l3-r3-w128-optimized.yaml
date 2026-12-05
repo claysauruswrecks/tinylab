@@ -99,6 +99,7 @@ pipeline:
   seed: 92
   sequence_length: 16384
   epoch: 0.05
+
 # === Pretrain 32K (rope_base=262144, seq_len=32768) ===
 - batch_size: 2
   dataset: nemotron-pretrain-formal-logic
@@ -140,6 +141,7 @@ pipeline:
   seed: 142
   sequence_length: 32768
   epoch: 0.05
+
 # === Pretrain 64K (rope_base=262144, seq_len=65536) ===
 - batch_size: 1
   dataset: nemotron-pretrain-formal-logic
@@ -181,6 +183,7 @@ pipeline:
   seed: 192
   sequence_length: 65536
   epoch: 0.05
+
 # === Pretrain 128K (rope_base=262144, seq_len=131072) ===
 - batch_size: 1
   dataset: nemotron-pretrain-formal-logic
