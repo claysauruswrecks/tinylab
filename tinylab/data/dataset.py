@@ -1665,8 +1665,17 @@ class _SpawnIterable(torch.utils.data.IterableDataset):
                 _libc.pthread_set_qos_class_self_np.argtypes = [ctypes.c_uint, ctypes.c_int]
                 if self._device == "mps":
                     QOS = 0x19  # USER_INITIATED = 25
+                    # MPS data workers: allow full parallelism on P-cores.
+                    # torch.set_num_threads controls PyTorch's internal
+                    # thread pool — this is what matters for MPS tensor ops.
+                    torch.set_num_threads(12)
+                    torch.set_num_interop_threads(12)
                 else:
                     QOS = 0x09  # BACKGROUND = 9
+                    # CPU data workers: single-threaded so they stay on
+                    # E-cores and don't compete with training threads.
+                    torch.set_num_threads(1)
+                    torch.set_num_interop_threads(1)
                 _libc.pthread_set_qos_class_self_np(QOS, 0)
             except Exception:
                 pass  # non-macOS or ctypes unavailable — no-op
