@@ -162,8 +162,6 @@ def _build_v0_looped_sandwich(config: Config, **kwargs) -> torch.nn.Module:
         exit_threshold=exit_threshold,
         exit_patience=exit_patience,
         max_r=max_r,
-        moe_routing=bool(kwargs.get("moe_routing", False)),
-        moe_routes=int(kwargs.get("moe_routes", 4)),
     )
     warnings.warn(
         f"SandwichModel: prelude={prelude_layers}, core={core_blocks}, "

@@ -18,18 +18,13 @@ class TestHapaxIntegration:
             d_model=32,
             n_layers=3,
             window=128,
-            rope_base=500_000.0,
-        )
+            rope_base=500_000.0)
         return CompositionModel(
             c,
-            n_rounds=3,
-            n_experts=3,
-            re_inject=True,
-            route_stat="prefix",
+            n_rounds=3, re_inject=True,
             sample_softmax=False,
             hapax=hapax,
-            hapax_window=hapax_window,
-        )
+            hapax_window=hapax_window)
 
     def test_hapax_enabled_forward(self) -> None:
         """Hapax enabled: full_loss returns finite scalar."""

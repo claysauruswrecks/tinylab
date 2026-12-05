@@ -1,13 +1,15 @@
-"""Phase 16 CompositionModel — combined Sandwich + MoR + DeepLoop tests.
+"""Phase 16 CompositionModel — combined Sandwich + DeepLoop tests.
 
 Tests cover:
 - Initialization and parameter constraints
 - DeepLoop scaling (alpha fixed, alpha_reinject learnable)
 - Q Labs boundary operator (RMSNorm(h) + alpha_reinject * e)
-- MoR router gating and depth assignment
 - Sandwich architecture (anchor + looped blocks + readout)
 - Gradient flow and loss finite-ness
 - Interface compatibility with CoconutModel protocol
+
+NOTE: MoRRouter was removed from CompositionModel. Tests for
+n_experts, router.assign, and MoR gating have been removed.
 """
 
 from __future__ import annotations
@@ -19,7 +21,6 @@ import torch.nn as nn
 
 from tinylab.config import ModelConfig
 from tinylab.model.composition_model import CompositionModel
-from tinylab.model.mor_router import MoRRouter
 
 
 def _cfg(**kw) -> ModelConfig:
@@ -50,7 +51,6 @@ class TestCompositionInit:
         c = _cfg()
         m = CompositionModel(c)
         assert m.n_rounds == 3
-        assert m.n_experts == 3  # default matches n_rounds
         assert m.re_inject is True
         assert m.n_blocks == 3
         # Layer 0 is the anchor
@@ -60,9 +60,8 @@ class TestCompositionInit:
     def test_custom_params(self):
         """CompositionModel accepts custom config params."""
         c = _cfg(n_layers=6)
-        m = CompositionModel(c, n_rounds=5, n_experts=4, re_inject=False)
+        m = CompositionModel(c, n_rounds=5, re_inject=False)
         assert m.n_rounds == 5
-        assert m.n_experts == 4
         assert m.re_inject is False
         assert m.n_blocks == 6
         assert len(m.looped_blocks) == 5
@@ -72,15 +71,6 @@ class TestCompositionInit:
         c = _cfg(n_layers=2)
         try:
             CompositionModel(c)
-            assert False, "Should have raised AssertionError"
-        except AssertionError:
-            pass
-
-    def test_n_experts_le_n_rounds(self):
-        """n_experts <= n_rounds assertion fires on violation."""
-        c = _cfg()
-        try:
-            CompositionModel(c, n_rounds=3, n_experts=4)
             assert False, "Should have raised AssertionError"
         except AssertionError:
             pass
@@ -103,7 +93,7 @@ class TestCompositionDeepLoop:
     def test_alpha_amplifies_skip(self):
         """Alpha > 1 for any reasonable config."""
         c = _cfg(n_layers=3)
-        m = CompositionModel(c, n_rounds=1, n_experts=1)
+        m = CompositionModel(c, n_rounds=1)
         # N = 2 * 1 = 2, alpha = sqrt(4) = 2.0
         assert m.alpha > 1.0
 
@@ -134,14 +124,14 @@ class TestCompositionDeepLoop:
     def test_alpha_reinject_is_small(self):
         """alpha_reinject < 0.5 for all configs (gentle re-injection)."""
         c = _cfg(n_layers=3)
-        m = CompositionModel(c, n_rounds=1, n_experts=1)
+        m = CompositionModel(c, n_rounds=1)
         assert float(m.alpha_reinject) < 0.5
 
     def test_alpha_reinject_scales_with_N(self):
         """Larger N gives smaller alpha_reinject (inverse sqrt scaling)."""
         c = _cfg(n_layers=3)
-        m_small = CompositionModel(c, n_rounds=2, n_experts=2)
-        m_large = CompositionModel(c, n_rounds=6, n_experts=6)
+        m_small = CompositionModel(c, n_rounds=2)
+        m_large = CompositionModel(c, n_rounds=6)
         # N_small = 2*2=4, N_large = 2*6=12
         # alpha_reinject_small > alpha_reinject_large
         assert float(m_small.alpha_reinject) > float(m_large.alpha_reinject)
@@ -206,7 +196,7 @@ class TestCompositionForward:
     def test_body_shape(self):
         """CompositionModel.body returns [B, T, d_model]."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (2, 8))
         y = m.body(x, None)
         assert y.shape == (2, 8, c.d_model)
@@ -214,7 +204,7 @@ class TestCompositionForward:
     def test_body_finite(self):
         """CompositionModel.body output contains no NaN or Inf."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (2, 8))
         y = m.body(x, None)
         assert torch.isfinite(y).all()
@@ -222,7 +212,7 @@ class TestCompositionForward:
     def test_loss_shape(self):
         """CompositionModel.full_loss returns a scalar tensor."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (2, 8))
         tgt = torch.randint(0, c.vocab_size, (2, 8))
         loss = m.full_loss(x, tgt, None)
@@ -232,7 +222,7 @@ class TestCompositionForward:
     def test_gradient_flow(self):
         """CompositionModel.loss.backward() succeeds."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (2, 8))
         tgt = torch.randint(0, c.vocab_size, (2, 8))
         loss = m.full_loss(x, tgt, None)
@@ -244,7 +234,7 @@ class TestCompositionForward:
     def test_gradient_on_alpha_reinject(self):
         """alpha_reinject receives a non-zero gradient."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (1, 8))
         tgt = torch.randint(0, c.vocab_size, (1, 8))
         loss = m.full_loss(x, tgt, None)
@@ -255,41 +245,12 @@ class TestCompositionForward:
     def test_gradient_on_alpha_reinject_no_reinject(self):
         """alpha_reinject has no gradient when re_inject=False."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3, re_inject=False)
+        m = CompositionModel(c, n_rounds=3, re_inject=False)
         x = torch.randint(0, c.vocab_size, (1, 8))
         tgt = torch.randint(0, c.vocab_size, (1, 8))
         loss = m.full_loss(x, tgt, None)
         loss.backward()
         assert m.alpha_reinject.grad is None
-
-
-# ---------------------------------------------------------------------------
-# Router tests
-# ---------------------------------------------------------------------------
-
-
-class TestCompositionRouter:
-    def test_router_routing_valid(self):
-        """MoRRouter produces valid expert selections (in DEPTHS range)."""
-        c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
-        x = torch.randint(0, c.vocab_size, (2, 8))
-        h = m._emb[x]  # hidden states
-        expert_depths = m.router.assign(h)  # [B, T] depth values from DEPTHS
-        assert expert_depths.shape == (2, 8)
-        valid_depths = set(m.router.DEPTHS[: m.n_experts])
-        assert set(expert_depths.flatten().unique().tolist()).issubset(valid_depths)
-
-    def test_scale_expert_output(self):
-        """Scale expert outputs float in [0.0, 1.0]."""
-        c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
-        x = torch.randint(0, c.vocab_size, (2, 8))
-        h = m._emb[x]
-        scale = m.router.get_scale(h)
-        assert scale.shape == (2, 8)
-        assert scale.min() >= 0.0
-        assert scale.max() <= 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -340,95 +301,6 @@ class TestCompositionInterface:
 
 
 # ---------------------------------------------------------------------------
-# MoR gating tests
-# ---------------------------------------------------------------------------
-
-
-class TestCompositionMorGating:
-    """Tests for MoRRouter gating — tokens freeze when depth <= round_i."""
-
-    def test_mor_gating_changes_output(self):
-        """Different n_rounds should produce different outputs."""
-        c = _cfg()
-        torch.manual_seed(42)
-        x = torch.randint(0, c.vocab_size, (1, 8))
-
-        m1 = CompositionModel(c, n_rounds=1, n_experts=1)
-        m2 = CompositionModel(c, n_rounds=3, n_experts=3)
-
-        with torch.no_grad():
-            y1 = m1.body(x, None)
-            y2 = m2.body(x, None)
-
-        diff = (y1 - y2).abs().mean().item()
-        assert diff > 0.001, f"n_rounds=1 and n_rounds=3 should differ, diff={diff}"
-
-    def test_mor_depth_freezes_correctly(self):
-        """Tokens with low depth should produce smaller changes."""
-        c = _cfg()
-        torch.manual_seed(123)
-        x = torch.randint(0, c.vocab_size, (1, 8))
-
-        m1 = CompositionModel(c, n_rounds=1, n_experts=1)
-        m2 = CompositionModel(c, n_rounds=2, n_experts=2)
-
-        with torch.no_grad():
-            h0 = m1._emb[x]
-            y1 = m1.body(x, None)
-            y2 = m2.body(x, None)
-
-        diff1 = (y1 - h0).abs().mean().item()
-        diff2 = (y2 - h0).abs().mean().item()
-        assert diff2 >= diff1, "More rounds should produce more total transformation"
-
-    def test_router_assign_valid_depths(self):
-        """MoRRouter assigns depths from valid DEPTHS set."""
-        c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
-        x = torch.randint(0, c.vocab_size, (1, 8))
-        h = m._emb[x]
-
-        depths = m.router.assign(h)
-        valid = set(m.router.DEPTHS[: m.n_experts])
-        assigned = set(depths.flatten().unique().tolist())
-
-        assert assigned.issubset(valid), f"Invalid depths assigned: {assigned - valid}"
-        assert depths.shape == (1, 8)
-
-    def test_mor_gating_with_checkpointing(self):
-        """MoR gating works with gradient checkpointing enabled."""
-        c = _cfg()
-        m = CompositionModel(c, n_rounds=2, n_experts=2)
-        x = torch.randint(0, c.vocab_size, (1, 8))
-        tgt = torch.randint(0, c.vocab_size, (1, 8))
-
-        loss = m.full_loss(x, tgt, None, use_checkpointing=True)
-        assert torch.isfinite(loss)
-        loss.backward()
-        assert m.emb.grad is not None
-
-    def test_mor_gating_affects_gradient(self):
-        """MoR gating changes the gradient signal."""
-        c = _cfg()
-        torch.manual_seed(99)
-        x = torch.randint(0, c.vocab_size, (1, 8))
-
-        m1 = CompositionModel(c, n_rounds=1, n_experts=1)
-        m2 = CompositionModel(c, n_rounds=3, n_experts=3)
-
-        tgt = torch.randint(0, c.vocab_size, (1, 8))
-
-        loss1 = m1.full_loss(x, tgt, None)
-        loss2 = m2.full_loss(x, tgt, None)
-
-        loss1.backward()
-        loss2.backward()
-
-        grad_diff = (m1.emb.grad - m2.emb.grad).abs().sum().item()
-        assert grad_diff > 0, f"Gradients should differ for different n_rounds, diff={grad_diff}"
-
-
-# ---------------------------------------------------------------------------
 # Re-injection tests
 # ---------------------------------------------------------------------------
 
@@ -455,8 +327,8 @@ class TestCompositionReinjection:
         torch.manual_seed(42)
         x = torch.randint(0, c.vocab_size, (1, 8))
 
-        m_on = CompositionModel(c, n_rounds=3, n_experts=3, re_inject=True)
-        m_off = CompositionModel(c, n_rounds=3, n_experts=3, re_inject=False)
+        m_on = CompositionModel(c, n_rounds=3, re_inject=True)
+        m_off = CompositionModel(c, n_rounds=3, re_inject=False)
 
         # Same weights
         m_off.load_state_dict(m_on.state_dict())
@@ -517,7 +389,7 @@ class TestCompositionNLayersConstraint:
     def test_n_layers_12_works(self):
         """Large n_layers=12 works (25m sweep uses up to 12)."""
         c = _cfg(n_layers=12)
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (1, 4))
         y = m.body(x, None)
         assert y.shape == (1, 4, c.d_model)
@@ -544,7 +416,7 @@ class TestCompositionRounds:
     def test_n_rounds_1_works(self):
         """n_rounds=1 (single pass through looped blocks)."""
         c = _cfg(n_layers=3)
-        m = CompositionModel(c, n_rounds=1, n_experts=1)
+        m = CompositionModel(c, n_rounds=1)
         x = torch.randint(0, c.vocab_size, (1, 4))
         y = m.body(x, None)
         assert y.shape == (1, 4, c.d_model)
@@ -553,16 +425,16 @@ class TestCompositionRounds:
     def test_n_rounds_affects_unrolled_depth(self):
         """N = n_looped * n_rounds scales with n_rounds."""
         c = _cfg(n_layers=3)
-        m1 = CompositionModel(c, n_rounds=1, n_experts=1)
-        m3 = CompositionModel(c, n_rounds=3, n_experts=3)
+        m1 = CompositionModel(c, n_rounds=1)
+        m3 = CompositionModel(c, n_rounds=3)
         assert m1.N == 2 * 1  # 2
         assert m3.N == 2 * 3  # 6
 
     def test_n_rounds_affects_alpha(self):
         """DeepLoop alpha = sqrt(2N) scales with n_rounds."""
         c = _cfg(n_layers=3)
-        m1 = CompositionModel(c, n_rounds=1, n_experts=1)
-        m3 = CompositionModel(c, n_rounds=3, n_experts=3)
+        m1 = CompositionModel(c, n_rounds=1)
+        m3 = CompositionModel(c, n_rounds=3)
         # alpha1 = sqrt(2*2) = 2.0, alpha3 = sqrt(2*6) = 3.46
         assert m3.alpha > m1.alpha
 
@@ -582,9 +454,8 @@ class TestCompositionMinCfg:
         cfg_dict, model_kwargs = _min_cfg_with_kwargs("CompositionModel")
         # CompositionModel does not accept n_blocks; filter it out
         model_kwargs.pop("n_blocks", None)
-        # min_cfg factory returns n_experts=2 > n_rounds=1 and n_layers=2
-        # which violate CompositionModel constraints; fix them
-        model_kwargs["n_experts"] = min(model_kwargs.get("n_experts", 2), model_kwargs.get("n_rounds", 3))
+        model_kwargs.pop("n_experts", None)
+        # min_cfg factory returns n_layers=2 which violates constraint; fix it
         cfg_dict["n_layers"] = max(int(cfg_dict["n_layers"]), 3)
         cfg = ModelConfig(**cfg_dict)
         model = CompositionModel(cfg, **model_kwargs)
@@ -601,7 +472,6 @@ class TestCompositionMinCfg:
 
         cfg_dict, model_kwargs = _min_cfg_with_kwargs("CompositionModel")
         assert "n_rounds" in model_kwargs
-        assert "n_experts" in model_kwargs
 
 
 # ---------------------------------------------------------------------------
@@ -616,9 +486,9 @@ class TestCompositionDeterminism:
         """Two models with same seed produce identical outputs."""
         c = _cfg(n_layers=3)
         torch.manual_seed(42)
-        m1 = CompositionModel(c, n_rounds=3, n_experts=3)
+        m1 = CompositionModel(c, n_rounds=3)
         torch.manual_seed(42)
-        m2 = CompositionModel(c, n_rounds=3, n_experts=3)
+        m2 = CompositionModel(c, n_rounds=3)
 
         x = torch.randint(0, c.vocab_size, (1, 8))
         with torch.no_grad():
@@ -631,9 +501,9 @@ class TestCompositionDeterminism:
         """Different seeds produce different outputs."""
         c = _cfg(n_layers=3)
         torch.manual_seed(42)
-        m1 = CompositionModel(c, n_rounds=3, n_experts=3)
+        m1 = CompositionModel(c, n_rounds=3)
         torch.manual_seed(123)
-        m2 = CompositionModel(c, n_rounds=3, n_experts=3)
+        m2 = CompositionModel(c, n_rounds=3)
 
         x = torch.randint(0, c.vocab_size, (1, 8))
         with torch.no_grad():
@@ -653,7 +523,7 @@ class TestCompositionBatchSize:
     def test_batch_size_1(self):
         """CompositionModel works with batch size 1."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (1, 8))
         y = m.body(x, None)
         assert y.shape == (1, 8, c.d_model)
@@ -661,7 +531,7 @@ class TestCompositionBatchSize:
     def test_batch_size_8(self):
         """CompositionModel works with batch size 8."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (8, 8))
         y = m.body(x, None)
         assert y.shape == (8, 8, c.d_model)
@@ -669,7 +539,7 @@ class TestCompositionBatchSize:
     def test_loss_batch_size_1(self):
         """Loss works with batch size 1."""
         c = _cfg()
-        m = CompositionModel(c, n_rounds=3, n_experts=3)
+        m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (1, 8))
         tgt = torch.randint(0, c.vocab_size, (1, 8))
         loss = m.full_loss(x, tgt, None)

@@ -60,8 +60,7 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ComposedModelResult]:
         (
             "chain_pool",
             {"n_layers": 2},
-            {"window_size": 16, "pool_stride": 4, "n_stages": 3},
-        ),
+            {"window_size": 16, "pool_stride": 4, "n_stages": 3}),
         ("spec_router", {"n_layers": 2, "n_experts": 2}, {}),
         ("ultra", {"n_layers": 2, "n_experts": 2}, {}),
     ]
@@ -72,132 +71,115 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ComposedModelResult]:
             base_cfg = ModelConfig(
                 d_model=64,
                 n_layers=extra_kwargs["n_layers"],
-                layer_types=("swa",) * extra_kwargs["n_layers"],
-                vocab_size=128,
-            )
+                layer_types=("swa") * extra_kwargs["n_layers"],
+                vocab_size=128)
 
             if model_name == "v0":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = Model(cfg)
             elif model_name == "v1":
                 v1_cfg = V1Config(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("banded_swa",) * extra_kwargs["n_layers"],
+                    layer_types=("banded_swa") * extra_kwargs["n_layers"],
                     vocab_size=128,
-                    latent_dim=64 // 4,
-                )
+                    latent_dim=64 // 4)
                 comp_model = V1Model(v1_cfg)
             elif model_name == "v2":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = V2Model(cfg)
             elif model_name == "hybrid":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = HybridModel(cfg)
             elif model_name == "sandwich":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = SandwichModel(cfg, prelude_layers=1, core_blocks=1, R=1, coda_layers=1)
             elif model_name == "composition":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
-                comp_model = CompositionModel(cfg, n_rounds=1, n_experts=2, depth_scale=1.0, n_blocks=1)
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
+                comp_model = CompositionModel(cfg, n_rounds=1,depth_scale=1.0, n_blocks=1)
             elif model_name == "rlt":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = RLTModel(cfg, encoder_layers=1, decoder_layers=1, sliding_window=32)
             elif model_name == "coconut":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = CoconutModel(cfg, n_layers=1, latent_tokens=4)
             elif model_name == "lotus":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = LotusModel(cfg, n_layers=1, n_chains=1)
             elif model_name == "codi":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = CodiModel(cfg, n_layers=1, latent_tokens=4, discovery_lambda=1.0)
             elif model_name == "simcot":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = SimCoTModel(cfg, n_layers=1, d_mem=16)
             elif model_name == "fprm":
                 cfg = ModelConfig(
                     d_model=64,
                     n_layers=extra_kwargs["n_layers"],
-                    layer_types=("swa",) * extra_kwargs["n_layers"],
-                    vocab_size=128,
-                )
+                    layer_types=("swa") * extra_kwargs["n_layers"],
+                    vocab_size=128)
                 comp_model = FPRMModel(cfg)
             elif model_name == "best_block":
                 comp_model = BestBlockModel(
                     base_cfg,
                     n_layers=extra_kwargs["n_layers"],
-                    n_experts=extra_kwargs["n_experts"],
-                )
+                    n_experts=extra_kwargs["n_experts"])
             elif model_name == "chain_pool":
                 comp_model = ChainPoolModel(
                     base_cfg,
                     window_size=chain_kwargs.get("window_size", 16),
                     pool_stride=chain_kwargs.get("pool_stride", 4),
-                    n_stages=chain_kwargs.get("n_stages", 3),
-                )
+                    n_stages=chain_kwargs.get("n_stages", 3))
             elif model_name == "spec_router":
                 comp_model = SpecRouterModel(
                     base_cfg,
                     n_layers=extra_kwargs["n_layers"],
-                    n_experts=extra_kwargs["n_experts"],
-                )
+                    n_experts=extra_kwargs["n_experts"])
             elif model_name == "ultra":
                 comp_model = UltraModel(
                     base_cfg,
                     n_layers=extra_kwargs["n_layers"],
-                    n_experts=extra_kwargs["n_experts"],
-                )
+                    n_experts=extra_kwargs["n_experts"])
             else:
                 continue
 
@@ -221,15 +203,13 @@ def run(config: dict[str, Any] | None = None) -> dict[str, ComposedModelResult]:
                 n_params=n_params,
                 forward_ms=fwd_ms,
                 backward_ms=bwd_ms,
-                loss=loss.item(),
-            )
+                loss=loss.item())
             suite17_results["models"][model_key] = model_info
 
         except Exception as e:
             suite17_results["models"][model_key] = ComposedModelResult(
                 status="fail",
-                error=str(e),
-            )
+                error=str(e))
 
     suite17_results["status"] = "pass"
     return suite17_results["models"]

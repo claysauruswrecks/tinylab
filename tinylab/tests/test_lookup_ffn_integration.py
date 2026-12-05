@@ -22,8 +22,7 @@ def config():
         window=128,
         d_ff=128,
         vocab_size=1000,
-        rms_eps=1e-5,
-    )
+        rms_eps=1e-5)
 
 
 class TestLookupFFNIntegration:
@@ -55,12 +54,9 @@ class TestLookupFFNIntegration:
         """CompositionModel works with lookup_ffn=True."""
         model = CompositionModel(
             config,
-            n_rounds=2,
-            n_experts=2,
-            lookup_ffn=True,
+            n_rounds=2,lookup_ffn=True,
             lookup_hash_bits=6,
-            lookup_n_hashes=2,
-        )
+            lookup_n_hashes=2)
         idx = torch.randint(0, config.vocab_size, (2, 64))
         mask = torch.tril(torch.ones(1, 64, 64)).expand(2, 64, 64)
         out = model.body(idx, mask)
@@ -71,12 +67,9 @@ class TestLookupFFNIntegration:
         """LookupFFN in CompositionModel supports backward."""
         model = CompositionModel(
             config,
-            n_rounds=2,
-            n_experts=2,
-            lookup_ffn=True,
+            n_rounds=2,lookup_ffn=True,
             lookup_hash_bits=6,
-            lookup_n_hashes=2,
-        )
+            lookup_n_hashes=2)
         idx = torch.randint(0, config.vocab_size, (2, 64))
         mask = torch.tril(torch.ones(1, 64, 64)).expand(2, 64, 64)
         out = model.body(idx, mask)
@@ -93,12 +86,9 @@ class TestLookupFFNIntegration:
         """CompositionModel full_loss works with lookup_ffn=True."""
         model = CompositionModel(
             config,
-            n_rounds=2,
-            n_experts=2,
-            lookup_ffn=True,
+            n_rounds=2,lookup_ffn=True,
             lookup_hash_bits=6,
-            lookup_n_hashes=2,
-        )
+            lookup_n_hashes=2)
         idx = torch.randint(0, config.vocab_size, (2, 64))
         tgt = torch.randint(0, config.vocab_size, (2, 64))
         mask = torch.tril(torch.ones(1, 64, 64)).expand(2, 64, 64)
@@ -110,9 +100,8 @@ class TestLookupFFNIntegration:
     def test_lookup_ffn_param_count(self, config):
         """LookupFFN has finite parameter count in CompositionModel."""
         model_lk = CompositionModel(
-            config, n_rounds=2, n_experts=2, lookup_ffn=True,
-            lookup_hash_bits=6, lookup_n_hashes=2,
-        )
+            config, n_rounds=2,lookup_ffn=True,
+            lookup_hash_bits=6, lookup_n_hashes=2)
         params = model_lk.stored_params()
         assert params > 0
         assert not torch.isnan(next(iter(model_lk.parameters()))).any()

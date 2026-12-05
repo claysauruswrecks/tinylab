@@ -19,8 +19,7 @@ from tinylab.model.mixture_of_layers import (
     ThinSWA,
     DeltaNetHead,
     count_mol_params,
-    compare_mol_vs_dense,
-)
+    compare_mol_vs_dense)
 
 
 # ---------------------------------------------------------------------------
@@ -180,8 +179,7 @@ class TestSplitStageHybrid:
         """SplitStageHybrid forward pass produces correct shape."""
         stage = SplitStageHybrid(
             d_model=64, d_thin=32, n_blocks=4, k_active=1, d_ff=64,
-            n_shared=1, window=64,
-        )
+            n_shared=1, window=64)
         x = torch.randn(2, 8, 64)
         output, lb_loss = stage(x)
         assert output.shape == (2, 8, 64)
@@ -191,8 +189,7 @@ class TestSplitStageHybrid:
         """SplitStageHybrid.accepts mask and doc args (Block compat)."""
         stage = SplitStageHybrid(
             d_model=64, d_thin=32, n_blocks=4, k_active=1, d_ff=64,
-            n_shared=1, window=64,
-        )
+            n_shared=1, window=64)
         x = torch.randn(2, 8, 64)
         mask = torch.ones(2, 8, dtype=torch.bool)
         doc = torch.zeros(2, 8, dtype=torch.long)
@@ -203,8 +200,7 @@ class TestSplitStageHybrid:
         """SplitStageHybrid gradients flow through shared + routed blocks."""
         stage = SplitStageHybrid(
             d_model=64, d_thin=32, n_blocks=4, k_active=1, d_ff=64,
-            n_shared=1, window=64,
-        )
+            n_shared=1, window=64)
         x = torch.randn(2, 8, 64, requires_grad=True)
         output, lb_loss = stage(x)
         total = output.sum() + lb_loss
@@ -216,8 +212,7 @@ class TestSplitStageHybrid:
         """SplitStageHybrid with n_shared=2 runs both shared blocks."""
         stage = SplitStageHybrid(
             d_model=64, d_thin=32, n_blocks=4, k_active=1, d_ff=64,
-            n_shared=2, window=64,
-        )
+            n_shared=2, window=64)
         x = torch.randn(2, 8, 64)
         output, lb_loss = stage(x)
         assert output.shape == (2, 8, 64)
@@ -263,9 +258,7 @@ class TestCompositionModelMoL:
         """CompositionModel accepts mol_enabled=True."""
         c = self._make_config(d_model=64, n_layers=3, d_ff=128, vocab_size=100, window=64)
         model = CompositionModel(
-            c, n_rounds=3, n_experts=3,
-            mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1,
-        )
+            c, n_rounds=3,mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1)
         assert model.mol_enabled
         assert model.mol_d_thin == 32
         assert model.mol_n_blocks == 2
@@ -274,9 +267,7 @@ class TestCompositionModelMoL:
         """CompositionModel with MoL runs a forward pass."""
         c = self._make_config(d_model=64, n_layers=3, d_ff=128, vocab_size=100, window=64)
         model = CompositionModel(
-            c, n_rounds=3, n_experts=3,
-            mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1,
-        )
+            c, n_rounds=3,mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1)
         idx = torch.randint(0, 100, (2, 16))
         mask = torch.ones(2, 16, dtype=torch.bool)
         out = model(idx, mask)
@@ -286,9 +277,7 @@ class TestCompositionModelMoL:
         """CompositionModel with MoL computes loss."""
         c = self._make_config(d_model=64, n_layers=3, d_ff=128, vocab_size=100, window=64)
         model = CompositionModel(
-            c, n_rounds=3, n_experts=3,
-            mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1,
-        )
+            c, n_rounds=3,mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1)
         idx = torch.randint(0, 100, (2, 16))
         tgt = torch.randint(0, 100, (2, 16))
         mask = torch.ones(2, 16, dtype=torch.bool)
@@ -300,9 +289,7 @@ class TestCompositionModelMoL:
         """CompositionModel with MoL gradients flow."""
         c = self._make_config(d_model=64, n_layers=3, d_ff=128, vocab_size=100, window=64)
         model = CompositionModel(
-            c, n_rounds=3, n_experts=3,
-            mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1,
-        )
+            c, n_rounds=3,mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1)
         idx = torch.randint(0, 100, (2, 16))
         tgt = torch.randint(0, 100, (2, 16))
         mask = torch.ones(2, 16, dtype=torch.bool)
@@ -315,7 +302,7 @@ class TestCompositionModelMoL:
     def test_mol_disabled(self):
         """CompositionModel without MoL still works normally."""
         c = self._make_config(d_model=64, n_layers=3, d_ff=128, vocab_size=100, window=64)
-        model = CompositionModel(c, n_rounds=3, n_experts=3, mol_enabled=False)
+        model = CompositionModel(c, n_rounds=3,mol_enabled=False)
         idx = torch.randint(0, 100, (2, 16))
         mask = torch.ones(2, 16, dtype=torch.bool)
         out = model(idx, mask)
@@ -324,11 +311,9 @@ class TestCompositionModelMoL:
     def test_mol_parameter_count_increase(self):
         """MoL adds projection and router parameters."""
         c = self._make_config(d_model=64, n_layers=3, d_ff=128, vocab_size=100, window=64)
-        model_baseline = CompositionModel(c, n_rounds=3, n_experts=3, mol_enabled=False)
+        model_baseline = CompositionModel(c, n_rounds=3,mol_enabled=False)
         model_mol = CompositionModel(
-            c, n_rounds=3, n_experts=3,
-            mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1,
-        )
+            c, n_rounds=3,mol_enabled=True, mol_d_thin=32, mol_n_blocks=2, mol_k_active=1)
         # MoL adds projection + router params on top of baseline
         # The thin blocks replace the original block params, so total
         # may be similar, but not fewer

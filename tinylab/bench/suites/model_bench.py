@@ -68,8 +68,7 @@ def _make_composed_models() -> list[tuple[str, Any]]:
     models.append(
         (
             "chain_pool",
-            ChainPoolModel(cfg, window_size=16, pool_stride=4, n_stages=3, use_pool=False),
-        )
+            ChainPoolModel(cfg, window_size=16, pool_stride=4, n_stages=3, use_pool=False))
     )
 
     # 3. coconut: Latent token looping (shared encoder/decoder SWA blocks)
@@ -82,8 +81,7 @@ def _make_composed_models() -> list[tuple[str, Any]]:
     models.append(
         (
             "composition",
-            CompositionModel(cfg, n_rounds=2, n_experts=2, depth_scale=1.0, n_blocks=2),
-        )
+            CompositionModel(cfg, n_rounds=2,depth_scale=1.0, n_blocks=2))
     )
 
     # 6. fprm: Fixed-Point Reasoning Model (special forward pattern)
@@ -107,9 +105,7 @@ def _make_composed_models() -> list[tuple[str, Any]]:
                 outlier_quantile=0.25,
                 eps=1e-8,
                 fixed_init=False,
-                use_checkpointing=False,
-            ),
-        )
+                use_checkpointing=False))
     )
 
     # 7. lotus: Multi-chain latent token looping with pool attention
@@ -136,9 +132,7 @@ def _make_composed_models() -> list[tuple[str, Any]]:
                 exit_patience=2,
                 max_r=64,
                 moe_routing=False,
-                moe_routes=4,
-            ),
-        )
+                moe_routes=4))
     )
 
     # 10. simcot: Structured Implicit Memory with Chain-of-Thought
@@ -224,8 +218,7 @@ def run_bench() -> list[ModelBenchRow]:
             model=name,
             n_params=n_params,
             forward_ms=round(fwd_ms, 3),
-            loss=round(loss, 6),
-        )
+            loss=round(loss, 6))
         results.append(row)
         print(f"{name}: params={n_params}, fwd={fwd_ms:.1f}ms, loss={loss:.6f}")
 

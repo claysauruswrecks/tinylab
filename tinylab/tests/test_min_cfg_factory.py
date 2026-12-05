@@ -300,7 +300,7 @@ class TestConfigValidity:
         from tinylab.model.composition_model import CompositionModel
 
         cfg = _min_cfg("CompositionModel")
-        kwargs = {"n_rounds": 2, "n_experts": 2, "n_shared": 1}
+        kwargs = {"n_rounds": 2, "n_shared": 2}
         model = CompositionModel(cfg, **kwargs)
         assert model is not None
         x = torch.randint(0, 64, (1, 8))

@@ -56,15 +56,14 @@ def _build_v1_model(cfg: ModelConfig) -> nn.Module:
         rms_eps=cfg.rms_eps,
         rope_base=cfg.rope_base,
         readout=cfg.readout,
-        logit_bias=cfg.logit_bias,
-    )
+        logit_bias=cfg.logit_bias)
     return V1Model(v1_cfg)
 
 
 def _build_composition_model(cfg: ModelConfig) -> nn.Module:
     """Build a composition model."""
     from ...model.composition_model import CompositionModel
-    return CompositionModel(cfg, n_rounds=3, n_experts=2)
+    return CompositionModel(cfg, n_rounds=3)
 
 
 def _build_swcot_model(cfg: ModelConfig) -> nn.Module:
@@ -196,8 +195,7 @@ def run(config: dict) -> dict:
                         n_layers=2,
                         d_ff=128,
                         window=seq_len,  # match window to seq_len for this iteration
-                        act="relu2",
-                    )
+                        act="relu2")
                     model = builder(cfg)
                     stats = _bench_seq(model, seq_len, BATCH_SIZE, N_ITER)
                     results.append({

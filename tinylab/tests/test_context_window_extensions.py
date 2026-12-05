@@ -48,7 +48,8 @@ def _make_config(**overrides):
         rms_eps=1e-6,
         rope_base=10000.0,
         layer_types=("swa", "swa"),
-    )
+        n_experts=4,
+        k_experts=2)
     defaults.update(overrides)
     return ModelConfig(**defaults)
 
@@ -281,20 +282,20 @@ class TestCompositionNoPE:
     def test_composition_nope_layers_zero(self):
         """CompositionModel with nope_layers=0 builds all SWA blocks."""
         c = _make_config(n_layers=3, nope_layers=0, layer_types=("swa", "swa", "swa"))
-        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(c, n_rounds=2,n_shared=2)
         for i, blk in enumerate(model.blocks):
             assert blk.kind == "swa", f"block {i} should be swa, got {blk.kind}"
 
     def test_composition_nope_layers_one(self):
         """CompositionModel with nope_layers=1 has first block as NoPE."""
         c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
-        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(c, n_rounds=2,n_shared=2)
         assert model.blocks[0].kind == "nope"
 
     def test_composition_nope_layers_mixed_sequence(self):
         """CompositionModel with nope_layers=2: only layer 0 is NoPE (per model design)."""
         c = _make_config(n_layers=4, nope_layers=2, layer_types=("swa", "swa", "swa", "swa"))
-        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(c, n_rounds=2,n_shared=2)
         kinds = [b.kind for b in model.blocks]
         # CompositionModel only allows nope_layers on layer 0 (anchor)
         assert kinds == ["nope", "swa", "swa", "swa"]
@@ -302,7 +303,7 @@ class TestCompositionNoPE:
     def test_composition_nope_forward(self):
         """CompositionModel with NoPE blocks forward pass works."""
         c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
-        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(c, n_rounds=2,n_shared=2)
         x = torch.randint(0, 100, (2, 8))
         tgt = torch.randint(0, 100, (2, 9))
         loss = model.full_loss(x, tgt, None)
@@ -312,7 +313,7 @@ class TestCompositionNoPE:
     def test_composition_nope_gradient_flow(self):
         """CompositionModel with NoPE blocks backward pass works."""
         c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
-        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(c, n_rounds=2,n_shared=2)
         x = torch.randint(0, 100, (2, 8))
         tgt = torch.randint(0, 100, (2, 9))
         loss = model.full_loss(x, tgt, None)
@@ -323,7 +324,7 @@ class TestCompositionNoPE:
     def test_composition_nope_loss_finite(self):
         """CompositionModel loss is finite and positive."""
         c = _make_config(n_layers=3, nope_layers=1, layer_types=("swa", "swa", "swa"))
-        model = CompositionModel(c, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(c, n_rounds=2,n_shared=2)
         x = torch.randint(0, 100, (2, 8))
         tgt = torch.randint(0, 100, (2, 9))
         loss = model.full_loss(x, tgt, None)
@@ -502,8 +503,7 @@ class TestConfigFields:
             yarn_temp=0.815,
             nope_layers=3,
             nope_pattern="swan",
-            nope_log_a=100.0,
-        )
+            nope_log_a=100.0)
         d = c.to_dict()
         c2 = ModelConfig.from_dict(d)
         assert c2.yarn_mode == c.yarn_mode
@@ -758,8 +758,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk",
-        )
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk")
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
                             window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model)
@@ -775,8 +774,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk",
-        )
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk")
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
                             window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model, requires_grad=True)
@@ -794,8 +792,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts",
-        )
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts")
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
                             window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model)
@@ -811,8 +808,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts",
-        )
+            extension_mode="training", yarn_factor=2.0, yarn_mode="ntk_by_parts")
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
                             window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model, requires_grad=True)
@@ -830,8 +826,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0,
-        )
+            extension_mode="both", yarn_factor=2.0)
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
                             window=c.window, c=c)
         x = torch.randn(1, 64, c.d_model)
@@ -847,14 +842,12 @@ class TestLoGoYaRN:
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0,
-        )
+            extension_mode="both", yarn_factor=2.0)
         c2 = _make_config(
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="both", yarn_factor=4.0,
-        )
+            extension_mode="both", yarn_factor=4.0)
         att1 = LoGoAttention(c1.d_model, c1.q_heads, c1.d_head, c1.kv_heads,
                              window=c1.window, c=c1)
         att2 = LoGoAttention(c2.d_model, c2.q_heads, c2.d_head, c2.kv_heads,
@@ -876,8 +869,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
-        )
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk")
         block = Block(c, "swa", logo=True)
         x = torch.randn(1, 64, c.d_model)
         mask = torch.ones(1, 1, 64, 64)
@@ -892,8 +884,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=1, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
-        )
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk")
         block = Block(c, "swa", logo=True)
         x = torch.randn(1, 64, c.d_model, requires_grad=True)
         mask = torch.ones(1, 1, 64, 64)
@@ -910,9 +901,8 @@ class TestLoGoYaRN:
             d_model=32, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
             kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa", "swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
-        )
-        model = CompositionModel(c, n_rounds=2, n_experts=2)
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk")
+        model = CompositionModel(c, n_rounds=2)
         idx = torch.randint(0, c.vocab_size, (1, 32))
         mask = torch.ones(1, 1, 32, 32)
         h = model.body(idx, mask)
@@ -926,9 +916,8 @@ class TestLoGoYaRN:
             d_model=32, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
             kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa", "swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
-        )
-        model = CompositionModel(c, n_rounds=2, n_experts=2)
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk")
+        model = CompositionModel(c, n_rounds=2)
         idx = torch.randint(0, c.vocab_size, (1, 32))
         tgt = torch.randint(0, c.vocab_size, (1, 32))
         mask = torch.ones(1, 1, 32, 32)
@@ -945,9 +934,8 @@ class TestLoGoYaRN:
             d_model=32, n_layers=3, vocab_size=256, q_heads=2, d_head=16,
             kv_heads=1, window=32, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa", "swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
-        )
-        model = CompositionModel(c, n_rounds=2, n_experts=2)
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk")
+        model = CompositionModel(c, n_rounds=2)
         idx = torch.randint(0, c.vocab_size, (1, 32))
         tgt = torch.randint(0, c.vocab_size, (1, 32))
         mask = torch.ones(1, 1, 32, 32)
@@ -962,8 +950,7 @@ class TestLoGoYaRN:
             d_model=64, n_layers=2, vocab_size=256, q_heads=2, d_head=32,
             kv_heads=1, window=64, rms_eps=1e-5, logit_bias="none",
             layer_types=["swa", "swa"], logo=True,
-            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk",
-        )
+            extension_mode="both", yarn_factor=2.0, yarn_mode="ntk")
         att = LoGoAttention(c.d_model, c.q_heads, c.d_head, c.kv_heads,
                             window=c.window, c=c)
         x = torch.randn(1, 512, c.d_model)

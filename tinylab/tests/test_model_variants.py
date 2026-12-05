@@ -34,8 +34,7 @@ def _model_config():
         rms_eps=1e-5,
         layer_types=("swa", "lin"),
         readout="tied",
-        logit_bias="none",
-    )
+        logit_bias="none")
 
 
 def _composition_config():
@@ -53,7 +52,8 @@ def _composition_config():
         layer_types=("swa", "swa", "swa"),
         readout="tied",
         logit_bias="none",
-    )
+        n_experts=4,
+        k_experts=2)
 
 
 def _make_model():
@@ -214,12 +214,12 @@ class TestCompositionModel:
 
     def test_composition_model_constructs(self):
         cfg = _composition_config()
-        model = CompositionModel(cfg, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(cfg, n_rounds=2,n_shared=2)
         assert model is not None
 
     def test_composition_model_forward(self):
         cfg = _composition_config()
-        model = CompositionModel(cfg, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(cfg, n_rounds=2,n_shared=2)
         mask = swa_mask(cfg)
         x = torch.randint(0, cfg.vocab_size, (1, 8))
         logits = model(x, mask)
@@ -227,7 +227,7 @@ class TestCompositionModel:
 
     def test_composition_model_no_nan(self):
         cfg = _composition_config()
-        model = CompositionModel(cfg, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(cfg, n_rounds=2,n_shared=2)
         mask = swa_mask(cfg)
         x = torch.randint(0, cfg.vocab_size, (1, 8))
         logits = model(x, mask)
@@ -235,7 +235,7 @@ class TestCompositionModel:
 
     def test_composition_model_body(self):
         cfg = _composition_config()
-        model = CompositionModel(cfg, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(cfg, n_rounds=2,n_shared=2)
         mask = swa_mask(cfg)
         x = torch.randint(0, cfg.vocab_size, (1, 8))
         hidden = model.body(x, mask)
@@ -243,13 +243,13 @@ class TestCompositionModel:
 
     def test_composition_model_stored_params(self):
         cfg = _composition_config()
-        model = CompositionModel(cfg, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(cfg, n_rounds=2,n_shared=2)
         n = model.stored_params()
         assert n > 0
 
     def test_composition_model_loss(self):
         cfg = _composition_config()
-        model = CompositionModel(cfg, n_rounds=2, n_experts=2, n_shared=1)
+        model = CompositionModel(cfg, n_rounds=2,n_shared=2)
         mask = swa_mask(cfg)
         x = torch.randint(0, cfg.vocab_size, (1, 8))
         tgt = torch.randint(0, cfg.vocab_size, (1, 8))

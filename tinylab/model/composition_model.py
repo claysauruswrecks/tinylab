@@ -137,6 +137,9 @@ class CompositionModel(nn.Module):
                     f"d_ff {c.d_ff} is not divisible by k_experts {k_experts}; set d_ff_e explicitly"
                 )
             object.__setattr__(c, "d_ff_e", c.d_ff // k_experts)
+            # Ensure the config has enough experts for the shared layer.
+            if not c.n_experts or c.n_experts < n_shared:
+                object.__setattr__(c, "n_experts", max(n_shared, getattr(c, "k_experts", 2)))
 
         # Build physical layers: layer 0 (anchor) + layers 1..N-1 (looped)
         self.n_blocks = c.n_layers

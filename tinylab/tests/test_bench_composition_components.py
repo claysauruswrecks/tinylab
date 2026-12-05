@@ -15,8 +15,7 @@ from tinylab.bench.suites.bench_layers import (
     benchmark_lookup_ffn,
     benchmark_spark_mlp,
     benchmark_hapax_loss,
-    benchmark_composition_model,
-)
+    benchmark_composition_model)
 
 
 @pytest.fixture
@@ -124,7 +123,7 @@ class TestBenchmarkCompositionModel:
     """Tests for benchmark_composition_model."""
 
     def test_returns_full_model_result(self, config):
-        result = benchmark_composition_model(config, seq_len=64, iters=5, n_rounds=3, n_experts=3)
+        result = benchmark_composition_model(config, seq_len=64, iters=5, n_rounds=3)
         assert result.component == "composition_model"
         assert result.seq_len == 64
         assert result.mean_ms > 0
@@ -133,7 +132,7 @@ class TestBenchmarkCompositionModel:
 
     def test_forward_backward(self, config):
         """Should compute both forward and backward times."""
-        result = benchmark_composition_model(config, seq_len=64, iters=5, n_rounds=3, n_experts=3)
+        result = benchmark_composition_model(config, seq_len=64, iters=5, n_rounds=3)
         assert result.backward_mean_ms is not None
         assert result.backward_mean_ms > 0
         assert result.tok_s_bwd is not None
@@ -141,14 +140,14 @@ class TestBenchmarkCompositionModel:
 
     def test_different_seq_lens(self, config):
         for seq_len in [32, 64, 128]:
-            result = benchmark_composition_model(config, seq_len=seq_len, iters=3, n_rounds=3, n_experts=3)
+            result = benchmark_composition_model(config, seq_len=seq_len, iters=3, n_rounds=3)
             assert result.seq_len == seq_len
             assert result.mean_ms > 0
 
     def test_with_hapax(self, config):
         """CompositionModel with hapax=True should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3, hapax=True
+            config, seq_len=64, iters=3, n_rounds=3,hapax=True
         )
         assert result.component == "composition_model"
         assert result.mean_ms > 0
@@ -156,7 +155,7 @@ class TestBenchmarkCompositionModel:
     def test_with_spark_density(self, config):
         """CompositionModel with spark_density < 1.0 should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3, spark_density=0.04
+            config, seq_len=64, iters=3, n_rounds=3,spark_density=0.04
         )
         assert result.component == "composition_model"
         assert result.mean_ms > 0
@@ -164,7 +163,7 @@ class TestBenchmarkCompositionModel:
     def test_with_lookup_ffn(self, config):
         """CompositionModel with lookup_ffn=True should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3, lookup_ffn=True
+            config, seq_len=64, iters=3, n_rounds=3,lookup_ffn=True
         )
         assert result.component == "composition_model"
         assert result.mean_ms > 0
@@ -172,7 +171,7 @@ class TestBenchmarkCompositionModel:
     def test_output_shape(self, config):
         """CompositionModel body should produce correct output shape."""
         from tinylab.model.composition_model import CompositionModel
-        model = CompositionModel(config, n_rounds=3, n_experts=3)
+        model = CompositionModel(config, n_rounds=3)
         idx = torch.randint(0, config.vocab_size, (1, 64))
         mask = torch.zeros(1, 64, dtype=torch.float32)
         with torch.no_grad():
@@ -181,57 +180,47 @@ class TestBenchmarkCompositionModel:
 
     def test_times_are_reasonable(self, config):
         """Small model forward should take < 5 seconds."""
-        result = benchmark_composition_model(config, seq_len=128, iters=3, n_rounds=3, n_experts=3)
+        result = benchmark_composition_model(config, seq_len=128, iters=3, n_rounds=3)
         assert result.mean_ms < 5000, f"CompositionModel forward too slow: {result.mean_ms}ms"
 
     def test_with_stochastic_act(self, config):
         """CompositionModel with stochastic_act=True should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
-            stochastic_act=True, stochastic_sparsity=0.9,
-        )
+            config, seq_len=64, iters=3, n_rounds=3,stochastic_act=True, stochastic_sparsity=0.9)
         assert result.component == "composition_model"
         assert result.mean_ms > 0
 
     def test_with_venom_sparsity(self, config):
         """CompositionModel with venom_sparsity > 0 should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
-            venom_sparsity=0.5,
-        )
+            config, seq_len=64, iters=3, n_rounds=3,venom_sparsity=0.5)
         assert result.component == "composition_model"
         assert result.mean_ms > 0
 
     def test_with_wasi(self, config):
         """CompositionModel with wasi_rank > 0 should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
-            wasi_rank=32,
-        )
+            config, seq_len=64, iters=3, n_rounds=3,wasi_rank=32)
         assert result.component == "composition_model"
         assert result.mean_ms > 0
 
     def test_with_shared_experts(self, config):
         """CompositionModel with n_shared > 0 should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
-            n_shared=1,
-        )
+            config, seq_len=64, iters=3, n_rounds=3, n_shared=1)
         assert result.component == "composition_model"
         assert result.mean_ms > 0
 
     def test_combined_cpu_native(self, config):
         """CompositionModel with all CPU-native flags should benchmark."""
         result = benchmark_composition_model(
-            config, seq_len=64, iters=3, n_rounds=3, n_experts=3,
-            hapax=True,
+            config, seq_len=64, iters=3, n_rounds=3, hapax=True,
             lookup_ffn=True,
             gating_type="sigmoid",
             stochastic_act=True,
             stochastic_sparsity=0.9,
             venom_sparsity=0.5,
             wasi_rank=32,
-            n_shared=1,
-        )
+            n_shared=1)
         assert result.component == "composition_model"
         assert result.mean_ms > 0

@@ -58,9 +58,8 @@ def run(config: dict[str, Any] | None = None) -> TrainingGridResult:
             _model_cfg = ModelConfig(
                 d_model=_d_model,
                 n_layers=_n_layers,
-                layer_types=("swa",) * _n_layers,
-                vocab_size=128,
-            )
+                layer_types=("swa") * _n_layers,
+                vocab_size=128)
             _mask = swa_mask(_model_cfg, dtype=torch.float32, device="cpu")
 
             if _model_type == "v0":
@@ -69,17 +68,16 @@ def run(config: dict[str, Any] | None = None) -> TrainingGridResult:
                 _v1_cfg = V1Config(
                     d_model=_d_model,
                     n_layers=_n_layers,
-                    layer_types=("banded_swa",) * _n_layers,
+                    layer_types=("banded_swa") * _n_layers,
                     vocab_size=128,
-                    latent_dim=_d_model // 4,
-                )
+                    latent_dim=_d_model // 4)
                 _model = V1Model(_v1_cfg)
             elif _model_type == "ultra":
                 _model = UltraModel(_model_cfg, n_layers=1, n_experts=2)
             elif _model_type == "best_block":
                 _model = BestBlockModel(_model_cfg, n_layers=1, n_experts=2)
             elif _model_type == "composition":
-                _model = CompositionModel(_model_cfg, n_rounds=1, n_experts=2, depth_scale=1.0, n_blocks=1)
+                _model = CompositionModel(_model_cfg, n_rounds=1,depth_scale=1.0, n_blocks=1)
             else:
                 raise ValueError(f"Unknown model type: {_model_type}")
 
@@ -104,8 +102,7 @@ def run(config: dict[str, Any] | None = None) -> TrainingGridResult:
                     _input_ids,
                     _input_ids,
                     None,
-                    last_position_only=scores_last_position(_model),
-                )
+                    last_position_only=scores_last_position(_model))
                 if _model_type == "v1":
                     _loss = _model.loss(_idx, _tgt, _mask, loss_mask=_graded)
                 else:

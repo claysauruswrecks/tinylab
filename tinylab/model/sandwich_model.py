@@ -29,7 +29,6 @@ import torch.nn.functional as F
 from ..config import ModelConfig
 from .core import Block
 from .loop_block import LoopBlock
-from .mor_router import MoRRouter
 from .mlp import RMSNorm
 from .swa import doc_ids, DOC_ISOLATION
 
@@ -103,8 +102,6 @@ class SandwichModel(nn.Module):
         exit_threshold: float = 1e-4,
         exit_patience: int = 2,
         max_r: int = 64,
-        moe_routing: bool = False,
-        moe_routes: int = 4,
     ) -> None:
         super().__init__()
         self.c = c
@@ -121,8 +118,6 @@ class SandwichModel(nn.Module):
         self.exit_threshold = exit_threshold
         self.exit_patience = exit_patience
         self.max_r = max_r
-        self.moe_routing = moe_routing
-        self.moe_routes = moe_routes
 
         # Collected actual R used in the last forward (for logging).
         self._actual_r: int = R
@@ -140,9 +135,6 @@ class SandwichModel(nn.Module):
         # The inner block applies all core_blocks SWA layers sequentially
         # within each loop iteration, with weights shared across R rounds.
         self._core_inner = nn.ModuleList(Block(c, "swa") for _ in range(core_blocks))
-        router = None
-        if moe_routing:
-            router = MoRRouter(c.d_model, n_levels=int(moe_routes))
         self.core = LoopBlock(
             _CoreBlockWrapper(self._core_inner),
             R=R,
@@ -150,7 +142,6 @@ class SandwichModel(nn.Module):
             early_exit=early_exit,
             exit_threshold=exit_threshold,
             exit_patience=exit_patience,
-            router=router,
         )
 
         # --- Coda: unique SWA blocks ---
