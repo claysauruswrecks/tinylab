@@ -377,11 +377,22 @@ def training_loop(session: TrainingSession) -> None:
             if step > 0 and step % config.train.val_every == 0:
                 if step_metrics is None:
                     # Compute step metrics if not already logged
+                    # (happens when step % effective_log_every != 0 but
+                    #  step % val_every == 0). Use the same instantaneous
+                    # throughput formula as _log_step so that
+                    # validation steps don't show a sawtooth drop —
+                    # cumulative wall-time division would include
+                    # validation overhead in the denominator.
                     step_tokens = batch_size * config.data.sequence_length
                     elapsed = time.time() - train_start
                     effective_elapsed = elapsed - snapshot_elapsed_total - batch_prep_elapsed_total
                     tokens_added = tokens_seen - resume_tokens_seen
-                    tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
+                    # Use step_compute_s if available (instantaneous),
+                    # otherwise fall back to cumulative wall time.
+                    if step_compute_s > 0:
+                        tok_per_sec = step_tokens / step_compute_s
+                    else:
+                        tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0.0
                     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
                     efficiency_ratio = 0.0
                     alpha = 0.0
