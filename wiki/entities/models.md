@@ -1,18 +1,20 @@
 ---
-title: Model Inventory
+title: Model Inventory (SUPERSEDED)
 created: 2026-09-29
-updated: 2026-09-29
+updated: 2026-12-04
 type: entity
 tags: [model, architecture]
-sources: [raw/articles/grid.py]
-state: draft
+sources: [raw/articles/grid.py, tinylab/catalog.py]
+state: [CURRENT]
+superseded_by: [tinylab-model-families]
 ---
 
-# Model Inventory
+# Model Inventory (SUPERSEDED)
 
-## Summary
-
-The M2R project defines 16 model types across 27 Python files. Each model has a body(), tied_logits(), and forward() method (except v1 which uses loss() instead of full_loss()).
+> **Deprecated 2026-12-04.** This page is superseded by:
+> - [[tinylab-model-families]] — complete catalog of all 33 families with correct counts
+>
+> This page said "16 model types across 27 Python files." The correct count is 33 families in `tinylab/catalog.py`.
 
 ## Model Files
 

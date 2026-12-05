@@ -4,6 +4,26 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
+## [2026-12-04] update | Boundary clarification — AMX paper vs V0 vs tinylab
+
+### Create
+- `concepts/amx-paper.md` — **NEW** — The original AMX paper/repo as source of truth; external reference point for tinylab
+- `concepts/v0-model.md` — **NEW** — Our replication of the AMX paper architecture in `tinylab/model/core.py`; what we kept vs changed
+- `concepts/tinylab-model-families.md` — **NEW** — All 33 families in three tiers: AMX replication (V0), our improvements (V1/V2/Hybrid), tinylab-only experiments
+- `concepts/tinylab-variants.md` — **NEW** — Experimental variants: Coconut, Lotus, Codi, SimCoT, FPRM, Looped Sandwich, Composition
+
+### Update
+- `concepts/m2r-architecture.md` — **SUPERSEDED** — Replaced with `amx-paper` + `v0-model` + `tinylab-model-families`; original title conflated AMX paper with tinylab work
+- `concepts/m2r-model-variants.md` — **SUPERSEDED** — Replaced with `tinylab-model-families` + `tinylab-variants`
+- `entities/models.md` — **SUPERSEDED** — Said "16 model types across 27 Python files"; correct count is 33 families in `tinylab/catalog.py`
+- `concepts/amx-reasoning-v1-instruct.md` — Updated intro to clarify it is the external reference point, not part of tinylab
+- `index.md` — Updated: total pages 315 → 318; added 4 new entries; marked 3 superseded
+
+### Rationale
+The term "M2R" conflated three distinct things: (1) the AMX paper/repo, (2) our V0 replication, (3) everything under tinylab naming. New pages make the boundary explicit.
+
+>
+>
 ## [2026-12-01] inference benchmark | Inference Throughput Benchmark (16k–128k)
 
 - Created `wiki/research-logs/2026-12-01-inference-throughput-benchmark.md` — Full inference benchmark sweep across 4 sequence lengths (16k, 32k, 65k, 128k) and 4 inference modes (eager, compiled, recurrent, compiled+recurrent)

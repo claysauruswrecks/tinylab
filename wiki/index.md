@@ -1,13 +1,16 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-11-24 | Total pages: 315
+> Updated: 2026-12-04 | Total pages: 318
 
 ## Entities
 <!-- Alphabetical within section -->
 
-||- [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 14+ model types; rapid benchmarking
-||- [[models|M2R Model Inventory]] — 16 model types across 27 Python files, constructors, and key design decisions
+|||- [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 30 trainable families; rapid benchmarking
+|||- [[models|Model Inventory (SUPERSEDED)]] — **Deprecated 2026-12-04.** See [[tinylab-model-families]] for the correct count of 33 families
+|||- [[amx-paper|AMX Paper / amx-reasoning-v1-instruct]] — **NEW** — The original AMX research by Diamos et al.; the source of truth and external reference point for tinylab
+|||- [[v0-model|V0 Model — AMX Paper Replication]] — **NEW** — Our reproduction of the AMX paper architecture in `tinylab/model/core.py`
+|||- [[tinylab-model-families|Tinylab Model Families]] — **NEW** — All 33 model families in three tiers: AMX replication (V0), our improvements (V1/V2/Hybrid), tinylab-only experiments
 ||- [[apple-m4-max|Apple M4 Max]] — Top-tier Apple dev box: 16-core CPU, 40-core GPU, 128 GB unified memory, 546 GB/s bandwidth
 ||- [[apple-m4-pro|Apple M4 Pro]] — Mid-tier Apple dev box: 14-core CPU, 20-core GPU, 64 GB unified memory, 273 GB/s bandwidth
 ||- [[intel-emerald-rapids|Intel Xeon 6 (Granite Rapids / Emerald Rapids)]] — AMX server CPUs for CPU-native training
@@ -110,13 +113,18 @@
 |- [[likely-path-worked-math-then-tpt|Likely Path — Natural Worked Math Then TPT]] — Phase A (FineMath-4+) → Phase B (MathCAMPS TPT)
 |- [[looping-methods|Looping Methods]] — Iterative computation loops, recurrent depth, sandwich-style looping for deeper effective computation
 - [[littlecurriculum|LittleCurriculum Filter]] — **HF:** https://huggingface.co/datasets/littlelearner/LittleCurriculum — 88B tokens, 5-stage precision-first K-5 filter
-|- [[m2r-architecture|M2R Architecture]] — 6 layers: `[lin, swa, swa, lin, swa, lin]`
+|- [[amx-paper|AMX Paper / amx-reasoning-v1-instruct]] — **NEW** — The original AMX research by Diamos et al.; the source of truth and external reference point for tinylab
+|- [[v0-model|V0 Model — AMX Paper Replication]] — **NEW** — Our reproduction of the AMX paper architecture in `tinylab/model/core.py`
+|- [[tinylab-model-families|Tinylab Model Families]] — **NEW** — All 33 model families in three tiers: AMX replication (V0), our improvements (V1/V2/Hybrid), tinylab-only experiments
+|- [[tinylab-variants|Tinylab Experimental Variants]] — **NEW** — Coconut, Lotus, Codi, Simcot, FPRM, Looped Sandwich, Composition — tinylab-only experimental architectures
+|- [[m2r-architecture|M2R Architecture (SUPERSEDED)]] — **Deprecated 2026-12-04.** See [[amx-paper]], [[v0-model]], [[tinylab-model-families]]
+|- [[m2r-model-variants|M2R Model Variants (SUPERSEDED)]] — **Deprecated 2026-12-04.** See [[tinylab-model-families]], [[tinylab-variants]]
 ||- [[neural-cellular-automata-reasoning|Neural Cellular Automata for Reasoning]] — Local 3×3 grid cells, async updates; spatial/time/trial scaling at test time without weight changes
 |- [[m2r-250m-grid-results|M2R 250M Grid Results]] — 26 model variants trained at 250M tokens; speed, convergence, and generalization benchmarks
 |- [[m2r-500m-grid-results|M2R 500M Grid Results]] — Full grid analysis (232 experiments, 10 patterns); 10-model 500M run; loss spike bug in simcot; overfitting in v0-coconut
 |- [[m2r-simcot-loss-spike-bug|Bug — simcot 500M Loss Spikes]] — Erratic loss oscillation (0.18 → 7.11) at step ~12k; investigation todo
 - [[m2r-rlt-grid-results|M2R RLT Grid Results]] — 6 RLT experiments (tied vs factorized, layer configs); tied 1e1d is optimal
-- [[m2r-model-variants|M2R Model Variants]] — Coconut, Lotus, Codi, Simcot, FPRM, Looped Sandwich, Composition — non-standard model architectures
+|- [[m2r-model-variants|M2R Model Variants (SUPERSEDED)]] — **Deprecated 2026-12-04.** See [[tinylab-model-families]], [[tinylab-variants]]
 - [[m2r-special-token-system|M2R Special Token System]] — 15 reserved tokens in `scx:v1` namespace; Quiet-STaR-Lite reasoning tokens
 - [[m2r-tokenizer-system|M2R Tokenizer System]] — AMX BPE (default) and Unicode character-level tokenizer; special token registration
 - [[m2r-evaluation-methodology|M2R Evaluation Methodology]] — Validation loss, ICL probes, throughput; padding constraints; known issues and fixes

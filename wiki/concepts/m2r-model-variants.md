@@ -1,19 +1,24 @@
 ---
-title: M2R Model Variants
+title: M2R Model Variants (SUPERSEDED)
 created: 2026-09-30
-updated: 2026-09-30
+updated: 2026-12-04
 type: concept
 tags: [model, variants, coconut, lotus, codi, simcot, fprm, sandwich, rlt, composition]
 sources: [tinylab/model/, results/tinylab-250m-gridbench-20260930.md, results/tinylab-rlt-grid-500m-20260930.md]
 confidence: high
-state: current
+state: [CURRENT]
+superseded_by: [tinylab-model-families, tinylab-variants]
 ---
 
-# M2R Model Variants
+# M2R Model Variants (SUPERSEDED)
 
-## Overview
+> **Deprecated 2026-12-04.** This page is superseded by:
+> - [[tinylab-model-families]] — complete catalog of all 33 families
+> - [[tinylab-variants]] — tinylab-only experimental variants
+>
+> "M2R" conflated the AMX paper with tinylab work. See [[amx-paper]] for the boundary.
 
-M2R trains 12+ model variants across multiple architecture families. This page catalogs all non-standard variants (not V0/V1/V2/Hybrid which are documented in [[m2r-architecture]]).
+This page is preserved for backward-compatibility.
 
 ## Model Catalog
 

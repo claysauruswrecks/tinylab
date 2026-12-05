@@ -5,7 +5,9 @@ status: entity
 ---
 # AMX Reasoning V1 Instruct
 
-AMX Reasoning V1 Instruct is a reasoning-oriented instruction-tuned model from [AMX](https://www.amx.com), positioned as a small but capable model for structured reasoning tasks. It appears in the TinyLab corpus as one of the reference models for the [outrageously-small AMX LM wiki brief](../raw/articles/outrageously-small-amx-lm-wiki-brief.md).
+AMX Reasoning V1 Instruct is a reasoning-oriented instruction-tuned model from the [AMX paper](arXiv:1910.09362) by Gregory Diamos et al. It is the **external reference point** for the tinylab project — not part of tinylab itself.
+
+See [[amx-paper]] for the boundary between the AMX paper and tinylab.
 
 ## Key Details
 

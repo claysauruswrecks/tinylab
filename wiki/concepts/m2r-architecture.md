@@ -1,16 +1,24 @@
 ---
-title: M2R Architecture
+title: M2R Architecture (SUPERSEDED)
 created: 2026-09-07
-updated: 2026-09-24
+updated: 2026-12-04
 type: concept
 tags: [architecture, transformer, linear-attention, moe, cpu-native, v0, v1, v2]
 sources: [tinylab/model/core.py, tinylab/model/v1/core.py, tinylab/model/sandwich_model.py, tinylab/config.py]
 state: [CURRENT]
+superseded_by: [tinylab-model-families, v0-model, amx-paper]
 ---
 
-# M2R Architecture
+# M2R Architecture (SUPERSEDED)
 
-A family of tiny causal language models designed for one-core AMX training. Not Hugging Face Transformers-native. The name refers to the model code in the `tinylab/` directory.
+> **Deprecated 2026-12-04.** This page is superseded by three clearer pages:
+> - [[amx-paper]] — the original AMX paper/repo (source of truth)
+> - [[v0-model]] — our replication of the AMX paper
+> - [[tinylab-model-families]] — all 33 tinylab model families
+>
+> The term "M2R" conflated the AMX paper with our work. See the new pages for the correct boundary.
+
+This page is preserved for backward-compatibility. All cross-references have been updated.
 
 ## Model Variants
 
