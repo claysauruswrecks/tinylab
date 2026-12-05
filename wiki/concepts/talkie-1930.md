@@ -2,6 +2,9 @@
 title: Talkie-1930
 ingested: 2026-09-30
 status: entity
+state: current
+sources: []
+---
 ---
 # Talkie-1930
 

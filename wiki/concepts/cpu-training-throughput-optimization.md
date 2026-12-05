@@ -1,3 +1,12 @@
+---
+title: CPU Training Throughput Optimization
+created: 2026-12-04
+type: reference
+tags: []
+state: current
+sources: []
+---
+
 # CPU Training Throughput Optimization
 
 ## Baseline Results (Composition Model, d256 l3 r3 w128)

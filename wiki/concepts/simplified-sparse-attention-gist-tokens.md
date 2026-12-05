@@ -6,6 +6,8 @@ type: concept
 tags: [sparse-attention, gist-tokens, chunked, long-context, stanford-2026, no-architectural-changes]
 sources: [raw/articles/simplified-sparse-attention-gist-tokens.md]
 confidence: medium
+state: current
+---
 ---
 # Simplified Sparse Attention via Gist Tokens (SSA)
 

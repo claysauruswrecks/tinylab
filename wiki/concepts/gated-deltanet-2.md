@@ -6,6 +6,8 @@ type: concept
 tags: [linear-attention, delta-rule, hybrid, swa, long-context, nvidia-2026, recurrent, sparse-access]
 sources: [raw/articles/gated-deltanet-2.md]
 confidence: medium
+state: current
+---
 ---
 # Gated DeltaNet-2
 

@@ -1,4 +1,5 @@
 ---
+---
 title: L3-Cache Optimization for CPU Training
 created: 2026-09-23
 updated: 2026-12-04

@@ -1,4 +1,5 @@
 ---
+---
 title: KLPO on LittleCurriculum for 6M reasoning
 created: 2026-09-21
 updated: 2026-09-21

@@ -6,6 +6,8 @@ type: concept
 tags: [nca, cellular-automata, multi-step-reasoning, spatial-generalization, growing-nca, arc-agi, visual-reasoning, test-time-scaling]
 sources: [raw/articles/reasoning-with-neural-cellular-automata.md]
 related: [growing-neural-cellular-automata, pathfinding-nca, arc-nca, looped-transformer, recurrent-depth, sandwich-looping, fixed-point-convergence, test-time-compute, synch-training]
+state: current
+---
 ---
 # Neural Cellular Automata for Reasoning
 

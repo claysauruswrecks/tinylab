@@ -5,6 +5,9 @@ updated: 2026-10-05
 type: concept
 tags: [training, debugging, bpe, snapshot, tokenizer]
 confidence: high
+state: current
+sources: []
+---
 ---
 
 # AMX BPE Snapshot Decoding Bug

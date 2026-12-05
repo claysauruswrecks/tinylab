@@ -6,6 +6,8 @@ type: concept
 tags: [swa, fa-decode, training-inference-mismatch, emnlp-2026, sink-tokens]
 sources: [raw/articles/swaa-swa-adaptation.md]
 related: [sliding-window-attention, attention-sinks, streaming-llm, hybrid-model, fa-decode]
+state: current
+---
 ---
 # SWAA — Sliding Window Attention Adaptation
 

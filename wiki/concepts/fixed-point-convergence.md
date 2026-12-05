@@ -2,6 +2,9 @@
 title: Fixed-Point Convergence
 ingested: 2026-09-30
 status: concept
+state: current
+sources: []
+---
 ---
 # Fixed-Point Convergence
 

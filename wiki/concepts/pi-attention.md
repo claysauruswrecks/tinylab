@@ -6,6 +6,8 @@ type: concept
 tags: [swa, sparse-attention, periodic-skips, online-attention, long-context]
 sources: [raw/articles/pi-attention-periodic-sparse.md]
 related: [banded-swa, sliding-window-attention, ring-attention, m2r-architecture]
+state: current
+---
 ---
 # pi-Attention — Periodic Sparse Transformers
 

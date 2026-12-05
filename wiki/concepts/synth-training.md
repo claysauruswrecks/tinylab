@@ -6,6 +6,8 @@ type: concept
 tags: [synthetic-data, single-stage-training, encyclopedic-seeds, stenographic-traces, abstention, baguettotron, pleias]
 sources: [raw/articles/synth-pleias-its-all-training.md]
 related: [synch-training, phi-series, synthetic-pretraining, reasoning-traces, abstention-calibration, deep-narrow-stacks, context-language-models, autoresearch]
+state: current
+---
 ---
 # SYNTH Training — Fully Synthetic Single-Stage LLM Training
 

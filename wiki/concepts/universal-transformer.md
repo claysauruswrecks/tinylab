@@ -6,6 +6,8 @@ type: concept
 tags: [universal-transformer, recurrent-transformer, weight-sharing, adaptive-computation, dehqani-2019]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [looped-transformer, recurrent-depth, depth-generalization, lift-loop-flow-transformer, iterative-supervision, sandwich-looping]
+state: current
+---
 ---
 
 # Universal Transformer

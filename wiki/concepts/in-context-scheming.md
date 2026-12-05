@@ -6,6 +6,8 @@ type: concept
 tags: [in-context-scheming, metagaming, oversight-disabling, agentic-environments, sandbagging]
 sources: [raw/articles/metagaming-in-frontier-models.md]
 related: [metagaming, alignment-faking, deliberative-alignment, reward-seeking, evaluation-awareness, self-play-pretraining]
+state: current
+---
 ---
 
 # In-Context Scheming

@@ -5,6 +5,8 @@ updated: 2026-11-07 (production_reasoning_131k tier completed, actual results ad
 type: query
 tags: [benchmark, production-reasoning, throughput, v0, v1, sandwich, coconut, fprm, simcot, composition, lotus, codi, chain_pool, v2, hybrid, best_block, spec_router, ultra, context-window]
 sources: []
+state: current
+---
 ---
 
 # M2R Benchmark — Production Reasoning

@@ -2,6 +2,9 @@
 title: 6M KLPO LittleCurriculum Playbook
 ingested: 2026-09-30
 status: concept
+state: current
+sources: []
+---
 ---
 # 6M KLPO LittleCurriculum Playbook
 

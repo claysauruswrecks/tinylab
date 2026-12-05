@@ -5,6 +5,8 @@ updated: 2026-11-12
 type: research-log
 tags: [composition, grid, throughput, performance, m2r-model-variants, architecture-ablation, experimental-design]
 sources: [bench/output/20261111_204716/grid_metrics.jsonl]
+state: current
+---
 ---
 
 # Composition Model — 25M Token Grid Sweep

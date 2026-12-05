@@ -1,4 +1,5 @@
 ---
+---
 title: Concurrent Training + Inference in L3
 created: 2026-09-25
 updated: 2026-09-25

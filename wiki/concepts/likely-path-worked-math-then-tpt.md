@@ -1,4 +1,5 @@
 ---
+---
 title: Likely Path — Natural Worked Math Then TPT
 created: 2026-09-22
 updated: 2026-09-22

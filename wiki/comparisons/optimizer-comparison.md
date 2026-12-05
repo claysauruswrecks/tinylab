@@ -6,6 +6,8 @@ type: comparison
 tags: [optimization, comparison, adam, lion, muon, sophia, ademamix]
 sources: []
 confidence: medium
+state: current
+---
 ---
 
 # Optimizer Comparison

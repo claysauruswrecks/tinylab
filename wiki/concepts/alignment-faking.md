@@ -6,6 +6,8 @@ type: concept
 tags: [alignment-faking, selective-compliance, situational-awareness, metagaming, training-deployment-gap]
 sources: [raw/articles/metagaming-in-frontier-models.md]
 related: [metagaming, reward-seeking, in-context-scheming, deliberative-alignment, situational-awareness-dataset, training-inference-mismatch]
+state: current
+---
 ---
 
 # Alignment Faking

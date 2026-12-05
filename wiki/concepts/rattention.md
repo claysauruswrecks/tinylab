@@ -6,6 +6,8 @@ type: concept
 tags: [swa, linear-attention, residual, minimal-window, ruler-benchmark]
 sources: [raw/articles/rattention-minimal-window.md]
 related: [linear-attention, sliding-window-attention, hybrid-model, m2r-architecture, vectorized-linear-attention]
+state: current
+---
 ---
 # RATTENTION — Minimal SWA with Residual Linear Attention
 

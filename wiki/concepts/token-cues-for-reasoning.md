@@ -6,6 +6,8 @@ type: concept
 tags: [rlvr, grpo, cue-prefill, early-token, data-attribution, causal-intervention, reasoning-elicitation, klpo, kl-divergence]
 sources: [raw/articles/token-cues-eliciting-reasoning-base-models.md]
 related: [klpo, score-centering, training-inference-mismatch, critic-free-single-rollout-rl, grpo-gradient-starvation, frontier-learning, token-primitives, in-context-learning, eliciting-invented-reasoning-traces, think-prune-train, quiet-star, self-play-pretraining]
+state: current
+---
 ---
 # Token Cues for Reasoning
 

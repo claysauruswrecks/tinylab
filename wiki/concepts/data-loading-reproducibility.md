@@ -5,6 +5,8 @@ updated: 2026-11-17
 type: todo
 tags: [data, dataset, streaming, reproducibility, shuffle, dataloader, huggingface]
 sources: []
+state: current
+---
 ---
 
 # Data Loading Reproducibility — IterableDataset Shuffling and DataLoader Workers

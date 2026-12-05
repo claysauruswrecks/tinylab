@@ -6,6 +6,8 @@ type: concept
 tags: [swa, no-positional-encoding, length-extrapolation, emnlp-2025, hybrid-architecture]
 sources: [raw/articles/swan-nope-swa-interleaving.md]
 related: [sliding-window-attention, no-positional-encoding, m2r-architecture, hybrid-model, context-window-extension]
+state: current
+---
 ---
 # SWAN Architecture
 

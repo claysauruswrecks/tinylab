@@ -1,4 +1,5 @@
 ---
+---
 title: Reasoning Architecture Research Plan
 type: concept
 tags:

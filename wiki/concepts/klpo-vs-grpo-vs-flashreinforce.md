@@ -2,6 +2,9 @@
 title: KLPO vs GRPO vs FlashREINFORCE
 ingested: 2026-09-30
 status: concept
+state: current
+sources: []
+---
 ---
 # KLPO vs GRPO vs FlashREINFORCE
 

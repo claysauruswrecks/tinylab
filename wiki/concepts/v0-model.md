@@ -1,4 +1,5 @@
 ---
+---
 title: V0 Model — AMX Paper Replication
 created: 2026-12-04
 updated: 2026-12-04

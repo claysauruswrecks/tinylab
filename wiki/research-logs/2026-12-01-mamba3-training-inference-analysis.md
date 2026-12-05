@@ -1,3 +1,12 @@
+---
+title: Mamba-3 Training and Inference Analysis
+created: 2026-12-04
+type: research-log
+tags: []
+state: current
+sources: []
+---
+
 # Mamba-3 Training and Inference Analysis
 
 **Date:** 2026-12-01

@@ -6,6 +6,8 @@ type: concept
 tags: [swa, hybrid-architecture, long-context, optimization, emnlp-2026]
 sources: [raw/articles/large-window-laziness.md]
 related: [hybrid-model, sliding-window-attention, no-positional-encoding, m2r-architecture, sliding-window-vs-linear-attention]
+state: current
+---
 ---
 # Large Window Laziness
 

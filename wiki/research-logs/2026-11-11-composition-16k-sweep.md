@@ -5,6 +5,8 @@ updated: 2026-11-11
 type: research-log
 tags: [composition, depth-scaling, throughput, context-extension, grid, 16k, m2r-model-variants, architecture-ablation]
 sources: [bench/output/composition_16k_sweep_20261111/grid_metrics.jsonl]
+state: current
+---
 ---
 
 # Composition Model — 16k Context Sweep

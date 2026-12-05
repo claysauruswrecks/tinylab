@@ -6,6 +6,8 @@ type: concept
 tags: [swa, conditional-routing, token-level-gating, icml-2026, dynamic-attention]
 sources: [raw/articles/l2a-conditional-memory-access.md]
 related: [sliding-window-attention, switch-attention, lo-go-token-level-local-global, m2r-architecture, hybrid-model]
+state: current
+---
 ---
 # L2A — Conditional Memory Access for Long-Context LLMs
 

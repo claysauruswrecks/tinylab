@@ -6,6 +6,8 @@ type: concept
 tags: [flow-matching, generative-modeling, velocity-field, lipman-2023, continuous-ot]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [diffusion-transformer, rectified-flow, stochastic-interpolants, lift-loop-flow-transformer, latent-diffusion, consistency-models, mean-flow]
+state: current
+---
 ---
 
 # Flow Matching for Generative Modeling

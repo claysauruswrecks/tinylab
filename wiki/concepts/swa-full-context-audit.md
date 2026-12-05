@@ -6,6 +6,8 @@ type: concept
 tags: [nemotron, simcot, swa, context-extension, architecture-audit, codi, v0, v1, yaRN, swan]
 sources: [plans/simcot-nemotron-full-pipeline.md, tinylab/model/swa.py, tinylab/model/v1/banded_swa.py, tinylab/model/simcot_model.py, tinylab/model/codi_model.py, tinylab/config.py, tinylab/train/models.py]
 related: [sliding-window-attention, banded-swa, context-window-extension, m2r-architecture, m2r-500m-grid-results, swan-architecture, l2a-conditional-memory-access, yarn, native-hybrid-attention]
+state: current
+---
 ---
 
 # Nemotron Top Plan — SWA Full-Context Audit + Research Update

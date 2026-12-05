@@ -6,6 +6,8 @@ type: concept
 tags: [looped-diffusion-transformer, looped-dit, diffusion-transformer, deep-supervision, text-to-image]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [diffusion-transformer, lift-loop-flow-transformer, elastic-looped-transformers, deep-supervision, self-modulating-attention, text-to-image]
+state: current
+---
 ---
 
 # Looped Diffusion Transformer (Looped-DiT)

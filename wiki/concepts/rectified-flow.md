@@ -6,6 +6,8 @@ type: concept
 tags: [rectified-flow, iterative-ot, straight-trajectory, flow-matching]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [flow-matching, stochastic-interpolants, consistency-models, mean-flow, lift-loop-flow-transformer]
+state: current
+---
 ---
 
 # Rectified Flow

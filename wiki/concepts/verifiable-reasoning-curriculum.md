@@ -1,4 +1,5 @@
 ---
+---
 title: Verifiable Reasoning Curriculum
 type: concept
 tags:

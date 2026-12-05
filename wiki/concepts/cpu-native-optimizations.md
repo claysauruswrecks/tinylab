@@ -1,4 +1,5 @@
 ---
+---
 title: CPU-Native Training Optimizations
 created: 2026-11-20
 updated: 2026-11-20

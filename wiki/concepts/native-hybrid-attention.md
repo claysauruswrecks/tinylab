@@ -6,6 +6,8 @@ type: concept
 tags: [linear-attention, swa, unified-layer, acl-2026, hybrid-architecture]
 sources: [raw/articles/native-hybrid-attention.md]
 related: [hybrid-model, linear-attention, m2r-architecture, sliding-window-attention]
+state: current
+---
 ---
 # Native Hybrid Attention (NHA)
 

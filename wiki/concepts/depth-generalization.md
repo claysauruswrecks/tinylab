@@ -6,6 +6,8 @@ type: concept
 tags: [depth-generalization, recurrent-networks, weight-sharing, algorithmic-tasks, universal-transformer]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [universal-transformer, looped-transformer, recurrent-depth, depth-generalization, training-for-longer-rollouts, lift-loop-flow-transformer]
+state: current
+---
 ---
 
 # Depth Generalization in Recurrent Networks

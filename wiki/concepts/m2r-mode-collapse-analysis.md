@@ -1,4 +1,5 @@
 ---
+---
 title: M2R Mode Collapse Analysis
 created: 2026-10-21
 updated: 2026-10-21

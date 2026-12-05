@@ -2,6 +2,9 @@
 title: Diamos Tiny Net vs LittleLearner — Companion Experiments
 ingested: 2026-09-30
 status: concept
+state: current
+sources: []
+---
 ---
 # Diamos Tiny Net vs LittleLearner — Companion Experiments
 

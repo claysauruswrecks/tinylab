@@ -1,3 +1,12 @@
+---
+title: Mamba-3 Full Model Inference Comparison (2026-12-02)
+created: 2026-12-04
+type: research-log
+tags: []
+state: current
+sources: []
+---
+
 # Mamba-3 Full Model Inference Comparison (2026-12-02)
 
 ## Setup

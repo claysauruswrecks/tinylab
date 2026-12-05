@@ -6,6 +6,8 @@ type: concept
 tags: [context-window, rope, position-encoding, long-context, research-analysis, architecture-design]
 sources: [tinylab/model/rope.py, tinylab/model/lin_attn.py, tinylab/model/swa.py, tinylab/model/v1/banded_swa.py, tinylab/config.py, wiki/concepts/context-window-extension.md]
 related: [sliding-window-attention, banded-swa, rope, context-window-extension, m2r-architecture, vectorized-linear-attention]
+state: current
+---
 ---
 
 # Context Extension — Research Analysis for M2R

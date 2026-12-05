@@ -1,3 +1,12 @@
+---
+title: LittleCurriculum-Chat Dataset
+created: 2026-12-04
+type: concept
+tags: []
+state: current
+sources: []
+---
+
 # LittleCurriculum-Chat Dataset
 
 **Source:** [LittleCurriculum-Chat](https://huggingface.co/datasets/littlelearner/LittleCurriculum-Chat)  

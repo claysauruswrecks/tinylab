@@ -6,6 +6,8 @@ type: concept
 tags: [elastic-looped-transformers, looped-transformer, visual-generation, intra-loop-self-distillation, any-time-inference]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [looped-diffusion-transformer, lift-loop-flow-transformer, diffusion-transformer, intra-loop-self-distillation, any-time-inference, maskgit]
+state: current
+---
 ---
 
 # Elastic Looped Transformers (ELT)

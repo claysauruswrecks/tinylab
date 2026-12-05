@@ -6,6 +6,8 @@ type: concept
 tags: [unicode, encoding, utf-8, utf-16, utf-32, combining-marks, normalization, grapheme-cluster, surrogate]
 sources: [raw/articles/unicode-encoding-private-use-areas.md]
 confidence: high
+state: current
+---
 ---
 
 # Unicode Encoding

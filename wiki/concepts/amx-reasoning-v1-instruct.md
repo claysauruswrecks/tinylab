@@ -2,6 +2,9 @@
 title: AMX Reasoning V1 Instruct
 ingested: 2026-09-30
 status: entity
+state: current
+sources: []
+---
 ---
 # AMX Reasoning V1 Instruct
 

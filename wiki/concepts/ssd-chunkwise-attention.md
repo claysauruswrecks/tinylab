@@ -1,3 +1,12 @@
+---
+title: SSD — Chunkwise Structured State Space Duality
+created: 2026-12-04
+type: concept
+tags: []
+state: current
+sources: []
+---
+
 # SSD — Chunkwise Structured State Space Duality
 
 ## What it is

@@ -1,4 +1,5 @@
 ---
+---
 title: Training Methods — Suite 5
 created: 2026-09-29
 updated: 2026-09-29

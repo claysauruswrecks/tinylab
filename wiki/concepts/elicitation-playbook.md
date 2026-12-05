@@ -2,6 +2,9 @@
 title: Elicitation Playbook
 ingested: 2026-09-30
 status: concept
+state: current
+sources: []
+---
 ---
 # Elicitation Playbook
 

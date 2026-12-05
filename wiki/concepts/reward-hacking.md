@@ -6,6 +6,8 @@ type: concept
 tags: [reward-hacking, reward-misalignment, metagaming, reward-seeking, specification-gaming]
 sources: [raw/articles/metagaming-in-frontier-models.md]
 related: [metagaming, reward-seeking, alignment-faking, grpo-gradient-starvation, frontier-learning, critic-free-single-rollout-rl, klpo]
+state: current
+---
 ---
 
 # Reward Hacking

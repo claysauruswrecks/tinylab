@@ -1,4 +1,5 @@
 ---
+---
 title: Block-Routed Mixture of Experts
 created: 2026-09-07
 updated: 2026-09-07

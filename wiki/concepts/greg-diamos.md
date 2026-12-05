@@ -2,6 +2,9 @@
 title: Greg Dianos
 ingested: 2026-09-30
 status: entity
+state: current
+sources: []
+---
 ---
 # Greg Dianos
 

@@ -1,3 +1,4 @@
+sources: [tinylab/model/]
 ---
 title: diamos-v0-vs-our-v0
 created: 2026-10-29

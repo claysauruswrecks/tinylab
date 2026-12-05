@@ -5,6 +5,8 @@ updated: 2026-11-08
 type: research-log
 tags: [context-window, rope, ya rn, throughput, performance, grid, m2r-model-variants, architecture-ablation]
 sources: [bench/output/20261108_170000/sweep.log, bench/output/20261108_180000/sweep.log]
+state: current
+---
 ---
 
 # Context Extension Sweep — Raw 4k vs 4k+8x YaRN

@@ -6,6 +6,8 @@ type: concept
 tags: [hybrid, sparse-attention, linear-attention, long-context, transformer-to-hybrid, 9b, infllm-v2]
 sources: [raw/articles/mini-cpm-sala.md]
 confidence: medium
+state: current
+---
 ---
 # MiniCPM-SALA
 

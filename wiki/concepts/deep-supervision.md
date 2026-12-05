@@ -6,6 +6,8 @@ type: concept
 tags: [deep-supervision, intermediate-layers, training-stability, looped-transformers]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [lift-loop-flow-transformer, iterative-supervision, looped-diffusion-transformer, elastic-looped-transformers, recurrent-depth]
+state: current
+---
 ---
 
 # Deep Supervision

@@ -1,3 +1,12 @@
+---
+title: SSD Implementation vs Mamba (1, 2, 3) — Cross-Reference Analysis
+created: 2026-12-04
+type: research-log
+tags: []
+state: current
+sources: []
+---
+
 # SSD Implementation vs Mamba (1, 2, 3) — Cross-Reference Analysis
 
 Date: 2026-12-01

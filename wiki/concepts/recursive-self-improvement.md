@@ -1,4 +1,5 @@
 ---
+---
 title: Recursive Self-Improvement
 created: 2026-09-30
 updated: 2026-09-30

@@ -1,4 +1,5 @@
 ---
+---
 title: AMX Paper / amx-reasoning-v1-instruct
 created: 2026-12-04
 updated: 2026-12-04

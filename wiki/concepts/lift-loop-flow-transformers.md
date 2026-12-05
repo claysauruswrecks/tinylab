@@ -6,6 +6,8 @@ type: concept
 tags: [looped-transformer, flow-matching, diffusion-transformer, recurrent-depth, trajectory-supervision, depth-extrapolation, test-time-compute, image-generation]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [looped-transformer, recurrent-depth, sandwich-looping, deeploop, looped-diffusion-transformer, elastic-looped-transformers, flow-matching, diffusion-transformer, test-time-compute, depth-generalization, universal-transformer, deep-supervision, rectified-flow]
+state: current
+---
 ---
 
 # LiFT — Loop Flow Transformers

@@ -6,6 +6,8 @@ type: concept
 tags: [diffusion-transformer, dit, visual-generation, latent-diffusion, ada-ln-zero]
 sources: [raw/articles/lift-loop-flow-transformers.md]
 related: [flow-matching, lift-loop-flow-transformer, latent-diffusion, looped-diffusion-transformer, dit-air, ada-ln-zero, patch-embedding]
+state: current
+---
 ---
 
 # Diffusion Transformer (DiT)

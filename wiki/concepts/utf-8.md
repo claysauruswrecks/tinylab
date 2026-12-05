@@ -6,6 +6,8 @@ type: concept
 tags: [unicode, encoding, utf-8, ascii-compatible, self-synchronizing]
 sources: [raw/articles/unicode-encoding-private-use-areas.md]
 confidence: high
+state: current
+---
 ---
 
 # UTF-8

@@ -6,6 +6,8 @@ type: concept
 tags: [context-window, rope, position-encoding, long-context, scaling]
 sources: [tinylab/model/rope.py, tinylab/model/swa.py, raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 related: [sliding-window-attention, banded-swa, rope, m2r-architecture]
+state: current
+---
 ---
 
 # Context Window Extension Methods

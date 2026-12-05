@@ -1,10 +1,11 @@
 ---
+---
 title: Factory Pattern — _min_cfg()
 created: 2026-09-29
 updated: 2026-09-29
 type: concept
 tags: [model, config, factory]
-sources: [raw/articles/grid.py]
+sources: [tinylab/bench/utils/min_cfg_factory.py]
 state: draft
 ---
 
@@ -12,22 +13,22 @@ state: draft
 
 ## Summary
 
-The `_min_cfg()` factory (in `tinylab/bench/min_cfg_factory.py`) creates minimal model configs for rapid benchmarking. Instead of each model having its own default config function, one factory handles all 14+ model types.
+The `_min_cfg()` factory (in `tinylab/bench/utils/min_cfg_factory.py`) creates minimal model configs for rapid benchmarking. Instead of each model having its own default config function, one factory handles all 14 model types (13 via ModelConfig + 1 V1Config).
 
 ## Usage
 
 ```python
 from tinylab.bench.utils.min_cfg_factory import _min_cfg
 
-cfg = _min_cfg("model")      # minimal v0 config
-cfg = _min_cfg("V1Model")    # minimal v1 config (V1Config)
-cfg = _min_cfg("coconut")    # minimal coconut config
+cfg = _min_cfg("model")       # minimal v0 config (ModelConfig)
+cfg = _min_cfg("V1Model")     # minimal v1 config (V1Config)
+cfg = _min_cfg("CoconutModel")  # coconut config
 # ... all 14 model types
 ```
 
 ## Supported Models
 
-v0, v1, v2, hybrid, coconut, codi, composition, rlt, sandwich, lotus, simcot, fprm, spec_router, ultra, best_block, chain_pool
+model, V1Model, CoconutModel, CodiModel, SimCoTModel, CompositionModel, RLTModel, FPRMModel, SandwichModel, ChainPoolModel, LotusModel, SpecRouterModel, BestBlockModel, UltraModel
 
 ## Design Notes
 

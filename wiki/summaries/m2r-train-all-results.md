@@ -6,6 +6,8 @@ type: summary
 tags: [throughput, grid, architecture-ablation, experimental-design, cpu-native-training, tiny-models]
 sources: [raw/articles/wandb-m2r-train-all-1m.md]
 confidence: high
+state: current
+---
 ---
 
 # M2R Train-All Results

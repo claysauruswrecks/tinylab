@@ -6,6 +6,8 @@ type: concept
 tags: [optimization, training, adam, lion, muon, sophia, ademamix, adamp, sgd, adaptive-learning-rate, 3d-params, gram-newton-schulz, fp16, bf16, activation-overflow, rmsnorm, amp]
 sources: []
 confidence: medium
+state: current
+---
 ---
 
 # Optimization Algorithms

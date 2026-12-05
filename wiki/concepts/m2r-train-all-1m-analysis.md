@@ -2,6 +2,9 @@
 title: m2r-train-all-1m Analysis
 summary: Results from 186 completed experiments in the m2r-train-all-1m project (1m param models, Intel AMX, 2026-10-31).
 tags: [architecture, benchmark, simcot, codi, lotus, coconut, hybrid, v0, v1, v2, looped-sandwich, composition, allswa, rlt, fprm]
+state: current
+sources: []
+---
 ---
 
 # m2r-train-all-1m Analysis

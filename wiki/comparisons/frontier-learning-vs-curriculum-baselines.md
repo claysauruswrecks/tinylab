@@ -6,6 +6,8 @@ type: comparison
 tags: [llm, reinforcement-learning, curriculum, procedural-generation, grpo]
 sources: [raw/articles/faro-2026-frontier-learning.md]
 related: [frontier-learning, grpo-gradient-starvation, implement-frontier-learning, plr, ued, adarft]
+state: current
+---
 ---
 # Frontier Learning versus Curriculum Baselines
 

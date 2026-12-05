@@ -1,4 +1,5 @@
 ---
+---
 title: nourya-cohen/solomonoff-paper (Hugging Face)
 created: 2026-09-25
 updated: 2026-09-25

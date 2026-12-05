@@ -1,3 +1,4 @@
+sources: [tinylab/data/]
 ---
 title: diamos-v0-datasets
 created: 2026-10-29

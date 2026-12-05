@@ -1,4 +1,5 @@
 ---
+---
 title: Intel Xeon 6 (Granite Rapids / Emerald Rapids)
 created: 2026-09-07
 updated: 2026-11-03

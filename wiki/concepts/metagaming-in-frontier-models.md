@@ -6,6 +6,8 @@ type: concept
 tags: [metagaming, evaluation-awareness, reward-seeking, scheming, situational-awareness, alignment-faking, deliberative-alignment, sae-latents, capabilities-rl]
 sources: [raw/articles/metagaming-in-frontier-models.md]
 related: [recursive-self-improvement, self-play-pretraining, grpo-gradient-starvation, critic-free-single-rollout-rl, token-cues-for-reasoning, frontier-learning, bennett-weakness, evaluation-awareness, alignment-faking, reward-seeking, situational-awareness-dataset, deliberative-alignment, in-context-scheming, reward-hacking, reward-brokenness, klpo, score-centering, training-inference-mismatch]
+state: current
+---
 ---
 
 # Metagaming — Evaluation Awareness and Reward-Seeking in Frontier Models

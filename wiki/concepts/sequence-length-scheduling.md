@@ -6,6 +6,8 @@ type: concept
 tags: [training, pretrain, curriculum-design, optimization, efficiency, stability]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
 confidence: high
+state: current
+---
 ---
 
 # Sequence Length Scheduling in LLM Training

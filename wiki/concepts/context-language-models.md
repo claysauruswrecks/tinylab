@@ -6,6 +6,8 @@ type: concept
 tags: [context-management, agent-architecture, self-editing, prefix-reuse-flops, suffix-cache-reuse, online-rl, compaction, swarm-agents]
 sources: [raw/articles/context-language-models.md]
 related: [memgpt, git-context-controller, grpo-gradient-starvation, critic-free-single-rollout-rl, recursive-self-improvement, banded-swa, test-time-compute, kv-cache-reuse]
+state: current
+---
 ---
 # Context Language Models (CLMs)
 

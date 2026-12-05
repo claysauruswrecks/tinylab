@@ -6,6 +6,7 @@ type: todo
 tags: [training, bug, simcot, loss-spike, 500m]
 confidence: medium
 state: open
+sources: [tinylab/model/]
 ---
 
 # Bug — simcot 500M Loss Spikes

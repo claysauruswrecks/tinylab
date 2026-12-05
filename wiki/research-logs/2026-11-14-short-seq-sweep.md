@@ -5,6 +5,8 @@ updated: 2026-11-14
 type: research-log
 tags: [composition, grid, throughput, performance, sequence-length]
 sources: [bench/output/20261114_152940/grid_run.log, W&B: m2r-gridbench-5m-20261114_222944]
+state: current
+---
 ---
 
 # Composition Model — Short Sequence Length Grid Sweep (1k–16k)

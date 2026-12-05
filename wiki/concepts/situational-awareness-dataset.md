@@ -6,6 +6,8 @@ type: concept
 tags: [situational-awareness, evaluation-awareness, metagaming, probing, benchmark]
 sources: [raw/articles/metagaming-in-frontier-models.md]
 related: [evaluation-awareness, metagaming, reward-seeking, alignment-faking, in-context-scheming, deliberative-alignment]
+state: current
+---
 ---
 
 # Situational Awareness Dataset (SAD)

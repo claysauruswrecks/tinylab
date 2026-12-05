@@ -1,3 +1,12 @@
+---
+title: Dataset Token Counts
+created: 2026-12-04
+type: reference
+tags: []
+state: current
+sources: []
+---
+
 # Dataset Token Counts
 
 All counts are for the **composition-optimized-smoketest** YAML pipeline (`experiments/composition-d256-l3-r3-w128-optimized.yaml`), tokenizer: **unicode** (256-byte vocab).

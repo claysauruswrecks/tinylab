@@ -1,7 +1,7 @@
 # Wiki Index
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-04 | Total pages: 318
+> Updated: 2026-12-04 | Total pages: 275
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -204,7 +204,10 @@
 - [[layer-variant-cycling|Layer Variant Cycling]] — 14 layer variants for base v0 model; architecture search via d_model, n_layers, window, d_ff, all_swa
 - [[model-composition-hierarchy|Model Composition Hierarchy]] — 16 models tagged with components; subset/superset relationships for model mixing
 - [[composability-model|Composability Model]] — Component → model → composition hierarchy; v0 base, V1 subset, best_block superset
-|- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
+||- [[component-assembly-hierarchy|Component Assembly Hierarchy]] — 3-level hierarchy (component → model → composition); CSV output structure
+||- [[component-verification|Component Verification]] — Verification of all CompositionModel components against paper/source; exact matches, simplifications, and gaps
+||- [[component-verification-advanced|Component Verification — Advanced]] — Components with gaps: Hapax, Spark, LoGo, NoMAD, Sigmoid Gating, etc.
+||- [[component-verification-composable|Component Verification — Composable]] — Composable design table, priority ordering, and implemented methods
 ||- [[m2r-benchmark-production-reasoning|M2R Benchmark — Production Reasoning]] — All 34 families benchmarked: 9 pass 128k threshold (50k/50 tok/s); composition/codi/chain_pool fastest; hybrid fixed for 128k; full seq 512-131072 data
 |- [[m2r-benchmark-speed-demon-131k|M2R Benchmark — Speed Demon Analysis]] — 131k context benchmark of 9 global-mixing families; chain_pool dominates at 271k tok/s; v2 fastest trainable at 40k tok/s; U-shaped throughput curve across context lengths
 |- [[training-methods|Training Methods — Suite 5]] — STaR, TPT, Quiet-STaR, GRPO, CriticFree RL; five approaches to improving reasoning capability
@@ -218,9 +221,7 @@
 |- [[pi-attention|pi-Attention — Periodic Sparse Transformers]] — Ring-local + periodic skips at stride π; O(kL + π log L) receptive field; 8.3% lower perplexity than RingAttention
 ||- [[rattention|RATTENTION — Minimal SWA with Residual Linear Attention]] — SWA w=512 + residual linear for out-of-window tokens; matches full attention at 3B/12B scales
 |||- [[scout-segment-compression|SCOUT — Segment Compression for Transformers]] — Compresses tokens into checkpoint summaries; sub-quadratic; matches full-attention at 400M/1.3B with 10× compute savings
-|||- [[intra-interleaved-sparse-attention|INTRA — Interleaved Non-contiguous Token spaRse Attention]] — Scatter/Gather relay groups with CQS-compatible kernels; 1.53× FLUX.1-dev, 3.6–8.4× over MoBA; two-layer graph-theoretic reachability
-||- [[token-superposition-training|Token-Superposition Training (TST)]] — Two-phase training: fold contiguous tokens into bags, train with multi-hot CE, then recover to standard prediction. 2.5× time reduction at 10B scale. No architectural changes. arXiv:2605.06546.
-||- [[proxy-compression|Proxy Compression]] — Mixed-representation training: 90% compressed views + 10% raw bytes. 2.9× compression rate. ICML 2026. arXiv:2602.04289.
+||||- [[intra-interleaved-sparse-attention|INTRA — Interleaved Non-contiguous Token spaRse Attention]] — Scatter/Gather relay groups with CQS-compatible kernels; 1.53× FLUX.1-dev, 3.6–8.4× over MoBA; two-layer graph-theoretic reachability
 
 ## Comparisons
 

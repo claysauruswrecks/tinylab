@@ -4,6 +4,9 @@ ingested: 2026-09-30
 source_url: https://perplexity.ai
 sha256: bed1326e6c86
 status: concept
+state: current
+sources: []
+---
 ---
 # KLPO LittleCurriculum 6M Reasoning
 

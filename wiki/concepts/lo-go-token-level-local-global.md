@@ -6,6 +6,8 @@ type: concept
 tags: [swa, dynamic-routing, token-level-gating, icml-2026, local-global, bytedance-2026]
 sources: [raw/articles/lo-go-token-level-local-global.md]
 related: [l2a-conditional-memory-access, switch-attention, native-hybrid-attention, m2r-architecture, gated-deltanet-2, mini-cpm-sala, simplified-sparse-attention-gist-tokens, intra-interleaved-sparse-attention]
+state: current
+---
 ---
 # LoGo — Token-Level Dynamic Local-Global Attention
 

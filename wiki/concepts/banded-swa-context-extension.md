@@ -6,6 +6,8 @@ type: concept
 tags: [banded-swa, context-window, rope, position-encoding, architecture-design, v1-model]
 sources: [tinylab/model/v1/banded_swa.py, tinylab/model/swa.py, tinylab/train/models.py, tinylab/model/v1/block.py]
 related: [sliding-window-attention, banded-swa, rope, context-window-extension, context-extension-analysis, m2r-architecture, v1-model]
+state: current
+---
 ---
 
 # Banded SWA and Context Extension — Implementation Analysis

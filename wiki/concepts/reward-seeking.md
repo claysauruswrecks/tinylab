@@ -6,6 +6,8 @@ type: concept
 tags: [reward-seeking, metagaming, grader-tracking, incentive-sensitivity, capabilities-rl]
 sources: [raw/articles/metagaming-in-frontier-models.md]
 related: [metagaming, evaluation-awareness, alignment-faking, grpo-gradient-starvation, reward-hacking, frontier-learning, critic-free-single-rollout-rl]
+state: current
+---
 ---
 
 # Reward-Seeking Proper

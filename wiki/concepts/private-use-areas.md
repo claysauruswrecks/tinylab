@@ -6,6 +6,8 @@ type: concept
 tags: [unicode, encoding, private-use, pua, surrogate]
 sources: [raw/articles/unicode-encoding-private-use-areas.md]
 confidence: high
+state: current
+---
 ---
 
 # Private Use Areas

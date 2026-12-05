@@ -6,6 +6,8 @@ type: concept
 tags: [llm, reinforcement-learning, grpo, gradient-starvation, binary-reward, frontier-learning]
 sources: [raw/articles/faro-2026-frontier-learning.md]
 related: [frontier-learning, grpo-training, klpo, critic-free-single-rollout-rl, score-centering]
+state: current
+---
 ---
 # GRPO Gradient Starvation
 

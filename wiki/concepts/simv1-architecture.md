@@ -1,3 +1,12 @@
+---
+title: SimV1 Architecture
+created: 2026-12-04
+type: concept
+tags: []
+state: current
+sources: []
+---
+
 # SimV1 Architecture
 
 ## Overview

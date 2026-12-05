@@ -6,6 +6,8 @@ type: concept
 tags: [swa, segment-compression, checkpoint-attention, sub-quadratic, mamba]
 sources: [raw/articles/scout-segment-compression.md]
 related: [hybrid-model, sliding-window-attention, mamba, linear-attention, banded-swa]
+state: current
+---
 ---
 # SCOUT — Segment Compression for Optimized Utility in Transformers
 

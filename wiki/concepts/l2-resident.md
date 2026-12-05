@@ -1,4 +1,5 @@
 ---
+---
 title: L2-Cache-Resident Inference
 created: 2026-09-07
 updated: 2026-09-07

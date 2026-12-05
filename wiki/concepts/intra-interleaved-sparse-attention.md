@@ -6,6 +6,8 @@ type: concept
 tags: [sparse-attention, static-pattern, scatter-gather, interleaved, hardware-aware, nyu-2026]
 sources: [raw/articles/intra-interleaved-sparse-attention.md]
 related: [lo-go-token-level-local-global, simplified-sparse-attention-gist-tokens, mini-cpm-sala, gated-deltanet-2, sliding-window-vs-linear-attention]
+state: current
+---
 ---
 # INTRA — Interleaved Non-contiguous Token spaRse Attention
 

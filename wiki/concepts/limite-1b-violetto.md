@@ -6,6 +6,8 @@ type: concept
 tags: [math-reasoning, sample-efficiency, nor-muon, exclusive-self-attention, mudd, hybrid-attention, partial-rope, dpso, checkpoint-souping]
 sources: [raw/articles/limite-1b-violetto.md]
 related: [exclusive-self-attention, mudd-former, nor-muon, hybrid-attention, partial-rope, checkpoint-souping, modded-nanogpt, fp8-training, swiglu-mlp]
+state: current
+---
 ---
 # Limite 1B-Violetto — Sample-Efficient Math Reasoning Transformer
 

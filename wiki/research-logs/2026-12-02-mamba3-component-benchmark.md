@@ -1,3 +1,12 @@
+---
+title: Mamba-3 Component Benchmark
+created: 2026-12-04
+type: research-log
+tags: []
+state: current
+sources: []
+---
+
 # Mamba-3 Component Benchmark
 
 **Date:** 2026-12-02

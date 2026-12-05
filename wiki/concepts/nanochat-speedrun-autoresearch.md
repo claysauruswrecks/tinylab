@@ -6,6 +6,8 @@ type: concept
 tags: [speedrun, autoresearch, agent-research, training-optimization, depth-dial, proxy-transfer, climbmix, modded-nanogpt]
 sources: [raw/articles/nanochat-time-to-gpt2-autoresearch.md]
 related: [autoresearch, modded-nanogpt, llm-c, banded-swa, qk-norm, fp8-training, context-language-models, test-time-compute]
+state: current
+---
 ---
 # Nanochat Speedrun and Autoresearch
 

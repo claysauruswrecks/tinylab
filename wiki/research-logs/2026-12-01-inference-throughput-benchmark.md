@@ -5,6 +5,8 @@ updated: 2026-12-01
 type: research-log
 tags: [throughput, inference, cpu, benchmark, recurrent, torch-compile, ssd, composition, kv-cache]
 sources: [bench_full.json, scripts/bench_inference.py]
+state: current
+---
 ---
 
 # Composition Model — Inference Throughput Benchmark (16k–128k)

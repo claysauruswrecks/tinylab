@@ -1,3 +1,12 @@
+---
+title: 
+created: 2026-12-04
+type: research-log
+tags: []
+state: current
+sources: []
+---
+
 
 # Throughput Discrepancy Analysis — Final Summary
 

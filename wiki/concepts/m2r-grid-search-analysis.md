@@ -3,6 +3,7 @@ title: M2R Grid Search Analysis
 type: concept
 tags: [m2r, grid, benchmark, training, analysis]
 state: draft
+sources: [tinylab/bench/]
 created: 2026-10-16
 updated: 2026-10-16
 ---

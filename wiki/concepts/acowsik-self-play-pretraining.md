@@ -4,6 +4,9 @@ ingested: 2026-09-30
 source_url: https://arxiv.org/abs/2609.30063
 sha256: f47fa3dfe949b3ff97b6f1315cd91e728267dd2a7386b448d6d273d23edd1acb
 status: entity
+state: current
+sources: []
+---
 ---
 # Acowsik Self-Play Pretraining
 

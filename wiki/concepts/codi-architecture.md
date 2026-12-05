@@ -1,3 +1,12 @@
+---
+title: CODI (Cooperative Discovery Inference) Architecture
+created: 2026-12-04
+type: concept
+tags: []
+state: current
+sources: []
+---
+
 # CODI (Cooperative Discovery Inference) Architecture
 
 ## Overview

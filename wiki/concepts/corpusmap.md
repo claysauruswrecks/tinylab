@@ -6,6 +6,8 @@ type: concept
 tags: [rag, entity-resolution, cross-document-coreference, agentic-search, navigation-layer, graph-rag, corpus2skill]
 sources: [raw/articles/corpusmap-entity-centric-navigation.md]
 related: [graph-rag, hippocampal-memory, corpus2skill, llm-wiki, structured-linked-data, context-language-models, bpe-adversarial-vulnerabilities]
+state: current
+---
 ---
 # CorpusMap
 

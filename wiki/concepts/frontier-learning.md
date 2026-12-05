@@ -6,6 +6,8 @@ type: concept
 tags: [llm, reinforcement-learning, grpo, curriculum, procedural-generation, frontier, regret, reasonin-gym]
 sources: [raw/articles/faro-2026-frontier-learning.md]
 related: [grpo-gradient-starvation, frontier-learning-vs-curriculum-baselines, implement-frontier-learning, klpo, critic-free-single-rollout-rl]
+state: current
+---
 ---
 # Frontier Learning
 

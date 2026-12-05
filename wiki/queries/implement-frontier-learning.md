@@ -6,6 +6,8 @@ type: query
 tags: [llm, reinforcement-learning, grpo, procedural-generation, implementation, frontier-learning]
 sources: [raw/articles/faro-2026-frontier-learning.md]
 related: [frontier-learning, grpo-gradient-starvation, frontier-learning-vs-curriculum-baselines]
+state: current
+---
 ---
 # Implement Frontier Learning
 

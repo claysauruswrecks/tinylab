@@ -6,6 +6,8 @@ type: summary
 tags: [throughput, empirical, m2r, swa, codi, simcot, v2, linear-attention, cpu-native, torch-compile]
 sources: [summaries/tinylab-train-all-results.md]
 related: [sliding-window-attention, codi-architecture, simcot-architecture, v2-model, torch-compile, composition-architecture, lotus-architecture]
+state: current
+---
 ---
 
 # M2R Train-All Empirical Throughput Results (2026-10-31)
