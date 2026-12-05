@@ -27,7 +27,7 @@ from tinylab.train import build_model
 from tinylab.infer import generate, build_prompt, decode_generation, ids_to_text_unicode
 
 
-CKPT_PATH = Path(__file__).parent.parent / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__131072__20261204_2346.pt"
+CKPT_PATH = Path(__file__).parent.parent / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__131072__20261205_0338.pt"
 
 
 def section(title):
@@ -277,16 +277,28 @@ def check_gradient_flow(model):
         for n in nan_grad:
             print(f"    {n}")
 
-    # Show gradient distribution per block
+    # Show gradient distribution per block with per-parameter detail
     print("\n  Gradient stats per block:")
     for i, blk in enumerate(model.blocks):
         block_grads = []
+        per_param = []
         for name, p in blk.named_parameters():
             if p.grad is not None and p.grad.abs().mean() > 0:
-                block_grads.append(p.grad.abs().mean().item())
+                g = p.grad.abs().mean().item()
+                block_grads.append(g)
+                per_param.append((name.split('.')[-1], g))
         if block_grads:
-            print(f"    Block {i}: mean_grad={sum(block_grads)/len(block_grads):.2e}, "
-                  f"max_grad={max(block_grads):.2e}, n_params={len(block_grads)}")
+            mean_g = sum(block_grads)/len(block_grads)
+            max_g = max(block_grads)
+            min_g = min(block_grads)
+            print(f"    Block {i}: mean_grad={mean_g:.2e}, min_grad={min_g:.2e}, max_grad={max_g:.2e}, n_params={len(block_grads)}")
+            # Show per-parameter breakdown for looped blocks
+            if i >= 1:  # only for looped blocks
+                for pname, g in sorted(per_param, key=lambda x: -x[1]):
+                    marker = "  <-- LOOPED" if i >= 1 else ""
+                    print(f"      {pname}: {g:.2e}{marker}")
+        else:
+            print(f"    Block {i}: NO GRADIENTS")
 
     return no_grad, zero_grad, nan_grad
 
