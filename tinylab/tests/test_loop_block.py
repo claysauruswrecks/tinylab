@@ -115,15 +115,13 @@ class TestDeepLoopScaling:
     """Test DeepLoop residual scaling for shared weights."""
 
     def test_alpha_computation(self, loop_block):
-        """α = sqrt(2N) where N is the weight numel in inner block norm."""
-        N = loop_block.inner.n1.weight.numel()
-        expected_alpha = math.sqrt(2 * N)
+        """α = sqrt(2R) where R is the loop rounds."""
+        expected_alpha = math.sqrt(2 * loop_block.R)
         assert abs(loop_block.alpha.item() - expected_alpha) < 1e-6
 
     def test_beta_computation(self, loop_block):
-        """β = 1/sqrt(8N) where N is the weight numel in inner block norm."""
-        N = loop_block.inner.n1.weight.numel()
-        expected_beta = 1.0 / math.sqrt(8 * N)
+        """β = 1/sqrt(8R) where R is the loop rounds."""
+        expected_beta = 1.0 / math.sqrt(8 * loop_block.R)
         assert abs(loop_block.beta.item() - expected_beta) < 1e-6
 
     def test_no_deeploop_scale(self, config):

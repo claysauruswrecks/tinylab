@@ -63,12 +63,11 @@ class TestDeepLoopScaling:
         assert lb.beta.item() == 1.0
 
     def test_deeploop_enabled_values(self):
-        """DeepLoop scaling: alpha=(2N)^{1/2}, beta=(8N)^{-1/2}."""
+        """DeepLoop scaling: alpha=sqrt(2R), beta=1/sqrt(8R)."""
         inner = _inner()
         lb = LoopBlock(inner, R=4, deeploop_scale=True)
-        N = inner.n1.weight.numel()
-        expected_alpha = math.sqrt(2 * N)
-        expected_beta = 1.0 / math.sqrt(8 * N)
+        expected_alpha = math.sqrt(2 * 4)
+        expected_beta = 1.0 / math.sqrt(8 * 4)
         assert abs(lb.alpha.item() - expected_alpha) < 1e-6
         assert abs(lb.beta.item() - expected_beta) < 1e-6
 

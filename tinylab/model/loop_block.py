@@ -83,12 +83,14 @@ class LoopBlock(nn.Module):
         self.exit_patience = exit_patience
 
         # DeepLoop scaling for shared weights (fixed buffers, not trainable)
-        # α = (2N)^{1/2} for residual scaling
-        # β = (8N)^{-1/2} for input re-injection
+        # N = loop rounds (physical blocks reused R times).
+        # alpha = sqrt(2N) for skip scaling, beta = 1/sqrt(8N) for re-injection.
+        # Formula: s = alpha * s + block_out, then RMSNorm (composition_model pattern).
+        # alpha is fixed at init time — depth sampling varies R but alpha stays
+        # constant so the gradient scaling doesn't change mid-training.
         if deeploop_scale:
-            N = self.inner.n1.weight.numel()
-            self.register_buffer("alpha", torch.tensor(math.sqrt(2 * N)))
-            self.register_buffer("beta", torch.tensor(1.0 / math.sqrt(8 * N)))
+            self.register_buffer("alpha", torch.tensor(math.sqrt(2 * R)))
+            self.register_buffer("beta", torch.tensor(1.0 / math.sqrt(8 * R)))
         else:
             self.register_buffer("alpha", torch.tensor(1.0))
             self.register_buffer("beta", torch.tensor(1.0))
@@ -170,14 +172,19 @@ class LoopBlock(nn.Module):
             # Boundary operator: mix e and s
             h = self.boundary(e, s)
 
-            # Apply inner block
-            s = self.inner(h, mask, doc)
-
             # DeepLoop residual scaling (fixed, per wiki)
-            # s_new = α · (inner_output - prev_state) + prev_state
-            # which simplifies to: s = α·s + (1-α)·prev where s is the new state
-            if self.deeploop_scale and prev_s is not None:
-                s = self.alpha * s + (1.0 - self.alpha) * prev_s
+            # s_new = prev_state + alpha * (inner_output - prev_state)
+            # where alpha = sqrt(2N) amplifies the residual to compensate
+            # for gradient vanishing across N loop iterations.
+            if self.deeploop_scale:
+                block_out = self.inner(h, mask, doc)
+                if prev_s is not None:
+                    s = prev_s + self.alpha * (block_out - prev_s)
+                else:
+                    s = self.alpha * block_out
+                s = s / (s.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
+            else:
+                s = self.inner(h, mask, doc)
 
             # Phase 4: Early exit check (after each step, starting at i=1)
             if self.early_exit and prev_s is not None and i > 0:
