@@ -1132,17 +1132,6 @@ def _log_step(
             grad_norm += p.grad.norm().item() ** 2
     grad_norm = grad_norm**0.5
 
-    # Per-layer gradient mean (for monitoring gradient flow across blocks)
-    layer_grad_means = {}
-    if hasattr(model, "blocks"):
-        for i, block in enumerate(model.blocks):
-            grad_vals = []
-            for p in block.parameters():
-                if p.grad is not None:
-                    grad_vals.append(p.grad.abs().mean().item())
-            if grad_vals:
-                layer_grad_means[f"grad_mean/block_{i}"] = sum(grad_vals) / len(grad_vals)
-
     loss_val = loss.item()
     normalized_loss = loss_val / model_vocab_entropy
 
@@ -1154,7 +1143,7 @@ def _log_step(
     alpha = compute_alpha(loss_history, window=50)
 
     if run is not None:
-        wandb_metrics = {
+        wandb.log({
             "loss": loss_val,
             "normalized_loss": normalized_loss,
             "lr": lr,
@@ -1176,10 +1165,7 @@ def _log_step(
             "pareto_memory_efficiency": 1.0 / max(l3_mb, 1e-10),
             "pareto_compute_efficiency": 1.0 / max(stored, 1),
             "pareto_tps_lps": efficiency_ratio,
-        }
-        # Per-layer gradient means
-        wandb_metrics.update(layer_grad_means)
-        wandb.log(wandb_metrics, step=step)
+        }, step=step)
 
     print(
         f"Step {step:>8d} | "
@@ -1314,6 +1300,20 @@ def _run_validation(
         config.train.val_tokens,
         device,
     )
+
+    # Per-layer gradient mean (logged at validation steps only).
+    # evaluate() runs forward+backward so gradients are fresh.
+    if run is not None and hasattr(model, "blocks"):
+        layer_grads = {}
+        for i, block in enumerate(model.blocks):
+            grad_vals = []
+            for p in block.parameters():
+                if p.grad is not None:
+                    grad_vals.append(p.grad.abs().mean().item())
+            if grad_vals:
+                layer_grads[f"grad_mean/block_{i}"] = sum(grad_vals) / len(grad_vals)
+        wandb.log(layer_grads, step=step)
+
     if run is not None:
         wandb.log({"val_loss": val_loss}, step=step)
     print(f"  Val loss: {val_loss:.4f} (best: {best_val_loss:.4f})")
