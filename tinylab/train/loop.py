@@ -1132,6 +1132,17 @@ def _log_step(
             grad_norm += p.grad.norm().item() ** 2
     grad_norm = grad_norm**0.5
 
+    # Per-layer gradient mean (for monitoring gradient flow across blocks)
+    layer_grad_means = {}
+    if hasattr(model, "blocks"):
+        for i, block in enumerate(model.blocks):
+            grad_vals = []
+            for p in block.parameters():
+                if p.grad is not None:
+                    grad_vals.append(p.grad.abs().mean().item())
+            if grad_vals:
+                layer_grad_means[f"grad_mean/block_{i}"] = sum(grad_vals) / len(grad_vals)
+
     loss_val = loss.item()
     normalized_loss = loss_val / model_vocab_entropy
 
@@ -1143,32 +1154,32 @@ def _log_step(
     alpha = compute_alpha(loss_history, window=50)
 
     if run is not None:
-        wandb.log(
-            {
-                "loss": loss_val,
-                "normalized_loss": normalized_loss,
-                "lr": lr,
-                "tokens_seen": tokens_seen,
-                "step": step,
-                "throughput_tok_s": tok_per_sec,
-                "grad_norm": grad_norm,
-                "grad_overlap": grad_overlap,
-                "elapsed_s": elapsed,
-                "alpha": alpha,
-                "l3_mb": l3_mb,
-                "efficiency_ratio": efficiency_ratio,
-                # Timing breakdown
-                "prep_elapsed_s": prep_elapsed,
-                "batch_prep_elapsed_total": batch_prep_elapsed_total,
-                # Pareto metrics (logged every step)
-                "pareto_throughput": tok_per_sec,
-                "pareto_intelligence": 1.0 / max(loss_val, 1e-10),
-                "pareto_memory_efficiency": 1.0 / max(l3_mb, 1e-10),
-                "pareto_compute_efficiency": 1.0 / max(stored, 1),
-                "pareto_tps_lps": efficiency_ratio,
-            },
-            step=step,
-        )
+        wandb_metrics = {
+            "loss": loss_val,
+            "normalized_loss": normalized_loss,
+            "lr": lr,
+            "tokens_seen": tokens_seen,
+            "step": step,
+            "throughput_tok_s": tok_per_sec,
+            "grad_norm": grad_norm,
+            "grad_overlap": grad_overlap,
+            "elapsed_s": elapsed,
+            "alpha": alpha,
+            "l3_mb": l3_mb,
+            "efficiency_ratio": efficiency_ratio,
+            # Timing breakdown
+            "prep_elapsed_s": prep_elapsed,
+            "batch_prep_elapsed_total": batch_prep_elapsed_total,
+            # Pareto metrics (logged every step)
+            "pareto_throughput": tok_per_sec,
+            "pareto_intelligence": 1.0 / max(loss_val, 1e-10),
+            "pareto_memory_efficiency": 1.0 / max(l3_mb, 1e-10),
+            "pareto_compute_efficiency": 1.0 / max(stored, 1),
+            "pareto_tps_lps": efficiency_ratio,
+        }
+        # Per-layer gradient means
+        wandb_metrics.update(layer_grad_means)
+        wandb.log(wandb_metrics, step=step)
 
     print(
         f"Step {step:>8d} | "
