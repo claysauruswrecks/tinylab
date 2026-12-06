@@ -37,7 +37,8 @@ Shared weights aggregate gradients across visits. The conservative aligned regim
 
 ## See Also
 
-- [[looped-residual-scaling]] — full comparison: DeepNorm, DeepLoop, Loop-μP, and compromise scaling (p=3/8)
+- [[looped-residual-scaling]] — full comparison: DeepNorm, DeepLoop, Loop-μP, and compromise scaling (p=3/8), shallow (p=0.15)
+- [[looped-scaling-analysis]] — empirical p-sweep on our model (d256, N=8): gradient flow, loss progression, model comparison
 - [[looped-transformer]] — where DeepLoop applies
 - [[input-reinjection]] — boundary operator is a related technique
 - [[recursive-reasoning]] — FPRM uses different residual scaling

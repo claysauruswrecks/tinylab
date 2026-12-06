@@ -1034,7 +1034,7 @@ train-composition-optimized-smoke:
 		--device mps \
 		--compile \
 		--compile-mode max-autotune \
-		--wandb-project m2r-composition-optimized-smoke-$(shell date -u +%Y%m%dT%H%M%SZ)
+		--wandb-project composition-optimized-smoke-$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition optimized smoketest complete ==="
 

@@ -13,7 +13,7 @@ Standard residual scaling analyses (DeepNorm) assume each unrolled sublayer owns
 - Works when each layer has independent parameters
 - For N=8: α=2.0, β≈0.354, skip/branch ratio = 5.7×
 
-### DeepLoop (tied depth, p = 1/2) — current tinylab default
+### DeepLoop (tied depth, p = 1/2) — original tinylab default
 - α = (2N)^{1/2}, β = (8N)^{-1/2}
 - From: Li, Zhang, Guo, Gu, Wang "DeepLoop: Depth Scaling for Looped Transformers" (arXiv:2607.13491)
 - The tied-depth bound is M·κ_R·(β/α)² = O(1), where κ_R is the visit-alignment coefficient
@@ -36,13 +36,22 @@ Standard residual scaling analyses (DeepNorm) assume each unrolled sublayer owns
 - Alpha reduced 29%, beta increased 68%
 - Net effect: skip/branch ratio drops from 32× to 13.5×
 
+### Shallow (p = 0.15) — current tinylab default
+- α = (2N)^{0.15}, β = (8N)^{-0.15}
+- For N=8: α≈1.52, β≈0.542, skip/branch ratio = 2.8×
+- Best gradient flow observed: Block 4 gradients 10⁻¹³ (vs 10⁻¹² for DeepLoop, but still weak)
+- Block 0 gradients healthy: 7.61e-03 (stable across all p values)
+- **Key finding**: gradient problem is not scaling — it's parameter count. At 2.5M params, gradient signal is ~50× weaker than GPT-2 scale (125M params) regardless of alpha/beta.
+- Model closed 50.9% of unigram gap (loss 2.72 vs log(256)=5.55), perplexity 15.18
+- See `looped-scaling-analysis.md` for full empirical results and model comparison table.
+
 ## Looped Mamba-SSD literature
 
 ### Looped Mamba (arXiv:2607.10110)
 - First systematic study of looping Mamba backbones
 - Uses R=4 recurrent steps with N=6-8 Mamba layers (370M params)
 - **No DeepLoop scaling** — uses standard post-normalized loop with ε=1
-- Trains on 100B-150B tokens (vs. our 27M smoke test)
+- Trains on 100B-150B tokens (vs. our 7.28B tokens)
 - Three-stage training pipeline: (1) standard pre-training, (2) entropy-regularized adaptive compute, (3) exit-gate fine-tuning
 - Looped Mamba outperforms parameter-matched non-looped baselines on reasoning tasks
 
@@ -60,23 +69,28 @@ Standard residual scaling analyses (DeepNorm) assume each unrolled sublayer owns
 
 ## Practical recommendations for tinylab
 
-### Option A: Half-compromise scaling (p=3/8)
+### Option A: Shallow scaling (p=0.15) — **current default**
 Modify `tinylab/model/composition_model.py`:
-- Line 190: `self.alpha = (2 * self.N) ** 0.375`  (was `math.sqrt(2 * self.N)`)
-- Line 196: `init_alpha = 1.0 / (8 * self.N) ** 0.375`  (was `1.0 / math.sqrt(8 * self.N)`)
+- Line 190: `self.alpha = (2 * self.N) ** 0.15`
+- Line 196: `init_alpha = 1.0 / (8 * self.N) ** 0.15`
 
-This gives 2.38× better gradient flow while maintaining forward stability at d256.
+Best gradient flow observed. See `looped-scaling-analysis.md` for full results.
 
-### Option B: Train longer
-The looped Mamba paper trains 100B+ tokens. Our 27M is a smoke test. At 100M+ tokens, the weak gradient signal from DeepLoop would accumulate enough to move weights.
+### Option B: Push below p=0.15 (e.g. p=0.05)
+α = (2N)^0.05 ≈ 1.15, β = (8N)^-0.05 ≈ 0.74
+Stronger branch signal, weaker skip connection. Risk: skip path provides minimal memory of input.
 
-### Option C: Stochastic loop counts
-Sample R~U{1,2} at each training step (from LoopMDM paper). Exposes shared blocks to different effective depths. Standard practice in looped models.
+### Option C: Train longer
+At 2.5M params, gradient signal is ~50× weaker than GPT-2 scale (125M params) regardless of alpha/beta. The looped Mamba paper trains 100B+ tokens. Our 7.28B tokens is a start but likely insufficient. Expect to need ~50B+ tokens for meaningful gradient accumulation in looped blocks.
 
-### Option D: Combined approach (recommended)
-1. Apply half-compromise scaling (p=3/8)
-2. Train to at least 100M tokens
-3. Add stochastic R (R~U{1,2})
+### Option D: Increase parameter count
+The gradient problem is fundamentally about parameter count, not scaling. Doubling params to ~5M would give ~7× stronger gradient signal (scales as √params). Consider widening (d_model=512) or adding more looped blocks.
+
+### Option E: Combined approach (recommended)
+1. Keep shallow scaling (p=0.15)
+2. Train to at least 50B tokens
+3. Consider increasing params (d_model=512 or more blocks)
+4. Add stochastic R (R~U{1,2}) for better gradient diversity
 
 ## Key theoretical bounds
 
@@ -108,7 +122,8 @@ Once 1/N scaling is applied to the residual branch, the optimal learning rate is
 
 ## See Also
 
-- [[deeploop]] — the DeepLoop paper's p=1/2 scaling (our current default)
+- [[deeploop]] — the DeepLoop paper's p=1/2 scaling (original tinylab default)
+- [[looped-scaling-analysis]] — empirical p-sweep results and model comparison
 - [[looped-transformer]] — where residual scaling applies
 - [[mamba-3]] — Mamba-3 SSD architecture (complex-valued SSM, MIMO)
 - [[lo-go-attention]] — our LoGo hybrid attention (SSD local + SSD global)

@@ -40,7 +40,6 @@ model:
   type: composition
   vocab_size: 256
   window: 128        # SWA window for non-logo mixer blocks
-  # Mamba-3 alignment (arXiv:2603.15569)
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
   mamba3_bc_norm: true      # RMS normalization after B,C projections

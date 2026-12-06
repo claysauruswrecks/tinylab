@@ -1543,6 +1543,15 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - New concept page: DeepLoop, Loop-μP, DeepNorm, and half-compromise scaling (p=3/8)
 - Documents the gradient flow problem in looped models (tied-depth aggregation)
 - Covers looped Mamba-SSD literature (arXiv:2607.10110) and Mamba-3 SSD (arXiv:2603.15569)
-- Practical recommendations: half-compromise scaling (α=2.83, β=0.210 for N=8) gives 2.38× better gradient flow
-- References: DeepLoop, Loop-μP, Looped Mamba, Parcae, LoopMDM, RLT, Fixed-Point Reasoners
-- index.md updated: total pages 316
+|- Practical recommendations: half-compromise scaling (α=2.83, β=0.210 for N=8) gives 2.38× better gradient flow
+|- References: DeepLoop, Loop-μP, Looped Mamba, Parcae, LoopMDM, RLT, Fixed-Point Reasoners
+|- index.md updated: total pages 316
+
+## [2026-12-06] create | Looped Scaling Analysis
+
+- Created `concepts/looped-scaling-analysis.md` — Empirical study of alpha/beta scaling for CompositionModel (d256, N=8)
+- Tests three p values: 0.50 (DeepLoop), 0.375 (half-compromise), 0.15 (shallow)
+- Key finding: gradient problem is not scaling — it's parameter count (2.5M vs 125M = 50x weaker signal)
+- Model closed 50.9% of unigram gap (loss 2.72 vs log(256)=5.55), perplexity 15.18
+- Model comparison: 2,828 tok/param (our model) vs TinyLlama 2,727 vs GPT-2 80 vs Chinchilla-optimal 20
+- References all external papers and links back to `looped-residual-scaling.md`

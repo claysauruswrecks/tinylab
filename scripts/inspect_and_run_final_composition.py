@@ -27,7 +27,7 @@ from tinylab.train import build_model
 from tinylab.infer import generate, build_prompt, decode_generation, ids_to_text_unicode
 
 
-CKPT_PATH = Path(__file__).parent.parent / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__131072__20261205_0338.pt"
+CKPT_PATH = Path(__file__).parent.parent / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__131072__20261206_0448.pt"
 
 
 def section(title):
@@ -315,19 +315,28 @@ def run_inference(model, tokenizer, tokenizer_type):
         "Write a haiku about silicon.",
     ]
 
+    strategies = [
+        ("No penalties", {}),
+        ("LZ penalty", dict(lz_penalty_enabled=True, lz_alpha=0.15, lz_window=512, lz_buffer=32)),
+        ("DRY-C penalty", dict(dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0)),
+        ("LZ + DRY-C", dict(lz_penalty_enabled=True, lz_alpha=0.15, lz_window=512, lz_buffer=32,
+                            dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0)),
+    ]
+
     for q in questions:
-        prompt_ids = build_prompt(q, tokenizer_type, tokenizer)
-        generated, tok_s = generate(
-            model, prompt_ids, tokenizer, tokenizer_type,
-            max_new_tokens=64, temperature=0.0,
-            lz_penalty_enabled=True, lz_alpha=0.15,
-            dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0,
-        )
-        input_len = prompt_ids.shape[1]
-        text = decode_generation(generated, tokenizer, tokenizer_type, input_len)
-        print(f"\n  Q: {q}")
-        print(f"  A: {text}")
-        print(f"  Speed: {tok_s:.1f} tok/s")
+        print(f"\n{'─'*60}")
+        print(f"  Q: {q}")
+        for name, kwargs in strategies:
+            prompt_ids = build_prompt(q, tokenizer_type, tokenizer)
+            generated, tok_s = generate(
+                model, prompt_ids, tokenizer, tokenizer_type,
+                max_new_tokens=64, temperature=0.0,
+                **kwargs,
+            )
+            input_len = prompt_ids.shape[1]
+            text = decode_generation(generated, tokenizer, tokenizer_type, input_len)
+            print(f"\n  [{name}] ({tok_s:.1f} tok/s)")
+            print(f"  A: {text}")
 
 
 def run_sampled_inference(model, tokenizer, tokenizer_type):
@@ -340,19 +349,28 @@ def run_sampled_inference(model, tokenizer, tokenizer_type):
         "Write a short poem about numbers.",
     ]
 
+    strategies = [
+        ("No penalties", {}),
+        ("LZ penalty", dict(lz_penalty_enabled=True, lz_alpha=0.15, lz_window=512, lz_buffer=32)),
+        ("DRY-C penalty", dict(dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0)),
+        ("LZ + DRY-C", dict(lz_penalty_enabled=True, lz_alpha=0.15, lz_window=512, lz_buffer=32,
+                            dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0)),
+    ]
+
     for q in questions:
-        prompt_ids = build_prompt(q, tokenizer_type, tokenizer)
-        generated, tok_s = generate(
-            model, prompt_ids, tokenizer, tokenizer_type,
-            max_new_tokens=64, temperature=0.7, top_p=0.95,
-            lz_penalty_enabled=True, lz_alpha=0.15,
-            dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0,
-        )
-        input_len = prompt_ids.shape[1]
-        text = decode_generation(generated, tokenizer, tokenizer_type, input_len)
-        print(f"\n  Q: {q}")
-        print(f"  A: {text}")
-        print(f"  Speed: {tok_s:.1f} tok/s")
+        print(f"\n{'─'*60}")
+        print(f"  Q: {q}")
+        for name, kwargs in strategies:
+            prompt_ids = build_prompt(q, tokenizer_type, tokenizer)
+            generated, tok_s = generate(
+                model, prompt_ids, tokenizer, tokenizer_type,
+                max_new_tokens=64, temperature=0.7, top_p=0.95,
+                **kwargs,
+            )
+            input_len = prompt_ids.shape[1]
+            text = decode_generation(generated, tokenizer, tokenizer_type, input_len)
+            print(f"\n  [{name}] ({tok_s:.1f} tok/s)")
+            print(f"  A: {text}")
 
 
 def run_topk(model, tokenizer, tokenizer_type):
