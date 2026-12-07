@@ -316,10 +316,13 @@ class CompositionModel(nn.Module):
                 x = x * self.alpha + block_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
 
-                # Re-injection: Q Labs boundary operator BO(h,e) = RMSNorm(h) + alpha*e
+                # Re-injection: Q Labs boundary operator BO(h,e) = h + alpha*e
+                # Note: no second RMSNorm — the first RMSNorm already normalizes.
+                # A second RMSNorm on already-normalized data is a dead gradient
+                # path: block_out receives J_rms^N per round, crushing gradients
+                # to looped blocks (0.25^8 = 1.5e-5 with N=8).
                 if self.re_inject:
-                    h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                    x = h_norm + self.alpha_reinject * e
+                    x = x + self.alpha_reinject * e
 
         return self.nf(x)
 
