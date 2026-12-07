@@ -37,7 +37,7 @@ class CompositionModel(nn.Module):
     Architecture:
       - Layer 0: fixed anchor block (never looped). Its output is cached.
       - Layers 1..N-1: looped blocks, processed n_rounds times.
-      - Shallow scaling: alpha = (2N)^{0.025} skip, beta = (8N)^{-0.025} branch (p=0.025, ratio ~0.84x)
+      - Shallow scaling: alpha = (2N)^{0.0125} skip, beta = (8N)^{-0.0125} branch (p=0.0125, ratio ~0.92x)
 
     Args:
         c: ModelConfig.
@@ -186,13 +186,13 @@ class CompositionModel(nn.Module):
         # N = unrolled depth = looped_layers * n_rounds
         self.n_looped = c.n_layers - 1
         self.N = self.n_looped * n_rounds
-        self.alpha = (2 * self.N) ** 0.025   # skip connection scaling (shallow p=0.025, β/α≈0.84)
+        self.alpha = (2 * self.N) ** 0.0125   # skip connection scaling (shallow p=0.0125, β/α≈0.92)
 
         # Q Labs boundary operator: learnable re-injection scale α
         # Initialized from β = 1/sqrt(8N) as a sensible starting point.
         # The boundary operator BO(h,e) = RMSNorm(h) + αe improves the
         # scaling exponent (Chen et al., arXiv:2609.19107).
-        init_alpha = 1.0 / (8 * self.N) ** 0.025  # β from shallow scaling (p=0.025)
+        init_alpha = 1.0 / (8 * self.N) ** 0.0125  # β from shallow scaling (p=0.0125)
         self.alpha_reinject = nn.Parameter(
             torch.tensor(init_alpha, dtype=torch.get_default_dtype())
         )
