@@ -2,7 +2,7 @@
 
 Tests cover:
 - Initialization and parameter constraints
-- DeepLoop scaling (alpha = (2N)^{0.75}, alpha_reinject = (8N)^{-0.75})
+- DeepLoop scaling (alpha = (2N)^{0.5}, alpha_reinject = (8N)^{-0.5})
 - Q Labs boundary operator (RMSNorm(h) + alpha_reinject * e)
 - Sandwich architecture (anchor + looped blocks + readout)
 - Gradient flow and loss finite-ness
@@ -82,13 +82,13 @@ class TestCompositionInit:
 
 
 class TestCompositionDeepLoop:
-    """Tests for DeepLoop scaling (p=0.75) and Q Labs boundary."""
+    """Tests for DeepLoop scaling (p=0.5) and Q Labs boundary."""
     def test_alpha_computed_correctly(self):
-        """DeepLoop alpha = (2N)^{0.75} where N = n_looped * n_rounds."""
+        """DeepLoop alpha = (2N)^{0.5} where N = n_looped * n_rounds."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3)
         N = m.n_looped * m.n_rounds  # 2 * 3 = 6
-        expected = (2 * N) ** 0.75  # (12)^{0.75} ≈ 6.83
+        expected = (2 * N) ** 0.5  # (12)^{0.5} ≈ 3.464
         assert abs(m.alpha - expected) < 1e-6
 
     def test_alpha_amplifies_skip(self):
@@ -108,11 +108,11 @@ class TestCompositionDeepLoop:
         assert isinstance(m.alpha, float)
 
     def test_alpha_reinject_computed_correctly(self):
-        """Q Labs boundary: alpha_reinject = (8N)^{-0.75} init (DeepLoop)."""
+        """Q Labs boundary: alpha_reinject = (8N)^{-0.5} init (DeepLoop)."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3)
         N = m.n_looped * m.n_rounds
-        expected = 1.0 / (8 * N) ** 0.75
+        expected = 1.0 / (8 * N) ** 0.5
         assert abs(float(m.alpha_reinject) - expected) < 1e-6
 
     def test_alpha_reinject_is_parameter(self):
@@ -123,10 +123,10 @@ class TestCompositionDeepLoop:
         assert m.alpha_reinject.requires_grad
 
     def test_alpha_reinject_is_small(self):
-        """alpha_reinject < 0.2 for all configs (tight re-injection)."""
+        """alpha_reinject < 0.5 for all configs (tight re-injection)."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=1)
-        assert float(m.alpha_reinject) < 0.2
+        assert float(m.alpha_reinject) < 0.5
 
     def test_alpha_reinject_scales_with_N(self):
         """Larger N gives smaller alpha_reinject (inverse sqrt scaling)."""
@@ -432,11 +432,11 @@ class TestCompositionRounds:
         assert m3.N == 2 * 3  # 6
 
     def test_n_rounds_affects_alpha(self):
-        """DeepLoop alpha = (2N)^{0.75} scales with n_rounds."""
+        """DeepLoop alpha = (2N)^{0.5} scales with n_rounds."""
         c = _cfg(n_layers=3)
         m1 = CompositionModel(c, n_rounds=1)
         m3 = CompositionModel(c, n_rounds=3)
-        # alpha1 = (2*2)^{0.75} ≈ 2.38, alpha3 = (2*6)^{0.75} ≈ 6.83
+        # alpha1 = (2*2)^{0.5} ≈ 2.0, alpha3 = (2*6)^{0.5} ≈ 3.464
         assert m3.alpha > m1.alpha
 
 

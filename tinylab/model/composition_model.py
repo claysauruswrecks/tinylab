@@ -186,13 +186,13 @@ class CompositionModel(nn.Module):
         # N = unrolled depth = looped_layers * n_rounds
         self.n_looped = c.n_layers - 1
         self.N = self.n_looped * n_rounds
-        self.alpha = (2 * self.N) ** 0.75   # skip connection scaling (p=0.75 for gradient flow)
+        self.alpha = (2 * self.N) ** 0.5   # skip connection scaling (p=0.5 DeepLoop conservative aligned)
 
         # Q Labs boundary operator: learnable re-injection scale α
         # Initialized from β = 1/sqrt(8N) as a sensible starting point.
         # The boundary operator BO(h,e) = RMSNorm(h) + αe improves the
         # scaling exponent (Chen et al., arXiv:2609.19107).
-        init_alpha = 1.0 / (8 * self.N) ** 0.75  # β from p=0.75 scaling
+        init_alpha = 1.0 / (8 * self.N) ** 0.5  # β from p=0.5 DeepLoop scaling
         self.alpha_reinject = nn.Parameter(
             torch.tensor(init_alpha, dtype=torch.get_default_dtype())
         )
