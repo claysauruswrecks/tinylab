@@ -7,7 +7,7 @@ Key v0 defaults (deployed AMX spec):
   d_model=256, n_layers=6, layer_types=[lin, swa, swa, lin, swa, lin]
   q_heads=2, d_head=32, kv_heads=1, window=256, d_state=32
   d_ff=640, vocab_size=16384, readout=tied
-  act=relu2, rope_base=10000.0, rms_eps=1e-6
+  act=gelu, rope_base=10000.0, rms_eps=1e-6
   Total stored params: 7,492,448
 """
 
@@ -50,7 +50,7 @@ class ModelConfig(BaseModel):
     # MLP — deployed AMX spec: d_ff=640
     d_ff: int = 640
     d_ff_override: Optional[int] = None  # Override d_ff for ablation/testing
-    act: str = "relu2"
+    act: str = "gelu"
 
     # Spark Transformer: activation sparsity in FFN (arXiv:2506.06644)
     spark_density: float = 1.0  # 1.0 = disabled; 0.08 = 8% density (8x sparsity)
@@ -242,7 +242,7 @@ class ModelConfig(BaseModel):
                 object.__setattr__(self, "d_ff_e", self.d_ff // self.k_experts)
             if self.k_experts * self.d_ff_e != self.d_ff:
                 raise ValueError(f"k_experts * d_ff_e = {self.k_experts * self.d_ff_e} but d_ff is {self.d_ff}")
-            if self.act not in ("relu2", "silu"):
+            if self.act not in ("relu2", "silu", "gelu"):
                 raise ValueError(f"unknown act {self.act!r}")
 
         # Validate WASI rank

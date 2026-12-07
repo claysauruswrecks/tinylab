@@ -27,7 +27,7 @@ from tinylab.train import build_model
 from tinylab.infer import generate, build_prompt, decode_generation, ids_to_text_unicode
 
 
-CKPT_PATH = Path(__file__).parent.parent / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__131072__20261206_0448.pt"
+CKPT_PATH = Path(__file__).parent.parent / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__32768__20261207_0756.pt"
 
 
 def section(title):

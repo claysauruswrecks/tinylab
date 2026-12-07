@@ -136,7 +136,7 @@ class LoGoAttention(nn.Module):
         self.gate = nn.Sequential(
             nn.LayerNorm(d_model),
             nn.Linear(d_model, d_model // 4),
-            nn.ReLU(),
+            nn.LeakyReLU(0.1),
             nn.Linear(d_model // 4, 1),
         )
 

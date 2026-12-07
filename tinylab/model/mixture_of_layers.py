@@ -101,7 +101,7 @@ class ThinBlock(nn.Module):
         # MLP sub-layer with inner residual
         gate = self.mlp_gate(x)
         up = self.mlp_up(x)
-        mlp_out = self.mlp_down(F.silu(gate) * up)
+        mlp_out = self.mlp_down(F.gelu(gate) * up)
         x = x + mlp_out
 
         return x

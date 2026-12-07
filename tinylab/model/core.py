@@ -455,7 +455,7 @@ class LinearAttentionBlock(nn.Module):
 
         # Pre-MLP normalization + GLU
         h2 = self.n2(x)
-        return x + self.d(F.silu(self.g(h2)) * self.u(h2))
+        return x + self.d(F.gelu(self.g(h2)) * self.u(h2))
 
 
 class ModelMixin:

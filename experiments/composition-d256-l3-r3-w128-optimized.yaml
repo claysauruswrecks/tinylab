@@ -20,7 +20,7 @@ data:
   tokenizer: unicode
 
 model:
-  act: relu2
+  act: gelu
   d_ff: 128
   d_head: 64
   d_model: 256

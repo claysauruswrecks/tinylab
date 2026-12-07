@@ -190,7 +190,7 @@ def _body(x, gu, down, gate):
     """
     h = torch.mm(x, gu.t())
     f = down.shape[0]
-    a = F.silu(h[:, :f]) * h[:, f:] if _ACT == "silu" else F.relu(h[:, :f]) ** 2 * h[:, f:]
+    a = F.silu(h[:, :f]) * h[:, f:] if _ACT == "silu" else F.relu(h[:, :f]) ** 2 * h[:, f:] if _ACT == "relu2" else F.gelu(h[:, :f]) * h[:, f:]
     return torch.mm(a * gate, down)
 
 

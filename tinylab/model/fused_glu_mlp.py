@@ -60,4 +60,4 @@ class FusedGLUMLP(nn.Module):
         """
         gu = self.w_gu(x)  # [B, S, 2*H] — one matmul instead of two
         gate, up = gu.chunk(2, dim=-1)  # each [B, S, H]
-        return self.w3(F.silu(gate) * up)  # [B, S, D]
+        return self.w3(F.gelu(gate) * up)  # [B, S, D]

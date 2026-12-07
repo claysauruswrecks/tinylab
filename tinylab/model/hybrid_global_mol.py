@@ -195,7 +195,7 @@ class SharedLoGoBlock(nn.Module):
         self.w_g = nn.Parameter(torch.randn(self.d_model) * 0.02)
         self.gate_mlp = nn.Sequential(
             nn.Linear(self.d_model, self.d_model // 4),
-            nn.SiLU(),
+            nn.LeakyReLU(0.1),
             nn.Linear(self.d_model // 4, 1),
         )
 
@@ -213,7 +213,7 @@ class SharedLoGoBlock(nn.Module):
         # MLP (GLU)
         self.gate_mlp_ff = nn.Sequential(
             nn.Linear(self.d_model, self.d_model),
-            nn.SiLU(),
+            nn.LeakyReLU(0.1),
             nn.Linear(self.d_model, self.d_model),
         )
 
@@ -362,7 +362,7 @@ class ThinLoGoBlock(nn.Module):
         self.w_g = nn.Parameter(torch.randn(d_thin) * 0.02)
         self.gate_mlp = nn.Sequential(
             nn.Linear(d_thin, d_thin // 4),
-            nn.SiLU(),
+            nn.LeakyReLU(0.1),
             nn.Linear(d_thin // 4, 1),
         )
 
@@ -373,7 +373,7 @@ class ThinLoGoBlock(nn.Module):
         d_ff = getattr(c, "d_ff", 512)
         self.gate_mlp_ff = nn.Sequential(
             nn.Linear(d_thin, d_ff),
-            nn.SiLU(),
+            nn.LeakyReLU(0.1),
             nn.Linear(d_ff, d_thin),
         )
 
