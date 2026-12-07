@@ -1554,4 +1554,11 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - Key finding: gradient problem is not scaling — it's parameter count (2.5M vs 125M = 50x weaker signal)
 - Model closed 50.9% of unigram gap (loss 2.72 vs log(256)=5.55), perplexity 15.18
 - Model comparison: 2,828 tok/param (our model) vs TinyLlama 2,727 vs GPT-2 80 vs Chinchilla-optimal 20
-- References all external papers and links back to `looped-residual-scaling.md`
+|- References all external papers and links back to `looped-residual-scaling.md`
+## [2026-12-06] create | looped-mamba-gradient-flow.md
+- Comprehensive research synthesis on looped Mamba-SSD gradient flow
+- Confirmed small gradients in looped layers ARE a problem (rho=0.35-0.88, truncated BPTT loses 30-90%)
+- Key finding: going p smaller makes gradient suppression WORSE — all working models use beta/alpha << 1
+- DeepLoop p=1/2 gives beta/alpha=1/(4N)=0.0125 for N=40 — 73x smaller than our current setting
+- Recommended direction: increase p toward DeepNorm (p=1/4) or DeepLoop (p=1/2)
+- Summarizes 6 papers: DeepLoop, Loop-muP, CHASE/Looped Mamba, Parcae, FLT, Closing the Loop

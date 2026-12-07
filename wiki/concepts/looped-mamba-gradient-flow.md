@@ -1,0 +1,121 @@
+---
+title: Looped Mamba-SSD Gradient Flow — Research Findings
+date: 2026-12-06
+authors: [0xgang]
+status: verified
+---
+
+# Looped Mamba-SSD Gradient Flow — Research Findings
+
+## 1. Are small gradients in looped layers a problem?
+
+**Yes, but not the way you might think.** The literature shows two distinct issues:
+
+### Issue A: Gradient vanishing in early loops
+When the backward signal shrinks per loop by a factor rho, the lost gradient for truncated BPTT is approximately rho^k. Trained models show rho in the range 0.35–0.88:
+
+| Model | Loops (R) | rho | Lost gradient at k=1 |
+|-------|-----------|-----|---------------------|
+| SmolLM2 | 8 | 0.35 | 30% |
+| Parcae-370m | 16 | 0.81 | 82% |
+| Huginn-3.5B | 32 | 0.88 | 90% |
+| Ouro-1.4B | 4 | 1.88 (growing) | 92% |
+
+At rho=0.81, keeping only the last loop loses 82% of the gradient. This is a real problem for truncated BPTT.
+
+### Issue B: Weight-sharing correlation amplifies both forward and backward effects
+Loop-muP (Theorem 1) proves that weight sharing makes successive loop-step updates correlated, changing the squared-norm accumulation from Theta(N) (random walk) to Theta(N^2) (linear norm growth). This means:
+
+- Forward pass: residual-stream norm grows as N, requiring epsilon=1/N (not 1/sqrt(N))
+- Backward pass: the same update is read by all R visits in the next forward pass
+
+### Issue C: Input-gradient vanishing at fixed points
+Stability and Generalization in Looped Transformers (2604.15259) shows that if the spectral radius of the Jacobian at a fixed point is rho(J)<1, then dx_T/dx_0 converges to 0 exponentially. This is a fundamental problem: if the loop converges to a stable fixed point, gradients vanish completely.
+
+## 2. How others got looped models to work
+
+### DeepLoop (Princeton, 2607.13491)
+- **Scaling**: alpha=(2N)^{1/2}, beta=(8N)^{-1/2} (p=1/2)
+- **Key insight**: Tied-depth requires p>=1/2 in the conservative aligned regime (gamma=1)
+- **Result**: Trained GPT-2 small (125M) with R=3,5,7 on H200 GPUs
+- **Compute**: 22 GPU-hours for R=3 at small scale
+- **Finding**: p<0.45 fails to escape loss floor; p>=0.55 works but higher p gives worse loss
+
+### Loop-muP (2606.18524)
+- **Scaling**: epsilon = lambda/(N * sqrt(L)) for L unique layers looped N times
+- **Key insight**: 1/N controls within-loop correlation; 1/sqrt(L) controls across-layer variance
+- **LR transfer**: Optimal LR depends only on L, not N — can transfer from small to large N
+- **Result**: Trained Llama-style pre-norm Transformers with N up to 64
+
+### CHASE / Looped Mamba (2607.10110)
+- **Architecture**: Looped Mamba-2 (N=3 layers, R=4 steps)
+- **Training**: 100B tokens, 370M params, 8 H100 GPUs
+- **Key difference**: Uses standard Mamba-2 (not SSD), trained 3 stages
+- **Result**: Competitive with non-looped models at same parameters
+
+### Parcae (2604.12946)
+- **Architecture**: Loop Mamba-2 with spectral-norm constrained injection
+- **Training**: 1.3B params, 16 loops
+- **Key insight**: Instability comes from unconstrained spectral radius of A matrix
+- **Fix**: Parameterize A as negative diagonal matrix: A = Diag(-exp(log_A))
+- **Result**: 6.3% lower validation perplexity than prior looped models
+
+### Fully Looped Transformer (2605.18797)
+- **Architecture**: Exposes recurrent state to every layer (FLA) + Attention Injection
+- **Result**: Stable through 12 loops; baseline LT collapses at 9 loops
+
+### Closing the Loop (2610.00673)
+- **Architecture**: Ouro-style with exit gate
+- **Training**: 310B tokens (210B pretrain + 100B mid-train), 1.4B params
+- **Key fix**: LR warmup prevents early exit-gate collapse; beta=0.15 enables recovery
+- **Result**: 25x smaller than Ouro-1.4B, 3% of training compute
+
+## 3. What this means for our model
+
+### The gradient values we see (p=0.0125):
+- Block 0: 9.75e-05 (first block, normal)
+- Block 1: 1.39e-24 (near-zero)
+- Block 2: 4.46e-20 (near-zero)
+- Block 3: 1.52e-15 (near-zero)
+- Block 4: 4.52e-11 (weak)
+
+### The problem:
+Our p=0.0125 gives alpha=1.035, beta=0.949. The ratio beta/alpha=0.92 is close to 1:1. The papers show:
+
+- DeepLoop (p=1/2): beta/alpha = 1/(4N) = 1/80 = 0.0125 for N=40
+- Loop-muP: epsilon=1/N = 1/40 = 0.025 for N=40
+- Our p=0.10: beta/alpha = 0.50
+- Our p=0.0125: beta/alpha = 0.92
+
+**Our beta/alpha is 73x LARGER than DeepLoop's recommended ratio.** This means the branch (beta) is almost as large as the skip (alpha), so the residual branch output dominates and the gradient flow through the branch is suppressed because the skip path absorbs most of the signal.
+
+### The fix:
+All working looped models use beta/alpha << 1. The papers converge on:
+
+1. **DeepLoop p=1/2**: beta/alpha = 1/(4N). For N=40, this is 0.0125. This is the most conservative, guaranteed-stable choice.
+2. **Loop-muP epsilon=1/N**: For N=40, this is 0.025. More aggressive but empirically better loss.
+3. **Empirical sweet spot**: DeepLoop's p-sweep shows p<0.45 fails; the best loss is at p=0.45-0.50.
+
+### Our mistake:
+We went the wrong direction. Lowering p makes beta/alpha closer to 1, which makes the problem WORSE. We should go the OTHER way — increase p to make beta/alpha smaller.
+
+### Recommended direction:
+- **p=0.25 (DeepNorm)**: alpha=(2N)^{0.25} = 2.38, beta=(8N)^{-0.25} = 0.42, ratio = 0.18
+- **p=0.375 (between DeepNorm and DeepLoop)**: alpha=(2N)^{0.375} = 3.05, beta=(8N)^{-0.375} = 0.26, ratio = 0.085
+- **p=0.50 (DeepLoop)**: alpha=(2N)^{0.50} = 4.00, beta=(8N)^{-0.50} = 0.18, ratio = 0.044
+
+The DeepNorm p=1/4 is the DEEPER version of what we need — not shallower.
+
+## 4. Summary of key takeaways
+
+1. **Small gradients in looped layers ARE a problem** — confirmed by multiple papers. The backward signal shrinks per loop (rho=0.35-0.88), and truncated BPTT loses 30-90% of gradient.
+
+2. **The fix is NOT to make p smaller.** Making p smaller moves beta/alpha toward 1, which makes gradient suppression WORSE. All working models use beta/alpha << 1.
+
+3. **DeepLoop p=1/2 is the conservative stable choice.** It gives beta/alpha = 1/(4N) = 0.0125 for N=40. This is 73x smaller than our current p=0.0125 setting.
+
+4. **Looped Mamba training requires massive scale.** CHASE used 100B tokens, 370M params, 8 H100s. Our 2.5M param model is 148x smaller.
+
+5. **Spectral-norm constraints matter.** Parcae found that unconstrained spectral radius of A causes instability. This is a separate concern from alpha/beta scaling.
+
+6. **Exit-gate collapse is a real risk.** "Closing the Loop" shows that LR warmup and beta>=0.15 are needed to prevent the exit gate from collapsing to the first loop.
