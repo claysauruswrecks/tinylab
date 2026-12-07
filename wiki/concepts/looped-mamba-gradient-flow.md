@@ -82,18 +82,18 @@ Stability and Generalization in Looped Transformers (2604.15259) shows that if t
 ### The problem:
 Our p=0.0125 gives alpha=1.035, beta=0.949. The ratio beta/alpha=0.92 is close to 1:1. The papers show:
 
-- DeepLoop (p=1/2): beta/alpha = 1/(4N) = 1/80 = 0.0125 for N=40
-- Loop-muP: epsilon=1/N = 1/40 = 0.025 for N=40
+- DeepLoop (p=1/2): beta/alpha = 1/(4N) = 1/(4*36) = 0.0069 for N=36 (GPT-2 small, R=3)
+- Loop-muP: epsilon=1/N = 1/36 = 0.028 for N=36
 - Our p=0.10: beta/alpha = 0.50
 - Our p=0.0125: beta/alpha = 0.92
 
-**Our beta/alpha is 73x LARGER than DeepLoop's recommended ratio.** This means the branch (beta) is almost as large as the skip (alpha), so the residual branch output dominates and the gradient flow through the branch is suppressed because the skip path absorbs most of the signal.
+**Our p=0.0125 beta/alpha is 132x LARGER than DeepLoop's recommended ratio (0.0069).** This means the branch (beta) is almost as large as the skip (alpha), so the residual branch output dominates and the gradient flow through the branch is suppressed because the skip path absorbs most of the signal.
 
 ### The fix:
 All working looped models use beta/alpha << 1. The papers converge on:
 
-1. **DeepLoop p=1/2**: beta/alpha = 1/(4N). For N=40, this is 0.0125. This is the most conservative, guaranteed-stable choice.
-2. **Loop-muP epsilon=1/N**: For N=40, this is 0.025. More aggressive but empirically better loss.
+1. **DeepLoop p=1/2**: beta/alpha = 1/(4N). For N=36 (GPT-2 small), this is 0.0069. For N=56 (R=7), this is 0.0045.
+2. **Loop-muP epsilon=1/N**: For N=36, this is 0.028. More aggressive but empirically better loss.
 3. **Empirical sweet spot**: DeepLoop's p-sweep shows p<0.45 fails; the best loss is at p=0.45-0.50.
 
 ### Our mistake:
@@ -102,7 +102,7 @@ We went the wrong direction. Lowering p makes beta/alpha closer to 1, which make
 ### Recommended direction:
 - **p=0.25 (DeepNorm)**: alpha=(2N)^{0.25} = 2.38, beta=(8N)^{-0.25} = 0.42, ratio = 0.18
 - **p=0.375 (between DeepNorm and DeepLoop)**: alpha=(2N)^{0.375} = 3.05, beta=(8N)^{-0.375} = 0.26, ratio = 0.085
-- **p=0.50 (DeepLoop)**: alpha=(2N)^{0.50} = 4.00, beta=(8N)^{-0.50} = 0.18, ratio = 0.044
+- **p=0.50 (DeepLoop)**: alpha=(2N)^{0.50} = 4.00, beta=(8N)^{-0.50} = 0.125, ratio = 0.031
 
 The DeepNorm p=1/4 is the DEEPER version of what we need — not shallower.
 
@@ -145,7 +145,7 @@ Going p smaller (toward 0) makes it worse. Going p larger (toward 0.50) is the c
 
 2. **The fix is NOT to make p smaller.** Making p smaller moves beta/alpha toward 1, which makes gradient suppression WORSE. All working models use beta/alpha << 1.
 
-3. **DeepLoop p=1/2 is the conservative stable choice.** It gives beta/alpha = 1/(4N) = 0.0125 for N=40. This is 73x smaller than our current p=0.0125 setting.
+3. **DeepLoop p=1/2 is the conservative stable choice.** It gives beta/alpha = 1/(4N) = 0.0069 for N=36. This is 132x smaller than our p=0.0125 setting.
 
 4. **Looped Mamba training requires massive scale.** CHASE used 100B tokens, 370M params, 8 H100s. Our 2.5M param model is 148x smaller.
 
