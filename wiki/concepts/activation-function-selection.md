@@ -15,7 +15,54 @@ sources: [raw/articles/looping-methods-empirical-findings.md]
 
 Our CompositionModel (d256, 5 looped blocks × 2 rounds = N=8 unrolled depth) suffers from **gradient death in looped blocks 1–4**. At 3.18B tokens trained, Block 0 receives healthy gradients (3.85e-02) but Blocks 1–4 receive near-zero gradients (<1e-10), indicating that the backward signal cannot flow through the looped depth.
 
-The root cause is **activation function selection** in the main computational paths. Multiple cascading nonlinearities with near-zero or zero derivatives compound across looped rounds, killing the gradient before it reaches the block weights.
+Two root causes were identified and fixed:
+
+1. **Activation function selection** — SiLU/ReLU cascading kills gradient derivatives
+2. **DeepLoop scaling exponent too high** — p=0.75 makes skip path too dominant, starving block gradients
+
+Both were fixed. See below for details.
+
+## Root Cause 1: DeepLoop Scaling (p=0.75 too high)
+
+### The Problem
+
+Our model used `alpha = (2N)^{0.75}` for N=8, giving alpha=8.0. This is **2× larger** than the DeepLoop conservative aligned value of `alpha = (2N)^{0.5} = 4.0`.
+
+The skip path gradient through the RMSNorm is proportional to `alpha × 0.5` (RMSNorm projection ≈ 0.5 in most directions). With alpha=8.0:
+- Skip gradient per layer: 8.0 × 0.5 = 4.0
+- Block params receive only `1/alpha = 1/8 = 0.125` of gradient through the skip path
+- After RMSNorm projection: effectively ~0.06 of gradient
+
+### The Fix: p=0.5 (DeepLoop Conservative Aligned)
+
+The DeepLoop paper (arXiv:2607.13491) proves that for looped transformers with tied depth, the conservative aligned exponent is **p=0.5**, not p=0.25 (DeepNorm) or higher.
+
+| Exponent p | alpha | block_path gradient | Skip dominance |
+|-----------|-------|-------------------|----------------|
+| 0.25 (DeepNorm) | 2.0 | 0.50 | 2× |
+| **0.5 (DeepLoop)** | **4.0** | **0.25** | **4×** |
+| 0.75 (was) | 8.0 | 0.125 | 8× |
+
+The `init_alpha_reinject` also changed from `(8N)^{-0.75} = 0.044` to `(8N)^{-0.5} = 0.125` — a 3× larger initial re-injection signal.
+
+### Why p=0.75 Made Things Worse
+
+Higher alpha makes the skip path more dominant. The block's contribution must overcome a larger skip to change x. In gradient terms, the block params receive gradients proportional to `1/alpha` through the skip path. RMSNorm's projection Jacobian (which is contractive in most directions and annihilates the constant direction) further shrinks these already-small gradients.
+
+The `alpha_reinject` learned to 1.383 from init 0.044 (31× increase) because the model could not learn through the looped blocks — it amplified the layer-0 bypass signal instead. This does not fix gradient flow TO the looped blocks.
+
+### Implementation
+
+- `tinylab/model/composition_model.py`: `(2 * self.N) ** 0.75` → `(2 * self.N) ** 0.5`
+- `tinylab/model/composition_model.py`: `(8 * self.N) ** 0.75` → `(8 * self.N) ** 0.5`
+- Tests updated to expect p=0.5 values
+
+### Sources
+
+- DeepLoop: Depth Scaling for Looped Transformers (arXiv:2607.13491) — Proposition 3.1 proves p ≥ (1+γ)/4, where γ=1 for aligned visits gives p=0.5
+- LayerNorm as Implicit Gain Control in Looped Transformers (arXiv:2607.10681) — proves RMSNorm Jacobian is projection-like; operator norm exceeds 1 when spectral radius < 1
+
+## Root Cause 2: Activation Function Selection
 
 ## Diagnosis
 
@@ -152,15 +199,20 @@ Forward and backward pass on a 3-layer CompositionModel with new activations:
 ## Impact on Training
 
 ### Expected Improvements
-1. **Gradient flow restored** in looped blocks 1-4 — the primary structural fix
-2. **Faster convergence** — stronger gradient signal per step means fewer steps to reach target loss
-3. **Better depth extrapolation** — with healthy gradients, the model can learn to use more loop rounds
-4. **Reduced alpha_reinject pressure** — the trainable alpha_reinject parameter (currently learned to 1.383 from 0.044 init) should converge to a more reasonable value when gradient flow is structurally sound
+
+1. **DeepLoop scaling fix (p=0.75→0.5)**: Block params receive 2× more gradient through the skip path (0.25 vs 0.125). Alpha is 4.0 instead of 8.0, reducing skip dominance.
+2. **Activation fix**: GELU/LeakyReLU restores gradient derivatives in the main computational path (27% signal remaining vs 0.4% with SiLU).
+3. **Combined effect**: Both fixes work together — the skip path now has the right magnitude (p=0.5) AND the block path has healthy derivatives (GELU/LeakyReLU).
+4. **Faster convergence**: Stronger gradient signal per step means fewer steps to reach target loss.
+5. **Better depth extrapolation**: With healthy gradients, the model can learn to use more loop rounds.
+6. **Reduced alpha_reinject pressure**: The trainable alpha_reinject parameter should converge to a more reasonable value when gradient flow is structurally sound.
 
 ### Risks
-1. **GELU is slightly more expensive** than SiLU (extra multiply), but the difference is negligible compared to the matmul bottleneck (bmm 37%, mm 30%, mul 17%)
-2. **LeakyReLU in gates** may change the gate distribution slightly — should monitor gate utilization metrics
-3. **No pretraining with these activations** — this is a novel combination for our architecture
+
+1. **GELU is slightly more expensive** than SiLU (extra multiply), but negligible compared to the matmul bottleneck.
+2. **LeakyReLU in gates** may change the gate distribution slightly — should monitor gate utilization metrics.
+3. **No pretraining with p=0.5 scaling** — this is a novel combination for our architecture. The 3.2B checkpoint was trained with p=0.75 and will need to be retrained from scratch (or with careful transfer learning).
+4. **Old checkpoints incompatible**: The alpha_reinject tensor shape is the same, but the init value changed. Loading a p=0.75 checkpoint into a p=0.5 model will have alpha_reinject at 0.044 (p=0.75 init) instead of 0.125 (p=0.5 init). This is fine for training from the checkpoint — the optimizer will adjust.
 
 ### Config Change
 
