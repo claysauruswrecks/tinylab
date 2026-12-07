@@ -70,7 +70,7 @@ Stability and Generalization in Looped Transformers (2604.15259) shows that if t
 - **Key fix**: LR warmup prevents early exit-gate collapse; beta=0.15 enables recovery
 - **Result**: 25x smaller than Ouro-1.4B, 3% of training compute
 
-## 3. What this means for our model
+## 4. What this means for our model
 
 ### The gradient values we see (p=0.0125):
 - Block 0: 9.75e-05 (first block, normal)
@@ -106,7 +106,40 @@ We went the wrong direction. Lowering p makes beta/alpha closer to 1, which make
 
 The DeepNorm p=1/4 is the DEEPER version of what we need — not shallower.
 
-## 4. Summary of key takeaways
+## 5. Empirical p=0.15 vs p=0.0125 comparison (2026-12-06)
+
+### The surprise: p=0.15 has WORSE gradients than p=0.0125
+
+When we loaded the p=0.15 checkpoint (0448, 7.28B tokens) with p=0.15 code:
+
+| Block | p=0.15 (0448) | p=0.0125 (1759) |
+|-------|---------------|-----------------|
+| 0 | 5.96e-03 | 9.75e-05 |
+| 1 | 4.91e-33 | 1.39e-24 |
+| 2 | 5.88e-27 | 4.46e-20 |
+| 3 | 1.37e-20 | 1.52e-15 |
+| 4 | 2.82e-13 | 4.52e-11 |
+
+**Both are essentially zero in blocks 1-4.** p=0.15 is actually worse than p=0.0125 in the looped blocks. This means the gradient vanishing is NOT just about the alpha/beta ratio — it's a structural issue with how the backward signal flows through the looped depth.
+
+### Why both fail
+Even with alpha=1.516 and beta_reinject=0.637 (ratio=0.42), the gradient signal is completely suppressed in looped blocks. The root cause appears to be:
+
+1. **Alpha_reinject learned to suppress branch output**: During the 7.28B token training, alpha_reinject moved from 0.536 to 0.637 — but the optimizer never pushed it high enough to restore gradient flow. The branch output remains too small relative to the skip.
+
+2. **The skip path absorbs all gradient**: With alpha=1.516, the skip connection dominates the residual stream. Backprop flows through the skip path (no weights to update) but the gradient for the branch weights is tiny because the skip path provides a much lower-loss path through the residual.
+
+3. **This matches DeepLoop's own finding**: DeepLoop trains at 125M params with alpha=4.0, beta=0.125. Our alpha=1.516 is too SMALL — the skip connection needs to be LARGER relative to the branch to stabilize the forward pass, which paradoxically makes gradient flow worse for training.
+
+### Conclusion
+The gradient vanishing is structural, not just scaling. The fix requires either:
+- **Much larger alpha** (p=0.50, alpha=4.0) to match DeepLoop's scaling
+- **Architectural changes** (e.g., exit gates, attention injection) to preserve gradient signal
+- **Massive scale** (100B+ tokens) to accumulate weak signals
+
+Going p smaller (toward 0) makes it worse. Going p larger (toward 0.50) is the correct direction.
+
+## 6. Summary of key takeaways
 
 1. **Small gradients in looped layers ARE a problem** — confirmed by multiple papers. The backward signal shrinks per loop (rho=0.35-0.88), and truncated BPTT loses 30-90% of gradient.
 
