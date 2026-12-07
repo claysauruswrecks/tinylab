@@ -92,6 +92,18 @@ The gradient problem is fundamentally about parameter count, not scaling. Doubli
 3. Consider increasing params (d_model=512 or more blocks)
 4. Add stochastic R (R~U{1,2}) for better gradient diversity
 
+### Option F: Activation function fix (applied 2026-12-07) ✅
+
+The scaling approach alone cannot fix gradient death. The activation functions compound near-zero derivatives across looped rounds:
+- **FusedGLUMLP:** SiLU → GELU (mean deriv 0.84 vs 0.76, no zero-gradient trough)
+- **LoGo gate:** ReLU → LeakyReLU(0.1) (preserves negative gate scores)
+- **Hybrid MoL gates:** SiLU → LeakyReLU(0.1)
+- **MoE expert:** ReLU² → SiLU (ST-MoE standard)
+
+Smoke test: 0 dead gradients out of 27 params after activation fix. See [[activation-function-selection]] for full details.
+
+**Recommended combination:** Activation fix (Option F) + proper scaling (Option A or E) + sufficient training tokens (Option C).
+
 ## Key theoretical bounds
 
 ### DeepLoop perturbation bound (Prop 3.1, arXiv:2607.13491)

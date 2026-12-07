@@ -152,3 +152,19 @@ Going p smaller (toward 0) makes it worse. Going p larger (toward 0.50) is the c
 5. **Spectral-norm constraints matter.** Parcae found that unconstrained spectral radius of A causes instability. This is a separate concern from alpha/beta scaling.
 
 6. **Exit-gate collapse is a real risk.** "Closing the Loop" shows that LR warmup and beta>=0.15 are needed to prevent the exit gate from collapsing to the first loop.
+
+## 7. Activation Function Fix (2026-12-07)
+
+The gradient vanishing diagnosed above has a **second root cause** beyond scaling: activation function selection. The SiLU→GELU and ReLU→LeakyReLU switch documented in [[activation-function-selection]] addresses the structural gradient death in looped blocks.
+
+After the activation fix, smoke tests show 0 dead gradients out of 27 parameters (vs. blocks 1-4 receiving <1e-10 before). This is a necessary but not sufficient fix — the model still needs proper scaling (p value) and sufficient training tokens to realize the improvement.
+
+### Current Activation Inventory
+
+| Component | Before | After | Rationale |
+|-----------|--------|-------|-----------|
+| FusedGLUMLP FFN | SiLU | **GELU** | Mean deriv 0.84, no zero-gradient trough |
+| LoGo gate MLP | ReLU | **LeakyReLU(0.1)** | Preserves negative gate scores |
+| Hybrid MoL gates | SiLU | **LeakyReLU(0.1)** | Same as LoGo gate |
+| MoE expert | ReLU² | **SiLU** (default) | ST-MoE standard; GELU configurable |
+| SSD/Mamba-3 | Linear | **Linear** | No activation in SSM |

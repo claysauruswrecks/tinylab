@@ -84,7 +84,7 @@ The architecture is a **compiler/roofline paper wearing an LM costume**. Choices
 
 1. **Few layers (6)** — reduces dispatch overhead per sequence
 2. **Hybrid linear/SWA attention** — avoids full softmax quadratic cost at 4k context
-3. **ReLU² activation** — cheaper, AMX-friendly, no gate projection (vs SwiGLU)
+3. **GELU activation** (tinylab switched from ReLU² on 2026-12-07 for gradient flow in looped blocks)
 4. **Tied embeddings** — reduces param count
 5. **GQA-ish (2:1)** — balances attention quality with memory bandwidth
 6. **doc_isolation** — critical for packed multi-doc sequences (SWA leaks otherwise)

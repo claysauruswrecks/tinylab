@@ -58,6 +58,7 @@ Total wiki pages: 337
 ||- [[sliding-window-vs-linear-attention|Sliding-Window vs Linear Attention]] — Static sink+window mask (SWA(64,4)) recovers 93% teacher MMLU with zero training; 2–10× better than linear retrofits on long-context; O(w) memory, no weight updates
 ||- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
 ||- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
+||- [[activation-function-selection|Activation Function Selection — Looped Transformer Gradient Flow]] — **NEW 2026-12-07** — Why GELU replaces SiLU in FusedGLUMLP, LeakyReLU replaces ReLU in gates, and SiLU replaces relu2 in MoE experts; gradient flow restored in looped blocks
 ||- [[gated-deltanet-2|Gated DeltaNet-2]] — Decoupled erase/write gates in delta-rule linear attention; recurrent+SWA hybrid; NVIDIA 2026
 ||- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
 |- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking

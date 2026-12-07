@@ -48,8 +48,16 @@ Validates dynamic per-token routing for attention span. Key insight: the questio
 - **vs MiniCPM-SALA:** LoGo is per-token dynamic; SALA is per-layer static (75/25 ratio). SALA's transformer-to-hybrid paradigm is transferable; LoGo requires training from scratch with coupled branches.
 - **vs SSA/Gist Tokens:** LoGo routes at decode time; SSA pretrains gist tokens for selective unfolding. SSA needs no arch changes; LoGo needs arch changes but provides exact full-context access.
 
+## Implementation in tinylab
+
+- **Gate MLP:** `LayerNorm → Linear → LeakyReLU(0.1) → Linear → sigmoid` — switched from ReLU on 2026-12-07 to preserve negative gate scores and prevent dead gates
+- **Local branch:** SSD mode (configurable to SWA)
+- **Global branch:** SSD mode
+- **Blend:** Learnable gate controls local/global mix
+
 ## See Also
 
+- [[activation-function-selection]] — why LeakyReLU(0.1) in gate MLPs
 - [[architecture-search-methodology]]
 - [[sliding-window-attention]]
 - [[banded-swa]]

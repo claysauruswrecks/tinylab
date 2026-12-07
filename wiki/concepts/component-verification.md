@@ -117,10 +117,10 @@ For composable design tables and implemented methods, see [[component-verificati
 - **Additional context:** Baharav et al. (NeurIPS 2024) "Adaptive Sampling for Efficient Softmax Approximation" shows AdaptiveSoftmax yields >10x gain over full softmax computation on most datasets, up to 30x for Mistral7B on Wikitext. Our implementation is a factorized head (hierarchical), not the Baharav adaptive partitioning — different approach but complementary goals.
 
 ### 11. GLU Variants — arXiv:2002.05202 ✅ VERIFIED
-- **File:** `tinylab/model/core.py::Block` (SiLU gate), `tinylab/model/moe.py` (ReLU²)
+|- **File:** `tinylab/model/core.py::Block` (GELU gate), `tinylab/model/moe.py` (SiLU default)
 - **Paper:** Shazeer (2020), "GLU Variants Improve Transformer"
-- **Our Block:** Uses SiLU-gated linear unit (SwiGLU variant) ✅
-- **Our MoE:** Uses ReLU² (not SiLU) for CPU throughput
+- **Our Block:** Uses GELU-gated linear unit (GEGLU variant) ✅ — switched from SiLU on 2026-12-07
+- **Our MoE:** Uses SiLU by default (configurable to GELU) ✅ — switched from ReLU² on 2026-12-07
 - **Verified from Shazeer (2020):**
   - **Perplexity ranking (524k steps):** SwiGLU 1.636, GEGLU 1.633, ReGLU 1.645, GLU 1.663
   - **GEGLU and SwiGLU produce the best perplexities**
@@ -133,7 +133,7 @@ For composable design tables and implemented methods, see [[component-verificati
   - **I/O reduction:** 92% FFN I/O overhead reduction via sparsity predictivity
   - **Hardware affinity:** ReLU² activates similar neurons for consecutive tokens — better for sparse computation
   - **Trade-off:** SwiGLU/GEGLU better perplexity, ReLU² better CPU throughput (sparse activation)
-- **Our choice:** SwiGLU in Block (better perplexity), ReLU² in MoE (better CPU throughput via sparsity)
+- **Our choice:** GEGLU in Block (GELU gate, better gradient flow for looped depth), SiLU in MoE (standard for experts) — both updated 2026-12-07 to fix gradient death in looped blocks
 
 ### 12. DeepSeekMoE Shared Experts + Normalized Sigmoid — arXiv:2505.10860 ✅
 - **File:** `tinylab/model/moe.py::MoEMLP`

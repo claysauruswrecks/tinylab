@@ -73,6 +73,10 @@ These are **tinylab-only experimental models** — not from the AMX paper and no
 ### Composition — `composition`
 - **Source:** `tinylab/model/composition_model.py`
 - **Architecture:** Sandwich + DeepLoop, LoGo, MoL, re-injection
+- **FFN:** GELU (FusedGLUMLP), switched from SiLU 2026-12-07
+- **LoGo gate:** LeakyReLU(0.1), switched from ReLU 2026-12-07
+- **Hybrid gates:** LeakyReLU(0.1), switched from SiLU 2026-12-07
+- **MoE expert default:** SiLU (configurable to GELU), switched from ReLU² 2026-12-07
 - **Params:** ~13.5M
 - **Logits:** 3D `[B, L, V]` — but no ICL probes (uses different loss path)
 - **Speed:** ~538k tok/s

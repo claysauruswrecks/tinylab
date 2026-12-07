@@ -28,7 +28,7 @@ V0 is **our reproduction** of the AMX paper model. It is not the AMX paper itsel
 - 6 layers: `[lin, swa, swa, lin, swa, lin]`
 - `d_model=256`, `d_ff=640`, `d_head=32`
 - Sliding-window attention (window=256) + log-decay linear attention (`d_state=32`)
-- ReLU² activation, tied embeddings, GQA (2:1 kv:q heads)
+- ReLU² activation (AMX paper default), tied embeddings, GQA (2:1 kv:q heads)
 - RMSNorm (eps=1e-6), RoPE (base=10000)
 - `doc_isolation: true` — prevents cross-document state leakage
 - Sampled softmax with importance correction

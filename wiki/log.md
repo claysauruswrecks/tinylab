@@ -1557,8 +1557,23 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 |- References all external papers and links back to `looped-residual-scaling.md`
 ## [2026-12-06] create | looped-mamba-gradient-flow.md
 - Comprehensive research synthesis on looped Mamba-SSD gradient flow
-- Confirmed small gradients in looped layers ARE a problem (rho=0.35-0.88, truncated BPTT loses 30-90%)
-- Key finding: going p smaller makes gradient suppression WORSE — all working models use beta/alpha << 1
-- DeepLoop p=1/2 gives beta/alpha=1/(4N)=0.0125 for N=40 — 73x smaller than our current setting
-- Recommended direction: increase p toward DeepNorm (p=1/4) or DeepLoop (p=1/2)
-- Summarizes 6 papers: DeepLoop, Loop-muP, CHASE/Looped Mamba, Parcae, FLT, Closing the Loop
+|- Confirmed small gradients in looped layers ARE a problem (rho=0.35-0.88, truncated BPTT loses 30-90%)
+|- Key finding: going p smaller makes gradient suppression WORSE — all working models use beta/alpha << 1
+|- DeepLoop p=1/2 gives beta/alpha=1/(4N)=0.0125 for N=40 — 73x smaller than our current setting
+|- Recommended direction: increase p toward DeepNorm (p=1/4) or DeepLoop (p=1/2)
+|- Summarizes 6 papers: DeepLoop, Loop-muP, CHASE/Looped Mamba, Parcae, FLT, Closing the Loop
+
+## [2026-12-07] create | Activation Function Selection — Looped Transformer Gradient Flow
+
+### Create
+- `concepts/activation-function-selection.md` — **NEW** — Diagnosis of gradient death in looped blocks 1-4; switch from SiLU→GELU in FusedGLUMLP, ReLU→LeakyReLU(0.1) in LoGo/hybrid gates, relu2→SiLU in MoE experts; smoke test shows 0 dead gradients out of 27 params
+
+### Update
+- `concepts/component-verification.md` — GLU variant: SiLU→GELU in Block, ReLU²→SiLU in MoE
+- `concepts/looped-scaling-analysis.md` — Added p=0.60 and p=0.75 to scaling regimes table
+- `concepts/tinylab-variants.md` — Added activation details to Composition variant
+- `concepts/amx-paper.md` — Clarified ReLU² is AMX default, not tinylab default
+- `concepts/m2r-architecture.md` — Updated activation from ReLU² to GELU
+- `concepts/component-verification-composable.md` — Updated stochastic activation references
+- `concepts/lo-go-token-level-local-global.md` — Added tinylab implementation section with LeakyReLU gate
+- `index.md` — Added new activation-function-selection entry

@@ -10,7 +10,9 @@ Empirical investigation of alpha/beta residual scaling for our looped Compositio
 |-------|-------------|---|-----------|------------|-----|
 | DeepLoop (2026) | Looped, Post-LN | 0.50 | 2.83 | 0.210 | 0.074 |
 | Half-compromise | — | 0.375 | 2.83 | 0.210 | 0.074 |
-| **Shallow (current)** | — | **0.15** | **1.52** | **0.542** | **0.355** |
+| **Shallow (was current)** | — | **0.15** | **1.52** | **0.542** | **0.355** |
+| **p=0.60 (tested)** | — | **0.60** | **3.46** | **0.145** | **0.042** |
+| **p=0.75 (tested)** | — | **0.75** | **4.00** | **0.112** | **0.028** |
 | Loop-μP (2026) | Looped, Pre-LN | 1/N | 1/(N√L) | same | 1 |
 
 ## Gradient Flow Results (after 7.28B tokens)

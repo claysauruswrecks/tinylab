@@ -140,7 +140,7 @@ Based on ROI (impact × feasibility × CPU suitability):
 ### Stochastic Activations — arXiv:2509.22358 ✅ IMPLEMENTED
 - **File:** `tinylab/model/stochastic_act.py::StochasticActivation`
 - **Paper:** "Stochastic activations" — Bernoulli SiLU/ReLU mixture during pretrain, ReLU-only at inference (Sep 2025)
-- **Effect:** 90% activation sparsity → 1.65x FFN speedup on CPU. Replaces `relu2`/`silu` with stochastic variant.
+- **Effect:** 90% activation sparsity → 1.65x FFN speedup on CPU. Replaces `silu`/`gelu` with stochastic variant.
 - **CPU suitability:** EXCELLENT — ReLU sparsity directly benefits CPU (memory bandwidth bound).
 - **Composable with:** Spark Transformer (sparsity compounds), Hapax, LookupFFN.
 - **Priority:** HIGH — zero architectural changes, matches our ReLU2 approach.

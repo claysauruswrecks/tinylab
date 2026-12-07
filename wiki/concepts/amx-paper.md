@@ -29,7 +29,7 @@ This page documents the **original AMX research** by Gregory Diamos et al. — t
 - 6 layers: `[lin, swa, swa, lin, swa, lin]`
 - `d_model=256`, `d_ff=640`, `d_head=32`
 - GQA (2:1 kv:q heads), sliding window=256, linear attention `d_state=32`
-- ReLU² activation, RMSNorm, RoPE base=10000, tied embeddings
+- ReLU² activation (AMX paper default — tinylab switched to GELU for CompositionModel on 2026-12-07), RMSNorm, RoPE base=10000, tied embeddings
 - `doc_isolation: true`
 - **Shipped checkpoint:** dense hybrid (no MoE, `n_experts=0`), despite pretrain experiments using 128-expert MoE
 
