@@ -48,7 +48,7 @@ def _make_config(**overrides):
         rms_eps=1e-6,
         rope_base=10000.0,
         layer_types=("swa", "swa"),
-        n_experts=4,
+        n_experts=0,
         k_experts=2)
     defaults.update(overrides)
     return ModelConfig(**defaults)

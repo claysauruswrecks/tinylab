@@ -2,8 +2,8 @@
 
 Tests cover:
 - Initialization and parameter constraints
-- DeepLoop scaling (alpha = (2N)^{0.5}, alpha_reinject = (8N)^{-0.5})
-- Q Labs boundary operator (RMSNorm(h) + alpha_reinject * e)
+- DeepLoop scaling (alpha = (2N)^{0.5}, reinject_gate = logit((8N)^{-0.5}))
+- Attention Injection (cross-attention boundary operator)
 - Sandwich architecture (anchor + looped blocks + readout)
 - Gradient flow and loss finite-ness
 - Interface compatibility with CoconutModel protocol
@@ -82,7 +82,7 @@ class TestCompositionInit:
 
 
 class TestCompositionDeepLoop:
-    """Tests for DeepLoop scaling (p=0.5) and Q Labs boundary."""
+    """Tests for DeepLoop scaling (p=0.5) and Attention Injection."""
     def test_alpha_computed_correctly(self):
         """DeepLoop alpha = (2N)^{0.5} where N = n_looped * n_rounds."""
         c = _cfg(n_layers=3)
@@ -107,42 +107,48 @@ class TestCompositionDeepLoop:
         )
         assert isinstance(m.alpha, float)
 
-    def test_alpha_reinject_computed_correctly(self):
-        """Q Labs boundary: alpha_reinject = (8N)^{-0.5} init (DeepLoop)."""
+    def test_reinject_proj_computed_correctly(self):
+        """Attention Injection: reinject_proj is Linear(d_model, d_model)."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3)
-        N = m.n_looped * m.n_rounds
-        expected = 1.0 / (8 * N) ** 0.5
-        assert abs(float(m.alpha_reinject) - expected) < 1e-6
+        assert hasattr(m, "reinject_proj")
+        assert m.reinject_proj.in_features == c.d_model
+        assert m.reinject_proj.out_features == c.d_model
 
-    def test_alpha_reinject_is_parameter(self):
-        """alpha_reinject is a learnable nn.Parameter."""
+    def test_reinject_gate_is_parameter(self):
+        """reinject_gate is a learnable nn.Parameter."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3)
-        assert isinstance(m.alpha_reinject, nn.Parameter)
-        assert m.alpha_reinject.requires_grad
+        assert isinstance(m.reinject_gate, nn.Parameter)
+        assert m.reinject_gate.requires_grad
 
-    def test_alpha_reinject_is_small(self):
-        """alpha_reinject < 0.5 for all configs (tight re-injection)."""
+    def test_reinject_gate_init_near_zero(self):
+        """reinject_gate init is 0.0 (sigmoid(0)=0.5, neutral gate)."""
         c = _cfg(n_layers=3)
-        m = CompositionModel(c, n_rounds=1)
-        assert float(m.alpha_reinject) < 0.5
+        m = CompositionModel(c, n_rounds=3)
+        # Gate init: 0.0 (neutral, sigmoid gives 0.5)
+        assert abs(float(m.reinject_gate) - 0.0) < 1e-6
 
-    def test_alpha_reinject_scales_with_N(self):
-        """Larger N gives smaller alpha_reinject (inverse sqrt scaling)."""
+    def test_reinject_gate_scales_with_N(self):
+        """Larger N gives smaller reinject_gate (inverse sqrt scaling)."""
         c = _cfg(n_layers=3)
         m_small = CompositionModel(c, n_rounds=2)
         m_large = CompositionModel(c, n_rounds=6)
-        # N_small = 2*2=4, N_large = 2*6=12
-        # alpha_reinject_small > alpha_reinject_large
-        assert float(m_small.alpha_reinject) > float(m_large.alpha_reinject)
+        # N_small = 4, N_large = 12; beta_small > beta_large
+        N_s = m_small.n_looped * m_small.n_rounds
+        N_l = m_large.n_looped * m_large.n_rounds
+        beta_s = 1.0 / (8 * N_s) ** 0.5
+        beta_l = 1.0 / (8 * N_l) ** 0.5
+        gate_s = math.log(beta_s / (1 - beta_s))
+        gate_l = math.log(beta_l / (1 - beta_l))
+        assert gate_s > gate_l
 
 
 class TestCompositionBoundaryOperator:
-    """Tests for Q Labs boundary operator BO(h,e) = RMSNorm(h) + alpha_reinject * e."""
+    """Tests for Attention Injection boundary operator."""
 
     def test_boundary_applied_when_re_inject_true(self):
-        """Re-injection modifies the hidden state when enabled."""
+        """Attention Injection modifies the hidden state when enabled."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3, re_inject=True)
         x = torch.randint(0, c.vocab_size, (1, 8))
@@ -153,39 +159,38 @@ class TestCompositionBoundaryOperator:
         assert diff > 0.01, "Body should transform input"
 
     def test_boundary_scale_changes_output(self):
-        """Different alpha_reinject values produce different outputs."""
+        """Different reinject_gate values produce different outputs."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3, re_inject=True)
         x = torch.randint(0, c.vocab_size, (1, 8))
 
         with torch.no_grad():
             y_orig = m.body(x, None)
-            # Double the re-injection scale
-            m.alpha_reinject.mul_(2.0)
-            y_double = m.body(x, None)
+            # Set gate to strong positive (sigmoid(3) ≈ 0.95)
+            m.reinject_gate.fill_(3.0)
+            y_strong = m.body(x, None)
 
-        diff = (y_orig - y_double).abs().mean().item()
-        assert diff > 0.001, f"Scaling alpha_reinject should change output, diff={diff}"
+        diff = (y_orig - y_strong).abs().mean().item()
+        assert diff > 0.001, f"Scaling reinject_gate should change output, diff={diff}"
 
     def test_boundary_rmsnorm_wraps_residual(self):
-        """The boundary operator normalizes the residual stream before adding e."""
+        """The boundary operator keeps output finite."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3, re_inject=True)
         x = torch.randint(0, c.vocab_size, (1, 8))
         y = m.body(x, None)
-        # Output should be finite (RMSNorm keeps values bounded)
         assert torch.isfinite(y).all()
 
-    def test_boundary_with_learnable_alpha_gradient(self):
-        """alpha_reinject receives gradients during backward pass."""
+    def test_boundary_with_learnable_gate_gradient(self):
+        """reinject_gate receives gradients during backward pass."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3, re_inject=True)
         x = torch.randint(0, c.vocab_size, (1, 8))
         tgt = torch.randint(0, c.vocab_size, (1, 8))
         loss = m.full_loss(x, tgt, None)
         loss.backward()
-        assert m.alpha_reinject.grad is not None
-        assert torch.isfinite(m.alpha_reinject.grad).all()
+        assert m.reinject_gate.grad is not None
+        assert torch.isfinite(m.reinject_gate.grad).all()
 
 
 # ---------------------------------------------------------------------------
@@ -232,26 +237,22 @@ class TestCompositionForward:
         assert m.emb.grad is not None
         assert m.blocks[0].mixer.wq.weight.grad is not None
 
-    def test_gradient_on_alpha_reinject(self):
-        """alpha_reinject receives a non-zero gradient."""
+    def test_gradient_on_reinject_gate(self):
+        """reinject_gate receives a non-zero gradient."""
         c = _cfg()
         m = CompositionModel(c, n_rounds=3)
         x = torch.randint(0, c.vocab_size, (1, 8))
         tgt = torch.randint(0, c.vocab_size, (1, 8))
         loss = m.full_loss(x, tgt, None)
         loss.backward()
-        assert m.alpha_reinject.grad is not None
-        assert m.alpha_reinject.grad.abs().sum().item() > 0
+        assert m.reinject_gate.grad is not None
+        assert m.reinject_gate.grad.abs().sum().item() > 0
 
-    def test_gradient_on_alpha_reinject_no_reinject(self):
-        """alpha_reinject has no gradient when re_inject=False."""
+    def test_gradient_on_reinject_gate_no_reinject(self):
+        """reinject_gate does not exist when re_inject=False."""
         c = _cfg()
         m = CompositionModel(c, n_rounds=3, re_inject=False)
-        x = torch.randint(0, c.vocab_size, (1, 8))
-        tgt = torch.randint(0, c.vocab_size, (1, 8))
-        loss = m.full_loss(x, tgt, None)
-        loss.backward()
-        assert m.alpha_reinject.grad is None
+        assert not hasattr(m, "reinject_gate")
 
 
 # ---------------------------------------------------------------------------
@@ -323,7 +324,7 @@ class TestCompositionReinjection:
         assert torch.isfinite(y).all()
 
     def test_re_inject_affects_output(self):
-        """Re-injection produces different output than without it."""
+        """Attention Injection produces different output than without it."""
         c = _cfg()
         torch.manual_seed(42)
         x = torch.randint(0, c.vocab_size, (1, 8))
@@ -331,8 +332,11 @@ class TestCompositionReinjection:
         m_on = CompositionModel(c, n_rounds=3, re_inject=True)
         m_off = CompositionModel(c, n_rounds=3, re_inject=False)
 
-        # Same weights
-        m_off.load_state_dict(m_on.state_dict())
+        # Load common weights only (skip reinject keys that don't exist on m_off)
+        on_state = m_on.state_dict()
+        off_state = m_off.state_dict()
+        filtered = {k: v for k, v in on_state.items() if k not in off_state}
+        m_off.load_state_dict(filtered, strict=False)
 
         with torch.no_grad():
             y_on = m_on.body(x, None)

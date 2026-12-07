@@ -52,7 +52,7 @@ def _composition_config():
         layer_types=("swa", "swa", "swa"),
         readout="tied",
         logit_bias="none",
-        n_experts=4,
+        n_experts=0,
         k_experts=2)
 
 

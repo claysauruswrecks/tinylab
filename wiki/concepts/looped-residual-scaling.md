@@ -102,7 +102,15 @@ The scaling approach alone cannot fix gradient death. The activation functions c
 
 Smoke test: 0 dead gradients out of 27 params after activation fix. See [[activation-function-selection]] for full details.
 
-**Recommended combination:** Activation fix (Option F) + proper scaling (Option A or E) + sufficient training tokens (Option C).
+### Option G: Attention Injection for re-inject (needs implementation)
+
+The re-inject boundary operator `x = x + alpha_reinject * e` causes gradient death in 2-round architecture. The Fully Looped Transformer (arXiv:2605.18797) solves this with **Attention Injection**: use the previous round's output as a cross-attention query to inject information from the current layer, instead of direct addition.
+
+Empirical evidence: disabling re-inject restores massive gradients (5.23). The research shows Attention Injection stabilizes through 12 loops vs. collapse at 9 loops for vanilla re-inject.
+
+See [[looped-mamba-gradient-flow]] section 8 for full diagnosis and implementation options.
+
+**Recommended combination:** Activation fix (Option F) + proper scaling (Option A or E) + Attention Injection (Option G) + sufficient training tokens (Option C).
 
 ## Key theoretical bounds
 

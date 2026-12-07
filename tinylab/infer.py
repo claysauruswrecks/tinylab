@@ -394,7 +394,6 @@ def _generate_recurrent(
         # Looped rounds over layers 1..N-1
         n_rounds = model.n_rounds
         alpha = model.alpha
-        alpha_reinject = model.alpha_reinject
 
         for round_i in range(n_rounds):
             for block_idx, block in enumerate(looped):  # type: ignore
@@ -407,10 +406,19 @@ def _generate_recurrent(
                 x = x * alpha + blk_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
 
-                # Re-injection
-                if e is not None and alpha_reinject is not None:
-                    h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                    x = h_norm + alpha_reinject * e
+                # Attention Injection (replaces alpha_reinject direct addition)
+                if hasattr(model, "re_inject") and model.re_inject:
+                    e = layer0_out
+                    # Cross-attention: Q = reinject_proj(e), K/V = x
+                    q = model.reinject_proj(e)  # [B, T, d]
+                    d = model.d_model if isinstance(model.d_model, (int, float)) else model.d_model.item()
+                    attn = (q @ x.transpose(-2, -1)) / (d ** 0.5)  # [B, T, T]
+                    attn = torch.softmax(attn, dim=-1)  # [B, T, T]
+                    injected = (attn @ x)  # [B, T, d]
+                    # Softmax gate: sigmoid(reinject_gate) * injected
+                    gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
+                    gate = torch.sigmoid(gate_val)
+                    x = x + gate * injected
 
         # Final norm
         h = model.nf(x)
@@ -477,9 +485,17 @@ def _generate_recurrent(
             x = x * alpha + blk_out
             x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
 
-            if e is not None and alpha_reinject is not None:
-                h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                x = h_norm + alpha_reinject * e
+            # Attention Injection (replaces alpha_reinject direct addition)
+            if hasattr(model, "re_inject") and model.re_inject:
+                e = layer0_out
+                q = model.reinject_proj(e)
+                d = model.d_model if isinstance(model.d_model, (int, float)) else model.d_model.item()
+                attn = (q @ x.transpose(-2, -1)) / (d ** 0.5)
+                attn = torch.softmax(attn, dim=-1)
+                injected = (attn @ x)
+                gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
+                gate = torch.sigmoid(gate_val)
+                x = x + gate * injected
 
         h = model.nf(x)
         logits = model.tied_logits(h[:, -1, :])  # [1, V]

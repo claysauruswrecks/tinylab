@@ -133,8 +133,13 @@ def profile_per_block(model, batch_size, seq_len):
             block_h_deep = block_h * model.alpha + scale.unsqueeze(-1) * block_out
             block_h_deep = block_h_deep / (block_h_deep.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
             if model.re_inject:
-                h_norm = block_h_deep / (block_h_deep.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-                block_h_deep = h_norm + model.alpha_reinject * layer0_out
+                # Attention Injection (replaces alpha_reinject direct addition)
+                q = model.reinject_proj(layer0_out)
+                attn = (q @ block_h.transpose(-2, -1)) / (model.d_model ** 0.5)
+                attn = torch.softmax(attn, dim=-1)
+                injected = (attn @ block_h)
+                gate = torch.sigmoid(model.reinject_gate)
+                block_h_deep = block_h_deep + gate * injected
             t_block_fwd = time.time() - t0
             round_fwd += t_block_fwd
 

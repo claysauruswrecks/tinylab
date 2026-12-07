@@ -8,6 +8,7 @@ Checks:
 4. Model build + forward pass sanity
 5. Inference: greedy + sampled generation with questions
 """
+import argparse
 import os
 import sys
 import math
@@ -27,7 +28,31 @@ from tinylab.train import build_model
 from tinylab.infer import generate, build_prompt, decode_generation, ids_to_text_unicode
 
 
-CKPT_PATH = Path(__file__).parent.parent / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__32768__20261207_0756.pt"
+DEFAULT_CKPT_DIR = Path(__file__).parent.parent / "checkpoints"
+
+
+def resolve_ckpt_path(path_arg: str | None) -> Path:
+    """Resolve checkpoint path from env var, CLI flag, or latest file in checkpoints/."""
+    # 1. CLI flag takes priority
+    if path_arg:
+        p = Path(path_arg)
+        if p.exists():
+            return p
+        raise FileNotFoundError(f"Checkpoint not found: {p}")
+
+    # 2. ENV var
+    env = os.environ.get("INSPECT_CKPT")
+    if env:
+        p = Path(env)
+        if p.exists():
+            return p
+        raise FileNotFoundError(f"Checkpoint from INSPECT_CKPT not found: {p}")
+
+    # 3. Latest file in checkpoints/
+    ckpts = sorted(DEFAULT_CKPT_DIR.glob("ckpt_composition_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if ckpts:
+        return ckpts[0]
+    raise FileNotFoundError(f"No ckpt_composition_*.pt found in {DEFAULT_CKPT_DIR}")
 
 
 def section(title):
@@ -91,7 +116,7 @@ def inspect_weights(sd):
 
         # Track tensors that should have gradients
         is_param_like = any(k in name for k in [
-            "weight", "bias", "emb", "_emb", "alpha", "alpha_reinject",
+            "weight", "bias", "emb", "_emb", "alpha", "reinject",
             "logit_bias", "embeddings"
         ])
 
@@ -116,7 +141,7 @@ def inspect_weights(sd):
                 issues.append(f"  ** Near-zero ({zero_pct:.1f}%) in {name} **")
 
             # Print first few param-like tensors for sampling
-            if "emb" in name or "alpha_reinject" in name or "logit_bias" in name:
+            if "emb" in name or "reinject" in name or "logit_bias" in name:
                 print(f"  {name}: shape={list(val.shape)}, mean={mean_val:.4f}, std={std_val:.4f}, "
                       f"min={min_val:.4f}, max={max_val:.4f}, zero%={zero_pct:.1f}")
 
@@ -211,7 +236,9 @@ def build_and_load(sd, ckpt_path):
     print(f"  n_looped: {model.n_looped}")
     print(f"  N (unrolled depth): {model.N}")
     print(f"  alpha (DeepLoop): {model.alpha:.4f}")
-    print(f"  alpha_reinject: {model.alpha_reinject.item():.6f}")
+    print(f"  alpha_reinject: {getattr(model, 'alpha_reinject', None)}")
+    print(f"  reinject_proj: {getattr(model, 'reinject_proj', None)}")
+    print(f"  reinject_gate: {getattr(model, 'reinject_gate', None)}")
     print(f"  re_inject: {model.re_inject}")
     print(f"  mol_enabled: {model.mol_enabled}")
     print(f"  logo: {model.blocks[0]._logo if hasattr(model.blocks[0], '_logo') else 'N/A'}")
@@ -395,6 +422,14 @@ def run_topk(model, tokenizer, tokenizer_type):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Inspect and run inference on a CompositionModel checkpoint.")
+    parser.add_argument("ckpt", nargs="?", default=None, help="Path to checkpoint file (overrides INSPECT_CKPT env var).")
+    args = parser.parse_args()
+
+    CKPT_PATH = resolve_ckpt_path(args.ckpt)
+    print(f"Using checkpoint: {CKPT_PATH}")
+    print()
+
     torch.set_grad_enabled(True)
 
     # 1. Inspect checkpoint

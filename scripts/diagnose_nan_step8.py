@@ -133,8 +133,13 @@ for round_i in range(model.n_rounds):
         print(f"    After deeploop norm: nan={torch.isnan(x).any()} max={x.abs().max():.4f}")
         
         if model.re_inject:
-            h_norm = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
-            x = h_norm + model.alpha_reinject * e
+            # Attention Injection (replaces alpha_reinject direct addition)
+            q = model.reinject_proj(e)
+            attn = (q @ x.transpose(-2, -1)) / (model.d_model ** 0.5)
+            attn = torch.softmax(attn, dim=-1)
+            injected = (attn @ x)
+            gate = torch.sigmoid(model.reinject_gate)
+            x = x + gate * injected
             print(f"    After reinject: nan={torch.isnan(x).any()} max={x.abs().max():.4f}")
 
 # Final norm

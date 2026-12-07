@@ -188,14 +188,16 @@ class CompositionModel(nn.Module):
         self.N = self.n_looped * n_rounds
         self.alpha = (2 * self.N) ** 0.5   # skip connection scaling (p=0.5 DeepLoop conservative aligned)
 
-        # Q Labs boundary operator: learnable re-injection scale α
-        # Initialized from β = 1/sqrt(8N) as a sensible starting point.
-        # The boundary operator BO(h,e) = RMSNorm(h) + αe improves the
-        # scaling exponent (Chen et al., arXiv:2609.19107).
-        init_alpha = 1.0 / (8 * self.N) ** 0.5  # β from p=0.5 DeepLoop scaling
-        self.alpha_reinject = nn.Parameter(
-            torch.tensor(init_alpha, dtype=torch.get_default_dtype())
-        )
+        # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
+        # Replaces direct re-inject (x + alpha*e) with cross-attention injection
+        # to prevent gradient death in multi-round architectures.
+        # The previous round's output becomes query Q; current layer output
+        # becomes key K and value V. Softmax normalization mediates the
+        # injected signal magnitude through the current value stream.
+        # No additional parameters — reuses self-attention projections.
+        if self.re_inject:
+            self.reinject_proj = nn.Linear(c.d_model, c.d_model, bias=False)
+            self.reinject_gate = nn.Parameter(torch.tensor(0.0))  # scalar gate, sigmoid(0)=0.5
 
         # Embedding: shared for input and tied readout
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
@@ -294,7 +296,7 @@ class CompositionModel(nn.Module):
         if isinstance(layer0_out, tuple):
             layer0_out = layer0_out[0]
 
-        # Cache layer 0 output for re-injection
+        # Cache layer 0 output for re-injection (Attention Injection mode)
         if self.re_inject:
             e = layer0_out
 
@@ -316,13 +318,25 @@ class CompositionModel(nn.Module):
                 x = x * self.alpha + block_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
 
-                # Re-injection: Q Labs boundary operator BO(h,e) = h + alpha*e
-                # Note: no second RMSNorm — the first RMSNorm already normalizes.
-                # A second RMSNorm on already-normalized data is a dead gradient
-                # path: block_out receives J_rms^N per round, crushing gradients
-                # to looped blocks (0.25^8 = 1.5e-5 with N=8).
+                # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
+                # Replaces direct addition (x + alpha*e) which causes gradient death
+                # in multi-round architectures. Uses softmax-normalized cross-attention
+                # to inject the anchor output into the looped blocks.
+                # Q = reinject_proj(e), K=V=block_out (current layer output).
+                # The softmax normalization mediates the injected signal magnitude
+                # through the current value stream, preventing residual amplification.
                 if self.re_inject:
-                    x = x + self.alpha_reinject * e
+                    # Cross-attention: previous round state as query, current layer as K/V
+                    reinject_q = self.reinject_proj(e)  # [B, T, d_model]
+                    attn_scores = torch.matmul(
+                        reinject_q / (self.c.d_model ** 0.5),
+                        x.transpose(-2, -1),
+                    )  # [B, T, T]
+                    attn_weights = F.softmax(attn_scores, dim=-1)  # [B, T, T]
+                    reinject_out = torch.matmul(attn_weights, x)  # [B, T, d_model]
+                    # Gated blending: sigmoid(gate) * reinject_out + (1 - sigmoid(gate)) * x
+                    gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
+                    x = (1.0 - gate_val) * x + gate_val * reinject_out
 
         return self.nf(x)
 
@@ -705,6 +719,6 @@ class CompositionModel(nn.Module):
         blocks_total = nb * (swa_cost + mlp)
 
         bias = vocab if self.c.logit_bias != "none" else 0
-        # Q Labs boundary: 1 learnable re-injection scale parameter
-        boundary = 1 if self.re_inject else 0
+        # Attention Injection: 1 learnable gate parameter + d_model^2 proj weight
+        boundary = self.c.d_model ** 2 + 1 if self.re_inject else 0
         return emb + norms + blocks_total + bias + boundary

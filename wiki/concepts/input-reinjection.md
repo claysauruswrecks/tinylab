@@ -30,6 +30,22 @@ The re-injection of (e) is **not cosmetic**. Without it, the shared transition b
 
 Q Labs proposes a boundary operator: (BO(h,e) = RMSNorm(h) + \alpha e), applied before each core pass and before the coda. This is input re-injection plus normalization, which is the same architectural instinct as Huginn's (R(e,s)) but usable inside an otherwise vanilla stack.
 
+### ⚠️ Gradient Death in 2-Round Architecture (2026-12-07)
+
+Direct addition re-inject (`x = x + alpha_reinject * e`) causes gradient death in multi-round architectures. Empirical evidence:
+
+| Config | Gradient |
+|--------|----------|
+| 1 round, no re-inject | 0.379 (STRONG) |
+| 2 rounds, no re-inject | 5.23 (MASSIVE) |
+| 2 rounds, with re-inject | ~1e-09 (DEAD) |
+
+The re-inject creates a gradient path through 8 blocks of dampening (0.015^8 = 3.3e-14), crushing gradients to near-zero.
+
+**Research solution**: The Fully Looped Transformer (arXiv:2605.18797) replaces direct addition with **Attention Injection**: use the previous round's output as a cross-attention query to select information from the current layer. This normalizes the injected signal through softmax, preventing residual amplification. The Fully Looped Transformer trains through 12 loops; the vanilla baseline collapses at 9 loops.
+
+See [[looped-mamba-gradient-flow]] section 8 and [[looped-residual-scaling]] Option G for full diagnosis.
+
 ## Source-Centered State Evolution
 
 Kim et al. (arXiv:2607.27656) make the re-injection theoretically clean by forcing exact anchor invariance so the shared block cannot drift the input-conditioned reference. This provides a formal guarantee that the looped state stays anchored to the original input.

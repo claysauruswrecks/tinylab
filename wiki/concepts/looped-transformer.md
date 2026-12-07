@@ -59,12 +59,13 @@ Depth-looping, latent-token looping, and time-looping are complementary axes. Mi
 
 ## 2026 Production Points
 
-| Model | Parameters | Loops (R) | Training Tokens | Key Innovation |
+|| Model | Parameters | Loops (R) | Training Tokens | Key Innovation |
 |---|---|---|---|---|
 | Huginn-0125 | 3.5B | ~32 (mean) | ~800B | Truncated BPTT through depth, heavy-tailed r sampling |
 | Ouro | 1.4B/2.6B | 4 | 7.7T | First internet-scale looped pretraining, entropy-regularized depth |
 | Nanbeige 4.2 | 3B | 2 | tens of trillions | Fixed R=2, no router, no ACT — highest-confidence recipe |
 | Loopie | 20B-A2B | 2 per expert | TBD | Looping MoE layers, beats compute-matched vanilla MoE |
+| Fully Looped Transformer | — | 12 | — | FLA + Attention Injection; stable through 12 loops |
 
 ## Shipped vs Research
 
@@ -74,6 +75,7 @@ Depth-looping, latent-token looping, and time-looping are complementary axes. Mi
 - MoR (Mixture-of-Recursions) — best documented way to spend fewer FLOPs per token
 - Untied-Grow + boundary operator — strongest compute-optimal pretraining recipe, but stores more parameters
 - DeepLoop — best documented way to stop deep unrolls from mis-initialization
+- Fully Looped Transformer (arXiv:2605.18797) — replaces direct re-inject with Attention Injection; FLA exposes previous round state to every layer; 12-loop stability vs 9-loop collapse for vanilla
 
 ## Training Stability
 

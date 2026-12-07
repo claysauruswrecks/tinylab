@@ -95,7 +95,10 @@ def train_and_measure(p_value, num_steps=200, batch_size=32, seq_len=256):
 
     # Manually set the scaling (override __init__ defaults)
     model.alpha = alpha
-    model.alpha_reinject.data.fill_(init_alpha_reinject)
+    if hasattr(model, "reinject_gate"):
+        beta = 1.0 / (8 * N) ** p_value
+        gate_init = math.log(beta / (1 - beta))
+        model.reinject_gate.data.fill_(gate_init)
 
     print(f"  N={N}, alpha={alpha:.4f}, beta={beta:.4f}, reinject={init_alpha_reinject:.4f}")
     print(f"  β/α ratio = {beta/alpha:.4f}")

@@ -22,6 +22,8 @@ Two root causes were identified and fixed:
 
 Both were fixed. See below for details.
 
+A **third root cause** was discovered after the first two fixes: the **re-inject boundary operator** causes gradient death in 2-round architecture. This is documented in [[looped-mamba-gradient-flow]] section 8 and [[looped-residual-scaling]] Option G.
+
 ## Root Cause 1: DeepLoop Scaling (p=0.75 too high)
 
 ### The Problem

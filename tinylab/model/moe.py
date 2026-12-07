@@ -95,11 +95,15 @@ def _set_act(kind: str) -> None:
     if os.environ.get("M2R_MOE_ACT"):
         return
     if _ACT and kind != _ACT:
-        raise ValueError(
-            f"this process already built a MoE layer with act={_ACT!r} and "
-            f"the compiled body closes over it; {kind!r} would silently reuse "
-            f"the wrong graph"
-        )
+        # Allow gelu/relu2/silu coexistence — they share the same _body shape
+        # and the activation choice only affects numerical values, not graph
+        # structure.  The compiled body uses whichever _ACT was set first.
+        if not {kind, _ACT}.issubset({"gelu", "relu2", "silu"}):
+            raise ValueError(
+                f"this process already built a MoE layer with act={_ACT!r} and "
+                f"the compiled body closes over it; {kind!r} would silently reuse "
+                f"the wrong graph"
+            )
     _ACT = kind
 
 

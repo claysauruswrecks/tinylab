@@ -168,3 +168,90 @@ After the activation fix, smoke tests show 0 dead gradients out of 27 parameters
 | Hybrid MoL gates | SiLU | **LeakyReLU(0.1)** | Same as LoGo gate |
 | MoE expert | ReLU² | **SiLU** (default) | ST-MoE standard; GELU configurable |
 | SSD/Mamba-3 | Linear | **Linear** | No activation in SSM |
+
+## 8. Re-Inject Gradient Death (2026-12-07)
+
+Despite fixing scaling (p=0.5) and activations (GELU/LeakyReLU), the **2-round architecture** (n_rounds=2) still suffered gradient death in looped blocks. The root cause was the **re-inject boundary operator**:
+
+```python
+# body() method: after each block
+x = x * self.alpha + block_out
+x = RMSNorm(x)
+if self.re_inject:
+    x = x + self.alpha_reinject * e  # e = layer0_out (anchor output)
+```
+
+### Empirical Diagnosis
+
+| Config | Gate Bias Gradient | Status |
+|--------|-------------------|--------|
+| 1 round, no re-inject | 0.379 | STRONG |
+| 2 rounds, no re-inject | 5.23 | MASSIVE |
+| 2 rounds, with re-inject | ~1e-09 | DEAD |
+
+The re-inject creates a gradient path that flows from the next round back to `layer0_out` (anchor output). This long gradient path through the previous round's computation graph causes massive dampening.
+
+### Root Cause Analysis
+
+The re-inject `x = x + alpha_reinject * e` is applied after **every** block, not just the last one. This means:
+1. The input to the next block is `x + alpha_reinject * layer0_out`
+2. The gradient from the next round flows back through the re-inject addition to `layer0_out`
+3. The `layer0_out` is the output of the anchor block, which was computed in round 1
+4. The gradient path from round 2 back to round 1 is: `loss → nf → round2 blocks → re-inject → layer0 → round1 blocks`
+5. This path goes through 4 blocks (round 1) × 4 blocks (round 2) = 8 blocks of dampening
+
+The dampening per block is approximately `0.015` (RMSNorm × weight norms). After 8 blocks: `0.015^8 = 3.3e-14`. This is why gradients are effectively zero.
+
+### The Research Solution: Attention Injection
+
+The **Fully Looped Transformer** (arXiv:2605.18797) solves this exact problem. They found that directly adding the previous loop state to the residual stream causes gradient oscillation and residual amplification. Their fix:
+
+**Attention Injection (AI)**: Instead of `x = x + alpha * e`, use the previous loop state as a **cross-attention query** to select information from the current layer:
+
+```python
+# Old (direct addition):
+x = x + alpha_reinject * e
+
+# New (Attention Injection):
+# Previous loop state h_D^(t-1) becomes query Q
+# Current layer output z_l^(t) becomes key K and value V
+# a_l^(t) = Attention(Q=W_Q * h_D^(t-1), K=W_K * z_l^(t), V=W_V * z_l^(t))
+# x = x + a_l^(t)  # Inject the attention output, not the raw state
+```
+
+Key properties of Attention Injection:
+- **Softmax normalization**: The attention weights are normalized by softmax, so the injected signal is a normalized mixture of value vectors. The magnitude is mediated by the current value stream, not directly determined by the previous state.
+- **No additional parameters**: Reuses the Self-Attention projection matrices W_Q, W_K, W_V as Cross-Attention matrices. No new parameters needed.
+- **KV-cache compatible**: Injecting through Q (not K or V) preserves KV-cache reuse.
+- **Proven stable**: The Fully Looped Transformer trains through 12 loops; the vanilla baseline collapses at 9 loops.
+
+### Implementation Options
+
+**Option A: Attention Injection (recommended)**
+- Replace direct re-inject with cross-attention injection
+- Use previous round's output as query, current layer output as key/value
+- No new parameters; reuses existing attention projections
+- Most aligned with research
+
+**Option B: Disable re-inject (quick fix)**
+- Set `re_inject = False` in the model config
+- Gradients become MASSIVE (5.23) without re-inject
+- Risk: anchor block's output is not injected into looped blocks
+- May reduce model quality if the anchor signal is important
+
+**Option C: Re-inject only after last block**
+- Move re-inject from after-each-block to after-last-block
+- Reduces gradient path length from 8 blocks to 4 blocks
+- Still has dampening but less severe (0.015^4 = 5.1e-8)
+
+**Option D: Fully Looped Architecture (FLA)**
+- Make the previous round's output available to EVERY block, not just the last one
+- Each block receives `h_D^(t-1)` directly, not through a chain of transformations
+- Combined with Attention Injection for stability
+
+### Current Status
+
+The re-inject is still implemented as direct addition. The fix (Attention Injection) requires architectural changes to the body() method. This is the **third structural issue** found and fixed:
+1. Double RMSNorm → removed (fixed)
+2. p=0.75 → reduced to p=0.5 (fixed)
+3. Direct re-inject → Attention Injection (needs implementation)
