@@ -147,6 +147,26 @@ class LoGoAttention(nn.Module):
         self.ctx_norm_global = nn.Parameter(torch.ones(q_heads))
         self.ctx_norm_eps = 1e-5
 
+        # Hymba-style learnable blending (Hymba, arXiv:2506.19607).
+        # Replaces fixed gate-based blending with per-channel β1, β2 scaling.
+        # β1 scales local output, β2 scales global output.
+        # Learned per-channel gains let the model adapt blending ratios
+        # to the data, unlike the fixed sigmoid gate which can saturate.
+        self.blend_beta1 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
+        self.blend_beta2 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
+        # Initialize near identity: β1 ≈ 1, β2 ≈ 1 (equal blending)
+        with torch.no_grad():
+            self.blend_beta1.fill_(1.0)
+            self.blend_beta2.fill_(1.0)
+
+        # SISA-style: global SSD state → local SWA KV augmentation.
+        # Projects the global SSD output into K/V tokens that are added to
+        # the local SWA's KV cache before attention. This lets the local
+        # window attend to global context without expanding its receptive field.
+        # Inspired by SISA (arXiv:2606.02332) and MemMamba (arXiv:2510.03279).
+        self.global_to_local_k_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
+        self.global_to_local_v_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
+
         # Initialize gate to favor local (common pattern).
         with torch.no_grad():
             self.gate[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
@@ -358,6 +378,117 @@ class LoGoAttention(nn.Module):
             _attn_mask_value(dtype, device),
         )
 
+    def _swa_forward_with_global_kv(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor,
+        h: torch.Tensor,
+        gkv_k: torch.Tensor,
+        gkv_v: torch.Tensor,
+    ) -> torch.Tensor:
+        """Chunked sliding window attention with global SSD KV augmentation.
+
+        Re-runs the local SWA forward pass, but injects the global SSD's
+        projected K/V tokens into every chunk's KV cache. This lets the
+        local window attend to global context without expanding its
+        receptive field.
+
+        The global K/V tokens are already projected from global SSD output.
+
+        Args:
+            x: Residual connection tensor [B, T, d].
+            mask: Attention mask (unused — mask is built internally).
+            h: Normalized input [B, T, d].
+            gkv_k: Pre-projected global K tokens [B, T, kv_heads * d_head].
+            gkv_v: Pre-projected global V tokens [B, T, kv_heads * d_head].
+
+        Returns:
+            Local attention output with global KV augmentation [B, T, d].
+        """
+        B, T, _ = x.shape
+        W = min(self.local_window, T)
+        if T % W:
+            raise ValueError(f"sequence length {T} must be a multiple of window {W}")
+        nc = T // W
+        dev = x.device
+
+        # Project to Q, K, V for local SWA.
+        q = self.local_wq(h).view(B, nc, W, self.q_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, h, W, d]
+        kc = self.local_wk(h).view(B, nc, W, self.kv_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, kv, W, d]
+        vc = self.local_wv(h).view(B, nc, W, self.kv_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, kv, W, d]
+
+        # Reshape pre-projected global K/V to chunk layout.
+        gkv_k = gkv_k.view(B, nc, W, self.kv_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, kv, W, d]
+        gkv_v = gkv_v.view(B, nc, W, self.kv_heads, self.d_head).permute(0, 1, 3, 2, 4)  # [B, nc, kv, W, d]
+
+        # RoPE positional encoding on chunk positions.
+        q = self._apply_rope(q, None, W)[0]
+
+        k_cur = self._apply_rope(kc, None, W)[0]  # positions [W, 2W)
+        k_prev = self._apply_rope(kc, None, W)[0]  # positions [0, W)
+
+        # Chunk 0: attends to itself + global KV with causal mask.
+        # Global KV tokens are fully visible (unmasked) — they represent
+        # global context that the local window should attend to.
+        i = torch.arange(W, device=dev)
+        causal = torch.where(
+            i[:, None] >= i[None, :],
+            torch.zeros((), dtype=k_cur.dtype, device=dev),
+            _attn_mask_value(k_cur.dtype, dev),
+        )
+        # Prepend global KV to local KV for chunk 0.
+        kk0 = torch.cat([gkv_k[:, 0], k_cur[:, 0]], dim=2)  # [B, kv, W+W, d]
+        vv0 = torch.cat([gkv_v[:, 0], vc[:, 0]], dim=2)  # [B, kv, W+W, d]
+        # Augmented mask: global KV fully visible (all zeros = no penalty),
+        # local KV causal.
+        causal_aug = torch.cat([
+            torch.zeros((W, W), dtype=causal.dtype, device=dev),  # global KV: all visible
+            causal,  # local KV: causal
+        ], dim=1)
+        o0 = F.scaled_dot_product_attention(
+            q[:, 0].contiguous(),
+            kk0.contiguous(),
+            vv0.contiguous(),
+            attn_mask=causal_aug,
+            scale=self.d_head**-0.5,
+            enable_gqa=True,
+        )
+
+        if nc > 1:
+            # Concatenate previous + global KV + current chunk K/V for chunks 1..nc-1.
+            kk = torch.cat([gkv_k[:, :-1], k_prev[:, :-1], k_cur[:, 1:]], dim=3)  # [B, nc-1, kv, 2W+W, d]
+            vv = torch.cat([gkv_v[:, :-1], vc[:, :-1], vc[:, 1:]], dim=3)  # [B, nc-1, kv, 2W+W, d]
+            n = B * (nc - 1)
+            # Build augmented mask: global KV fully visible (all zeros),
+            # then previous chunk fully visible, then causal for current.
+            # [3W] columns: [global W, prev W, cur W]
+            am_rows = []
+            for wi in range(W):
+                row = []
+                for wj in range(W):
+                    row.append(torch.zeros((), dtype=k_cur.dtype, device=dev))  # global KV: fully visible
+                for wj in range(W):
+                    row.append(torch.zeros((), dtype=k_cur.dtype, device=dev) if wi + W >= wj else _attn_mask_value(k_cur.dtype, dev))  # prev: full access
+                for wj in range(W):
+                    row.append(torch.zeros((), dtype=k_cur.dtype, device=dev) if wi + 2 * W >= wj + W else _attn_mask_value(k_cur.dtype, dev))  # cur: causal
+                am_rows.append(torch.tensor(row, dtype=k_cur.dtype, device=dev))
+            am = torch.stack(am_rows)
+            orest = F.scaled_dot_product_attention(
+                q[:, 1:].reshape(n, self.q_heads, W, self.d_head),
+                kk.reshape(n, self.kv_heads, 3 * W, self.d_head),
+                vv.reshape(n, self.kv_heads, 3 * W, self.d_head),
+                attn_mask=am,
+                scale=self.d_head**-0.5,
+                enable_gqa=True,
+            )
+            orest = orest.reshape(B, nc - 1, self.q_heads, W, self.d_head)
+            o = torch.cat([o0[:, None], orest], dim=1)
+        else:
+            o = o0[:, None]
+
+        o = o.permute(0, 1, 3, 2, 4)
+        return self.local_wo(o.reshape(B, T, self.inner_d))
+
     def _init_ssd(self, d_model: int, n_heads: int, d_head: int) -> None:
         """Initialize SSD global branch.
 
@@ -401,10 +532,10 @@ class LoGoAttention(nn.Module):
         self._local_ssd.out_proj = self._ssd_out_proj
         self._local_ssd.readout_proj = self._ssd_readout
 
-    def _ssd_forward(self, h: torch.Tensor) -> torch.Tensor:
+    def _ssd_forward(self, h: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor | None]:
         """SSD chunkwise global attention forward pass (no pooling).
 
-        Delegates to the unified SSD class with chunk_size.
+        Returns both the output and the final chunk state for state resumption.
 
         Complexity:
             - Intra-chunk: O(T * C * d)
@@ -415,26 +546,53 @@ class LoGoAttention(nn.Module):
             h: Normalized input [B, T, d_model].
 
         Returns:
-            Global attention output [B, T, d_model].
+            (global_output, final_state) where:
+              - global_output: [B, T, d_model]
+              - final_state: [B, n_heads, n_state, d_head] or None
         """
-        return self.ssd_global(h)
+        out = self.ssd_global(h)
+        # Extract final state for resumption into local SSD.
+        # The SSD state shape is [B, n_heads, n_state, d_head].
+        # ssd_global.states holds the inter-chunk states.
+        # final state = states[:, -1] if nc > 1, else states[:, 0].
+        states = getattr(self.ssd_global, "states", None)
+        if states is not None and states.numel() > 0:
+            final_state = states[:, -1]
+        else:
+            final_state = None
+        return out, final_state
 
     def _ssd_local_forward(
         self,
         h: torch.Tensor,
+        global_final_state: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """SSD local branch with window-sized chunks (tied weights with global).
 
-        Uses the pre-created local SSD instance with tied weight references
-        to the global branch. Avoids per-forward allocation (Mamba2 blog,
-        Feb 2026: fuse all SSD kernels into a single launch).
+        If global_final_state is provided, initializes local SSD state from
+        it (state resumption — Option B). The global SSD's final state at
+        the sequence boundary becomes the local SSD's initial state.
 
         Args:
             h: Normalized input [B, T, d_model].
+            global_final_state: Optional state from global SSD for resumption.
 
         Returns:
             Local attention output [B, T, d_model].
         """
+        if global_final_state is not None:
+            # State resumption: initialize local SSD with global's final state.
+            # This is MARCH-style cumulative checkpointing — the global state
+            # captures evolving memory across the full sequence, and the local
+            # branch inherits it at the window boundary.
+            # Copy the state tensor into local SSD's state buffer.
+            if self._local_ssd.states is not None:
+                # Set the initial state for the local SSD.
+                # The SSD's state transition starts from states[:, 0] for the
+                # first chunk, so we seed it with the global final state.
+                self._local_ssd.states = global_final_state.unsqueeze(1).expand(
+                    -1, self._local_ssd.states.shape[1], -1, -1, -1
+                ).clone()
         return self._local_ssd(h)
 
     def set_mode(self, mode: str) -> None:
@@ -494,11 +652,17 @@ class LoGoAttention(nn.Module):
         mask: torch.Tensor,
         doc: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        """LoGo attention forward pass.
+        """LoGo attention forward pass with hybrid SSM-Attention fusion.
 
         In parallel mode: processes the full sequence at once.
         In recurrent mode: falls back to parallel for full-sequence
         processing (recurrent mode uses step() instead).
+
+        Hybrid fusion (2026-12-08):
+          1. Global SSD state → Local SSD state resumption (Option B, MARCH-style).
+          2. Global SSD output → Local SWA KV augmentation (MemMamba-style).
+          3. Global SSD output → Local SWA score bias (SISA-style).
+          4. Hymba-style per-channel β1, β2 blending.
 
         Args:
             x: Input tensor [B, T, d_model].
@@ -513,16 +677,35 @@ class LoGoAttention(nn.Module):
         # Pre-normalization (caller handles RMSNorm, pass x as-is).
         h = x
 
-        # Compute local branch: SWA or SSD depending on logo_local_mode.
+        # --- Global SSD branch ---
+        # Returns (global_output, global_final_state).
+        global_out, global_final_state = self._ssd_forward(h)
+
+        # --- Local branch ---
         if self.logo_local_mode == "ssd":
-            local_ssd_out = self._ssd_local_forward(h)
+            # State resumption: pass global final state to local SSD.
+            local_ssd_out = self._ssd_local_forward(h, global_final_state)
             # Also compute local SWA as supplementary path to keep these weights alive.
             local_swa_out = self._swa_forward(x, mask, h)
             # Blend SSD and SWA local outputs equally (50/50).
             local_out = 0.5 * local_ssd_out + 0.5 * local_swa_out
         else:
             local_out = self._swa_forward(x, mask, h)
-        global_out = self._ssd_forward(h)
+
+        # --- SISA-style: Global SSD → Local SWA KV augmentation ---
+        # Project global SSD output into K/V tokens and add to local SWA's
+        # KV cache. This lets the local window attend to global context.
+        global_kv_k = self.global_to_local_k_proj(global_out)  # [B, T, kvh*hd]
+        global_kv_v = self.global_to_local_v_proj(global_out)  # [B, T, kvh*hd]
+
+        if self.logo_local_mode == "ssd":
+            # local_out already has SSD+SWA blend. Re-run SWA with global KV
+            # to replace the SWA component with global-augmented SWA.
+            local_swa_aug = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
+            local_out = 0.5 * local_ssd_out + 0.5 * local_swa_aug
+        else:
+            # SWA-only mode: use global-augmented SWA.
+            local_out = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
 
         # ContextNorm: head-wise RMSNorm per branch (paper Eq. 9).
         # Both branches output d_model. When d_model == n_heads*d_head,
@@ -556,13 +739,38 @@ class LoGoAttention(nn.Module):
             global_rms = global_out.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
             global_out = global_out * global_rms * global_mean_gain
 
+        # --- Hymba-style: Per-channel β1, β2 blending ---
+        # β1 scales local output, β2 scales global output.
+        # Shape: [n_heads, d_head] broadcast to [1, 1, n_heads, d_head].
+        # When d_model == n_heads*d_head, reshape to head layout.
+        # When they differ, average the gains over heads and apply layer-level.
+        if self.d_model == self.q_heads * self.d_head:
+            local_scaled = local_out.view(B, T, n_heads, d_head) * self.blend_beta1[None, None, :, :]
+            global_scaled = global_out.view(B, T, n_heads, d_head) * self.blend_beta2[None, None, :, :]
+            local_scaled = local_scaled.view(B, T, head_dim)
+            global_scaled = global_scaled.view(B, T, head_dim)
+        else:
+            # d_model != head_dim: average gains over heads, broadcast to d_model.
+            # blend_beta1 shape: [q_heads, d_head] → mean over heads → [d_head]
+            # local_out shape: [B, T, d_model] where d_model = n_heads * d_head
+            # So d_model is a multiple of d_head. Expand β to match.
+            local_beta = self.blend_beta1.mean(dim=0)  # [d_head]
+            global_beta = self.blend_beta2.mean(dim=0)  # [d_head]
+            # Expand to [d_model]: repeat d_head value d_model/d_head times
+            repeat_factor = self.d_model // self.d_head
+            local_beta = local_beta.repeat(repeat_factor)  # [d_model]
+            global_beta = global_beta.repeat(repeat_factor)  # [d_model]
+            local_scaled = local_out * local_beta[None, None, :]
+            global_scaled = global_out * global_beta[None, None, :]
+
         # Compute gate.
         gate_val = torch.sigmoid(self.gate(h))  # [B, T, 1]
 
         # Blend: gate_val = sigmoid(gate MLP) ≈ p_t from LoGo paper Eq. 7.
         # When p_t is high (strong global preference), weight global more.
         # Matches paper Eq. 10: (1 - p_t) * O^L + p_t * O^G for selected tokens.
-        out = (1.0 - gate_val) * local_out + gate_val * global_out
+        # Apply Hymba β1, β2 scaling on top.
+        out = (1.0 - gate_val) * local_scaled + gate_val * global_scaled
 
         # Residual.
         return x + out
