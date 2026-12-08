@@ -251,6 +251,14 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
     if args.data_source is None and "data_source" in exp_data:
         object.__setattr__(config.data, "data_source", exp_data["data_source"])
 
+    # Fix layer_types to match n_layers (object.__setattr__ bypasses model_post_init)
+    if len(config.model.layer_types) != config.model.n_layers:
+        object.__setattr__(
+            config.model,
+            "layer_types",
+            tuple(("lin", "swa")[(i % 2)] for i in range(config.model.n_layers)),
+        )
+
 
 def _resume_checkpoint(args: argparse.Namespace, config: Config, model, optimizer, scheduler, step_offset: int = 0) -> tuple:
     """Load a checkpoint and return (step, tokens_seen, best_val_loss).
