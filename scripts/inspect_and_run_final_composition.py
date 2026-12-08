@@ -48,11 +48,12 @@ def resolve_ckpt_path(path_arg: str | None) -> Path:
             return p
         raise FileNotFoundError(f"Checkpoint from INSPECT_CKPT not found: {p}")
 
-    # 3. Latest file in checkpoints/
-    ckpts = sorted(DEFAULT_CKPT_DIR.glob("ckpt_composition_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if ckpts:
-        return ckpts[0]
-    raise FileNotFoundError(f"No ckpt_composition_*.pt found in {DEFAULT_CKPT_DIR}")
+    # 3. Latest file in checkpoints/ (try final_ first, then ckpt_)
+    ckpts = sorted(DEFAULT_CKPT_DIR.glob("final_composition_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not ckpts:
+        ckpts = sorted(DEFAULT_CKPT_DIR.glob("ckpt_composition_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not ckpts:
+        raise FileNotFoundError(f"No final_composition_*.pt or ckpt_composition_*.pt found in {DEFAULT_CKPT_DIR}")
 
 
 def section(title):
