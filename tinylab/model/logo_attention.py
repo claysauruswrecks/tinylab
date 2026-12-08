@@ -515,7 +515,11 @@ class LoGoAttention(nn.Module):
 
         # Compute local branch: SWA or SSD depending on logo_local_mode.
         if self.logo_local_mode == "ssd":
-            local_out = self._ssd_local_forward(h)
+            local_ssd_out = self._ssd_local_forward(h)
+            # Also compute local SWA as supplementary path to keep these weights alive.
+            local_swa_out = self._swa_forward(x, mask, h)
+            # Blend SSD and SWA local outputs equally (50/50).
+            local_out = 0.5 * local_ssd_out + 0.5 * local_swa_out
         else:
             local_out = self._swa_forward(x, mask, h)
         global_out = self._ssd_forward(h)
@@ -542,7 +546,15 @@ class LoGoAttention(nn.Module):
 
             local_out = local_normed.view(B, T, head_dim)
             global_out = global_normed.view(B, T, head_dim)
-        # else: d_model != head_dim, keep outputs as [B, T, d_model] — skip ContextNorm.
+        else:
+            # head_dim != d_model: apply layer-level RMSNorm using ctx_norm gains.
+            # Normalize over d_model, scale by mean of per-head gains.
+            local_mean_gain = self.ctx_norm_local.mean()
+            global_mean_gain = self.ctx_norm_global.mean()
+            local_rms = local_out.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
+            local_out = local_out * local_rms * local_mean_gain
+            global_rms = global_out.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
+            global_out = global_out * global_rms * global_mean_gain
 
         # Compute gate.
         gate_val = torch.sigmoid(self.gate(h))  # [B, T, 1]

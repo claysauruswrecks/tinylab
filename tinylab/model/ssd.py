@@ -138,16 +138,11 @@ class SSD(nn.Module):
         in_dim = q_dim + kv_dim + kv_dim + n_heads + mimo_B_size + self.n_state_total
         self.in_proj = nn.Linear(d_model, in_dim, bias=False)
 
-        # Output projection.
-        self.out_proj = nn.Linear(d_model, d_model, bias=False)
+        # Output projection: always use out_proj with head_dim_total input.
+        head_dim_total = n_heads * d_head
+        self.out_proj = nn.Linear(head_dim_total, d_model, bias=False)
         # readout_proj is an alias for out_proj (compatibility with LoGoAttention).
         self.readout_proj = self.out_proj
-        # When n_heads*d_head != d_model, we need a mixer projection.
-        head_dim_total = n_heads * d_head
-        if head_dim_total != d_model:
-            self._out_mixer = nn.Linear(head_dim_total, d_model, bias=False)
-            with torch.no_grad():
-                nn.init.kaiming_uniform_(self._out_mixer.weight, a=2**0.5)
 
         # Initialize.
         # Mamba-3: log of continuous A for trapezoidal discretization.
@@ -340,12 +335,8 @@ class SSD(nn.Module):
 
         # Reshape back to [B, T, d_model].
         out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, n_heads * d_head)
-        # Output projection: [B, T, n_heads*d_head] -> [B, T, d_model].
-        head_dim_total = n_heads * d_head
-        if head_dim_total != self.d_model:
-            out = self._out_mixer(out[:, :orig_T])
-        else:
-            out = self.out_proj(out[:, :orig_T])
+        # Output projection: [B, T, head_dim_total] -> [B, T, d_model].
+        out = self.out_proj(out[:, :orig_T])
         return out
 
     def _chunkwise_forward_step(
@@ -473,12 +464,8 @@ class SSD(nn.Module):
         out = out.permute(0, 2, 1, 3).reshape(B, C, n_heads * d_head)  # [B, C, d_mixer]
         out = out[:, :1]  # [B, 1, d_mixer] — only first token is real
 
-        # Output projection.
-        head_dim_total = n_heads * d_head
-        if head_dim_total != self.d_model:
-            out = self._out_mixer(out)
-        else:
-            out = self.out_proj(out)
+        # Output projection: [B, 1, head_dim_total] -> [B, 1, d_model].
+        out = self.out_proj(out)
 
         return out, new_state
 
