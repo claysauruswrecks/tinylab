@@ -372,13 +372,8 @@ def _generate_recurrent(
         if isinstance(layer0_out, tuple):
             layer0_out = layer0_out[0]
 
-        # DeepLoop: cache layer0 for re-injection
-        if hasattr(model, "re_inject") and model.re_inject:
-            e = layer0_out
-        else:
-            e = None
-
-        x = layer0_out  # Start from layer0 output for looped blocks
+        # DeepLoop: track previous round's x for re-injection
+        prev_round_x = None
 
         # Init cache for all looped blocks
         cache = {}
@@ -390,6 +385,8 @@ def _generate_recurrent(
             else:
                 # Non-LoGo: no recurrent state
                 cache[layer_idx] = {}
+
+        x = layer0_out  # Start from layer0 output for looped blocks
 
         # Looped rounds over layers 1..N-1
         n_rounds = model.n_rounds
@@ -406,14 +403,17 @@ def _generate_recurrent(
                 x = x * alpha + blk_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
 
-                # Attention Injection (replaces alpha_reinject direct addition)
-                if hasattr(model, "re_inject") and model.re_inject:
-                    # Mean-pool anchor, project, blend with current state
-                    e_mean = e.mean(dim=1, keepdim=True)  # [B, 1, d]
-                    e_proj = model.reinject_proj(e_mean)    # [B, 1, d]
+                # Re-inject from previous round's output (not layer0)
+                # Shortens gradient path from 2*R to R blocks
+                if hasattr(model, "re_inject") and model.re_inject and prev_round_x is not None:
+                    prev_mean = prev_round_x.mean(dim=1, keepdim=True)  # [B, 1, d]
+                    prev_proj = model.reinject_proj(prev_mean)  # [B, 1, d]
                     gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
                     gate = torch.sigmoid(gate_val)
-                    x = x + gate * e_proj.expand_as(x)
+                    x = x + gate * prev_proj.expand_as(x)
+
+            # Store this round's x for the next round's re-injection
+            prev_round_x = x.clone()
 
         # Final norm
         h = model.nf(x)
@@ -464,6 +464,7 @@ def _generate_recurrent(
         x = layer0_out
 
         # Looped rounds — use Block.step for O(1) decoding
+        prev_round_x = None  # Track for re-injection in decode step
         for block_idx, block in enumerate(looped):  # type: ignore
             if hasattr(block, "_logo") and block._logo:
                 # LoGo step: use Block.step (O(1) with cached state)
@@ -480,14 +481,17 @@ def _generate_recurrent(
             x = x * alpha + blk_out
             x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
 
-            # Attention Injection (replaces alpha_reinject direct addition)
-            if hasattr(model, "re_inject") and model.re_inject:
-                # Mean-pool anchor, project, blend with current state
-                e_mean = e.mean(dim=1, keepdim=True)  # [B, 1, d]
-                e_proj = model.reinject_proj(e_mean)    # [B, 1, d]
+            # Re-inject from previous round's output (not layer0)
+            # Shortens gradient path from 2*R to R blocks
+            if hasattr(model, "re_inject") and model.re_inject and prev_round_x is not None:
+                prev_mean = prev_round_x.mean(dim=1, keepdim=True)  # [B, 1, d]
+                prev_proj = model.reinject_proj(prev_mean)  # [B, 1, d]
                 gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
                 gate = torch.sigmoid(gate_val)
-                x = x + gate * e_proj.expand_as(x)
+                x = x + gate * prev_proj.expand_as(x)
+
+        # Store this round's x for the next round's re-injection
+        prev_round_x = x.clone()
 
         h = model.nf(x)
         logits = model.tied_logits(h[:, -1, :])  # [1, V]

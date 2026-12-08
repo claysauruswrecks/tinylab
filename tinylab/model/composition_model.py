@@ -298,11 +298,11 @@ class CompositionModel(nn.Module):
         if isinstance(layer0_out, tuple):
             layer0_out = layer0_out[0]
 
-        # Cache layer 0 output for re-injection (Attention Injection mode)
-        if self.re_inject:
-            e = layer0_out
+        # Pass layer0's output into the looped rounds
+        x = layer0_out
 
         # Looped rounds over layers 1..N-1 — all tokens, all rounds
+        prev_round_x = None  # Previous round's output for re-injection
         for round_i in range(self.n_rounds):
             for block in self.looped_blocks:
                 if use_checkpointing:
@@ -321,20 +321,23 @@ class CompositionModel(nn.Module):
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
 
                 # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
-                # Replaces direct addition (x + alpha*e) which causes gradient death
-                # in multi-round architectures. Uses mean-pooled anchor as a
-                # global context signal — projects e, mean-pools over sequence,
-                # then blends with x via a learned scalar gate (init near zero).
-                # Mean-pooling avoids O(T²) attention while providing normalization
-                # that prevents residual amplification (the softmax equivalent for
-                # a single anchor token).
-                if self.re_inject:
-                    # Mean-pool anchor over sequence dimension → [B, d_model]
-                    e_mean = e.mean(dim=1, keepdim=True)  # [B, 1, d_model]
-                    e_proj = self.reinject_proj(e_mean)    # [B, 1, d_model]
+                # Re-inject from the previous round's output, not from layer0.
+                # This shortens the gradient path from 2*R blocks to R blocks,
+                # preventing gradient death in multi-round architectures.
+                # Direct layer0 injection creates a gradient path through all
+                # R blocks of dampening: loss → round R → reinject → layer0 →
+                # round 1 → loss (2*R dampening blocks). By injecting from the
+                # previous round instead, the path is only R blocks long.
+                if self.re_inject and prev_round_x is not None:
+                    # Mean-pool previous round's x over sequence dimension
+                    prev_mean = prev_round_x.mean(dim=1, keepdim=True)  # [B, 1, d]
+                    prev_proj = self.reinject_proj(prev_mean)  # [B, 1, d]
                     # Broadcast and blend with current state
                     gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
-                    x = x + gate_val * e_proj.expand_as(x)
+                    x = x + gate_val * prev_proj.expand_as(x)
+
+            # Store this round's x for the next round's re-injection
+            prev_round_x = x.clone()
 
         return self.nf(x)
 

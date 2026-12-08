@@ -82,12 +82,14 @@ Stability and Generalization in Looped Transformers (2604.15259) shows that if t
 ### The problem:
 Our p=0.0125 gives alpha=1.035, beta=0.949. The ratio beta/alpha=0.92 is close to 1:1. The papers show:
 
-- DeepLoop (p=1/2): beta/alpha = 1/(4N) = 1/(4*36) = 0.0069 for N=36 (GPT-2 small, R=3)
-- Loop-muP: epsilon=1/N = 1/36 = 0.028 for N=36
-- Our p=0.10: beta/alpha = 0.50
-- Our p=0.0125: beta/alpha = 0.92
+|- DeepLoop (p=1/2): beta/alpha = 1/(4N) = 1/(4*36) = 0.0069 for N=36 (GPT-2 small, R=3)
+|- Loop-muP: epsilon=1/N = 1/36 = 0.028 for N=36
+|- Our p=0.10: beta/alpha = 0.50
+|- Our p=0.0125: beta/alpha = 0.92
 
-**Our p=0.0125 beta/alpha is 132x LARGER than DeepLoop's recommended ratio (0.0069).** This means the branch (beta) is almost as large as the skip (alpha), so the residual branch output dominates and the gradient flow through the branch is suppressed because the skip path absorbs most of the signal.
+**Our p=0.0125 beta/alpha is 132x LARGER than DeepLoop's recommended ratio (0.0069).**
+
+**HOWEVER: Testing on 2026-12-07 showed p has NO effect on dead gradient % in either fresh or checkpoint models.** All p values (0.0125, 0.25, 0.375, 0.50) produce identical dead % (15.2% fresh, 89.9% checkpoint). The p ratio is a theoretical concern but not the practical cause of gradient death in this architecture. The actual root cause is the re-inject mechanism (see `gradient-death-fix-2026-12-07.md`).
 
 ### The fix:
 All working looped models use beta/alpha << 1. The papers converge on:

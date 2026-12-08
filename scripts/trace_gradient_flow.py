@@ -308,14 +308,14 @@ def trace_checkpoint(args):
         val = model_cfg_dict.get(key, "NOT SET")
         print(f"    {key:25s} = {val}")
 
-    # Build config from checkpoint values
-    c = ModelConfig(**{k: v for k, v in model_cfg_dict.items() if hasattr(ModelConfig(), k)})
-
+    # Build config from checkpoint values (ModelConfig is frozen, so set all at once)
+    cfg_kwargs = {k: v for k, v in model_cfg_dict.items() if hasattr(ModelConfig(), k)}
     # Override with command-line args if provided
     if args.logo is not None:
-        c.logo = args.logo
+        cfg_kwargs["logo"] = args.logo
     if args.logo_local_mode:
-        c.logo_local_mode = args.logo_local_mode
+        cfg_kwargs["logo_local_mode"] = args.logo_local_mode
+    c = ModelConfig(**cfg_kwargs)
 
     model = build_model(
         c,
@@ -331,8 +331,8 @@ def trace_checkpoint(args):
     model = model.to(device)
     model.train()
 
-    # Load state dict
-    sd = state.get("model_state_dict", state.get("state_dict", {}))
+    # Load state dict (check model_state first, then model_state_dict, then state_dict)
+    sd = state.get("model_state", state.get("model_state_dict", state.get("state_dict", {})))
     result = model.load_state_dict(sd, strict=False)
     print(f"\n  Load result:")
     print(f"    Missing keys: {len(result.missing_keys)}")
