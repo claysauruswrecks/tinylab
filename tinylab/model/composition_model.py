@@ -193,13 +193,21 @@ class CompositionModel(nn.Module):
         # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
         # Replaces direct re-inject (x + alpha*e) with cross-attention injection
         # to prevent gradient death in multi-round architectures.
-        # The previous round's output becomes query Q; current layer output
-        # becomes key K and value V. Softmax normalization mediates the
-        # injected signal magnitude through the current value stream.
-        # No additional parameters — reuses self-attention projections.
+        # The previous round's output modulates the current round's output
+        # through a learned projection + gating, with softmax normalization
+        # to mediate the injected signal magnitude.
+        # Only added during body() forward — no extra per-block parameters.
         if self.re_inject:
-            self.reinject_proj = nn.Linear(c.d_model, c.d_model, bias=False)
             self.reinject_gate = nn.Parameter(torch.tensor(0.0))  # scalar gate, sigmoid(0)=0.5
+            # n_attn_heads for the cross-attention (must be > 1 for gradient flow)
+            self.reinject_n_heads = max(2, c.q_heads // 2)  # At least 2 heads for gradient flow
+            self.reinject_head_dim = c.d_model // self.reinject_n_heads
+            hd = self.reinject_head_dim
+            # Cross-attention projections for re-inject (Q, K, V)
+            # Each is [hd, hd] — per-head dimension for multi-head attention
+            self.reinject_q_proj = nn.Linear(c.d_model, c.d_model, bias=False)
+            self.reinject_k_proj = nn.Linear(c.d_model, c.d_model, bias=False)
+            self.reinject_v_proj = nn.Linear(c.d_model, c.d_model, bias=False)
 
         # Embedding: shared for input and tied readout
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
@@ -300,6 +308,8 @@ class CompositionModel(nn.Module):
 
         # Pass layer0's output into the looped rounds
         x = layer0_out
+        B = x.shape[0]
+        T = x.shape[1]
 
         # Looped rounds over layers 1..N-1 — all tokens, all rounds
         prev_round_x = None  # Previous round's output for re-injection
@@ -321,20 +331,47 @@ class CompositionModel(nn.Module):
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
 
                 # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
-                # Re-inject from the previous round's output, not from layer0.
-                # This shortens the gradient path from 2*R blocks to R blocks,
-                # preventing gradient death in multi-round architectures.
-                # Direct layer0 injection creates a gradient path through all
-                # R blocks of dampening: loss → round R → reinject → layer0 →
-                # round 1 → loss (2*R dampening blocks). By injecting from the
-                # previous round instead, the path is only R blocks long.
+                # Re-inject from the previous round's output using cross-attention.
+                # Previous round's x becomes query Q; current layer's output
+                # becomes key K and value V. Softmax normalization mediates the
+                # injected signal magnitude, preventing gradient death.
+                # Uses the current block's full sequence as K/V tokens to ensure
+                # softmax has multiple terms, producing non-zero gradients through
+                # Q and K projections. This avoids the 1x1 attention trap where
+                # softmax of a single scalar is always 1.0.
+                # Direct mean-pool addition creates a gradient path through all
+                # R blocks of dampening. Cross-attention shortens the path and
+                # normalizes the injected signal through softmax.
                 if self.re_inject and prev_round_x is not None:
-                    # Mean-pool previous round's x over sequence dimension
-                    prev_mean = prev_round_x.mean(dim=1, keepdim=True)  # [B, 1, d]
-                    prev_proj = self.reinject_proj(prev_mean)  # [B, 1, d]
-                    # Broadcast and blend with current state
+                    nh = self.reinject_n_heads
+                    hd = self.reinject_head_dim
+                    # Use previous round's last nh tokens as queries: [B, nh, d]
+                    prev_queries = prev_round_x[:, -nh:, :]  # [B, nh, d]
+                    # Use current block's full sequence as K/V: [B, T, d]
+                    blk_seq = block_out  # [B, T, d]
+                    # Project: Q from prev round, K/V from current block
+                    q_proj = self.reinject_q_proj(prev_queries)  # [B, nh, d]
+                    k_proj = self.reinject_k_proj(blk_seq)  # [B, T, d]
+                    v_proj = self.reinject_v_proj(blk_seq)  # [B, T, d]
+                    # Multi-head attention: split d into nh_heads * actual_hd
+                    nh_heads = max(1, nh // 2)
+                    if nh_heads < 1:
+                        nh_heads = 1
+                    actual_hd = self.c.d_model // nh_heads
+                    # Reshape: [B, nh, d] -> [B, nh_heads, nh, hd]
+                    q_heads = q_proj.view(B, nh, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, nh, hd]
+                    k_heads = k_proj.view(B, T, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T, hd]
+                    v_heads = v_proj.view(B, T, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T, hd]
+                    # Attention: [B, nh_heads, nh, hd] x [B, nh_heads, hd, T] -> [B, nh_heads, nh, T]
+                    attn_weights = torch.matmul(q_heads, k_heads.transpose(-2, -1)) / math.sqrt(actual_hd)  # [B, nh_heads, nh, T]
+                    attn_out = torch.matmul(F.softmax(attn_weights, dim=-1), v_heads)  # [B, nh_heads, nh, hd]
+                    # Reshape back: [B, nh_heads, nh, hd] -> [B, nh, d]
+                    attn_out = attn_out.transpose(1, 2).reshape(B, nh, self.c.d_model)
+                    # Mean-pool over nh tokens to get [B, 1, d], broadcast to sequence length
+                    attn_out = attn_out.mean(dim=1, keepdim=True)  # [B, 1, d]
+                    # Broadcast to sequence length and blend
                     gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
-                    x = x + gate_val * prev_proj.expand_as(x)
+                    x = x + gate_val * attn_out.expand_as(x)
 
             # Store this round's x for the next round's re-injection
             prev_round_x = x.clone()
@@ -720,6 +757,6 @@ class CompositionModel(nn.Module):
         blocks_total = nb * (swa_cost + mlp)
 
         bias = vocab if self.c.logit_bias != "none" else 0
-        # Attention Injection: 1 learnable gate parameter + d_model^2 proj weight
-        boundary = self.c.d_model ** 2 + 1 if self.re_inject else 0
+        # Attention Injection: 1 learnable gate + 3x d_model^2 proj weights (Q, K, V)
+        boundary = 3 * self.c.d_model ** 2 + 1 if self.re_inject else 0
         return emb + norms + blocks_total + bias + boundary

@@ -22,6 +22,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import time
 from pathlib import Path
@@ -34,6 +35,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", str(os.cpu_count()))
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(os.cpu_count()))
 
 import torch  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
 
 from .config import Config  # noqa: E402
 from .data.dataset import TokenizedDataset  # noqa: E402
@@ -403,14 +405,31 @@ def _generate_recurrent(
                 x = x * alpha + blk_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
 
-                # Re-inject from previous round's output (not layer0)
+                # Re-inject from previous round using Attention Injection
+                # (arXiv:2605.18797 — Fully Looped Transformer)
+                # Cross-attention: prev round x -> Q, current block -> K/V
                 # Shortens gradient path from 2*R to R blocks
+                # Uses multi-token queries and full-sequence K/V for gradient flow
                 if hasattr(model, "re_inject") and model.re_inject and prev_round_x is not None:
-                    prev_mean = prev_round_x.mean(dim=1, keepdim=True)  # [B, 1, d]
-                    prev_proj = model.reinject_proj(prev_mean)  # [B, 1, d]
+                    nh = getattr(model, "reinject_n_heads", 2)
+                    nh_heads = max(1, nh // 2)
+                    actual_hd = model.c.d_model // nh_heads
+                    T_blk = blk_out.shape[1]
+                    prev_queries = prev_round_x[:, -nh:, :]  # [B, nh, d]
+                    blk_seq = blk_out  # [B, T_blk, d]
+                    q_proj = model.reinject_q_proj(prev_queries)  # [B, nh, d]
+                    k_proj = model.reinject_k_proj(blk_seq)  # [B, T_blk, d]
+                    v_proj = model.reinject_v_proj(blk_seq)  # [B, T_blk, d]
+                    q_heads = q_proj.view(B, nh, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, nh, hd]
+                    k_heads = k_proj.view(B, T_blk, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T_blk, hd]
+                    v_heads = v_proj.view(B, T_blk, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T_blk, hd]
+                    attn_weights = torch.matmul(q_heads, k_heads.transpose(-2, -1)) / math.sqrt(actual_hd)  # [B, nh_heads, nh, T_blk]
+                    attn_out = torch.matmul(F.softmax(attn_weights, dim=-1), v_heads)  # [B, nh_heads, nh, hd]
+                    attn_out = attn_out.transpose(1, 2).reshape(B, nh, model.c.d_model)
+                    attn_out = attn_out.mean(dim=1, keepdim=True)  # [B, 1, d]
                     gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
                     gate = torch.sigmoid(gate_val)
-                    x = x + gate * prev_proj.expand_as(x)
+                    x = x + gate * attn_out.expand_as(x)
 
             # Store this round's x for the next round's re-injection
             prev_round_x = x.clone()
@@ -481,14 +500,31 @@ def _generate_recurrent(
             x = x * alpha + blk_out
             x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
 
-            # Re-inject from previous round's output (not layer0)
+            # Re-inject from previous round using Attention Injection
+            # (arXiv:2605.18797 — Fully Looped Transformer)
+            # Cross-attention: prev round x -> Q, current block -> K/V
             # Shortens gradient path from 2*R to R blocks
+            # Uses multi-token queries and full-sequence K/V for gradient flow
             if hasattr(model, "re_inject") and model.re_inject and prev_round_x is not None:
-                prev_mean = prev_round_x.mean(dim=1, keepdim=True)  # [B, 1, d]
-                prev_proj = model.reinject_proj(prev_mean)  # [B, 1, d]
+                nh = getattr(model, "reinject_n_heads", 2)
+                nh_heads = max(1, nh // 2)
+                actual_hd = model.c.d_model // nh_heads
+                T_blk = blk_out.shape[1]
+                prev_queries = prev_round_x[:, -nh:, :]  # [B, nh, d]
+                blk_seq = blk_out  # [B, T_blk, d]
+                q_proj = model.reinject_q_proj(prev_queries)  # [B, nh, d]
+                k_proj = model.reinject_k_proj(blk_seq)  # [B, T_blk, d]
+                v_proj = model.reinject_v_proj(blk_seq)  # [B, T_blk, d]
+                q_heads = q_proj.view(B, nh, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, nh, hd]
+                k_heads = k_proj.view(B, T_blk, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T_blk, hd]
+                v_heads = v_proj.view(B, T_blk, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T_blk, hd]
+                attn_weights = torch.matmul(q_heads, k_heads.transpose(-2, -1)) / math.sqrt(actual_hd)  # [B, nh_heads, nh, T_blk]
+                attn_out = torch.matmul(F.softmax(attn_weights, dim=-1), v_heads)  # [B, nh_heads, nh, hd]
+                attn_out = attn_out.transpose(1, 2).reshape(B, nh, model.c.d_model)
+                attn_out = attn_out.mean(dim=1, keepdim=True)  # [B, 1, d]
                 gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
                 gate = torch.sigmoid(gate_val)
-                x = x + gate * prev_proj.expand_as(x)
+                x = x + gate * attn_out.expand_as(x)
 
         # Store this round's x for the next round's re-injection
         prev_round_x = x.clone()

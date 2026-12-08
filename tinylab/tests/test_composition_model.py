@@ -108,12 +108,15 @@ class TestCompositionDeepLoop:
         assert isinstance(m.alpha, float)
 
     def test_reinject_proj_computed_correctly(self):
-        """Attention Injection: reinject_proj is Linear(d_model, d_model)."""
+        """Attention Injection: reinject_q/k/v_proj are Linear(d_model, d_model)."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3)
-        assert hasattr(m, "reinject_proj")
-        assert m.reinject_proj.in_features == c.d_model
-        assert m.reinject_proj.out_features == c.d_model
+        assert hasattr(m, "reinject_q_proj")
+        assert hasattr(m, "reinject_k_proj")
+        assert hasattr(m, "reinject_v_proj")
+        for proj in [m.reinject_q_proj, m.reinject_k_proj, m.reinject_v_proj]:
+            assert proj.in_features == c.d_model
+            assert proj.out_features == c.d_model
 
     def test_reinject_gate_is_parameter(self):
         """reinject_gate is a learnable nn.Parameter."""
