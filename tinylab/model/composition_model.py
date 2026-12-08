@@ -171,9 +171,9 @@ class CompositionModel(nn.Module):
                               logo_local_mode=logo_local_mode,
                               logo_window=logo_window,
                               logo_local_window=logo_local_window,
-                              logo_local_chunk_size=logo_local_chunk_size,
+                              logo_local_chunk_size=logo_local_chunk_size if logo_local_chunk_size is not None else getattr(c, "logo_local_chunk_size", None),
                               logo_global_window=logo_global_window,
-                              logo_global_chunk_size=logo_global_chunk_size,
+                              logo_global_chunk_size=logo_global_chunk_size if logo_global_chunk_size is not None else getattr(c, "logo_global_chunk_size", None),
                               logo_local_recurrent=logo_local_recurrent,
                               logo_global_recurrent=logo_global_recurrent)
             self.blocks.append(block)
