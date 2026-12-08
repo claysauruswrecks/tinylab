@@ -20,7 +20,12 @@ data:
   tokenizer: unicode
 
 model:
-  act: gelu
+  # NOTE: 'act' is not listed here — it has no effect on the composition model.
+  # The composition model uses FusedGLUMLP (hardcoded gelu) and LoGoAttention
+  # (hardcoded LeakyReLU 0.1 for gates). 'act' only affects MoE expert bodies
+  # and StochasticActivation, both of which are disabled (n_shared=0,
+  # stochastic_act=False). Removing 'act' from the config avoids confusion
+  # and prevents stale values (relu2 vs gelu) from polluting checkpoint configs.
   d_ff: 128
   d_head: 64
   d_model: 256

@@ -40,7 +40,6 @@ class FinalMetrics:
     window: int = 0
     d_ff: int = 0
     d_state: int = 0
-    act: str = ""
     lr: float = 0.0
     warmup: int = 0
     weight_decay: float = 0.0

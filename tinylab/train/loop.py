@@ -637,7 +637,6 @@ def training_loop(session: TrainingSession) -> None:
         window=config.model.window,
         d_ff=config.model.d_ff,
         d_state=config.model.d_state,
-        act=config.model.act,
         lr=config.optim.lr,
         warmup=config.optim.warmup_steps,
         weight_decay=config.optim.weight_decay,
