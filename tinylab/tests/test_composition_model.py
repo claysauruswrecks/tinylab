@@ -82,21 +82,21 @@ class TestCompositionInit:
 
 
 class TestCompositionDeepLoop:
-    """Tests for DeepLoop scaling (p=0.5) and Attention Injection."""
+    """Tests for DeepLoop scaling (alpha = (2N)^{-0.0125}) and Attention Injection."""
     def test_alpha_computed_correctly(self):
-        """DeepLoop alpha = (2N)^{0.5} where N = n_looped * n_rounds."""
+        """DeepLoop alpha = (2N)^{-0.0125} where N = n_looped * n_rounds."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=3)
         N = m.n_looped * m.n_rounds  # 2 * 3 = 6
-        expected = (2 * N) ** 0.5  # (12)^{0.5} ≈ 3.464
+        expected = (2 * N) ** -0.0125  # (12)^{-0.0125} ≈ 0.969
         assert abs(m.alpha - expected) < 1e-6
 
     def test_alpha_amplifies_skip(self):
-        """Alpha > 1 for any reasonable config."""
+        """Alpha ≈ 1.0 for any reasonable config (DeepLoop paper formula)."""
         c = _cfg(n_layers=3)
         m = CompositionModel(c, n_rounds=1)
-        # N = 2 * 1 = 2, alpha = sqrt(4) = 2.0
-        assert m.alpha > 1.0
+        # N = 2 * 1 = 2, alpha = (4)^{-0.0125} ≈ 0.97
+        assert m.alpha < 1.0  # DeepLoop uses slight衰减, not amplification
 
     def test_alpha_fixed_not_trainable(self):
         """Alpha is a Python float, not a learnable parameter."""
@@ -436,12 +436,13 @@ class TestCompositionRounds:
         assert m3.N == 2 * 3  # 6
 
     def test_n_rounds_affects_alpha(self):
-        """DeepLoop alpha = (2N)^{0.5} scales with n_rounds."""
+        """DeepLoop alpha = (2N)^{-0.0125} decreases slightly with n_rounds."""
         c = _cfg(n_layers=3)
         m1 = CompositionModel(c, n_rounds=1)
         m3 = CompositionModel(c, n_rounds=3)
-        # alpha1 = (2*2)^{0.5} ≈ 2.0, alpha3 = (2*6)^{0.5} ≈ 3.464
-        assert m3.alpha > m1.alpha
+        # alpha = (2N)^{-0.0125}: larger N → slightly smaller alpha
+        # alpha1 = (2*2)^{-0.0125} ≈ 0.991, alpha3 = (2*6)^{-0.0125} ≈ 0.969
+        assert m1.alpha > m3.alpha
 
 
 # ---------------------------------------------------------------------------

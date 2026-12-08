@@ -182,11 +182,13 @@ class CompositionModel(nn.Module):
         self.layer0 = self.blocks[0]
         self.looped_blocks = self.blocks[1:]  # Layers 1..N-1
 
-        # DeepLoop scalars per the paper
+        # DeepLoop scalars per the paper (arXiv:2406.05280)
         # N = unrolled depth = looped_layers * n_rounds
         self.n_looped = c.n_layers - 1
         self.N = self.n_looped * n_rounds
-        self.alpha = (2 * self.N) ** 0.5   # skip connection scaling (p=0.5 DeepLoop conservative aligned)
+        # Skip scaling: alpha = (2N)^{-0.0125} ≈ 1.0 (preserves gradient flow)
+        # Branch scaling: beta = (8N)^{-0.0125} ≈ 1.0 (bounded reinject)
+        self.alpha = (2 * self.N) ** -0.0125
 
         # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
         # Replaces direct re-inject (x + alpha*e) with cross-attention injection
