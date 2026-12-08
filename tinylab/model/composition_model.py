@@ -320,23 +320,19 @@ class CompositionModel(nn.Module):
 
                 # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
                 # Replaces direct addition (x + alpha*e) which causes gradient death
-                # in multi-round architectures. Uses softmax-normalized cross-attention
-                # to inject the anchor output into the looped blocks.
-                # Q = reinject_proj(e), K=V=block_out (current layer output).
-                # The softmax normalization mediates the injected signal magnitude
-                # through the current value stream, preventing residual amplification.
+                # in multi-round architectures. Uses mean-pooled anchor as a
+                # global context signal — projects e, mean-pools over sequence,
+                # then blends with x via a learned scalar gate (init near zero).
+                # Mean-pooling avoids O(T²) attention while providing normalization
+                # that prevents residual amplification (the softmax equivalent for
+                # a single anchor token).
                 if self.re_inject:
-                    # Cross-attention: previous round state as query, current layer as K/V
-                    reinject_q = self.reinject_proj(e)  # [B, T, d_model]
-                    attn_scores = torch.matmul(
-                        reinject_q / (self.c.d_model ** 0.5),
-                        x.transpose(-2, -1),
-                    )  # [B, T, T]
-                    attn_weights = F.softmax(attn_scores, dim=-1)  # [B, T, T]
-                    reinject_out = torch.matmul(attn_weights, x)  # [B, T, d_model]
-                    # Gated blending: sigmoid(gate) * reinject_out + (1 - sigmoid(gate)) * x
+                    # Mean-pool anchor over sequence dimension → [B, d_model]
+                    e_mean = e.mean(dim=1, keepdim=True)  # [B, 1, d_model]
+                    e_proj = self.reinject_proj(e_mean)    # [B, 1, d_model]
+                    # Broadcast and blend with current state
                     gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
-                    x = (1.0 - gate_val) * x + gate_val * reinject_out
+                    x = x + gate_val * e_proj.expand_as(x)
 
         return self.nf(x)
 

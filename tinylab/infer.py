@@ -408,17 +408,12 @@ def _generate_recurrent(
 
                 # Attention Injection (replaces alpha_reinject direct addition)
                 if hasattr(model, "re_inject") and model.re_inject:
-                    e = layer0_out
-                    # Cross-attention: Q = reinject_proj(e), K/V = x
-                    q = model.reinject_proj(e)  # [B, T, d]
-                    d = model.d_model if isinstance(model.d_model, (int, float)) else model.d_model.item()
-                    attn = (q @ x.transpose(-2, -1)) / (d ** 0.5)  # [B, T, T]
-                    attn = torch.softmax(attn, dim=-1)  # [B, T, T]
-                    injected = (attn @ x)  # [B, T, d]
-                    # Softmax gate: sigmoid(reinject_gate) * injected
+                    # Mean-pool anchor, project, blend with current state
+                    e_mean = e.mean(dim=1, keepdim=True)  # [B, 1, d]
+                    e_proj = model.reinject_proj(e_mean)    # [B, 1, d]
                     gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
                     gate = torch.sigmoid(gate_val)
-                    x = x + gate * injected
+                    x = x + gate * e_proj.expand_as(x)
 
         # Final norm
         h = model.nf(x)
@@ -487,15 +482,12 @@ def _generate_recurrent(
 
             # Attention Injection (replaces alpha_reinject direct addition)
             if hasattr(model, "re_inject") and model.re_inject:
-                e = layer0_out
-                q = model.reinject_proj(e)
-                d = model.d_model if isinstance(model.d_model, (int, float)) else model.d_model.item()
-                attn = (q @ x.transpose(-2, -1)) / (d ** 0.5)
-                attn = torch.softmax(attn, dim=-1)
-                injected = (attn @ x)
+                # Mean-pool anchor, project, blend with current state
+                e_mean = e.mean(dim=1, keepdim=True)  # [B, 1, d]
+                e_proj = model.reinject_proj(e_mean)    # [B, 1, d]
                 gate_val = model.reinject_gate if isinstance(model.reinject_gate, torch.Tensor) else model.reinject_gate
                 gate = torch.sigmoid(gate_val)
-                x = x + gate * injected
+                x = x + gate * e_proj.expand_as(x)
 
         h = model.nf(x)
         logits = model.tied_logits(h[:, -1, :])  # [1, V]
