@@ -486,8 +486,11 @@ def _generate_recurrent(
         prev_round_x = None  # Track for re-injection in decode step
         for block_idx, block in enumerate(looped):  # type: ignore
             if hasattr(block, "_logo") and block._logo:
-                # LoGo step: use Block.step (O(1) with cached state)
-                blk_out, new_cache = block.step(x, None, None, None, cache=cache.get(block_idx, {}))
+                # LoGo step: use Block.step (O(1) with cached state).
+                # cache.get(block_idx) is a dict like {"global_state": ..., "local_state": ...}.
+                # Block.step takes **cache, so unpack the dict directly.
+                blk_cache = cache.get(block_idx, {})
+                blk_out, new_cache = block.step(x, None, None, None, **blk_cache)
                 cache[block_idx] = new_cache
                 if isinstance(blk_out, tuple):
                     blk_out = blk_out[0]
