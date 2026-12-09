@@ -1,0 +1,243 @@
+# SSD Re-Inject Architecture Benchmark: seq_len sweep (4k → 128k)
+# Model: composition-d256-l5-r2-w128-ssd (d_model=256, n_layers=5, n_rounds=2, window=128)
+# Architecture: LoGoAttention with SSD local mode + SSD chunkwise cross-attention re-inject
+# Key params: d_head=64, d_ff=128, mamba3_mimo_rank=2, mamba3_trapezoidal, mamba3_bc_norm
+# Chunk sizes: local=128, global=128
+# Sweeps: seq_len [4k, 8k, 16k, 32k, 64k, 128k]
+# compile: true, compile_mode: reduce-overhead (macOS-safe) -> all experiments run with torch.compile
+# W&B project: m2r-composition-ssd-inject-sweep-compile
+# Purpose: measure tok/s throughput with torch.compile; chart scaling
+
+compile: true
+compile_mode: reduce-overhead
+wandb_project: m2r-composition-ssd-inject-sweep-compile
+data_source: local
+data_file: ~/.cache/huggingface/hub/datasets--littlelearner--LittleCurriculum-Chat/snapshots/16eaf620a5aa6da48ec766a37f3538df4e884293/math.parquet
+optimizer:
+  name: muon
+  lr: 0.001
+  warmup_pct: 0.05
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  muon_momentum: 0.95
+  muon_ns_steps: 5
+  muon_ns_coefficients: "3.4445,-4.775,2.0315"
+  muon_adjust_lr_fn: match_rms_adamw
+experiments:
+  # ---- 4k seq_len ----
+  - name: comp-d256-l5-r2-ssd-s4096
+    model: composition
+    total_tokens: 500000
+    batch_size: 4
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    vocab_size: 256
+    n_layers: 5
+    n_rounds: 2
+    window: 128
+    kv_heads: 1
+    q_heads: 2
+    d_head: 64
+    dff: 128
+    d_model: 256
+    seq_len: 4096
+    seq_len_cap: 4096
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_local_mode: ssd
+    logo_local_window: null
+    logo_local_chunk_size: 128
+    logo_global_window: null
+    logo_global_chunk_size: 128
+    mamba3_mimo_rank: 2
+    mamba3_trapezoidal: true
+    mamba3_bc_norm: true
+    min_tok_s: 0
+
+  # ---- 8k seq_len ----
+  - name: comp-d256-l5-r2-ssd-s8192
+    model: composition
+    total_tokens: 500000
+    batch_size: 2
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    vocab_size: 256
+    n_layers: 5
+    n_rounds: 2
+    window: 128
+    kv_heads: 1
+    q_heads: 2
+    d_head: 64
+    dff: 128
+    d_model: 256
+    seq_len: 8192
+    seq_len_cap: 8192
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_local_mode: ssd
+    logo_local_window: null
+    logo_local_chunk_size: 128
+    logo_global_window: null
+    logo_global_chunk_size: 128
+    mamba3_mimo_rank: 2
+    mamba3_trapezoidal: true
+    mamba3_bc_norm: true
+    min_tok_s: 0
+
+  # ---- 16k seq_len ----
+  - name: comp-d256-l5-r2-ssd-s16384
+    model: composition
+    total_tokens: 500000
+    batch_size: 2
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    vocab_size: 256
+    n_layers: 5
+    n_rounds: 2
+    window: 128
+    kv_heads: 1
+    q_heads: 2
+    d_head: 64
+    dff: 128
+    d_model: 256
+    seq_len: 16384
+    seq_len_cap: 16384
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_local_mode: ssd
+    logo_local_window: null
+    logo_local_chunk_size: 128
+    logo_global_window: null
+    logo_global_chunk_size: 128
+    mamba3_mimo_rank: 2
+    mamba3_trapezoidal: true
+    mamba3_bc_norm: true
+    min_tok_s: 0
+
+  # ---- 32k seq_len ----
+  - name: comp-d256-l5-r2-ssd-s32768
+    model: composition
+    total_tokens: 500000
+    batch_size: 1
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    vocab_size: 256
+    n_layers: 5
+    n_rounds: 2
+    window: 128
+    kv_heads: 1
+    q_heads: 2
+    d_head: 64
+    dff: 128
+    d_model: 256
+    seq_len: 32768
+    seq_len_cap: 32768
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_local_mode: ssd
+    logo_local_window: null
+    logo_local_chunk_size: 128
+    logo_global_window: null
+    logo_global_chunk_size: 128
+    mamba3_mimo_rank: 2
+    mamba3_trapezoidal: true
+    mamba3_bc_norm: true
+    min_tok_s: 0
+
+  # ---- 64k seq_len ----
+  - name: comp-d256-l5-r2-ssd-s65536
+    model: composition
+    total_tokens: 500000
+    batch_size: 1
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    vocab_size: 256
+    n_layers: 5
+    n_rounds: 2
+    window: 128
+    kv_heads: 1
+    q_heads: 2
+    d_head: 64
+    dff: 128
+    d_model: 256
+    seq_len: 65536
+    seq_len_cap: 65536
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_local_mode: ssd
+    logo_local_window: null
+    logo_local_chunk_size: 128
+    logo_global_window: null
+    logo_global_chunk_size: 128
+    mamba3_mimo_rank: 2
+    mamba3_trapezoidal: true
+    mamba3_bc_norm: true
+    min_tok_s: 0
+
+  # ---- 128k seq_len ----
+  - name: comp-d256-l5-r2-ssd-s131072
+    model: composition
+    total_tokens: 500000
+    batch_size: 1
+    dtype: fp32
+    grad_clip: 1.0
+    weight_decay: 0.1
+    tokenizer_type: unicode
+    vocab_size: 256
+    n_layers: 5
+    n_rounds: 2
+    window: 128
+    kv_heads: 1
+    q_heads: 2
+    d_head: 64
+    dff: 128
+    d_model: 256
+    seq_len: 131072
+    seq_len_cap: 131072
+    lr: 0.001
+    warmup: 2000
+    throughput_sample_every: 10
+    re_inject: true
+    mol_enabled: false
+    logo: true
+    logo_local_mode: ssd
+    logo_local_window: null
+    logo_local_chunk_size: 128
+    logo_global_window: null
+    logo_global_chunk_size: 128
+    mamba3_mimo_rank: 2
+    mamba3_trapezoidal: true
+    mamba3_bc_norm: true
+    min_tok_s: 0

@@ -55,3 +55,4 @@ See [[v0-model]] for the full description of our replication. Key points:
 - [[amx-reasoning-v1-instruct]] — model card and evaluation results for the original checkpoint
 - [[cpu-native-training]] — where the AMX paper was trained
 - [[intel-emerald-rapids]] — the hardware platform
+- [[2026-12-09-amx-throughput-optimization|AMX Throughput Optimization — GEMM and Dispatch Strategies]] — Diamos blog post analysis: dispatch floor, GEMM size requirements, ReLU² vs SiLU, fused kernels. Applied to our SSD re-inject architecture.

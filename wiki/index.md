@@ -261,6 +261,7 @@ Total wiki pages: 337
 
 ## Research Logs
 
+|- [[2026-12-09-amx-throughput-optimization|AMX Throughput Optimization — GEMM and Dispatch Strategies]] — Diamos blog post analysis: dispatch floor 1.4 µs, 70 MFLOP GEMM minimum, ReLU² vs SiLU memory floor, fused kernels. Applied to SSD re-inject architecture: C×C intra-chunk attention is the bottleneck, not SSD ops.
 |- [[2026-11-11-composition-16k-sweep|Composition Model — 16k Context Sweep]] — 144 experiments across 4 seq_len × 4 window × 4 depth × 3 size. Depth resilience confirmed. l1 d128 w128 best overall (640k train, 102 infer, loss 0.22).
 |- [[2026-11-12-composition-25m-grid-sweep|Composition Model — 25M Token Grid Sweep]] — 108 experiments: window × d_model × rounds × layers × seq_len. Round-1 dominates. Best: l=6 r=1 w=256 d=128 s=16384 (loss=0.281 at 38,859 tok/s). Fastest: l=3 r=1 w=128 d=128 s=16384 (99k tok/s).
 ||- [[2026-11-14-short-seq-sweep|Composition Model — Short Sequence Length Grid Sweep (1k–16k)]] — 30 experiments: window × d_model × seq_len (1k/2k/4k/8k/16k). Loss data included. Best: d=128, w=128, s=1024 (loss=0.95). Throughput peaks at 8k (41k tok/s). Recommended for 25M: s=1024 (quality) or s=2048 (compromise).

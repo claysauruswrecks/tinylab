@@ -87,7 +87,7 @@ LATEST := bench/output/latest
 # Training: one W&B project per invocation, timestamped, all model types
 # ---------------------------------------------------------------------------
 
-.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp train-composition-ramp-smoke train-composition-optimized train-composition-optimized-smoke train-composition-optimized-infer bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled bench-composition-cpu-native-sweep bench-composition-cpu-native-sweep-compile bench-composition-full-frontier-sweep-8k bench-composition-full-frontier-sweep-16k bench-composition-full-frontier-sweep-8k-compile bench-composition-full-frontier-sweep-16k-compile bench-composition-hybrid-seq-sweep bench-composition-hybrid-seq-sweep-compile bench-composition-hybrid-seq-sweep-uncompiled dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
+.PHONY: train train-all train-all-smoke train-all-parallel train-131k train-production-reasoning-global train-production-reasoning-global-parallel train-production-reasoning-global-short train-composition-pretrain train-composition-ramp train-composition-ramp-smoke train-composition-optimized train-composition-optimized-smoke train-composition-optimized-infer bench bench-quick bench-smoke bench-smoke-all bench-speed bench-layers bench-v1 bench-all bench-families bench-benchlayers bench-grid bench-grid-smoke bench-grid-quick bench-grid-full bench-grid-production bench-grid-production-reasoning bench-grid-smoke-parallel bench-grid-quick-parallel bench-grid-full-parallel bench-grid-parallel bench-compile bench-v1-model bench-v1-tokenizers bench-model bench-variants bench-suite bench-model-architecture bench-training-methods bench-optimization-features bench-loss-functions bench-elicitation bench-moe-routing bench-loop-block bench-v2-model bench-speed-benchmark bench-component-benchmarks bench-data-pipeline bench-component bench-composed-models bench-seq-len-scaling bench-moe-routing-quality bench-loop-block-scaling bench-speed-scaling bench-component-bench-all bench-context-window-extension bench-composition-seq-sweep bench-composition-frontier-sweep bench-composition-frontier-sweep-compile bench-composition-full-amx-seq-sweep bench-composition-full-amx-seq-sweep-compile bench-composition-full-amx-seq-sweep-uncompiled bench-composition-cpu-native-sweep bench-composition-cpu-native-sweep-compile bench-composition-full-frontier-sweep-8k bench-composition-full-frontier-sweep-16k bench-composition-full-frontier-sweep-8k-compile bench-composition-full-frontier-sweep-16k-compile bench-composition-hybrid-seq-sweep bench-composition-hybrid-seq-sweep-compile bench-composition-hybrid-seq-sweep-uncompiled bench-composition-ssd-inject-sweep bench-composition-ssd-inject-sweep-compile bench-composition-ssd-inject-sweep-uncompiled bench-composition-ssd-inject-profile dry-run rlt-grid rlt-1m rlt-grid-smoke train-full train-fast train-top train-pipeline test-all integrate-all test-all-parallel integrate-all-parallel clean clean-all help
 
 # ---------------------------------------------------------------------------
 # Default: help — list all available targets (first target = default)
@@ -177,6 +177,8 @@ help:
 	@echo "  make bench-composition-cpu-native-sweep-compile  CPU-native methods with torch.compile"
 	@echo "  make bench-composition-hybrid-seq-sweep    HybridGlobalMoL (MoL+LoGo): seq_len 1k→128k (compiled + uncompiled)"
 	@echo "  make bench-composition-hybrid-seq-sweep-compile    HybridGlobalMoL with torch.compile"
+	@echo "  make bench-composition-ssd-inject-sweep    SSD re-inject: d256 l5 r2 seq_len 4k→128k (compiled + uncompiled)"
+	@echo "  make bench-composition-ssd-inject-profile  SSD re-inject: seq_len 16k with per-step profiling (forward/backward breakdown)"
 	@echo ""
 	@echo "  NOTE: --workers N enables parallel execution across families."
 	@echo "  Each run writes to bench/<timestamp>/ and creates bench/latest symlink."
@@ -1551,6 +1553,132 @@ bench-composition-hybrid-seq-sweep-uncompiled:
 		--output-dir $(OUTPUT_DIR)
 	@echo ""
 	@echo "=== HybridGlobalMoL seq-sweep (uncompiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# SSD Re-Inject Benchmark: seq_len sweep (4k → 128k)
+#
+# Model: composition-d256-l5-r2-w128-ssd (d_model=256, n_layers=5, n_rounds=2)
+# Architecture: LoGoAttention SSD local mode + SSD chunkwise cross-attention re-inject
+# Key params: d_head=64, d_ff=128, mamba3_mimo_rank=2, chunk_size=128
+# Sweeps: seq_len [4k, 8k, 16k, 32k, 64k, 128k] × compile [false, true]
+#
+# Usage:
+#   make bench-composition-ssd-inject-sweep      # runs both compiled and uncompiled
+#   make bench-composition-ssd-inject-sweep-compile   # compiled only
+#   make bench-composition-ssd-inject-sweep-uncompiled  # uncompiled only
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-composition-ssd-inject-sweep bench-composition-ssd-inject-sweep-compile bench-composition-ssd-inject-sweep-uncompiled bench-composition-ssd-inject-profile
+
+bench-composition-ssd-inject-sweep:
+	@echo "============================================================"
+	@echo "SSD RE-INJECT SEQ-LEN SWEEP (torch.compile)"
+	@echo "============================================================"
+	@$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_ssd_inject_sweep_compile.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== SSD re-inject seq-len sweep (compiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+	@echo ""
+	@echo "============================================================"
+	@echo "SSD RE-INJECT SEQ-LEN SWEEP (no-compile)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_ssd_inject_sweep.yaml"
+	@echo "Seq lengths: 4k, 8k, 16k, 32k, 64k, 128k"
+	@echo "Models: 6 experiments (uncompiled)"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_ssd_inject_sweep.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+
+bench-composition-ssd-inject-sweep-compile:
+	@echo "============================================================"
+	@echo "SSD RE-INJECT SEQ-LEN SWEEP (torch.compile)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_ssd_inject_sweep_compile.yaml"
+	@echo "Seq lengths: 4k, 8k, 16k, 32k, 64k, 128k"
+	@echo "Compile: reduce-overhead (macOS-safe)"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_ssd_inject_sweep_compile.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== SSD re-inject seq-sweep (compiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+bench-composition-ssd-inject-sweep-uncompiled:
+	@echo "============================================================"
+	@echo "SSD RE-INJECT SEQ-LEN SWEEP (uncompiled)"
+	@echo "============================================================"
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "Run ID: $(RUNID)"
+	@echo "Output directory: $(OUTPUT_DIR)"
+	@echo "Config: bench/experiments_grid_composition_ssd_inject_sweep.yaml"
+	@echo "Seq lengths: 4k, 8k, 16k, 32k, 64k, 128k"
+	@echo "Compile: false"
+	@echo ""
+	$(UV_RUN) -m tinylab.bench.runners.parallel_grid \
+		--config bench/experiments_grid_composition_ssd_inject_sweep.yaml \
+		--total-tokens 500000 \
+		--throughput-sample-every 10 \
+		--mode serial \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== SSD re-inject seq-sweep (uncompiled) complete ==="
+	@echo "Results: $(OUTPUT_DIR)/"
+	@ln -sfn $(RUNID) bench/output/latest
+	@echo "Updated bench/output/latest → $(RUNID)"
+
+# ---------------------------------------------------------------------------
+# SSD Re-Inject Profile: detailed per-step profiling at 16k
+#
+# Runs a single 16k experiment with torch.profiler to identify
+# which operations dominate the forward/backward pass.
+# Outputs a Chrome tracing JSON for visual analysis.
+#
+# Usage:
+#   make bench-composition-ssd-inject-profile
+# ---------------------------------------------------------------------------
+
+.PHONY: bench-composition-ssd-inject-profile
+
+bench-composition-ssd-inject-profile:
+	@echo "=== SSD Re-Inject Profile: per-step breakdown at seq_len=16384 ==="
+	@echo "Running profiling script..."
+	@echo ""
+	$(UV_RUN) python scripts/bench_ssd_inject_profile.py \
+		--config experiments/composition-d256-l3-r3-w128-optimized-smoketest-light.yaml \
+		--seq-len 16384 \
+		--batch-size 2 \
+		--steps 20 \
+		--profile-steps 5 \
+		--output-dir $(OUTPUT_DIR)
+	@echo ""
+	@echo "=== SSD re-inject profile complete ==="
 	@echo "Results: $(OUTPUT_DIR)/"
 	@ln -sfn $(RUNID) bench/output/latest
 	@echo "Updated bench/output/latest → $(RUNID)"
