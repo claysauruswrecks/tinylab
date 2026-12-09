@@ -118,8 +118,28 @@ See `tinylab/model/test_ssd.py` for unit tests.
 - [SSD Paper (arXiv:2405.21060)](https://arxiv.org/abs/2405.21060)
 - [Mamba-2 Blog Post (tridao.me)](https://tridao.me/blog/2024/mamba2-part1-model/)
 
+## Frontier Research: SSM→Attention State Sharing (2026-12-08)
+
+Recent papers show how SSM states can influence attention branches:
+
+### SISA (arXiv:2606.02332)
+Adds the SSM's decayed state transition kernel into attention scores (before softmax). The SSM's data-dependent decay and rotation encode relative position, allowing RoPE removal. Only SISA benefits from context beyond the training window at 64K tokens.
+
+### MARCH (ICLR 2027, arXiv:2608.12435)
+Periodically checkpoints recurrent state at chunk boundaries as "state anchors." Each anchor gets a content-routed key. At each token, queries all visible anchors. Cumulative checkpoints (46.4% NIAH) outperform disjoint chunking (45.1%). Top-4 sparse variant achieves 41.3% NIAH with 40% lower first-token latency.
+
+### Harmonic (arXiv:2606.24650)
+Stacks three SSM levels at progressively slower timescales (τ ≈ 4/32/128). Each level receives the prediction error of the level below (not raw hidden state). Error signals prevent gradient explosion across the hierarchy. Trains successfully at 64K where Mamba and Transformer run out of memory.
+
+### TransXSSM (arXiv:2506.09507)
+Applies unified RoPE to both attention (Q,K) and SSM (C,B) projections, creating consistent positional phase across both modules. "A Transformer layer and an SSM layer will 'see' positional shifts in the same way."
+
+### MemMamba (arXiv:2510.03279)
+State summarization + cross-token attention. Compresses salient tokens into a state pool. Cross-token attention fires when forgetting is detected (threshold-based). Works at 200K+ contexts. 48% speedup vs Transformer.
+
 ## See Also
 
 - [[architecture-search-methodology]]
 - [[sliding-window-attention]]
 - [[banded-swa]]
+- [[hybrid-ssm-attention-fusion]] — SISA, MARCH, Hymba, MemMamba, Harmonic, TransXSSM: how SSM states influence attention branches

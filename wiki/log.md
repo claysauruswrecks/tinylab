@@ -4,6 +4,38 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
+## [2026-12-08] create | Hybrid SSM-Attention Fusion — Frontier Literature Review
+
+### Create
+- `concepts/hybrid-ssm-attention-fusion.md` — **NEW** — SISA (score-level fusion), MARCH (state anchors), Hymba (learnable output scaling), MemMamba (threshold cross-token attention), Harmonic (hierarchical timescales), TransXSSM (unified RoPE). Comparison matrix and recommendations for global→local state influence.
+
+### Update
+- `concepts/lo-go-token-level-local-global.md` — Added Frontier Research section (SISA, MARCH, Hymba, MemMamba) on global→local state influence
+- `concepts/ssd-chunkwise-attention.md` — Added Frontier Research section (SISA, MARCH, Harmonic, TransXSSM, MemMamba) on SSM→attention state sharing
+- `index.md` — Added hybrid-ssm-attention-fusion entry to Concepts section
+
+### Summary
+Reviewed 6 frontier papers (2025–2026) on hybrid SSM-attention architectures. Key findings:
+- **SISA** adds SSM state transition kernel directly into attention scores (before softmax) — no new parameters, naturally encodes position, outperforms parameter-matched Transformer at 64K context
+- **MARCH** checkpoints recurrent state at chunk boundaries as "state anchors" with content-routed keys — cumulative checkpoints (46.4% NIAH) outperform disjoint chunking (45.1%)
+- **Hymba** uses learnable per-channel re-scaling (β1, β2) to blend attention and SSM outputs — replaces fixed blending ratios
+- **MemMamba** compresses salient tokens into a state pool, fires cross-token attention when forgetting is detected — works at 200K+ contexts
+- **Harmonic** stacks SSM levels at progressively slower timescales (τ≈4/32/128), passes prediction error between levels — trains successfully at 64K where Mamba fails
+- **TransXSSM** applies unified RoPE to both attention (Q,K) and SSM (C,B) projections — creates consistent positional phase across branches
+
+Recommendations for our CompositionModel: MARCH-style anchors for SSD state inheritance, SISA-style score modulation for local SWA influence, Hymba-style learnable β1/β2 for output scaling.
+
+## [2026-12-08] create | CompositionModel — Structural Gradient Flow Fixes
+
+### Create
+- `concepts/composition-model-gradient-flow-fixes.md` — **NEW** — Six structural fixes restoring 100% gradient flow (124/124 params): layer0 connection, SSD out_proj, local SWA blend, ContextNorm, Attention Injection, 1x1 softmax gradient death fix. Fresh models: 1612 tests pass, 0 failed.
+
+### Update
+- `concepts/gradient-death-fix-2026-12-07.md` — Marked SUPERSEDED 2026-12-08; all gradient death issues resolved
+- `concepts/looped-mamba-gradient-flow.md` — Marked Attention Injection as FIXED; updated status section with all 7 fixes
+- `concepts/looped-residual-scaling.md` — Marked Option G (Attention Injection) as FIXED
+- `index.md` — Added 2 new entries (gradient-death-fix SUPERSEDED + composition-model-gradient-flow-fixes NEW); updated page count 337→339
+
 ## [2026-12-04] update | Boundary clarification — AMX paper vs V0 vs tinylab
 
 ### Create

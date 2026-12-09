@@ -3,7 +3,7 @@
 Total wiki pages: 337
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-04 | Total pages: 337
+> Updated: 2026-12-08 | Total pages: 339
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -59,8 +59,11 @@ Total wiki pages: 337
 ||- [[casted-linear|CastedLinear]] — Linear layer that casts weights to bf16 for forward pass, keeps fp32 master for optimizer; reduces inference memory bandwidth
 ||- [[graded-granule|GradedGranule]] — Scored-position optimization: selects only high-confidence positions for loss computation, reducing memory pressure
 ||- [[activation-function-selection|Activation Function Selection — Looped Transformer Gradient Flow]] — **NEW 2026-12-07** — Why GELU replaces SiLU in FusedGLUMLP, LeakyReLU replaces ReLU in gates, and SiLU replaces relu2 in MoE experts; gradient flow restored in looped blocks
+||- [[gradient-death-fix-2026-12-07|Gradient Death Fix — CompositionModel (SUPERSEDED 2026-12-08)]] — **SUPERSEDED.** All gradient death issues resolved. See [[composition-model-gradient-flow-fixes]] for current state
+||- [[composition-model-gradient-flow-fixes|CompositionModel — Structural Gradient Flow Fixes]] — **NEW 2026-12-08** — Six structural fixes restoring 100% gradient flow (124/124 params): layer0 connection, SSD out_proj, local SWA blend, ContextNorm, Attention Injection. Fresh models: 1612 tests pass.
 ||- [[gated-deltanet-2|Gated DeltaNet-2]] — Decoupled erase/write gates in delta-rule linear attention; recurrent+SWA hybrid; NVIDIA 2026
 ||- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
+|||- [[hybrid-ssm-attention-fusion|Hybrid SSM-Attention Fusion]] — **NEW 2026-12-08** — SISA (score-level fusion), MARCH (state anchors), Hymba (learnable output scaling), MemMamba (threshold cross-token attention), Harmonic (hierarchical timescales), TransXSSM (unified RoPE). Comparison matrix and recommendations for global→local state influence.
 |- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking
 |- [[logit-bias|LogitBias]] — Optional unigram vocabulary bias added to logits before softmax; corrects for frequency imbalance on rare tokens
 |- [[qk-norm|QK Normalization]] — Query/key normalization after projection, before SDPA dot product; stabilizes attention gradients

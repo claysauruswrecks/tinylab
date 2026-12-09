@@ -55,9 +55,26 @@ Validates dynamic per-token routing for attention span. Key insight: the questio
 - **Global branch:** SSD mode
 - **Blend:** Learnable gate controls local/global mix
 
+## Frontier Research: Global→Local State Influence (2026-12-08)
+
+Recent papers show three ways the global branch can influence the local branch:
+
+### SISA — Score-Level Fusion (arXiv:2606.02332)
+Adds the SSM's decayed state transition kernel directly into attention **scores** (before softmax). The SSM decay factor `exp(g_i - g_j)` biases attention toward recently relevant positions. Drops RoPE entirely since SSM rotation already encodes position. Outperforms parameter-matched Transformer at 64K context.
+
+### MARCH — State Anchors (ICLR 2027, arXiv:2608.12435)
+Periodically checkpoints recurrent state at chunk boundaries as "state anchors." Each anchor gets a content-routed key. At each token, the model queries all visible anchors and aggregates readouts. Cumulative checkpoints (46.4% NIAH) outperform disjoint chunking (45.1%). Anchor-derived keys (48.7%) outperform pooled-segment keys (39.7%).
+
+### Hymba — Learnable Output Scaling (ICLR 2025)
+Uses learnable per-channel re-scaling vectors (β1, β2) to normalize and blend attention and SSM outputs. Replaces fixed blending ratios. SSM heads summarize global context, enabling attention heads to use only local windows.
+
+### MemMamba — Threshold-Based Cross-Token Attention (arXiv:2510.03279)
+Compresses salient tokens into a state pool. When forgetting is detected (threshold-based), cross-token attention restores forgotten information. Works at 200K+ contexts where Mamba fails. 48% speedup vs Transformer.
+
 ## See Also
 
 - [[activation-function-selection]] — why LeakyReLU(0.1) in gate MLPs
 - [[architecture-search-methodology]]
 - [[sliding-window-attention]]
 - [[banded-swa]]
+- [[hybrid-ssm-attention-fusion]] — Comprehensive comparison of SISA, MARCH, Hymba, MemMamba, Harmonic, TransXSSM approaches to sharing state between SSM and attention branches

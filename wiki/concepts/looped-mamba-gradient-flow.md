@@ -251,9 +251,17 @@ Key properties of Attention Injection:
 - Each block receives `h_D^(t-1)` directly, not through a chain of transformations
 - Combined with Attention Injection for stability
 
-### Current Status
+### Current Status — FIXED (2026-12-08)
 
-The re-inject is still implemented as direct addition. The fix (Attention Injection) requires architectural changes to the body() method. This is the **third structural issue** found and fixed:
+Attention Injection has been implemented and verified. The re-inject now uses cross-attention injection (Q from previous round's last tokens, K/V from current block's full sequence) with multi-token queries to ensure non-zero gradients through Q/K projections.
+
+**Resolution summary:**
 1. Double RMSNorm → removed (fixed)
 2. p=0.75 → reduced to p=0.5 (fixed)
-3. Direct re-inject → Attention Injection (needs implementation)
+3. Direct re-inject → Attention Injection (fixed, commit 0e28190)
+4. Layer 0 connection → added `x = layer0_out` (fixed, commit 67OVqMp)
+5. SSD out_proj → always active (fixed, commit f480b4c)
+6. Local SWA blend → 50/50 (fixed, commit f480b4c)
+7. ContextNorm when head_dim != d_model (fixed, commit f480b4c)
+
+Fresh models now achieve **100% gradient flow** (124/124 params alive). See [[composition-model-gradient-flow-fixes]] for full details.
