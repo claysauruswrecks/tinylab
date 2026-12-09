@@ -91,6 +91,8 @@ class LoGoAttention(nn.Module):
         logo_global_chunk_size: int | None = None,  # Chunk size for global SSD branch
         logo_local_recurrent: bool = False,  # Sequential chunk loop for local SSD
         logo_global_recurrent: bool = False,  # Sequential chunk loop for global SSD
+        logo_mode: str = "full",  # "full" = layer 0 (gate+blend+SWA-aug), "local" = layers 1-4 (SSD only)
+        logo_shared_ssd: SSD | None = None,  # Shared SSD instance for cross-block weight tying
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -119,57 +121,60 @@ class LoGoAttention(nn.Module):
         self.logo_local_mode = logo_local_mode
         self.logo_local_recurrent = logo_local_recurrent
         self.logo_global_recurrent = logo_global_recurrent
+        # Mode: "full" (layer 0) or "local" (layers 1-4).
+        # "local" strips dead components: gate, blend, SWA-aug, ctx_norm, local attention.
+        self.logo_mode = logo_mode
+        # Shared SSD for cross-block weight tying (may be None for non-composition use).
+        self._logo_shared_ssd = logo_shared_ssd
         # Store config for YaRN RoPE routing (may be None for direct init).
         self._c = c
 
-        # Local branch: sliding window attention (same structure as SWA).
-        self.local_wq = nn.Linear(d_model, q_heads * d_head, bias=False)
-        self.local_wk = nn.Linear(d_model, kv_heads * d_head, bias=False)
-        self.local_wv = nn.Linear(d_model, kv_heads * d_head, bias=False)
-        self.local_wo = nn.Linear(q_heads * d_head, d_model, bias=False)
+        # --- Local branch: sliding window attention (same structure as SWA). ---
+        # Only active in "full" mode (layer 0). In "local" mode (layers 1-4),
+        # the local SSD branch runs standalone — no SWA, no blending.
+        if self.logo_mode == "full":
+            self.local_wq = nn.Linear(d_model, q_heads * d_head, bias=False)
+            self.local_wk = nn.Linear(d_model, kv_heads * d_head, bias=False)
+            self.local_wv = nn.Linear(d_model, kv_heads * d_head, bias=False)
+            self.local_wo = nn.Linear(q_heads * d_head, d_model, bias=False)
 
-        # Global branch: SSD (Mamba-2 chunkwise, no pooling).
+        # Global branch: SSD (Mamba-3 chunkwise, no pooling).
         self._init_ssd(d_model, q_heads, d_head)
 
-        # Learned gate: sigmoid MLP that maps h -> g in [0, 1].
-        # g close to 1 = mostly local; g close to 0 = mostly global.
-        self.gate = nn.Sequential(
-            nn.LayerNorm(d_model),
-            nn.Linear(d_model, d_model // 4),
-            nn.LeakyReLU(0.1),
-            nn.Linear(d_model // 4, 1),
-        )
+        # --- Learned gate: sigmoid MLP that maps h -> g in [0, 1]. ---
+        # Only active in "full" mode.
+        if self.logo_mode == "full":
+            self.gate = nn.Sequential(
+                nn.LayerNorm(d_model),
+                nn.Linear(d_model, d_model // 4),
+                nn.LeakyReLU(0.1),
+                nn.Linear(d_model // 4, 1),
+            )
+            # Initialize gate to favor local (common pattern).
+            with torch.no_grad():
+                self.gate[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
 
-        # ContextNorm: head-wise RMSNorm per branch (paper Eq. 9).
-        # Prevents gate from compensating for branch-wise magnitude mismatch.
-        # One gain per head, broadcast over [B, T, n_heads, d_head].
-        self.ctx_norm_local = nn.Parameter(torch.ones(q_heads))
-        self.ctx_norm_global = nn.Parameter(torch.ones(q_heads))
-        self.ctx_norm_eps = 1e-5
+        # --- ContextNorm: head-wise RMSNorm per branch (paper Eq. 9). ---
+        # Only active in "full" mode.
+        if self.logo_mode == "full":
+            self.ctx_norm_local = nn.Parameter(torch.ones(q_heads))
+            self.ctx_norm_global = nn.Parameter(torch.ones(q_heads))
+            self.ctx_norm_eps = 1e-5
 
-        # Hymba-style learnable blending (Hymba, arXiv:2506.19607).
-        # Replaces fixed gate-based blending with per-channel β1, β2 scaling.
-        # β1 scales local output, β2 scales global output.
-        # Learned per-channel gains let the model adapt blending ratios
-        # to the data, unlike the fixed sigmoid gate which can saturate.
-        self.blend_beta1 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
-        self.blend_beta2 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
-        # Initialize near identity: β1 ≈ 1, β2 ≈ 1 (equal blending)
-        with torch.no_grad():
-            self.blend_beta1.fill_(1.0)
-            self.blend_beta2.fill_(1.0)
+        # --- Hymba-style learnable blending ---
+        # Only active in "full" mode.
+        if self.logo_mode == "full":
+            self.blend_beta1 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
+            self.blend_beta2 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
+            with torch.no_grad():
+                self.blend_beta1.fill_(1.0)
+                self.blend_beta2.fill_(1.0)
 
-        # SISA-style: global SSD state → local SWA KV augmentation.
-        # Projects the global SSD output into K/V tokens that are added to
-        # the local SWA's KV cache before attention. This lets the local
-        # window attend to global context without expanding its receptive field.
-        # Inspired by SISA (arXiv:2606.02332) and MemMamba (arXiv:2510.03279).
-        self.global_to_local_k_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
-        self.global_to_local_v_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
-
-        # Initialize gate to favor local (common pattern).
-        with torch.no_grad():
-            self.gate[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
+        # --- SISA-style: global SSD state → local SWA KV augmentation ---
+        # Only active in "full" mode.
+        if self.logo_mode == "full":
+            self.global_to_local_k_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
+            self.global_to_local_v_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
 
     def _swa_forward(
         self,
@@ -497,40 +502,77 @@ class LoGoAttention(nn.Module):
         in_proj / out_proj / readout_proj with the global branch (tied weights),
         differing only in chunk_size (local vs global).
 
+        When logo_shared_ssd is provided (cross-block weight tying), the SSD
+        instances are created fresh but their projection weights are replaced
+        with the shared SSD's projections.
+
         Both SSD instances are created in "parallel" mode; mode switching
         happens at inference time via set_mode().
         """
-        self.ssd_global = SSD(
-            d_model=d_model,
-            n_heads=n_heads,
-            d_head=d_head,
-            n_state=self.n_state,
-            chunk_size=self.global_chunk_size,
-            dt_min=self.dt_min,
-            dt_max=self.dt_max,
-            c=self._c,
-            mode="parallel",  # Mode set at inference time
-        )
-        # For tied local branch: store references to global's shared modules.
-        self._ssd_in_proj = self.ssd_global.in_proj
-        self._ssd_out_proj = self.ssd_global.out_proj
-        self._ssd_readout = self.ssd_global.readout_proj
+        if self._logo_shared_ssd is not None:
+            # Cross-block weight tying: create SSD instances but share projections.
+            self.ssd_global = SSD(
+                d_model=d_model,
+                n_heads=n_heads,
+                d_head=d_head,
+                n_state=self.n_state,
+                chunk_size=self.global_chunk_size,
+                dt_min=self.dt_min,
+                dt_max=self.dt_max,
+                c=self._c,
+                mode="parallel",
+            )
+            self._local_ssd = SSD(
+                d_model=self.d_model,
+                n_heads=self.q_heads,
+                d_head=self.d_head,
+                n_state=self.n_state,
+                chunk_size=self.local_chunk_size,
+                dt_min=self.dt_min,
+                dt_max=self.dt_max,
+                c=self._c,
+                mode="parallel",
+            )
+            # Replace projection weights with shared SSD's projections.
+            self.ssd_global.in_proj = self._logo_shared_ssd.in_proj
+            self.ssd_global.out_proj = self._logo_shared_ssd.out_proj
+            self.ssd_global.readout_proj = self._logo_shared_ssd.readout_proj
+            self._local_ssd.in_proj = self._logo_shared_ssd.in_proj
+            self._local_ssd.out_proj = self._logo_shared_ssd.out_proj
+            self._local_ssd.readout_proj = self._logo_shared_ssd.readout_proj
+        else:
+            # Original behavior: create ssd_global, then tie _local_ssd to it.
+            self.ssd_global = SSD(
+                d_model=d_model,
+                n_heads=n_heads,
+                d_head=d_head,
+                n_state=self.n_state,
+                chunk_size=self.global_chunk_size,
+                dt_min=self.dt_min,
+                dt_max=self.dt_max,
+                c=self._c,
+                mode="parallel",  # Mode set at inference time
+            )
+            # For tied local branch: store references to global's shared modules.
+            self._ssd_in_proj = self.ssd_global.in_proj
+            self._ssd_out_proj = self.ssd_global.out_proj
+            self._ssd_readout = self.ssd_global.readout_proj
 
-        # Pre-create local SSD instance for tied local branch (avoids per-forward allocation).
-        self._local_ssd = SSD(
-            d_model=self.d_model,
-            n_heads=self.q_heads,
-            d_head=self.d_head,
-            n_state=self.n_state,
-            chunk_size=self.local_chunk_size,
-            dt_min=self.dt_min,
-            dt_max=self.dt_max,
-            c=self._c,
-            mode="parallel",  # Mode set at inference time
-        )
-        self._local_ssd.in_proj = self._ssd_in_proj
-        self._local_ssd.out_proj = self._ssd_out_proj
-        self._local_ssd.readout_proj = self._ssd_readout
+            # Pre-create local SSD instance for tied local branch (avoids per-forward allocation).
+            self._local_ssd = SSD(
+                d_model=self.d_model,
+                n_heads=self.q_heads,
+                d_head=self.d_head,
+                n_state=self.n_state,
+                chunk_size=self.local_chunk_size,
+                dt_min=self.dt_min,
+                dt_max=self.dt_max,
+                c=self._c,
+                mode="parallel",  # Mode set at inference time
+            )
+            self._local_ssd.in_proj = self._ssd_in_proj
+            self._local_ssd.out_proj = self._ssd_out_proj
+            self._local_ssd.readout_proj = self._ssd_readout
 
     def _ssd_forward(self, h: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor | None]:
         """SSD chunkwise global attention forward pass (no pooling).
@@ -602,8 +644,10 @@ class LoGoAttention(nn.Module):
             mode: "parallel" for full-sequence processing,
                   "recurrent" for single-token decode via step().
         """
-        self.ssd_global.set_mode(mode)
-        self._local_ssd.set_mode(mode)
+        if hasattr(self, 'ssd_global'):
+            self.ssd_global.set_mode(mode)
+        if hasattr(self, '_local_ssd'):
+            self._local_ssd.set_mode(mode)
 
     def reset_ssd_state(self, B: int, device: torch.device) -> tuple:
         """Reset SSM state for both SSD branches.
@@ -615,8 +659,8 @@ class LoGoAttention(nn.Module):
         Returns:
             (global_state, local_state) tuples ready for step().
         """
-        global_state = self.ssd_global.reset_state(B, device)
-        local_state = self._local_ssd.reset_state(B, device) if self.logo_local_mode == "ssd" else None
+        global_state = self.ssd_global.reset_state(B, device) if hasattr(self, 'ssd_global') else None
+        local_state = self._local_ssd.reset_state(B, device) if hasattr(self, '_local_ssd') and self.logo_local_mode == "ssd" else None
         return global_state, local_state
 
     def step_ssd(
@@ -664,6 +708,11 @@ class LoGoAttention(nn.Module):
           3. Global SSD output → Local SWA score bias (SISA-style).
           4. Hymba-style per-channel β1, β2 blending.
 
+        Local mode (layers 1-4):
+          Simplified forward — local SSD only, no gate, no blend, no SWA-aug.
+          This is the simplified path for looped blocks where only the local
+          SSD branch is active.
+
         Args:
             x: Input tensor [B, T, d_model].
             mask: Attention mask.
@@ -672,6 +721,12 @@ class LoGoAttention(nn.Module):
         Returns:
             Output tensor [B, T, d_model].
         """
+        # Local mode: simplified forward for layers 1-4.
+        if self.logo_mode == "local":
+            h = x
+            local_out = self._local_ssd(h)
+            return x + local_out
+
         B, T, _ = x.shape
 
         # Pre-normalization (caller handles RMSNorm, pass x as-is).
@@ -685,10 +740,10 @@ class LoGoAttention(nn.Module):
         if self.logo_local_mode == "ssd":
             # State resumption: pass global final state to local SSD.
             local_ssd_out = self._ssd_local_forward(h, global_final_state)
-            # Also compute local SWA as supplementary path to keep these weights alive.
-            local_swa_out = self._swa_forward(x, mask, h)
-            # Blend SSD and SWA local outputs equally (50/50).
-            local_out = 0.5 * local_ssd_out + 0.5 * local_swa_out
+            # Note: standalone _swa_forward is skipped here — it is computed
+            # again inside _swa_forward_with_global_kv below, so running it
+            # separately is dead compute (its result is overwritten on line 705).
+            local_out = local_ssd_out  # initial: 1.0 * SSD + 0.0 * SWA
         else:
             local_out = self._swa_forward(x, mask, h)
 

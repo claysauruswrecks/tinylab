@@ -115,6 +115,8 @@ class Block(nn.Module):
         logo_global_chunk_size: int | None = None,  # Chunk size for global SSD branch
         logo_local_recurrent: bool = False,  # Sequential chunk loop for local SSD
         logo_global_recurrent: bool = False,  # Sequential chunk loop for global SSD
+        logo_shared_ssd=None,  # Shared SSD instance for cross-block weight tying
+        logo_mode: str = "full",  # "full" = layer 0, "local" = layers 1-4
     ) -> None:
         super().__init__()
         self.kind = kind
@@ -140,6 +142,8 @@ class Block(nn.Module):
                     logo_global_chunk_size=logo_global_chunk_size,
                     logo_local_recurrent=logo_local_recurrent,
                     logo_global_recurrent=logo_global_recurrent,
+                    logo_mode=logo_mode,
+                    logo_shared_ssd=logo_shared_ssd,
                 )
                 self._wasi = False
                 self._logo = True

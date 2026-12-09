@@ -147,6 +147,24 @@ class CompositionModel(nn.Module):
         effective_types = self.layer_types
 
         self.blocks = nn.ModuleList()
+        # Shared SSD for cross-block weight tying (logo mode only).
+        # All blocks share one SSD instance: layer 0's ssd_global and layers 1-4's _local_ssd
+        # both point to the same in_proj, out_proj, readout_proj.
+        self._global_ssd = None
+        if logo:
+            from .ssd import SSD
+            self._global_ssd = SSD(
+                d_model=c.d_model,
+                n_heads=c.q_heads,
+                d_head=c.d_head,
+                n_state=c.d_head // 2,
+                chunk_size=64,
+                dt_min=0.001,
+                dt_max=0.1,
+                c=c,
+                mode="parallel",
+            )
+
         for layer_idx, k in enumerate(effective_types):
             # Determine if this layer should use MoL
             is_mol_layer = (
@@ -160,6 +178,8 @@ class CompositionModel(nn.Module):
                     n_blocks=self.mol_n_blocks,
                 )
             else:
+                # Determine logo_mode: "full" for layer 0, "local" for layers 1+.
+                logo_mode = "full" if layer_idx == 0 else "local"
                 block = Block(c, k, nope_log_a=c.nope_log_a, moe=n_shared > 0, spark_density=spark_density,
                               lookup_ffn=lookup_ffn, lookup_hash_bits=lookup_hash_bits,
                               lookup_n_hashes=lookup_n_hashes,
@@ -175,7 +195,9 @@ class CompositionModel(nn.Module):
                               logo_global_window=logo_global_window,
                               logo_global_chunk_size=logo_global_chunk_size if logo_global_chunk_size is not None else getattr(c, "logo_global_chunk_size", None),
                               logo_local_recurrent=logo_local_recurrent,
-                              logo_global_recurrent=logo_global_recurrent)
+                              logo_global_recurrent=logo_global_recurrent,
+                              logo_mode=logo_mode,
+                              logo_shared_ssd=self._global_ssd)
             self.blocks.append(block)
 
         # Layer 0 is the anchor (never looped)
@@ -193,21 +215,28 @@ class CompositionModel(nn.Module):
         # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
         # Replaces direct re-inject (x + alpha*e) with cross-attention injection
         # to prevent gradient death in multi-round architectures.
+        #
         # The previous round's output modulates the current round's output
-        # through a learned projection + gating, with softmax normalization
-        # to mediate the injected signal magnitude.
+        # through cross-attention: Q from the previous round, K/V from the
+        # current round's final block output. The same attention mechanism
+        # that the blocks use for self-attention handles injection — no new
+        # Linear layers per call.
+        #
+        # Runs ONCE per round (not per block), matching the paper's design:
+        #   h = norm(x_round_i)   ← computed once at round end
+        #   x_round_i+1 = attn(norm(h), norm(x_round_i+1), norm(x_round_i+1))
+        #
         # Only added during body() forward — no extra per-block parameters.
         if self.re_inject:
             self.reinject_gate = nn.Parameter(torch.tensor(0.0))  # scalar gate, sigmoid(0)=0.5
-            # n_attn_heads for the cross-attention (must be > 1 for gradient flow)
+            # Shared cross-attention: uses the same architecture as the
+            # LoGo mixer (local_wq/wk/wv/wo or SWA wq/wk/wv/wo).
             self.reinject_n_heads = max(2, c.q_heads // 2)  # At least 2 heads for gradient flow
             self.reinject_head_dim = c.d_model // self.reinject_n_heads
-            hd = self.reinject_head_dim
-            # Cross-attention projections for re-inject (Q, K, V)
-            # Each is [hd, hd] — per-head dimension for multi-head attention
-            self.reinject_q_proj = nn.Linear(c.d_model, c.d_model, bias=False)
-            self.reinject_k_proj = nn.Linear(c.d_model, c.d_model, bias=False)
-            self.reinject_v_proj = nn.Linear(c.d_model, c.d_model, bias=False)
+            self.reinject_wq = nn.Linear(c.d_model, c.d_model, bias=False)
+            self.reinject_wk = nn.Linear(c.d_model, c.d_model, bias=False)
+            self.reinject_wv = nn.Linear(c.d_model, c.d_model, bias=False)
+            self.reinject_wo = nn.Linear(c.d_model, c.d_model, bias=False)
 
         # Embedding: shared for input and tied readout
         self._emb = nn.Parameter(torch.randn(c.vocab_size, c.d_model) * (c.d_model**-0.5))
@@ -330,48 +359,32 @@ class CompositionModel(nn.Module):
                 x = x * self.alpha + block_out
                 x = x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()  # RMSNorm
 
-                # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
-                # Re-inject from the previous round's output using cross-attention.
-                # Previous round's x becomes query Q; current layer's output
-                # becomes key K and value V. Softmax normalization mediates the
-                # injected signal magnitude, preventing gradient death.
-                # Uses the current block's full sequence as K/V tokens to ensure
-                # softmax has multiple terms, producing non-zero gradients through
-                # Q and K projections. This avoids the 1x1 attention trap where
-                # softmax of a single scalar is always 1.0.
-                # Direct mean-pool addition creates a gradient path through all
-                # R blocks of dampening. Cross-attention shortens the path and
-                # normalizes the injected signal through softmax.
-                if self.re_inject and prev_round_x is not None:
-                    nh = self.reinject_n_heads
-                    hd = self.reinject_head_dim
-                    # Use previous round's last nh tokens as queries: [B, nh, d]
-                    prev_queries = prev_round_x[:, -nh:, :]  # [B, nh, d]
-                    # Use current block's full sequence as K/V: [B, T, d]
-                    blk_seq = block_out  # [B, T, d]
-                    # Project: Q from prev round, K/V from current block
-                    q_proj = self.reinject_q_proj(prev_queries)  # [B, nh, d]
-                    k_proj = self.reinject_k_proj(blk_seq)  # [B, T, d]
-                    v_proj = self.reinject_v_proj(blk_seq)  # [B, T, d]
-                    # Multi-head attention: split d into nh_heads * actual_hd
-                    nh_heads = max(1, nh // 2)
-                    if nh_heads < 1:
-                        nh_heads = 1
-                    actual_hd = self.c.d_model // nh_heads
-                    # Reshape: [B, nh, d] -> [B, nh_heads, nh, hd]
-                    q_heads = q_proj.view(B, nh, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, nh, hd]
-                    k_heads = k_proj.view(B, T, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T, hd]
-                    v_heads = v_proj.view(B, T, nh_heads, actual_hd).transpose(1, 2)  # [B, nh_heads, T, hd]
-                    # Attention: [B, nh_heads, nh, hd] x [B, nh_heads, hd, T] -> [B, nh_heads, nh, T]
-                    attn_weights = torch.matmul(q_heads, k_heads.transpose(-2, -1)) / math.sqrt(actual_hd)  # [B, nh_heads, nh, T]
-                    attn_out = torch.matmul(F.softmax(attn_weights, dim=-1), v_heads)  # [B, nh_heads, nh, hd]
-                    # Reshape back: [B, nh_heads, nh, hd] -> [B, nh, d]
-                    attn_out = attn_out.transpose(1, 2).reshape(B, nh, self.c.d_model)
-                    # Mean-pool over nh tokens to get [B, 1, d], broadcast to sequence length
-                    attn_out = attn_out.mean(dim=1, keepdim=True)  # [B, 1, d]
-                    # Broadcast to sequence length and blend
-                    gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
-                    x = x + gate_val * attn_out.expand_as(x)
+            # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
+            # Runs ONCE per round after all blocks finish.
+            # Q from the previous round's output, K/V from the current round's
+            # final block output. Matches the paper's design where the same
+            # attention mechanism handles both self-attention and cross-round
+            # injection — the only change is the Q input.
+            if self.re_inject and round_i > 0 and prev_round_x is not None:
+                nh = self.reinject_n_heads
+                hd = self.c.d_model // nh
+                # Q from layer0_out (full sequence — stable anchor)
+                q_inj = self.reinject_wq(layer0_out)  # [B, T, d]
+                # K/V from current round's full sequence
+                k_inj = self.reinject_wk(x)  # [B, T, d]
+                v_inj = self.reinject_wv(x)  # [B, T, d]
+                # Multi-head attention
+                q_heads = q_inj.view(B, T, nh, hd).transpose(1, 2)  # [B, nh, T, hd]
+                k_heads = k_inj.view(B, T, nh, hd).transpose(1, 2)  # [B, nh, T, hd]
+                v_heads = v_inj.view(B, T, nh, hd).transpose(1, 2)  # [B, nh, T, hd]
+                attn_weights = torch.matmul(q_heads, k_heads.transpose(-2, -1)) / math.sqrt(hd)  # [B, nh, T, T]
+                attn_out = torch.matmul(F.softmax(attn_weights, dim=-1), v_heads)  # [B, nh, T, hd]
+                # Reshape back and mean-pool across heads
+                attn_out = attn_out.transpose(1, 2).reshape(B, T, self.c.d_model)  # [B, T, d]
+                attn_out = self.reinject_wo(attn_out)  # [B, T, d]
+                # Blend with gate
+                gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
+                x = x + gate_val * attn_out
 
             # Store this round's x for the next round's re-injection
             prev_round_x = x.clone()
@@ -757,6 +770,6 @@ class CompositionModel(nn.Module):
         blocks_total = nb * (swa_cost + mlp)
 
         bias = vocab if self.c.logit_bias != "none" else 0
-        # Attention Injection: 1 learnable gate + 3x d_model^2 proj weights (Q, K, V)
-        boundary = 3 * self.c.d_model ** 2 + 1 if self.re_inject else 0
+        # Attention Injection: 1 learnable gate + 4x d_model^2 weights (Q, K, V, O)
+        boundary = 4 * self.c.d_model ** 2 + 1 if self.re_inject else 0
         return emb + norms + blocks_total + bias + boundary
