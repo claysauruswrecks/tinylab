@@ -545,6 +545,153 @@ class SSD(nn.Module):
         """
         return self._reset_state(B, device, dtype=dtype)
 
+    def _chunkwise_cross_forward(
+        self,
+        q_src: torch.Tensor,
+        kv_src: torch.Tensor,
+    ) -> torch.Tensor:
+        """Chunkwise SSD forward with Q from one tensor and K/V from another.
+
+        Reuses SSD's chunkwise algorithm (intra-chunk CxC attention +
+        inter-chunk SSM state passing) but projects Q from q_src and
+        K/V from kv_src independently. This enables cross-sequence
+        communication in O(T) instead of O(T^2).
+
+        Complexity:
+            - Intra-chunk: O(T * C * d)  — only CxC matrices, not TxT
+            - Inter-chunk: O(T * N^2)
+            - Total: O(T * (C*d + N^2))
+
+        Args:
+            q_src: Query source tensor [B, T, d_model] (e.g. layer0_out).
+            kv_src: Key/value source tensor [B, T, d_model] (e.g. current round x).
+
+        Returns:
+            Output tensor [B, T, d_model].
+        """
+        B, T, _ = q_src.shape
+        assert kv_src.shape == q_src.shape, "q_src and kv_src must have same shape"
+        orig_T = T
+        C = self.chunk_size
+        nc = (T + C - 1) // C
+
+        # Pad sequence to multiple of chunk size.
+        pad = nc * C - T
+        if pad > 0:
+            q_src = F.pad(q_src, (0, 0, 0, pad))
+            kv_src = F.pad(kv_src, (0, 0, 0, pad))
+            T = nc * C
+
+        n_heads = self.n_heads
+        d_head = self.d_head
+        n_state = self.n_state
+        n_state_total = n_heads * n_state
+        d = self.d_model
+
+        q_dim = n_heads * d_head
+        kv_dim = n_heads * d_head
+        mimo_B_size = n_state_total * self.mimo_rank if self.mimo_rank > 1 else n_state_total
+
+        # Project Q from q_src, K/V from kv_src independently.
+        q_proj = self.in_proj(q_src)  # [B, T, in_dim]
+        kv_proj = self.in_proj(kv_src)  # [B, T, in_dim] — shares in_proj weights
+
+        q = q_proj[..., :q_dim]  # [B, T, q_dim]
+        k = kv_proj[..., q_dim:q_dim + kv_dim]  # [B, T, kv_dim]
+        v = kv_proj[..., q_dim + kv_dim:q_dim + kv_dim + kv_dim]  # [B, T, kv_dim]
+        dt = kv_proj[..., q_dim + kv_dim + kv_dim:q_dim + kv_dim + kv_dim + n_heads]  # [B, T, n_heads]
+        B_mat = kv_proj[..., q_dim + kv_dim + kv_dim + n_heads:q_dim + kv_dim + kv_dim + n_heads + mimo_B_size]  # [B, T, n_state_total*R]
+        C_mat = kv_proj[..., q_dim + kv_dim + kv_dim + n_heads + mimo_B_size:]  # [B, T, n_state_total]
+
+        # Reshape to chunk layout: [B, nc, C, heads, d_head].
+        sh = (B, nc, C, n_heads, d_head)
+        q_c = q.view(sh).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, d_head]
+        k_c = k.view(sh).permute(0, 1, 3, 2, 4)
+        v_c = v.view(sh).permute(0, 1, 3, 2, 4)
+        dt_c = dt.view(B, nc, C, n_heads).permute(0, 1, 3, 2)  # [B, nc, h, C]
+        B_c = B_mat.view(B, nc, C, n_heads, self.mimo_rank * n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state*R]
+        C_c = C_mat.view(B, nc, C, n_heads, n_state).permute(0, 1, 3, 2, 4)  # [B, nc, h, C, n_state]
+
+        # Mamba-3 BC normalization
+        if self.bc_norm:
+            b_dim = n_heads * self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state_total
+            c_dim = n_heads * self.n_state
+            B_c = B_c.reshape(B * nc * C, b_dim)
+            B_c = self.ssd_B_norm(B_c)
+            B_c = B_c.reshape(B, nc, n_heads, C, self.mimo_rank * self.n_state if self.mimo_rank > 1 else self.n_state)
+            C_c = C_c.reshape(B * nc * C, c_dim)
+            C_c = self.ssd_C_norm(C_c)
+            C_c = C_c.reshape(B, nc, n_heads, C, self.n_state)
+
+        # Compute delta: clamp then exp gives decay A in (0, 1).
+        dt_c = dt_c.clamp(min=self.dt_min, max=self.dt_max)
+        A = torch.exp(-dt_c)  # [B, nc, h, C]
+        log_A = torch.log(A + 1e-8)  # [B, nc, h, C]
+        log_A_cum = log_A.cumsum(dim=-1)  # [B, nc, h, C]
+
+        dev = q_src.device
+
+        # =========================================================
+        # Step 1: Intra-chunk softmax attention (CxC per chunk)
+        # =========================================================
+        rope_base = 10000.0
+        if self._c is not None:
+            rope_base = getattr(self._c, "rope_base", 10000.0)
+        q_c_rope = rope(q_c, torch.arange(C, device=dev), rope_base)
+        k_c_rope = rope(k_c, torch.arange(C, device=dev), rope_base)
+
+        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+        causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
+        attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
+        attn_logits = attn_logits.clone()
+        attn_w = torch.softmax(attn_logits, dim=-1)  # [B, nc, h, C, C]
+        intra_out = torch.matmul(attn_w, v_c)  # [B, nc, h, C, d_head]
+
+        # =========================================================
+        # Step 2: Right factors — per-chunk state from K/V source
+        # =========================================================
+        decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, nc, h, C]
+        weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
+        if self.mimo_B_expand is not None:
+            B_flat = weighted_B.reshape(B * nc, n_heads, C, self.mimo_rank * n_state)
+            B_proj = torch.einsum('bhcr,hnr->bhcn', B_flat, self.mimo_B_expand)  # [B*nc, h, C, n_state]
+            weighted_B = B_proj.reshape(B, nc, n_heads, C, self.n_state)
+
+        states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)  # [B, nc, h, n_state, d_head]
+        if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
+            gamma = self._trapezoidal_gamma(dt_c)  # [B, nc, h, C]
+            gamma_states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B * gamma.unsqueeze(-1), v_c)
+            states = states + gamma_states
+
+        # =========================================================
+        # Step 3: Center factors — inter-chunk SSM scan
+        # =========================================================
+        log_A_last = log_A_cum.transpose(1, 2)[..., -1]  # [B, h, nc]
+        log_A_last_padded = F.pad(log_A_last, (1, 0))  # [B, h, nc+1]
+        decay_chunk_log = segsum(log_A_last_padded)  # [B, h, nc+1, nc+1]
+        decay_chunk = torch.exp(decay_chunk_log)  # [B, h, nc+1, nc+1]
+
+        zero_state = torch.zeros(B, 1, n_heads, n_state, d_head, device=dev, dtype=q_src.dtype)
+        states_padded = torch.cat([zero_state, states], dim=1)  # [B, nc+1, h, n_state, d_head]
+        new_states = torch.einsum('bhzc,bchpn->bzhpn', decay_chunk, states_padded)
+
+        states_out = new_states[:, :-1].contiguous()  # [B, nc, h, n_state, d_head]
+
+        # =========================================================
+        # Step 4: Left factors — state -> output per chunk
+        # =========================================================
+        state_decay_out = torch.exp(log_A_cum)  # [B, nc, h, C]
+        weighted_C = C_c * state_decay_out.unsqueeze(-1)  # [B, nc, h, C, n_state]
+        inter_out = torch.einsum('bnhcs,bnhsd->bnhcd', weighted_C, states_out)  # [B, nc, h, C, d_head]
+
+        # =========================================================
+        # Combine and reshape
+        # =========================================================
+        out = intra_out + inter_out  # [B, nc, h, C, d_head]
+        out = out.permute(0, 1, 3, 2, 4).reshape(B, nc * C, n_heads * d_head)
+        out = self.out_proj(out[:, :orig_T])
+        return out
+
     def set_mode(self, mode: str) -> None:
         """Switch between parallel and recurrent modes.
 

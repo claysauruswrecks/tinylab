@@ -15,7 +15,6 @@ Architecture:
 
 from __future__ import annotations
 
-import math
 from typing import Optional
 
 import torch
@@ -361,30 +360,89 @@ class CompositionModel(nn.Module):
 
             # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
             # Runs ONCE per round after all blocks finish.
-            # Q from the previous round's output, K/V from the current round's
-            # final block output. Matches the paper's design where the same
-            # attention mechanism handles both self-attention and cross-round
-            # injection — the only change is the Q input.
+            # Uses SSD chunkwise algorithm for O(T) cross-sequence mixing:
+            # Q from layer0_out (anchor), K/V from current round x.
+            # Intra-chunk CxC attention avoids T×T matrix (INT_MAX on MPS).
             if self.re_inject and round_i > 0 and prev_round_x is not None:
-                nh = self.reinject_n_heads
-                hd = self.c.d_model // nh
-                # Q from layer0_out (full sequence — stable anchor)
-                q_inj = self.reinject_wq(layer0_out)  # [B, T, d]
-                # K/V from current round's full sequence
-                k_inj = self.reinject_wk(x)  # [B, T, d]
-                v_inj = self.reinject_wv(x)  # [B, T, d]
-                # Multi-head attention
-                q_heads = q_inj.view(B, T, nh, hd).transpose(1, 2)  # [B, nh, T, hd]
-                k_heads = k_inj.view(B, T, nh, hd).transpose(1, 2)  # [B, nh, T, hd]
-                v_heads = v_inj.view(B, T, nh, hd).transpose(1, 2)  # [B, nh, T, hd]
-                attn_weights = torch.matmul(q_heads, k_heads.transpose(-2, -1)) / math.sqrt(hd)  # [B, nh, T, T]
-                attn_out = torch.matmul(F.softmax(attn_weights, dim=-1), v_heads)  # [B, nh, T, hd]
-                # Reshape back and mean-pool across heads
-                attn_out = attn_out.transpose(1, 2).reshape(B, T, self.c.d_model)  # [B, T, d]
-                attn_out = self.reinject_wo(attn_out)  # [B, T, d]
+                # Build a temporary SSD instance for re-inject cross-attention.
+                # Reuses the same shared SSD (cross-block weight tying) so
+                # the re-inject path shares in_proj/out_proj/readout_proj weights.
+                if self._global_ssd is not None:
+                    # SSD path: chunkwise O(T) cross-sequence mixing
+                    reinject_out = self._global_ssd._chunkwise_cross_forward(layer0_out, x)  # [B, T, d]
+                else:
+                    # Fallback for non-logo mode: use the existing Linear projections
+                    # with chunked SDPA to avoid T×T matrix blowup.
+                    from .swa import _attn_mask_value
+                    chunk_size = 256  # process in chunks to keep matrix small
+                    nh = self.reinject_n_heads
+                    hd = self.c.d_model // nh
+                    nc = (T + chunk_size - 1) // chunk_size
+                    dev = layer0_out.device
+
+                    # Project Q from layer0_out, K/V from x
+                    q = self.reinject_wq(layer0_out).view(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)  # [B, nc, nh, chunk, hd]
+                    kc = self.reinject_wk(x).view(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)  # [B, nc, nh, chunk, hd]
+                    vc = self.reinject_wv(x).view(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)  # [B, nc, nh, chunk, hd]
+
+                    # RoPE
+                    from .rope import rope
+                    q = rope(q, torch.arange(chunk_size, device=dev), 10000.0)
+
+                    # Chunked causal attention (chunk × chunk, not T × T)
+                    i = torch.arange(chunk_size, device=dev)
+                    causal = torch.where(
+                        i[:, None] >= i[None, :],
+                        torch.zeros((), dtype=kc.dtype, device=dev),
+                        _attn_mask_value(kc.dtype, dev),
+                    )
+                    o0 = F.scaled_dot_product_attention(
+                        q[:, 0].contiguous(),
+                        kc[:, 0].contiguous(),
+                        vc[:, 0].contiguous(),
+                        attn_mask=causal,
+                        scale=hd**-0.5,
+                        enable_gqa=False,
+                    )
+
+                    if nc > 1:
+                        # Previous chunk + current chunk
+                        k_prev = kc[:, :-1]
+                        k_cur = kc[:, 1:]
+                        v_prev = vc[:, :-1]
+                        v_cur = vc[:, 1:]
+                        kk = torch.cat([k_prev, k_cur], dim=3)  # [B, nc-1, nh, 2*chunk, hd]
+                        vv = torch.cat([v_prev, v_cur], dim=3)  # [B, nc-1, nh, 2*chunk, hd]
+                        n = B * (nc - 1)
+                        # Mask: full access to prev chunk, causal within current
+                        am_rows = []
+                        for wi in range(chunk_size):
+                            row = []
+                            for wj in range(chunk_size):
+                                row.append(torch.zeros((), dtype=kc.dtype, device=dev))  # prev: fully visible
+                            for wj in range(chunk_size):
+                                row.append(torch.zeros((), dtype=kc.dtype, device=dev) if wi + chunk_size >= wj else _attn_mask_value(kc.dtype, dev))  # cur: causal
+                            am_rows.append(torch.tensor(row, dtype=kc.dtype, device=dev))
+                        am = torch.stack(am_rows)
+                        orest = F.scaled_dot_product_attention(
+                            q[:, 1:].reshape(n, nh, chunk_size, hd),
+                            kk.reshape(n, nh, 2 * chunk_size, hd),
+                            vv.reshape(n, nh, 2 * chunk_size, hd),
+                            attn_mask=am,
+                            scale=hd**-0.5,
+                            enable_gqa=False,
+                        )
+                        orest = orest.reshape(B, nc - 1, nh, chunk_size, hd)
+                        o = torch.cat([o0[:, None], orest], dim=1)
+                    else:
+                        o = o0[:, None]
+
+                    o = o.permute(0, 1, 3, 2, 4)
+                    reinject_out = self.reinject_wo(o.reshape(B, T, self.c.d_model))
+
                 # Blend with gate
                 gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
-                x = x + gate_val * attn_out
+                x = x + gate_val * reinject_out
 
             # Store this round's x for the next round's re-injection
             prev_round_x = x.clone()
