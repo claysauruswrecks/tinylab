@@ -17,7 +17,6 @@ data:
   sequence_length: 16384
   tokenizer: unicode
 model:
-  act: relu2
   d_ff: 128
   d_head: 64
   d_model: 256
@@ -28,7 +27,6 @@ model:
   logo_local_chunk_size: 128
   logo_global_window: null
   logo_global_chunk_size: 128
-  n_experts: 2
   n_layers: 5
   n_rounds: 2
   q_heads: 2
