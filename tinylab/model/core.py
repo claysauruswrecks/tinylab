@@ -189,7 +189,7 @@ class Block(nn.Module):
                 self.mlp = SparkGLUMLP(c.d_model, c.d_ff, spark_density=spark_density)
             else:
                 self.mlp = None
-                self.g = FusedGLUMLP(c.d_model, c.d_ff)
+                self.g = FusedGLUMLP(c.d_model, c.d_ff, act=c.act)
                 self.u = None  # unused alias for compat
                 self.d = None  # unused alias for compat
 
@@ -367,6 +367,7 @@ class LinearAttentionBlock(nn.Module):
         n_heads, ds = c.q_heads, c.d_state
         self.n_heads = n_heads  # Store for forward
         self.ds = ds  # Store for forward
+        self.act = c.act  # Activation function for MLP
         self.n1 = RMSNorm(c.d_model, c.rms_eps)  # pre-attention norm
         self.n2 = RMSNorm(c.d_model, c.rms_eps)  # pre-MLP norm
 
@@ -459,7 +460,15 @@ class LinearAttentionBlock(nn.Module):
 
         # Pre-MLP normalization + GLU
         h2 = self.n2(x)
-        return x + self.d(F.gelu(self.g(h2)) * self.u(h2))
+        gate = self.g(h2)
+        up = self.u(h2)
+        if self.act == "relu2":
+            act_out = gate * gate
+        elif self.act == "silu":
+            act_out = F.silu(gate)
+        else:
+            act_out = F.gelu(gate)
+        return x + self.d(act_out * up)
 
 
 class ModelMixin:

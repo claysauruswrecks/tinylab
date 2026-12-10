@@ -53,7 +53,7 @@ optim:
 pipeline:
 # === Pretrain 16K (rope_base=262144, seq_len=16384) ===
 # Constant rope_base=2^18 for all stages: wavelength 1.36M > 1M target, YaRN×8→2.1M
-- batch_size: 1
+- batch_size: 4
   dataset: nemotron-pretrain-formal-logic
   lr: 0.01
   name: pretrain-formal-logic-16k
@@ -74,7 +74,7 @@ pipeline:
   weight_decay: 0.01
 train:
   ckpt_every: 10
-  dtype: fp32
+  dtype: bf16
   log_every: 10
   min_tok_s: 0
   seed: 42

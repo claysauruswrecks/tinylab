@@ -55,7 +55,7 @@ def make_compiled_model():
     object.__setattr__(config.model, "rope_base", 262144.0)
     object.__setattr__(config.model, "logit_bias", "none")
 
-    model = build_model(config, "composition", n_rounds=3, n_experts=3,
+    model = build_model(config, "composition", n_rounds=3,
                         logo=True, logo_local_mode="ssd")
     model = model.eval()
     model.enable_compile(mode="max-autotune")

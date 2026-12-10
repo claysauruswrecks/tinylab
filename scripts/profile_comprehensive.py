@@ -50,7 +50,7 @@ def make_model_and_optimizer(seq_len=16384, batch_size=4):
     object.__setattr__(config.model, "logit_bias", "none")
 
     device = torch.device("cpu")
-    model = build_model(config, "composition", n_rounds=2, n_experts=2, logo=True, logo_local_mode="ssd")
+    model = build_model(config, "composition", n_rounds=2, logo=True, logo_local_mode="ssd")
     model = model.to(device)
     for p in model.parameters():
         p.requires_grad = True

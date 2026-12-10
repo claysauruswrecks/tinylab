@@ -260,13 +260,33 @@ class SSD(nn.Module):
         rope_base = 10000.0
         if self._c is not None:
             rope_base = getattr(self._c, "rope_base", 10000.0)
-        q_c_rope = rope(q_c, torch.arange(C, device=dev), rope_base)
-        k_c_rope = rope(k_c, torch.arange(C, device=dev), rope_base)
+        # Fused RoPE: apply cos/sin directly to q_c and k_c to avoid
+        # materializing separate rope tensors and reduce backward memory.
+        half = d_head // 2
+        # Pre-compute RoPE cos/sin for positions [0, C) — shape [C, d_head//2]
+        pos = torch.arange(C, device=dev)
+        ad = torch.float32  # matches rope.py behavior for non-fp64
+        inv = rope_base ** (-torch.arange(half, dtype=ad, device=dev) / half)
+        ang = pos.to(ad)[:, None] * inv[None, :]
+        cos = ang.cos().to(q_c.dtype)  # [C, half]
+        sin = ang.sin().to(q_c.dtype)  # [C, half]
+        # Broadcast to [B, nc, h, C, half]
+        cos = cos[None, None, None, :, :].expand(B, nc, n_heads, C, half)
+        sin = sin[None, None, None, :, :].expand(B, nc, n_heads, C, half)
+        # Apply RoPE: [x1*cos - x2*sin, x1*sin + x2*cos] — non-in-place for autograd.
+        q_c = torch.cat([
+            q_c[..., :half] * cos - q_c[..., half:] * sin,
+            q_c[..., :half] * sin + q_c[..., half:] * cos,
+        ], dim=-1)
+        k_c = torch.cat([
+            k_c[..., :half] * cos - k_c[..., half:] * sin,
+            k_c[..., :half] * sin + k_c[..., half:] * cos,
+        ], dim=-1)
 
-        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+        attn_logits = torch.matmul(q_c, k_c.transpose(-1, -2)) / (d_head ** 0.5)
         causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
         attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
-        attn_logits = attn_logits.clone()  # detach from any view that masked_fill may have created
+        attn_logits = attn_logits.clone()
         attn_w = torch.softmax(attn_logits, dim=-1)  # [B, nc, h, C, C]
         intra_out = torch.matmul(attn_w, v_c)  # [B, nc, h, C, d_head]
 
@@ -279,18 +299,29 @@ class SSD(nn.Module):
         # states[c] = sum_t B[c,t] * v[c,t] * decay[t]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
         # MIMO expansion: [B*nc, h, C, n_state*R] -> [B*nc, h, C, n_state]
+        # Optimized: convert einsum to batched GEMM.
+        # [B*nc*h, C, n_state*R] @ [B*nc*h, n_state*R, n_state] -> [B*nc*h, C, n_state]
         if self.mimo_B_expand is not None:
-            # Use einsum to project: (B*nc, h, C, n_state*R) x (h, n_state, n_state*R) -> (B*nc, h, C, n_state)
-            # Preserves C dimension through the matrix multiply.
-            B_flat = weighted_B.reshape(B * nc, n_heads, C, self.mimo_rank * n_state)
-            B_proj = torch.einsum('bhcr,hnr->bhcn', B_flat, self.mimo_B_expand)  # [B*nc, h, C, n_state]
+            Bh = weighted_B.reshape(B * nc * n_heads, C, self.mimo_rank * n_state)
+            # B_expand: [h, n_state, n_state*R] -> [h, n_state*R, n_state]
+            B_exp_T = self.mimo_B_expand.transpose(-1, -2)  # [h, n_state*R, n_state]
+            B_exp_T = B_exp_T.unsqueeze(0).expand(B * nc, -1, -1, -1).reshape(B * nc * n_heads, self.mimo_rank * n_state, self.n_state)
+            B_proj = torch.bmm(Bh, B_exp_T)  # [B*nc*h, C, n_state]
             weighted_B = B_proj.reshape(B, nc, n_heads, C, self.n_state)
 
-        states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)  # [B, nc, h, n_state, d_head]
+        # Optimized as batched GEMM: 'bnhcs,bnhcd->bnhsd'
+        # Reshape: [B*nc*h, C, n_state] @ [B*nc*h, d_head, C].T -> [B*nc*h, n_state, d_head]
+        wb_flat = weighted_B.permute(0, 1, 2, 4, 3).reshape(B * nc * n_heads, n_state, C)
+        vc_flat = v_c.permute(0, 1, 2, 4, 3).reshape(B * nc * n_heads, d_head, C)
+        states = torch.bmm(wb_flat, vc_flat.transpose(-1, -2))  # [B*nc*h, n_state, d_head]
+        states = states.reshape(B, nc, n_heads, n_state, d_head)
         # Mamba-3 trapezoidal: add implicit size-2 convolution on state-input.
         if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
             gamma = self._trapezoidal_gamma(dt_c)  # [B, nc, h, C]
-            gamma_states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B * gamma.unsqueeze(-1), v_c)
+            gamma_weighted_B = weighted_B * gamma.unsqueeze(-1)
+            gw_flat = gamma_weighted_B.permute(0, 1, 2, 4, 3).reshape(B * nc * n_heads, n_state, C)
+            gamma_states = torch.bmm(gw_flat, vc_flat.transpose(-1, -2))  # [B*nc*h, n_state, d_head]
+            gamma_states = gamma_states.reshape(B, nc, n_heads, n_state, d_head)
             states = states + gamma_states
 
         # =========================================================
@@ -312,11 +343,17 @@ class SSD(nn.Module):
         states_padded = torch.cat([zero_state, states], dim=1)  # [B, nc+1, h, n_state, d_head]
 
         # Inter-chunk state accumulation: einsum 'bhzc,bchpn->bzhpn'
-        new_states = torch.einsum('bhzc,bchpn->bzhpn', decay_chunk, states_padded)
+        # Optimized as batched GEMM for torch.compile fusion.
+        # decay_chunk: [B, h, nc+1, nc+1]
+        # states_padded: [B, nc+1, h, n_state, d_head] -> [B*h, nc+1, n_state*d_head]
+        states_flat = states_padded.permute(0, 2, 1, 3, 4).reshape(B * n_heads, nc + 1, n_state * d_head)
+        decay_flat = decay_chunk.reshape(B * n_heads, nc + 1, nc + 1)
+        new_states_flat = torch.bmm(decay_flat, states_flat)  # [B*h, nc+1, n_state*d_head]
+        new_states = new_states_flat.reshape(B, n_heads, nc + 1, n_state, d_head)
 
         # Extract per-chunk states (excluding the prepended zero) and final state.
-        states_out = new_states[:, :-1].contiguous()  # [B, nc, h, n_state, d_head]
-        final_state = new_states[:, -1]  # [B, h, n_state, d_head]
+        states_out = new_states[:, :, :-1].contiguous()  # [B, h, nc, n_state, d_head]
+        final_state = new_states[:, :, -1]  # [B, h, n_state, d_head]
 
         # =========================================================
         # Step 4: Left factors — state -> output per chunk
@@ -326,7 +363,12 @@ class SSD(nn.Module):
 
         # Y_off[c, t] = sum_n C[c, t, n] * S[n] * state_decay_out[c, t]
         weighted_C = C_c * state_decay_out.unsqueeze(-1)  # [B, nc, h, C, n_state]
-        inter_out = torch.einsum('bnhcs,bnhsd->bnhcd', weighted_C, states_out)  # [B, nc, h, C, d_head]
+
+        # Optimized as batched GEMM: [B*nc*h, C, n_state] @ [B*nc*h, n_state, d_head]
+        weighted_C_flat = weighted_C.permute(0, 1, 3, 2, 4).reshape(B * nc * n_heads, C, n_state)
+        states_out_flat = states_out.permute(0, 1, 3, 4, 2).reshape(B * nc * n_heads, n_state, d_head)
+        inter_out_flat = torch.bmm(weighted_C_flat, states_out_flat)  # [B*nc*h, C, d_head]
+        inter_out = inter_out_flat.reshape(B, nc, n_heads, C, d_head)
 
         # =========================================================
         # Combine and reshape
@@ -412,10 +454,24 @@ class SSD(nn.Module):
         rope_base = 10000.0
         if self._c is not None:
             rope_base = getattr(self._c, "rope_base", 10000.0)
-        q_c_rope = rope(q_c, torch.arange(C, device=dev), rope_base)
-        k_c_rope = rope(k_c, torch.arange(C, device=dev), rope_base)
+        # Fused RoPE for recurrent step path — non-in-place for autograd.
+        half = d_head // 2
+        pos = torch.arange(C, device=dev)
+        ad = torch.float32
+        inv = rope_base ** (-torch.arange(half, dtype=ad, device=dev) / half)
+        ang = pos.to(ad)[:, None] * inv[None, :]
+        cos = ang.cos().to(q_c.dtype)[None, None, :, :]
+        sin = ang.sin().to(q_c.dtype)[None, None, :, :]
+        q_c = torch.cat([
+            q_c[..., :half] * cos - q_c[..., half:] * sin,
+            q_c[..., :half] * sin + q_c[..., half:] * cos,
+        ], dim=-1)
+        k_c = torch.cat([
+            k_c[..., :half] * cos - k_c[..., half:] * sin,
+            k_c[..., :half] * sin + k_c[..., half:] * cos,
+        ], dim=-1)
 
-        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+        attn_logits = torch.matmul(q_c, k_c.transpose(-1, -2)) / (d_head ** 0.5)
         causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
         attn_logits = attn_logits.masked_fill(~causal_mask[None, None, :, :], float('-inf'))
         attn_w = torch.softmax(attn_logits, dim=-1)  # [B, h, C, C]
@@ -425,11 +481,12 @@ class SSD(nn.Module):
         decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, h, C]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, h, C, n_state]
         # MIMO expansion: [B, h, C, n_state*R] -> [B, h, C, n_state]
+        # Optimized: convert einsum to batched GEMM.
         if self.mimo_B_expand is not None:
-            # Flatten B*h together: [B*h, C, n_state*R] x [h, n_state, n_state*R] -> [B*h, C, n_state]
-            # Then reshape back: [B, h, C, n_state]
             Bh = weighted_B.reshape(B * n_heads, C, self.mimo_rank * self.n_state)
-            B_proj = torch.einsum('bcr,hnr->bcn', Bh, self.mimo_B_expand)
+            B_exp_T = self.mimo_B_expand.transpose(-1, -2)  # [h, n_state*R, n_state]
+            B_exp_T = B_exp_T.unsqueeze(0).expand(B, -1, -1, -1).reshape(B * n_heads, self.mimo_rank * self.n_state, self.n_state)
+            B_proj = torch.bmm(Bh, B_exp_T)  # [B*h, C, n_state]
             weighted_B = B_proj.reshape(B, n_heads, C, self.n_state)
 
         new_contrib = torch.einsum('bhcs,bhcd->bhsd', weighted_B, v_c)  # [B, h, n_state, d_head]
@@ -637,10 +694,24 @@ class SSD(nn.Module):
         rope_base = 10000.0
         if self._c is not None:
             rope_base = getattr(self._c, "rope_base", 10000.0)
-        q_c_rope = rope(q_c, torch.arange(C, device=dev), rope_base)
-        k_c_rope = rope(k_c, torch.arange(C, device=dev), rope_base)
+        # Fused RoPE for cross-forward path — non-in-place for autograd.
+        half = d_head // 2
+        pos = torch.arange(C, device=dev)
+        ad = torch.float32
+        inv = rope_base ** (-torch.arange(half, dtype=ad, device=dev) / half)
+        ang = pos.to(ad)[:, None] * inv[None, :]
+        cos = ang.cos().to(q_c.dtype)[None, None, None, :, :]
+        sin = ang.sin().to(q_c.dtype)[None, None, None, :, :]
+        q_c = torch.cat([
+            q_c[..., :half] * cos - q_c[..., half:] * sin,
+            q_c[..., :half] * sin + q_c[..., half:] * cos,
+        ], dim=-1)
+        k_c = torch.cat([
+            k_c[..., :half] * cos - k_c[..., half:] * sin,
+            k_c[..., :half] * sin + k_c[..., half:] * cos,
+        ], dim=-1)
 
-        attn_logits = torch.matmul(q_c_rope, k_c_rope.transpose(-1, -2)) / (d_head ** 0.5)
+        attn_logits = torch.matmul(q_c, k_c.transpose(-1, -2)) / (d_head ** 0.5)
         causal_mask = torch.tril(torch.ones(C, C, device=dev, dtype=torch.bool))
         attn_logits = attn_logits.masked_fill(~causal_mask[None, None, None, :, :], float('-inf'))
         attn_logits = attn_logits.clone()
@@ -652,15 +723,25 @@ class SSD(nn.Module):
         # =========================================================
         decay_per_pos = torch.exp(log_A_cum[..., -1:] - log_A_cum)  # [B, nc, h, C]
         weighted_B = B_c * decay_per_pos.unsqueeze(-1)  # [B, nc, h, C, n_state]
+        # MIMO expansion: optimized to bmm.
         if self.mimo_B_expand is not None:
-            B_flat = weighted_B.reshape(B * nc, n_heads, C, self.mimo_rank * n_state)
-            B_proj = torch.einsum('bhcr,hnr->bhcn', B_flat, self.mimo_B_expand)  # [B*nc, h, C, n_state]
+            Bh = weighted_B.reshape(B * nc * n_heads, C, self.mimo_rank * n_state)
+            B_exp_T = self.mimo_B_expand.transpose(-1, -2)  # [h, n_state*R, n_state]
+            B_exp_T = B_exp_T.unsqueeze(0).expand(B * nc, -1, -1, -1).reshape(B * nc * n_heads, self.mimo_rank * n_state, self.n_state)
+            B_proj = torch.bmm(Bh, B_exp_T)  # [B*nc*h, C, n_state]
             weighted_B = B_proj.reshape(B, nc, n_heads, C, self.n_state)
 
-        states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B, v_c)  # [B, nc, h, n_state, d_head]
+        # Optimized as batched GEMM: 'bnhcs,bnhcd->bnhsd'
+        wb_flat = weighted_B.permute(0, 1, 2, 4, 3).reshape(B * nc * n_heads, n_state, C)
+        vc_flat = v_c.permute(0, 1, 2, 4, 3).reshape(B * nc * n_heads, d_head, C)
+        states = torch.bmm(wb_flat, vc_flat.transpose(-1, -2))  # [B*nc*h, n_state, d_head]
+        states = states.reshape(B, nc, n_heads, n_state, d_head)
         if self._c is not None and getattr(self._c, "mamba3_trapezoidal", False):
             gamma = self._trapezoidal_gamma(dt_c)  # [B, nc, h, C]
-            gamma_states = torch.einsum('bnhcs,bnhcd->bnhsd', weighted_B * gamma.unsqueeze(-1), v_c)
+            gamma_weighted_B = weighted_B * gamma.unsqueeze(-1)
+            gw_flat = gamma_weighted_B.permute(0, 1, 2, 4, 3).reshape(B * nc * n_heads, n_state, C)
+            gamma_states = torch.bmm(gw_flat, vc_flat.transpose(-1, -2))  # [B*nc*h, n_state, d_head]
+            gamma_states = gamma_states.reshape(B, nc, n_heads, n_state, d_head)
             states = states + gamma_states
 
         # =========================================================
@@ -673,16 +754,26 @@ class SSD(nn.Module):
 
         zero_state = torch.zeros(B, 1, n_heads, n_state, d_head, device=dev, dtype=q_src.dtype)
         states_padded = torch.cat([zero_state, states], dim=1)  # [B, nc+1, h, n_state, d_head]
-        new_states = torch.einsum('bhzc,bchpn->bzhpn', decay_chunk, states_padded)
 
-        states_out = new_states[:, :-1].contiguous()  # [B, nc, h, n_state, d_head]
+        # Optimized as batched GEMM.
+        states_flat = states_padded.permute(0, 2, 1, 3, 4).reshape(B * n_heads, nc + 1, n_state * d_head)
+        decay_flat = decay_chunk.reshape(B * n_heads, nc + 1, nc + 1)
+        new_states_flat = torch.bmm(decay_flat, states_flat)  # [B*h, nc+1, n_state*d_head]
+        new_states = new_states_flat.reshape(B, n_heads, nc + 1, n_state, d_head)
+
+        states_out = new_states[:, :, :-1].contiguous()  # [B, h, nc, n_state, d_head]
 
         # =========================================================
         # Step 4: Left factors — state -> output per chunk
         # =========================================================
         state_decay_out = torch.exp(log_A_cum)  # [B, nc, h, C]
         weighted_C = C_c * state_decay_out.unsqueeze(-1)  # [B, nc, h, C, n_state]
-        inter_out = torch.einsum('bnhcs,bnhsd->bnhcd', weighted_C, states_out)  # [B, nc, h, C, d_head]
+
+        # Optimized as batched GEMM.
+        weighted_C_flat = weighted_C.permute(0, 1, 3, 2, 4).reshape(B * nc * n_heads, C, n_state)
+        states_out_flat = states_out.permute(0, 1, 3, 4, 2).reshape(B * nc * n_heads, n_state, d_head)
+        inter_out_flat = torch.bmm(weighted_C_flat, states_out_flat)  # [B*nc*h, C, d_head]
+        inter_out = inter_out_flat.reshape(B, nc, n_heads, C, d_head)
 
         # =========================================================
         # Combine and reshape

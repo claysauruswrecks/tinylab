@@ -634,7 +634,7 @@ class LoGoAttention(nn.Module):
                 # first chunk, so we seed it with the global final state.
                 self._local_ssd.states = global_final_state.unsqueeze(1).expand(
                     -1, self._local_ssd.states.shape[1], -1, -1, -1
-                ).clone()
+                ).contiguous()
         return self._local_ssd(h)
 
     def set_mode(self, mode: str) -> None:

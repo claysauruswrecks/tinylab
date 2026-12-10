@@ -28,12 +28,21 @@ class FusedGLUMLP(nn.Module):
     Args:
         d_model: Hidden dimension size.
         hidden_dim: Feed-forward hidden dimension. Defaults to 4 * d_model.
+        act: Activation function. One of "gelu", "silu", "relu2".
+             "relu2" uses gate*gate (ReLU²) which is faster on CPU/MPS
+             than tanh-based GELU and avoids a separate elementwise kernel.
     """
 
-    def __init__(self, d_model: int, hidden_dim: int | None = None) -> None:
+    def __init__(
+        self,
+        d_model: int,
+        hidden_dim: int | None = None,
+        act: str = "gelu",
+    ) -> None:
         super().__init__()
         self.d_model = d_model
         self.hidden_dim = hidden_dim or 4 * d_model
+        self.act = act
 
         # Concatenated gate + up weights: [2 * hidden_dim, d_model]
         self.w_gu = nn.Linear(d_model, 2 * self.hidden_dim, bias=False)
@@ -60,4 +69,14 @@ class FusedGLUMLP(nn.Module):
         """
         gu = self.w_gu(x)  # [B, S, 2*H] — one matmul instead of two
         gate, up = gu.chunk(2, dim=-1)  # each [B, S, H]
-        return self.w3(F.gelu(gate) * up)  # [B, S, D]
+
+        # Activation: relu2 is gate*gate (simple mul), gelu/silu are
+        # elementwise ops. On CPU/MPS relu2 avoids a separate kernel.
+        if self.act == "relu2":
+            act_out = gate * gate  # ReLU²: gate^2, always positive
+        elif self.act == "silu":
+            act_out = F.silu(gate)
+        else:
+            act_out = F.gelu(gate)
+
+        return self.w3(act_out * up)  # [B, S, D]
