@@ -1,0 +1,637 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2568" height="2602" viewBox="0 0 2568 2602" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>SSDWrapper</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4c566a"/></marker>
+</defs>
+<line x1="100.5" y1="70" x2="100.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="146" x2="100.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="222" x2="100.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="222" x2="277.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="222" x2="454.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="222" x2="631.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="222" x2="808.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="222" x2="985.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="298" x2="100.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="374" x2="100.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="298" x2="277.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="374" x2="277.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="298" x2="454.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="374" x2="454.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="298" x2="631.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="374" x2="631.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="298" x2="808.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="374" x2="808.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="298" x2="985.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="374" x2="985.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="450" x2="808.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="70" x2="277.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="526" x2="808.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 354 146 C 2180 146, 2180 556, 888 556" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="602" x2="808.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="450" x2="985.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="70" x2="454.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="526" x2="985.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 531 146 C 2208 146, 2208 556, 1065 556" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="602" x2="985.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="450" x2="631.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="526" x2="631.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="602" x2="631.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="678" x2="631.5" y2="706" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="754" x2="631.5" y2="782" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="830" x2="631.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="70" x2="808.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="146" x2="808.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="222" x2="1162.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="70" x2="631.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="146" x2="631.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="298" x2="1162.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 708 222 C 2292 222, 2292 404, 1242 404" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="374" x2="1162.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="450" x2="1162.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="526" x2="1162.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="450" x2="100.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="526" x2="100.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="602" x2="1162.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="602" x2="100.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="678" x2="1162.5" y2="706" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="678" x2="100.5" y2="706" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="754" x2="1162.5" y2="782" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="754" x2="100.5" y2="782" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="450" x2="277.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="450" x2="454.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 354 526 C 2404 526, 2404 860, 357 860" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="830" x2="277.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="526" x2="454.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="830" x2="454.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="906" x2="277.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="906" x2="277.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 354 526 C 2432 526, 2432 860, 180 860" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="830" x2="100.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 531 526 C 2460 526, 2460 860, 888 860" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="830" x2="808.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="906" x2="100.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="906" x2="100.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="982" x2="277.5" y2="1010" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="982" x2="277.5" y2="1010" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="70" x2="1162.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="146" x2="1162.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="222" x2="1339.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="70" x2="985.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="146" x2="985.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="298" x2="1339.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1062 222 C 2320 222, 2320 404, 1419 404" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="374" x2="1339.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="450" x2="1339.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="526" x2="1339.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="450" x2="1516.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="526" x2="1516.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="602" x2="1339.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="602" x2="1516.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="678" x2="1339.5" y2="706" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="678" x2="1516.5" y2="706" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="754" x2="1339.5" y2="782" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="754" x2="1516.5" y2="782" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="450" x2="1693.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="450" x2="1870.5" y2="478" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1693.5" y1="526" x2="1693.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="830" x2="1693.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1870.5" y1="526" x2="1870.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="830" x2="1870.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1693.5" y1="906" x2="1693.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1870.5" y1="906" x2="1693.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1770 526 C 2488 526, 2488 860, 1065 860" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="830" x2="985.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1947 526 C 2516 526, 2516 860, 1242 860" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="830" x2="1162.5" y2="858" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="906" x2="985.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1162.5" y1="906" x2="985.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1693.5" y1="982" x2="1693.5" y2="1010" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="982" x2="1693.5" y2="1010" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1693.5" y1="1058" x2="1693.5" y2="1086" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="1058" x2="277.5" y2="1162" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1693.5" y1="1134" x2="277.5" y2="1162" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="1210" x2="277.5" y2="1238" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="70" x2="1339.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="146" x2="1339.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1339.5" y1="222" x2="1516.5" y2="250" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="298" x2="1516.5" y2="326" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1516.5" y1="374" x2="1516.5" y2="402" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="1286" x2="277.5" y2="1314" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1593 450 C 2376 450, 2376 1316, 357 1316" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="1362" x2="277.5" y2="1390" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="1438" x2="277.5" y2="1466" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="1514" x2="277.5" y2="1542" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 531 450 C 2320 450, 2320 1544, 357 1544" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="906" x2="631.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="982" x2="631.5" y2="1010" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 708 906 C 2404 906, 2404 1012, 711 1012" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="1058" x2="631.5" y2="1086" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="1134" x2="631.5" y2="1162" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 885 678 C 2208 678, 2208 1240, 888 1240" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="1210" x2="808.5" y2="1238" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1286" x2="808.5" y2="1314" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1362" x2="808.5" y2="1390" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1593 70 C 2152 70, 2152 1392, 888 1392" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1438" x2="808.5" y2="1466" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1514" x2="808.5" y2="1542" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 531 450 C 2348 450, 2348 1544, 888 1544" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="526" x2="277.5" y2="554" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="602" x2="277.5" y2="630" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1514" x2="100.5" y2="1542" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 354 678 C 2180 678, 2180 1544, 180 1544" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="1590" x2="100.5" y2="1618" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 531 450 C 2292 450, 2292 1620, 180 1620" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1590" x2="808.5" y2="1694" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="100.5" y1="1666" x2="808.5" y2="1694" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="906" x2="454.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="982" x2="454.5" y2="1010" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1058" x2="454.5" y2="1086" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1134" x2="454.5" y2="1162" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1210" x2="454.5" y2="1238" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1693.5" y1="70" x2="1693.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1693.5" y1="146" x2="1693.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1286" x2="454.5" y2="1314" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1770 222 C 2264 222, 2264 1316, 534 1316" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1362" x2="454.5" y2="1390" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1870.5" y1="70" x2="1870.5" y2="98" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1870.5" y1="146" x2="1870.5" y2="174" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1438" x2="454.5" y2="1466" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1947 222 C 2236 222, 2236 1468, 534 1468" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1514" x2="454.5" y2="1542" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="2047.5" y1="70" x2="2047.5" y2="1770" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1742" x2="2047.5" y2="1770" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1590" x2="454.5" y2="1846" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="2047.5" y1="1818" x2="454.5" y2="1846" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1894" x2="454.5" y2="1922" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1970" x2="454.5" y2="1998" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="1894" x2="100.5" y2="1922" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="631.5" y1="906" x2="808.5" y2="934" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="982" x2="808.5" y2="1010" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 1062 678 C 2544 678, 2544 1088, 1065 1088" fill="none" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="808.5" y1="1058" x2="985.5" y2="1086" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="1134" x2="985.5" y2="2074" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="454.5" y1="2046" x2="985.5" y2="2074" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="1590" x2="277.5" y2="2150" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="985.5" y1="2122" x2="277.5" y2="2150" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="2198" x2="277.5" y2="2226" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="2274" x2="277.5" y2="2302" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="2350" x2="277.5" y2="2378" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="2426" x2="277.5" y2="2454" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="277.5" y1="2502" x2="277.5" y2="2530" stroke="#4c566a" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="24" y="24" width="153" height="46" rx="6" fill="#f1f3f5" stroke="#8a919a" stroke-width="1.2"/>
+<text x="100.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">input</text>
+<text x="100.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×32×256</text>
+<rect x="24" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">pad</text>
+<text x="100.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×256</text>
+<rect x="24" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">Linear (in_proj)</text>
+<text x="100.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×578</text>
+<rect x="24" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="100.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×128</text>
+<rect x="201" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="277.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×128</text>
+<rect x="378" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="454.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×128</text>
+<rect x="555" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="631.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×2</text>
+<rect x="732" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="808.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×128</text>
+<rect x="909" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="985.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×64</text>
+<rect x="24" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">view</text>
+<text x="100.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×2×64</text>
+<rect x="24" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">permute</text>
+<text x="100.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="201" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">view</text>
+<text x="277.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×2×64</text>
+<rect x="201" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">permute</text>
+<text x="277.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="378" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">view</text>
+<text x="454.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×2×64</text>
+<rect x="378" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">permute</text>
+<text x="454.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="555" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">view</text>
+<text x="631.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×2</text>
+<rect x="555" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">permute</text>
+<text x="631.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="732" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">view</text>
+<text x="808.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×2×64</text>
+<rect x="732" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">permute</text>
+<text x="808.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="909" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">view</text>
+<text x="985.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×2×32</text>
+<rect x="909" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">permute</text>
+<text x="985.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="732" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">reshape</text>
+<text x="808.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×128</text>
+<rect x="201" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">weight</text>
+<text x="277.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128</text>
+<rect x="201" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="277.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128</text>
+<rect x="732" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">rms_norm</text>
+<text x="808.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×128</text>
+<rect x="732" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">reshape</text>
+<text x="808.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="909" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">reshape</text>
+<text x="985.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×64</text>
+<rect x="378" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">weight</text>
+<text x="454.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">64</text>
+<rect x="378" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="454.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">64</text>
+<rect x="909" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">rms_norm</text>
+<text x="985.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×64</text>
+<rect x="909" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">reshape</text>
+<text x="985.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="555" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">clamp</text>
+<text x="631.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">neg</text>
+<text x="631.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">exp</text>
+<text x="631.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="708" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="724.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">add</text>
+<text x="631.5" y="741.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="784" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="800.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">log</text>
+<text x="631.5" y="817.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">cumsum</text>
+<text x="631.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">arange</text>
+<text x="631.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128</text>
+<rect x="732" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">arange</text>
+<text x="808.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="732" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">neg</text>
+<text x="808.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="732" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">div</text>
+<text x="808.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="1086" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">pow</text>
+<text x="1162.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="555" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="631.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128</text>
+<rect x="555" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="631.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×1</text>
+<rect x="1086" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1162.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×32</text>
+<rect x="1086" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="1162.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1086" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">cos</text>
+<text x="1162.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1086" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="1162.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="24" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">sin</text>
+<text x="100.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="24" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="100.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1086" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1162.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×32</text>
+<rect x="24" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="100.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×32</text>
+<rect x="1086" y="708" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="724.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1162.5" y="741.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×32</text>
+<rect x="24" y="708" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="724.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="100.5" y="741.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×32</text>
+<rect x="1086" y="784" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="800.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1162.5" y="817.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×1×128×32</text>
+<rect x="24" y="784" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="800.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="100.5" y="817.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×1×128×32</text>
+<rect x="201" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="277.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="378" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="454.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="201" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="277.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="378" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="454.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="201" y="936" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="952.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">sub</text>
+<text x="277.5" y="969.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="24" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="100.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="732" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="808.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="24" y="936" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="952.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">add</text>
+<text x="100.5" y="969.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="201" y="1012" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="1028.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">cat</text>
+<text x="277.5" y="1045.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="909" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">arange</text>
+<text x="985.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128</text>
+<rect x="1086" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">arange</text>
+<text x="1162.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="1086" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">neg</text>
+<text x="1162.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="1086" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">div</text>
+<text x="1162.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="1263" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">pow</text>
+<text x="1339.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">32</text>
+<rect x="909" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="985.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128</text>
+<rect x="909" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="985.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×1</text>
+<rect x="1263" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1339.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×32</text>
+<rect x="1263" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="1339.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1263" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">cos</text>
+<text x="1339.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1263" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="1339.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1440" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">sin</text>
+<text x="1516.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1440" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">to</text>
+<text x="1516.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×32</text>
+<rect x="1263" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1339.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×32</text>
+<rect x="1440" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1516.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×32</text>
+<rect x="1263" y="708" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="724.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1339.5" y="741.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×32</text>
+<rect x="1440" y="708" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="724.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1516.5" y="741.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×32</text>
+<rect x="1263" y="784" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="800.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1339.5" y="817.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×1×128×32</text>
+<rect x="1440" y="784" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="800.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1516.5" y="817.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×1×128×32</text>
+<rect x="1617" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="1693.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="1794" y="480" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1870.5" y="496.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="1870.5" y="513.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="1617" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="1693.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="1794" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1870.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="1870.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="1617" y="936" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="952.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">sub</text>
+<text x="1693.5" y="969.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="909" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="985.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="1086" y="860" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1162.5" y="876.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="1162.5" y="893.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="909" y="936" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="952.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">add</text>
+<text x="985.5" y="969.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="1617" y="1012" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="1028.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">cat</text>
+<text x="1693.5" y="1045.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="1617" y="1088" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="1104.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">transpose</text>
+<text x="1693.5" y="1121.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×64×128</text>
+<rect x="201" y="1164" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="1180.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">matmul</text>
+<text x="277.5" y="1197.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×128</text>
+<rect x="201" y="1240" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="1256.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">div</text>
+<text x="277.5" y="1273.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×128</text>
+<rect x="1263" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">ones</text>
+<text x="1339.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×128</text>
+<rect x="1263" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">tril</text>
+<text x="1339.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">128×128</text>
+<rect x="1263" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1339.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1339.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×128</text>
+<rect x="1440" y="252" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="268.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1516.5" y="285.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×128</text>
+<rect x="1440" y="328" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="344.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="1516.5" y="361.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×1×128×128</text>
+<rect x="1440" y="404" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="420.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">bitwise_not</text>
+<text x="1516.5" y="437.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×1×128×128</text>
+<rect x="201" y="1316" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="1332.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">masked_fill</text>
+<text x="277.5" y="1349.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×128</text>
+<rect x="201" y="1392" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="1408.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">clone</text>
+<text x="277.5" y="1425.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×128</text>
+<rect x="201" y="1468" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="1484.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">softmax</text>
+<text x="277.5" y="1501.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×128</text>
+<rect x="201" y="1544" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="1560.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">matmul</text>
+<text x="277.5" y="1577.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="555" y="936" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="952.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="631.5" y="969.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×1</text>
+<rect x="555" y="1012" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="1028.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">sub</text>
+<text x="631.5" y="1045.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="1088" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="1104.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">exp</text>
+<text x="631.5" y="1121.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="555" y="1164" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="631.5" y="1180.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="631.5" y="1197.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×1</text>
+<rect x="732" y="1240" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="1256.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="808.5" y="1273.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="732" y="1316" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="1332.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">reshape</text>
+<text x="808.5" y="1349.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×128×64</text>
+<rect x="1440" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1516.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mimo_B_expand</text>
+<text x="1516.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">2×32×64</text>
+<rect x="732" y="1392" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="1408.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">einsum</text>
+<text x="808.5" y="1425.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×128×32</text>
+<rect x="732" y="1468" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="1484.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">reshape</text>
+<text x="808.5" y="1501.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="732" y="1544" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="1560.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">einsum</text>
+<text x="808.5" y="1577.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×32×64</text>
+<rect x="201" y="556" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="572.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="277.5" y="589.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="201" y="632" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="648.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="277.5" y="665.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×1</text>
+<rect x="24" y="1544" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="1560.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="100.5" y="1577.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="24" y="1620" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="1636.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">einsum</text>
+<text x="100.5" y="1653.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×32×64</text>
+<rect x="732" y="1696" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="1712.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">add</text>
+<text x="808.5" y="1729.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×32×64</text>
+<rect x="378" y="936" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="952.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">transpose</text>
+<text x="454.5" y="969.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×1×128</text>
+<rect x="378" y="1012" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1028.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="454.5" y="1045.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×1</text>
+<rect x="378" y="1088" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1104.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">pad</text>
+<text x="454.5" y="1121.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2</text>
+<rect x="378" y="1164" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1180.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="454.5" y="1197.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×1</text>
+<rect x="378" y="1240" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1256.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">expand</text>
+<text x="454.5" y="1273.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×2</text>
+<rect x="1617" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">ones</text>
+<text x="1693.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">2×2</text>
+<rect x="1617" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">tril</text>
+<text x="1693.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">2×2</text>
+<rect x="1617" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1693.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">bitwise_not</text>
+<text x="1693.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">2×2</text>
+<rect x="378" y="1316" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1332.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">masked_fill</text>
+<text x="454.5" y="1349.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×2</text>
+<rect x="378" y="1392" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1408.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">cumsum</text>
+<text x="454.5" y="1425.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×2</text>
+<rect x="1794" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1870.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">ones</text>
+<text x="1870.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">2×2</text>
+<rect x="1794" y="100" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1870.5" y="116.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">tril</text>
+<text x="1870.5" y="133.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">2×2</text>
+<rect x="1794" y="176" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="1870.5" y="192.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">bitwise_not</text>
+<text x="1870.5" y="209.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">2×2</text>
+<rect x="378" y="1468" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1484.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">masked_fill</text>
+<text x="454.5" y="1501.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×2</text>
+<rect x="378" y="1544" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1560.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">exp</text>
+<text x="454.5" y="1577.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×2</text>
+<rect x="1971" y="24" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="2047.5" y="40.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">zeros</text>
+<text x="2047.5" y="57.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×32×64</text>
+<rect x="1971" y="1772" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="2047.5" y="1788.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">cat</text>
+<text x="2047.5" y="1805.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×32×64</text>
+<rect x="378" y="1848" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1864.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">einsum</text>
+<text x="454.5" y="1881.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×2×32×64</text>
+<rect x="378" y="1924" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="1940.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="454.5" y="1957.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×32×64</text>
+<rect x="378" y="2000" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="454.5" y="2016.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">contiguous</text>
+<text x="454.5" y="2033.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×32×64</text>
+<rect x="24" y="1924" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="100.5" y="1940.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="100.5" y="1957.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×2×32×64</text>
+<rect x="732" y="936" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="952.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">exp</text>
+<text x="808.5" y="969.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128</text>
+<rect x="732" y="1012" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="808.5" y="1028.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">unsqueeze</text>
+<text x="808.5" y="1045.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×1</text>
+<rect x="909" y="1088" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="1104.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">mul</text>
+<text x="985.5" y="1121.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×32</text>
+<rect x="909" y="2076" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="985.5" y="2092.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">einsum</text>
+<text x="985.5" y="2109.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="201" y="2152" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="2168.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">add</text>
+<text x="277.5" y="2185.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×2×128×64</text>
+<rect x="201" y="2228" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="2244.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">permute</text>
+<text x="277.5" y="2261.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×1×128×2×64</text>
+<rect x="201" y="2304" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="2320.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">reshape</text>
+<text x="277.5" y="2337.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×128×128</text>
+<rect x="201" y="2380" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="2396.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">index</text>
+<text x="277.5" y="2413.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×32×128</text>
+<rect x="201" y="2456" width="153" height="46" rx="6" fill="#e8eef9" stroke="#5b7db1" stroke-width="1.2"/>
+<text x="277.5" y="2472.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">Linear (out_proj)</text>
+<text x="277.5" y="2489.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×32×256</text>
+<rect x="201" y="2532" width="153" height="46" rx="6" fill="#f1f3f5" stroke="#8a919a" stroke-width="1.2"/>
+<text x="277.5" y="2548.56" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#2e3440">output</text>
+<text x="277.5" y="2565.12" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#68707c">1×32×256</text>
+</svg>
