@@ -1,5 +1,5 @@
 compile:
-  mode: max-autotune
+  mode: default
   # CPU env vars: max-autotune uses C++ template GEMM (PyTorch 2.5+).
   # Outperforms ATen/mkl GEMMs for linear/tied_logits matmuls.
   # TORCHINDUCTOR_FREEZING=1 enables weight packing at compile time.
@@ -34,7 +34,7 @@ model:
   rope_base: 262144
   type: composition
   vocab_size: 256
-  window: 128        # SWA window for non-logo mixer blocks
+  window: 256        # SWA window for non-logo mixer blocks
   # Mamba-3 alignment (arXiv:2603.15569)
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
@@ -61,7 +61,7 @@ pipeline:
   seed: 52
   sequence_length: 16384
   # sequence_length: 131072
-  total_tokens: 1048576
+  total_tokens: 10485760
 - batch_size: 1
   dataset: little_curriculum_math
   lr: 0.01
@@ -69,12 +69,12 @@ pipeline:
   rope_base: 262144.0
   seed: 372
   sequence_length: 131072
-  total_tokens: 1048576
+  total_tokens: 10485760
   warmup_pct: 0.05
   weight_decay: 0.01
 train:
   ckpt_every: 10
-  dtype: bf16
+  dtype: fp32
   log_every: 10
   min_tok_s: 0
   seed: 42

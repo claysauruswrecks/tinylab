@@ -12,7 +12,7 @@ from tinylab.model.swa import swa_mask
 
 model_cfg = ModelConfig(
     d_model=256, n_layers=5, n_rounds=2, d_head=64, kv_heads=1, q_heads=2,
-    d_ff=128, window=128, rms_eps=1e-6, rope_base=262144, vocab_size=256,
+    d_ff=128, window=256, rms_eps=1e-6, rope_base=262144, vocab_size=256,
     logo=True, logo_local_mode="ssd", logo_local_window=None,
     logo_local_chunk_size=128, logo_global_window=None, logo_global_chunk_size=128,
     mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,

@@ -1052,6 +1052,7 @@ train-composition-optimized-smoke-light:
 		--model composition \
 		--config experiments/composition-d256-l3-r3-w128-optimized-smoketest-light.yaml \
 		--data-source huggingface \
+		--device cpu \
 		--compile \
 		--compile-mode reduce-overhead \
 		--wandb-project m2r-composition-optimized-smoke-light$(shell date -u +%Y%m%dT%H%M%SZ)
