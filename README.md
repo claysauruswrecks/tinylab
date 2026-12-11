@@ -5,6 +5,7 @@ tinylab is a research codebase for developing, training, evaluating, and serving
 It builds on the ideas from [Diamos AMX paper](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct)
 and extends them into a composable framework:
 
+- **Architecture & component sweep** — sweeps models and components across training pipelines for custom performance.
 - **CompositionV3** — the flagship architecture: a looped transformer with
   LoGo (local-global) attention. The 128-token sliding window attends to all
   tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
