@@ -238,9 +238,10 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
 
     # Compile overrides
     exp_compile = exp.get("compile", {})
-    if "mode" in exp_compile and args.compile:
+    if "mode" in exp_compile:
         mode = exp_compile["mode"]
         if mode in ("default", "reduce-overhead", "max-autotune"):
+            args.compile = True
             args.compile_mode = mode
     # Apply compile-time env vars from config (max-autotune, CPU optimization).
     compile_env = exp_compile.get("env", {})
