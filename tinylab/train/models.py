@@ -298,6 +298,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     logo_global_chunk_size = kwargs.get("logo_global_chunk_size", None)
     logo_local_recurrent = bool(kwargs.get("logo_local_recurrent", False))
     logo_global_recurrent = bool(kwargs.get("logo_global_recurrent", False))
+    logo_anchor_local_mode = kwargs.get("logo_anchor_local_mode") or "swa"
+    logo_looped_local_mode = kwargs.get("logo_looped_local_mode") or "ssd"
     # Override n_layers from kwargs if provided (YAML config may differ)
     if "n_layers" in kwargs:
         n_layers = int(kwargs["n_layers"])
@@ -341,6 +343,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         logo_global_chunk_size=logo_global_chunk_size,
         logo_local_recurrent=logo_local_recurrent,
         logo_global_recurrent=logo_global_recurrent,
+        logo_anchor_local_mode=logo_anchor_local_mode,
+        logo_looped_local_mode=logo_looped_local_mode,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, "

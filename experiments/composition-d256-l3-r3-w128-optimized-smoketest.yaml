@@ -29,7 +29,7 @@ model:
   logo_local_window: null
   logo_local_chunk_size: 128
   logo_global_window: null
-  logo_global_chunk_size: 256
+  logo_global_chunk_size: 128
   logo_reinject_chunk_size: 128  # Re-inject SSD (layer0_out cross-sequence mixing)
   n_layers: 5
   n_rounds: 2
@@ -39,7 +39,7 @@ model:
   type: composition
   re_inject: true
   vocab_size: 256
-  window: 256        # SWA window for non-logo mixer blocks
+  window: 128        # SWA window for non-logo mixer blocks
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
   mamba3_bc_norm: true      # RMS normalization after B,C projections
@@ -310,7 +310,7 @@ pipeline:
 
 train:
   ckpt_every: 10
-  dtype: fp32
+  dtype: bf16
   log_every: 10
   min_tok_s: 0
   seed: 42

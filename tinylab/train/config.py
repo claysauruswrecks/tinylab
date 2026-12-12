@@ -399,6 +399,9 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["logo_local_recurrent"] = getattr(config.model, "logo_local_recurrent", False)
             model_kwargs["logo_global_recurrent"] = getattr(config.model, "logo_global_recurrent", False)
             model_kwargs["logo_reinject_chunk_size"] = getattr(config.model, "logo_reinject_chunk_size", 256)
+            # Per-layer local mode overrides
+            model_kwargs["logo_anchor_local_mode"] = getattr(config.model, "logo_anchor_local_mode", None)
+            model_kwargs["logo_looped_local_mode"] = getattr(config.model, "logo_looped_local_mode", None)
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

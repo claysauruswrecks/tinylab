@@ -58,6 +58,19 @@ class ModelKwargs:
     # LoGo attention (arXiv:2608.29539)
     logo: bool = False
     logo_pool_ratio: int | None = None
+    logo_local_mode: str | None = None
+    logo_local_window: int | None = None
+    logo_local_chunk_size: int | None = None
+    logo_global_window: int | None = None
+    logo_global_chunk_size: int | None = None
+    logo_n_state: int | None = None
+    logo_dt_min: float | None = None
+    logo_dt_max: float | None = None
+    logo_local_recurrent: bool = False
+    logo_global_recurrent: bool = False
+    logo_reinject_chunk_size: int | None = None
+    logo_anchor_local_mode: str | None = None
+    logo_looped_local_mode: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict with only fields that were explicitly set.

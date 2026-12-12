@@ -25,6 +25,8 @@ model:
   kv_heads: 1
   logo: true
   logo_local_mode: ssd
+  logo_anchor_local_mode: ssd  # anchor (layer0) local branch: ssd
+  logo_looped_local_mode: ssd  # looped blocks local branch: ssd
   logo_local_window: null
   logo_local_chunk_size: 128
   logo_global_window: null
@@ -38,7 +40,7 @@ model:
   type: composition
   re_inject: true
   vocab_size: 256
-  window: 128        # SWA window for non-logo mixer blocks
+  window: 256        # SWA window for non-logo mixer blocks
   # Mamba-3 alignment (arXiv:2603.15569)
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization

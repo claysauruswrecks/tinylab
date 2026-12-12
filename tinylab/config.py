@@ -165,6 +165,9 @@ class ModelConfig(BaseModel):
     logo_global_recurrent: bool = False  # Sequential chunk loop for global SSD branch
     logo_reinject_chunk_size: int | None = None  # Chunk size for re-inject SSD (layer0_out cross-sequence mixing)
     re_inject: bool = True  # Enable logo_reinject cross-attention after looped blocks
+    # Per-layer local mode overrides (None = use logo_local_mode)
+    logo_anchor_local_mode: str | None = None  # Local mode for layer0 (anchor block): "swa" or "ssd"
+    logo_looped_local_mode: str | None = None  # Local mode for looped blocks: "swa" or "ssd"
 
     # Mamba-3 alignment (arXiv:2603.15569, ICLR 2026)
     mamba3_mimo_rank: int = 0  # MIMO SSM rank (0 = disabled, SISO). R=1 recovers Mamba-2.
@@ -411,6 +414,9 @@ class ModelConfig(BaseModel):
             "logo_reinject_chunk_size",
             # re_inject
             "re_inject",
+            # Per-layer local mode overrides
+            "logo_anchor_local_mode",
+            "logo_looped_local_mode",
             # Mamba-3 alignment
             "mamba3_mimo_rank",
             "mamba3_trapezoidal",
@@ -628,6 +634,9 @@ class ModelConfig(BaseModel):
             "logo_reinject_chunk_size",
             # re_inject
             "re_inject",
+            # Per-layer local mode overrides
+            "logo_anchor_local_mode",
+            "logo_looped_local_mode",
             # Adaptive softmax
             "adaptive_softmax",
             "chunks",
