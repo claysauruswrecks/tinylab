@@ -351,7 +351,7 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         "n_shared={}, mol_enabled={}, mol_d_thin={}, mol_n_blocks={}, mol_k_active={}, "
         "params={:,}".format(
             config.model.n_layers, n_rounds,
-            re_inject, model.N, model.alpha, float(model.reinject_gate) if model.re_inject else 0.0,
+            re_inject, model.N, model.alpha, (model.reinject_gate.detach().item() if model.re_inject else 0.0),
             sample_softmax, n_negatives, unlikelihood_alpha, unlikelihood_level,
             gating_type, spark_density, hapax, hapax_window, lookup_ffn, lookup_hash_bits, lookup_n_hashes,
             stochastic_act, stochastic_sparsity, venom_sparsity, wasi_rank,
