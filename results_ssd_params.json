@@ -9,8 +9,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 5336.3,
-      "tok_s": 6141.0,
+      "median_ms": 1653.1,
+      "tok_s": 19822.0,
       "mem_gb": 1.12
     },
     {
@@ -19,8 +19,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 3455.9,
-      "tok_s": 9482.0,
+      "median_ms": 1642.7,
+      "tok_s": 19948.0,
       "mem_gb": 1.12
     },
     {
@@ -29,8 +29,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 3191.7,
-      "tok_s": 10267.0,
+      "median_ms": 1658.7,
+      "tok_s": 19756.0,
       "mem_gb": 1.12
     },
     {
@@ -39,8 +39,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 5781.5,
-      "tok_s": 5668.0,
+      "median_ms": 1843.7,
+      "tok_s": 17773.0,
       "mem_gb": 1.12
     },
     {
@@ -49,8 +49,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 5424.5,
-      "tok_s": 6041.0,
+      "median_ms": 1607.7,
+      "tok_s": 20381.0,
       "mem_gb": 2.2
     },
     {
@@ -59,8 +59,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 3339.8,
-      "tok_s": 9811.0,
+      "median_ms": 1613.7,
+      "tok_s": 20306.0,
       "mem_gb": 2.2
     },
     {
@@ -69,8 +69,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 3307.2,
-      "tok_s": 9908.0,
+      "median_ms": 1641.4,
+      "tok_s": 19963.0,
       "mem_gb": 2.2
     },
     {
@@ -79,8 +79,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 3645.7,
-      "tok_s": 8988.0,
+      "median_ms": 1803.8,
+      "tok_s": 18166.0,
       "mem_gb": 2.2
     },
     {
@@ -89,8 +89,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 3220.6,
-      "tok_s": 10175.0,
+      "median_ms": 1601.4,
+      "tok_s": 20463.0,
       "mem_gb": 4.34
     },
     {
@@ -99,8 +99,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 2836.2,
-      "tok_s": 11553.0,
+      "median_ms": 1547.5,
+      "tok_s": 21175.0,
       "mem_gb": 4.34
     },
     {
@@ -109,8 +109,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 2772.6,
-      "tok_s": 11818.0,
+      "median_ms": 1666.2,
+      "tok_s": 19666.0,
       "mem_gb": 4.34
     },
     {
@@ -119,8 +119,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 2941.1,
-      "tok_s": 11142.0,
+      "median_ms": 1803.0,
+      "tok_s": 18174.0,
       "mem_gb": 4.34
     },
     {
@@ -129,8 +129,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 2715.3,
-      "tok_s": 12068.0,
+      "median_ms": 1609.3,
+      "tok_s": 20362.0,
       "mem_gb": 8.64
     },
     {
@@ -139,8 +139,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 2786.9,
-      "tok_s": 11758.0,
+      "median_ms": 1623.5,
+      "tok_s": 20184.0,
       "mem_gb": 8.64
     },
     {
@@ -149,8 +149,8 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 2775.1,
-      "tok_s": 11808.0,
+      "median_ms": 1471.9,
+      "tok_s": 22263.0,
       "mem_gb": 8.64
     },
     {
@@ -159,219 +159,329 @@
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 1747.9,
-      "tok_s": 18747.0,
+      "median_ms": 1634.9,
+      "tok_s": 20043.0,
       "mem_gb": 8.64
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 16,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 1710.5,
-      "tok_s": 19157.0,
+      "median_ms": 1472.2,
+      "tok_s": 22258.0,
       "mem_gb": 0.18
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 1701.9,
-      "tok_s": 19254.0,
+      "median_ms": 1479.3,
+      "tok_s": 22151.0,
       "mem_gb": 0.32
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 64,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 1707.5,
-      "tok_s": 19191.0,
+      "median_ms": 1489.6,
+      "tok_s": 21998.0,
       "mem_gb": 0.59
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 128,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 1757.4,
-      "tok_s": 18646.0,
+      "median_ms": 1490.7,
+      "tok_s": 21981.0,
       "mem_gb": 1.12
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 32,
       "global_c": 32,
-      "median_ms": 1877.6,
-      "tok_s": 17452.0,
+      "median_ms": 1591.9,
+      "tok_s": 20584.0,
       "mem_gb": 1.12
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 32,
       "global_c": 64,
-      "median_ms": 1818.7,
-      "tok_s": 18017.0,
+      "median_ms": 1739.1,
+      "tok_s": 18842.0,
       "mem_gb": 2.2
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 32,
       "global_c": 128,
-      "median_ms": 1810.5,
-      "tok_s": 18099.0,
+      "median_ms": 1741.6,
+      "tok_s": 18815.0,
       "mem_gb": 4.34
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 32,
       "global_c": 256,
-      "median_ms": 1863.8,
-      "tok_s": 17582.0,
+      "median_ms": 1764.3,
+      "tok_s": 18573.0,
       "mem_gb": 8.64
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 64,
       "global_c": 32,
-      "median_ms": 1758.8,
-      "tok_s": 18631.0,
+      "median_ms": 1659.0,
+      "tok_s": 19751.0,
       "mem_gb": 2.2
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 64,
       "global_c": 64,
-      "median_ms": 1763.9,
-      "tok_s": 18577.0,
+      "median_ms": 1639.9,
+      "tok_s": 19981.0,
       "mem_gb": 2.2
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 64,
       "global_c": 128,
-      "median_ms": 1762.3,
-      "tok_s": 18594.0,
+      "median_ms": 1635.8,
+      "tok_s": 20032.0,
       "mem_gb": 4.34
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 64,
       "global_c": 256,
-      "median_ms": 1774.9,
-      "tok_s": 18462.0,
+      "median_ms": 1641.4,
+      "tok_s": 19963.0,
       "mem_gb": 8.64
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 128,
       "global_c": 32,
-      "median_ms": 1787.0,
-      "tok_s": 18337.0,
+      "median_ms": 1649.0,
+      "tok_s": 19871.0,
       "mem_gb": 4.34
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 128,
       "global_c": 64,
-      "median_ms": 1770.9,
-      "tok_s": 18504.0,
+      "median_ms": 1659.5,
+      "tok_s": 19746.0,
       "mem_gb": 4.34
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 128,
       "global_c": 128,
-      "median_ms": 1717.2,
-      "tok_s": 19082.0,
+      "median_ms": 1657.7,
+      "tok_s": 19767.0,
       "mem_gb": 4.34
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 128,
       "global_c": 256,
-      "median_ms": 1718.3,
-      "tok_s": 19070.0,
+      "median_ms": 1663.9,
+      "tok_s": 19693.0,
       "mem_gb": 8.64
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 256,
       "global_c": 32,
-      "median_ms": 1841.7,
-      "tok_s": 17792.0,
+      "median_ms": 1727.4,
+      "tok_s": 18969.0,
       "mem_gb": 8.64
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 256,
       "global_c": 64,
-      "median_ms": 1856.8,
-      "tok_s": 17647.0,
+      "median_ms": 1714.9,
+      "tok_s": 19108.0,
       "mem_gb": 8.64
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 256,
       "global_c": 128,
-      "median_ms": 1837.3,
-      "tok_s": 17835.0,
+      "median_ms": 1849.8,
+      "tok_s": 17715.0,
       "mem_gb": 8.64
     },
     {
       "chunk": 256,
-      "window": 256,
+      "window": 128,
       "n_state": 32,
       "local_c": 256,
       "global_c": 256,
-      "median_ms": 1839.4,
-      "tok_s": 17815.0,
+      "median_ms": 1688.5,
+      "tok_s": 19407.0,
       "mem_gb": 8.64
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 128,
+      "global_c": 128,
+      "reinject_c": 32,
+      "median_ms": 1702.9,
+      "tok_s": 19242.0,
+      "mem_gb": 4.34
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 128,
+      "global_c": 128,
+      "reinject_c": 64,
+      "median_ms": 1596.3,
+      "tok_s": 20527.0,
+      "mem_gb": 4.34
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 128,
+      "global_c": 128,
+      "reinject_c": 128,
+      "median_ms": 1589.7,
+      "tok_s": 20612.0,
+      "mem_gb": 4.34
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 128,
+      "global_c": 128,
+      "reinject_c": 256,
+      "median_ms": 1621.5,
+      "tok_s": 20209.0,
+      "mem_gb": 8.64
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 256,
+      "global_c": 128,
+      "reinject_c": 32,
+      "median_ms": 1721.2,
+      "tok_s": 19038.0,
+      "mem_gb": 8.64
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 256,
+      "global_c": 128,
+      "reinject_c": 256,
+      "median_ms": 1708.5,
+      "tok_s": 19180.0,
+      "mem_gb": 8.64
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 256,
+      "global_c": 128,
+      "reinject_c": 64,
+      "median_ms": 1676.5,
+      "tok_s": 19545.0,
+      "mem_gb": 8.64
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 128,
+      "global_c": 128,
+      "reinject_c": 32,
+      "median_ms": 1627.2,
+      "tok_s": 20138.0,
+      "mem_gb": 4.34
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 128,
+      "global_c": 128,
+      "reinject_c": 256,
+      "median_ms": 1621.8,
+      "tok_s": 20205.0,
+      "mem_gb": 8.64
+    },
+    {
+      "chunk": 256,
+      "window": 128,
+      "n_state": 32,
+      "local_c": 128,
+      "global_c": 128,
+      "reinject_c": 64,
+      "median_ms": 1626.3,
+      "tok_s": 20149.0,
+      "mem_gb": 4.34
     }
   ],
   "best": {
     "chunk": 256,
-    "window": 256,
+    "window": 128,
     "n_state": 32,
     "local_c": 128,
     "global_c": 128,
-    "median_ms": 1701.9,
-    "tok_s": 19254.0,
-    "mem_gb": 0.32
+    "median_ms": 1471.9,
+    "tok_s": 22263.0,
+    "mem_gb": 8.64
   }
 }

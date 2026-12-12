@@ -146,6 +146,9 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.model, "mamba3_trapezoidal", exp_model["mamba3_trapezoidal"])
         if "mamba3_bc_norm" in exp_model:
             object.__setattr__(config.model, "mamba3_bc_norm", exp_model["mamba3_bc_norm"])
+        # re_inject: control cross-attention reinjection layer
+        if "re_inject" in exp_model:
+            object.__setattr__(config.model, "re_inject", exp_model["re_inject"])
         # LoGo attention
         if "logo" in exp_model:
             object.__setattr__(config.model, "logo", exp_model["logo"])
@@ -746,7 +749,16 @@ def train(args: argparse.Namespace) -> None:
         with torch.autocast(device_type=device_name, dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
-        print(f"torch.compile warmup: done (seq_len={warmup_seq})")
+        print(f"torch.compile warmup: done (seq_len={warmup_seq}, batch=1)")
+        # Second warmup with actual batch_size to avoid re-trace on first training batch
+        warmup_batch = int(config.data.batch_size)
+        vocab_sz = int(model_vocab_size)
+        warmup_input_bs = torch.randint(0, vocab_sz, (warmup_batch, warmup_seq), device=device)
+        warmup_target_bs = torch.randint(0, vocab_sz, (warmup_batch, warmup_seq), device=device)
+        with torch.autocast(device_type=device_name, dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+            loss_bs = model.compiled_loss(warmup_input_bs, warmup_target_bs, None, use_checkpointing=use_cp)
+            loss_bs.backward()
+        print(f"torch.compile warmup: done (seq_len={warmup_seq}, batch={warmup_batch})")
     else:
         print("torch.compile: OFF")
 
@@ -1413,12 +1425,22 @@ def _train_stage(args: argparse.Namespace, config: Config) -> None:
         model.enable_compile(mode=compile_mode)
         # Use the actual sequence length for this stage, not fixed 256
         warmup_seq = int(config.data.sequence_length)
+        # Warmup with batch_size=1 first (shape (1, seq_len))
         warmup_input = torch.randint(0, model_vocab_size, (1, warmup_seq), device=device)
         warmup_target = torch.randint(0, model_vocab_size, (1, warmup_seq), device=device)
         with torch.autocast(device_type=device_name, dtype=amp_dtype) if use_amp else contextlib.nullcontext():
             loss = model.compiled_loss(warmup_input, warmup_target, None, use_checkpointing=use_cp)
             loss.backward()
-        print(f"torch.compile warmup: done (seq_len={warmup_seq})")
+        print(f"torch.compile warmup: done (seq_len={warmup_seq}, batch=1)")
+        # Second warmup with actual batch_size to avoid re-trace on first training batch
+        warmup_batch = int(config.data.batch_size)
+        vocab_sz = int(model_vocab_size)
+        warmup_input_bs = torch.randint(0, vocab_sz, (warmup_batch, warmup_seq), device=device)
+        warmup_target_bs = torch.randint(0, vocab_sz, (warmup_batch, warmup_seq), device=device)
+        with torch.autocast(device_type=device_name, dtype=amp_dtype) if use_amp else contextlib.nullcontext():
+            loss_bs = model.compiled_loss(warmup_input_bs, warmup_target_bs, None, use_checkpointing=use_cp)
+            loss_bs.backward()
+        print(f"torch.compile warmup: done (seq_len={warmup_seq}, batch={warmup_batch})")
     else:
         print("torch.compile: OFF")
 

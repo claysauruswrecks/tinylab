@@ -20,7 +20,6 @@ data:
   tokenizer: unicode
 
 model:
-  act: relu2
   d_ff: 128
   d_head: 64
   d_model: 256
@@ -30,16 +29,17 @@ model:
   logo_local_window: null
   logo_local_chunk_size: 128
   logo_global_window: null
-  logo_global_chunk_size: 128
-  n_experts: 2
+  logo_global_chunk_size: 256
+  logo_reinject_chunk_size: 128  # Re-inject SSD (layer0_out cross-sequence mixing)
   n_layers: 5
   n_rounds: 2
   q_heads: 2
   rms_eps: 1e-6
   rope_base: 262144
   type: composition
+  re_inject: false
   vocab_size: 256
-  window: 128        # SWA window for non-logo mixer blocks
+  window: 256        # SWA window for non-logo mixer blocks
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
   mamba3_bc_norm: true      # RMS normalization after B,C projections
@@ -310,7 +310,7 @@ pipeline:
 
 train:
   ckpt_every: 10
-  dtype: bf16
+  dtype: fp32
   log_every: 10
   min_tok_s: 0
   seed: 42

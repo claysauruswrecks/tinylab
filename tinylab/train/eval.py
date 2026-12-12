@@ -73,7 +73,7 @@ def evaluate(
 ) -> float:
     """Run validation. The score is next-token loss."""
     model.eval()
-    total_loss = 0.0
+    total_loss = torch.tensor(0.0, device=device)
     count = 0
     seq_len = config.data.sequence_length
     mask = None  # SWA mask is computed inside the model
@@ -94,11 +94,11 @@ def evaluate(
         )
 
         loss = model.loss(idx, tgt, mask, loss_mask=graded)
-        total_loss += loss.item() * idx.shape[1]
+        total_loss += loss * idx.shape[1]
         count += idx.shape[1]
 
     model.train()
-    return total_loss / max(count, 1)
+    return total_loss.sum().item() / max(count, 1)
 
 
 # ---------------------------------------------------------------------------
@@ -133,7 +133,7 @@ def icl_probe_reverse_string(
     alphabet = list(range(32, 127))  # ' ' through '~'
 
     correct = 0
-    total_reverse_loss = 0.0
+    total_reverse_loss = torch.tensor(0.0, device=device)
     trials = 0
 
     model.eval()
@@ -192,7 +192,7 @@ def icl_probe_reverse_string(
         logits_target = logits_out[0, reverse_start:reverse_end, :]
         target_ids = reversed_src[0]
         loss = F.cross_entropy(logits_target, target_ids)
-        total_reverse_loss += loss.item()
+        total_reverse_loss += loss
         trials += 1
 
         # Check accuracy: argmax on each position
@@ -202,7 +202,7 @@ def icl_probe_reverse_string(
 
     model.train()
     accuracy = correct / max(trials, 1)
-    avg_loss = total_reverse_loss / max(trials, 1)
+    avg_loss = total_reverse_loss.sum().item() / max(trials, 1)
     return IclProbeResult(icl_accuracy=accuracy, icl_reverse_loss=avg_loss, icl_trials=trials)
 
 
@@ -218,7 +218,7 @@ def icl_probe_sum_mod_256(
     Model sees: "a = X, b = Y, a+b mod 256 = Z" then must predict Z for new X,Y.
     """
     correct = 0
-    total_loss = 0.0
+    total_loss = torch.tensor(0.0, device=device)
     trials = 0
 
     model.eval()
@@ -242,7 +242,7 @@ def icl_probe_sum_mod_256(
             logits = logits + model.logit_bias
         logit_z = logits[0, 1, :]  # [V]
         loss = F.cross_entropy(logit_z.unsqueeze(0), target.reshape(-1))
-        total_loss += loss.item()
+        total_loss += loss
         trials += 1
 
         pred = logit_z.argmax(dim=-1).item() - 11
@@ -251,7 +251,7 @@ def icl_probe_sum_mod_256(
 
     model.train()
     accuracy = correct / max(trials, 1)
-    avg_loss = total_loss / max(trials, 1)
+    avg_loss = total_loss.sum().item() / max(trials, 1)
     return IclSumResult(icl_sum_accuracy=accuracy, icl_sum_loss=avg_loss, icl_trials=trials)
 
 

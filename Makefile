@@ -1043,7 +1043,7 @@ train-composition-optimized-smoke:
 train-composition-optimized-smoke-light:
 	@echo "=== Composition Model Optimized Smoketest: d256 l3 r3 w128 ==="
 	@echo "Pipeline: 27 stages, 1M tokens each (smoketest)"
-	@echo "Optimizer: MuonWithAuxAdam | Compile: reduce-overhead (macOS-safe) | OMP=12 (16-core CPU) | Checkpointing: disabled"
+	@echo "Optimizer: MuonWithAuxAdam | Compile: disabled (CPU) | OMP=12 (16-core CPU) | Checkpointing: disabled"
 	@echo "MoL: 4 thin layers (d_thin=128), 3/4 active | LoGo: pool_ratio=4"
 	@echo "Dataset: Nemotron (HF cached), W&B online"
 	@echo "Config: experiments/composition-d256-l3-r3-w128-optimized-smoketest-light.yaml"
@@ -1053,8 +1053,6 @@ train-composition-optimized-smoke-light:
 		--config experiments/composition-d256-l3-r3-w128-optimized-smoketest-light.yaml \
 		--data-source huggingface \
 		--device cpu \
-		--compile \
-		--compile-mode reduce-overhead \
 		--wandb-project m2r-composition-optimized-smoke-light$(shell date -u +%Y%m%dT%H%M%SZ)
 	@echo ""
 	@echo "=== Composition optimized smoketest complete ==="

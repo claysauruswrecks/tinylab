@@ -1,5 +1,5 @@
 compile:
-  mode: default
+  mode: reduce-overhead
   # CPU env vars: max-autotune uses C++ template GEMM (PyTorch 2.5+).
   # Outperforms ATen/mkl GEMMs for linear/tied_logits matmuls.
   # TORCHINDUCTOR_FREEZING=1 enables weight packing at compile time.
@@ -26,13 +26,15 @@ model:
   logo_local_window: null
   logo_local_chunk_size: 128
   logo_global_window: null
-  logo_global_chunk_size: 128
+  logo_global_chunk_size: 512
+  logo_reinject_chunk_size: 256  # Re-inject SSD (layer0_out cross-sequence mixing)
   n_layers: 5
   n_rounds: 2
   q_heads: 2
   rms_eps: 1e-6
   rope_base: 262144
   type: composition
+  re_inject: true
   vocab_size: 256
   window: 256        # SWA window for non-logo mixer blocks
   # Mamba-3 alignment (arXiv:2603.15569)

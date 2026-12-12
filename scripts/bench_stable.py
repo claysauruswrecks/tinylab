@@ -24,6 +24,7 @@ cfg = Config(
     train=TrainConfig(seed=42),
 )
 model = build_model(cfg, "composition", n_rounds=2, re_inject=True, logo=True, logo_pool_ratio=4, logo_local_mode="ssd", logo_local_window=None, logo_local_chunk_size=128, logo_global_window=None, logo_global_chunk_size=128)
+model._global_ssd.chunk_size = 256  # Re-inject SSD chunk size (optimized: 256 > 64)
 model = model.cpu()
 model.train()
 model.enable_compile(mode="default")

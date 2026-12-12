@@ -285,24 +285,30 @@ def training_loop(session: TrainingSession) -> None:
                 print(f"  [TIMING] step={step} forward+loss in {time.time()-t0:.1f}s", flush=True)
 
             # Backward pass
-            t0 = time.time()
+            t0_fwd = time.time()
             loss.backward()
-            if args.debug:
-                print(f"  [TIMING] step={step} backward in {time.time()-t0:.1f}s", flush=True)
+            backward_s = time.time() - t0_fwd
 
             # Gradient clipping
+            t0_clip = time.time()
             if config.optim.grad_clip > 0:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), config.optim.grad_clip)
+            clip_s = time.time() - t0_clip
 
             # Step
+            t0_opt = time.time()
             lr = scheduler.get_lr(step)
             for param_group in optimizer.param_groups:
                 param_group["lr"] = lr
             optimizer.step()
+            optim_s = time.time() - t0_opt
             step_compute_s = time.time() - compute_start
+            fwd_s = t0_fwd - compute_start
+            print(f"  [TIMING] step={step} fwd={fwd_s:.1f}s bwd={backward_s:.1f}s clip={clip_s:.3f}s optim={optim_s:.1f}s total={step_compute_s:.1f}s", flush=True)
             print(f"  [BATCH] step={step} optimizer step done", flush=True)
 
-            # Gradient-overlap tracking
+            # Gradient-overlap tracking — keep norms as tensors on device,
+            # extract scalars once after all GPU work is done.
             grad_norm_sq = 0.0
             grad_dot_avg = 0.0
             has_grad = False
@@ -310,16 +316,27 @@ def training_loop(session: TrainingSession) -> None:
                 params = [p for p in model.parameters() if p.grad is not None]
                 if len(params) > 0:
                     curr_flat = torch.cat([p.grad.flatten() for p in params])
-                    grad_norm_sq = curr_flat.norm().item() ** 2
+                    grad_norm_sq = curr_flat.norm() ** 2  # stays on device
                     has_grad = True
+                    # grad_dot_avg is only valid when _grad_avg already existed
+                    _had_prev_avg = _grad_avg is not None
                     if _grad_avg is not None:
-                        grad_dot_avg = torch.dot(curr_flat, _grad_avg).item()
+                        grad_dot_avg = torch.dot(curr_flat, _grad_avg)  # stays on device
                     if _grad_avg is None:
                         _grad_avg = curr_flat.clone()
                     else:
                         _grad_avg = _beta_grad * _grad_avg + (1 - _beta_grad) * curr_flat
 
-            _avg_norm_sq = _grad_avg.norm().item() ** 2 if _grad_avg is not None else 0.0
+            _avg_norm_sq = _grad_avg.norm() ** 2 if _grad_avg is not None else 0.0
+
+            # Extract scalars once, after all GPU work is done
+            if step % effective_log_every == 0:
+                grad_norm_sq = grad_norm_sq.item()
+                _avg_norm_sq = _avg_norm_sq.item()
+                # grad_dot_avg is only set when we had a previous average
+                if _had_prev_avg:
+                    grad_dot_avg = grad_dot_avg.item()
+
             _grad_norm_sqrt = grad_norm_sq**0.5 if has_grad else 0.0
             _avg_norm_sqrt = _avg_norm_sq**0.5 if _avg_norm_sq > 0 else 0.0
             if _grad_norm_sqrt > 1e-12 and _avg_norm_sqrt > 1e-12:
@@ -332,11 +349,14 @@ def training_loop(session: TrainingSession) -> None:
             _snap_txt = ""
             if step % effective_log_every == 0:
                 step_tokens = batch_size * config.data.sequence_length
+                # Extract loss once, before any logging
+                _loss_for_log = loss.item() if loss is not None else 0.0
                 step_metrics = _log_step(
                     step,
                     tokens_seen,
                     resume_tokens_seen,
                     loss,
+                    _loss_for_log,
                     lr,
                     grad_norm_sq,
                     has_grad,
@@ -488,11 +508,14 @@ def training_loop(session: TrainingSession) -> None:
                 # Log the final step before exiting so W&B has complete data.
                 step_tokens = batch_size * config.data.sequence_length
                 if step % effective_log_every != 0:
+                    # Extract loss once, before logging
+                    _loss_for_log = loss.item() if loss is not None else 0.0
                     _log_step(
                         step,
                         tokens_seen,
                         resume_tokens_seen,
                         loss,
+                        _loss_for_log,
                         lr,
                         grad_norm_sq,
                         has_grad,
@@ -632,7 +655,7 @@ def training_loop(session: TrainingSession) -> None:
         tokenizer_type=args.tokenizer_type,
         d_model=config.model.d_model,
         n_layers=config.model.n_layers,
-        n_rounds=int(getattr(args, "n_rounds", getattr(config.model, "n_rounds", 0) or 0)),
+        n_rounds=int(getattr(args, "n_rounds", None) or getattr(config.model, "n_rounds", 0) or 0),
         layer_types=list(model.layer_types) if hasattr(model, "layer_types") and isinstance(model.layer_types, (list, tuple)) else list(config.model.layer_types),
         window=config.model.window,
         d_ff=config.model.d_ff,
@@ -1081,6 +1104,7 @@ def _log_step(
     tokens_seen,
     resume_tokens_seen,
     loss,
+    loss_val,
     lr,
     grad_norm_sq,
     has_grad,
@@ -1124,14 +1148,17 @@ def _log_step(
     else:
         tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0
 
-    # Per-step gradient stats
-    grad_norm = 0.0
+    # Per-step gradient stats — accumulate on device, extract once
+    grad_norm_sq_tensor = None
     for p in model.parameters():
         if p.grad is not None:
-            grad_norm += p.grad.norm().item() ** 2
-    grad_norm = grad_norm**0.5
+            if grad_norm_sq_tensor is None:
+                grad_norm_sq_tensor = p.grad.norm() ** 2
+            else:
+                grad_norm_sq_tensor = grad_norm_sq_tensor + p.grad.norm() ** 2
+    grad_norm = grad_norm_sq_tensor.sqrt().item() if grad_norm_sq_tensor is not None else 0.0
 
-    loss_val = loss.item()
+    loss_val = float(loss_val)  # ensure scalar
     normalized_loss = loss_val / model_vocab_entropy
 
     # Pareto metrics
@@ -1308,9 +1335,10 @@ def _run_validation(
             grad_vals = []
             for p in block.parameters():
                 if p.grad is not None:
-                    grad_vals.append(p.grad.abs().mean().item())
+                    grad_vals.append(p.grad.abs().mean())  # stays on device
             if grad_vals:
-                layer_grads[f"grad_mean/block_{i}"] = sum(grad_vals) / len(grad_vals)
+                # Stack on device, extract once
+                layer_grads[f"grad_mean/block_{i}"] = torch.stack(grad_vals).mean().item()
         wandb.log(layer_grads, step=step)
 
     if run is not None:
@@ -1366,6 +1394,7 @@ def _run_validation(
 
     _train_tok_s = max(1, tok_per_sec)
     _infer_tok_s = snap_tok_s if snap_tok_s else 1
+    # Extract loss once, reuse for both Pareto and W&B logging
     _train_loss = loss.item() if loss is not None else 0
     _l3 = l3_mb
     _params = stored
@@ -1389,7 +1418,7 @@ def _run_validation(
         wandb.log(
             {
                 "throughput_tok_s": tok_per_sec,
-                "loss": loss.item(),
+                "loss": _train_loss,
                 "l3_mb": l3_mb,
                 "efficiency_ratio": efficiency_ratio,
                 "inference_pp_latency": snap_latency,

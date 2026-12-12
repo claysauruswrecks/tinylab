@@ -5,12 +5,15 @@ Sweeps these independent parameters:
   - window: SWA sliding window size for mixer blocks. Affects O(T*window*d) compute.
   - n_state: SSM state dimension per head. Affects O(T*n_state^2) inter-chunk scan.
   - logo_local_chunk_size: Chunk size for local SSD branch (LoGoAttention layers 1-4).
-  - logo_global_chunk_size: Chunk size for global SSD branch (LoGoAttention layer 0 + re-inject).
+  - logo_global_chunk_size: Chunk size for global SSD branch (LoGoAttention layer 0).
+  - logo_reinject_chunk_size: Chunk size for re-inject SSD (layer0_out cross-sequence mixing).
 
 Strategy:
   Phase 1: Sweep chunk_size and window independently (keep n_state=32, local/global=128).
   Phase 2: Sweep n_state (keep best chunk_size, window).
   Phase 3: Sweep local/global chunk sizes independently (keep best others).
+  Phase 4: Sweep re-inject chunk size (keep best from Phase 3).
+  Phase 5: Combined 3-chunk sweep (top 3 local/global × top 3 re-inject).
 
 sequence_length defaults to 16384 but can be overridden.
 """
@@ -35,7 +38,8 @@ WARMUP = int(os.environ.get("WARMUP", "3"))
 def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
                     logo_pool_ratio=4, logo_local_mode="ssd",
                     logo_local_window=None, logo_local_chunk_size=128,
-                    logo_global_window=None, logo_global_chunk_size=128):
+                    logo_global_window=None, logo_global_chunk_size=128,
+                    logo_reinject_chunk_size=None):
     """Build model, compile, warmup, benchmark. Returns (median_ms, tok_s)."""
     cfg = Config(
         model=model_cfg,
@@ -48,6 +52,8 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
         logo_local_window=logo_local_window, logo_local_chunk_size=logo_local_chunk_size,
         logo_global_window=logo_global_window, logo_global_chunk_size=logo_global_chunk_size,
     )
+    if logo_reinject_chunk_size is not None:
+        model._global_ssd.chunk_size = logo_reinject_chunk_size  # type: ignore[union-attr]
     model = model.cpu()
     model.train()
     model.enable_compile(mode="default")
@@ -84,10 +90,18 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
 
 def print_results(results):
     """Print results as a sorted table."""
-    print(f"\n{'chunk':>6} {'window':>7} {'n_state':>8} {'local_c':>8} {'global_c':>8} {'median_ms':>11} {'tok_s':>9} {'mem':>8}")
-    print("-" * 75)
-    for r in sorted(results, key=lambda x: x["tok_s"], reverse=True):
-        print(f"{r['chunk']:>6} {r['window']:>7} {r['n_state']:>8} {r['local_c']:>8} {r['global_c']:>8} {r['median_ms']:>11.1f} {r['tok_s']:>9.0f} {r['mem_gb']:>8.2f}")
+    has_reinject = any("reinject_c" in r for r in results)
+    if has_reinject:
+        print(f"\n{'chunk':>6} {'window':>7} {'n_state':>8} {'local_c':>8} {'global_c':>8} {'reinject_c':>10} {'median_ms':>11} {'tok_s':>9} {'mem':>8}")
+        print("-" * 87)
+        for r in sorted(results, key=lambda x: x["tok_s"], reverse=True):
+            ri = r.get("reinject_c", "—")
+            print(f"{r['chunk']:>6} {r['window']:>7} {r['n_state']:>8} {r['local_c']:>8} {r['global_c']:>8} {str(ri):>10} {r['median_ms']:>11.1f} {r['tok_s']:>9.0f} {r['mem_gb']:>8.2f}")
+    else:
+        print(f"\n{'chunk':>6} {'window':>7} {'n_state':>8} {'local_c':>8} {'global_c':>8} {'median_ms':>11} {'tok_s':>9} {'mem':>8}")
+        print("-" * 75)
+        for r in sorted(results, key=lambda x: x["tok_s"], reverse=True):
+            print(f"{r['chunk']:>6} {r['window']:>7} {r['n_state']:>8} {r['local_c']:>8} {r['global_c']:>8} {r['median_ms']:>11.1f} {r['tok_s']:>9.0f} {r['mem_gb']:>8.2f}")
 
 
 def run_sweep():
@@ -210,6 +224,106 @@ def run_sweep():
             }
             results.append(r)
             print(f"  local_c={lc:>4}  global_c={gc:>4}  ->  median={median:>7.1f}ms  tok_s={tok_s:>8.0f}")
+
+    # =========================================================
+    # Phase 4: Sweep re-inject chunk size (keep best from Phase 3)
+    # =========================================================
+    best_phase3 = max(results, key=lambda x: x["tok_s"])
+    print(f"\n=== Phase 4: re-inject chunk sweep (best from Phase 3) ===")
+    print(f"Fixed: chunk={best_phase3['chunk']}, window={best_phase3['window']}, "
+          f"n_state={best_phase3['n_state']}, local_c={best_phase3['local_c']}, global_c={best_phase3['global_c']}")
+    print(f"Sweeping re-inject chunk sizes: 32, 64, 128, 256")
+
+    reinject_chunks = [32, 64, 128, 256]
+    for rc in reinject_chunks:
+        model_cfg = ModelConfig(
+            d_model=256, n_layers=5, n_rounds=2, d_head=64, kv_heads=1, q_heads=2,
+            d_ff=128, window=best_phase3["window"], rms_eps=1e-6, rope_base=262144, vocab_size=256,
+            logo=True, logo_local_mode="ssd", logo_local_window=None,
+            logo_local_chunk_size=best_phase3["local_c"], logo_global_window=None,
+            logo_global_chunk_size=best_phase3["global_c"],
+            mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,
+            act="relu2",
+        )
+        median, tok_s = build_and_bench(
+            model_cfg,
+            logo_local_chunk_size=best_phase3["local_c"],
+            logo_global_chunk_size=best_phase3["global_c"],
+            logo_reinject_chunk_size=rc,
+        )
+
+        mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(best_phase3["local_c"], best_phase3["global_c"], rc) * 256 * 4 / 1e9)
+
+        r = {
+            "chunk": best_phase3["chunk"],
+            "window": best_phase3["window"],
+            "n_state": best_phase3["n_state"],
+            "local_c": best_phase3["local_c"],
+            "global_c": best_phase3["global_c"],
+            "reinject_c": rc,
+            "median_ms": round(median, 1),
+            "tok_s": round(tok_s, 0),
+            "mem_gb": round(mem_gb, 2),
+        }
+        results.append(r)
+        print(f"  reinject_c={rc:>4}  ->  median={median:>7.1f}ms  tok_s={tok_s:>8.0f}")
+
+    # =========================================================
+    # Phase 5: Combined 3-chunk sweep (local, global, re-inject)
+    # Only test promising combos from Phase 3+4
+    # =========================================================
+    best_reinject = max([r for r in results if "reinject_c" in r], key=lambda x: x["tok_s"])
+    best_local_global = max([r for r in results if "reinject_c" not in r], key=lambda x: x["tok_s"])
+
+    print(f"\n=== Phase 5: Combined local+global+reinject sweep ===")
+    print(f"Best local/global from Phase 3: local={best_local_global['local_c']}, global={best_local_global['global_c']}")
+    print(f"Best re-inject from Phase 4: reinject={best_reinject['reinject_c']}")
+
+    # Test the best reinject with varied local/global combos
+    # And test the best local/global with varied reinject combos
+    # Focus on the top 2 from each dimension
+    top_lg = sorted([r for r in results if "reinject_c" not in r], key=lambda x: x["tok_s"])[:3]
+    top_ri = sorted([r for r in results if "reinject_c" in r], key=lambda x: x["tok_s"])[:3]
+
+    seen = set()
+    for lg in top_lg:
+        for ri in top_ri:
+            key = (lg["local_c"], lg["global_c"], ri["reinject_c"])
+            if key in seen:
+                continue
+            seen.add(key)
+
+            model_cfg = ModelConfig(
+                d_model=256, n_layers=5, n_rounds=2, d_head=64, kv_heads=1, q_heads=2,
+                d_ff=128, window=best_phase3["window"], rms_eps=1e-6, rope_base=262144, vocab_size=256,
+                logo=True, logo_local_mode="ssd", logo_local_window=None,
+                logo_local_chunk_size=lg["local_c"], logo_global_window=None,
+                logo_global_chunk_size=lg["global_c"],
+                mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,
+                act="relu2",
+            )
+            median, tok_s = build_and_bench(
+                model_cfg,
+                logo_local_chunk_size=lg["local_c"],
+                logo_global_chunk_size=lg["global_c"],
+                logo_reinject_chunk_size=ri["reinject_c"],
+            )
+
+            mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(lg["local_c"], lg["global_c"], ri["reinject_c"]) * 256 * 4 / 1e9)
+
+            r = {
+                "chunk": best_phase3["chunk"],
+                "window": best_phase3["window"],
+                "n_state": best_phase3["n_state"],
+                "local_c": lg["local_c"],
+                "global_c": lg["global_c"],
+                "reinject_c": ri["reinject_c"],
+                "median_ms": round(median, 1),
+                "tok_s": round(tok_s, 0),
+                "mem_gb": round(mem_gb, 2),
+            }
+            results.append(r)
+            print(f"  local_c={lg['local_c']:>4}  global_c={lg['global_c']:>4}  reinject_c={ri['reinject_c']:>4}  ->  median={median:>7.1f}ms  tok_s={tok_s:>8.0f}")
 
     # =========================================================
     # Print final results

@@ -9,12 +9,12 @@ and extends them into a composable framework:
 - **CompositionV3** — the flagship architecture: a looped transformer with
   LoGo (local-global) attention. The 128-token sliding window attends to all
   tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
-  comes from Mamba-3 SSD layers (with Mamba-2 compatibility). Each layer uses a fused GLU MLP.
+  comes from Mamba-3 SSD layers. Each layer uses a fused GLU MLP.
 - **Input re-injection** — DeepLoop-style skip connections with a learnable
   boundary operator that re-injects the anchor layer (layer 0) output into
   every looped round.
 - **LoGo attention** — two coupled branches: a local sliding-window branch
-  and a global Mamba-3 SSD branch (with Mamba-2 compatibility). A learned gate weights them dynamically
+  and a global Mamba-3 SSD branch. A learned gate weights them dynamically
   per token. Supports YaRN / NTK context extension on the local branch.
 - **Mixture of Layers (MoL)** — 4 thin expert layers with k_active gating
   (arXiv:2605.09516).
