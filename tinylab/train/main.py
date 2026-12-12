@@ -15,6 +15,41 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+# Apply Inductor env vars from YAML config before torch imports,
+# because TORCHINDUCTOR_* vars are read at import time.
+# This is needed for compile.env settings like
+# TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS to take effect.
+import sys as _sys_check  # noqa: F401 — needed for sys.argv check below
+
+_preload_compile_env: dict[str, str] = {}
+
+
+def _preload_inductor_env() -> None:
+    """Load TORCHINDUCTOR_* env vars from YAML compile.env before torch import."""
+    import sys as _sys
+    import yaml as _yaml
+
+    config_path = None
+    _args = _sys.argv[1:]
+    for _i, _arg in enumerate(_args):
+        if _arg.startswith("--config="):
+            config_path = _arg.split("=", 1)[1]
+        elif _arg in ("--config",) and _i + 1 < len(_args):
+            config_path = _args[_i + 1]
+
+    if config_path and os.path.isfile(config_path):
+        try:
+            _exp = _yaml.safe_load(Path(config_path).read_text())
+            _compile_env = _exp.get("compile", {}).get("env", {})
+            for _k, _v in _compile_env.items():
+                if _k.startswith("TORCHINDUCTOR_"):
+                    os.environ[_k] = str(_v)
+        except Exception:
+            pass  # Non-fatal; torch will use defaults
+
+
+_preload_inductor_env()
+
 import torch
 import wandb
 import yaml
@@ -244,6 +279,9 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             args.compile = True
             args.compile_mode = mode
     # Apply compile-time env vars from config (max-autotune, CPU optimization).
+    # NOTE: TORCHINDUCTOR_* vars are also preloaded at module import time
+    # (before torch imports) via _preload_inductor_env(). This block handles
+    # non-TorchInductor compile env vars and any vars set after import.
     compile_env = exp_compile.get("env", {})
     for k, v in compile_env.items():
         os.environ[k] = str(v)

@@ -1,8 +1,9 @@
 compile:
-  mode: max-autotune
-  # CPU env vars: max-autotune uses ATen GEMM backend for PyTorch 2.x.
-  # CPP backend triggers Inductor bug: "expected no free symbols in view_size[1:]"
-  # in CppGemmTemplate.normalize_shapes() with chunked SSD attention.
+  mode: reduce-overhead
+  # CPU env vars: reduce-overhead compiles without autotuning (fast on CPU).
+  # max-autotune on CPU is impractically slow and CPP backend triggers Inductor
+  # bug: "expected no free symbols in view_size[1:]".
+  # ATen backend with max-autotune is slow but stable.
   # TORCHINDUCTOR_FREEZING=1 enables weight packing at compile time.
   env:
     OMP_NUM_THREADS: "12"
