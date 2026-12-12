@@ -1,13 +1,14 @@
 compile:
-  mode: reduce-overhead
-  # CPU env vars: max-autotune uses C++ template GEMM (PyTorch 2.5+).
-  # Outperforms ATen/mkl GEMMs for linear/tied_logits matmuls.
+  mode: max-autotune
+  # CPU env vars: max-autotune uses ATen GEMM backend for PyTorch 2.x.
+  # CPP backend triggers Inductor bug: "expected no free symbols in view_size[1:]"
+  # in CppGemmTemplate.normalize_shapes() with chunked SSD attention.
   # TORCHINDUCTOR_FREEZING=1 enables weight packing at compile time.
   env:
     OMP_NUM_THREADS: "12"
     MKL_NUM_THREADS: "12"
     OPENBLAS_NUM_THREADS: "12"
-    TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS: "CPP"
+    TORCHINDUCTOR_MAX_AUTOTUNE_GEMM_BACKENDS: "ATen"
     TORCHINDUCTOR_FREEZING: "1"
     TORCHINDUCTOR_CPP_CACHE_PRECOMPILE_HEADERS: "0"
     TORCHINDUCTOR_VECTORIZE: "1"
@@ -17,7 +18,7 @@ data:
   sequence_length: 16384
   tokenizer: unicode
 model:
-  d_ff: 128
+  d_ff: 256
   d_head: 64
   d_model: 256
   kv_heads: 1
@@ -26,8 +27,8 @@ model:
   logo_local_window: null
   logo_local_chunk_size: 128
   logo_global_window: null
-  logo_global_chunk_size: 512
-  logo_reinject_chunk_size: 256  # Re-inject SSD (layer0_out cross-sequence mixing)
+  logo_global_chunk_size: 128
+  logo_reinject_chunk_size: 128  # Re-inject SSD (layer0_out cross-sequence mixing)
   n_layers: 5
   n_rounds: 2
   q_heads: 2
@@ -36,7 +37,7 @@ model:
   type: composition
   re_inject: true
   vocab_size: 256
-  window: 256        # SWA window for non-logo mixer blocks
+  window: 128        # SWA window for non-logo mixer blocks
   # Mamba-3 alignment (arXiv:2603.15569)
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
