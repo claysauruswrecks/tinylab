@@ -336,7 +336,7 @@ def inspect_generate(model: torch.nn.Module, prompt: str, max_tokens: int,
     print(f"  Output text:   {text}")
 
 
-# ── Section 7: Weight inspection ─────────────────────────────────────────
+# ── Section 6.5: Weight inspection ────────────────────────────────────────
 
 def inspect_weights(model: torch.nn.Module) -> None:
     """Print weight statistics for each module."""
@@ -352,6 +352,76 @@ def inspect_weights(model: torch.nn.Module) -> None:
             n_zeros = (param.data == 0).sum().item()
             sparsity = n_zeros / param.numel()
             print(f"  {name:50s}  mean={mean:+.6f}  std={std:.6f}  abs_mean={abs_mean:.6f}  sparsity={sparsity:.1%}")
+
+
+# ── Section 7: Checkpoint alignment ──────────────────────────────────────
+
+def inspect_alignment(raw: dict, model: torch.nn.Module) -> None:
+    """Check checkpoint keys vs model keys — flag extras and missing."""
+    print_section("CHECKPOINT ALIGNMENT")
+
+    saved_keys = set(raw["model_state"].keys())
+    fresh_keys = set(model.state_dict().keys())
+
+    missing = sorted(fresh_keys - saved_keys)
+    unexpected = sorted(saved_keys - fresh_keys)
+
+    print(f"  Checkpoint keys: {len(saved_keys)}")
+    print(f"  Fresh model keys: {len(fresh_keys)}")
+    print(f"  Missing from checkpoint: {len(missing)}")
+    print(f"  Extra in checkpoint: {len(unexpected)}")
+
+    # Categorize missing
+    if missing:
+        print(f"\n  ** Missing from checkpoint (random init): **")
+        missing_groups = {}
+        for k in missing:
+            parts = k.split(".")
+            group = f"{parts[0]}.{parts[1]}" if len(parts) >= 2 else parts[0]
+            missing_groups.setdefault(group, []).append(k)
+        for group in sorted(missing_groups):
+            keys = missing_groups[group]
+            print(f"    {group}: {len(keys)} keys")
+            for k in keys[:3]:
+                print(f"      {k}")
+            if len(keys) > 3:
+                print(f"      ... and {len(keys) - 3} more")
+
+    # Categorize extras
+    if unexpected:
+        print(f"\n  ** Extra in checkpoint (dropped): **")
+        extra_groups = {}
+        for k in unexpected:
+            parts = k.split(".")
+            group = f"{parts[0]}.{parts[1]}" if len(parts) >= 2 else parts[0]
+            extra_groups.setdefault(group, []).append(k)
+        for group in sorted(extra_groups):
+            keys = extra_groups[group]
+            print(f"    {group}: {len(keys)} keys")
+            for k in keys[:3]:
+                print(f"      {k}")
+            if len(keys) > 3:
+                print(f"      ... and {len(keys) - 3} more")
+
+    # Param-level summary
+    saved_params = sum(v.numel() for v in raw["model_state"].values() if isinstance(v, torch.Tensor))
+    missing_params = sum(
+        v.numel() for k, v in raw["model_state"].items()
+        if k not in fresh_keys and isinstance(v, torch.Tensor)
+    )
+    fresh_params = sum(p.numel() for p in model.parameters())
+    print(f"\n  Checkpoint params: {saved_params:,}")
+    print(f"  Fresh model params: {fresh_params:,}")
+    print(f"  Dropped params: {missing_params:,} ({missing_params / saved_params * 100:.1f}%)")
+
+    # Verdict
+    if not unexpected and not missing:
+        print(f"\n  ** PERFECT MATCH — all keys align **")
+    elif not unexpected and missing:
+        print(f"\n  ** OK — missing keys are expected (e.g. reinject disabled) **")
+    elif unexpected:
+        print(f"\n  ** WARNING — {len(unexpected)} extra keys in checkpoint **")
+        print(f"  These params were saved by an older model version and will be dropped.")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────
@@ -388,7 +458,7 @@ def main():
 
     # Build config and model
     from tinylab.train.config import Config
-    from tinylab.train.models import build_model
+    from tinylab.train.models import _build_composition
 
     cfg = Config.from_dict(raw["config"])
 
@@ -401,7 +471,7 @@ def main():
         "re_inject": cfg.model.re_inject,
     }
 
-    model = build_model(cfg, model_type="composition", **model_kwargs)
+    model = _build_composition(cfg, **model_kwargs)
     sd = raw["model_state"]
     missing, unexpected = model.load_state_dict(sd, strict=False)
 
@@ -415,6 +485,7 @@ def main():
     # Run inspection sections
     inspect_metadata(raw)
     inspect_config(raw)
+    inspect_alignment(raw, model)
     inspect_architecture(model)
     inspect_forward(model, args.seq_len, device)
 
