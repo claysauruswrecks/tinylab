@@ -201,17 +201,65 @@ layer0_out = x + global_out + local_out   # residual + simple addition
 
 **Impact:** Simplifies layer0 to a clean two-branch architecture. Matches your design intent.
 
+### Change 11: Per-layer local mode config (anchor vs looped)
+
+**Problem:** A single `logo_local_mode` flag controls the local branch type for ALL blocks. Layer0 and looped blocks may want different local modes (e.g., layer0=SWA for hard local context, looped=SSD for recurrent full-sequence processing).
+
+**Solution:** Two independent config params:
+- `logo_anchor_local_mode` (default "swa"): local branch type for layer0 (the "anchor" block)
+- `logo_looped_local_mode` (default "ssd"): local branch type for looped blocks (layers 1+)
+
+**Dataflow with `anchor=swa, looped=ssd`:**
+```
+layer0 (mode="full", anchor=swa):
+  global_out = ssd_global(h)       # full sequence, chunk=512
+  local_out = swa(h, mask)         # window=128, causal
+  blend = 0.5*global + 0.5*local
+  return x + blend
+
+looped blocks (mode="local", looped=ssd):
+  local_out = _local_ssd(h)        # full sequence, chunk=128, state from global
+  return x + local_out
+```
+
+**Dataflow with `anchor=ssd, looped=ssd`:**
+```
+layer0 (mode="full", anchor=ssd):
+  global_out = ssd_global(h)       # full sequence, chunk=512
+  local_out = _local_ssd(h, global_final_state)  # state resumption
+  blend = 0.5*global + 0.5*local
+  return x + blend
+
+looped blocks: same as above
+```
+
+**Files:** `core.py`, `composition_model.py`, `logo_attention.py`
+
+**Actions:**
+1. Add `logo_anchor_local_mode` and `logo_looped_local_mode` to `ModelConfig` (defaults: "swa" and "ssd")
+2. Add them to `ModelKwargs` dataclass in `model_kwargs.py`
+3. Thread through `assemble_model_kwargs` in `config.py`
+4. Add to `Block.__init__` and pass to `LoGoAttention`
+5. Add to `CompositionModel.__init__` and route in block creation loop: layer 0 gets `logo_anchor_local_mode`, looped blocks get `logo_looped_local_mode`
+6. In `LoGoAttention.forward`: use `logo_anchor_local_mode` for "full" mode local branch, `logo_looped_local_mode` for "local" mode
+7. Update `reset_ssd_state`, `step_ssd`, and `step` to check the correct local mode based on `logo_mode`
+8. Keep `logo_local_mode` as deprecated fallback for backward compat
+
+**Impact:** Enables independent tuning of layer0 vs looped local processing. Layer0 can use SWA for hard local context while looped blocks use SSD for recurrent processing.
+
 ---
 
 ## File-by-file summary
 
 | File | Changes |
 |------|---------|
-| `composition_model.py` | (2) alpha/beta defaults; (8) state flow to looped blocks; reinjection simplification |
-| `logo_attention.py` | (3) remove Hymba params + ContextNorm + gate MLP; (7) remove KV aug proj; (8) global_state param; (10) simplify "full" mode forward |
+| `composition_model.py` | (2) alpha/beta defaults; (8) state flow to looped blocks; reinjection simplification; (11) `logo_anchor_local_mode`/`logo_looped_local_mode` params + block creation routing |
+| `logo_attention.py` | (3) remove Hymba params + ContextNorm + gate MLP; (7) remove KV aug proj; (8) global_state param; (10) simplify "full" mode forward; (11) per-layer local mode routing in forward/reset_ssd_state/step_ssd/step |
 | `ssd.py` | (9) verify config reading; add defaults if needed |
 | `config.py` (ModelConfig) | (9) add mamba3_* defaults; (10) ensure logo_local_mode default matches intent |
 | `train/config.py` (`assemble_model_kwargs`) | Add `logo_reinject_chunk_size` to kwargs |
+| `train/model_kwargs.py` | Add `logo_reinject_chunk_size` field |
+| `core.py` (`Block`) | (11) add `logo_anchor_local_mode`/`logo_looped_local_mode` params + pass to LoGoAttention |
 
 ## Risks & Trade-offs
 
@@ -262,6 +310,12 @@ layer0_out = x + global_out + local_out   # residual + simple addition
 | `test_param_count_after` | Param count decreased |
 | `test_no_nan_after_changes` | Forward+backward still no NaN |
 | `test_gradient_flow_after` | Non-zero gradients on all params |
+| `test_anchor_local_mode_swa` | layer0 has local_wq when anchor=swa |
+| `test_anchor_local_mode_ssd` | layer0 has _local_ssd when anchor=ssd |
+| `test_looped_local_mode_ssd` | looped blocks have _local_ssd when looped=ssd |
+| `test_looped_no_swa` | looped blocks have no local_wq when looped=ssd |
+| `test_forward_anchor_swa_loop_ssd` | Full forward pass with anchor=swa, looped=ssd |
+| `test_forward_anchor_ssd_loop_ssd` | Full forward pass with anchor=ssd, looped=ssd |
 
 ### Layer1 input tests
 

@@ -85,7 +85,9 @@ class CompositionModel(nn.Module):
         # LoGo hybrid attention
         logo: bool = False,
         logo_pool_ratio: int = 4,
-        logo_local_mode: str = "swa",  # "swa" or "ssd" for local branch
+        logo_local_mode: str = "swa",  # DEPRECATED: use logo_anchor_local_mode + logo_looped_local_mode
+        logo_anchor_local_mode: str = "swa",  # "swa" or "ssd" for layer0 (anchor) local branch
+        logo_looped_local_mode: str = "ssd",  # "swa" or "ssd" for looped blocks local branch
         logo_window: int | None = None,  # Override window for LoGo local branch
         logo_local_window: int | None = None,  # Override window size for local branch
         logo_local_chunk_size: int | None = None,  # Chunk size for local SSD branch
@@ -179,6 +181,12 @@ class CompositionModel(nn.Module):
             else:
                 # Determine logo_mode: "full" for layer 0, "local" for layers 1+.
                 logo_mode = "full" if layer_idx == 0 else "local"
+                # Use per-layer local mode: layer0 uses logo_anchor_local_mode,
+                # looped blocks use logo_looped_local_mode.
+                if layer_idx == 0:
+                    local_mode = logo_anchor_local_mode
+                else:
+                    local_mode = logo_looped_local_mode
                 block = Block(c, k, nope_log_a=c.nope_log_a, moe=n_shared > 0, spark_density=spark_density,
                               lookup_ffn=lookup_ffn, lookup_hash_bits=lookup_hash_bits,
                               lookup_n_hashes=lookup_n_hashes,
@@ -187,7 +195,9 @@ class CompositionModel(nn.Module):
                               venom_sparsity=venom_sparsity,
                               wasi_rank=wasi_rank,
                               logo=logo, logo_pool_ratio=logo_pool_ratio,
-                              logo_local_mode=logo_local_mode,
+                              logo_local_mode=local_mode,
+                              logo_anchor_local_mode=logo_anchor_local_mode,
+                              logo_looped_local_mode=logo_looped_local_mode,
                               logo_window=logo_window,
                               logo_local_window=logo_local_window,
                               logo_local_chunk_size=logo_local_chunk_size if logo_local_chunk_size is not None else getattr(c, "logo_local_chunk_size", None),

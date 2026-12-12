@@ -83,7 +83,9 @@ class LoGoAttention(nn.Module):
         dt_min: float = 0.001,
         dt_max: float = 0.1,
         c: ModelConfig | None = None,
-        logo_local_mode: str = "swa",  # "swa" = SWA, "ssd" = SSD for local branch
+        logo_local_mode: str = "swa",  # DEPRECATED: use logo_anchor_local_mode + logo_looped_local_mode
+        logo_anchor_local_mode: str = "swa",  # "swa" or "ssd" for layer0 (anchor) local branch
+        logo_looped_local_mode: str = "ssd",  # "swa" or "ssd" for looped blocks local branch
         logo_window: int | None = None,  # Override window for local branch (None = use window)
         logo_local_window: int | None = None,  # Override window size for local branch
         logo_local_chunk_size: int | None = None,  # Chunk size for local SSD branch
@@ -91,8 +93,8 @@ class LoGoAttention(nn.Module):
         logo_global_chunk_size: int | None = None,  # Chunk size for global SSD branch
         logo_local_recurrent: bool = False,  # Sequential chunk loop for local SSD
         logo_global_recurrent: bool = False,  # Sequential chunk loop for global SSD
-        logo_mode: str = "full",  # "full" = layer 0 (gate+blend+SWA-aug), "local" = layers 1-4 (SSD only)
         logo_shared_ssd: SSD | None = None,  # Shared SSD instance for cross-block weight tying
+        logo_mode: str = "full",  # "full" = layer 0 (gate+blend+SWA-aug), "local" = layers 1-4 (SSD only)
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -118,7 +120,11 @@ class LoGoAttention(nn.Module):
         self.n_state = n_state if n_state is not None else (d_head // 2)
         self.dt_min = dt_min
         self.dt_max = dt_max
-        self.logo_local_mode = logo_local_mode
+        # Per-layer local mode: anchor (layer0) vs looped blocks.
+        # logo_local_mode is kept for backward compat (deprecated).
+        self.logo_anchor_local_mode = logo_anchor_local_mode
+        self.logo_looped_local_mode = logo_looped_local_mode
+        self.logo_local_mode = logo_local_mode  # deprecated, kept for compat
         self.logo_local_recurrent = logo_local_recurrent
         self.logo_global_recurrent = logo_global_recurrent
         # Mode: "full" (layer 0) or "local" (layers 1-4).
@@ -671,7 +677,15 @@ class LoGoAttention(nn.Module):
             (global_state, local_state) tuples ready for step().
         """
         global_state = self.ssd_global.reset_state(B, device) if hasattr(self, 'ssd_global') else None
-        local_state = self._local_ssd.reset_state(B, device) if hasattr(self, '_local_ssd') and self.logo_local_mode == "ssd" else None
+        # Use the correct local mode based on logo_mode (layer0 vs looped).
+        if hasattr(self, '_local_ssd'):
+            if self.logo_mode == "local":
+                use_local = self.logo_looped_local_mode == "ssd"
+            else:
+                use_local = self.logo_anchor_local_mode == "ssd"
+        else:
+            use_local = False
+        local_state = self._local_ssd.reset_state(B, device) if use_local else None
         return global_state, local_state
 
     def step_ssd(
@@ -696,7 +710,12 @@ class LoGoAttention(nn.Module):
         # Local branch (only if SSD mode)
         local_out = None
         new_local_state = None
-        if self.logo_local_mode == "ssd" and local_state is not None:
+        # Determine local mode based on logo_mode (layer0 vs looped).
+        if self.logo_mode == "local":
+            local_ssd_active = self.logo_looped_local_mode == "ssd"
+        else:
+            local_ssd_active = self.logo_anchor_local_mode == "ssd"
+        if local_ssd_active and local_state is not None:
             local_out, new_local_state = self._local_ssd.step(h, local_state)
 
         return global_out, new_global_state, local_out, new_local_state
@@ -735,7 +754,12 @@ class LoGoAttention(nn.Module):
         # Local mode: simplified forward for layers 1-4.
         if self.logo_mode == "local":
             h = x
-            local_out = self._local_ssd(h)
+            # Use the looped local mode for layers 1+
+            local_mode = self.logo_looped_local_mode
+            if local_mode == "ssd":
+                local_out = self._local_ssd(h)
+            else:
+                local_out = self._swa_forward(x, mask, h)
             return x + local_out
 
         B, T, _ = x.shape
@@ -747,14 +771,13 @@ class LoGoAttention(nn.Module):
         # Returns (global_output, global_final_state).
         global_out, global_final_state = self._ssd_forward(h)
 
-        # --- Local branch ---
-        if self.logo_local_mode == "ssd":
+        # --- Local branch (layer 0 "full" mode) ---
+        # Use the anchor local mode for layer 0.
+        local_mode = self.logo_anchor_local_mode
+        if local_mode == "ssd":
             # State resumption: pass global final state to local SSD.
             local_ssd_out = self._ssd_local_forward(h, global_final_state)
-            # Note: standalone _swa_forward is skipped here — it is computed
-            # again inside _swa_forward_with_global_kv below, so running it
-            # separately is dead compute (its result is overwritten on line 705).
-            local_out = local_ssd_out  # initial: 1.0 * SSD + 0.0 * SWA
+            local_out = local_ssd_out
         else:
             local_out = self._swa_forward(x, mask, h)
 
@@ -763,12 +786,12 @@ class LoGoAttention(nn.Module):
         if getattr(self, 'logo_kv_aug', False):
             global_kv_k = self._logo_global_to_local_k_proj(global_out)  # [B, T, kvh*hd]
             global_kv_v = self._logo_global_to_local_v_proj(global_out)  # [B, T, kvh*hd]
-            if self.logo_local_mode == "ssd":
+            if local_mode == "ssd":
                 local_swa_aug = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
                 local_out = 0.5 * local_ssd_out + 0.5 * local_swa_aug
             else:
                 local_out = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
-        elif self.logo_local_mode == "ssd":
+        elif local_mode == "ssd":
             # SSD local only (no KV augmentation).
             local_out = local_ssd_out
         else:
@@ -858,9 +881,16 @@ class LoGoAttention(nn.Module):
         """
         B = h.shape[0]
 
-        # Determine branch types
-        is_local_swa = self.logo_local_mode == "swa"
-        is_local_ssd = self.logo_local_mode == "ssd"
+        # Determine branch types based on logo_mode (layer0 vs looped).
+        if self.logo_mode == "local":
+            anchor_local_mode = None  # not used in local mode
+            local_mode = self.logo_looped_local_mode
+        else:
+            anchor_local_mode = self.logo_anchor_local_mode
+            local_mode = self.logo_anchor_local_mode
+
+        is_local_swa = local_mode == "swa"
+        is_local_ssd = local_mode == "ssd"
 
         # --- Global SSD branch ---
         global_state = cache.get("global_state")
