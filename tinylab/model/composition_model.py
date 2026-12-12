@@ -157,7 +157,7 @@ class CompositionModel(nn.Module):
                 n_heads=c.q_heads,
                 d_head=c.d_head,
                 n_state=c.d_head // 2,
-                chunk_size=64,
+                chunk_size=c.logo_reinject_chunk_size or 256,
                 dt_min=0.001,
                 dt_max=0.1,
                 c=c,
@@ -207,9 +207,10 @@ class CompositionModel(nn.Module):
         # N = unrolled depth = looped_layers * n_rounds
         self.n_looped = c.n_layers - 1
         self.N = self.n_looped * n_rounds
-        # Skip scaling: alpha = (2N)^{-0.0125} ≈ 1.0 (preserves gradient flow)
-        # Branch scaling: beta = (8N)^{-0.0125} ≈ 1.0 (bounded reinject)
-        self.alpha = (2 * self.N) ** -0.0125
+        # DeepLoop scaling: alpha = 2.0, beta = 0.125 (arXiv:2406.05280, p=1/2)
+        # alpha scales the skip connection (residual), beta scales reinjection.
+        self.alpha = 2.0
+        self.beta = 0.125
 
         # Attention Injection (arXiv:2605.18797 — Fully Looped Transformer)
         # Replaces direct re-inject (x + alpha*e) with cross-attention injection
@@ -374,22 +375,34 @@ class CompositionModel(nn.Module):
                     # Fallback for non-logo mode: use the existing Linear projections
                     # with chunked SDPA to avoid T×T matrix blowup.
                     from .swa import _attn_mask_value
-                    chunk_size = 256  # process in chunks to keep matrix small
                     nh = self.reinject_n_heads
                     hd = self.c.d_model // nh
-                    nc = (T + chunk_size - 1) // chunk_size
                     dev = layer0_out.device
 
                     # Project Q from layer0_out, K/V from x
-                    q = self.reinject_wq(layer0_out).view(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)  # [B, nc, nh, chunk, hd]
-                    kc = self.reinject_wk(x).view(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)  # [B, nc, nh, chunk, hd]
-                    vc = self.reinject_wv(x).view(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)  # [B, nc, nh, chunk, hd]
+                    q = self.reinject_wq(layer0_out).reshape(B, T, nh, hd)  # [B, T, nh, hd]
+                    kc = self.reinject_wk(x).reshape(B, T, nh, hd)  # [B, T, nh, hd]
+                    vc = self.reinject_wv(x).reshape(B, T, nh, hd)  # [B, T, nh, hd]
 
-                    # RoPE
-                    from .rope import rope
-                    q = rope(q, torch.arange(chunk_size, device=dev), 10000.0)
+                    # Chunked causal attention (chunk × chunk, no RoPE — cross-round mixing)
+                    chunk_size = min(256, T)  # use full T if shorter than 256
+                    nc = max(1, (T + chunk_size - 1) // chunk_size)
 
-                    # Chunked causal attention (chunk × chunk, not T × T)
+                    # Pad to chunk_size for uniform chunking
+                    pad_len = nc * chunk_size - T
+                    if pad_len > 0:
+                        q_pad = F.pad(q, (0, 0, 0, pad_len))  # [B, nc*chunk, nh, hd]
+                        kc_pad = F.pad(kc, (0, 0, 0, pad_len))
+                        vc_pad = F.pad(vc, (0, 0, 0, pad_len))
+                    else:
+                        q_pad, kc_pad, vc_pad = q, kc, vc
+
+                    # Reshape to [B, nc, chunk, nh, hd] for chunked processing
+                    q_c = q_pad.reshape(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)  # [B, nc, nh, chunk, hd]
+                    kc_c = kc_pad.reshape(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)
+                    vc_c = vc_pad.reshape(B, nc, chunk_size, nh, hd).permute(0, 1, 3, 2, 4)
+
+                    # Causal mask within each chunk
                     i = torch.arange(chunk_size, device=dev)
                     causal = torch.where(
                         i[:, None] >= i[None, :],
@@ -397,9 +410,9 @@ class CompositionModel(nn.Module):
                         _attn_mask_value(kc.dtype, dev),
                     )
                     o0 = F.scaled_dot_product_attention(
-                        q[:, 0].contiguous(),
-                        kc[:, 0].contiguous(),
-                        vc[:, 0].contiguous(),
+                        q_c[:, 0].contiguous(),
+                        kc_c[:, 0].contiguous(),
+                        vc_c[:, 0].contiguous(),
                         attn_mask=causal,
                         scale=hd**-0.5,
                         enable_gqa=False,
@@ -407,10 +420,10 @@ class CompositionModel(nn.Module):
 
                     if nc > 1:
                         # Previous chunk + current chunk
-                        k_prev = kc[:, :-1]
-                        k_cur = kc[:, 1:]
-                        v_prev = vc[:, :-1]
-                        v_cur = vc[:, 1:]
+                        k_prev = kc_c[:, :-1]
+                        k_cur = kc_c[:, 1:]
+                        v_prev = vc_c[:, :-1]
+                        v_cur = vc_c[:, 1:]
                         kk = torch.cat([k_prev, k_cur], dim=3)  # [B, nc-1, nh, 2*chunk, hd]
                         vv = torch.cat([v_prev, v_cur], dim=3)  # [B, nc-1, nh, 2*chunk, hd]
                         n = B * (nc - 1)
@@ -425,7 +438,7 @@ class CompositionModel(nn.Module):
                             am_rows.append(torch.tensor(row, dtype=kc.dtype, device=dev))
                         am = torch.stack(am_rows)
                         orest = F.scaled_dot_product_attention(
-                            q[:, 1:].reshape(n, nh, chunk_size, hd),
+                            q_c[:, 1:].reshape(n, nh, chunk_size, hd),
                             kk.reshape(n, nh, 2 * chunk_size, hd),
                             vv.reshape(n, nh, 2 * chunk_size, hd),
                             attn_mask=am,
@@ -437,12 +450,12 @@ class CompositionModel(nn.Module):
                     else:
                         o = o0[:, None]
 
-                    o = o.permute(0, 1, 3, 2, 4)
-                    reinject_out = self.reinject_wo(o.reshape(B, T, self.c.d_model))
+                    o = o.permute(0, 1, 3, 2, 4)  # [B, nc, chunk, nh, hd]
+                    reinject_out = self.reinject_wo(o.reshape(B, nc * chunk_size, self.c.d_model)[:, :T, :])
 
-                # Blend with gate
+                # Blend with beta gate (DeepLoop branch scaling)
                 gate_val = torch.sigmoid(self.reinject_gate)  # scalar [0, 1]
-                x = x + gate_val * reinject_out
+                x = x + self.beta * gate_val * reinject_out
 
             # Store this round's x for the next round's re-injection
             prev_round_x = x.clone()
@@ -734,16 +747,20 @@ class CompositionModel(nn.Module):
     # ------------------------------------------------------------------ #
 
     def enable_compile(self, mode: str = "reduce-overhead") -> None:
-        """Compile the forward+loss path with torch.compile."""
+        """Compile the forward+loss path with torch.compile.
+
+        Uses dynamic=True to allow variable batch sizes (warmup uses batch=1
+        but training batches may have batch_size > 1).
+        """
         self._compiled_loss_fn = torch.compile(
             self.compiled_loss,
             mode=mode,
-            dynamic=False,
+            dynamic=True,
         )
         self._compiled_body_fn = torch.compile(
             self.compiled_body,
             mode=mode,
-            dynamic=False,
+            dynamic=True,
         )
 
     def compiled_loss(

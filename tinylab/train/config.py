@@ -295,7 +295,12 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["n_rounds"] = args.n_rounds
         if args.depth_scale is not None:
             model_kwargs["depth_scale"] = args.depth_scale
-        if args.re_inject:
+        # re_inject: read from config model section (default True for compat)
+        if hasattr(config.model, "re_inject"):
+            val = bool(config.model.re_inject)
+            print(f"[DEBUG] re_inject from config.model = {val} (type={type(config.model.re_inject).__name__})")
+            model_kwargs["re_inject"] = val
+        elif args.re_inject:
             model_kwargs["re_inject"] = True
         if hasattr(args, "imitation_lambda") and args.imitation_lambda is not None:
             model_kwargs["imitation_lambda"] = args.imitation_lambda
@@ -393,6 +398,7 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["logo_dt_max"] = getattr(config.model, "logo_dt_max", None)
             model_kwargs["logo_local_recurrent"] = getattr(config.model, "logo_local_recurrent", False)
             model_kwargs["logo_global_recurrent"] = getattr(config.model, "logo_global_recurrent", False)
+            model_kwargs["logo_reinject_chunk_size"] = getattr(config.model, "logo_reinject_chunk_size", 256)
     if args.model == "v0-looped-sandwich" and model_kwargs:
         warnings.warn(f"Model kwargs: {model_kwargs}")
 

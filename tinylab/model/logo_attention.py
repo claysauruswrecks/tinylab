@@ -141,10 +141,18 @@ class LoGoAttention(nn.Module):
         # Global branch: SSD (Mamba-3 chunkwise, no pooling).
         self._init_ssd(d_model, q_heads, d_head)
 
+        # --- Experimental component flags (Change 3, 7, 8: disabled by default) ---
+        # All implemented components stay in codebase, disabled via flags for future experiments.
+        self.logo_gate = False       # Gate MLP (Change 8: direct blend)
+        self.logo_ctx_norm = False   # ContextNorm (Change 3: removed)
+        self.logo_hymba = False      # Hymba blending (Change 3: removed)
+        self.logo_kv_aug = False     # KV augmentation (Change 7: removed)
+
         # --- Learned gate: sigmoid MLP that maps h -> g in [0, 1]. ---
-        # Only active in "full" mode.
+        # Only active in "full" mode. Disabled by default (Change 8: direct blend).
+        # Enable via config flag `enable_logo_gate` for experiments on other architectures.
         if self.logo_mode == "full":
-            self.gate = nn.Sequential(
+            self._logo_gate_mlp = nn.Sequential(
                 nn.LayerNorm(d_model),
                 nn.Linear(d_model, d_model // 4),
                 nn.LeakyReLU(0.1),
@@ -152,29 +160,32 @@ class LoGoAttention(nn.Module):
             )
             # Initialize gate to favor local (common pattern).
             with torch.no_grad():
-                self.gate[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
+                self._logo_gate_mlp[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
 
         # --- ContextNorm: head-wise RMSNorm per branch (paper Eq. 9). ---
-        # Only active in "full" mode.
+        # Only active in "full" mode. Disabled by default (Change 3: removed).
+        # Enable via config flag `enable_logo_ctx_norm` for experiments on other architectures.
         if self.logo_mode == "full":
-            self.ctx_norm_local = nn.Parameter(torch.ones(q_heads))
-            self.ctx_norm_global = nn.Parameter(torch.ones(q_heads))
-            self.ctx_norm_eps = 1e-5
+            self._logo_ctx_norm_local = nn.Parameter(torch.ones(q_heads))
+            self._logo_ctx_norm_global = nn.Parameter(torch.ones(q_heads))
+            self._logo_ctx_norm_eps = 1e-5
 
         # --- Hymba-style learnable blending ---
-        # Only active in "full" mode.
+        # Only active in "full" mode. Disabled by default (Change 3: removed).
+        # Enable via config flag `enable_logo_hymba` for experiments on other architectures.
         if self.logo_mode == "full":
-            self.blend_beta1 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
-            self.blend_beta2 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
+            self._logo_blend_beta1 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
+            self._logo_blend_beta2 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
             with torch.no_grad():
-                self.blend_beta1.fill_(1.0)
-                self.blend_beta2.fill_(1.0)
+                self._logo_blend_beta1.fill_(1.0)
+                self._logo_blend_beta2.fill_(1.0)
 
         # --- SISA-style: global SSD state → local SWA KV augmentation ---
-        # Only active in "full" mode.
+        # Only active in "full" mode. Disabled by default (Change 7: removed).
+        # Enable via config flag `enable_logo_kv_aug` for experiments on other architectures.
         if self.logo_mode == "full":
-            self.global_to_local_k_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
-            self.global_to_local_v_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
+            self._logo_global_to_local_k_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
+            self._logo_global_to_local_v_proj = nn.Linear(d_model, kv_heads * d_head, bias=False)
 
     def _swa_forward(
         self,
@@ -748,84 +759,81 @@ class LoGoAttention(nn.Module):
             local_out = self._swa_forward(x, mask, h)
 
         # --- SISA-style: Global SSD → Local SWA KV augmentation ---
-        # Project global SSD output into K/V tokens and add to local SWA's
-        # KV cache. This lets the local window attend to global context.
-        global_kv_k = self.global_to_local_k_proj(global_out)  # [B, T, kvh*hd]
-        global_kv_v = self.global_to_local_v_proj(global_out)  # [B, T, kvh*hd]
-
-        if self.logo_local_mode == "ssd":
-            # local_out already has SSD+SWA blend. Re-run SWA with global KV
-            # to replace the SWA component with global-augmented SWA.
-            local_swa_aug = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
-            local_out = 0.5 * local_ssd_out + 0.5 * local_swa_aug
+        # Disabled by default (Change 7: removed). Gate via config flag `enable_logo_kv_aug`.
+        if getattr(self, 'logo_kv_aug', False):
+            global_kv_k = self._logo_global_to_local_k_proj(global_out)  # [B, T, kvh*hd]
+            global_kv_v = self._logo_global_to_local_v_proj(global_out)  # [B, T, kvh*hd]
+            if self.logo_local_mode == "ssd":
+                local_swa_aug = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
+                local_out = 0.5 * local_ssd_out + 0.5 * local_swa_aug
+            else:
+                local_out = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
+        elif self.logo_local_mode == "ssd":
+            # SSD local only (no KV augmentation).
+            local_out = local_ssd_out
         else:
-            # SWA-only mode: use global-augmented SWA.
-            local_out = self._swa_forward_with_global_kv(x, mask, h, global_kv_k, global_kv_v)
+            # SWA local only (no KV augmentation).
+            local_out = self._swa_forward(x, mask, h)
 
         # ContextNorm: head-wise RMSNorm per branch (paper Eq. 9).
-        # Both branches output d_model. When d_model == n_heads*d_head,
-        # reshape to head layout for per-head normalization.
-        # When they differ, skip head-level norm entirely.
-        B, T, _ = local_out.shape
-        n_heads = self.q_heads
-        d_head = self.d_head
-        head_dim = n_heads * d_head
+        # Disabled by default (Change 3: removed). Enable via config flag `enable_logo_ctx_norm`.
+        if getattr(self, 'logo_ctx_norm', False):
+            B, T, _ = local_out.shape
+            n_heads = self.q_heads
+            d_head = self.d_head
+            head_dim = n_heads * d_head
 
-        if self.d_model == head_dim:
-            local_normed = local_out.view(B, T, n_heads, d_head)
-            global_normed = global_out.view(B, T, n_heads, d_head)
+            if self.d_model == head_dim:
+                local_normed = local_out.view(B, T, n_heads, d_head)
+                global_normed = global_out.view(B, T, n_heads, d_head)
 
-            # Per-head RMSNorm: normalize over d_head, scale by head-specific gain.
-            local_rms = local_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
-            local_normed = local_normed * local_rms * self.ctx_norm_local[None, None, :, None]
+                local_rms = local_normed.pow(2).mean(-1, keepdim=True).add(self._logo_ctx_norm_eps).rsqrt()
+                local_normed = local_normed * local_rms * self._logo_ctx_norm_local[None, None, :, None]
 
-            global_rms = global_normed.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
-            global_normed = global_normed * global_rms * self.ctx_norm_global[None, None, :, None]
+                global_rms = global_normed.pow(2).mean(-1, keepdim=True).add(self._logo_ctx_norm_eps).rsqrt()
+                global_normed = global_normed * global_rms * self._logo_ctx_norm_global[None, None, :, None]
 
-            local_out = local_normed.view(B, T, head_dim)
-            global_out = global_normed.view(B, T, head_dim)
-        else:
-            # head_dim != d_model: apply layer-level RMSNorm using ctx_norm gains.
-            # Normalize over d_model, scale by mean of per-head gains.
-            local_mean_gain = self.ctx_norm_local.mean()
-            global_mean_gain = self.ctx_norm_global.mean()
-            local_rms = local_out.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
-            local_out = local_out * local_rms * local_mean_gain
-            global_rms = global_out.pow(2).mean(-1, keepdim=True).add(self.ctx_norm_eps).rsqrt()
-            global_out = global_out * global_rms * global_mean_gain
+                local_out = local_normed.view(B, T, head_dim)
+                global_out = global_normed.view(B, T, head_dim)
+            else:
+                local_mean_gain = self._logo_ctx_norm_local.mean()
+                global_mean_gain = self._logo_ctx_norm_global.mean()
+                local_rms = local_out.pow(2).mean(-1, keepdim=True).add(self._logo_ctx_norm_eps).rsqrt()
+                local_out = local_out * local_rms * local_mean_gain
+                global_rms = global_out.pow(2).mean(-1, keepdim=True).add(self._logo_ctx_norm_eps).rsqrt()
+                global_out = global_out * global_rms * global_mean_gain
 
         # --- Hymba-style: Per-channel β1, β2 blending ---
-        # β1 scales local output, β2 scales global output.
-        # Shape: [n_heads, d_head] broadcast to [1, 1, n_heads, d_head].
-        # When d_model == n_heads*d_head, reshape to head layout.
-        # When they differ, average the gains over heads and apply layer-level.
-        if self.d_model == self.q_heads * self.d_head:
-            local_scaled = local_out.view(B, T, n_heads, d_head) * self.blend_beta1[None, None, :, :]
-            global_scaled = global_out.view(B, T, n_heads, d_head) * self.blend_beta2[None, None, :, :]
-            local_scaled = local_scaled.view(B, T, head_dim)
-            global_scaled = global_scaled.view(B, T, head_dim)
+        # Disabled by default (Change 3: removed). Enable via config flag `enable_logo_hymba`.
+        if getattr(self, 'logo_hymba', False):
+            if self.d_model == self.q_heads * self.d_head:
+                local_scaled = local_out.view(B, T, n_heads, d_head) * self._logo_blend_beta1[None, None, :, :]
+                global_scaled = global_out.view(B, T, n_heads, d_head) * self._logo_blend_beta2[None, None, :, :]
+                local_scaled = local_scaled.view(B, T, head_dim)
+                global_scaled = global_scaled.view(B, T, head_dim)
+            else:
+                local_beta = self._logo_blend_beta1.mean(dim=0)  # [d_head]
+                global_beta = self._logo_blend_beta2.mean(dim=0)  # [d_head]
+                repeat_factor = self.d_model // self.d_head
+                local_beta = local_beta.repeat(repeat_factor)  # [d_model]
+                global_beta = global_beta.repeat(repeat_factor)  # [d_model]
+                local_scaled = local_out * local_beta[None, None, :]
+                global_scaled = global_out * global_beta[None, None, :]
         else:
-            # d_model != head_dim: average gains over heads, broadcast to d_model.
-            # blend_beta1 shape: [q_heads, d_head] → mean over heads → [d_head]
-            # local_out shape: [B, T, d_model] where d_model = n_heads * d_head
-            # So d_model is a multiple of d_head. Expand β to match.
-            local_beta = self.blend_beta1.mean(dim=0)  # [d_head]
-            global_beta = self.blend_beta2.mean(dim=0)  # [d_head]
-            # Expand to [d_model]: repeat d_head value d_model/d_head times
-            repeat_factor = self.d_model // self.d_head
-            local_beta = local_beta.repeat(repeat_factor)  # [d_model]
-            global_beta = global_beta.repeat(repeat_factor)  # [d_model]
-            local_scaled = local_out * local_beta[None, None, :]
-            global_scaled = global_out * global_beta[None, None, :]
+            # No Hymba blending (Change 3): pass through as-is.
+            local_scaled = local_out
+            global_scaled = global_out
 
-        # Compute gate.
-        gate_val = torch.sigmoid(self.gate(h))  # [B, T, 1]
-
-        # Blend: gate_val = sigmoid(gate MLP) ≈ p_t from LoGo paper Eq. 7.
-        # When p_t is high (strong global preference), weight global more.
-        # Matches paper Eq. 10: (1 - p_t) * O^L + p_t * O^G for selected tokens.
-        # Apply Hymba β1, β2 scaling on top.
-        out = (1.0 - gate_val) * local_scaled + gate_val * global_scaled
+        # --- Direct 50/50 blend (Change 8, 10) ---
+        # No gate MLP, no ContextNorm, no Hymba blending.
+        # Simple: out = 0.5 * global + 0.5 * local.
+        # Gate MLP is disabled by default (Change 8). Enable via config flag `enable_logo_gate`.
+        if getattr(self, 'logo_gate', False):
+            gate_val = torch.sigmoid(self._logo_gate_mlp(h))  # [B, T, 1]
+            out = (1.0 - gate_val) * local_scaled + gate_val * global_scaled
+        else:
+            # Direct 50/50 blend.
+            out = 0.5 * global_scaled + 0.5 * local_scaled
 
         # Residual.
         return x + out
