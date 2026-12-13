@@ -25,6 +25,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = "12"
 
 import time
 import json
+import argparse
 import torch
 from tinylab.config import Config, ModelConfig, DataConfig, TrainConfig
 from tinylab.train.models import build_model
@@ -41,7 +42,8 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
                     logo_local_window=None, logo_local_chunk_size=64,
                     logo_global_window=None, logo_global_chunk_size=64,
                     logo_reinject_chunk_size=None, logo_n_state=64,
-                    logo_dt_min=0.001, logo_dt_max=0.1, logo_chunk_size=64):
+                    logo_dt_min=0.001, logo_dt_max=0.1, logo_chunk_size=64,
+                    device="cpu"):
     """Build model, compile, warmup, benchmark. Returns (median_ms, tok_s)."""
     cfg = Config(
         model=model_cfg,
@@ -56,13 +58,13 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
         logo_n_state=logo_n_state, logo_dt_min=logo_dt_min, logo_dt_max=logo_dt_max,
         logo_chunk_size=logo_chunk_size, logo_reinject_chunk_size=logo_reinject_chunk_size,
     )
-    model = model.cpu()
+    model = model.to(device)
     model.train()
     model.enable_compile(mode="default")
 
-    idx = torch.randint(0, 256, (BATCH_SIZE, SEQ_LEN))
-    tgt = torch.randint(0, 256, (BATCH_SIZE, SEQ_LEN))
-    mask = swa_mask(model_cfg, device="cpu")
+    idx = torch.randint(0, 256, (BATCH_SIZE, SEQ_LEN), device=device)
+    tgt = torch.randint(0, 256, (BATCH_SIZE, SEQ_LEN), device=device)
+    mask = swa_mask(model_cfg, device=device)
 
     # Warmup
     for _ in range(WARMUP):
@@ -351,4 +353,9 @@ def run_sweep():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="SSD/attention parameter throughput sweep")
+    parser.add_argument("--device", choices=["cpu", "mps"], default="cpu",
+                        help="Device to benchmark on (default: cpu)")
+    args = parser.parse_args()
+    print(f"Device: {args.device}")
     run_sweep()
