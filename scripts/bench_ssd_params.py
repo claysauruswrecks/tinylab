@@ -54,10 +54,8 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
         logo_local_window=logo_local_window, logo_local_chunk_size=logo_local_chunk_size,
         logo_global_window=logo_global_window, logo_global_chunk_size=logo_global_chunk_size,
         logo_n_state=logo_n_state, logo_dt_min=logo_dt_min, logo_dt_max=logo_dt_max,
-        logo_chunk_size=logo_chunk_size,
+        logo_chunk_size=logo_chunk_size, logo_reinject_chunk_size=logo_reinject_chunk_size,
     )
-    if logo_reinject_chunk_size is not None:
-        model._global_ssd.chunk_size = logo_reinject_chunk_size  # type: ignore[union-attr]
     model = model.cpu()
     model.train()
     model.enable_compile(mode="default")
