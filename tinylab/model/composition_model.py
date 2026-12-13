@@ -95,6 +95,11 @@ class CompositionModel(nn.Module):
         logo_global_chunk_size: int | None = None,  # Chunk size for global SSD branch
         logo_local_recurrent: bool = False,  # Sequential chunk loop for local SSD
         logo_global_recurrent: bool = False,  # Sequential chunk loop for global SSD
+        logo_n_state: int | None = None,  # State dimension for LoGo attention
+        logo_dt_min: float = 0.001,  # Minimum delta for LoGo SSM
+        logo_dt_max: float = 0.1,  # Maximum delta for LoGo SSM
+        logo_reinject_chunk_size: int | None = None,  # Chunk size for re-inject SSD
+        logo_chunk_size: int = 64,  # Default chunk size for LoGo local branch
     ) -> None:
         super().__init__()
         self.c = c
@@ -154,11 +159,13 @@ class CompositionModel(nn.Module):
         self._global_ssd = None
         if logo:
             from .ssd import SSD
+            # Use logo_n_state from config if available, else default to d_head // 2.
+            logo_n_state = getattr(c, "logo_n_state", None)
             self._global_ssd = SSD(
                 d_model=c.d_model,
                 n_heads=c.q_heads,
                 d_head=c.d_head,
-                n_state=c.d_head // 2,
+                n_state=logo_n_state,
                 chunk_size=c.logo_reinject_chunk_size or 256,
                 dt_min=0.001,
                 dt_max=0.1,
@@ -205,6 +212,10 @@ class CompositionModel(nn.Module):
                               logo_global_chunk_size=logo_global_chunk_size if logo_global_chunk_size is not None else getattr(c, "logo_global_chunk_size", None),
                               logo_local_recurrent=logo_local_recurrent,
                               logo_global_recurrent=logo_global_recurrent,
+                              logo_n_state=logo_n_state,
+                              logo_dt_min=logo_dt_min,
+                              logo_dt_max=logo_dt_max,
+                              logo_chunk_size=logo_chunk_size,
                               logo_mode=logo_mode,
                               logo_shared_ssd=self._global_ssd)
             self.blocks.append(block)

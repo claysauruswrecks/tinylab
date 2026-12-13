@@ -69,6 +69,8 @@ class ModelKwargs:
     logo_local_recurrent: bool = False
     logo_global_recurrent: bool = False
     logo_reinject_chunk_size: int | None = None
+    logo_window: int | None = None
+    logo_chunk_size: int | None = None
     logo_anchor_local_mode: str | None = None
     logo_looped_local_mode: str | None = None
 

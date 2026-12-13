@@ -296,6 +296,11 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     logo_local_chunk_size = kwargs.get("logo_local_chunk_size", None)
     logo_global_window = kwargs.get("logo_global_window", None)
     logo_global_chunk_size = kwargs.get("logo_global_chunk_size", None)
+    logo_n_state = kwargs.get("logo_n_state", None)
+    logo_dt_min = kwargs.get("logo_dt_min", None)
+    logo_dt_max = kwargs.get("logo_dt_max", None)
+    logo_reinject_chunk_size = kwargs.get("logo_reinject_chunk_size", None)
+    logo_chunk_size = kwargs.get("logo_chunk_size", 64)
     logo_local_recurrent = bool(kwargs.get("logo_local_recurrent", False))
     logo_global_recurrent = bool(kwargs.get("logo_global_recurrent", False))
     logo_anchor_local_mode = kwargs.get("logo_anchor_local_mode") or "swa"
@@ -341,6 +346,11 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         logo_local_chunk_size=logo_local_chunk_size,
         logo_global_window=logo_global_window,
         logo_global_chunk_size=logo_global_chunk_size,
+        logo_n_state=logo_n_state,
+        logo_dt_min=logo_dt_min,
+        logo_dt_max=logo_dt_max,
+        logo_reinject_chunk_size=logo_reinject_chunk_size,
+        logo_chunk_size=logo_chunk_size,
         logo_local_recurrent=logo_local_recurrent,
         logo_global_recurrent=logo_global_recurrent,
         logo_anchor_local_mode=logo_anchor_local_mode,
