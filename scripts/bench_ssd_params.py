@@ -35,6 +35,7 @@ SEQ_LEN = int(os.environ.get("SEQ_LEN", "16384"))
 BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "2"))
 N_RUNS = int(os.environ.get("N_RUNS", "5"))
 WARMUP = int(os.environ.get("WARMUP", "3"))
+device = "cpu"  # set in __main__
 
 
 def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
@@ -147,7 +148,7 @@ def run_sweep():
                 mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,
                 act="relu2",
             )
-            median, tok_s = build_and_bench(model_cfg)
+            median, tok_s = build_and_bench(model_cfg, device=device)
 
             # Estimate memory: params ~50MB, activations scale with T*C*d
             mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * cs * 256 * 4 / 1e9)  # rough estimate
@@ -183,7 +184,7 @@ def run_sweep():
             mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,
             act="relu2",
         )
-        median, tok_s = build_and_bench(model_cfg, logo_n_state=ns)
+        median, tok_s = build_and_bench(model_cfg, logo_n_state=ns, device=device)
 
         mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * ns * 64 * 4 / 1e9)
 
@@ -226,7 +227,7 @@ def run_sweep():
             )
             median, tok_s = build_and_bench(
                 model_cfg, logo_local_chunk_size=lc, logo_global_chunk_size=gc,
-                logo_n_state=best_phase2["n_state"],
+                logo_n_state=best_phase2["n_state"], device=device,
             )
 
             mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(lc, gc) * 256 * 4 / 1e9)
@@ -270,6 +271,7 @@ def run_sweep():
             logo_global_chunk_size=best_phase3["global_c"],
             logo_reinject_chunk_size=rc,
             logo_n_state=best_phase3["n_state"],
+            device=device,
         )
 
         mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(best_phase3["local_c"], best_phase3["global_c"], rc) * 256 * 4 / 1e9)
@@ -328,6 +330,7 @@ def run_sweep():
                 logo_global_chunk_size=lg["global_c"],
                 logo_reinject_chunk_size=ri["reinject_c"],
                 logo_n_state=best_phase3["n_state"],
+                device=device,
             )
 
             mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(lg["local_c"], lg["global_c"], ri["reinject_c"]) * 256 * 4 / 1e9)
@@ -369,5 +372,6 @@ if __name__ == "__main__":
     parser.add_argument("--device", choices=["cpu", "mps"], default="cpu",
                         help="Device to benchmark on (default: cpu)")
     args = parser.parse_args()
-    print(f"Device: {args.device}")
+    device = args.device
+    print(f"Device: {device}")
     run_sweep()
