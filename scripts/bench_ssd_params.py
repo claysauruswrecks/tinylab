@@ -46,9 +46,11 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
                     logo_dt_min=0.001, logo_dt_max=0.1, logo_chunk_size=64,
                     device="cpu"):
     """Build model, compile, warmup, benchmark. Returns (median_ms, tok_s)."""
+    # On MPS, compile with shorter seq first to avoid OOM, then benchmark at full length
+    compile_seq = min(4096, SEQ_LEN) if device == "mps" else SEQ_LEN
     cfg = Config(
         model=model_cfg,
-        data=DataConfig(batch_size=BATCH_SIZE, sequence_length=SEQ_LEN, tokenizer="unicode"),
+        data=DataConfig(batch_size=BATCH_SIZE, sequence_length=compile_seq, tokenizer="unicode"),
         train=TrainConfig(seed=42),
     )
     model = build_model(
@@ -61,18 +63,6 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
     )
     model = model.to(device)
     model.train()
-
-    # On MPS, compile with shorter seq first to avoid OOM, then benchmark at full length
-    compile_seq = min(4096, SEQ_LEN) if device == "mps" else SEQ_LEN
-    compile_data = DataConfig(batch_size=BATCH_SIZE, sequence_length=compile_seq, tokenizer="unicode")
-    compile_cfg = Config(model=model_cfg, data=compile_data, train=TrainConfig(seed=42))
-    model = build_model(compile_cfg, "composition", n_rounds=n_rounds, re_inject=re_inject, logo=logo,
-                        logo_pool_ratio=logo_pool_ratio, logo_local_mode=logo_local_mode,
-                        logo_local_window=logo_local_window, logo_local_chunk_size=logo_local_chunk_size,
-                        logo_global_window=logo_global_window, logo_global_chunk_size=logo_global_chunk_size,
-                        logo_n_state=logo_n_state, logo_dt_min=logo_dt_min, logo_dt_max=logo_dt_max,
-                        logo_chunk_size=logo_chunk_size, logo_reinject_chunk_size=logo_reinject_chunk_size)
-    model = model.to(device)
     model.enable_compile(mode="default")
 
     idx = torch.randint(0, 256, (BATCH_SIZE, SEQ_LEN), device=device)
