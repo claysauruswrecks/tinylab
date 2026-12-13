@@ -159,16 +159,19 @@ class CompositionModel(nn.Module):
         self._global_ssd = None
         if logo:
             from .ssd import SSD
-            # Use logo_n_state from config if available, else default to d_head // 2.
-            logo_n_state = getattr(c, "logo_n_state", None)
+            # Use kwarg defaults: n_state from logo_n_state (or d_head//2 if None),
+            # chunk_size from logo_reinject_chunk_size (or 64 if None).
+            reinject_n_state = logo_n_state if logo_n_state is not None else (c.d_head // 2)
+            reinject_chunk_size = (logo_reinject_chunk_size
+                                   if logo_reinject_chunk_size is not None else 64)
             self._global_ssd = SSD(
                 d_model=c.d_model,
                 n_heads=c.q_heads,
                 d_head=c.d_head,
-                n_state=logo_n_state,
-                chunk_size=c.logo_reinject_chunk_size or 256,
-                dt_min=0.001,
-                dt_max=0.1,
+                n_state=reinject_n_state,
+                chunk_size=reinject_chunk_size,
+                dt_min=logo_dt_min,
+                dt_max=logo_dt_max,
                 c=c,
                 mode="parallel",
             )
