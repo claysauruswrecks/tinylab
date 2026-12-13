@@ -130,6 +130,7 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "logo_dt_min",
         "logo_dt_max",
         "logo_reinject_chunk_size",
+        "logo_chunk_size",
         "logo_anchor_local_mode",
         "logo_looped_local_mode",
         # Mamba-3 alignment (arXiv:2603.15569)
@@ -248,6 +249,7 @@ class ModelKwargs:
     logo_dt_min: float | None = None
     logo_dt_max: float | None = None
     logo_reinject_chunk_size: int | None = None
+    logo_chunk_size: int | None = None
     logo_anchor_local_mode: str | None = None
     logo_looped_local_mode: str | None = None
     # Mamba-3 alignment (arXiv:2603.15569)

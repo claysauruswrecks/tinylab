@@ -7,9 +7,10 @@ Sweeps these independent parameters:
   - logo_local_chunk_size: Chunk size for local SSD branch (LoGoAttention layers 1-4).
   - logo_global_chunk_size: Chunk size for global SSD branch (LoGoAttention layer 0).
   - logo_reinject_chunk_size: Chunk size for re-inject SSD (layer0_out cross-sequence mixing).
+  - logo_chunk_size: Default chunk size for LoGoAttention (defaults to n_state).
 
 Strategy:
-  Phase 1: Sweep chunk_size and window independently (keep n_state=32, local/global=128).
+  Phase 1: Sweep chunk_size and window independently (keep n_state=64, local/global=64).
   Phase 2: Sweep n_state (keep best chunk_size, window).
   Phase 3: Sweep local/global chunk sizes independently (keep best others).
   Phase 4: Sweep re-inject chunk size (keep best from Phase 3).
@@ -37,9 +38,10 @@ WARMUP = int(os.environ.get("WARMUP", "3"))
 
 def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
                     logo_pool_ratio=4, logo_local_mode="ssd",
-                    logo_local_window=None, logo_local_chunk_size=128,
-                    logo_global_window=None, logo_global_chunk_size=128,
-                    logo_reinject_chunk_size=None):
+                    logo_local_window=None, logo_local_chunk_size=64,
+                    logo_global_window=None, logo_global_chunk_size=64,
+                    logo_reinject_chunk_size=None, logo_n_state=64,
+                    logo_dt_min=0.001, logo_dt_max=0.1, logo_chunk_size=64):
     """Build model, compile, warmup, benchmark. Returns (median_ms, tok_s)."""
     cfg = Config(
         model=model_cfg,
@@ -51,6 +53,8 @@ def build_and_bench(model_cfg, n_rounds=2, re_inject=True, logo=True,
         logo_pool_ratio=logo_pool_ratio, logo_local_mode=logo_local_mode,
         logo_local_window=logo_local_window, logo_local_chunk_size=logo_local_chunk_size,
         logo_global_window=logo_global_window, logo_global_chunk_size=logo_global_chunk_size,
+        logo_n_state=logo_n_state, logo_dt_min=logo_dt_min, logo_dt_max=logo_dt_max,
+        logo_chunk_size=logo_chunk_size,
     )
     if logo_reinject_chunk_size is not None:
         model._global_ssd.chunk_size = logo_reinject_chunk_size  # type: ignore[union-attr]
@@ -112,7 +116,7 @@ def run_sweep():
     # =========================================================
     print("\n=== Phase 1: chunk_size and window sweep ===")
     print(f"seq_len={SEQ_LEN}, batch={BATCH_SIZE}, n_runs={N_RUNS}")
-    print(f"Fixed: n_state=32, local_chunk=128, global_chunk=128")
+    print(f"Fixed: n_state=64, local_chunk=64, global_chunk=64")
 
     chunk_sizes = [32, 64, 128, 256]
     windows = [32, 64, 128, 256]
@@ -126,8 +130,8 @@ def run_sweep():
                 d_model=256, n_layers=5, n_rounds=2, d_head=64, kv_heads=1, q_heads=2,
                 d_ff=128, window=w, rms_eps=1e-6, rope_base=262144, vocab_size=256,
                 logo=True, logo_local_mode="ssd", logo_local_window=None,
-                logo_local_chunk_size=128, logo_global_window=None,
-                logo_global_chunk_size=128,
+                logo_local_chunk_size=64, logo_global_window=None,
+                logo_global_chunk_size=64,
                 mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,
                 act="relu2",
             )
@@ -139,9 +143,9 @@ def run_sweep():
             r = {
                 "chunk": cs,
                 "window": w,
-                "n_state": 32,
-                "local_c": 128,
-                "global_c": 128,
+                "n_state": 64,
+                "local_c": 64,
+                "global_c": 64,
                 "median_ms": round(median, 1),
                 "tok_s": round(tok_s, 0),
                 "mem_gb": round(mem_gb, 2),
@@ -154,19 +158,20 @@ def run_sweep():
     # =========================================================
     best_phase1 = max(results, key=lambda x: x["tok_s"])
     print(f"\n=== Phase 2: n_state sweep (best from Phase 1: chunk={best_phase1['chunk']}, window={best_phase1['window']}) ===")
+    print(f"Fixed: local_chunk=64, global_chunk=64, chunk={best_phase1['chunk']}, window={best_phase1['window']}")
 
-    n_states = [16, 32, 64, 128]
+    n_states = [32, 64, 128, 256]
     for ns in n_states:
         model_cfg = ModelConfig(
             d_model=256, n_layers=5, n_rounds=2, d_head=64, kv_heads=1, q_heads=2,
             d_ff=128, window=best_phase1["window"], rms_eps=1e-6, rope_base=262144, vocab_size=256,
             logo=True, logo_local_mode="ssd", logo_local_window=None,
-            logo_local_chunk_size=128, logo_global_window=None,
-            logo_global_chunk_size=128,
+            logo_local_chunk_size=64, logo_global_window=None,
+            logo_global_chunk_size=64,
             mamba3_mimo_rank=2, mamba3_trapezoidal=True, mamba3_bc_norm=True,
             act="relu2",
         )
-        median, tok_s = build_and_bench(model_cfg)
+        median, tok_s = build_and_bench(model_cfg, logo_n_state=ns)
 
         mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * ns * 64 * 4 / 1e9)
 
@@ -174,8 +179,8 @@ def run_sweep():
             "chunk": best_phase1["chunk"],
             "window": best_phase1["window"],
             "n_state": ns,
-            "local_c": 128,
-            "global_c": 128,
+            "local_c": 64,
+            "global_c": 64,
             "median_ms": round(median, 1),
             "tok_s": round(tok_s, 0),
             "mem_gb": round(mem_gb, 2),
@@ -188,6 +193,7 @@ def run_sweep():
     # =========================================================
     best_phase2 = max(results, key=lambda x: x["tok_s"])
     print(f"\n=== Phase 3: local/global chunk sweep (best from Phase 2: n_state={best_phase2['n_state']}, window={best_phase2['window']}) ===")
+    print(f"Fixed: chunk={best_phase2['chunk']}, window={best_phase2['window']}, n_state={best_phase2['n_state']}")
 
     local_chunks = [32, 64, 128, 256]
     global_chunks = [32, 64, 128, 256]
@@ -207,7 +213,8 @@ def run_sweep():
                 act="relu2",
             )
             median, tok_s = build_and_bench(
-                model_cfg, logo_local_chunk_size=lc, logo_global_chunk_size=gc
+                model_cfg, logo_local_chunk_size=lc, logo_global_chunk_size=gc,
+                logo_n_state=best_phase2["n_state"],
             )
 
             mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(lc, gc) * 256 * 4 / 1e9)
@@ -250,6 +257,7 @@ def run_sweep():
             logo_local_chunk_size=best_phase3["local_c"],
             logo_global_chunk_size=best_phase3["global_c"],
             logo_reinject_chunk_size=rc,
+            logo_n_state=best_phase3["n_state"],
         )
 
         mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(best_phase3["local_c"], best_phase3["global_c"], rc) * 256 * 4 / 1e9)
@@ -307,6 +315,7 @@ def run_sweep():
                 logo_local_chunk_size=lg["local_c"],
                 logo_global_chunk_size=lg["global_c"],
                 logo_reinject_chunk_size=ri["reinject_c"],
+                logo_n_state=best_phase3["n_state"],
             )
 
             mem_gb = 0.05 + (BATCH_SIZE * SEQ_LEN * max(lg["local_c"], lg["global_c"], ri["reinject_c"]) * 256 * 4 / 1e9)
