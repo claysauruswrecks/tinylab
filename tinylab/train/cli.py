@@ -721,6 +721,104 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="LoGo: global branch pooling ratio (default: 4). Ignored unless --logo.",
     )
+    # LoGo attention config flags
+    p.add_argument(
+        "--logo-local-mode",
+        type=str,
+        default=None,
+        choices=["swa", "ssd"],
+        help="LoGo: local branch mode (default: ssd). Ignored unless --logo.",
+    )
+    p.add_argument(
+        "--logo-gate",
+        action="store_true",
+        default=False,
+        help="LoGo: enable learned gate MLP. Ignored unless --logo.",
+    )
+    p.add_argument(
+        "--logo-ctx-norm",
+        action="store_true",
+        default=False,
+        help="LoGo: enable ContextNorm head-wise RMSNorm. Ignored unless --logo.",
+    )
+    p.add_argument(
+        "--logo-hymba",
+        action="store_true",
+        default=False,
+        help="LoGo: enable Hymba-style per-channel blending. Ignored unless --logo.",
+    )
+    p.add_argument(
+        "--logo-window",
+        type=int,
+        default=None,
+        help="LoGo: override window for LoGo local branch (default: use --window).",
+    )
+    p.add_argument(
+        "--logo-local-window",
+        type=int,
+        default=None,
+        help="LoGo: override window size for local branch.",
+    )
+    p.add_argument(
+        "--logo-local-chunk-size",
+        type=int,
+        default=None,
+        help="LoGo: chunk size for local SSD branch.",
+    )
+    p.add_argument(
+        "--logo-global-window",
+        type=int,
+        default=None,
+        help="LoGo: override window for global branch.",
+    )
+    p.add_argument(
+        "--logo-global-chunk-size",
+        type=int,
+        default=None,
+        help="LoGo: chunk size for global SSD branch.",
+    )
+    p.add_argument(
+        "--chunk-size",
+        type=int,
+        default=None,
+        help="SSD chunk size (legacy compat — prefer logo_local/global_chunk_size).",
+    )
+    p.add_argument(
+        "--logo-local-recurrent",
+        action="store_true",
+        default=False,
+        help="LoGo: sequential chunk loop for local SSD branch.",
+    )
+    p.add_argument(
+        "--logo-global-recurrent",
+        action="store_true",
+        default=False,
+        help="LoGo: sequential chunk loop for global SSD branch.",
+    )
+    p.add_argument(
+        "--logo-n-state",
+        type=int,
+        default=None,
+        help="LoGo: SSM state dim per head for SSD (overrides d_head//2).",
+    )
+    p.add_argument(
+        "--logo-dt-min",
+        type=float,
+        default=None,
+        help="LoGo: minimum delta for SSD.",
+    )
+    p.add_argument(
+        "--logo-dt-max",
+        type=float,
+        default=None,
+        help="LoGo: maximum delta for SSD.",
+    )
+    p.add_argument(
+        "--logo-reinject-chunk-size",
+        type=int,
+        default=None,
+        help="LoGo: chunk size for re-inject SSD (layer0_out cross-sequence mixing).",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

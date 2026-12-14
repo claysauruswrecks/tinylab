@@ -220,6 +220,189 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if args.extension_mode is not None:
         object.__setattr__(config.model, "extension_mode", args.extension_mode)
         warnings.warn(f"Extension mode: {args.extension_mode}")
+    # LoGo attention: auxiliary flags
+    if hasattr(args, "logo_local_mode") and args.logo_local_mode is not None:
+        object.__setattr__(config.model, "logo_local_mode", args.logo_local_mode)
+        warnings.warn(f"LoGo local mode: {args.logo_local_mode}")
+    if hasattr(args, "logo_gate") and args.logo_gate:
+        object.__setattr__(config.model, "logo_gate", True)
+        warnings.warn("LoGo gate: enabled")
+    if hasattr(args, "logo_ctx_norm") and args.logo_ctx_norm:
+        object.__setattr__(config.model, "logo_ctx_norm", True)
+        warnings.warn("LoGo context norm: enabled")
+    if hasattr(args, "logo_hymba") and args.logo_hymba:
+        object.__setattr__(config.model, "logo_hymba", True)
+        warnings.warn("LoGo HybA: enabled")
+    if hasattr(args, "logo_window") and args.logo_window is not None:
+        object.__setattr__(config.model, "logo_window", args.logo_window)
+        warnings.warn(f"LoGo window: {args.logo_window}")
+    if hasattr(args, "logo_local_window") and args.logo_local_window is not None:
+        object.__setattr__(config.model, "logo_local_window", args.logo_local_window)
+        warnings.warn(f"LoGo local window: {args.logo_local_window}")
+    if hasattr(args, "logo_local_chunk_size") and args.logo_local_chunk_size is not None:
+        object.__setattr__(config.model, "logo_local_chunk_size", args.logo_local_chunk_size)
+        warnings.warn(f"LoGo local chunk size: {args.logo_local_chunk_size}")
+    if hasattr(args, "logo_global_window") and args.logo_global_window is not None:
+        object.__setattr__(config.model, "logo_global_window", args.logo_global_window)
+        warnings.warn(f"LoGo global window: {args.logo_global_window}")
+    if hasattr(args, "logo_global_chunk_size") and args.logo_global_chunk_size is not None:
+        object.__setattr__(config.model, "logo_global_chunk_size", args.logo_global_chunk_size)
+        warnings.warn(f"LoGo global chunk size: {args.logo_global_chunk_size}")
+    if hasattr(args, "logo_local_recurrent") and args.logo_local_recurrent:
+        object.__setattr__(config.model, "logo_local_recurrent", True)
+        warnings.warn("LoGo local recurrent: enabled")
+    if hasattr(args, "logo_global_recurrent") and args.logo_global_recurrent:
+        object.__setattr__(config.model, "logo_global_recurrent", True)
+        warnings.warn("LoGo global recurrent: enabled")
+    if hasattr(args, "logo_n_state") and args.logo_n_state is not None:
+        object.__setattr__(config.model, "logo_n_state", args.logo_n_state)
+        warnings.warn(f"LoGo n_state: {args.logo_n_state}")
+    if hasattr(args, "logo_dt_min") and args.logo_dt_min is not None:
+        object.__setattr__(config.model, "logo_dt_min", args.logo_dt_min)
+        warnings.warn(f"LoGo dt_min: {args.logo_dt_min}")
+    if hasattr(args, "logo_dt_max") and args.logo_dt_max is not None:
+        object.__setattr__(config.model, "logo_dt_max", args.logo_dt_max)
+        warnings.warn(f"LoGo dt_max: {args.logo_dt_max}")
+    if hasattr(args, "logo_reinject_chunk_size") and args.logo_reinject_chunk_size is not None:
+        object.__setattr__(config.model, "logo_reinject_chunk_size", args.logo_reinject_chunk_size)
+        warnings.warn(f"LoGo reinject chunk size: {args.logo_reinject_chunk_size}")
+    # Composition model overrides
+    if hasattr(args, "n_rounds") and args.n_rounds is not None:
+        object.__setattr__(config.model, "n_rounds", args.n_rounds)
+        warnings.warn(f"Composition n_rounds: {args.n_rounds}")
+    if hasattr(args, "depth_scale") and args.depth_scale is not None:
+        object.__setattr__(config.model, "depth_scale", args.depth_scale)
+        warnings.warn(f"Composition depth_scale: {args.depth_scale}")
+    if hasattr(args, "sample_softmax") and args.sample_softmax:
+        object.__setattr__(config.model, "adaptive_softmax_sample_softmax", True)
+        warnings.warn("Sampled softmax: enabled")
+    # MoE / gating
+    if hasattr(args, "n_experts") and args.n_experts is not None:
+        object.__setattr__(config.model, "k_experts", args.n_experts)
+        warnings.warn(f"MoE n_experts: {args.n_experts}")
+    # FPRM / Phase 4
+    if hasattr(args, "fp_thresh") and args.fp_thresh is not None:
+        object.__setattr__(config.model, "fp_thresh", args.fp_thresh)
+        warnings.warn(f"FPRM fp_thresh: {args.fp_thresh}")
+    if hasattr(args, "max_iter") and args.max_iter is not None:
+        object.__setattr__(config.model, "max_iter", args.max_iter)
+        warnings.warn(f"FPRM max_iter: {args.max_iter}")
+    if hasattr(args, "stepsize") and args.stepsize is not None:
+        object.__setattr__(config.model, "stepsize", args.stepsize)
+        warnings.warn(f"FPRM stepsize: {args.stepsize}")
+    if hasattr(args, "stepsize_decay") and args.stepsize_decay is not None:
+        object.__setattr__(config.model, "stepsize_decay", args.stepsize_decay)
+        warnings.warn(f"FPRM stepsize_decay: {args.stepsize_decay}")
+    if hasattr(args, "decay_patience") and args.decay_patience is not None:
+        object.__setattr__(config.model, "decay_patience", args.decay_patience)
+        warnings.warn(f"FPRM decay_patience: {args.decay_patience}")
+    if hasattr(args, "init_std") and args.init_std is not None:
+        object.__setattr__(config.model, "init_std", args.init_std)
+        warnings.warn(f"FPRM init_std: {args.init_std}")
+    if hasattr(args, "fixed_init") and args.fixed_init:
+        object.__setattr__(config.model, "fixed_init", True)
+        warnings.warn("FPRM fixed_init: enabled")
+    if hasattr(args, "training_mode") and args.training_mode is not None:
+        object.__setattr__(config.model, "training_mode", args.training_mode)
+        warnings.warn(f"FPRM training_mode: {args.training_mode}")
+    # Sandwich looped
+    if hasattr(args, "prelude_layers") and args.prelude_layers is not None:
+        object.__setattr__(config.model, "prelude_layers", args.prelude_layers)
+        warnings.warn(f"Looped prelude_layers: {args.prelude_layers}")
+    if hasattr(args, "core_blocks") and args.core_blocks is not None:
+        object.__setattr__(config.model, "core_blocks", args.core_blocks)
+        warnings.warn(f"Looped core_blocks: {args.core_blocks}")
+    if hasattr(args, "loop_r") and args.loop_r is not None:
+        object.__setattr__(config.model, "loop_r", args.loop_r)
+        warnings.warn(f"Looped loop_r: {args.loop_r}")
+    if hasattr(args, "coda_layers") and args.coda_layers is not None:
+        object.__setattr__(config.model, "coda_layers", args.coda_layers)
+        warnings.warn(f"Looped coda_layers: {args.coda_layers}")
+    # MoE routing
+    if hasattr(args, "moe_routing") and args.moe_routing:
+        object.__setattr__(config.model, "moe_routing", True)
+        warnings.warn("MoE routing: enabled")
+    if hasattr(args, "moe_routes") and args.moe_routes is not None:
+        object.__setattr__(config.model, "moe_routes", args.moe_routes)
+        warnings.warn(f"MoE routes: {args.moe_routes}")
+    # Early exit
+    if hasattr(args, "early_exit") and args.early_exit:
+        object.__setattr__(config.model, "early_exit", True)
+        warnings.warn("Early exit: enabled")
+    if hasattr(args, "exit_threshold") and args.exit_threshold is not None:
+        object.__setattr__(config.model, "exit_threshold", args.exit_threshold)
+        warnings.warn(f"Early exit threshold: {args.exit_threshold}")
+    if hasattr(args, "exit_patience") and args.exit_patience is not None:
+        object.__setattr__(config.model, "exit_patience", args.exit_patience)
+        warnings.warn(f"Early exit patience: {args.exit_patience}")
+    if hasattr(args, "max_r") and args.max_r is not None:
+        object.__setattr__(config.model, "max_r", args.max_r)
+        warnings.warn(f"max_r: {args.max_r}")
+    # MoL layers
+    if hasattr(args, "mol_layers") and args.mol_layers is not None and args.mol_layers.strip():
+        mol_layers = tuple(int(x) for x in args.mol_layers.split(","))
+        object.__setattr__(config.model, "mol_layers", mol_layers)
+        warnings.warn(f"MoL layers: {mol_layers}")
+    # Reinforce / reasoning
+    if hasattr(args, "reinforce_lambda") and args.reinforce_lambda is not None:
+        object.__setattr__(config.model, "reinforce_lambda", args.reinforce_lambda)
+        warnings.warn(f"Reinforce lambda: {args.reinforce_lambda}")
+    if hasattr(args, "reinforce_advantage_clip") and args.reinforce_advantage_clip is not None:
+        object.__setattr__(config.model, "reinforce_advantage_clip", args.reinforce_advantage_clip)
+        warnings.warn(f"Reinforce advantage_clip: {args.reinforce_advantage_clip}")
+    if hasattr(args, "reinforce_baseline") and args.reinforce_baseline is not None:
+        object.__setattr__(config.model, "reinforce_baseline", args.reinforce_baseline)
+        warnings.warn(f"Reinforce baseline: {args.reinforce_baseline}")
+    if hasattr(args, "reinforce_baseline_alpha") and args.reinforce_baseline_alpha is not None:
+        object.__setattr__(config.model, "reinforce_baseline_alpha", args.reinforce_baseline_alpha)
+        warnings.warn(f"Reinforce baseline_alpha: {args.reinforce_baseline_alpha}")
+    if hasattr(args, "reinforcement_weight") and args.reinforcement_weight is not None:
+        object.__setattr__(config.model, "reinforcement_weight", args.reinforcement_weight)
+        warnings.warn(f"Reinforcement_weight: {args.reinforcement_weight}")
+    if hasattr(args, "reasoning_mode") and args.reasoning_mode is not None:
+        object.__setattr__(config.model, "reasoning_mode", args.reasoning_mode)
+        warnings.warn(f"Reasoning mode: {args.reasoning_mode}")
+    if hasattr(args, "thought_max_length") and args.thought_max_length is not None:
+        object.__setattr__(config.model, "thought_max_length", args.thought_max_length)
+        warnings.warn(f"Thought max_length: {args.thought_max_length}")
+    if hasattr(args, "thought_max_len") and args.thought_max_len is not None:
+        object.__setattr__(config.model, "thought_max_len", args.thought_max_len)
+        warnings.warn(f"Thought max_len: {args.thought_max_len}")
+    if hasattr(args, "thought_min_length") and args.thought_min_length is not None:
+        object.__setattr__(config.model, "thought_min_length", args.thought_min_length)
+        warnings.warn(f"Thought min_length: {args.thought_min_length}")
+    if hasattr(args, "thought_min_len") and args.thought_min_len is not None:
+        object.__setattr__(config.model, "thought_min_len", args.thought_min_len)
+        warnings.warn(f"Thought min_len: {args.thought_min_len}")
+    if hasattr(args, "thought_temp") and args.thought_temp is not None:
+        object.__setattr__(config.model, "thought_temp", args.thought_temp)
+        warnings.warn(f"Thought temp: {args.thought_temp}")
+    if hasattr(args, "thought_temperature") and args.thought_temperature is not None:
+        object.__setattr__(config.model, "thought_temperature", args.thought_temperature)
+        warnings.warn(f"Thought temperature: {args.thought_temperature}")
+    if hasattr(args, "thought_top_p") and args.thought_top_p is not None:
+        object.__setattr__(config.model, "thought_top_p", args.thought_top_p)
+        warnings.warn(f"Thought top_p: {args.thought_top_p}")
+    # Route stat
+    if hasattr(args, "route_stat") and args.route_stat is not None:
+        object.__setattr__(config.model, "route_stat", args.route_stat)
+        warnings.warn(f"Route stat: {args.route_stat}")
+    # Disable / coconut / latent / seq_len_cap / top_p
+    if hasattr(args, "disabled") and args.disabled:
+        object.__setattr__(config.model, "disabled", True)
+        warnings.warn("Model disabled: enabled")
+    if hasattr(args, "coconut") and args.coconut:
+        object.__setattr__(config.model, "coconut", True)
+        warnings.warn("Coconut: enabled")
+    if hasattr(args, "latent_tokens") and args.latent_tokens is not None:
+        object.__setattr__(config.model, "latent_tokens", args.latent_tokens)
+        warnings.warn(f"Latent tokens: {args.latent_tokens}")
+    if hasattr(args, "seq_len_cap") and args.seq_len_cap is not None:
+        object.__setattr__(config.model, "seq_len_cap", args.seq_len_cap)
+        warnings.warn(f"Seq len cap: {args.seq_len_cap}")
+    if hasattr(args, "top_p") and args.top_p is not None:
+        object.__setattr__(config.model, "top_p", args.top_p)
+        warnings.warn(f"Top_p: {args.top_p}")
     if args.loss is not None:
         warnings.warn(f"Loss type: {args.loss}")
     if args.d_head is not None:
@@ -389,6 +572,10 @@ def assemble_model_kwargs(args: argparse.Namespace, config: Config) -> dict:
             model_kwargs["logo"] = True
             model_kwargs["logo_pool_ratio"] = getattr(config.model, "logo_pool_ratio", 4)
             model_kwargs["logo_local_mode"] = getattr(config.model, "logo_local_mode", "swa")
+            model_kwargs["logo_gate"] = getattr(config.model, "logo_gate", False)
+            model_kwargs["logo_ctx_norm"] = getattr(config.model, "logo_ctx_norm", False)
+            model_kwargs["logo_hymba"] = getattr(config.model, "logo_hymba", False)
+            model_kwargs["logo_window"] = getattr(config.model, "logo_window", None)
             model_kwargs["logo_local_window"] = getattr(config.model, "logo_local_window", None)
             model_kwargs["logo_local_chunk_size"] = getattr(config.model, "logo_local_chunk_size", None)
             model_kwargs["logo_global_window"] = getattr(config.model, "logo_global_window", None)

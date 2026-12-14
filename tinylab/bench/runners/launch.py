@@ -416,6 +416,42 @@ def build_train_args(
         args.append("--logo")
     if experiment.logo_pool_ratio is not None:
         args.extend(["--logo-pool-ratio", str(experiment.logo_pool_ratio)])
+    if experiment.logo_local_mode is not None:
+        args.extend(["--logo-local-mode", str(experiment.logo_local_mode)])
+    if experiment.logo_gate:
+        args.append("--logo-gate")
+    if experiment.logo_ctx_norm:
+        args.append("--logo-ctx-norm")
+    if experiment.logo_hymba:
+        args.append("--logo-hymba")
+    if experiment.logo_window is not None:
+        args.extend(["--logo-window", str(experiment.logo_window)])
+    if experiment.logo_local_window is not None:
+        args.extend(["--logo-local-window", str(experiment.logo_local_window)])
+    if experiment.logo_local_chunk_size is not None:
+        args.extend(["--logo-local-chunk-size", str(experiment.logo_local_chunk_size)])
+    if experiment.logo_global_window is not None:
+        args.extend(["--logo-global-window", str(experiment.logo_global_window)])
+    if experiment.logo_global_chunk_size is not None:
+        args.extend(["--logo-global-chunk-size", str(experiment.logo_global_chunk_size)])
+    if experiment.chunk_size is not None:
+        args.extend(["--chunk-size", str(experiment.chunk_size)])
+    if experiment.logo_local_recurrent:
+        args.append("--logo-local-recurrent")
+    if experiment.logo_global_recurrent:
+        args.append("--logo-global-recurrent")
+    if experiment.logo_n_state is not None:
+        args.extend(["--logo-n-state", str(experiment.logo_n_state)])
+    if experiment.logo_dt_min is not None:
+        args.extend(["--logo-dt-min", str(experiment.logo_dt_min)])
+    if experiment.logo_dt_max is not None:
+        args.extend(["--logo-dt-max", str(experiment.logo_dt_max)])
+    if experiment.logo_reinject_chunk_size is not None:
+        args.extend(["--logo-reinject-chunk-size", str(experiment.logo_reinject_chunk_size)])
+    if experiment.nope_layers is not None:
+        args.extend(["--nope-layers", str(experiment.nope_layers)])
+    if experiment.depth_scale is not None:
+        args.extend(["--depth-scale", str(experiment.depth_scale)])
 
     # Attention config (GQA/MQA)
     if experiment.d_head is not None:

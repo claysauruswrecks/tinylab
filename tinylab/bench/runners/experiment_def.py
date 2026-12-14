@@ -162,6 +162,27 @@ class ExperimentDef:
     # LoGo attention (arXiv:2608.29539)
     logo: bool = False
     logo_pool_ratio: int | None = None
+    logo_local_mode: str | None = None
+    logo_gate: bool = False
+    logo_ctx_norm: bool = False
+    logo_hymba: bool = False
+    logo_window: int | None = None
+    logo_local_window: int | None = None
+    logo_local_chunk_size: int | None = None
+    logo_global_window: int | None = None
+    logo_global_chunk_size: int | None = None
+    chunk_size: int | None = None
+    logo_local_recurrent: bool = False
+    logo_global_recurrent: bool = False
+    logo_n_state: int | None = None
+    logo_dt_min: float | None = None
+    logo_dt_max: float | None = None
+    logo_reinject_chunk_size: int | None = None
+    # Composition model extras
+    nope_layers: int | None = None
+    depth_scale: str | None = None
+    # Imitation / unlikelihood / stochastic / venom / wasi / mol / hapax / lookup
+    imitation_use_hidden_mse: bool = False
 
     # Attention config (GQA/MQA)
     d_head: int | None = None
@@ -279,6 +300,24 @@ class ExperimentDef:
             mol_layers=d.get("mol_layers"),
             logo=bool(d.get("logo", False)),
             logo_pool_ratio=d.get("logo_pool_ratio"),
+            logo_local_mode=d.get("logo_local_mode"),
+            logo_gate=bool(d.get("logo_gate", False)),
+            logo_ctx_norm=bool(d.get("logo_ctx_norm", False)),
+            logo_hymba=bool(d.get("logo_hymba", False)),
+            logo_window=d.get("logo_window"),
+            logo_local_window=d.get("logo_local_window"),
+            logo_local_chunk_size=d.get("logo_local_chunk_size"),
+            logo_global_window=d.get("logo_global_window"),
+            logo_global_chunk_size=d.get("logo_global_chunk_size"),
+            chunk_size=d.get("chunk_size"),
+            logo_local_recurrent=bool(d.get("logo_local_recurrent", False)),
+            logo_global_recurrent=bool(d.get("logo_global_recurrent", False)),
+            logo_n_state=d.get("logo_n_state"),
+            logo_dt_min=d.get("logo_dt_min"),
+            logo_dt_max=d.get("logo_dt_max"),
+            logo_reinject_chunk_size=d.get("logo_reinject_chunk_size"),
+            nope_layers=d.get("nope_layers"),
+            depth_scale=d.get("depth_scale"),
             d_head=d.get("d_head"),
             kv_heads=d.get("kv_heads"),
             q_heads=d.get("q_heads"),
