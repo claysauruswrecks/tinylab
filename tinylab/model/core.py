@@ -107,7 +107,10 @@ class Block(nn.Module):
         logo_n_state: int | None = None,
         logo_dt_min: float = 0.001,
         logo_dt_max: float = 0.1,
-        logo_local_mode: str = "swa",  # "swa" or "ssd" for local branch
+        logo_local_mode: str = "ssd",  # "swa" or "ssd" for local branch
+        logo_gate: bool = False,  # Enable learned gate MLP
+        logo_ctx_norm: bool = False,  # Enable ContextNorm head-wise RMSNorm
+        logo_hymba: bool = False,  # Enable Hymba-style per-channel blending
         logo_window: int | None = None,  # Override window for LoGo local branch (None = use window)
         logo_local_window: int | None = None,  # Override window size for local branch
         logo_local_chunk_size: int | None = None,  # Chunk size for local SSD branch
@@ -135,6 +138,9 @@ class Block(nn.Module):
                     dt_max=logo_dt_max,
                     c=c,
                     logo_local_mode=logo_local_mode,
+                    logo_gate=logo_gate,
+                    logo_ctx_norm=logo_ctx_norm,
+                    logo_hymba=logo_hymba,
                     logo_window=logo_window,
                     logo_local_window=logo_local_window,
                     logo_local_chunk_size=logo_local_chunk_size,

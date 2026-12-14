@@ -93,6 +93,9 @@ class LoGoAttention(nn.Module):
         logo_global_recurrent: bool = False,  # Sequential chunk loop for global SSD
         logo_mode: str = "full",  # "full" = layer 0 (gate+blend+SWA-aug), "local" = layers 1-4 (SSD only)
         logo_shared_ssd: SSD | None = None,  # Shared SSD instance for cross-block weight tying
+        logo_gate: bool = False,  # Enable learned gate MLP
+        logo_ctx_norm: bool = False,  # Enable ContextNorm head-wise RMSNorm
+        logo_hymba: bool = False,  # Enable Hymba-style per-channel blending
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -141,16 +144,15 @@ class LoGoAttention(nn.Module):
         # Global branch: SSD (Mamba-3 chunkwise, no pooling).
         self._init_ssd(d_model, q_heads, d_head)
 
-        # --- Experimental component flags (Change 3, 7, 8: disabled by default) ---
-        # All implemented components stay in codebase, disabled via flags for future experiments.
-        self.logo_gate = False       # Gate MLP (Change 8: direct blend)
-        self.logo_ctx_norm = False   # ContextNorm (Change 3: removed)
-        self.logo_hymba = False      # Hymba blending (Change 3: removed)
+        # --- Experimental component flags (Change 3, 7, 8: enabled via config) ---
+        # All implemented components stay in codebase, controlled via config flags.
+        self.logo_gate = logo_gate       # Gate MLP (Change 8: direct blend when False)
+        self.logo_ctx_norm = logo_ctx_norm   # ContextNorm (Change 3: disabled when False)
+        self.logo_hymba = logo_hymba      # Hymba blending (Change 3: disabled when False)
         self.logo_kv_aug = False     # KV augmentation (Change 7: removed)
 
         # --- Learned gate: sigmoid MLP that maps h -> g in [0, 1]. ---
-        # Only active in "full" mode. Disabled by default (Change 8: direct blend).
-        # Enable via config flag `enable_logo_gate` for experiments on other architectures.
+        # Only active in "full" mode. Controlled by `logo_gate` config flag.
         if self.logo_mode == "full":
             self._logo_gate_mlp = nn.Sequential(
                 nn.LayerNorm(d_model),
@@ -163,16 +165,14 @@ class LoGoAttention(nn.Module):
                 self._logo_gate_mlp[-1].bias.fill_(0.5)  # sigmoid(0.5) ~ 0.62
 
         # --- ContextNorm: head-wise RMSNorm per branch (paper Eq. 9). ---
-        # Only active in "full" mode. Disabled by default (Change 3: removed).
-        # Enable via config flag `enable_logo_ctx_norm` for experiments on other architectures.
+        # Only active in "full" mode. Controlled by `logo_ctx_norm` config flag.
         if self.logo_mode == "full":
             self._logo_ctx_norm_local = nn.Parameter(torch.ones(q_heads))
             self._logo_ctx_norm_global = nn.Parameter(torch.ones(q_heads))
             self._logo_ctx_norm_eps = 1e-5
 
         # --- Hymba-style learnable blending ---
-        # Only active in "full" mode. Disabled by default (Change 3: removed).
-        # Enable via config flag `enable_logo_hymba` for experiments on other architectures.
+        # Only active in "full" mode. Controlled by `logo_hymba` config flag (default False).
         if self.logo_mode == "full":
             self._logo_blend_beta1 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]
             self._logo_blend_beta2 = nn.Parameter(torch.ones(q_heads, d_head))  # [n_heads, d_head]

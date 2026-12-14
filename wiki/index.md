@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 337
+Total wiki pages: 341
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-08 | Total pages: 339
+> Updated: 2026-12-13 | Total pages: 341
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -64,6 +64,8 @@ Total wiki pages: 337
 ||- [[gated-deltanet-2|Gated DeltaNet-2]] — Decoupled erase/write gates in delta-rule linear attention; recurrent+SWA hybrid; NVIDIA 2026
 ||- [[hybrid-model|HybridModel]] — 3 SWA layers (learning capacity) + 3 LinearAttentionBlock layers (O(T) throughput) combined in one model
 |||- [[hybrid-ssm-attention-fusion|Hybrid SSM-Attention Fusion]] — **NEW 2026-12-08** — SISA (score-level fusion), MARCH (state anchors), Hymba (learnable output scaling), MemMamba (threshold cross-token attention), Harmonic (hierarchical timescales), TransXSSM (unified RoPE). Comparison matrix and recommendations for global→local state influence.
+||- [[logo-enable-minimal-impact|LoGo Enable — Minimal Impact Plan]] — **2026-12-13** — Implementation plan for enabling LoGo local attention with <10% throughput overhead; 5.5% FLOPs increase; Mamba-3 simplification analysis (SSA replaces SWA); gradient flow restoration for 35% of dead params.
+||- [[logo-enable-implementation-plan|LoGo Enable — Implementation Plan]] — **NEW 2026-12-13** — Detailed plan for Steps 1-3: SWA local branch with independent projections (3.6% overhead), learnable gate MLP (negligible), ContextNorm (negligible). Combined overhead ~3.7%.
 |- [[linear-attention-block|LinearAttentionBlock]] — Core attention block for V2Model: O(T) gated linear attention with learned PE, no RoPE, no masking
 |- [[logit-bias|LogitBias]] — Optional unigram vocabulary bias added to logits before softmax; corrects for frequency imbalance on rare tokens
 |- [[qk-norm|QK Normalization]] — Query/key normalization after projection, before SDPA dot product; stabilizes attention gradients
@@ -275,6 +277,7 @@ Total wiki pages: 337
 ||- [[gene-extrapolation-scale|GeNE — Context Length Extension via Generalized Extrapolation Scale]] — Batch-wise random scaling of extrapolation ratio. ACL 2024 Findings.
 ||- [[growlength|GrowLength — Accelerating LLM Pretraining by Progressively Growing Training Length]] — Continuous length growth from 128 to 1024 tokens. ICLR 2024.
 ||- [[ssd-rope-research-summary|SSD Attention and RoPE — Research Summary]] — SSD (Mamba-2) intra-chunk attention with RoPE: why intra-chunk needs rope_base but not YaRN; Nemotron-H vs Jamba vs Kimi Linear comparative analysis
+- [[final-composition-checkpoint-inspection|Final CompositionModel Checkpoint Inspection]] — 936K params, 5 blocks, 2 rounds, LoGo SSD weight tying, gradient flow analysis
 
 ## 2026-11-08: Throughput Discrepancy Analysis
 

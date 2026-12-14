@@ -150,7 +150,10 @@ class ModelConfig(BaseModel):
     # LoGo attention (arXiv:2608.29539) — dynamic local-global coupling
     logo: bool = False  # Enable LoGo attention (replaces SWA in swa layers)
     logo_pool_ratio: int = 4  # Global branch pooling ratio
-    logo_local_mode: str = "swa"  # "swa" = sliding window, "ssd" = SSD for local branch
+    logo_local_mode: str = "ssd"  # "swa" = sliding window, "ssd" = SSD for local branch
+    logo_gate: bool = False  # Enable learned gate MLP (Change 8: direct 50/50 blend when False)
+    logo_ctx_norm: bool = False  # Enable ContextNorm head-wise RMSNorm (Change 3: disabled when False)
+    logo_hymba: bool = False  # Enable Hymba-style per-channel blending (disabled by default)
     logo_window: int | None = None  # Override window for LoGo local branch (None = use window)
     logo_local_window: int | None = None  # Override window size for local branch (replaces logo_window)
     logo_local_chunk_size: int | None = None  # Chunk size for local SSD branch (overrides chunk_size)
@@ -397,6 +400,9 @@ class ModelConfig(BaseModel):
             "logo",
             "logo_pool_ratio",
             "logo_local_mode",
+            "logo_gate",
+            "logo_ctx_norm",
+            "logo_hymba",
             "logo_window",
             "logo_local_window",
             "logo_local_chunk_size",
@@ -614,6 +620,9 @@ class ModelConfig(BaseModel):
             "logo",
             "logo_pool_ratio",
             "logo_local_mode",
+            "logo_gate",
+            "logo_ctx_norm",
+            "logo_hymba",
             "logo_window",
             "logo_local_window",
             "logo_local_chunk_size",
