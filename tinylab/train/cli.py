@@ -819,6 +819,20 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="LoGo: chunk size for re-inject SSD (layer0_out cross-sequence mixing).",
     )
+    p.add_argument(
+        "--logo-anchor-local-mode",
+        type=str,
+        default=None,
+        choices=["swa", "ssd"],
+        help="LoGo: local mode for layer0 (anchor) block (default: swa). Ignored unless --logo.",
+    )
+    p.add_argument(
+        "--logo-looped-local-mode",
+        type=str,
+        default=None,
+        choices=["swa", "ssd"],
+        help="LoGo: local mode for looped blocks (default: ssd). Ignored unless --logo.",
+    )
     # Attention config (GQA/MQA)
     p.add_argument(
         "--d-head",

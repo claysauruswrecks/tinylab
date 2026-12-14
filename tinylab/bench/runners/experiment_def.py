@@ -178,6 +178,8 @@ class ExperimentDef:
     logo_dt_min: float | None = None
     logo_dt_max: float | None = None
     logo_reinject_chunk_size: int | None = None
+    logo_anchor_local_mode: str | None = None
+    logo_looped_local_mode: str | None = None
     # Composition model extras
     nope_layers: int | None = None
     depth_scale: str | None = None
@@ -316,6 +318,8 @@ class ExperimentDef:
             logo_dt_min=d.get("logo_dt_min"),
             logo_dt_max=d.get("logo_dt_max"),
             logo_reinject_chunk_size=d.get("logo_reinject_chunk_size"),
+            logo_anchor_local_mode=d.get("logo_anchor_local_mode"),
+            logo_looped_local_mode=d.get("logo_looped_local_mode"),
             nope_layers=d.get("nope_layers"),
             depth_scale=d.get("depth_scale"),
             d_head=d.get("d_head"),

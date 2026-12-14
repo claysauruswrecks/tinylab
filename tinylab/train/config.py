@@ -266,6 +266,12 @@ def apply_cli_overrides(args: argparse.Namespace, config: Config) -> None:
     if hasattr(args, "logo_reinject_chunk_size") and args.logo_reinject_chunk_size is not None:
         object.__setattr__(config.model, "logo_reinject_chunk_size", args.logo_reinject_chunk_size)
         warnings.warn(f"LoGo reinject chunk size: {args.logo_reinject_chunk_size}")
+    if hasattr(args, "logo_anchor_local_mode") and args.logo_anchor_local_mode is not None:
+        object.__setattr__(config.model, "logo_anchor_local_mode", args.logo_anchor_local_mode)
+        warnings.warn(f"LoGo anchor local mode: {args.logo_anchor_local_mode}")
+    if hasattr(args, "logo_looped_local_mode") and args.logo_looped_local_mode is not None:
+        object.__setattr__(config.model, "logo_looped_local_mode", args.logo_looped_local_mode)
+        warnings.warn(f"LoGo looped local mode: {args.logo_looped_local_mode}")
     # Composition model overrides
     if hasattr(args, "n_rounds") and args.n_rounds is not None:
         object.__setattr__(config.model, "n_rounds", args.n_rounds)

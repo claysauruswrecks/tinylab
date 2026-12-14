@@ -448,6 +448,10 @@ def build_train_args(
         args.extend(["--logo-dt-max", str(experiment.logo_dt_max)])
     if experiment.logo_reinject_chunk_size is not None:
         args.extend(["--logo-reinject-chunk-size", str(experiment.logo_reinject_chunk_size)])
+    if experiment.logo_anchor_local_mode is not None:
+        args.extend(["--logo-anchor-local-mode", str(experiment.logo_anchor_local_mode)])
+    if experiment.logo_looped_local_mode is not None:
+        args.extend(["--logo-looped-local-mode", str(experiment.logo_looped_local_mode)])
     if experiment.nope_layers is not None:
         args.extend(["--nope-layers", str(experiment.nope_layers)])
     if experiment.depth_scale is not None:
