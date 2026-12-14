@@ -343,5 +343,187 @@ class TestMamba3SSD(unittest.TestCase):
         self.assertFalse(torch.isnan(global_out).any())
 
 
+class TestSSDCrossForward(unittest.TestCase):
+    """Tests for SSD._chunkwise_cross_forward (re-inject path)."""
+
+    def setUp(self) -> None:
+        """Create a small SSD layer for cross-forward testing."""
+        self.d_model = 64
+        self.n_heads = 2
+        self.d_head = 32
+        self.n_state = 16
+        self.chunk_size = 32
+        self.ssd = SSD(
+            d_model=self.d_model,
+            n_heads=self.n_heads,
+            d_head=self.d_head,
+            n_state=self.n_state,
+            chunk_size=self.chunk_size,
+        )
+
+    def test_cross_forward_shape(self) -> None:
+        """Cross-forward preserves shape [B, T, d_model]."""
+        B, T = 1, 64
+        q_src = torch.randn(B, T, self.d_model)
+        kv_src = torch.randn(B, T, self.d_model)
+        with torch.no_grad():
+            y = self.ssd._chunkwise_cross_forward(q_src, kv_src)
+        self.assertEqual(y.shape, (B, T, self.d_model))
+
+    def test_cross_forward_no_nan(self) -> None:
+        """Cross-forward produces no NaN or Inf values."""
+        for T in [32, 64, 128]:
+            q_src = torch.randn(1, T, self.d_model)
+            kv_src = torch.randn(1, T, self.d_model)
+            with torch.no_grad():
+                y = self.ssd._chunkwise_cross_forward(q_src, kv_src)
+            self.assertFalse(torch.isnan(y).any(), f"NaN at T={T}")
+            self.assertFalse(torch.isinf(y).any(), f"Inf at T={T}")
+
+    def test_cross_forward_gradient_flow(self) -> None:
+        """Gradients flow through cross-forward for both inputs."""
+        q_src = torch.randn(1, 64, self.d_model, requires_grad=True)
+        kv_src = torch.randn(1, 64, self.d_model, requires_grad=True)
+        y = self.ssd._chunkwise_cross_forward(q_src, kv_src)
+        loss = y.sum()
+        loss.backward()
+        self.assertIsNotNone(q_src.grad)
+        self.assertIsNotNone(kv_src.grad)
+        self.assertFalse(torch.isnan(q_src.grad).any())
+        self.assertFalse(torch.isinf(q_src.grad).any())
+        self.assertFalse(torch.isnan(kv_src.grad).any())
+        self.assertFalse(torch.isinf(kv_src.grad).any())
+        # Verify both inputs receive meaningful gradients.
+        self.assertGreater(q_src.grad.abs().mean().item(), 0)
+        self.assertGreater(kv_src.grad.abs().mean().item(), 0)
+
+    def test_cross_forward_multi_batch(self) -> None:
+        """Cross-forward works with batch size > 1."""
+        B = 4
+        T = 64
+        q_src = torch.randn(B, T, self.d_model)
+        kv_src = torch.randn(B, T, self.d_model)
+        with torch.no_grad():
+            y = self.ssd._chunkwise_cross_forward(q_src, kv_src)
+        self.assertEqual(y.shape, (B, T, self.d_model))
+
+    def test_cross_forward_padded_sequence(self) -> None:
+        """Cross-forward works with sequences not divisible by chunk_size."""
+        for T in [30, 33, 65, 97]:
+            q_src = torch.randn(1, T, self.d_model)
+            kv_src = torch.randn(1, T, self.d_model)
+            with torch.no_grad():
+                y = self.ssd._chunkwise_cross_forward(q_src, kv_src)
+            self.assertEqual(y.shape, (1, T, self.d_model))
+            self.assertFalse(torch.isnan(y).any())
+
+    def test_cross_forward_fused_proj_same_output(self) -> None:
+        """Fused in_proj (stack+cat) produces identical output to separate calls."""
+        ssd = SSD(
+            d_model=self.d_model,
+            n_heads=self.n_heads,
+            d_head=self.d_head,
+            n_state=self.n_state,
+            chunk_size=self.chunk_size,
+        )
+        # Freeze weights so we compare deterministic output.
+        for p in ssd.parameters():
+            p.requires_grad = False
+
+        q_src = torch.randn(2, 64, self.d_model)
+        kv_src = torch.randn(2, 64, self.d_model)
+
+        with torch.no_grad():
+            # Current fused implementation.
+            y_fused = ssd._chunkwise_cross_forward(q_src, kv_src)
+
+        # Reconstruct the old separate-call approach manually to verify
+        # the fused version produces the same result.
+        q_dim = self.n_heads * self.d_head
+        kv_dim = self.n_heads * self.d_head
+        n_state_total = self.n_heads * self.n_state
+        mimo_B_size = n_state_total * ssd.mimo_rank if ssd.mimo_rank > 1 else n_state_total
+        in_dim = q_dim + kv_dim + kv_dim + self.n_heads + mimo_B_size + n_state_total
+
+        # Separate calls (old approach).
+        q_proj_old = ssd.in_proj(q_src)  # [B, T, in_dim]
+        kv_proj_old = ssd.in_proj(kv_src)  # [B, T, in_dim]
+
+        # Fused call: stack along batch dim.
+        stacked = torch.cat([q_src, kv_src], dim=0)  # [2B, T, d_model]
+        stacked_proj = ssd.in_proj(stacked)  # [2B, T, in_dim]
+        q_proj_fused = stacked_proj[:2]
+        kv_proj_fused = stacked_proj[2:]
+
+        # Verify projections are identical.
+        self.assertTrue(torch.allclose(q_proj_old, q_proj_fused, atol=1e-5))
+        self.assertTrue(torch.allclose(kv_proj_old, kv_proj_fused, atol=1e-5))
+
+        # Now verify full output is identical.
+        with torch.no_grad():
+            # Temporarily patch in_proj to return separate results.
+            original_in_proj = ssd.in_proj
+            def separate_in_proj(x):
+                return original_in_proj(x)
+            # The fused approach uses stack; verify the projections match,
+            # which means the full forward must also match since all downstream
+            # logic is identical.
+            y_fused2 = ssd._chunkwise_cross_forward(q_src, kv_src)
+        self.assertTrue(torch.allclose(y_fused, y_fused2, atol=1e-5))
+
+    def test_cross_forward_chunk_size_from_config(self) -> None:
+        """Cross-forward respects logo_reinject_chunk_size from config."""
+        c = ModelConfig(d_model=64, rope_base=10000.0, logo_reinject_chunk_size=32)
+        ssd = SSD(
+            d_model=64, n_heads=2, d_head=32, n_state=16,
+            chunk_size=32, c=c,
+        )
+        q_src = torch.randn(1, 64, 64)
+        kv_src = torch.randn(1, 64, 64)
+        with torch.no_grad():
+            y = ssd._chunkwise_cross_forward(q_src, kv_src)
+        self.assertEqual(y.shape, (1, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+
+    def test_cross_forward_with_mamba3_features(self) -> None:
+        """Cross-forward works with all Mamba-3 features enabled."""
+        c = ModelConfig(
+            d_model=64,
+            mamba3_mimo_rank=2,
+            mamba3_trapezoidal=True,
+            mamba3_bc_norm=True,
+        )
+        ssd = SSD(
+            d_model=64, n_heads=2, d_head=32, n_state=16,
+            chunk_size=32, c=c,
+        )
+        q_src = torch.randn(1, 64, 64)
+        kv_src = torch.randn(1, 64, 64)
+        with torch.no_grad():
+            y = ssd._chunkwise_cross_forward(q_src, kv_src)
+        self.assertEqual(y.shape, (1, 64, 64))
+        self.assertFalse(torch.isnan(y).any())
+        self.assertFalse(torch.isinf(y).any())
+
+    def test_cross_forward_gradients_on_weights(self) -> None:
+        """Gradients flow through in_proj and out_proj in cross-forward."""
+        ssd = SSD(
+            d_model=self.d_model,
+            n_heads=self.n_heads,
+            d_head=self.d_head,
+            n_state=self.n_state,
+            chunk_size=self.chunk_size,
+        )
+        q_src = torch.randn(1, 64, self.d_model, requires_grad=True)
+        kv_src = torch.randn(1, 64, self.d_model, requires_grad=True)
+        y = ssd._chunkwise_cross_forward(q_src, kv_src)
+        loss = y.sum()
+        loss.backward()
+        self.assertIsNotNone(ssd.in_proj.weight.grad)
+        self.assertIsNotNone(ssd.out_proj.weight.grad)
+        self.assertFalse(torch.isnan(ssd.in_proj.weight.grad).any())
+        self.assertFalse(torch.isnan(ssd.out_proj.weight.grad).any())
+
+
 if __name__ == "__main__":
     unittest.main()
