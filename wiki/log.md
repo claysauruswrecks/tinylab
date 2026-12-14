@@ -4,6 +4,71 @@
 > Format: `## [YYYY-MM-DD] action | subject`
 > Actions: ingest, update, query, lint, create, archive, delete
 
+## [2026-12-13] create | LoGo Enable — Minimal Impact Plan
+
+### Create
+- `concepts/logo-enable-minimal-impact.md` — **NEW** — Implementation plan for enabling LoGo local attention with <10% throughput overhead; 5.5% FLOPs increase; Mamba-3 simplification analysis (SSA replaces SWA); gradient flow restoration for 35% of dead params on Block 0.
+
+### Key Findings
+- **Mamba-3 simplification:** Replaced SWA with SSA (selective scan architecture). Mamba-3 = Mamba block without parallel convolution branch.
+- **Dead code paths:** 6 categories of disabled features (local heads, gate MLP, context norms, Hymba betas, KV aug, shared B_norm/C_norm) account for 42.5% of Block 0 params with no gradient.
+- **Root cause:** `logo_local_mode="ssd"` skips attention entirely; auxiliary flags hardcoded False.
+- **5.5% overhead:** Adding local attention (w=64) adds 6.46B FLOPs vs 118.45B SSD-only. Net ~5-7% throughput impact.
+- **Implementation steps:** 1) Enable `_local_attn_forward()` on Block 0, 2) Wire gate blending, 3) Optional ContextNorm, 4) Keep auxiliary features disabled.
+
+### Index
+- Updated total pages from 341 to 342
+- Added `logo-enable-implementation-plan` entry to Concepts section
+
+## [2026-12-13] inspect | Final CompositionModel Checkpoint — Structure, Gradient Flow, Weight Tying
+
+### Checkpoint Info
+- **File:** `final_composition__d256__5l256__lr0p01__uni__32768__20261213_0031.pt` (10.0 MB)
+- **Config:** `composition-d256-l3-r3-w128-optimized-smoketest.yaml`
+- **Run name:** composition-d_model256-n_layers5-window64-seq_len32768_20261213_0031
+- **Best val loss:** 2.5999 | **Step:** 530 | **Tokens seen:** 34,734,080
+
+### Model Structure
+- **Total params:** 936,133 (trainable: 936,133)
+- **n_rounds:** 2 | **n_blocks:** 5 | **n_looped:** 4 | **N (unrolled):** 8
+- **alpha:** 2.0 | **beta:** 0.125 | **re_inject:** False | **mol_enabled:** False
+- **layer_types:** ['swa', 'swa', 'swa', 'swa', 'swa']
+- **d_model:** 256 | **d_ff:** 128 | **window:** 64 | **vocab_size:** 256
+- **logo:** True | **logo_local_mode:** ssd
+
+### Architecture
+```
+x -> embedding (256x256) -> layer0 (anchor Block) -> [2 rounds of: 4 looped Blocks] -> RMSNorm -> tied_logits
+```
+Layer 0: Full LoGo mixer with local + global SSD + LoGo cross-attention heads.
+Layers 1-4: LoGo mixer with shared SSD + FFN.
+
+### Weight Tying
+- **Shared SSD:** All 5 blocks share one `_global_ssd` instance via `_logo_shared_ssd` (same object id). Verified.
+- **SSD global / SSD local:** Per-block separate instances (NOT shared).
+- **LoGo heads (local_wq/wk/wv/wo):** Each block has its own (NOT shared).
+
+### Gradient Flow (fresh backward pass, B=1, T=64)
+- **Good gradients:** 24 (32.9%)
+- **Zero gradients:** 18 (24.7%) — SSD global/local B/Norm/C norms (frozen SSM state params)
+- **No gradients:** 31 (42.5%) — LoGo context norms, blend betas, shared SSD B/Norm/C norms, LoGo local heads (layer 0), LoGo gate MLP
+- **NaN gradients:** 0 (0.0%)
+- **Per-block mean gradient range:** 1.34e-03 (Block 0) → 4.42e-03 (Block 4, deepest)
+
+### Verification
+- Checkpoint loads cleanly: 0 missing, 0 unexpected keys
+- Forward pass: works, outputs [B, vocab] logits
+- Backward pass: no NaN gradients, all blocks receive gradients
+- Generation: outputs repeated token [105] (expected for small model, 530 steps)
+
+### Files Created
+- `scripts/inspect_composition_final.py` — Repeatable inspection script
+- `wiki/final-composition-checkpoint-inspection.md` — Full inspection report
+
+### Update
+- `index.md` — Added final-composition-checkpoint-inspection entry
+- `index.md` — Updated page count and date
+
 ## [2026-12-08] create | Hybrid SSM-Attention Fusion — Frontier Literature Review
 
 ### Create

@@ -85,9 +85,12 @@ class CompositionModel(nn.Module):
         # LoGo hybrid attention
         logo: bool = False,
         logo_pool_ratio: int = 4,
-        logo_local_mode: str = "swa",  # DEPRECATED: use logo_anchor_local_mode + logo_looped_local_mode
+        logo_local_mode: str = "ssd",  # "swa" or "ssd" for local branch (DEPRECATED: use logo_anchor_local_mode + logo_looped_local_mode)
         logo_anchor_local_mode: str = "swa",  # "swa" or "ssd" for layer0 (anchor) local branch
         logo_looped_local_mode: str = "ssd",  # "swa" or "ssd" for looped blocks local branch
+        logo_gate: bool = False,  # Enable learned gate MLP
+        logo_ctx_norm: bool = False,  # Enable ContextNorm head-wise RMSNorm
+        logo_hymba: bool = False,  # Enable Hymba-style per-channel blending
         logo_window: int | None = None,  # Override window for LoGo local branch
         logo_local_window: int | None = None,  # Override window size for local branch
         logo_local_chunk_size: int | None = None,  # Chunk size for local SSD branch
@@ -117,6 +120,9 @@ class CompositionModel(nn.Module):
         self.stochastic_act = stochastic_act
         self.stochastic_sparsity = stochastic_sparsity
         self.venom_sparsity = venom_sparsity
+        self.logo_gate = logo_gate
+        self.logo_ctx_norm = logo_ctx_norm
+        self.logo_hymba = logo_hymba
         self.wasi_rank = wasi_rank
         self.n_shared = n_shared
         # Mixture of Layers
@@ -208,6 +214,9 @@ class CompositionModel(nn.Module):
                               logo_local_mode=local_mode,
                               logo_anchor_local_mode=logo_anchor_local_mode,
                               logo_looped_local_mode=logo_looped_local_mode,
+                              logo_gate=logo_gate,
+                              logo_ctx_norm=logo_ctx_norm,
+                              logo_hymba=logo_hymba,
                               logo_window=logo_window,
                               logo_local_window=logo_local_window,
                               logo_local_chunk_size=logo_local_chunk_size if logo_local_chunk_size is not None else getattr(c, "logo_local_chunk_size", None),
