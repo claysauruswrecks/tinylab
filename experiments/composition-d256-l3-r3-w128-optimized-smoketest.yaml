@@ -310,7 +310,7 @@ pipeline:
 
 train:
   ckpt_every: 10
-  dtype: fp32
+  dtype: bf16
   log_every: 10
   min_tok_s: 0
   seed: 42

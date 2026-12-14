@@ -649,9 +649,15 @@ class SSD(nn.Module):
         kv_dim = n_heads * d_head
         mimo_B_size = n_state_total * self.mimo_rank if self.mimo_rank > 1 else n_state_total
 
-        # Project Q from q_src, K/V from kv_src independently.
-        q_proj = self.in_proj(q_src)  # [B, T, in_dim]
-        kv_proj = self.in_proj(kv_src)  # [B, T, in_dim] — shares in_proj weights
+        # Fuse 2x in_proj into 1 dispatch by stacking inputs along batch dim.
+        # Both calls share the same in_proj weights, so stacking reduces memory
+        # traffic from 2x weight reads to 1x, cutting the throughput bottleneck.
+        stacked = torch.cat([q_src, kv_src], dim=0)  # [2B, T, d_model]
+        stacked_proj = self.in_proj(stacked)  # [2B, T, in_dim] — single matmul
+
+        # Split back: first B rows = Q, second B rows = K/V/delta/B/C.
+        q_proj = stacked_proj[:B]  # [B, T, in_dim]
+        kv_proj = stacked_proj[B:]  # [B, T, in_dim]
 
         q = q_proj[..., :q_dim]  # [B, T, q_dim]
         k = kv_proj[..., q_dim:q_dim + kv_dim]  # [B, T, kv_dim]
