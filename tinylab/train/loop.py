@@ -386,7 +386,7 @@ def training_loop(session: TrainingSession) -> None:
                 # Propagate snapshot data to loop scope so it survives
                 # when validation never runs (short grid runs).
                 if step_metrics is not None:
-                    _, _, _, _, _snap_lat, _snap_tok, _snap_gen_elapsed, _snap_gen, _snap_txt = step_metrics
+                    _, _, _, _, _snap_lat, _snap_tok, _snap_gen_elapsed, _snap_gen, _snap_txt, _wall_tok = step_metrics
                     if _snap_lat is not None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
@@ -416,8 +416,9 @@ def training_loop(session: TrainingSession) -> None:
                     l3_mb = stored * (2 if args.dtype == "bf16" or getattr(args, "bf16", False) else 4) / (1024.0**2)
                     efficiency_ratio = 0.0
                     alpha = 0.0
+                    wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0.0
                 else:
-                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _snap_lat, _snap_tok, _, _snap_gen, _snap_txt = step_metrics
+                    tok_per_sec, l3_mb, efficiency_ratio, alpha, _snap_lat, _snap_tok, _snap_gen_elapsed, _snap_gen, _snap_txt, wall_tok_s = step_metrics
                     if _snap_lat is not None:
                         snap_latency = _snap_lat
                         snap_tok_s = _snap_tok
@@ -450,6 +451,7 @@ def training_loop(session: TrainingSession) -> None:
                     input_ids,
                     labels,
                     tk_cache,
+                    wall_tok_s=wall_tok_s,
                 )
 
             # ------------------------------------------------------------------
@@ -1134,7 +1136,7 @@ def _log_step(
     """Log per-step metrics to W&B and console.
 
     Returns (tok_per_sec, l3_mb, efficiency_ratio, alpha,
-    prompt_latency_s, gen_elapsed, gen_tok_s, gen_count).
+    prompt_latency_s, gen_elapsed, gen_tok_s, gen_count, wall_tok_s).
     """
     from .scheduler import compute_alpha
 
@@ -1147,6 +1149,9 @@ def _log_step(
         tok_per_sec = step_tokens / step_compute_s
     else:
         tok_per_sec = tokens_added / effective_elapsed if effective_elapsed > 0 else 0
+
+    # Wall-clock average throughput: total tokens added / total elapsed since training start.
+    wall_tok_s = tokens_added / elapsed if elapsed > 0 else 0
 
     # Per-step gradient stats — accumulate on device, extract once
     grad_norm_sq_tensor = None
@@ -1176,6 +1181,7 @@ def _log_step(
             "tokens_seen": tokens_seen,
             "step": step,
             "throughput_tok_s": tok_per_sec,
+            "wall_tok_s": wall_tok_s,
             "grad_norm": grad_norm,
             "grad_overlap": grad_overlap,
             "elapsed_s": elapsed,
@@ -1198,7 +1204,7 @@ def _log_step(
         f"Loss {loss_val:.4f} ({normalized_loss:.3f} norm) | "
         f"LR {lr:.6e} | "
         f"Toks {tokens_seen:>12d} | "
-        f"{tok_per_sec:.0f} tok/s | "
+        f"{tok_per_sec:.0f} tok/s ({wall_tok_s:.0f} wt/s) | "
         f"Gnorm {grad_norm:.4f} | "
         f"Compute {step_compute_s:.1f}s | "
         f"Prep {prep_elapsed:.2f}s | "
@@ -1283,6 +1289,7 @@ def _log_step(
         snap_gen_elapsed or 0.0,  # gen_elapsed
         snap_actual_gen,
         snap_text,
+        wall_tok_s,
     )
 
 
@@ -1314,6 +1321,7 @@ def _run_validation(
     input_ids,
     labels,
     tk_cache,
+    wall_tok_s: float = 0.0,
 ) -> tuple:
     """Run validation, ICL probes, checkpointing, and Pareto scoring.
 
@@ -1418,6 +1426,7 @@ def _run_validation(
         wandb.log(
             {
                 "throughput_tok_s": tok_per_sec,
+                "wall_tok_s": wall_tok_s,
                 "loss": _train_loss,
                 "l3_mb": l3_mb,
                 "efficiency_ratio": efficiency_ratio,

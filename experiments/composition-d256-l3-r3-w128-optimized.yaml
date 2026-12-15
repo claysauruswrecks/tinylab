@@ -326,7 +326,7 @@ pipeline:
 train:
   ckpt_every: 100
   dtype: bf16
-  log_every: 100
+  log_every: 10
   min_tok_s: 0
   seed: 42
   val_every: 100
