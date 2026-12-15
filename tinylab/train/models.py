@@ -290,7 +290,9 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
     mol_layers = tuple(kwargs.get("mol_layers", ()))
     logo = bool(kwargs.get("logo", False))
     logo_pool_ratio = int(kwargs.get("logo_pool_ratio", 4))
-    logo_local_mode = str(kwargs.get("logo_local_mode", "ssd"))
+    logo_local_mode = str(kwargs.get("logo_local_mode") or "ssd")
+    logo_anchor_local_mode = str(kwargs.get("logo_anchor_local_mode") or "ssd")
+    logo_looped_local_mode = str(kwargs.get("logo_looped_local_mode") or "ssd")
     logo_gate = bool(kwargs.get("logo_gate", False))
     logo_ctx_norm = bool(kwargs.get("logo_ctx_norm", False))
     logo_hymba = bool(kwargs.get("logo_hymba", False))
@@ -344,6 +346,8 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         logo=logo,
         logo_pool_ratio=logo_pool_ratio,
         logo_local_mode=logo_local_mode,
+        logo_anchor_local_mode=logo_anchor_local_mode,
+        logo_looped_local_mode=logo_looped_local_mode,
         logo_gate=logo_gate,
         logo_ctx_norm=logo_ctx_norm,
         logo_hymba=logo_hymba,

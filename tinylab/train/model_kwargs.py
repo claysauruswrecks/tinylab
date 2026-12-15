@@ -118,6 +118,8 @@ _ALLOWED_KWARGS: frozenset[str] = frozenset(
         "logo",
         "logo_pool_ratio",
         "logo_local_mode",
+        "logo_anchor_local_mode",
+        "logo_looped_local_mode",
         "logo_gate",
         "logo_ctx_norm",
         "logo_hymba",
@@ -240,6 +242,8 @@ class ModelKwargs:
     logo: bool | None = None
     logo_pool_ratio: int | None = None
     logo_local_mode: str | None = None
+    logo_anchor_local_mode: str | None = None
+    logo_looped_local_mode: str | None = None
     logo_gate: bool | None = None
     logo_ctx_norm: bool | None = None
     logo_hymba: bool | None = None

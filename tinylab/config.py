@@ -167,6 +167,8 @@ class ModelConfig(BaseModel):
     logo_local_recurrent: bool = False  # Sequential chunk loop for local SSD branch
     logo_global_recurrent: bool = False  # Sequential chunk loop for global SSD branch
     logo_reinject_chunk_size: int | None = None  # Chunk size for re-inject SSD (layer0_out cross-sequence mixing)
+    logo_anchor_local_mode: str | None = None  # Local mode for anchor (layer 0) only: "swa" or "ssd"
+    logo_looped_local_mode: str | None = None  # Local mode for looped (layer 1+) blocks: "swa" or "ssd"
     re_inject: bool = True  # Enable logo_reinject cross-attention after looped blocks
     # Per-layer local mode overrides (None = use logo_local_mode)
     logo_anchor_local_mode: str | None = None  # Local mode for layer0 (anchor block): "swa" or "ssd"
@@ -418,6 +420,8 @@ class ModelConfig(BaseModel):
             "logo_local_recurrent",
             "logo_global_recurrent",
             "logo_reinject_chunk_size",
+            "logo_anchor_local_mode",
+            "logo_looped_local_mode",
             # re_inject
             "re_inject",
             # Per-layer local mode overrides
@@ -641,6 +645,8 @@ class ModelConfig(BaseModel):
             "logo_local_recurrent",
             "logo_global_recurrent",
             "logo_reinject_chunk_size",
+            "logo_anchor_local_mode",
+            "logo_looped_local_mode",
             # re_inject
             "re_inject",
             # Per-layer local mode overrides

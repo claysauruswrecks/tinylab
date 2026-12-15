@@ -20,18 +20,18 @@ data:
   tokenizer: unicode
 
 model:
-  d_ff: 128
   d_head: 64
   d_model: 256
   kv_heads: 1
   logo: true
-  logo_local_mode: ssd
+  logo_anchor_local_mode: swa
+  logo_looped_local_mode: ssd
   logo_local_window: null
   logo_local_chunk_size: 64
   logo_global_window: null
   logo_global_chunk_size: 64
   logo_reinject_chunk_size: 64  # Re-inject SSD (layer0_out cross-sequence mixing)
-  n_layers: 5
+  n_layers: 4
   n_rounds: 2
   q_heads: 2
   rms_eps: 1e-6

@@ -527,7 +527,9 @@ class LoGoAttention(nn.Module):
         happens at inference time via set_mode().
         """
         if self._logo_shared_ssd is not None:
-            # Cross-block weight tying: create SSD instances but share projections.
+            # Cross-block weight tying: each block gets its own in_proj
+            # (per-layer expressivity for selective scan gating), but shares
+            # out_proj / readout_proj (tied output, like the vocab readout).
             self.ssd_global = SSD(
                 d_model=d_model,
                 n_heads=n_heads,
@@ -550,11 +552,12 @@ class LoGoAttention(nn.Module):
                 c=self._c,
                 mode="parallel",
             )
-            # Replace projection weights with shared SSD's projections.
-            self.ssd_global.in_proj = self._logo_shared_ssd.in_proj
+            # Per-block in_proj (untied) — each block learns its own
+            # selective-scan gating.
+            # Shared out_proj / readout_proj (tied) — same output projection
+            # across all blocks, like tied vocab embeddings.
             self.ssd_global.out_proj = self._logo_shared_ssd.out_proj
             self.ssd_global.readout_proj = self._logo_shared_ssd.readout_proj
-            self._local_ssd.in_proj = self._logo_shared_ssd.in_proj
             self._local_ssd.out_proj = self._logo_shared_ssd.out_proj
             self._local_ssd.readout_proj = self._logo_shared_ssd.readout_proj
         else:

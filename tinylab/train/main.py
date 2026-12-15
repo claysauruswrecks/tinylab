@@ -211,6 +211,12 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.model, "logo_local_recurrent", exp_model["logo_local_recurrent"])
         if "logo_global_recurrent" in exp_model:
             object.__setattr__(config.model, "logo_global_recurrent", exp_model["logo_global_recurrent"])
+        if "logo_reinject_chunk_size" in exp_model:
+            object.__setattr__(config.model, "logo_reinject_chunk_size", exp_model["logo_reinject_chunk_size"])
+        if "logo_anchor_local_mode" in exp_model:
+            object.__setattr__(config.model, "logo_anchor_local_mode", exp_model["logo_anchor_local_mode"])
+        if "logo_looped_local_mode" in exp_model:
+            object.__setattr__(config.model, "logo_looped_local_mode", exp_model["logo_looped_local_mode"])
         # AMX v1 fixes: adaptive softmax, routing stat, imitation loss
         if args.adaptive_softmax is None and exp_model.get("adaptive_softmax"):
             args.adaptive_softmax = True
