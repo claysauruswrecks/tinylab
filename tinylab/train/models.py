@@ -363,8 +363,6 @@ def _build_composition(config: Config, **kwargs) -> torch.nn.Module:
         logo_chunk_size=logo_chunk_size,
         logo_local_recurrent=logo_local_recurrent,
         logo_global_recurrent=logo_global_recurrent,
-        logo_anchor_local_mode=logo_anchor_local_mode,
-        logo_looped_local_mode=logo_looped_local_mode,
     )
     warnings.warn(
         "CompositionModel: layers={}, rounds={}, "

@@ -338,8 +338,13 @@ class SSD(nn.Module):
         decay_chunk_log = segsum(log_A_last_padded)  # lower-triangular, -inf above diag
         decay_chunk = torch.exp(decay_chunk_log)  # [B, h, nc+1, nc+1]
 
-        # Prepend zero state for initial_states = 0.
-        zero_state = torch.zeros(B, 1, n_heads, n_state, d_head, device=dev, dtype=x.dtype)
+        # Prepend initial state for zero_state = 0 (or from attribute for state resumption).
+        if hasattr(self, "_initial_state") and self._initial_state is not None:
+            # State resumption: use stored initial state (Mamba-3 pattern).
+            # _initial_state shape: [B, 1, n_heads, n_state, d_head]
+            zero_state = self._initial_state
+        else:
+            zero_state = torch.zeros(B, 1, n_heads, n_state, d_head, device=dev, dtype=x.dtype)
         states_padded = torch.cat([zero_state, states], dim=1)  # [B, nc+1, h, n_state, d_head]
 
         # Inter-chunk state accumulation: einsum 'bhzc,bchpn->bzhpn'
@@ -353,7 +358,7 @@ class SSD(nn.Module):
 
         # Extract per-chunk states (excluding the prepended zero) and final state.
         states_out = new_states[:, :, :-1].contiguous()  # [B, h, nc, n_state, d_head]
-        final_state = new_states[:, :, -1]  # [B, h, n_state, d_head]
+        self.final_state = new_states[:, :, -1]  # [B, h, n_state, d_head] — stored for state resumption
 
         # =========================================================
         # Step 4: Left factors — state -> output per chunk

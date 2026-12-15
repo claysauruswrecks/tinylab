@@ -358,11 +358,22 @@ class CompositionModel(nn.Module):
 
         # Layer 0: process once, cache output as anchor
         if use_checkpointing:
-            layer0_out = torch.utils.checkpoint.checkpoint(
-                self.layer0, x, mask, doc, use_reentrant=False
+            layer0_result = torch.utils.checkpoint.checkpoint(
+                self.layer0, x, mask, doc, use_reentrant=False,
+                preserve_rng_state=False,
             )
+            if isinstance(layer0_result, tuple):
+                layer0_out, global_final_state = layer0_result
+            else:
+                layer0_out = layer0_result
+                global_final_state = None
         else:
-            layer0_out = self.layer0(x, mask, doc)
+            layer0_result = self.layer0(x, mask, doc)
+            if isinstance(layer0_result, tuple):
+                layer0_out, global_final_state = layer0_result
+            else:
+                layer0_out = layer0_result
+                global_final_state = None
 
         # Handle SplitStageHybrid returning (output, lb_loss) tuple
         if isinstance(layer0_out, tuple):
@@ -372,6 +383,11 @@ class CompositionModel(nn.Module):
         x = layer0_out
         B = x.shape[0]
         T = x.shape[1]
+
+        # Store global SSD final state for looped blocks' local SSD resumption.
+        if global_final_state is not None:
+            for block in self.looped_blocks:
+                block._global_final_state = global_final_state
 
         # Looped rounds over layers 1..N-1 — all tokens, all rounds
         prev_round_x = None  # Previous round's output for re-injection
@@ -384,7 +400,8 @@ class CompositionModel(nn.Module):
                 else:
                     block_out = block(x, mask, doc)
 
-                # Handle SplitStageHybrid returning (output, lb_loss) tuple
+                # Handle LoGoAttention returning (output, global_final_state) tuple
+                # or SplitStageHybrid returning (output, lb_loss) tuple.
                 if isinstance(block_out, tuple):
                     block_out = block_out[0]
 

@@ -221,7 +221,7 @@ class Block(nn.Module):
         doc: torch.Tensor | None = None,
         aux: list[torch.Tensor] | None = None,
         nope_log_a: float = 362.0,
-    ) -> torch.Tensor:
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor | None]:
         return self._forward_impl(x, mask, doc, aux, nope_log_a)
 
     def step(
@@ -303,6 +303,8 @@ class Block(nn.Module):
             return (y if MOE_NOSKIP else x + y), {"global_state": new_global_state, "local_state": new_local_state}
         # Non-LoGo blocks: fall back to full forward (no O(1) step).
         out = self.forward(h, mask, doc, aux, nope_log_a)
+        if isinstance(out, tuple):
+            out = out[0]
         return out, cache
 
     # Pre-MLP normalization.
@@ -313,17 +315,28 @@ class Block(nn.Module):
         doc: torch.Tensor | None = None,
         aux: list[torch.Tensor] | None = None,
         nope_log_a: float = 362.0,
-    ) -> torch.Tensor:
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor | None]:
         """Internal forward implementation (called by forward method)."""
         # Pre-normalization.
         h = self.n1(x)
         # Mixer: SWA returns (B, T, d) directly; LinearAttention returns
         # a tuple (output, state). NoPE returns (B, T, d) like SWA.
         # WASIAttention returns (B, T, d) directly but only takes (x, mask).
+        # LoGoAttention returns (output, global_final_state) tuple.
+        mixer_state = None
         if self._wasi:
             x = x + self.mixer(h, mask)
         elif self._logo:
-            x = self.mixer(h, mask, doc)
+            # LoGoAttention returns (output, global_final_state).
+            # The output already includes the mixer residual (x + blended).
+            mixer_out, mixer_state = self.mixer(h, mask, doc)
+            # Block-level residual: x + mixer_output.
+            # mixer_output is already (x + blended) from LoGo, so we add x again
+            # to get (2*x + blended). This matches the existing pattern where
+            # Block adds x + mixer_out. However, LoGo already does x + out,
+            # so the effective result is x + (x + out) = 2*x + out.
+            # To avoid double residual, use mixer_out directly.
+            x = mixer_out
         elif self.kind == "swa":
             x = x + self.mixer(h, mask, doc)
         elif self.kind == "nope":
@@ -350,11 +363,15 @@ class Block(nn.Module):
             if self.stochastic_act is not None:
                 out = self.stochastic_act(out)
 
+            if mixer_state is not None:
+                return x + out, mixer_state
             return x + out
         # MoE branch: (output, aux_loss).
         y, a = self.moe(h, x)
         if aux is not None:
             aux.append(a)
+        if mixer_state is not None:
+            return (y if MOE_NOSKIP else x + y), mixer_state
         return y if MOE_NOSKIP else x + y
 
 

@@ -613,15 +613,8 @@ class LoGoAttention(nn.Module):
               - final_state: [B, n_heads, n_state, d_head] or None
         """
         out = self.ssd_global(h)
-        # Extract final state for resumption into local SSD.
-        # The SSD state shape is [B, n_heads, n_state, d_head].
-        # ssd_global.states holds the inter-chunk states.
-        # final state = states[:, -1] if nc > 1, else states[:, 0].
-        states = getattr(self.ssd_global, "states", None)
-        if states is not None and states.numel() > 0:
-            final_state = states[:, -1]
-        else:
-            final_state = None
+        # Read the final state stored by _chunkwise_forward (Mamba-3 pattern).
+        final_state = getattr(self.ssd_global, "final_state", None)
         return out, final_state
 
     def _ssd_local_forward(
@@ -643,19 +636,19 @@ class LoGoAttention(nn.Module):
             Local attention output [B, T, d_model].
         """
         if global_final_state is not None:
-            # State resumption: initialize local SSD with global's final state.
-            # This is MARCH-style cumulative checkpointing — the global state
-            # captures evolving memory across the full sequence, and the local
-            # branch inherits it at the window boundary.
-            # Copy the state tensor into local SSD's state buffer.
-            if self._local_ssd.states is not None:
-                # Set the initial state for the local SSD.
-                # The SSD's state transition starts from states[:, 0] for the
-                # first chunk, so we seed it with the global final state.
-                self._local_ssd.states = global_final_state.unsqueeze(1).expand(
-                    -1, self._local_ssd.states.shape[1], -1, -1, -1
-                ).contiguous()
-        return self._local_ssd(h)
+            # State resumption: seed local SSD with global's final state.
+            # Shape: global_final_state [B, n_heads, n_state, d_head] ->
+            # _initial_state [B, 1, n_heads, n_state, d_head].
+            self._local_ssd._initial_state = global_final_state.unsqueeze(1)
+        else:
+            self._local_ssd._initial_state = None
+        try:
+            return self._local_ssd(h)
+        finally:
+            # Clean up: remove _initial_state after forward to avoid
+            # leaking state into subsequent non-resumption calls.
+            if hasattr(self._local_ssd, "_initial_state"):
+                del self._local_ssd._initial_state
 
     def set_mode(self, mode: str) -> None:
         """Switch between parallel and recurrent modes for both SSD branches.
@@ -760,10 +753,12 @@ class LoGoAttention(nn.Module):
             # Use the looped local mode for layers 1+
             local_mode = self.logo_looped_local_mode
             if local_mode == "ssd":
-                local_out = self._local_ssd(h)
+                # Resume local SSD state from global SSD state passed in.
+                global_final_state = getattr(self, '_global_final_state', None)
+                local_out = self._ssd_local_forward(h, global_final_state)
             else:
                 local_out = self._swa_forward(x, mask, h)
-            return x + local_out
+            return x + local_out, None
 
         B, T, _ = x.shape
 
@@ -862,7 +857,7 @@ class LoGoAttention(nn.Module):
             out = 0.5 * global_scaled + 0.5 * local_scaled
 
         # Residual.
-        return x + out
+        return x + out, global_final_state
 
     def step(
         self,
