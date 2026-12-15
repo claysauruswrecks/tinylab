@@ -285,8 +285,14 @@ def training_loop(session: TrainingSession) -> None:
                 print(f"  [TIMING] step={step} forward+loss in {time.time()-t0:.1f}s", flush=True)
 
             # Backward pass
+            # On MPS (Apple Silicon), PyTorch ops are asynchronous.
+            # Synchronize before timing so measurements include actual GPU work.
+            if device.type == "mps":
+                torch.mps.synchronize()
             t0_fwd = time.time()
             loss.backward()
+            if device.type == "mps":
+                torch.mps.synchronize()
             backward_s = time.time() - t0_fwd
 
             # Gradient clipping
@@ -301,6 +307,8 @@ def training_loop(session: TrainingSession) -> None:
             for param_group in optimizer.param_groups:
                 param_group["lr"] = lr
             optimizer.step()
+            if device.type == "mps":
+                torch.mps.synchronize()
             optim_s = time.time() - t0_opt
             step_compute_s = time.time() - compute_start
             fwd_s = t0_fwd - compute_start
