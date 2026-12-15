@@ -179,6 +179,10 @@ def build_and_load(sd, ckpt_path):
         "logo_local_recurrent",
         "logo_global_window", "logo_global_chunk_size",
         "logo_global_recurrent",
+        "logo_anchor_local_mode", "logo_looped_local_mode",
+        "logo_n_state", "logo_dt_min", "logo_dt_max",
+        "logo_reinject_chunk_size",
+        "logo_gate", "logo_ctx_norm", "logo_hymba",
         "d_head", "q_heads", "kv_heads",
         "chunk_size", "n_rounds",
         "n_experts", "k_experts", "re_inject",
@@ -217,6 +221,11 @@ def build_and_load(sd, ckpt_path):
         "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
         "logo", "logo_pool_ratio", "logo_window",
         "mamba3_mimo_rank", "mamba3_trapezoidal", "mamba3_bc_norm",
+        # LoGo DeepLoop / Compositional fields
+        "logo_anchor_local_mode", "logo_looped_local_mode",
+        "logo_n_state", "logo_dt_min", "logo_dt_max",
+        "logo_reinject_chunk_size",
+        "logo_gate", "logo_ctx_norm", "logo_hymba",
     ):
         _v = getattr(config.model, _k, None)
         if _v is not None:
@@ -401,12 +410,26 @@ def run_sampled_inference(model, tokenizer, tokenizer_type):
             print(f"  A: {text}")
 
 
+def _pad_to_window(seq: torch.Tensor, window: int) -> torch.Tensor:
+    """Pad sequence length to a multiple of the SWA window."""
+    T = seq.shape[1]
+    if T % window == 0:
+        return seq
+    pad = window - (T % window)
+    pad_token = torch.full((1, pad), 0, dtype=seq.dtype, device=seq.device)
+    return torch.cat([seq, pad_token], dim=1)
+
+
 def run_topk(model, tokenizer, tokenizer_type):
     """Show top-5 predictions for a prompt."""
     section("TOP-5 NEXT-TOKEN PREDICTIONS")
 
     prompt_text = "What is 2 + 2"
     prompt_ids = build_prompt(prompt_text, tokenizer_type, tokenizer)
+
+    # Pad to satisfy SWA window constraint
+    window = getattr(model.c, "window", 64)
+    prompt_ids = _pad_to_window(prompt_ids, window)
 
     model.eval()
     with torch.no_grad():

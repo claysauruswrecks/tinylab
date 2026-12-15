@@ -287,12 +287,31 @@ def inspect_backward(model: torch.nn.Module, seq_len: int, device: str) -> None:
 
 # ── Section 6: Generation ────────────────────────────────────────────────
 
+def _pad_to_window(seq: torch.Tensor, window: int) -> torch.Tensor:
+    """Pad sequence length to a multiple of the SWA window."""
+    T = seq.shape[1]
+    if T % window == 0:
+        return seq
+    pad = window - (T % window)
+    pad_token = torch.full((1, pad), 0, dtype=seq.dtype, device=seq.device)
+    return torch.cat([seq, pad_token], dim=1)
+
+
 def inspect_generate(model: torch.nn.Module, prompt: str, max_tokens: int,
                      device: str, tokenizer_type: str = "unicode") -> None:
-    """Run generation test."""
+    """Run generation test.
+
+    CompositionModel with SWA requires sequence length to be a multiple
+    of the window size (default 64). We pad the prompt and re-pad after
+    each generation step to maintain this constraint. Padding tokens are
+    zeros and do not affect the generated output.
+    """
     print_section("GENERATION TEST")
 
     model.eval()
+
+    # Determine the SWA window from the model config
+    window = getattr(model.c, "window", 64)
 
     # Build prompt tensor
     if tokenizer_type == "unicode":
@@ -301,7 +320,9 @@ def inspect_generate(model: torch.nn.Module, prompt: str, max_tokens: int,
     else:
         prompt_ids = torch.randint(0, model.c.vocab_size, (1, 8), device=device)
 
-    input_len = prompt_ids.shape[1]
+    # Pad prompt to satisfy SWA window constraint
+    prompt_ids = _pad_to_window(prompt_ids, window)
+    prompt_real_len = prompt_ids.shape[1]
 
     t0 = time.time()
     with torch.no_grad():
@@ -319,17 +340,19 @@ def inspect_generate(model: torch.nn.Module, prompt: str, max_tokens: int,
             # next_token is [B, 1, 1] — squeeze to [B, 1]
             next_token = next_token.squeeze(1)
             generated = torch.cat([generated, next_token], dim=1)
+            # Re-pad to satisfy SWA window constraint after each extension
+            generated = _pad_to_window(generated, window)
             # Stop at EOS (if any)
             if next_token.item() == 0:
                 break
     elapsed = time.time() - t0
 
-    # Decode
-    gen_ids = generated[0][input_len:].tolist()
+    # Decode — only show tokens after the original prompt (not padding)
+    gen_ids = generated[0][prompt_real_len:].tolist()
     text = ids_to_text_unicode(gen_ids)
 
     print(f"  Prompt: {prompt}")
-    print(f"  Input tokens:  {input_len}")
+    print(f"  Input tokens:  {prompt_real_len} (padded to window={window})")
     print(f"  Generated:     {len(gen_ids)} tokens")
     print(f"  Latency:       {elapsed * 1000:.1f} ms")
     print(f"  Tok/s:         {len(gen_ids) / elapsed:,.0f}")
@@ -465,8 +488,19 @@ def main():
     model_kwargs = {
         "logo": True,
         "logo_local_mode": cfg.model.logo_local_mode,
+        "logo_anchor_local_mode": cfg.model.logo_anchor_local_mode,
+        "logo_looped_local_mode": cfg.model.logo_looped_local_mode,
         "logo_local_chunk_size": cfg.model.logo_local_chunk_size,
         "logo_global_chunk_size": cfg.model.logo_global_chunk_size,
+        "logo_reinject_chunk_size": cfg.model.logo_reinject_chunk_size,
+        "logo_n_state": cfg.model.logo_n_state,
+        "logo_dt_min": cfg.model.logo_dt_min,
+        "logo_dt_max": cfg.model.logo_dt_max,
+        "logo_gate": cfg.model.logo_gate,
+        "logo_ctx_norm": cfg.model.logo_ctx_norm,
+        "logo_hymba": cfg.model.logo_hymba,
+        "logo_local_recurrent": cfg.model.logo_local_recurrent,
+        "logo_global_recurrent": cfg.model.logo_global_recurrent,
         "n_rounds": cfg.model.n_rounds,
         "re_inject": cfg.model.re_inject,
     }
