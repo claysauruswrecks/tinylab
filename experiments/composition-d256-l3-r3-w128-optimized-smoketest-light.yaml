@@ -20,7 +20,7 @@ data:
   tokenizer: unicode
 
 model:
-  d_ff: 0
+  d_ff: 256
   d_head: 64
   d_model: 256
   kv_heads: 1
@@ -45,9 +45,7 @@ model:
   # Window override for LoGo local branch (null = use model.window).
   logo_window: null
   logo_global_window: null
-  logo_anchor_local_mode: ssd  # Local mode for layer0 (anchor) block
-  logo_looped_local_mode: ssd  # Local mode for looped blocks
-  n_layers: 4
+  n_layers: 3
   n_rounds: 2
   q_heads: 2
   rms_eps: 1e-6
