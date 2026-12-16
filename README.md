@@ -7,7 +7,7 @@ and extends them into a composable framework:
 
 - **Architecture & component sweep** — sweeps models and components across training pipelines for custom performance.
 - **CompositionV3** — the flagship architecture: a looped transformer with
-  LoGo (local-global) attention. The 128-token sliding window attends to all
+  LoGo (local-global) attention. The 64-token sliding window attends to all
   tokens inside the context window (16k to 128k / 131,072+). Sublinear scaling
   comes from Mamba-3 SSD layers. Each layer uses a fused GLU MLP.
 - **Input re-injection** — DeepLoop-style skip connections with a learnable
@@ -66,7 +66,11 @@ Run the main training pipeline:
 make train-composition-optimized
 ```
 
-This command produces a 2.7m (2,794,246) parameter pretrained base model. Pretraining uses a 20-stage pipeline over 1 epoch on each context window length, scaling from 16k, 32k, 64k, 128k with 8x rope support for 1m. Total (145.6B tokens, 52,107 toks/param) on MPS (M4 Max 100k-130k tok/s train) with this model config:
+This command produces a 2.7m (2,794,246) parameter pretrained base model. Pretraining uses a 20-stage pipeline, 1 epoch on each context window length, scaling from 16k, 32k, 64k, 128k with 8x rope support for 1m.
+
+Total (145.6B tokens, 52,107 toks/param) on MPS (M4 Max 100k-130k tok/s train) or CPU (M4 Max ~20k-27k tok/s).
+
+Model config:
 ```yaml
 model:
   d_ff: 256
