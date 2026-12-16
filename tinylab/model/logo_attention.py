@@ -554,12 +554,10 @@ class LoGoAttention(nn.Module):
             )
             # Per-block in_proj (untied) — each block learns its own
             # selective-scan gating.
-            # Shared out_proj / readout_proj (tied) — same output projection
-            # across all blocks, like tied vocab embeddings.
+            # Shared out_proj (tied) — same output projection across all
+            # blocks, like tied vocab embeddings.
             self.ssd_global.out_proj = self._logo_shared_ssd.out_proj
-            self.ssd_global.readout_proj = self._logo_shared_ssd.readout_proj
             self._local_ssd.out_proj = self._logo_shared_ssd.out_proj
-            self._local_ssd.readout_proj = self._logo_shared_ssd.readout_proj
         else:
             # Original behavior: create ssd_global, then tie _local_ssd to it.
             self.ssd_global = SSD(
