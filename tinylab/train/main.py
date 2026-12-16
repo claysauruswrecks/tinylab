@@ -217,6 +217,15 @@ def _apply_experiment_config(args: argparse.Namespace, config: Config, exp: dict
             object.__setattr__(config.model, "logo_anchor_local_mode", exp_model["logo_anchor_local_mode"])
         if "logo_looped_local_mode" in exp_model:
             object.__setattr__(config.model, "logo_looped_local_mode", exp_model["logo_looped_local_mode"])
+        # LoGo gate and context norm — must be set on config.model so they
+        # survive into the checkpoint config dict (assemble_model_kwargs
+        # reads from config.model, not from kwargs).
+        if "logo_gate" in exp_model:
+            object.__setattr__(config.model, "logo_gate", exp_model["logo_gate"])
+        if "logo_ctx_norm" in exp_model:
+            object.__setattr__(config.model, "logo_ctx_norm", exp_model["logo_ctx_norm"])
+        if "logo_hymba" in exp_model:
+            object.__setattr__(config.model, "logo_hymba", exp_model["logo_hymba"])
         # AMX v1 fixes: adaptive softmax, routing stat, imitation loss
         if args.adaptive_softmax is None and exp_model.get("adaptive_softmax"):
             args.adaptive_softmax = True
