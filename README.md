@@ -66,32 +66,55 @@ Run the main training pipeline:
 make train-composition-optimized
 ```
 
-This produces a 2.5m (2,574,618) parameter pretrained base model from a 25-stage pipeline over 0.2 epoch total (7.28B tokens, 2,827.6 toks/param), through 4 context window extension ramps on MPS with this model config:
+This command produces a 2.7m (2,794,246) parameter pretrained base model. Pretraining uses a 20-stage pipeline over 1 epoch on each context window length, scaling from 16k, 32k, 64k, 128k with 8x rope support for 1m. Total (145.6B tokens, 52,107 toks/param) on MPS (M4 Max 100k-130k tok/s train) with this model config:
 ```yaml
 model:
-  act: relu2
-  d_ff: 128
+  d_ff: 256
   d_head: 64
   d_model: 256
   kv_heads: 1
   logo: true
-  logo_local_mode: ssd
+  logo_anchor_local_mode: swa
+  logo_looped_local_mode: ssd
   logo_local_window: null
-  logo_local_chunk_size: 128
+  # SSD state dimension — Mamba-3 paper recommends C=N=P=d_head=64.
+  # Current default is d_head//2=32; 64 is the optimal Mamba-3 setting.
+  logo_n_state: 64
+  # Time-step bounds for the SSM delta parameter.
+  # Mamba-3 standard: dt_min=0.001, dt_max=0.1.
+  logo_dt_min: 0.001
+  logo_dt_max: 0.1
+  # Chunk size for intra-chunk softmax attention in SSD.
+  # Mamba-3 optimal: C=N=P=d_head=64.
+  logo_local_chunk_size: 64
+  logo_global_chunk_size: 64
+  logo_reinject_chunk_size: 64  # Re-inject SSD (layer0_out cross-sequence mixing)
+  # Default chunk size for LoGo global branch (used when logo_global_chunk_size is null).
+  logo_chunk_size: 64
+  # Window override for LoGo local branch (null = use model.window).
+  logo_window: null
   logo_global_window: null
-  logo_global_chunk_size: 128
-  n_experts: 2
-  n_layers: 5
+  n_layers: 3
   n_rounds: 2
   q_heads: 2
   rms_eps: 1e-6
   rope_base: 262144
   type: composition
+  re_inject: true
   vocab_size: 256
-  window: 128        # SWA window for non-logo mixer blocks
+  window: 64        # SWA window for non-logo mixer blocks
+  # Mamba-3 alignment (arXiv:2603.15569)
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
   mamba3_bc_norm: true      # RMS normalization after B,C projections
+  # LoGo gate: learned MLP gate replaces fixed 50/50 blend.
+  # Prevents SSD branch from dominating gradient flow (component collapse).
+  # Gate initialized to sigmoid(0.5)~0.62, learns to weight local vs global.
+  logo_gate: true
+  # ContextNorm: head-wise RMSNorm per branch before blending.
+  # Prevents magnitude mismatch so the gate learns span preference,
+  # not just compensating for one branch being numerically larger.
+  logo_ctx_norm: true
 ```
 
 ### Inference
