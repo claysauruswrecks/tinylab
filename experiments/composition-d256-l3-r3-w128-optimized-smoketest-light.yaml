@@ -45,7 +45,7 @@ model:
   # Window override for LoGo local branch (null = use model.window).
   logo_window: null
   logo_global_window: null
-  n_layers: 3
+  n_layers: 4
   n_rounds: 2
   q_heads: 2
   rms_eps: 1e-6
@@ -58,6 +58,14 @@ model:
   mamba3_mimo_rank: 2    # MIMO SSM rank (0=disabled/SISO, R=1=Mamba-2, R=2=Mamba-3)
   mamba3_trapezoidal: true  # Exponential-trapezoidal discretization
   mamba3_bc_norm: true      # RMS normalization after B,C projections
+  # LoGo gate: learned MLP gate replaces fixed 50/50 blend.
+  # Prevents SSD branch from dominating gradient flow (component collapse).
+  # Gate initialized to sigmoid(0.5)~0.62, learns to weight local vs global.
+  logo_gate: true
+  # ContextNorm: head-wise RMSNorm per branch before blending.
+  # Prevents magnitude mismatch so the gate learns span preference,
+  # not just compensating for one branch being numerically larger.
+  logo_ctx_norm: true
 
 optim:
   beta1: 0.9
