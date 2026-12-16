@@ -3,8 +3,10 @@
 
 Usage:
     python scripts/inspect_composition_final.py
+    python scripts/inspect_composition_final.py checkpoints/final_composition__d256__4l256__lr0p01__uni__131072__20261216_0105.pt
 """
 
+import argparse
 import os, sys, torch
 from pathlib import Path
 
@@ -19,12 +21,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tinylab.config import Config
 from tinylab.train import build_model
 
-CKPT_PATH = Path(__file__).resolve().parents[1] / "checkpoints" / "final_composition__d256__5l256__lr0p01__uni__32768__20261213_0031.pt"
+DEFAULT_CKPT = Path(__file__).resolve().parents[1] / "checkpoints" / "final_composition__d256__4l256__lr0p01__uni__131072__20261216_0105.pt"
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Inspect CompositionModel checkpoint")
+    parser.add_argument("checkpoint", nargs="?", default=None, help="Path to checkpoint file")
+    args = parser.parse_args()
+
+    ckpt_path = Path(args.checkpoint) if args.checkpoint else DEFAULT_CKPT
+    if not ckpt_path.exists():
+        print(f"ERROR: checkpoint not found: {ckpt_path}")
+        sys.exit(1)
+
     # ── Load checkpoint ──────────────────────────────────────────────
-    ckpt = torch.load(CKPT_PATH, map_location="cpu", weights_only=False)
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     raw_config = ckpt.get("config", {})
     sd = ckpt.get("model_state", ckpt)
 
@@ -55,6 +66,12 @@ def main():
         "wasi_rank", "n_shared",
         "rms_eps", "rope_base", "rope_window",
         "mamba3_mimo_rank", "mamba3_trapezoidal", "mamba3_bc_norm",
+        # LoGo DeepLoop / Compositional fields
+        "logo_anchor_local_mode", "logo_looped_local_mode",
+        "logo_n_state", "logo_dt_min", "logo_dt_max",
+        "logo_reinject_chunk_size",
+        "logo_gate", "logo_ctx_norm", "logo_hymba",
+        "logo_hymba",
     ]
 
     for key in apply_keys:
@@ -81,6 +98,11 @@ def main():
         "mol_d_ff", "mol_n_shared", "mol_load_balancing_coef",
         "logo", "logo_pool_ratio", "logo_window",
         "mamba3_mimo_rank", "mamba3_trapezoidal", "mamba3_bc_norm",
+        # LoGo DeepLoop / Compositional fields
+        "logo_anchor_local_mode", "logo_looped_local_mode",
+        "logo_n_state", "logo_dt_min", "logo_dt_max",
+        "logo_reinject_chunk_size",
+        "logo_gate", "logo_ctx_norm", "logo_hymba",
     ):
         _v = getattr(config.model, _k, None)
         if _v is not None:
@@ -95,11 +117,11 @@ def main():
 
     # ── Print results ────────────────────────────────────────────────
     print("=" * 70)
-    print("CHECKPOINT INSPECTION: final_composition__d256__5l256__lr0p01__uni__32768__20261213_0031.pt")
+    print(f"CHECKPOINT INSPECTION: {ckpt_path.name}")
     print("=" * 70)
 
     # File info
-    fsize = CKPT_PATH.stat().st_size
+    fsize = ckpt_path.stat().st_size
     print(f"\nFile size: {fsize / 1e6:.1f} MB")
     print(f"run_name: {ckpt.get('run_name', 'N/A')}")
     print(f"best_val_loss: {ckpt.get('best_val_loss', 'N/A')}")
@@ -198,19 +220,37 @@ def main():
             print(f"  Block {i} ({model.layer_types[i]}): NO GRADIENTS")
 
     # Generation test
-    print(f"\nGeneration test (B=1, T=32, generate 16 tokens):")
+    print(f"\nGeneration test (B=1, T=64, generate 16 tokens):")
     model.eval()
     torch.set_grad_enabled(False)
-    prompt = torch.randint(0, config.model.vocab_size, (1, 32))
+
+    def pad_to_window(seq, window=64):
+        if seq.shape[-1] % window == 0:
+            return seq
+        pad = window - (seq.shape[-1] % window)
+        pad_tok = torch.full((1, pad), 0, dtype=seq.dtype, device=seq.device)
+        return torch.cat([seq, pad_tok], dim=-1)
+
+    window = getattr(config.model, "window", 64)
+    prompt = torch.randint(0, config.model.vocab_size, (1, 64))
+    prompt = pad_to_window(prompt, window)
+    real_len = prompt.shape[-1]
+    mask = torch.ones(1, prompt.shape[-1], dtype=torch.bool)
+
     with torch.no_grad():
-        for _ in range(16):
-            logits = model(prompt, torch.ones_like(prompt, dtype=torch.bool))
+        for i in range(16):
+            prompt = pad_to_window(prompt, window)
+            new_T = prompt.shape[-1]
+            mask = torch.ones(1, new_T, dtype=torch.bool)
+            logits = model(prompt, mask)
             if logits.dim() == 2:
                 next_token = logits.argmax(dim=-1, keepdim=True)
             else:
                 next_token = logits[:, -1:].argmax(dim=-1, keepdim=True)
             prompt = torch.cat([prompt, next_token], dim=-1)
-    print(f"  Generated tokens (first 20): {prompt[0, 32:].tolist()}")
+
+    gen_ids = prompt[0, real_len:].tolist()
+    print(f"  Generated tokens (first 20): {gen_ids[:20]}")
     print(f"  Final logit shape: {logits.shape}")
     print(f"\nDone.")
 

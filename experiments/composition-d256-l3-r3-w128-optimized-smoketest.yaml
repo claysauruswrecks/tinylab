@@ -45,7 +45,7 @@ model:
   # Window override for LoGo local branch (null = use model.window).
   logo_window: null
   logo_global_window: null
-  n_layers: 3
+  n_layers: 4
   n_rounds: 2
   q_heads: 2
   rms_eps: 1e-6
