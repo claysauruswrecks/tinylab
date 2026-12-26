@@ -367,7 +367,7 @@ def run_inference(model, tokenizer, tokenizer_type):
             prompt_ids = build_prompt(q, tokenizer_type, tokenizer)
             generated, tok_s = generate(
                 model, prompt_ids, tokenizer, tokenizer_type,
-                max_new_tokens=64, temperature=0.0,
+                max_new_tokens=640, temperature=0.0,
                 **kwargs,
             )
             input_len = prompt_ids.shape[1]
@@ -401,7 +401,38 @@ def run_sampled_inference(model, tokenizer, tokenizer_type):
             prompt_ids = build_prompt(q, tokenizer_type, tokenizer)
             generated, tok_s = generate(
                 model, prompt_ids, tokenizer, tokenizer_type,
-                max_new_tokens=64, temperature=0.7, top_p=0.95,
+                max_new_tokens=640, temperature=0.7, top_p=0.95,
+                **kwargs,
+            )
+            input_len = prompt_ids.shape[1]
+            text = decode_generation(generated, tokenizer, tokenizer_type, input_len)
+            print(f"\n  [{name}] ({tok_s:.1f} tok/s)")
+            print(f"  A: {text}")
+
+    section("INFERENCE — SAMPLED (temp=0.3, top_p=0.90)")
+
+    questions = [
+        "What is 2 + 2?",
+        "What is the meaning of life?",
+        "Write a short poem about numbers.",
+    ]
+
+    strategies = [
+        ("No penalties", {}),
+        ("LZ penalty", dict(lz_penalty_enabled=True, lz_alpha=0.15, lz_window=512, lz_buffer=32)),
+        ("DRY-C penalty", dict(dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0)),
+        ("LZ + DRY-C", dict(lz_penalty_enabled=True, lz_alpha=0.15, lz_window=512, lz_buffer=32,
+                            dry_c_enabled=True, dry_c_lambda=2.0, dry_c_base=2.0)),
+    ]
+
+    for q in questions:
+        print(f"\n{'─'*60}")
+        print(f"  Q: {q}")
+        for name, kwargs in strategies:
+            prompt_ids = build_prompt(q, tokenizer_type, tokenizer)
+            generated, tok_s = generate(
+                model, prompt_ids, tokenizer, tokenizer_type,
+                max_new_tokens=640, temperature=0.3, top_p=0.90,
                 **kwargs,
             )
             input_len = prompt_ids.shape[1]
