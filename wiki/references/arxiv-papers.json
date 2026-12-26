@@ -1,0 +1,1485 @@
+[
+  {
+    "id": "2410.13821",
+    "count": 18,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** Kuramoto order parameter of a candidate group, r = amp(mean e^{i\u03b8_j}) (\u00a75, \u00a79.6 B4). Fold the group when r > 0.95 into its mean key/value wi"
+  },
+  {
+    "id": "2410.01131",
+    "count": 17,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** Keep each mixer weight vector on a sphere (fixed length), as an LLG spin, and let errors rotate it rather than stretch it. This is "
+  },
+  {
+    "id": "2610.12582",
+    "count": 16,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "14. **NVIDIA's Dory2.0 4B is the (\u03c9, \u03b3) recipe done at scale, and the best template for tinylab.** Surfaced through AndreBuckingham's NPU port: a loop"
+  },
+  {
+    "id": "1511.06464",
+    "count": 15,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** s_t = s_{t\u22121} \u2297 q(x_t), with q(x) a unit quaternion per byte. Read-out: the 4 components, quantised to int8. Related: unitary RNNs ([1511.06"
+  },
+  {
+    "id": "2412.06464",
+    "count": 14,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c"
+  },
+  {
+    "id": "2501.00663",
+    "count": 14,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c"
+  },
+  {
+    "id": "2601.07372",
+    "count": 14,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** p(x_t) = \u03c3(\u03a3_i w_i(c_t)\u00b7logit_i), with inputs {n-gram orders, match model, net}. Weights w_i are chosen by a small context c_t (partial byte"
+  },
+  {
+    "id": "2404.00456",
+    "count": 13,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- Hadamard rotation: QuaRot [2404.00456](https://arxiv.org/abs/2404.00456)."
+  },
+  {
+    "id": "2502.10297",
+    "count": 13,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c"
+  },
+  {
+    "id": "1511.05641",
+    "count": 12,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO (["
+  },
+  {
+    "id": "2008.02217",
+    "count": 12,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "When the true map *is* a rotation and K = 128 noisy examples, the rotation generalises to new keys at 0.998, against 0.995 for least squares. At K = 3"
+  },
+  {
+    "id": "2402.17764",
+    "count": 12,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** dot(a, b) = D \u2212 2\u00b7popcount(a XOR b) for a, b \u2208 {\u00b11}^D. Related: XNOR-Net ([1603.05279](https://arxiv.org/abs/1603.05279)), 1.58-bit LLMs ([2"
+  },
+  {
+    "id": "2611.29113",
+    "count": 11,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** For channel m, energy E_m = (readout weight)\u00b2 \u00b7 mean(amp(h_m)\u00b2). Fast-decaying modes (small \u03b3) and weak modes go first. Fit the layer-to-lay"
+  },
+  {
+    "id": "1807.03819",
+    "count": 10,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "- [1807.03819](https://arxiv.org/abs/1807.03819) Universal Transformers"
+  },
+  {
+    "id": "2106.07688",
+    "count": 10,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** Training recurrence with backprop through time is the CPU killer. Instead, keep the (\u03c9, \u03b3) oscillator bank fixed (random, or set fr"
+  },
+  {
+    "id": "2309.17453",
+    "count": 10,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- [2309.17453](https://arxiv.org/abs/2309.17453) Efficient Streaming Language Models with Attention Sinks"
+  },
+  {
+    "id": "1610.06258",
+    "count": 9,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Fast weights ([1610.06258](https://arxiv.org/abs/1610.06258)); TTT layers ([2407.04620](https://arxiv.org/abs/2407.04620)); T"
+  },
+  {
+    "id": "2303.06349",
+    "count": 9,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Falsification test.** Train a diagonal complex recurrence (LRU-style, [2303.06349](https://arxiv.org/abs/2303.06349)) byte model of ~1.5M parameters"
+  },
+  {
+    "id": "2407.04620",
+    "count": 9,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c"
+  },
+  {
+    "id": "2411.12537",
+    "count": 9,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "9. **The \"independent confirmations\" are LLMs converging on published mechanisms.** The \"same result\" replies have no artefacts. The people who ran co"
+  },
+  {
+    "id": "2612.25599",
+    "count": 9,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 6 | Weight-tied looping, test-time loop count | Universal / looped transformer | **shown in code**; \"extra loops help\" is **contradicted** by a comm"
+  },
+  {
+    "id": "2612.41432",
+    "count": 9,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "11. **cirnosad's priority claim on arXiv 2612.41432 is not supported.** The MBZUAI paper has an LLM write a looped transformer's weights by formula: 1"
+  },
+  {
+    "id": "1709.07432",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Why it might work.** This is the complementary-learning-systems idea ([McClelland et al. 1995, DOI 10.1037/0033-295X.102.3.419](https://doi.org/10.1"
+  },
+  {
+    "id": "1806.07366",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https"
+  },
+  {
+    "id": "2010.00951",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* AKOrN ([2410.13821](https://arxiv.org/abs/2410.13821)) and its follow-up on coupling oscillators with threshold units ([2505."
+  },
+  {
+    "id": "2111.06077",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** dot(a, b) = D \u2212 2\u00b7popcount(a XOR b) for a, b \u2208 {\u00b11}^D. Related: XNOR-Net ([1603.05279](https://arxiv.org/abs/1603.05279)), 1.58-bit LLMs ([2"
+  },
+  {
+    "id": "2208.07339",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Salient channels:* a few input channels dominate (LLM.int8 [2208.07339](https://arxiv.org/abs/2208.07339), AWQ [2306.00978](https://arxiv.org/abs/2"
+  },
+  {
+    "id": "2301.05062",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* LLM-written looped transformer weights solve Maze-Hard ([2612.41432](https://arxiv.org/abs/2612.41432)). Most striking: Vals "
+  },
+  {
+    "id": "2305.07185",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising"
+  },
+  {
+    "id": "2305.07759",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Bolmo, byte-level next-generation LMs ([2512.15586](https://arxiv.org/abs/2512.15586)); TinyStories, coherent English at < 10"
+  },
+  {
+    "id": "2305.18415",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** s_t = s_{t\u22121} \u2297 q(x_t), with q(x) a unit quaternion per byte. Read-out: the 4 components, quantised to int8. Related: unitary RNNs ([1511.06"
+  },
+  {
+    "id": "2309.10668",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** p(x_t) = \u03c3(\u03a3_i w_i(c_t)\u00b7logit_i), with inputs {n-gram orders, match model, net}. Weights w_i are chosen by a small context c_t (partial byte"
+  },
+  {
+    "id": "2402.02750",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- KV quantisation with per-channel key handling: KIVI [2402.02750](https://arxiv.org/abs/2402.02750) and KVQuant [2401.18079](https://arxiv.org/abs/24"
+  },
+  {
+    "id": "2403.07221",
+    "count": 8,
+    "articles": [
+      "tinylab_section12_technoshaman.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "- hashed memory: extend tinylab/model/lookup_ffn.py (it already has hashed embeddings, arXiv [2403.07221](https://arxiv.org/abs/2403.07221)) with an n"
+  },
+  {
+    "id": "2406.06484",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c"
+  },
+  {
+    "id": "2406.10774",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- Barnes-Hut far-field multipoles = cluster/block summaries of old keys (Quest [2406.10774](https://arxiv.org/abs/2406.10774), Fast Multipole Attentio"
+  },
+  {
+    "id": "2410.02355",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Writing in directions that old knowledge does not use:* OGD [1910.07104](https://arxiv.org/abs/1910.07104), AlphaEdit null-space editing [2410.0235"
+  },
+  {
+    "id": "2410.03943",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* AKOrN ([2410.13821](https://arxiv.org/abs/2410.13821)) and its follow-up on coupling oscillators with threshold units ([2505."
+  },
+  {
+    "id": "2511.05743",
+    "count": 8,
+    "articles": [
+      "tinylab_section12_technoshaman.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "- easy-token masking already exists in tinylab/model/hapax.py (induction-predictable tokens, [2511.05743](https://arxiv.org/abs/2511.05743)); H3 is it"
+  },
+  {
+    "id": "2604.25939",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** \u03c6_{t+1} = (\u03c6_t + \u03c9_q + \u0394(x_t)) mod 256, with an integer \u03c9_q per channel and an input-driven phase kick \u0394. Magnitude (\u03b3) is kept separately, "
+  },
+  {
+    "id": "2606.12059",
+    "count": 8,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** Kuramoto order parameter of a candidate group, r = amp(mean e^{i\u03b8_j}) (\u00a75, \u00a79.6 B4). Fold the group when r > 0.95 into its mean key/value wi"
+  },
+  {
+    "id": "2102.11174",
+    "count": 7,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "When the true map *is* a rotation and K = 128 noisy examples, the rotation generalises to new keys at 0.998, against 0.995 for least squares. At K = 3"
+  },
+  {
+    "id": "2108.12409",
+    "count": 7,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- A translation-invariant part of position mixing is expected in any LM with relative positions (for example [ALiBi](https://arxiv.org/abs/2108.12409)"
+  },
+  {
+    "id": "2405.21060",
+    "count": 7,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [Mamba-2 SSD](https://arxiv.org/abs/2405.21060). **established**"
+  },
+  {
+    "id": "2105.03824",
+    "count": 6,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Structured matrices replace dense layers at matched accuracy: Monarch ([2204.00595](https://arxiv.org/abs/2204.00595)), \"Comp"
+  },
+  {
+    "id": "2304.15004",
+    "count": 6,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 12-24 13:16 | [2136209548423930174](https://x.com/WalkureAlice/status/2136209548423930174) ([image](sources/media/WalkureAlice_2136209548423930174_0"
+  },
+  {
+    "id": "2305.02869",
+    "count": 6,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md",
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "- [2305.02869](https://arxiv.org/abs/2305.02869) Masked Structural Growth"
+  },
+  {
+    "id": "2402.18668",
+    "count": 6,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "Softmax wins because it keeps every key (a KV cache). Published versions: [Zoology / MQAR 2312.04927](https://arxiv.org/abs/2312.04927), [Repeat After"
+  },
+  {
+    "id": "2610.31646",
+    "count": 6,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* BitNet b1.58 ([2402.17764](https://arxiv.org/abs/2402.17764)); low-bit n-gram tables ([2610.31646](https://arxiv.org/abs/2610"
+  },
+  {
+    "id": "2610.35985",
+    "count": 6,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* BitNet b1.58 ([2402.17764](https://arxiv.org/abs/2402.17764)); low-bit n-gram tables ([2610.31646](https://arxiv.org/abs/2610"
+  },
+  {
+    "id": "1503.02531",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 9 | Distillation from a strong teacher with soft targets | Knowledge distillation | **shown in code** | Hinton et al. 2015 ([arXiv 1503.02531](https"
+  },
+  {
+    "id": "1909.01377",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [DEQ](https://arxiv.org/abs/1909.01377);"
+  },
+  {
+    "id": "2006.16236",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [Katharopoulos et al. 2020](https://arxiv.org/abs/2006.16236);"
+  },
+  {
+    "id": "2307.08621",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 10 | Per-channel (\u03c9, \u03b3) eigenvalues: learned rotation + decay, and non-positive eigenvalues in the memory | LRU/RetNet-style \u03bb = \u03b3e^{i\u03c9}; DeltaNet w"
+  },
+  {
+    "id": "2402.17762",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 4 | Bounded states \u2192 \"lossless\" W8A8 (\u221a3 bound) | Outlier-free activations by construction | **shown in code** (Othello: FP32 0.350 = INT8 0.349 MAE"
+  },
+  {
+    "id": "2409.15647",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 6 | Weight-tied looping, test-time loop count | Universal / looped transformer | **shown in code**; \"extra loops help\" is **contradicted** by a comm"
+  },
+  {
+    "id": "2410.04271",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "**\"We don't destroy the context\" and context extrapolation.** The flat 1\u00d7\u21928\u00d7 bpb curves ([arrtificer](https://x.com/arrtificer/status/2136616655396692"
+  },
+  {
+    "id": "2502.05171",
+    "count": 5,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 6 | Weight-tied looping, test-time loop count | Universal / looped transformer | **shown in code**; \"extra loops help\" is **contradicted** by a comm"
+  },
+  {
+    "id": "0912.4540",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- Golden-angle point sets: [golden angle](https://en.wikipedia.org/wiki/Golden_angle), the Vogel/[Fermat spiral](https://en.wikipedia.org/wiki/Fermat%"
+  },
+  {
+    "id": "1306.0543",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar"
+  },
+  {
+    "id": "1502.02551",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Error feedback in rounding:* GPTQ [2210.17323](https://arxiv.org/abs/2210.17323); error-feedback SGD [1901.09847](https://arxiv.org/abs/1901.09847)"
+  },
+  {
+    "id": "1602.07868",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** Keep each mixer weight vector on a sphere (fixed length), as an LLG spin, and let errors rotate it rather than stretch it. This is "
+  },
+  {
+    "id": "1603.05279",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** dot(a, b) = D \u2212 2\u00b7popcount(a XOR b) for a, b \u2208 {\u00b11}^D. Related: XNOR-Net ([1603.05279](https://arxiv.org/abs/1603.05279)), 1.58-bit LLMs ([2"
+  },
+  {
+    "id": "1603.08983",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a"
+  },
+  {
+    "id": "1609.09106",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar"
+  },
+  {
+    "id": "1612.00796",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Writing in directions that old knowledge does not use:* OGD [1910.07104](https://arxiv.org/abs/1910.07104), AlphaEdit null-space editing [2410.0235"
+  },
+  {
+    "id": "1705.09792",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Deep Complex Networks ([1705.09792](https://arxiv.org/abs/1705.09792)); unitary RNNs ([1511.06464](https://arxiv.org/abs/1511"
+  },
+  {
+    "id": "1707.09520",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Cayley-parametrised orthogonal RNNs, scoRNN ([1707.09520](https://arxiv.org/abs/1707.09520)) and expRNN ([1901.08428](https:/"
+  },
+  {
+    "id": "1803.03635",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** For channel m, energy E_m = (readout weight)\u00b2 \u00b7 mean(amp(h_m)\u00b2). Fast-decaying modes (small \u03b3) and weak modes go first. Fit the layer-to-lay"
+  },
+  {
+    "id": "1804.01508",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** Clause C_j(x) = AND over i in S_j of literal_i(x). Vote = \u03a3_j sign_j\u00b7C_j(x). Each literal has a Tsetlin automaton (an integer state) that is"
+  },
+  {
+    "id": "1805.07091",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* ReLU networks are tropical rational maps ([1805.07091](https://arxiv.org/abs/1805.07091))."
+  },
+  {
+    "id": "1806.04418",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** s_t = s_{t\u22121} \u2297 q(x_t), with q(x) a unit quaternion per byte. Read-out: the 4 components, quantised to int8. Related: unitary RNNs ([1511.06"
+  },
+  {
+    "id": "1808.04962",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** Drive a bank of damped oscillators (\u03c9, \u03b3) with the byte stream. Quantise each oscillator's phase to 2 bits, and use the phase patte"
+  },
+  {
+    "id": "1810.01075",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 7 | \"Spectroscopy\": SVD of trained weights \u2192 replace with fixed analytic operators | Low-rank + structured-prior distillation, done by hand with an "
+  },
+  {
+    "id": "1901.08428",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Cayley-parametrised orthogonal RNNs, scoRNN ([1707.09520](https://arxiv.org/abs/1707.09520)) and expRNN ([1901.08428](https:/"
+  },
+  {
+    "id": "1901.09049",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** Training recurrence with backprop through time is the CPU killer. Instead, keep the (\u03c9, \u03b3) oscillator bank fixed (random, or set fr"
+  },
+  {
+    "id": "1901.09847",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Error feedback in rounding:* GPTQ [2210.17323](https://arxiv.org/abs/2210.17323); error-feedback SGD [1901.09847](https://arxiv.org/abs/1901.09847)"
+  },
+  {
+    "id": "1906.01563",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https"
+  },
+  {
+    "id": "1906.04393",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Deep Complex Networks ([1705.09792](https://arxiv.org/abs/1705.09792)); unitary RNNs ([1511.06464](https://arxiv.org/abs/1511"
+  },
+  {
+    "id": "1910.07104",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Writing in directions that old knowledge does not use:* OGD [1910.07104](https://arxiv.org/abs/1910.07104), AlphaEdit null-space editing [2410.0235"
+  },
+  {
+    "id": "1911.00172",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25"
+  },
+  {
+    "id": "2001.03750",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Cayley-parametrised orthogonal RNNs, scoRNN ([1707.09520](https://arxiv.org/abs/1707.09520)) and expRNN ([1901.08428](https:/"
+  },
+  {
+    "id": "2002.11803",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i"
+  },
+  {
+    "id": "2003.04630",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https"
+  },
+  {
+    "id": "2004.14126",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** h_t = \u03b3 \u00b7 e^{i(\u03c9 + \u03ba\u00b7amp(h_{t\u22121})\u00b2)} \u00b7 h_{t\u22121} + B x_t. The magnitude still obeys the linear bound amp(h) \u2264 max amp(Bx) / (1 \u2212 \u03b3), whatever "
+  },
+  {
+    "id": "2005.07683",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** For channel m, energy E_m = (readout weight)\u00b2 \u00b7 mean(amp(h_m)\u00b2). Fast-decaying modes (small \u03b3) and weak modes go first. Fit the layer-to-lay"
+  },
+  {
+    "id": "2006.03236",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 8 | Multigrid (Kadanoff V-cycle) pooling | Hierarchical / hourglass token pooling | **shown in code** (board); no LLM evidence | [Hourglass](https:/"
+  },
+  {
+    "id": "2009.14794",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| Softmax | Nothing equivalent. Softmax is a normalised exp kernel with unbounded feature dimension. Linear attention needs a finite feature map, and "
+  },
+  {
+    "id": "2102.07824",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Next-generation reservoir computing ([2106.07688](https://arxiv.org/abs/2106.07688)); reservoir computing as a character-leve"
+  },
+  {
+    "id": "2104.09864",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| RoPE ([2104.09864](https://arxiv.org/abs/2104.09864)) | e^{i\u03b8_j} | fixed \u03b8_j = 10000^(\u22122j/d) | 1 (no decay) | on q and k inside softmax | **establis"
+  },
+  {
+    "id": "2106.06981",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- hand-compiled transformers: [RASP 2106.06981](https://arxiv.org/abs/2106.06981), [Tracr 2301.05062](https://arxiv.org/abs/2301.05062);"
+  },
+  {
+    "id": "2106.07682",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "**What it is hinting at.** A small *exact algebra module* (a cyclic-group accumulator) bolted onto a frozen language model generalises to longer chain"
+  },
+  {
+    "id": "2107.05407",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a"
+  },
+  {
+    "id": "2107.11906",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- Barnes-Hut far-field multipoles = cluster/block summaries of old keys (Quest [2406.10774](https://arxiv.org/abs/2406.10774), Fast Multipole Attentio"
+  },
+  {
+    "id": "2110.07143",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO (["
+  },
+  {
+    "id": "2110.13711",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 8 | Multigrid (Kadanoff V-cycle) pooling | Hierarchical / hourglass token pooling | **shown in code** (board); no LLM evidence | [Hourglass](https:/"
+  },
+  {
+    "id": "2111.00396",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2"
+  },
+  {
+    "id": "2112.00114",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "6. **\"RSI\" here is self-training on its own checked reasoning traces.** In rounds R0\u2026R8 the model generates scratchpad walks, legal ones are kept, and"
+  },
+  {
+    "id": "2112.04426",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25"
+  },
+  {
+    "id": "2112.15545",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar"
+  },
+  {
+    "id": "2203.14343",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2"
+  },
+  {
+    "id": "2203.14465",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "6. **\"RSI\" here is self-training on its own checked reasoning traces.** In rounds R0\u2026R8 the model generates scratchpad walks, legal ones are kept, and"
+  },
+  {
+    "id": "2204.00595",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Structured matrices replace dense layers at matched accuracy: Monarch ([2204.00595](https://arxiv.org/abs/2204.00595)), \"Comp"
+  },
+  {
+    "id": "2206.07682",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 12-24 13:16 | [2136209548423930174](https://x.com/WalkureAlice/status/2136209548423930174) ([image](sources/media/WalkureAlice_2136209548423930174_0"
+  },
+  {
+    "id": "2206.11893",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2"
+  },
+  {
+    "id": "2207.06366",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25"
+  },
+  {
+    "id": "2208.04933",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2"
+  },
+  {
+    "id": "2209.15430",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "**What it is hinting at.** A small *exact algebra module* (a cyclic-group accumulator) bolted onto a frozen language model generalises to longer chain"
+  },
+  {
+    "id": "2210.17323",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Error feedback in rounding:* GPTQ [2210.17323](https://arxiv.org/abs/2210.17323); error-feedback SGD [1901.09847](https://arxiv.org/abs/1901.09847)"
+  },
+  {
+    "id": "2212.10554",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| xPos ([2212.10554](https://arxiv.org/abs/2212.10554)) | \u03b6_j e^{i\u03b8_j} | \u03b8_j | \u03b6_j < 1 | on q, k inside softmax | **established**; C4 **verified here*"
+  },
+  {
+    "id": "2301.00709",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** Clause C_j(x) = AND over i in S_j of literal_i(x). Vote = \u03a3_j sign_j\u00b7C_j(x). Each literal has a Tsetlin automaton (an integer state) that is"
+  },
+  {
+    "id": "2301.13196",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- looped transformers as programmable computers: [Giannou et al. 2301.13196](https://arxiv.org/abs/2301.13196); [Universal Transformers 1807.03819](ht"
+  },
+  {
+    "id": "2302.07253",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https"
+  },
+  {
+    "id": "2303.00980",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO (["
+  },
+  {
+    "id": "2304.05652",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "**Closest mechanism.** Adaptive (plastic) coupling in oscillator and spin networks: [adaptive dynamical networks, 2304.05652](https://arxiv.org/abs/23"
+  },
+  {
+    "id": "2305.11141",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Geometric Algebra Transformer ([2305.18415](https://arxiv.org/abs/2305.18415)); Clifford group equivariant networks ([2305.11"
+  },
+  {
+    "id": "2305.19466",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| Positional encoding (sinusoidal, RoPE) | The state is rotated by e^{i\u03c9} every step, so its phase already encodes \"how long ago\". Causal transformers"
+  },
+  {
+    "id": "2306.00978",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- *Salient channels:* a few input channels dominate (LLM.int8 [2208.07339](https://arxiv.org/abs/2208.07339), AWQ [2306.00978](https://arxiv.org/abs/2"
+  },
+  {
+    "id": "2307.04526",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Self-Expanding Neural Networks ([2307.04526](https://arxiv.org/abs/2307.04526)) add neurons and layers when a natural-gradien"
+  },
+  {
+    "id": "2307.08691",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- base-2 exponent 2^{\u03b1_d\u27e8q,k\u27e9 \u2212 m_t + \u03c3} with \u03b1_d = log\u2082e/\u221ad. This is the same softmax with a running-max shift; FlashAttention-2 uses the same exp2 t"
+  },
+  {
+    "id": "2308.14711",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "4. **Ternary weights** follow [BitNet b1.58 (2402.17764)](https://arxiv.org/abs/2402.17764). The **27-leaf ternary routing tree** resembles tree-struc"
+  },
+  {
+    "id": "2310.11960",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- Barnes-Hut far-field multipoles = cluster/block summaries of old keys (Quest [2406.10774](https://arxiv.org/abs/2406.10774), Fast Multipole Attentio"
+  },
+  {
+    "id": "2311.04744",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Geometric Algebra Transformer ([2305.18415](https://arxiv.org/abs/2305.18415)); Clifford group equivariant networks ([2305.11"
+  },
+  {
+    "id": "2312.00752",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| Mamba ([2312.00752](https://arxiv.org/abs/2312.00752)) | exp(\u2212\u0394_t \u03b1_j) | **0** (real) | input-dependent | diagonal real state | **established** |"
+  },
+  {
+    "id": "2312.04927",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "Softmax wins because it keeps every key (a KV cache). Published versions: [Zoology / MQAR 2312.04927](https://arxiv.org/abs/2312.04927), [Repeat After"
+  },
+  {
+    "id": "2312.05821",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 7 | \"Spectroscopy\": SVD of trained weights \u2192 replace with fixed analytic operators | Low-rank + structured-prior distillation, done by hand with an "
+  },
+  {
+    "id": "2312.06635",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| GLA ([2312.06635](https://arxiv.org/abs/2312.06635)) | diag(\u03b1_t) | 0 | input-dependent per channel | matrix state | **established** |"
+  },
+  {
+    "id": "2401.02415",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "5. **\"Zero-shock growth\"** is function-preserving model growth: add layers initialised to the identity (zero-initialised residual branch), so the outp"
+  },
+  {
+    "id": "2401.17377",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Engram ([2601.07372](https://arxiv.org/abs/2601.07372)) and follow-ups (TN-gram [2606.08347](https://arxiv.org/abs/2606.08347"
+  },
+  {
+    "id": "2401.18079",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- KV quantisation with per-channel key handling: KIVI [2402.02750](https://arxiv.org/abs/2402.02750) and KVQuant [2401.18079](https://arxiv.org/abs/24"
+  },
+  {
+    "id": "2402.01032",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "Softmax wins because it keeps every key (a KV cache). Published versions: [Zoology / MQAR 2312.04927](https://arxiv.org/abs/2312.04927), [Repeat After"
+  },
+  {
+    "id": "2402.04617",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 13 | Long-context inference: window + sinks + top-k block unfold + dyadic mean/variance bins (only if serving attention models at long context) | St"
+  },
+  {
+    "id": "2402.10956",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Why it might work.** This is the complementary-learning-systems idea ([McClelland et al. 1995, DOI 10.1037/0033-295X.102.3.419](https://doi.org/10.1"
+  },
+  {
+    "id": "2403.01518",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Fast weights ([1610.06258](https://arxiv.org/abs/1610.06258)); TTT layers ([2407.04620](https://arxiv.org/abs/2407.04620)); T"
+  },
+  {
+    "id": "2403.07378",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 7 | \"Spectroscopy\": SVD of trained weights \u2192 replace with fixed analytic operators | Low-rank + structured-prior distillation, done by hand with an "
+  },
+  {
+    "id": "2404.02258",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a"
+  },
+  {
+    "id": "2404.08819",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "5. **The real content of the lens is \"eigenvalues must not all be real and positive\".** Diagonal SSMs with eigenvalues in [0, 1] cannot do parity or g"
+  },
+  {
+    "id": "2404.14408",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising"
+  },
+  {
+    "id": "2405.07987",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "**Post:** [WalkureAlice 2136434502096527406](https://x.com/WalkureAlice/status/2136434502096527406), 2026-12-25 04:10 PT, in Chinese: \"\u6211\u53ef\u80fd\u53d1\u73b0\u6a21\u578b\u6b63\u786e\u7684rsi\u8be5\u662f"
+  },
+  {
+    "id": "2405.09689",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Hyperdimensional computing / VSA survey ([2111.06077](https://arxiv.org/abs/2111.06077)); Generalized HRR ([2405.09689](https"
+  },
+  {
+    "id": "2405.15319",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO (["
+  },
+  {
+    "id": "2405.18392",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i"
+  },
+  {
+    "id": "2406.06248",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Structured matrices replace dense layers at matched accuracy: Monarch ([2204.00595](https://arxiv.org/abs/2204.00595)), \"Comp"
+  },
+  {
+    "id": "2408.15664",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "4. **Ternary weights** follow [BitNet b1.58 (2402.17764)](https://arxiv.org/abs/2402.17764). The **27-leaf ternary routing tree** resembles tree-struc"
+  },
+  {
+    "id": "2410.23467",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Next-generation reservoir computing ([2106.07688](https://arxiv.org/abs/2106.07688)); reservoir computing as a character-leve"
+  },
+  {
+    "id": "2412.09871",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising"
+  },
+  {
+    "id": "2501.16975",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25"
+  },
+  {
+    "id": "2502.02617",
+    "count": 4,
+    "articles": [
+      "tinylab_section14_survival.md"
+    ],
+    "first_context": "- Polar KV codes: PolarQuant [2502.02617](https://arxiv.org/abs/2502.02617)."
+  },
+  {
+    "id": "2505.03648",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* AKOrN ([2410.13821](https://arxiv.org/abs/2410.13821)) and its follow-up on coupling oscillators with threshold units ([2505."
+  },
+  {
+    "id": "2507.07955",
+    "count": 4,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising"
+  },
+  {
+    "id": "2507.10524",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a"
+  },
+  {
+    "id": "2507.15779",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Next-generation reservoir computing ([2106.07688](https://arxiv.org/abs/2106.07688)); reservoir computing as a character-leve"
+  },
+  {
+    "id": "2511.08544",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "**The artefact.** [buckmazzta/cerebro-models](https://huggingface.co/buckmazzta/cerebro-models) (MIT, ~264 MiB, Q8_0 safetensors) for [CerebroCortex-R"
+  },
+  {
+    "id": "2512.15586",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Bolmo, byte-level next-generation LMs ([2512.15586](https://arxiv.org/abs/2512.15586)); TinyStories, coherent English at < 10"
+  },
+  {
+    "id": "2604.04440",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar"
+  },
+  {
+    "id": "2605.16893",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Engram ([2601.07372](https://arxiv.org/abs/2601.07372)) and follow-ups (TN-gram [2606.08347](https://arxiv.org/abs/2606.08347"
+  },
+  {
+    "id": "2606.08347",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Engram ([2601.07372](https://arxiv.org/abs/2601.07372)) and follow-ups (TN-gram [2606.08347](https://arxiv.org/abs/2606.08347"
+  },
+  {
+    "id": "2606.08447",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Why it might work.** This is the complementary-learning-systems idea ([McClelland et al. 1995, DOI 10.1037/0033-295X.102.3.419](https://doi.org/10.1"
+  },
+  {
+    "id": "2610.32246",
+    "count": 4,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a"
+  },
+  {
+    "id": "2611.29577",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* LLM-written looped transformer weights solve Maze-Hard ([2612.41432](https://arxiv.org/abs/2612.41432)). Most striking: Vals "
+  },
+  {
+    "id": "2611.33983",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* Deep Complex Networks ([1705.09792](https://arxiv.org/abs/1705.09792)); unitary RNNs ([1511.06464](https://arxiv.org/abs/1511"
+  },
+  {
+    "id": "2612.04520",
+    "count": 4,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- *Adjacent literature.* LLM-written looped transformer weights solve Maze-Hard ([2612.41432](https://arxiv.org/abs/2612.41432)). Most striking: Vals "
+  },
+  {
+    "id": "1302.0342",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- **Ra\u00f1ada's knotted EM fields.** [Ra\u00f1ada 1989](https://doi.org/10.1007/BF00401864) built *linear* Maxwell solutions from two maps R\u00b3 \u2192 S\u00b2 with Hopf i"
+  },
+  {
+    "id": "1512.00727",
+    "count": 3,
+    "articles": [
+      "tinylab_section13_deep_jungle.md"
+    ],
+    "first_context": "**Math.** On a tag mismatch, test bit b = hash\u2032(ctx) in the doorkeeper. If it is unset, set it and skip this context (its input to the mixer is 0). If"
+  },
+  {
+    "id": "1512.03385",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "**Calibration (B10).** 472,114 INT8 bytes = 0.45 MiB, and 11.17 / 0.472 = 23.7\u00d7, so the arithmetic is consistent. But the comparison point is wrong. R"
+  },
+  {
+    "id": "1802.09568",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i"
+  },
+  {
+    "id": "1803.05407",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [SWA](https://arxiv.org/abs/1803.05407). **established**"
+  },
+  {
+    "id": "1905.11481",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- Symbolic regression ([AI Feynman](https://arxiv.org/abs/1905.11481), [PySR](https://arxiv.org/abs/2305.01582)). **established**"
+  },
+  {
+    "id": "2002.01113",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- Cayley retractions on manifolds ([Li et al. 2020](https://arxiv.org/abs/2002.01113));"
+  },
+  {
+    "id": "2211.10438",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- smoothing ([SmoothQuant](https://arxiv.org/abs/2211.10438))."
+  },
+  {
+    "id": "2301.00774",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [SparseGPT](https://arxiv.org/abs/2301.00774) and [Wanda](https://arxiv.org/abs/2306.11695) for one-shot pruning."
+  },
+  {
+    "id": "2305.01582",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- Symbolic regression ([AI Feynman](https://arxiv.org/abs/1905.11481), [PySR](https://arxiv.org/abs/2305.01582)). **established**"
+  },
+  {
+    "id": "2306.11695",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [SparseGPT](https://arxiv.org/abs/2301.00774) and [Wanda](https://arxiv.org/abs/2306.11695) for one-shot pruning."
+  },
+  {
+    "id": "2404.06395",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [MiniCPM](https://arxiv.org/abs/2404.06395) (WSD);"
+  },
+  {
+    "id": "2405.16406",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- Hadamard / learned rotations ([QuaRot](https://arxiv.org/abs/2404.00456), [SpinQuant](https://arxiv.org/abs/2405.16406));"
+  },
+  {
+    "id": "2407.14207",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [Longhorn](https://arxiv.org/abs/2407.14207): the state-space update as the closed-form solution of an online learning objective. **established**"
+  },
+  {
+    "id": "2409.11321",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i"
+  },
+  {
+    "id": "2503.14456",
+    "count": 3,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- [RWKV-7](https://arxiv.org/abs/2503.14456): a generalized delta rule;"
+  },
+  {
+    "id": "1934.0059",
+    "count": 2,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- **Born\u2013Infeld nonlinear electrodynamics.** [Born & Infeld 1934](https://doi.org/10.1098/rspa.1934.0059) wrote down an explicit square-root Lagrangia"
+  },
+  {
+    "id": "1961.0018",
+    "count": 2,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- **Skyrme model.** [Skyrme 1961](https://doi.org/10.1098/rspa.1961.0018) and [1962](https://doi.org/10.1016/0029-5582(62)90775-7) use an SU(2)-valued"
+  },
+  {
+    "id": "2004.83674",
+    "count": 2,
+    "articles": [
+      "frontier_physics_tinylab_llm_mechanisms.md"
+    ],
+    "first_context": "- **LLG micromagnetics.** dm/dt = \u2212\u03b3 m \u00d7 H_eff + \u03b1 m \u00d7 dm/dt for unit magnetisation m \u2208 S\u00b2 ([Gilbert 2004 reprint](https://doi.org/10.1109/TMAG.2004.8"
+  },
+  {
+    "id": "2603.01914",
+    "count": 2,
+    "articles": [
+      "tinylab_section12_technoshaman.md"
+    ],
+    "first_context": "- [2603.01914](https://arxiv.org/abs/2603.01914) AdaPonderLM: Gated Pondering Language Models with Token-Wise Adaptive Depth"
+  }
+]

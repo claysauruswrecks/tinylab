@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 341
+Total wiki pages: 379
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-13 | Total pages: 341
+> Updated: 2026-12-26 | Total pages: 379
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -46,6 +46,16 @@ Total wiki pages: 341
 |- [[open-r1-math-220k|OpenR1-Math-220k]] — **HF:** 220k math problems with 2-4 DeepSeek-R1 verified traces; core training dataset for verifiable reasoning
 ||- [[open-thoughts-114k|OpenThoughts-114k]] — **GH:** 114k cross-domain CoT dataset (math, code, science, puzzles); verified with answer matching and unit tests
 ||- [[solidSF|solidSF]] — Bayesian agentic systems group; presented BRCE (Bayesian Recursive Capability Evolution); low-resource RSI on Raspberry Pi 5
+- [[cirnosad|cirnosad]] — Primary author of CarbonBrain/MarsMV4/SpinorMind; physics-inspired LLM architectures (SU(2) spinors, LLG dynamics, (ω,γ) recurrence); 1.55M + 32 MiB hash model
+- [[fold-kv|Fold-KV]] — Barnes-Hut multipole binning for KV caches; flat memory at 1M+ tokens; lossy vs reversible modes; deployment hold on 3 runtime defects
+- [[coherence-lattice|Coherence Lattice]] — Lean 4 theorem proving (3,637 theorems); oscillator physics, LLG dynamics, Lyapunov convergence; "Coherence Ascent" hypothesis
+- [[spinor-mind|SpinorMind]] — Physics-inspired LLM by whyarethis/SachekDenis; SU(2) spinor states, multipole memory, LLG precession; 5-level architecture
+- [[whyarethis|whyarethis]] — Primary author of SpinorMind/Fold-KV; ridge maps for molecular steering; LLG/living bonds; 3,600+ Lean theorems
+- [[walkurealice|WalkureAlice]] — Chinese concept designer; SU(2)+NoPE+Ternary byte models on CPU; 27-leaf routing; self-state token [感]; zero-shock growth; STaR-style math training
+- [[designerofevery|designerofevery]] — X user; Neon agent replicator; LLG vs Householder-WY TinyStories comparisons; Othello D4-S2-LLG
+- [[max-roisch|max_roisch]] — 240+ experiments on RTX 5080; O(5) reflections for S₅ state tracking; Householder-WY fp64 error; null-space continual learning
+- [[joaopissad|joaopissad]] — CarbonVision v3: 86.84% CIFAR-10 at 472K params, zero norm/activations
+- [[andre-buckingham|Andre Buckingham]] — CerebroCortex JEPA omni-modal memory; Dory2.0-4B AMD NPU port; agents named neon/carbon/helium
 
 ## Concepts
 
@@ -241,6 +251,43 @@ Total wiki pages: 341
 |||- [[klpo-vs-grpo-vs-flashreinforce|KLPO vs GRPO vs FlashREINFORCE]] — Rollouts, critics, baselines, and off-policy handling compared
 ||- [[optimizer-comparison|Optimizer Comparison]] — AdamW, Lion, Sophia-G, Muon, AdEMAMix: state memory, loss ranking, batch sensitivity, tinylab recommendations
 
+- [[two-speed-hybrid|Two-Speed Hybrid]] — Three-speed architecture: fast counting memory (CPU) + multipole bins (log T) + slow looped core; PAQ-style mixer
+- [[multipole-bins|Multipole Bins]] — Barnes-Hut attention over bins; monopole (fast) vs quadrupole (accurate); cuts log-mass error 6–25× when coherent
+- [[integer-online-learning|Integer Online Learning]] — int4/int8 weights learn without float master copy; error feedback with 4-bit residual; 0.922 vs 0.978 accuracy
+- [[quiet-direction-writes|Quiet-Direction Writes]] — Project updates away from top input directions (highways); 4.6× less forgetting, 80% new skill learned
+- [[golden-twisted-polar-codes|Golden-Twisted Polar Codes]] — 64-point twisted-polar code for (ω,γ) RoPE pairs; golden twist cuts MSE 0.119→0.077
+- [[llg-and-living-bonds|LLG and Living Bonds]] — Landau–Lifshitz–Gilbert dynamics; adaptive coupling beats frozen magnetism; 26 steps vs stuck
+- [[ridge-maps| Ridge Maps for Molecular Steering]] — Least-squares over Procrustes rotations; handles shear; 46.6% 8-way accuracy on unseen molecules
+
+- [[doorkeeper-admission|Doorkeeper Admission]] — Bloom-filter-like cache policy for counting memory; first/second sighting tracking; −0.032 bpb at 5 MiB
+- [[entropy-patching|Entropy Patching]] — Skip neural net on predictable bytes; run once per entropy patch; 3× fewer FLOPs target
+- [[reservoir-computing-mixer|Reservoir Computing Mixer]] — Fixed oscillator bank with Z_256 phase quantization as mixer input; 3.521→3.308 bpb
+- [[integer-su2-spinor|Integer SU(2) Spinor Core]] — Integer spinor representations for 4-gram matching; 0.07% merges vs 45.8% for phase sums
+- [[xnor-popcount-core|XNOR-Popcount Core]] — Binary neural network with XNOR+popcount; 25× faster, 32× smaller than float32
+- [[exact-algebra-accumulators|Exact Algebra Accumulators]] — Z_n phase counters for bracket depth, quote parity, position mod n; 1.000 accuracy on length-8 generalization
+- [[text-as-patch|Text as Patch]] — Replay raw text instead of shipping weight diffs for counting memory; deterministic and reversible
+- [[ridge-vs-rotation-fast-weights|Ridge vs Rotation Fast Weights]] — Ridge regression by default, rotation only when shear test passes; Löwdin orthogonalization
+- [[dc-centering-quantization|DC Centering for Quantization]] — Subtract running mean before quantizing; 2.75× lower attention error at 4 bits
+- [[spiral-2d-codes|Spiral 2D Codes]] — Golden angle and Fermat spiral quantization for (ω,γ) pairs; MSE 0.119→0.077
+- [[surprise-gated-write|Surprise-Gated Write]] — Delta-rule write strength as sigmoid of prediction error; adapts faster to distribution shifts
+- [[selective-attention|Selective Attention]] — Fold-KV variant with computable KL error leash; correct bound but may be loose at real head sizes
+- [[dory2-elastic-recurrence|Dory2.0 Elastic Latent Recurrence]] — NVIDIA 4B looped hybrid with Gated DeltaProduct; mixed loop counts; AIME 74.8→94.6
+- [[folded-kv-v2|Fold-KV v2 (ChezRD)]] — Hadamard rotation, 1-bit retrieval with LRU, Chan-Welford merge/downdate; C99/Python/Rust kernels
+- [[looped-weight-space-programming|Looped Weight-Space Programming]] — LLM writes algorithm steps into transformer weights; 100% maze solve with 19,936 weights
+- [[householder-wy-kernel|Householder-WY Kernel]] — Exact block UT kernel for DeltaNet; fp64 error ≤ 2e-14; single-sided avoids many-to-one failure
+- [[kuramoto-hebbian-coupling|Kuramoto Hebbian Coupling]] — I₁/I₀ von Mises order parameter as learnable graph; norm-bounded fast weight memory
+- [[self-state-token|Self-State Token]] — Token embedding carries model's own runtime state (e.g., current depth); [感] sensor by WalkureAlice
+- [[zero-shock-growth|Zero-Shock Model Growth]] — Function-preserving growth via zero-initialized residual branch; output unchanged at moment of growth
+- [[stair-self-training|STaR-Style Self-Training]] — Expert iteration on checked reasoning traces; human-written curriculum of bridge rules
+- [[snapping-activation|Snapping Activation]] — τ(z) = ReLU(z) − ReLU(z−1) erases errors below 0.5 every loop; stability without LayerNorm
+- [[exact-lookup-head|Exact Lookup Head]] — Target score 0, others ≤ −100 for exact token retrieval in looped transformers
+- [[telegraph-equation-model|Telegraph Equation Model]] — Maxwell-Cattaneo relaxation time turns diffusion into damped oscillator; τ > 0 adds ω to pure γ
+- [[chan-welford-merge|Chan-Welford Merge]] — Numerically stable pairwise merge/downdate for (count, mean, M2); 2e-16 / 1e-13 precision
+- [[phase-coherence-mask|Phase Coherence Mask]] — Fold-KV RoPE channel filter; low-pass on ω; keeps channels with high intra-block phase sync
+- [[cumulant-correction|Cumulant Correction]] — Second-order variance term Δ_b removes Jensen bias from bin averaging; good at spread 0.5–1
+- [[counting-memory|Counting Memory]] — CPU-side hashed n-gram table; exact short-range storage; foundation of the 1.55 MB model
+- [[hybrid-fast-slow-memory|Hybrid Fast/Slow Memory]] — Delta rule for content, rotation for position; three-speed hybrid: counting + multipole + looped core
+
 ## Raw Articles
 
 ||- [[corpusmap-entity-centric-navigation|CorpusMap — Entity-Centric Navigation for Agentic Document Search]] — Precomputes cross-document entity links as source-grounded Entity Pages; +6.4–11.7 pts quality, 34–57% fewer tokens; beats raw search, LLM Wiki, Corpus2Skill; GLiNER/GLinker non-LLM path viable
@@ -260,6 +307,17 @@ Total wiki pages: 341
 - [[sparse-rl-updates-rl-techniques]] — Sparse RL Updates: BF16 update absorption and sparse RL parameter dynamics
 - [[elicitation-playbook-star-tpt-quiet-star]] — Elicitation Playbook: Star/TPT/Quiet Star: Entropy vector activation steering methods
 - [[recursive-self-improvement-overview]] — Recursive Self-Improvement Overview: Bayesian RSI and capability archive management
+
+|- [[tinylab-section12-technoshaman|Tinylab Section 12: Technoshaman]] — PAQ-style context mixing with neural inputs; neural-glial GPU/CPU split; spectroscopy-based weight generation; sleep/wake training
+|- [[tinylab-section13-deep-jungle|Tinylab Section 13: Deep Jungle]] — SU(2) quaternion spinor cores; non-commutative state; contraction dynamics; ridge maps for molecular steering
+|- [[tinylab-section14-survival|Tinylab Section 14: Survival]] — Multipole bins, integer online learning, quiet-direction writes, golden-twisted polar codes, LLG/living bonds, Fold-KV at 1M tokens
+|- [[frontier-physics-tinylab-llm-mechanisms|Frontier Physics: Tinylab LLM Mechanisms]] — Comprehensive analysis: 16 points of evidence, §11 reconstruction, 15 new hypotheses (V1–V15), NVIDIA Dory2.0 template
+## References
+
+||- [[arxiv-index|arXiv Paper Reference Index]] — Master catalog of all 182 arXiv papers referenced across tinylab raw articles, grouped by 12 themes with titles, authors, and relevance
+||- [[arxiv-master|arXiv Paper Master Reference]] — Complete list of all 182 arXiv IDs with mention counts, source articles, and context snippets (machine-readable)
+||- [[component-suite-mapping|Component-Suite Mapping]] — Mapping of model families to component-level benchmark suites
+||- [[training-summary-v1|Training Summary V1]] — Overview of training experiments and results
 
 ## Research Logs
 

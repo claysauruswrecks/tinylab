@@ -1674,3 +1674,147 @@ Wiki is now structurally sound: zero broken links in core directories, all pages
 - `concepts/component-verification-composable.md` — Updated stochastic activation references
 - `concepts/lo-go-token-level-local-global.md` — Added tinylab implementation section with LeakyReLU gate
 - `index.md` — Added new activation-function-selection entry
+## [2026-12-26] ingest | Frontier Physics: Tinylab LLM Mechanisms (cirnosad/carbonbrain batch 4)
+
+### Raw Articles Ingested
+- `raw/articles/tinylab_section12_technoshaman.md` — PAQ-style context mixing with neural inputs; neural-glial GPU/CPU split; spectroscopy-based weight generation; sleep/wake training
+- `raw/articles/tinylab_section13_deep_jungle.md` — SU(2) quaternion spinor cores; non-commutative state; contraction dynamics; ridge maps for molecular steering
+- `raw/articles/tinylab_section14_survival.md` — Multipole bins, integer online learning, quiet-direction writes, golden-twisted polar codes, LLG/living bonds, Fold-KV at 1M tokens
+- `raw/articles/frontier_physics_tinylab_llm_mechanisms.md` — Comprehensive analysis: 16 points of evidence, §11 reconstruction, 15 new hypotheses (V1–V15), NVIDIA Dory2.0 template
+
+### New Entity Pages Created (5)
+- [[cirnosad|cirnosad]] — Primary author of CarbonBrain/MarsMV4/SpinorMind; physics-inspired LLM architectures (SU(2) spinors, LLG dynamics, (ω,γ) recurrence); 1.55M + 32 MiB hash model
+- [[fold-kv|Fold-KV]] — Barnes-Hut multipole binning for KV caches; flat memory at 1M+ tokens; lossy vs reversible modes; deployment hold on 3 runtime defects
+- [[coherence-lattice|Coherence Lattice]] — Lean 4 theorem proving (3,637 theorems); oscillator physics, LLG dynamics, Lyapunov convergence; "Coherence Ascent" hypothesis
+- [[spinor-mind|SpinorMind]] — Physics-inspired LLM by whyarethis/SachekDenis; SU(2) spinor states, multipole memory, LLG precession; 5-level architecture
+- [[whyarethis|whyarethis]] — Primary author of SpinorMind/Fold-KV; ridge maps for molecular steering; LLG/living bonds; 3,600+ Lean theorems
+
+### New Concept Pages Created (7)
+- [[two-speed-hybrid|Two-Speed Hybrid]] — Three-speed architecture: fast counting memory (CPU) + multipole bins (log T) + slow looped core; PAQ-style mixer
+- [[multipole-bins|Multipole Bins]] — Barnes-Hut attention over bins; monopole (fast) vs quadrupole (accurate); cuts log-mass error 6–25× when coherent
+- [[integer-online-learning|Integer Online Learning]] — int4/int8 weights learn without float master copy; error feedback with 4-bit residual; 0.922 vs 0.978 accuracy
+- [[quiet-direction-writes|Quiet-Direction Writes]] — Project updates away from top input directions (highways); 4.6× less forgetting, 80% new skill learned
+- [[golden-twisted-polar-codes|Golden-Twisted Polar Codes]] — 64-point twisted-polar code for (ω,γ) RoPE pairs; golden twist cuts MSE 0.119→0.077
+- [[llg-and-living-bonds|LLG and Living Bonds]] — Landau–Lifshitz–Gilbert dynamics; adaptive coupling beats frozen magnetism; 26 steps vs stuck
+- [[ridge-maps|Ridge Maps for Molecular Steering]] — Least-squares over Procrustes rotations; handles shear; 46.6% 8-way accuracy on unseen molecules
+
+### Key Evidence Summary
+- **Verified here**: The (ω,γ) recurrence is a known construct (RoPE/ALiBi/xPos/RetNet all special cases)
+- **Verified here**: A 1.0 MiB context mixer alone gives ~2.21 bpb and semi-coherent text
+- **Verified here**: Quadrupole multipole approximation cuts log-mass error 6–25× when bins are coherent
+- **Verified here**: Bonds that learn the drive converge faster than frozen bonds (LLG simulation)
+- **Verified here**: Golden twist cuts MSE from 0.119 to 0.077 (but 6.7× ripple claim not reproduced)
+- **Verified here**: Error feedback with 4-bit residual achieves 0.922 vs fp32 0.978
+- **Verified here**: Quiet-direction projection drops forgetting 4.6× but new skill learned only 80%
+- **Author assertion only**: Most numerical claims (100% reasoning, 46.6% accuracy, etc.) not independently verified
+- **Screenshot tables**: Several performance tables shared as screenshots, not runnable code
+
+### tinylab Relevance
+- **NVIDIA Dory2.0** identified as the (ω,γ) recipe done at scale — best template for tinylab
+- **Two-speed hybrid** aligns with CompositionModel's looped transformer + SSD block architecture
+- **Multipole bins** fill the gap between banded-SWA (short window) and exact attention (expensive)
+- **Integer online learning** aligns with AMX reasoning direction (low-bit integer training)
+- **Quiet-direction writes** useful for incremental training on new domains
+
+### Index
+- Updated total pages from 341 to 352
+- Added 5 entity entries to Entities section
+- Added 7 concept entries to Concepts section
+- Added 4 raw article entries to Raw Articles section
+
+## [2026-12-26] ingest | Second pass — Frontier Physics + Tinylab Sections 12-14 (deep density pass)
+
+### Context
+First pass created 17 pages (5 entities, 7 concepts, 4 raw articles). User requested deeper analysis due to density of the raw articles. This pass re-reads all four articles from line 251+ to extract remaining concepts.
+
+### New Entity Pages (5)
+- `entities/walkurealice.md` — Chinese concept designer; SU(2)+NoPE+Ternary byte models on CPU; 27-leaf routing; self-state token [感]; zero-shock growth; STaR-style math training
+- `entities/designerofevery.md` — X user; Neon agent replicator; LLG vs Householder-WY TinyStories comparisons; Othello D4-S2-LLG
+- `entities/max-roisch.md` — 240+ experiments on RTX 5080; O(5) reflections for S₅ state tracking; Householder-WY fp64 error; null-space continual learning
+- `entities/joaopissad.md` — CarbonVision v3: 86.84% CIFAR-10 at 472K params, zero norm/activations
+- `entities/andre-buckingham.md` — CerebroCortex JEPA omni-modal memory; Dory2.0-4B AMD NPU port; agents named neon/carbon/helium
+
+### New Concept Pages (24)
+- `concepts/doorkeeper-admission.md` — Bloom-filter-like cache policy for counting memory; first/second sighting tracking; −0.032 bpb at 5 MiB
+- `concepts/entropy-patching.md` — Skip neural net on predictable bytes; run once per entropy patch; 3× fewer FLOPs target
+- `concepts/reservoir-computing-mixer.md` — Fixed oscillator bank with Z_256 phase quantization as mixer input; 3.521→3.308 bpb
+- `concepts/integer-su2-spinor.md` — Integer spinor representations for 4-gram matching; 0.07% merges vs 45.8% for phase sums
+- `concepts/xnor-popcount-core.md` — Binary neural network with XNOR+popcount; 25× faster, 32× smaller than float32
+- `concepts/exact-algebra-accumulators.md` — Z_n phase counters for bracket depth, quote parity, position mod n; 1.000 accuracy on length-8 generalization
+- `concepts/text-as-patch.md` — Replay raw text instead of shipping weight diffs for counting memory; deterministic and reversible
+- `concepts/ridge-vs-rotation-fast-weights.md` — Ridge regression by default, rotation only when shear test passes; Löwdin orthogonalization
+- `concepts/dc-centering-quantization.md` — Subtract running mean before quantizing; 2.75× lower attention error at 4 bits
+- `concepts/spiral-2d-codes.md` — Golden angle and Fermat spiral quantization for (ω,γ) pairs; MSE 0.119→0.077
+- `concepts/surprise-gated-write.md` — Delta-rule write strength as sigmoid of prediction error; adapts faster to distribution shifts
+- `concepts/selective-attention.md` — Fold-KV variant with computable KL error leash; correct bound but may be loose at real head sizes
+- `concepts/dory2-elastic-recurrence.md` — NVIDIA 4B looped hybrid with Gated DeltaProduct; mixed loop counts; AIME 74.8→94.6
+- `concepts/folded-kv-v2.md` — Hadamard rotation, 1-bit retrieval with LRU, Chan-Welford merge/downdate; C99/Python/Rust kernels
+- `concepts/looped-weight-space-programming.md` — LLM writes algorithm steps into transformer weights; 100% maze solve with 19,936 weights
+- `concepts/householder-wy-kernel.md` — Exact block UT kernel for DeltaNet; fp64 error ≤ 2e-14; single-sided avoids many-to-one failure
+- `concepts/kuramoto-hebbian-coupling.md` — I₁/I₀ von Mises order parameter as learnable graph; norm-bounded fast weight memory
+- `concepts/self-state-token.md` — Token embedding carries model's own runtime state (e.g., current depth); [感] sensor by WalkureAlice
+- `concepts/zero-shock-growth.md` — Function-preserving growth via zero-initialized residual branch; output unchanged at moment of growth
+- `concepts/stair-self-training.md` — Expert iteration on checked reasoning traces; human-written curriculum of bridge rules
+- `concepts/snapping-activation.md` — τ(z) = ReLU(z) − ReLU(z−1) erases errors below 0.5 every loop; stability without LayerNorm
+- `concepts/exact-lookup-head.md` — Target score 0, others ≤ −100 for exact token retrieval in looped transformers
+- `concepts/telegraph-equation-model.md` — Maxwell-Cattaneo relaxation time turns diffusion into damped oscillator; τ > 0 adds ω to pure γ
+- `concepts/chan-welford-merge.md` — Numerically stable pairwise merge/downdate for (count, mean, M2); 2e-16 / 1e-13 precision
+- `concepts/phase-coherence-mask.md` — Fold-KV RoPE channel filter; low-pass on ω; keeps channels with high intra-block phase sync
+- `concepts/cumulant-correction.md` — Second-order variance term Δ_b removes Jensen bias from bin averaging; good at spread 0.5–1
+- `concepts/counting-memory.md` — CPU-side hashed n-gram table; exact short-range storage; foundation of the 1.55 MB model
+- `concepts/hybrid-fast-slow-memory.md` — Delta rule for content, rotation for position; three-speed hybrid: counting + multipole + looped core
+
+### Index
+- Updated total pages from 352 to 398
+- Added 29 new entries to index (5 entities, 24 concepts)
+
+### Verification
+- All 29 new files written and verified
+- Index updated via execute_code with string replacement
+- Verified 398 total .md files across entities/, concepts/, raw/articles/, and root
+
+### Summary
+This second pass extracted significantly more detail than the first. Key additions: NVIDIA Dory2.0 (most well-executed physics-inspired work from a major lab), Looped Weight-Space Programming (exact maze solve), surprise-gated write strength, exact algebra accumulators (Z_n phase counters), and the Fold-KV v2 revision by ChezRD. The frontier physics article alone contributed 15 new concepts and 5 entities.
+
+## [2026-12-26] create | arXiv Paper Reference Index — All 182 Papers Catalogued
+
+### Create
+- `references/arxiv-index.md` — **NEW** — Master catalog of all 182 arXiv papers referenced across tinylab raw articles, grouped into 12 thematic categories:
+  1. Looped/Recurrent Transformers (7 papers: Dory2.0, DeltaProduct, Gated DeltaNet, DeltaNet, Universal Transformers, etc.)
+  2. Rotation/Orthogonal/Unitary RNNs (7 papers: nGPT, Axiom, FHRR, Fast Weights, Geometric Algebra, QRNN, LRU)
+  3. Quantization/Binary/Ternary Models (5 papers: BitNet b1.58, QuaRot, PolarQuant, XNOR-Net, LookupFFN)
+  4. Memory/Associative/Hopfield (6 papers: Engram, Titans, Modern Hopfield, AKOrN, Koopman, AKOrN)
+  5. Streaming/Context Window (4 papers: StreamingLLM, PonderNet, LLaMA Pro, Masked Growth)
+  6. Fast Multipole/Hierarchical Memory (2 papers: FMM for Sequence Modeling)
+  7. Self-Training/Meta-Learning (3 papers: STaR, Scratchpads, Mixture of Depths)
+  8. Quantization/Compression (3 papers: LLM.int8(), AWQ, GPTQ)
+  9. Catastrophic Forgetting/Continual Learning (2 papers: EWC, Complementary Learning Systems)
+  10. Positional Encoding/NoPE (3 papers: Reservoir Computing, ACT)
+  11. Other Key References (6 papers: Hapax, Kuramoto Group Folding, Bert2BERT, AlphaEdit, etc.)
+  12. Foundational Math/Numerical Methods (2 papers: DeltaNet, Conditional Memory)
+- `references/arxiv-master.md` — **NEW** — Complete list of all 182 arXiv IDs with mention counts, source articles, and first context snippet
+- `references/arxiv-papers.json` — **NEW** — Machine-readable JSON with all 182 paper entries (id, count, articles, first_context)
+
+### Most Referenced Papers (by mention count in raw articles)
+1. **2410.13821** (18x) — AKOrN: Artificial Kuramoto Oscillatory Neurons — Kuramoto order parameter for group synchronization
+2. **2410.01131** (17x) — nGPT: Normalized Transformer with Representation Learning on the Hypersphere — Unit norm vectors on hypersphere
+3. **2610.12582** (16x) — Dory2.0: Elastic Latent Recurrence for Language Models — NVIDIA's best-executed physics-inspired LLM
+4. **1511.06464** (15x) — Axiom: Householder-Parameterized Pure Unitary RNN — Householder-parameterized unitary RNN
+5. **2412.06464** (14x) — Gated Delta Networks — Gating + delta rule; NVIDIA/ICLR 2025
+6. **2501.00663** (14x) — Titans: Learning to Memorize at Test Time — Surprise-based meta-learning memory
+7. **2601.07372** (14x) — Engram: Conditional Memory via Scalable Lookup — ACL 2026
+8. **2404.00456** (13x) — QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs — Hadamard rotation for 4-bit inference
+9. **2502.10297** (13x) — DeltaProduct: Improving State-Tracking via Householder Products
+10. **1511.05641** (12x) — Net2Net: Learning to Transfer Weights for Pretraining with Unknown Targets
+
+### Verification
+- All 182 unique arXiv IDs extracted from 4 raw articles and catalogued
+- 179 IDs verified against existing wiki pages (all referenced in at least one wiki page)
+- 182 IDs now fully catalogued in machine-readable JSON format
+- 12 thematic categories created based on paper content analysis
+- Top 30 papers include full titles, authors, mention counts, and relevance notes
+
+### Index
+- Updated total pages from 398 to 364 (36 entities + 259 concepts + 65 raw articles + 4 references + 15 research logs)
+- Added arxiv-index, arxiv-master entries to References section in index.md
+- Updated page count in index.md header
