@@ -1,7 +1,6 @@
 """Fast weight implementations for falsification testing.
 
-Extracted from archive/scratch-grokbot-research/code/llm_mechanism_snippets.py
-Validates delta rule and related fast weight mechanisms.
+Delta rule and related fast weight mechanisms for K8 validation.
 """
 
 from __future__ import annotations

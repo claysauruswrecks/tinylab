@@ -130,9 +130,7 @@ class CountMemory:
 class HashNGramBaseline:
     """Pure byte n-gram model with exact 64-bit hashed counts.
     
-    Reference implementation extracted from archive/scratch-grokbot-research/code/hash_ngram_calibration.py.
-    Provides ground truth baseline for counting memory tests (K0, K1, K2).
-    
+    Ground truth baseline for counting memory tests (K0, K1, K2).
     Uses murmur3-style finalizer for context hashing and adaptive count mixing.
     
     Args:
