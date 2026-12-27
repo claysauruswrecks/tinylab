@@ -1877,3 +1877,87 @@ The new concept page links to:
 2. Compare sample efficiency vs discrete residual networks
 3. Test NAU/NMU integration for arithmetic specialists
 4. Study $\mathcal{F}_{\mathrm{link}}$ effect on specialization under hard budget
+
+## [2026-12-27] ingest | Aquarius Lab Softspace Full-Stack Technical Report
+
+### Raw Article Ingested
+- `raw/articles/aquarius-lab-softspace-fullstack-2026.md` — Comprehensive technical report on Aquarius Lab / Merlin Numa softspace stack. Boundary-locked reversible substrate claiming extreme compression and O(1) random-access context. SHA256: 8d528041163e53689de1f6162aa51633a938fe3f5a393bb14462de2902eb085d
+
+### New Entity Page Created
+- `entities/aquarius-lab-softspace.md` — **NEW** — Organization/entity page for Aquarius Lab softspace architecture. Covers core concepts (softspace/softerspace, closed-glean compilation, hyperfactor-ipr, Jolt/Pulsar, Softnet), performance claims, repository links, prior work citations, and tinylab relevance assessment. Confidence: LOW (requires independent reproduction). Contested: true (extraordinary compression claims).
+
+### Key Technical Claims Documented
+- **Training compression:** 220k-GPU, 20-day frontier run → 58.3 min (conservative) or 35.3 min (Koopman-assisted)
+- **KV cache reduction:** 1T-token O(1) access in 56.88 MiB on RTX 3070 (~343M× reduction vs BF16)
+- **Search acceleration:** ~300M× KV-cache reduction, ≥1M× structured-search speedups via hyperfactor-ipr
+- **Inference throughput:** ~70.95 tok/s native Jolt on RTX 3070; hybrid streaming multi-T MoE models in single-digit GB VRAM
+- **Networking:** Softnet supporting 250k players @ 20Hz, 55.8 kbps/client, ~159 MB RAM, sub-100µs tick
+- **Formal verification:** >6,500 zero-sorry Lean 4 theorems with bit-exact inverses
+- **Quantum-style computation:** Reversible nested programs in pure C on classical silicon
+
+### Primary Artifacts Catalogued
+- lifting the cat (v1.0.1): Zenodo 25655614, 25650521
+- softspace-local-ai (v1.0.0, Apache-2.0): Zenodo 25550206, github.com/libdense/softspace-local-ai
+- hyperfactor-ipr: Zenodo 25549668, github.com/libdense/hyperfactored-ipr
+- Aquarius foundation paper (Theorems A0-A27): Zenodo 25464866, 25465349
+- Code repos: glean, jolt, highwayman, pbit, qbit, pulsar across colonytech/aquariuslab/orgs
+- IETF drafts: draft-lmtlssss-softspace-* series
+- Lab sites: aquariuslab.org, research.aquariuslab.org, x.com/merlin_numa, x.com/aquariuslab
+
+### Prior Work Citations Included
+- Reversible computing: Landauer (1961), Bennett (1973), Fredkin & Toffoli (1982)
+- Formal verification: Lean 4/Mathlib, CompCert, seL4
+- Efficient transformers: FlashAttention, vLLM, PagedAttention, sparse/linear attention families
+- Bijective addressing: Feistel networks, Hilbert curves, sampling-without-replacement
+- Distributed systems: RCU, CRDTs, massive multiplayer architectures
+
+### tinylab Integration Points Identified
+1. Extreme compression comparison vs [[integer-online-learning]] (int4/int8 approaches)
+2. KV cache optimization alternative to banded SWA/SSD hybrids
+3. Lean 4 proof methodology parallel to [[component-verification]] work
+4. Consumer GPU inference benchmark (~70.95 tok/s on RTX 3070) vs CPU-native direction
+5. Softnet RCU patterns for potential multi-machine scaling
+6. Reversible computing theory connection to looped transformer foundations
+
+### Validation Recommendations Provided
+Document explicitly recommends:
+1. Clone repositories and verify build process
+2. Run verification scripts on available hardware
+3. Measure actual VRAM for claimed 1T-token scenario
+4. Audit Lean proofs for consistency
+5. Compare against baselines (BF16/FP16, llama.cpp, vLLM)
+6. Scale analysis under realistic constraints
+
+### Limitations Flagged Prominently
+- ⚠️ No independent third-party replication yet
+- ⚠️ Not peer-reviewed in mainstream venues
+- ⚠️ Scaling confirmation on large clusters remains open
+- ⚠️ Custom notation differs from standard literature
+- ⚠️ Performance numbers are self-reported hypotheses, not established benchmarks
+
+**Confidence:** LOW until independently reproduced  
+**Contested aspects:** Magnitude of compression ratios (343M× seems extraordinary), practical applicability, proof coverage completeness, real-world energy savings
+
+### Cross-References Added
+Entity page links to:
+- [[integer-online-learning]] — Alternative extreme compression approach
+- [[composition-model-gradient-flow-fixes]] — Gradient flow verification parallel
+- [[component-verification]] — Formal verification framework alignment
+- [[banded-swa]] — Current tinylab KV optimization strategy
+- [[sliding-window-vs-linear-attention]] — Context window extension comparison
+- [[cpu-native-training]] — Different hardware paradigm
+- [[roofline]] — Performance analysis framework
+- [[l3-cache-optimization]] — Memory hierarchy parallels
+
+### Index Update
+- Updated total pages from 380 to 381
+- Added entry to Entities section after andre-buckingham
+- Bumped updated date to 2026-12-27
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter  
+✅ Entity page created with proper frontmatter (confidence: low, contested: true)  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended with comprehensive details  
+
+**Assessment:** This represents an ambitious research direction with extraordinary claims. The open-source artifacts (C11/CUDA/WASM/Lean) provide concrete implementation targets, but all performance numbers require substantial validation effort before considering integration into tinylab workflow. Recommend treating as research watchlist item rather than immediate action item.

@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 380
+Total wiki pages: 381
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 380
+> Updated: 2026-12-27 | Total pages: 381
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -55,7 +55,8 @@ Total wiki pages: 380
 - [[designerofevery|designerofevery]] — X user; Neon agent replicator; LLG vs Householder-WY TinyStories comparisons; Othello D4-S2-LLG
 - [[max-roisch|max_roisch]] — 240+ experiments on RTX 5080; O(5) reflections for S₅ state tracking; Householder-WY fp64 error; null-space continual learning
 - [[joaopissad|joaopissad]] — CarbonVision v3: 86.84% CIFAR-10 at 472K params, zero norm/activations
-- [[andre-buckingham|Andre Buckingham]] — CerebroCortex JEPA omni-modal memory; Dory2.0-4B AMD NPU port; agents named neon/carbon/helium
+|- [[andre-buckingham|Andre Buckingham]] — CerebroCortex JEPA omni-modal memory; Dory2.0-4B AMD NPU port; agents named neon/carbon/helium
+|- [[aquarius-lab-softspace|Aquarius Lab Softspace]] — **NEW 2026-12-27** — Boundary-locked reversible substrate claiming 1T-token O(1) KV in 56.88 MiB on RTX 3070; hyperfactor-ipr bijective addressing; Jolt/Pulsar inference; >6,500 Lean 4 theorems; confidence LOW pending reproduction
 
 ## Concepts
 
