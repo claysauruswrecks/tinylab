@@ -2165,3 +2165,51 @@ Concept page links to:
 ✅ Log entry appended  
 
 **Assessment:** High-value ingest — this is the formal math layer under the existing fold-kv entity page, and it closes the loop with folded-kv-v2's Chan-Welford verification and platonic-manifold's project-89 Foundation Lean spine. The two-engine distinction (FoldKVCache vs MonoidFoldCache) is important to preserve — the source explicitly warns against conflating them. The authors' own honest boundary (cold mirror is O(T)) is captured prominently.
+
+## [2026-12-27] ingest | Inkling 2 Mini Thinkingless — Zero-Training Weight-Space Programming (Ash @Ash_Eriga)
+
+### Raw Article Ingested
+- `raw/articles/inkling-2-mini-thinkingless-wsp-2026.md` — "Inkling 2 Mini Thinkingless: Zero-Training Weight-Space Programming for Reduced Reasoning Tokens in a Looped MoE Transformer". SHA256: 3896197471f21c6b3aab00066305048a1818a211fa8f455337fc1cf161ac5376
+
+### New Concept Page Created
+- `concepts/inkling-2-mini-thinkingless-wsp.md` — **NEW** — Confidence: MEDIUM (released weights + adapter fully checkable; eval numbers author-reported; exact vector solver unpublished).
+
+### Existing Pages Updated (bidirectional cross-link)
+- `concepts/looped-weight-space-programming.md` — added Related section (LoopedWSP algorithm programming vs Thinkingless efficiency edit)
+
+### Key Technical Content Captured
+- **Intervention:** zero-gradient closed-form rank-1 weight-space edit (W' = W + u v^T) on exactly 5 BF16 attn.wo_ud tensors (layers 0, 11, 12, 16, 17) of Inkling-2-Mini (26.4B total / 3.4B active MoE, layers 6-17 looped 3x, 128 experts NVFP4/MXFP8 untouched)
+- **Target:** suppress redundant self-verification behaviour of later recurrent loop passes; state-dependent via projection onto v
+- **Results (Tinker, seed 42, GPQA-Diamond strict + LCB v6, n=373):** up to ~35% fewer GPQA tokens at high effort with accuracy match/exceed (88.89% vs 86.87%); xhigh dominates (87.88% vs 82.83%, McNemar p=0.0129); ~22% fewer tokens suite-wide at high effort; accuracy-token Pareto strictly above-left of base
+- **Causality:** norm-matched orthogonal control (cosine ~1e-9) abolishes effect — direction, not perturbation magnitude, is causal
+- **Distribution:** merged checkpoint + 9.4 MB F32 PEFT adapter, Apache-2.0; vLLM/SGLang/Transformers/llama.cpp compatible
+- **Lineage:** Schmidhuber Fast Weight Programmers 1991-92 (static analytical specialisation of outer-product idea); MIT CSAIL "Sparks of WSP" (Nov 2026); arXiv:2611.34612 Forward WSP; author's Qwen4-35B-A3B-Thinkingless (~38% token cut)
+- **Caveats captured:** exact solver unpublished (reverse-engineer via SVD of patched-vs-original); low-effort (0.2) regression; coding-task savings smaller than science
+
+### tinylab Integration Points Identified
+1. Directly relevant to CompositionModel looped architecture — same lever (suppress redundant verification passes), zero-training post-hoc
+2. Orthogonal-control methodology adoptable for tinylab weight-edit causality claims (logo ReInJect, gradient-flow fixes)
+3. Accuracy-token Pareto framing as evaluation standard for reasoning-effort results
+4. FWP connection: static rank-1 edit = zero-training extreme of documented FWP spectrum; delta-rule/Householder = dynamic generalisation
+5. MoE experts untouched — composes with expert-level routing/pruning work
+
+### Validation Recommendations Provided
+1. SVD the 5 patched wo_ud differences; check rank-1 structure, recover (u, v)
+2. Reproduce orthogonal control locally
+3. Re-run GPQA strict + LCB v6 at high/xhigh; verify ~35%/~22% token reductions
+4. Test on tinylab looped models: do pass-0 vs pass-1/2 activation statistics differ enough for a stitch?
+5. Watch low-effort regression in re-evaluation
+
+### Index Update
+- Updated total pages from 384 to 385
+- Added entry to Concepts section after flat-inference-monoid-fold
+- Cross-links verified to exist: looped-weight-space-programming, fast-weight-programmers-and-linear-transformers, fast-weight-programmer-historical-lineage, universal-transformer, recurrent-depth, coconut-latent-cot, sandwich-looping, composition-model-gradient-flow-fixes
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter  
+✅ Concept page created (confidence: medium)  
+✅ looped-weight-space-programming cross-linked bidirectionally  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended  
+
+**Assessment:** High-value ingest for tinylab — a released, fully checkable artifact (weights + 9.4 MB adapter) demonstrating zero-training reasoning-token reduction on a looped MoE, directly relevant to CompositionModel's looped architecture. The orthogonal-control causality methodology is immediately reusable. Distinct from cirnosad's LoopedWSP (algorithm programming) — the distinction is explicitly documented on both pages.

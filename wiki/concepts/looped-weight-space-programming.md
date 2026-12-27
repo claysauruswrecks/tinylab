@@ -39,3 +39,7 @@ An approach where an LLM (Claude Opus 5.5) writes one step of a known algorithm 
 - RASP (2106.06981), Tracr (2301.05062)
 - Looped transformers as programmable computers (2301.13196, 1807.03819)
 - arXiv 2612.41432 (LoopedWSP), code: mbzuai-oryx/LoopedWSP
+
+## Related
+
+- [[inkling-2-mini-thinkingless-wsp]] — contrasting WSP technique: static closed-form rank-1 stitches for reasoning-token reduction on a released looped MoE (zero-training, empirical) vs LoopedWSP's LLM-written algorithm programming (known-algorithm, benchmark)

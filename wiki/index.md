@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 384
+Total wiki pages: 385
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 384
+> Updated: 2026-12-27 | Total pages: 385
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -203,6 +203,7 @@ Total wiki pages: 384
 |- [[mars-v4-spinor-othello-engine|Mars v4 Native S² Spinor Othello Engine]] — **NEW 2026-12-27** — 32,666-param Othello engine with exact S² unitarity + D₄ equivariance; +21.7 Elo vs Egaroucid; near-lossless Q1.15/INT8 quantization; ARM64/NEON/Termux deployment patterns; confidence MEDIUM
 |- [[platonic-manifold|Platonic Manifold]] — **NEW 2026-12-27** — Zero-NN physics-derived embedding geometry (Sharpe/Project 89); nematic Lohe oscillators + Coherence Capital objective unify InfoNCE/Higham/Nyström/graph kernels; 89.55% GPT-2 rank-1 from co-occurrence stats alone; Lean 4 verified (209 nodes, 0 sorry); confidence MEDIUM (preliminary/exploratory)
 |- [[flat-inference-monoid-fold|Flat Inference (Monoid Fold KV)]] — **NEW 2026-12-27** — Formal math layer for Fold-KV: binary-counter monoid KV folding, SO(d) token rotations, exact moment-subtraction unfold, W+O(log T) hot tier; 1M-token receipts on M1 Max; two engines (FoldKVCache vs MonoidFoldCache) not to be conflate; confidence MEDIUM
+|- [[inkling-2-mini-thinkingless-wsp|Inkling 2 Mini Thinkingless (WSP)]] — **NEW 2026-12-27** — Zero-training closed-form rank-1 weight-space edit of 26.4B looped MoE (Ash @Ash_Eriga; base by Thinking Machines Lab); 5 attn.wo_ud stitches cut thinking tokens ~35% on GPQA at high effort; orthogonal control proves direction causality; Schmidhuber FWP lineage; confidence MEDIUM
 
 ## Looped Transformers (new 2026-09-24)
 
