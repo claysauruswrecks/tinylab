@@ -2048,3 +2048,62 @@ Concept page links to:
 ✅ Log entry appended with comprehensive details  
 
 **Assessment:** This represents a well-documented physics-constrained architecture with concrete implementation details. The MEDIUM confidence rating reflects that detailed specifications are provided but performance claims require independent reproduction on target hardware. The ARM64/NEON/Termux deployment patterns are directly transferable to tinylab's mobile/CPU-native directions. Recommend treating as high-value research direction for constrained inference and quantization methodology.
+
+## [2026-12-27] ingest | The Platonic Manifold (Sharpe / Project 89)
+
+### Raw Article Ingested
+- `raw/articles/platonic-manifold-sharpe-2026.md` — "The Platonic Manifold: Physics-Derived Semantic Geometry, Algebraic Unification of Relational Equilibria, and Zero-Neural-Network Alignment with Language Models" by Michael Sharpe (Project 89 / Green Loom Association), December 2026. SHA256: 1d42599ddb08240a941f2a9d92d32e41a85f89f9a733f8326bb8b793b908a46b
+
+### New Concept Page Created
+- `concepts/platonic-manifold.md` — **NEW** — Zero-NN, zero-backprop, CPU-only analytical baseline testing whether shared LLM embedding geometry pre-exists in English co-occurrence statistics (Hypothesis B vs architectural convergence Hypothesis A). Confidence: MEDIUM (Lean 4 machine-checked math raises confidence in algebraic claims; empirical numbers author-reported). Status: preliminary/exploratory per source.
+
+### Key Technical Content Captured
+- **Method:** Sparse degree-normalized co-occurrence coupling (shifted-PPMI/TF-IDF, no Wikipedia in core ablations) → nematic Lohe coupled unit-norm oscillators on S^(D-1) → single closed-form orthogonal Procrustes alignment (Plato's Key style)
+- **Coherence Capital objective:** C_p(Z) = I_φ(Z) · PR(Z)^p — scale-invariant, self-tuning γ, no free knobs; unifies InfoNCE (2nd-order), Nematic Lohe, Higham nearest-correlation, Diffusion Maps/Nyström, graph kernels/Fiedler water-filling
+- **Lean 4 verification:** 209 nodes / 300 theorems-lemmas / 0 sorry; modules: ZeroNNFrontier.infonce_second_order_eq_mean_plus_nematic, CoherenceCapitalLohe.*, SpectralLoheNystromDuality.lean; algebraic residual ≤ 2.22×10⁻¹⁶
+- **Key results:** GPT-2 1,791/2,000 rank-1 (89.55%) / 98.25% top-10 (300M tokens, 512D); OpenAI sentences 554/600 rank-1, 600/600 top-10; causal steering ~26.6% target vs ~1.9-3.7% controls (768D: ~45.8%); insertion 0.17 ms/sentence into 1,400 frozen anchors (Nyström/Sherman-Morrison, zero drift)
+- **Controls documented:** shuffle collapse 91.6%→0.25%; Haar random ~3.7%; same-domain null ~2.9%; self-swap reference ~57%; random-vector average ~71% (vocabulary overlap isolation)
+- **Notable theorem:** Layer-norm blocks incompatible with slices of reversible continuous flows — transformers not literally oscillators, but equilibria can coincide
+
+### Related Works Catalogued
+- PRH (Huh et al., arXiv:2405.07987, ICML 2024)
+- Plato's Key (Cheng et al., arXiv:2612.33762; github.com/HazyResearch/platos-key)
+- Lohe spherical synchronization (arXiv:2111.10963)
+- InfoNCE/CPC (Oord et al. 2018), alignment+uniformity (Wang & Isola 2020)
+- Diffusion Maps (Coifman & Lafon), Higham, Procrustes (Schönemann), PMI/GloVe lineage
+
+### tinylab Integration Points Identified
+1. Zero-NN embedding baseline for trained-model comparison (CKA/Procrustes)
+2. Coherence Capital as training-free diagnostic objective
+3. Sub-ms frozen-anchor insertion ↔ folded-kv-v2 / streaming memory work
+4. Extends kuramoto-hebbian-coupling into Lean-verified setting; nematic repulsion = new anti-crowding mechanism
+5. Closed-form cross-model rotation for checkpoint alignment without retraining
+6. Lean 4 + falsification ledger discipline as model for component-verification rigor
+
+### Validation Recommendations Provided
+1. Clone repo; run reproduce.py on small local corpus
+2. Reproduce GPT-2 rank-1 figure on tinylab-local corpus
+3. Audit Lean InfoNCE↔Lohe identity (highest-leverage claim)
+4. Test 0.17 ms insertion latency on tinylab hardware
+5. Compare Coherence Capital equilibrium vs tinylab embeddings
+6. Negative controls as required reproduction targets
+
+### Caveats Flagged
+- Status: preliminary/exploratory (per source)
+- Lean-verified math but no third-party empirical replication
+- Steering rates above nulls but far from reliable control
+- Domain hold-out collapse: manifold does not transfer across domains without re-fitting
+
+### Index Update
+- Updated total pages from 382 to 383
+- Added entry to Concepts section after mars-v4-spinor-othello-engine
+- Bumped updated date to 2026-12-27
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter  
+✅ Concept page created with proper frontmatter (confidence: medium, status noted)  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended with comprehensive details  
+✅ Cross-links: kuramoto-hebbian-coupling, folded-kv-v2, integer-online-learning, component-verification, composition-model-gradient-flow-fixes, snapping-activation, zero-shock-growth, hrm
+
+**Assessment:** Strong candidate for tinylab watchlist. The algebraic unification (five classical recipes → one Coherence Capital family) is Lean-verified and high-leverage. The zero-NN baseline could become a standard diagnostic for tinylab embedding quality. Empirical steering results are promising but exploratory; treat as research direction requiring reproduction before integration.
