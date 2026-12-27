@@ -20,6 +20,13 @@ Usage:
 
 from __future__ import annotations
 
+
+# Set threading BEFORE importing torch
+os.environ["OMP_NUM_THREADS"] = "12"
+os.environ["MKL_NUM_THREADS"] = "12"
+os.environ["OPENBLAS_NUM_THREADS"] = "12"
+os.environ["NUMEXPR_NUM_THREADS"] = "12"
+
 import json
 import math
 import random
