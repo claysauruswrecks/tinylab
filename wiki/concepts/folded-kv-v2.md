@@ -34,3 +34,8 @@ ChezRD's v2 revision of whyarethis's Fold-KV formula with several improvements: 
 - FlashAttention-2 (2307.08691)
 - QuaRot (2404.00456)
 - Chan pairwise formulas for parallel statistics
+
+## Related
+
+- [[flat-inference-monoid-fold]] — the upstream formal math layer (binary-counter monoid, SO(d) geometry, monoid-inverse unfold); v2 formulas above are the ChezRD revision of this scheme
+- [[fold-kv]] — system-level entity page

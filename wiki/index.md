@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 383
+Total wiki pages: 384
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 383
+> Updated: 2026-12-27 | Total pages: 384
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -202,6 +202,7 @@ Total wiki pages: 383
 |- [[specialist-kernel-residual-action|Specialist Kernel Residual Action]] — **NEW 2026-12-27** — Continuous-time residual functional with discrete specialist selection for extreme compression (~12 KB backbone); variational principles + argmin routing; confidence LOW pending reproduction
 |- [[mars-v4-spinor-othello-engine|Mars v4 Native S² Spinor Othello Engine]] — **NEW 2026-12-27** — 32,666-param Othello engine with exact S² unitarity + D₄ equivariance; +21.7 Elo vs Egaroucid; near-lossless Q1.15/INT8 quantization; ARM64/NEON/Termux deployment patterns; confidence MEDIUM
 |- [[platonic-manifold|Platonic Manifold]] — **NEW 2026-12-27** — Zero-NN physics-derived embedding geometry (Sharpe/Project 89); nematic Lohe oscillators + Coherence Capital objective unify InfoNCE/Higham/Nyström/graph kernels; 89.55% GPT-2 rank-1 from co-occurrence stats alone; Lean 4 verified (209 nodes, 0 sorry); confidence MEDIUM (preliminary/exploratory)
+|- [[flat-inference-monoid-fold|Flat Inference (Monoid Fold KV)]] — **NEW 2026-12-27** — Formal math layer for Fold-KV: binary-counter monoid KV folding, SO(d) token rotations, exact moment-subtraction unfold, W+O(log T) hot tier; 1M-token receipts on M1 Max; two engines (FoldKVCache vs MonoidFoldCache) not to be conflate; confidence MEDIUM
 
 ## Looped Transformers (new 2026-09-24)
 

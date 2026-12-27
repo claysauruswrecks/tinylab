@@ -2107,3 +2107,61 @@ Concept page links to:
 ✅ Cross-links: kuramoto-hebbian-coupling, folded-kv-v2, integer-online-learning, component-verification, composition-model-gradient-flow-fixes, snapping-activation, zero-shock-growth, hrm
 
 **Assessment:** Strong candidate for tinylab watchlist. The algebraic unification (five classical recipes → one Coherence Capital family) is Lean-verified and high-leverage. The zero-NN baseline could become a standard diagnostic for tinylab embedding quality. Empirical steering results are promising but exploratory; treat as research direction requiring reproduction before integration.
+
+## [2026-12-27] ingest | Flat Inference: Geometric Binary-Counter Monoid KV-Cache Folding (whyarethis / project-89)
+
+### Raw Articles Ingested (2 attachments, one story)
+- `raw/articles/flat-inference-report-2026.md` — Full report: "Flat Inference: Geometric Binary-Counter Monoid KV-Cache Folding for Constant-Memory Long-Context LLM Inference". SHA256: 0496176c72efeec730d26940470cee51967b0e457f9cc34809885158fa1e2bc2
+- `raw/articles/flat-inference-screenshot-analysis-2026.md` — Dense mathematical spine analysis (SO(d) rotation formalism, error bounds, SETH implications, sampling terms). SHA256: 357ecb150a770ae574de538d4ef36c069868151e70959d146676bc100f8e5a9d
+
+### New Concept Page Created
+- `concepts/flat-inference-monoid-fold.md` — **NEW** — Formal mathematical layer for Fold-KV: binary-counter (LSM-style) monoid KV folding. Confidence: MEDIUM (open-source runtime + live receipts exist; Lean proofs claimed but not independently audited here).
+
+### Existing Pages Updated (bidirectional cross-links)
+- `entities/fold-kv.md` — added References link to new formal math page
+- `concepts/folded-kv-v2.md` — added Related section (v2 formulas = ChezRD revision of this scheme)
+
+### Key Technical Content Captured
+- **Core claim:** active KV stays W + O(log T) (W = exact sliding window 256-512 tokens); older context aggregates into floor(log2 T)+1 octave-aged summary bins via additive binary-counter monoid
+- **Geometry:** tokens = rotational directions in SO(d); RoPE block-diagonal R(p); pre-rotated q^(0), k^(0) preserve relative rotations inside bins
+- **Monoid:** aggregates moments (mean, second-moment curvature, +log(mass)) under power-of-two carry; monoid inverse enables exact moment subtraction on unfold; bin log-mass driven to -inf (no double-counting)
+- **Two engines (do not conflate):** Engine A FoldKVCache (coherence-llm M7+M8: sinks + window + top-k unfolded blocks; 3-bit KIVI cold storage; paged virtual memory) vs Engine B MonoidFoldCache + llama.cpp-fold (monoid bins with exact inverse; FP16 host mirror; cosine index + span re-upload)
+- **Reversibility boundary (authors' own):** NOT magic O(1) KV; lossy mode drops needles; reversible recovery needs O(T) cold archive; hybrid SWA models only fold global-attention subset
+- **Receipts (M1 Max, Gemma 4 26B-A4B Q4_0):** 1,048,576 tokens flat ~14.50 GiB RSS; 422 t/s prefill / 40.1 t/s decode (12 bins lossy); 100% buried-passkey recovery at 16k/64k/128k with --fold-unfold; PG-19 NLL audits; zero NaN/Inf (consistent with existing fold-kv entity page numbers)
+- **Formal layer:** residual/KL bounds; SETH implication (naive exact reconstruction hard => structured monoid + selective unfold is the efficient route); SHA-256 content addressing; Lean 4 proofs 0 sorry in project-89/Foundation (FlatFoldRuntime, NestedFoldComplexity, FoldCoreVirtualMemoryLaws)
+- **Runtime artifacts:** llama.cpp-fold branch fold-kv (MIT); flags --fold-kv/--fold-exact-window/--fold-unfold/--fold-unfold-tau/--fold-unfold-span/--fold-rung; key file src/llama-fold-state.h; Python coherence_llm.memory.MonoidFoldCache (Apache-2.0), audited on Qwen3/Llama-3/Gemma 4/DeepSeek-V2-Lite MLA
+
+### Prior Work Catalogued
+- Eviction: H2O, SnapKV, StreamingLLM (sinks+SWA), PyramidKV, TOVA
+- Quantization: KIVI, KVQuant, TurboQuant, GEAR
+- Folding/merging: Context Folding (Harris, Zenodo 25174623; 6.7-8x compression), VFold (arXiv:2610.12338), CommonKV, CaM
+- Agents: FoldGRPO (arXiv:2510.11967), ReFold
+- RoPE-compatible: QuaRot, SpinQuant, RotateKV
+
+### tinylab Integration Points Identified
+1. Direct benchmark target vs banded SWA / CompositionModel context extension (needle/RULER workloads)
+2. Chan-Welford merge/downdate already verified in folded-kv-v2 (2e-16/1e-13) — same algebra as monoid inverse
+3. Multipole bins identity (Fold-KV bins = SpinorMind multipoles = cumulant summary)
+4. Cold-tier pattern (host mirror + index) as template for AMX CPU-native inference
+5. Deployment hold awareness: 3 runtime defects recorded on fold-kv entity page
+
+### Validation Recommendations Provided
+1. Clone llama.cpp-fold fold-kv branch; inspect llama-fold-state.h monoid inverse
+2. Reproduce M1/CUDA receipts (1M-token RSS, passkey recovery)
+3. Audit Lean spine (Foundation) — 0 sorry claim checkable
+4. Benchmark vs banded SWA on needle/RULER
+5. Test KIVI composition (Engine A cold-storage path)
+
+### Index Update
+- Updated total pages from 383 to 384
+- Added entry to Concepts section after platonic-manifold
+- Phantom links avoided: verified [[multipole-bins]], [[banded-swa]], [[composition-model-gradient-flow-fixes]], [[folded-kv-v2]], [[platonic-manifold]] all exist as files
+
+### Verification Status
+✅ Two raw articles saved with sha256 frontmatter  
+✅ Concept page created (confidence: medium)  
+✅ Existing fold-kv + folded-kv-v2 pages cross-linked bidirectionally  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended  
+
+**Assessment:** High-value ingest — this is the formal math layer under the existing fold-kv entity page, and it closes the loop with folded-kv-v2's Chan-Welford verification and platonic-manifold's project-89 Foundation Lean spine. The two-engine distinction (FoldKVCache vs MonoidFoldCache) is important to preserve — the source explicitly warns against conflating them. The authors' own honest boundary (cold mirror is O(T)) is captured prominently.
