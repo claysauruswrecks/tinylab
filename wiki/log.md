@@ -2213,3 +2213,44 @@ Concept page links to:
 ✅ Log entry appended  
 
 **Assessment:** High-value ingest for tinylab — a released, fully checkable artifact (weights + 9.4 MB adapter) demonstrating zero-training reasoning-token reduction on a looped MoE, directly relevant to CompositionModel's looped architecture. The orthogonal-control causality methodology is immediately reusable. Distinct from cirnosad's LoopedWSP (algorithm programming) — the distinction is explicitly documented on both pages.
+
+## [2026-12-27] ingest | Arithmetic Tensor Geometry — Simplicial Topology Bridge (OpenAI ATG + Tomov)
+
+### Raw Article Ingested
+- `raw/articles/arithmetic-tensor-geometry-simplicial-2026.md` — "Arithmetic Tensor Geometry via Simplicial Topology and Interactive Algebraic Topology Frameworks" (27 Dec 2026 synthesis report). SHA256: 97ee19d01e6f74537b2b1aa14f78e6f59937c5355856078cd37bdffc411b93b3
+
+### New Concept Page Created
+- `concepts/arithmetic-tensor-geometry.md` — **NEW** — Confidence: MEDIUM (research program checkable via Lean/open sources; the claimed abc/ERH/Schanuel/Beal proof applications are preprints, explicitly flagged as unverified research data).
+
+### Key Technical Content Captured
+- **ATG (OpenAI, Dec 11 2026 preprints, github.com/openai/math):** geometric price functionals on tensors — shared index of size d contributes Δ(I)·log₂ d (Δ = half convex-hull perimeter of mode placement); spectral points monotone/additive/multiplicative/normalized; asymptotic lower bound under small Euclidean + large modular (power-of-two) error; rests on Strassen asymptotic spectrum; matrix multiplication reverses sharing (one label → three edge labels)
+- **Claimed applications (separate manuscripts, selected Lean formalization):** abc conjecture, ERH, Schanuel's conjecture, Beal's conjecture — ⚠️ all flagged as requiring independent verification, not accepted mathematics
+- **Tomov's bridge (Hexagon 2612.06018v1, 22 Dec 2026):** 3-way tensor entries = oriented 2-simplex coefficients; ∂₁∂₂=0 → closed connected surface; Euler characteristic from rank R / subrank Q: 3χ = 3Q − R + 2; rational face rank detects orientability; integral 2-cycles ↔ prime-divisibility count differences; Lean MVVM-style formalization with AI assistance
+- **Topology in Action:** bilingual EN/BG interactive textbook (luchesart.github.io); Dec 2026 update added ATG/simplicial chapter; visual models, numerical laboratory, expanded PDFs
+- **Prior work catalogued:** Strassen asymptotic spectrum (1986-91) + connectedness result (arXiv:2611.34664); Bolker 1976 simplicial geometry/transportation polytopes; Morishita Knots and Primes (arithmetic topology); Tomov's Sendov/control papers (arXiv:2611.26766, 2612.21130); MathOverflow/alphaXiv/Hexagon secondary literature
+
+### tinylab Relevance Assessment
+- Low direct applicability (pure math — no training/architecture hook), high interface value
+- Emerging wiki pattern: third Lean-verified project tracked (Foundation fold spine, platonic-manifolds, OpenAI math + Tomov) — machine-checked claims as confidence-raiser
+- Weak conceptual links: exact-lookup-head / snapping-activation ↔ ATG's Euclidean+modular error decomposition as a frame for quantization-tolerant discrete computation (speculative, labeled as such)
+- Topology in Action as template for agent-navigable educational artifacts
+
+### Validation Recommendations Provided
+1. Fetch OpenAI math preprints + history.md; check per-manuscript Lean 0-sorry status
+2. Machine-check 3χ = 3Q − R + 2 on explicit small triangulated surfaces (most verifiable single claim)
+3. Complex→tensor→rank pipeline smoke test over a small finite field
+4. Read MathOverflow thread for community consensus on the extraordinary proof claims
+
+### Index Update
+- Updated total pages from 385 to 386
+- Added entry to Concepts section after inkling-2-mini-thinkingless-wsp
+- Cross-links verified to exist: platonic-manifold, flat-inference-monoid-fold, exact-lookup-head, snapping-activation
+- No existing topology/tensor-geometry pages found (searched simplicial|Strassen|tensor-rank|asymptotic-spectrum|abc|Riemann|topology — only tangential mentions)
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter  
+✅ Concept page created (confidence: medium, proof claims flagged low-pending-review)  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended  
+
+**Assessment:** First pure-mathematics ingest in this batch. Distinguished carefully between (a) the checkable research program (spectral prices, simplicial dictionary, Euler formula), (b) the concrete verifiable claim (3χ = 3Q − R + 2), and (c) the extraordinary unverified proof claims (abc/ERH/Schanuel/Beal) — the latter explicitly marked as research data requiring independent verification, per the source's own advice.

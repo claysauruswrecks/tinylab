@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 385
+Total wiki pages: 386
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 385
+> Updated: 2026-12-27 | Total pages: 386
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -204,6 +204,7 @@ Total wiki pages: 385
 |- [[platonic-manifold|Platonic Manifold]] — **NEW 2026-12-27** — Zero-NN physics-derived embedding geometry (Sharpe/Project 89); nematic Lohe oscillators + Coherence Capital objective unify InfoNCE/Higham/Nyström/graph kernels; 89.55% GPT-2 rank-1 from co-occurrence stats alone; Lean 4 verified (209 nodes, 0 sorry); confidence MEDIUM (preliminary/exploratory)
 |- [[flat-inference-monoid-fold|Flat Inference (Monoid Fold KV)]] — **NEW 2026-12-27** — Formal math layer for Fold-KV: binary-counter monoid KV folding, SO(d) token rotations, exact moment-subtraction unfold, W+O(log T) hot tier; 1M-token receipts on M1 Max; two engines (FoldKVCache vs MonoidFoldCache) not to be conflate; confidence MEDIUM
 |- [[inkling-2-mini-thinkingless-wsp|Inkling 2 Mini Thinkingless (WSP)]] — **NEW 2026-12-27** — Zero-training closed-form rank-1 weight-space edit of 26.4B looped MoE (Ash @Ash_Eriga; base by Thinking Machines Lab); 5 attn.wo_ud stitches cut thinking tokens ~35% on GPQA at high effort; orthogonal control proves direction causality; Schmidhuber FWP lineage; confidence MEDIUM
+|- [[arithmetic-tensor-geometry|Arithmetic Tensor Geometry — Simplicial Topology Bridge]] — **NEW 2026-12-27** — OpenAI ATG preprints (spectral geometric prices; claimed abc/ERH/Schanuel/Beal applications) + Tomov's simplicial bridge (3χ=3Q−R+2, ∂₁∂₂=0 closed surfaces) + Topology in Action interactive textbook; confidence MEDIUM (proof claims unverified)
 
 ## Looped Transformers (new 2026-09-24)
 
