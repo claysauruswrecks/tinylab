@@ -4,12 +4,19 @@ Used by all falsification tests K0-K10. Optimized for speed:
 - Iterates only over the actual vocabulary (not all 256 bytes)
 - Uses string keys for contexts
 - Evicts least-frequent contexts when table is full
+
+Includes reference implementations extracted from research archive:
+- CountMemory: Bounded context-mixing memory (original)
+- HashNGramBaseline: Exact 64-bit hashed n-gram model (from hash_ngram_calibration.py)
 """
 
 from __future__ import annotations
 
 import math
 from collections import defaultdict
+from typing import List
+
+import numpy as np
 
 
 class CountMemory:
@@ -118,3 +125,122 @@ class CountMemory:
         probs = self.predict(context)
         p = max(probs[byte], 1e-30)
         return math.log(p)
+
+
+class HashNGramBaseline:
+    """Pure byte n-gram model with exact 64-bit hashed counts.
+    
+    Reference implementation extracted from archive/scratch-grokbot-research/code/hash_ngram_calibration.py.
+    Provides ground truth baseline for counting memory tests (K0, K1, K2).
+    
+    Uses murmur3-style finalizer for context hashing and adaptive count mixing.
+    
+    Args:
+        order: Maximum context order (default 5)
+        prime1: First hash prime (murmur3 constant)
+        prime2: Second hash prime (murmur3 constant)
+    """
+    
+    def __init__(
+        self,
+        order: int = 5,
+        prime1: int = 0x9E3779B97F4A7C15,
+        prime2: int = 0xC2B2AE3D27D4EB4F,
+    ) -> None:
+        self.order = order
+        self.P1 = np.uint64(prime1)
+        self.P2 = np.uint64(prime2)
+        self.tables: List[tuple] = []  # [(keys, counts, ctx_keys, ctx_counts), ...]
+        self.mem_bytes = 0
+    
+    def ctx_hash(self, arr: np.ndarray, t: np.ndarray, o: int) -> np.ndarray:
+        """Compute context hash for order-o context.
+        
+        Args:
+            arr: Byte array
+            t: Indices into arr
+            o: Context order
+            
+        Returns:
+            Hash values for each context
+        """
+        h = np.full(t.shape, np.uint64(o + 1) * self.P2, dtype=np.uint64)
+        for j in range(1, o + 1):
+            h = (h ^ arr[t - j].astype(np.uint64)) * self.P1
+        return h
+    
+    def pair_hash(self, h: np.ndarray, nxt: np.ndarray) -> np.ndarray:
+        """Combine context hash with next byte."""
+        return (h ^ (nxt.astype(np.uint64) + np.uint64(1)) * self.P2) * self.P1
+    
+    def fit(self, data: np.ndarray) -> None:
+        """Build count tables from training data.
+        
+        Args:
+            data: Training bytes (uint8 array)
+        """
+        idx = np.arange(self.order, len(data))
+        self.tables = []
+        
+        for o in range(self.order + 1):
+            h = self.ctx_hash(data, idx, o)
+            
+            # Count (context, next_byte) pairs
+            kp, cp = np.unique(self.pair_hash(h, data[idx]), return_counts=True)
+            
+            # Count context occurrences
+            kc, cc = np.unique(h, return_counts=True)
+            
+            self.tables.append((kp, cp, kc, cc))
+        
+        # Calculate memory usage
+        self.mem_bytes = sum(
+            a.nbytes + b.nbytes + c.nbytes + d.nbytes
+            for a, b, c, d in self.tables
+        )
+    
+    def look(self, keys: np.ndarray, vals: np.ndarray, q: np.ndarray) -> np.ndarray:
+        """Look up values for queries in sorted array."""
+        i = np.searchsorted(keys, q)
+        i = np.minimum(i, len(keys) - 1)
+        return np.where(keys[i] == q, vals[i], 0).astype(np.float64)
+    
+    def predict(self, context: np.ndarray, temperature: float = 1.0) -> np.ndarray:
+        """Predict next byte distribution.
+        
+        Args:
+            context: Last 'order' bytes
+            temperature: Sampling temperature
+            
+        Returns:
+            Probability distribution over 256 bytes
+        """
+        buf = np.concatenate([context[-self.order:], np.zeros(1, np.uint8)]).astype(np.uint8)
+        p = np.full(256, 1 / 256)
+        
+        for o, (kp, cp, kc, cc) in enumerate(self.tables):
+            h = self.ctx_hash(buf, np.array([len(buf) - 1]), o)[0]
+            n = self.look(kc, cc, np.array([h]))[0]
+            
+            if n == 0:
+                continue
+            
+            nxt = np.arange(256, dtype=np.uint8)
+            c = self.look(kp, cp, self.pair_hash(np.full(256, h, dtype=np.uint64), nxt))
+            
+            # Adaptive mixing: weight by context frequency
+            w = n / (n + 2.0)
+            p = (1 - w) * p + w * (c + 0.01) / (n + 0.01 * 256)
+        
+        # Apply temperature
+        p = p ** (1 / temperature)
+        return p / p.sum()
+    
+    def log_prob(self, context: np.ndarray, byte: int) -> float:
+        """Get log probability of 'byte' given 'context'."""
+        probs = self.predict(context)
+        return math.log(max(probs[byte], 1e-30))
+    
+    def memory_mb(self) -> float:
+        """Get memory usage in megabytes."""
+        return self.mem_bytes / (1024 * 1024)
