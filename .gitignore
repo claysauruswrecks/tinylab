@@ -46,3 +46,5 @@ bench/*.jsonl
 bench/*.md
 results/
 .hermes/cache/
+# Research archives (temporary, will be cleaned up)
+scratch/
