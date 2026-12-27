@@ -2254,3 +2254,54 @@ Concept page links to:
 ✅ Log entry appended  
 
 **Assessment:** First pure-mathematics ingest in this batch. Distinguished carefully between (a) the checkable research program (spectral prices, simplicial dictionary, Euler formula), (b) the concrete verifiable claim (3χ = 3Q − R + 2), and (c) the extraordinary unverified proof claims (abc/ERH/Schanuel/Beal) — the latter explicitly marked as research data requiring independent verification, per the source's own advice.
+
+## [2026-12-27] ingest | Extreme KV Cache Compression — GQA + Hadamard Lloyd-Max + SO(3) Spinor Merge + TurboKV TCQ (3-version report)
+
+### Raw Articles Ingested (3 attachments, one evolving report)
+- `raw/articles/ewald-kv-compression-v1-2026.md` — v1: GQA+Hadamard+Lloyd-Max+spinor merge only. SHA256: 969bb29fb1d73407...
+- `raw/articles/ewald-kv-compression-v2-2026.md` — v2: adds Loxo-Rel + Helion/Solis. SHA256: f89c506a37f6c7c4...
+- `raw/articles/ewald-kv-compression-v3-2026.md` — v3 CANONICAL superset: adds TurboKV 2.0 trellis-coded quantization + FlashKV. SHA256: 1ecca4822fb93e99...
+
+### New Concept Page Created
+- `concepts/extreme-kv-compression-gqa-tcq.md` — **NEW** — Confidence: LOW overall (all numbers self-reported from X posts; no independent replication). TurboKV/TCQ sub-claims rated MEDIUM within the page (public code + dataset + specific hardware receipts).
+
+### Existing Pages Updated (backlink)
+- `concepts/flat-inference-monoid-fold.md` — added complementary-direction cross-reference (folding vs quantization compose)
+
+### Key Technical Content Captured
+- **Ewald K4/V2 pipeline:** shared 4:1 GQA → two-pass per-channel whitening → Signed Hadamard (FWHT + sign flips) → Lloyd-Max K4/V2 (shared codebook, post-rotation ≈ N(0,1/d)) → B=64 blocks, FP16 scale/mean (0.1094 KiB/token)
+- **Ewald results (D=512):** 16.03 MiB @128K (191.6×) to 16.17 MiB (253.3×) vs MHA BF16; K4 cosine 0.9958, V2 cosine 0.9392
+- **⚠️ Data-quality flag recorded:** source table baselines internally inconsistent ("384 MiB @16K / 3.072 MiB @128K" — 128K should be ~8× larger; almost certainly 3072/4096 MiB typos). Compression ratios consistent with corrected reading. All table numbers unverified until re-derived.
+- **SO(3)-Procrustes spinor merge:** decentralized, +4.11% over best shard, +6.07% over naïve merge; related to Orthogonal Model Merging (arXiv:2602.05943)
+- **Loxo-Rel:** loxodromic PSL(2,ℂ)/Möbius map on S² = simultaneous rotation + radial scaling/damping as relative-position operator; fits Helion's zero-SFU Cayley–Möbius S² core; γ_min schedule unpublished; same integrator core as mars-v4-spinor-othello-engine
+- **Helion/Solis (Vibin6up):** 32–64 KiB L1/SMEM-resident (ω,γ) looped spinor core, Cayley-LLG/Poincaré Ball/DyT kernels, AutoMitosis memory, Lean-4-verified self-growth
+- **TurboKV 2.0 / turbo3_tcq (@Xero_vrc):** FWHT+signs → Viterbi right-shift trellis (512 states ~3-bit) → O(1) sliding-window decode → context-adaptive norm scaling → flash-attn compatible; **1,044,368 tokens in 4.06 GiB KV on 10 GB RTX 3080 for Qwen4-35B-A3B** (~3.25 bpv, 4.92× vs f16); 53–60 tok/s decode with FlashKV page streaming; 100% NIAH @~520K; PPL +0.30% @8K; perfect RULER 32K multi-needle
+- **TCQ public artifacts:** spiritbuun/turboquant-tcq-kv-cache (HF dataset+paper), spiritbuun/llama-cpp-turboquant-cuda, forks (TheTom, LL4nc33, aivrar), MiSTiQ, SealKV variants; 10–44% KL reduction vs scalar quantization
+- **Prior work catalogued:** GQA, KIVI, KVQuant, TurboQuant, QuaRot, greedy Hadamard alignment, Lloyd-Max classics, Orthogonal Model Merging
+
+### tinylab Relevance Assessment — HIGH practical relevance
+- TurboKV receipt is on **Qwen4-35B-A3B — the user's own local model** (README q8_0 KV, 128K ctx); turbo3_tcq ≈ 2.5× further KV reduction; spiritbuun llama.cpp CUDA fork = entry point (Mac side needs Metal/CPU port)
+- folded-kv-v2 synergy: FWHT+signs front-end is shared; TCQ trellis is a drop-in upgrade path
+- flat-inference composition: fold old context (monoid) + quantize hot window (TCQ) — orthogonal, composable
+- mars-v4/Loxo-Rel: same Cayley–Möbius S² core already characterized in wiki
+
+### Validation Recommendations Provided
+1. Clone spiritbuun/llama-cpp-turboquant-cuda; reproduce 3.25 bpv + KL on small model first
+2. Re-derive Ewald baseline MiB from first principles (resolve table inconsistency)
+3. Measure turbo3_tcq on Qwen4-35B-A3B @128K vs current q8_0: VRAM/RSS, tok/s, NIAH
+4. Ablate whitening vs Hadamard-alone on tinylab KV statistics
+5. Port/write O(1) sliding-window decoder for Metal/CPU path if adopting TCQ
+
+### Index Update
+- Updated total pages from 386 to 387
+- Added entry to Concepts section after arithmetic-tensor-geometry
+- Cross-links verified to exist: folded-kv-v2, fold-kv, flat-inference-monoid-fold, integer-su2-spinor, llg-and-living-bonds, mars-v4-spinor-othello-engine, banded-swa, selective-attention, cirnosad
+
+### Verification Status
+✅ Three raw articles saved with sha256 frontmatter + version notes  
+✅ Concept page created (confidence: low overall; TCQ sub-claim medium)  
+✅ flat-inference-monoid-fold backlinked (complementary direction)  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended  
+
+**Assessment:** Highest practical relevance of today's ingests — the TurboKV 1M-context receipt runs on the user's own Qwen4-35B-A3B model with public CUDA code. Confidence kept LOW because everything is single-source X-post reporting and the Ewald table contains an internal inconsistency (flagged, not silently corrected). The three-version structure is preserved in raw/ so the report's evolution (v1 → +Loxo-Rel → +TurboKV) is auditable.

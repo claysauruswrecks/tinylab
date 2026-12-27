@@ -160,6 +160,7 @@ Apple M1 Max, Gemma 4 26B-A4B Q4_0:
 - [[composition-model-gradient-flow-fixes]] — tinylab model where Fold-KV could be tested for context extension
 - [[multipole-bins]] — cumulant summary objects (same algebra)
 - [[folded-kv-v2]] — Chan-Welford merge/downdate verification results (2e-16 / 1e-13 agreement)
+- [[extreme-kv-compression-gqa-tcq]] — complementary lossy direction: quantization (TCQ/Lloyd-Max) instead of folding; the two compose (fold old context, quantize the hot window)
 
 ## References
 
