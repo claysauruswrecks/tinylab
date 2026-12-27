@@ -86,3 +86,7 @@ Ablation on Dice: PLR+mutation 62.5±4.5; uniform+flat mutation 47.1±10.8; full
 ## Limits an implementer must not paper over
 
 The method requires a generator with explicit discrete or continuous parameters. Attribute neighborhoods are not a clean complexity order; difficulty is model-dependent. It does not fix other GRPO failures: entropy collapse, lazy likelihood displacement, or length blow-up. It will not transfer to a static contest-math corpus unless that corpus is given a searchable parameterization or an external proposer. Single-source numbers above should be re-read from the PDF tables before a paper claim. Confidence on the mechanism is high; confidence on exact table cells is medium until the PDF is checked.
+
+## Related
+
+- [[continual-learning-without-erasure]] — Delta 2026: pure base-weight sequential GRPO (Math→Code→Logic, zero replay) matched All-Linear DoRA + Dr. GRPO at 3.45× fewer tokens on Qwen3.5-4B; relevant as the adapter-free arm for any frontier-learning sequential stack

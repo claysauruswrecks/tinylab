@@ -38,6 +38,7 @@ state: draft
 **See Also:**
 - [[littlecurriculum]] — K-5 filtered pretraining corpus
 - [[klpo]] — KLPO: critic-free RL with KL penalties
+- [[continual-learning-without-erasure]] — Delta 2026: pure base-weight sequential RL gains without erasure (complements LittleLearner's capability-ceiling findings: what sequential post-training can and cannot add)
 - [[6m-klpo-littlecurriculum-playbook]] — 6M KLPO LittleCurriculum playbook
 - [[k5-knowledge-boundary]] — K-5 knowledge boundary concept
 - [[elicitation-vs-acquisition]] — distinction between eliciting latent knowledge vs acquiring new capability

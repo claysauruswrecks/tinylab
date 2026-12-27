@@ -2305,3 +2305,51 @@ Concept page links to:
 ✅ Log entry appended  
 
 **Assessment:** Highest practical relevance of today's ingests — the TurboKV 1M-context receipt runs on the user's own Qwen4-35B-A3B model with public CUDA code. Confidence kept LOW because everything is single-source X-post reporting and the Ewald table contains an internal inconsistency (flagged, not silently corrected). The three-version structure is preserved in raw/ so the report's evolution (v1 → +Loxo-Rel → +TurboKV) is auditable.
+
+## [2026-12-27] ingest | Continual Learning Without Erasure (Delta / Holiday Lab) — base-weight self-improvement + test-time correction geometry + backprop-free memory
+
+### Raw Article Ingested
+- `raw/articles/continual-learning-without-erasure-delta-2026.md` — SHA256: 36c2846f71befd6d... (16,249 chars). Source: https://suziedeltatwo.github.io/ (Delta / Suzan Maseki, 25 Dec 2026 research note)
+
+### New Concept Page Created
+- `concepts/continual-learning-without-erasure.md` — **NEW** — Confidence: LOW (single-author preliminary note; no public code or training logs; protocols "available on request"; honest negative results raise plausibility but do not substitute for verification)
+
+### Existing Pages Updated (backlinks)
+- `concepts/frontier-learning.md` — added Related section (adapter-free sequential-RL arm for frontier-learning stacks)
+- `entities/littlelearner.md` — added See Also entry (complements capability-ceiling findings)
+
+### Key Technical Content Captured
+- **Track 1 — pure base-weight sequential RL on Qwen3.5-4B (Math→Code→Logic):** zero replay, no adapters; +13.19 pp on sealed 576-item suite (p=1.52e-10); held-out NLL IMPROVED (2.48170→2.48028); AIME24-25 +15.00 pp; matched DoRA+Dr.GRPO head-to-head: 3.45× fewer tokens, tie on sealed suite, +8.33 pp unseen Code, no fluency degradation; LiveCodeBench −3.17 pp non-significant (honest negative)
+- **Track 2 — test-time correction geometry:** additive error-gated residual interventions recover up to 79.7% of planted mid-trace errors (4B, 2-token window); multiplicative scaling inert; UNGATED interventions destroy correct traces (−12.1 pp / −30.5 pp) → gating mandatory; token-cap rescue domain-asymmetric: math=continuation (37.5% MATH-500 L5), code=prefix reset (0/16 LiveCodeBench by continuation, 12.5% by fresh retry)
+- **Track 3 — Iris/Fern backprop-free memory:** two-map preservation across 256-step disuse with zero writes to inactive map (70.4%/72.0%); cue-degradation collapse 69.3%→50.6% with weights intact = pure ACCESS FAILURE not erasure; apathy-trap rescue via passive decay; storage-rent −55.4% params; Fern: fixation anchors needed for object constancy, daytime capacity saturation 60%→20%, sparse early curricula
+- **Unifying principles:** geometry + selective access > regularization; gating mandatory; domain-aware token policies; behavioral collapse ≠ weight erasure; report negative results
+- **Prior work catalogued:** McCloskey&Cohen 1989, Ratcliff 1990, EWC (arXiv:1612.00796), LoRA/DoRA, O-LoRA/InfLoRA/SST/COLORS/SLoRA/PIECE, GRPO/DeepSeekMath (arXiv:2402.03300), DeepSeek-R1, Dr. GRPO, CoLES suite, CLS framework (McClelland/McNaughton/O'Reilly 1995)
+
+### tinylab Relevance Assessment — HIGH relevance to the learning program
+1. Track 1 challenges adapter-centric assumptions: pure full-weight sequential RL matched DoRA at 3.45× fewer tokens → re-examine whether LoRA/DoRA needed for multi-domain stages; frontier-learning/GRPO infra is the harness, missing piece = pure full-weight arm
+2. Held-out NLL as the safety metric for any sequential run (fluency-collapse detector)
+3. Gating-mandatory result transfers to tinylab activation-editing work (snapping-activation): ungated edits destroy correct behavior
+4. Domain-asymmetric token policies: math continuation vs code prefix reset — uniform max-length provably suboptimal on capped code
+5. Access-vs-erasure diagnostic template: instrument weight-change and behavioral metrics separately
+6. Qwen3.5-4B in-family with tinylab local stack; single 96 GB GPU setup
+
+### Validation Recommendations Provided
+1. Reproduce Track 1 sequential GRPO on Qwen3.5-4B or tinylab Qwen family; sealed probes + held-out NLL at every stage
+2. Equal-token pure-vs-DoRA ablation (source's own open ablation)
+3. Track 2 planted-error recovery on tinylab models; gated vs ungated
+4. Capped MATH vs LiveCodeBench: continuation vs prefix-reset policies
+5. Separate access-vs-erasure instrumentation in sequential runs
+
+### Index Update
+- Updated total pages from 387 to 388
+- Added entry to Concepts section after extreme-kv-compression-gqa-tcq
+- Cross-links verified to exist: frontier-learning, klpo, littlelearner, score-centering-stabilizes-off-policy-rl, coconut-latent-cot, kuramoto-hebbian-coupling, snapping-activation, inkling-2-mini-thinkingless-wsp
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter
+✅ Concept page created (confidence: low)
+✅ frontier-learning + littlelearner backlinked
+✅ Index updated with new entry and count increment
+✅ Log entry appended
+
+**Assessment:** Most tinylab-relevant ingest of the day — Track 1 directly tests the adapter-vs-base-weight question for tinylab's sequential training stack, and the GRPO infrastructure already exists in the wiki (frontier-learning, klpo). Confidence LOW because there is no public code and the evaluation suites are not described in reproducible detail; the honest negative results (LiveCodeBench dip, Fern pre-birth) are a credibility signal but not verification.

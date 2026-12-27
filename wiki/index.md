@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 387
+Total wiki pages: 388
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 387
+> Updated: 2026-12-27 | Total pages: 388
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -206,6 +206,7 @@ Total wiki pages: 387
 |- [[inkling-2-mini-thinkingless-wsp|Inkling 2 Mini Thinkingless (WSP)]] — **NEW 2026-12-27** — Zero-training closed-form rank-1 weight-space edit of 26.4B looped MoE (Ash @Ash_Eriga; base by Thinking Machines Lab); 5 attn.wo_ud stitches cut thinking tokens ~35% on GPQA at high effort; orthogonal control proves direction causality; Schmidhuber FWP lineage; confidence MEDIUM
 |- [[arithmetic-tensor-geometry|Arithmetic Tensor Geometry — Simplicial Topology Bridge]] — **NEW 2026-12-27** — OpenAI ATG preprints (spectral geometric prices; claimed abc/ERH/Schanuel/Beal applications) + Tomov's simplicial bridge (3χ=3Q−R+2, ∂₁∂₂=0 closed surfaces) + Topology in Action interactive textbook; confidence MEDIUM (proof claims unverified)
 |- [[extreme-kv-compression-gqa-tcq|Extreme KV Compression — GQA+Hadamard+TCQ]] — **NEW 2026-12-27** — Ewald K4/V2 Lloyd-Max (191–253× @128K), SO(3)-Procrustes spinor merge (+4.11%), Loxo-Rel loxodromic operator (Helion/Solis), TurboKV 2.0 turbo3_tcq (1M ctx in 4.06 GiB on RTX 3080, Qwen4-35B-A3B); confidence LOW (self-reported; TCQ sub-claim MEDIUM — public code)
+|- [[continual-learning-without-erasure|Continual Learning Without Erasure (Delta)]] — **NEW 2026-12-27** — Three tracks: pure base-weight sequential RL on Qwen3.5-4B (+13.19 pp sealed suite, 3.45× fewer tokens than DoRA+Dr.GRPO, zero replay); test-time correction geometry (additive gated interventions recover 79.7% of planted errors; ungated destroys traces; math=continuation vs code=prefix-reset asymmetry); backprop-free Iris/Fern (access failure ≠ erasure); confidence LOW (no public code, protocols on request)
 
 ## Looped Transformers (new 2026-09-24)
 
