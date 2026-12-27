@@ -1961,3 +1961,90 @@ Entity page links to:
 ✅ Log entry appended with comprehensive details  
 
 **Assessment:** This represents an ambitious research direction with extraordinary claims. The open-source artifacts (C11/CUDA/WASM/Lean) provide concrete implementation targets, but all performance numbers require substantial validation effort before considering integration into tinylab workflow. Recommend treating as research watchlist item rather than immediate action item.
+
+## [2026-12-27] ingest | Mars v4 Native S² Spinor Othello Engine
+
+### Raw Article Ingested
+- `raw/articles/mars-v4-spinor-othello-engine-2026.md` — Comprehensive technical report on Mars v4 Othello evaluation engine. 32,666-parameter model with native S² Landau–Lifshitz–Gilbert spinor dynamics, exact D₄ equivariance, and extreme quantization resilience. SHA256: 2ea93656636fd1937f70f12e6a17980406dc810b5d372dd9accde7a6ce20b092
+
+### New Concept Page Created
+- `concepts/mars-v4-spinor-othello-engine.md` — **NEW** — Detailed concept page covering architectural foundations, mathematical components (Cayley–Möbius LLG integrator, S² unitarity enforcement), ARM64/NEON implementation patterns, Termux deployment techniques, and tinylab relevance assessment. Confidence: MEDIUM (detailed specs provided but performance claims require reproduction).
+
+### Key Technical Claims Documented
+- **Model size:** 32,666 parameters (63.80 KB Q1.15 / 31.90 KB INT8)
+- **Performance:** +21.7 Elo vs. Egaroucid 7.8.2 Level 20 (equal-clock matches)
+- **Throughput:** ~948K boards/s raw forward (RTX 4090), 872K–918K sims/s unified GPU-MCTS
+- **Exact solver:** 522 Mnps (AVX2+BMI2)
+- **Quantization fidelity:** Near-lossless Q1.15/INT8 (OOD Probe-400 MAE: 0.350 FP32 / 0.350 Q1.15 / 0.349 INT8; 100% unmasked legality)
+- **Unitarity guarantee:** Max norm deviation 2.43 × 10⁻¹³ over 128 ticks via exact Cayley–Möbius LLG integrator
+- **Cross-platform parity:** Identical checkpoint binary across CUDA sm_89, Apple Silicon Metal 3.1 + ARM64 NEON, pure C++20 CPU (AVX2/NEON)
+
+### Core Mathematical Components Captured
+- **Input:** Pair of 64-bit SWAR bitboards → 18 structural features per square
+- **Embedding:** 72-dimensional features (H = 24 heads × S²) normalized to unit spinors s_{i,h} ∈ S² ⊂ ℝ³
+- **Dynamics:** Exact Cayley–Möbius LLG integrator (Cayley SO(3) precession + Möbius Gilbert damping with 12-FLOP dyadic identity, error 1.67 × 10⁻¹⁶)
+- **Macro stage:** 15-region unburied front PDE with 44 D₄-equivariant orbits
+- **Search:** Unified single-tree MCTS across all SMs + exact endgame solver with Kogge-Stone bitboard primitives
+
+### ARM64/NEON Implementation Patterns Documented
+- Drop-in `immintrin.h` NEON shim for AVX2/BMI2 intrinsics
+- Portable 4-lane NEON Kogge-Stone legal-move/flip kernels
+- Metal 3.1 fused shaders for forward + unified-memory MCTS
+- Zero-dependency C++20 + LTO compilation (`clang++ -O3 -std=c++20 -march=armv8.2-a+dotprod+fp16 -flto`)
+- Hand-rolled ARMv8.2-A NEON primitives with scalar/FP64 gradcheck parity verification
+- Core pinning to performance cluster (`taskset -c 4-7`) prevents Android scheduler migration
+- Heap-resident backward/streaming buffers avoid Android thread-stack overflows
+- Streaming O(1) per-step state updates replace growing attention caches
+
+### Prior Work Citations Included
+- Strong Othello engines: Egaroucid (primary baseline), Edax/Zebra lineage, Logistello (Buro)
+- Physics-inspired ML: LLG equation applications, Neural ODEs, NeuralMAG, spin spherical Fourier Neural Operators, exact integrators (Cayley, Möbius, retraction methods)
+- Mobile/ARM64 ecosystem: llama.cpp on Termux, silicon-forge-arm-neon-study, Android-Native-Termux-Agents, Arm SME2 learning paths
+- Quantization/tiny models: Geometric inductive bias enabling Q1.15/INT8 near-lossless, DeimosStream-style low-VRAM MoE engines
+
+### tinylab Integration Points Identified
+1. Physics-constrained architecture design → template for constraining looped transformer dynamics
+2. Extreme quantization methodology → direct applicability to integer-online-learning approaches
+3. ARM64/NEON optimization patterns → transferable to CPU-native training on Apple Silicon/Android
+4. Unified-tree MCTS strategy → relevant if incorporating search-based inference augmentation
+5. Streaming constant-memory updates → connects to SSD/Mamba hybrid architectures
+6. Formal verification of geometric constraints → aligns with component-verification methodology
+
+### Validation Recommendations Provided
+Document recommends:
+1. Clone repository and verify build process
+2. Run equal-clock matches against Egaroucid baseline to confirm +21.7 Elo
+3. Measure actual quantization fidelity on OOD Probe-400 benchmark
+4. Profile ARM64 NEON path on Apple Silicon/Android under taskset pinning
+5. Extract Cayley–Möbius LLG integrator as reusable primitive
+6. Test cross-platform parity (CUDA vs Metal vs CPU) on identical checkpoints
+
+### License Note Flagged Prominently
+⚠️ **MITNC-1.0 license:** MIT + NO CLAUDE restriction — review before commercial or restricted use
+
+### Cross-References Added
+Concept page links to:
+- [[cirnosad]] — Primary author behind CarbonBrain/MarsMV4/SpinorMind ecosystem
+- [[spinor-mind]] — Related physics-inspired LLM by whyarethis/SachekDenis
+- [[whyarethis]] — Primary author of SpinorMind/Fold-KV
+- [[integer-online-learning]] — Alternative extreme compression approach
+- [[composition-model-gradient-flow-fixes]] — Gradient flow verification parallel
+- [[component-verification]] — Formal verification framework alignment
+- [[cpu-native-training]] — Different hardware paradigm
+- [[roofline]] — Performance analysis framework
+- [[l3-cache-optimization]] — Memory hierarchy parallels
+- [[llg-and-living-bonds]] — Landau–Lifshitz–Gilbert dynamics foundation
+- [[snapping-activation]] — Stability without LayerNorm parallel
+
+### Index Update
+- Updated total pages from 381 to 382
+- Added entry to Concepts section after specialist-kernel-residual-action
+- Bumped updated date to 2026-12-27
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter  
+✅ Concept page created with proper frontmatter (confidence: medium)  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended with comprehensive details  
+
+**Assessment:** This represents a well-documented physics-constrained architecture with concrete implementation details. The MEDIUM confidence rating reflects that detailed specifications are provided but performance claims require independent reproduction on target hardware. The ARM64/NEON/Termux deployment patterns are directly transferable to tinylab's mobile/CPU-native directions. Recommend treating as high-value research direction for constrained inference and quantization methodology.
