@@ -453,6 +453,58 @@ Originally written 100% local artisanal (M4 Max 48G) with [unsloth/Qwen3.6-35B-A
   --ubatch-size 4096
 ```
 
+Upgraded on 2026-12-27 to [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF):
+```bash
+/opt/homebrew/bin/llama-server \
+  --alias "qwen4-35b-a3b-q6k:latest" \
+  --log-verbosity 3 \
+  --cache-type-k q8_0 \
+  --cache-type-v q8_0 \
+  --kv-unified \
+  --threads 16 \
+  --threads-batch 16 \
+  --spec-type draft-mtp,ngram-mod \
+  --spec-ngram-mod-n-match 24 \
+  --spec-ngram-mod-n-min 48 \
+  --spec-ngram-mod-n-max 96 \
+  --spec-draft-n-max 24 \
+  --spec-draft-n-min 4 \
+  --spec-draft-p-min 0.6 \
+  --spec-draft-ngl all \
+  --batch-size 16384 \
+  --cache-prompt \
+  --cache-ram 4096 \
+  --cache-reuse 256 \
+  --ctx-size 131072 \
+  --dry-allowed-length 2 \
+  --dry-base 1.75 \
+  --dry-multiplier 0.0 \
+  --flash-attn on \
+  --frequency-penalty 0.0 \
+  --host $LLAMA_HOST \
+  --jinja \
+  --metrics \
+  --min-p 0.0 \
+  --model $MODEL \
+  --n-gpu-layers all \
+  --parallel 1 \
+  --port $LLAMA_PORT \
+  --presence-penalty 0.0 \
+  --reasoning on \
+  --load-mode mmap \
+  --lazy-mode on \
+  -ot per_layer_token_embd=CPU \
+  --no-reasoning-preserve \
+  --reasoning-budget 8192 \
+  --repeat-last-n 8192 \
+  --repeat-penalty 1.0 \
+  --temp 1.0 \
+  --timeout 3600 \
+  --top-k 20 \
+  --top-p 0.90 \
+  --ubatch-size 4096
+```
+
 tinylab builds on research and infrastructure from:
 
 - [amx-reasoning-v1-instruct](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) - AMX acceleration for tiny LMs (vendored in `vendor/amx-reasoning-v1-instruct/`)
