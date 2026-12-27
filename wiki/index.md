@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 379
+Total wiki pages: 380
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-26 | Total pages: 379
+> Updated: 2026-12-27 | Total pages: 380
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -195,9 +195,10 @@ Total wiki pages: 379
 |- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining
 |- [[v2-optimization|V2 Optimization Investigation]] — V1 benchmark results (4.5x slower than V0); recommendation: linear attention everywhere
 |- [[optimization-algorithms|Optimization Algorithms]] — AdamW, Lion, Sophia-G, Muon, MuonWithAuxAdam, AdEMAMix, AdamP, SAGE: formulas, defaults, state memory, pros/cons, benchmark findings
-- [[k5-knowledge-boundary]] — K-5 Knowledge Boundary: Pretraining exposure ceiling, K-3 arithmetic context limits
-- [[tiny-lm-reasoning]] — Tiny LM Reasoning: Sub-10M reasoning on short bounded distributions
-- [[hrm]] — HRM — Hierarchical Reasoning Model: Hierarchical recursive reasoning baseline from FPRM paper
+|- [[k5-knowledge-boundary]] — K-5 Knowledge Boundary: Pretraining exposure ceiling, K-3 arithmetic context limits
+|- [[tiny-lm-reasoning]] — Tiny LM Reasoning: Sub-10M reasoning on short bounded distributions
+|- [[hrm]] — HRM — Hierarchical Reasoning Model: Hierarchical recursive reasoning baseline from FPRM paper
+|- [[specialist-kernel-residual-action|Specialist Kernel Residual Action]] — **NEW 2026-12-27** — Continuous-time residual functional with discrete specialist selection for extreme compression (~12 KB backbone); variational principles + argmin routing; confidence LOW pending reproduction
 
 ## Looped Transformers (new 2026-09-24)
 

@@ -1818,3 +1818,62 @@ This second pass extracted significantly more detail than the first. Key additio
 - Updated total pages from 398 to 364 (36 entities + 259 concepts + 65 raw articles + 4 references + 15 research logs)
 - Added arxiv-index, arxiv-master entries to References section in index.md
 - Updated page count in index.md header
+
+## [2026-12-27] ingest | Specialist Kernel Residual Action (SK-SK-2026-12-24)
+
+### Raw Article Ingested
+- `raw/articles/specialist-kernel-residual-action-2026.md` — Continuous-time residual functional with discrete specialist selection for extreme model compression (~12 KB backbone). Source: X posts by @insertname_12, 23–24 Dec 2026. SHA256: 27d81d7c38ab59769cc8c56738d7e2ff1a4b18221592f5e9042743faf79e68c6
+
+### New Concept Page Created
+- `concepts/specialist-kernel-residual-action.md` — **NEW** — Continuous-time residual action framework combining variational principles (Neural ODE adjoint method) with discrete specialist routing via argmin. Claims 12 KB total model size achieving 99.94% accuracy on selected tasks. Confidence: LOW (no public code, requires reproduction).
+
+### Key Technical Content
+- **Residual action functional:** $S_{\mathrm{SK}}[\psi, \tilde{\psi}; A, \theta] = \int_0^K \langle \tilde{\psi}, \partial_t \psi - \mathcal{L}_\theta(\psi; A) \rangle dt - \mathcal{F}_{\mathrm{out}} + \mathcal{F}_{\mathrm{link}}$
+- **Specialist selection rule:** $a^* = \arg\min_{a \in A} J(T_a(x))$
+- **Performance table:** Arithmetic 98.50–98.96%, Logic 89.84–92.06%, Pattern recognition 60.68–66.99%, Recall 60.22–63.22%, Chess eval 86.91–88.28% across three configs (3×12, 16×12, 3×64)
+
+### Related Prior Work Cited
+- Neural ODEs (Chen et al., NeurIPS 2018): arXiv:1806.07366
+- Optimal control formulations (Li & Hao ICML 2018; Gu et al. 2022)
+- Mixture-of-Experts (Shazeer 2017; Fedus Switch Transformers 2021/2022)
+- Neural Arithmetic Units (Madsen & Johansen ICLR 2020): NAU/NMU for exact arithmetic
+- Modular specialization under constraints (Béna & Goodman Nature Comms 2025)
+- Kilobyte Models (2026): weight regeneration from seed/recipe targeting 1–10 KB
+
+### Implementation Notes for tinylab
+1. Potential integration with CompositionModel gradient flow fixes (adjoint-based optimization)
+2. Alignment with SSD/Mamba hybrid architectures (continuous-time state-space perspective)
+3. Connection to integer online learning and extreme compression experiments
+4. NAU/NMU modules could replace generic specialist slices for arithmetic subgroups
+5. Dynamic specialist allocation connects to GRPO gradient starvation and frontier learning
+
+### Limitations Flagged
+- ⚠️ No public code or full training logs available
+- ⚠️ Claims require independent reproduction (12 KB size, 99.94% accuracy)
+- ⚠️ Custom notation differs from standard literature
+- Treat as promising research direction requiring validation, not established benchmark
+
+### Cross-References Added
+The new concept page links to:
+- [[block-routed-moe]], [[routing-statistics]], [[switch-attention]] — MoE routing strategies
+- [[integer-online-learning]] — Extreme compression alternative
+- [[composition-model-gradient-flow-fixes]], [[logo-enable-minimal-impact]] — tinylab architecture work
+- [[littlecurriculum]], [[mathcamps]] — K-5 math curriculum relevance
+- [[grpo-gradient-starvation]] — RL training stabilization connection
+
+### Index Update
+- Updated total pages from 379 to 380
+- Added entry to Concepts section after hrm entry
+- Bumped updated date to 2026-12-27
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter  
+✅ Concept page created with proper frontmatter (confidence: low)  
+✅ Index updated with new entry and count increment  
+✅ Log entry appended  
+
+**Next steps if pursuing this direction:**
+1. Attempt reproduction with small prototype (validate 12 KB claim)
+2. Compare sample efficiency vs discrete residual networks
+3. Test NAU/NMU integration for arithmetic specialists
+4. Study $\mathcal{F}_{\mathrm{link}}$ effect on specialization under hard budget
