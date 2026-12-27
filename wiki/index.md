@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 388
+Total wiki pages: 390
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 388
+> Updated: 2026-12-27 | Total pages: 390
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -207,6 +207,8 @@ Total wiki pages: 388
 |- [[arithmetic-tensor-geometry|Arithmetic Tensor Geometry — Simplicial Topology Bridge]] — **NEW 2026-12-27** — OpenAI ATG preprints (spectral geometric prices; claimed abc/ERH/Schanuel/Beal applications) + Tomov's simplicial bridge (3χ=3Q−R+2, ∂₁∂₂=0 closed surfaces) + Topology in Action interactive textbook; confidence MEDIUM (proof claims unverified)
 |- [[extreme-kv-compression-gqa-tcq|Extreme KV Compression — GQA+Hadamard+TCQ]] — **NEW 2026-12-27** — Ewald K4/V2 Lloyd-Max (191–253× @128K), SO(3)-Procrustes spinor merge (+4.11%), Loxo-Rel loxodromic operator (Helion/Solis), TurboKV 2.0 turbo3_tcq (1M ctx in 4.06 GiB on RTX 3080, Qwen4-35B-A3B); confidence LOW (self-reported; TCQ sub-claim MEDIUM — public code)
 |- [[continual-learning-without-erasure|Continual Learning Without Erasure (Delta)]] — **NEW 2026-12-27** — Three tracks: pure base-weight sequential RL on Qwen3.5-4B (+13.19 pp sealed suite, 3.45× fewer tokens than DoRA+Dr.GRPO, zero replay); test-time correction geometry (additive gated interventions recover 79.7% of planted errors; ungated destroys traces; math=continuation vs code=prefix-reset asymmetry); backprop-free Iris/Fern (access failure ≠ erasure); confidence LOW (no public code, protocols on request)
+|- [[horizon-kv-tiered-offloading|HorizonKV — Tiered KV Offloading]] — **NEW 2026-12-27** — MIT-licensed zero-retraining KV system (Ash Hart, 26 Dec 2026): O(1) active GPU set (10–56 MiB) + int8 NVMe cold tier with DC-Box certified pruning, async prefetch, optional AES-256-GCM; Qwen4-35B-A3B @1M tokens on M5 Max (25 GiB→~51 MiB GPU KV, 8/8 needle recall); bundled verify_receipts.py; confidence MEDIUM (self-corrected under audit)
+|- [[compositional-tokenization-supertokens|Compositional Tokenization & Supertokens]] — **NEW 2026-12-27** — Factorized tokenization survey (CoBPE/SuperBPE/MTP) + Sensible 1.2/1.3 line (ObscureLocal): base+modifier embedding sums, ~22–30% position elimination, 5.282 bytes/position @ +11% throughput / ~0.02 bpb; head ordering critical; confidence LOW (Sensible code unreleased; prior work published)
 
 ## Looped Transformers (new 2026-09-24)
 

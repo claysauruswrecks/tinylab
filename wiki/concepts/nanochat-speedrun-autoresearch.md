@@ -123,3 +123,7 @@ Not a nanochat leaderboard entry. Useful as a second agent protocol.
 - **Dataset-relative `val_bpb`:** Do not compare FineWeb-Edu bpb to ClimbMix bpb
 - **Inference drift:** Smear-class changes need engine-vs-generate test
 - **Stalled public board:** Absence of new row is not evidence search is exhausted
+
+## Related
+
+- [[compositional-tokenization-supertokens]] — position-count reduction as an alternative throughput lever; same val_bpb accounting (bytes-per-position + bpb cost)

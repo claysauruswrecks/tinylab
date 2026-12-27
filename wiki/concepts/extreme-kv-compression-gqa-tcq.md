@@ -131,6 +131,7 @@ The TurboKV receipt is on **Qwen4-35B-A3B** — the exact model family tinylab's
 
 ## Cross-References
 
+- [[horizon-kv-tiered-offloading]] — complementary: tiered NVMe offloading (residency) vs quantization (bits); the two compose — TCQ-quantized cold blocks shrink HKV's O(T) NVMe footprint
 - [[folded-kv-v2]] — Hadamard + KIVI-style quantization with verified Chan-Welford algebra (closest tinylab technique)
 - [[fold-kv]] — monoid KV folding entity page
 - [[flat-inference-monoid-fold]] — complementary lossless-ish folding direction

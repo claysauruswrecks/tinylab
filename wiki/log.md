@@ -2353,3 +2353,51 @@ Concept page links to:
 ✅ Log entry appended
 
 **Assessment:** Most tinylab-relevant ingest of the day — Track 1 directly tests the adapter-vs-base-weight question for tinylab's sequential training stack, and the GRPO infrastructure already exists in the wiki (frontier-learning, klpo). Confidence LOW because there is no public code and the evaluation suites are not described in reproducible detail; the honest negative results (LiveCodeBench dip, Fern pre-birth) are a credibility signal but not verification.
+
+## [2026-12-27] ingest | HorizonKV (HKV) — Adaptive Tiered KV Cache Offloading (Ash Hart)
+
+### Raw Article Ingested
+- `raw/articles/horizon-kv-tiered-offloading-2026.md` — SHA256: 305e278ac82d0c44... (8,662 chars). Source: https://github.com/ashhart/HKV (MIT, released 26 Dec 2026)
+
+### New Concept Page Created
+- `concepts/horizon-kv-tiered-offloading.md` — **NEW** — Confidence: MEDIUM (public MIT repo + bundled verify_receipts.py + JSON receipts + community PRs + adversarial audits; author self-corrected early 10 MiB claims upward to ~51 MiB after independent verification — self-correction under audit is a strong credibility signal)
+
+### Existing Pages Updated (backlink)
+- `concepts/extreme-kv-compression-gqa-tcq.md` — added cross-reference (quantization=bits vs offloading=residency; composable: TCQ-quantized cold blocks shrink HKV's O(T) NVMe footprint)
+
+### Key Technical Content Captured
+- **Three tiers:** hot GPU working set (10-56 MiB active) / optional host RAM / cold NVMe int8 blocks (4 KiB-aligned, B=16 tokens) with page-cache bypass (F_NOCACHE / POSIX_FADV_DONTNEED / O_DIRECT); session resume without re-prefill (~17 ms open, ~556 ms TTFT)
+- **DC-Box/QBox selection:** Dual-Channel Exact Min-Max + Midpoint Box Bound; certified zero upper-bound violations; MLA Level-2 Super-Boxes (sbox_size=8); Qwen4 native sparse-indexer path
+- **Performance:** layer-wise zero-drift prefill; staggered double-buffered async NVMe prefetch (p99 refresh ~83 ms -> ~15.6 ms @1M); optional AES-256-GCM AEAD + crypto-shred; pure-Zig SIMD core (no OpenSSL)
+- **Receipts (M5 Max 128 GB, Qwen4-35B-A3B-4bit @1M tokens):** GPU KV 25 GiB -> ~10-51 MiB; peak GPU ~57.6 -> ~31 GiB; decode 36-83 tok/s; prefill 276-639 tok/s; 8/8 needle recall 5-95% depth; multi-hop 674K apart; NVMe ~10.7 GiB @1M
+- **Other:** Qwen3-30B-A3B @256K 580x reduction 100% recall; DeepSeek MLA 2200x (51->8.5 GiB); Llama-3.1-8B 95% recall @64K vs 0% H2O/PyramidKV
+- **Backends:** MLX (primary), PyTorch/CUDA, ROCm, Windows, vLLM KVConnector; families: dense GQA, hybrid Qwen3.5/3-Next/Qwen4, Sparse MoE, MLA (DeepSeek-V2/V3, Kimi-K2); sliding-window/soft-capping rejected cleanly
+- **Limitations (source-stated):** memory relocated not eliminated; compute not strictly O(1); disk-tier-off collapses recall; rapid iteration v0.2-v0.5.x in 48h
+- **Prior art:** Quest (2406.10774), ArkVale (2405.17433), OasisKV/BasinKV (2608.08097), ShadowKV (2410.21465), FlexGen (2303.06865), H2O (2306.14048), PyramidKV, StreamingLLM, SnapKV, InfLLM, InfiniGen, PQCache, LMCache, oMLX, Palu, EigenAttention, KIVI, KVQuant, ZeRO-Offload, DirectKV
+
+### tinylab Relevance Assessment — VERY HIGH
+- Headline receipt is Qwen4-35B-A3B on Apple Silicon MLX — the user's own model family (local server: Qwen4-35B-A3B-GGUF, M4 Max 48G, 128K ctx)
+- 48 GB unified memory is exactly the regime HKV targets: active set 10-56 MiB + NVMe cold tier extends context far beyond the current --ctx-size 131072 cap
+- Qwen4 linear+QSAIndexer MoE layout explicitly supported (native path, no approximation)
+- Composes with TCQ quantization (extreme-kv-compression page) and monoid folding (flat-inference page): bits x residency x logical-shrinkage are three orthogonal axes
+- Caveat: HKV lists MLX/PyTorch/vLLM adapters, NOT llama.cpp/GGUF — tinylab's current server path would need the PyTorch or vLLM KVConnector adapter or a port
+
+### Validation Recommendations Provided
+1. Clone HKV; run verify_receipts.py on M4 Max; confirm ~51 MiB active set + decode tok/s
+2. Qwen4-35B-A3B @256K-1M under HKV vs current q8_0 llama-server config: residency, TTFT, tok/s, needle recall
+3. Recall comparison vs H2O/PyramidKV-style eviction at identical budgets (95% vs 0% claim)
+4. Map the no-disk-tier recall cliff
+5. Evaluate AEAD crypto-shred + sustained multi-session Zig I/O behavior
+
+### Index Update
+- Added entry after continual-learning-without-erasure (count handled in combined commit with tokenizer ingest: 388 -> 390)
+- Cross-links verified to exist: extreme-kv-compression-gqa-tcq, fold-kv, flat-inference-monoid-fold, folded-kv-v2, multipole-bins, banded-swa, selective-attention
+
+### Verification Status
+✅ Raw article saved with sha256 frontmatter
+✅ Concept page created (confidence: medium)
+✅ extreme-kv-compression-gqa-tcq backlinked
+✅ Index entry added
+✅ Log entry appended
+
+**Assessment:** One of the most actionable ingests of the day — MIT license, bundled verification script, and a receipt on the user's exact model/platform class. MEDIUM confidence justified by public checkable artifacts + self-correction under audit, held below HIGH only because all numbers remain author receipts until locally re-run.
