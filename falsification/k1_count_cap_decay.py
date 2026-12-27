@@ -20,12 +20,12 @@ from __future__ import annotations
 
 
 # Set threading BEFORE importing torch
+import os
 os.environ["OMP_NUM_THREADS"] = "12"
 os.environ["MKL_NUM_THREADS"] = "12"
 os.environ["OPENBLAS_NUM_THREADS"] = "12"
 os.environ["NUMEXPR_NUM_THREADS"] = "12"
 
-import os
 import sys
 
 # Ensure the project root is on the path
