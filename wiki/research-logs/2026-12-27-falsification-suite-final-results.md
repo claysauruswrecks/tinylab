@@ -1,5 +1,13 @@
 # Falsification Suite — Final Verified Run
 
+> ⚠️ **VOID — DO NOT TRUST THESE VERDICTS (added 2026-12-27).**
+> An external audit (`tinylab_falsification_audit.md`, repo root) found code-level bugs in
+> all 11 tests: train/test memorization on repeated synthetic strings, models with zero
+> sequence mixing, off-by-one context slices, inverted kill logic, and a missing `sys.exit`
+> that made `run_all.py` log PASS for a test that printed KILL. Every claim was independently
+> confirmed against source. See `2026-12-27-falsification-audit-verification.md`.
+> The C/C++ port recommendation below is withdrawn until the suite is fixed and re-run.
+
 **Date**: 2026-12-27  
 **Status**: ✅ **COMPLETE — ZERO ERRORS**  
 **Duration**: ~5 minutes  
