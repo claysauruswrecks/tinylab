@@ -1,0 +1,44 @@
+
+== R1 context mixing on War and Peace (3.36 MB, online, no pretraining, no neural net beyond one logistic mixer)
+bytes=3359610 model_bytes=272384 (0.26 MiB; tables 8192 slots x 8, match 16384) match=1 online_bpb=2.6399 last_10%_bpb=2.5469
+bytes=3359610 model_bytes=1583104 (1.51 MiB; tables 65536 slots x 8, match 0) match=0 online_bpb=2.3103 last_10%_bpb=2.2714
+bytes=3359610 model_bytes=1058816 (1.01 MiB; tables 32768 slots x 8, match 65536) match=1 online_bpb=2.2736 last_10%_bpb=2.2050
+SAMPLE (frozen, T=0.50): The only conception that can explain the movement of the peoples is that could be complete absence of freedom. To forms mence. But if the And and donations to conting more indiers including of the malitualag. attention in the thing court scandals contained in the biographies of a Napoleon or liondand and let, the former by recognize agereedity would be still greater or lesser dependence on the causes
+bytes=3359610 model_bytes=4204544 (4.01 MiB; tables 131072 slots x 8, match 262144) match=1 online_bpb=2.0223 last_10%_bpb=1.9623
+bytes=3359610 model_bytes=29370368 (28.01 MiB; tables 1048576 slots x 8, match 1048576) match=1 online_bpb=1.8369 last_10%_bpb=1.7673
+SAMPLE (frozen, T=0.50): The life of the nations is not contained in the lives of a few men and it in its of expering the number of public domain and licensed works that can be copy is the form. And donations to carry out its mission of compliance with its and the copyright how to the Russian people eastward to Napoleon III. The French and the French army into the consciousness of an activition is caused not by other of the P
+
+== R2 function-preserving growth
+Net2WiderNet 32->40 hidden, max output change: 2.1316282072803006e-14
+zero-init residual block inserted, max change: 0.0
+G_stack-style copy (apply the same block twice) relative change: 0.50  (not function-preserving; it is a warm start)
+
+== R3 modern Hopfield = attention
+step 0: energy -0.3247 -> -0.5212; cosine to stored pattern 7: 0.9999
+step 1: energy -0.5212 -> -0.5265; cosine to stored pattern 7: 0.9997
+step 2: energy -0.5265 -> -0.5338; cosine to stored pattern 7: 0.9993
+
+== R4 energy drift of a harmonic oscillator over 10,000 steps (dt = 0.1)
+start energy 0.5 | explicit Euler 8.179e+42 | leapfrog 0.498790 | Cayley 0.500000000000
+
+== R5 DMD recovers per-mode (omega, gamma)
+DMD eigenvalues -> (omega, gamma): [(np.float64(0.3), np.float64(0.98)), (np.float64(1.1), np.float64(0.9))]  true: [(np.float64(0.3), np.float64(0.98)), (np.float64(1.1), np.float64(0.9))]
+pendulum (amplitude 0.5 rad), 5-function lifted linear model, 400-step rollout max angle error 0.0001 rad
+
+== R6 FHRR binding capacity (d = 512 phasors, 1,000-item codebook)
+   5 bound pairs in one 512-dim vector: recall accuracy 1.000
+  20 bound pairs in one 512-dim vector: recall accuracy 1.000
+  50 bound pairs in one 512-dim vector: recall accuracy 0.840
+ 100 bound pairs in one 512-dim vector: recall accuracy 0.520
+ 200 bound pairs in one 512-dim vector: recall accuracy 0.135
+
+== R7 size arithmetic and ternary (absmean) quantisation
+1.55M params: fp32 6.20 MB, fp16 3.10 MB, int8 1.55 MB, ternary 1.58-bit 0.31 MB
+ternary absmean: relative weight error 0.514; output cosine on random inputs 0.885
+
+== R8 Kuramoto binding (two groups of 20 oscillators)
+time-averaged order parameter: group A 0.999, group B 0.999, all 40 0.624 (min 0.000, max 0.999)
+
+== R9 spectroscopy: recover a circulant (convolution) operator hidden in a 'trained' matrix
+params dense 65536; circulant 256 (+ rank-1 512); relative error: circulant only 0.389, circulant + rank-1 0.040; fitted kernel matches analytic one: corr 0.9996
+fitted kernel's dominant frequency (rad/sample): 0.687 (true 0.7)

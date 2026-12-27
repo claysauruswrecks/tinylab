@@ -1,0 +1,30 @@
+
+== S1 growing hash memory (copy-on-miss doubling) vs fixed tables, plus APM and easy-byte stats (s12_cm.c)
+grow=0 apm=0 final_tables=28.00MiB avg_tables=28.00MiB growths=0 bpb=1.8368 last10%=1.7670 | bytes<0.25bit 28.3% <0.5bit 39.3% <1bit 51.3% | hardest 20% of bytes carry 58.3% of bits
+grow=1 apm=0 final_tables=28.00MiB avg_tables=27.58MiB growths=7 bpb=1.9159 last10%=1.8167 | bytes<0.25bit 26.4% <0.5bit 37.3% <1bit 49.6% | hardest 20% of bytes carry 57.2% of bits
+grow=1 apm=0 final_tables=28.00MiB avg_tables=27.58MiB growths=5 bpb=1.8927 last10%=1.8031 | bytes<0.25bit 26.9% <0.5bit 37.8% <1bit 50.0% | hardest 20% of bytes carry 57.5% of bits
+grow=0 apm=0 final_tables=3.50MiB avg_tables=3.50MiB growths=0 bpb=2.0383 last10%=1.9808 | bytes<0.25bit 22.0% <0.5bit 33.1% <1bit 46.3% | hardest 20% of bytes carry 55.1% of bits
+grow=0 apm=0 final_tables=1.00MiB avg_tables=1.00MiB growths=0 bpb=2.2735 last10%=2.2048 | bytes<0.25bit 16.7% <0.5bit 27.5% <1bit 40.9% | hardest 20% of bytes carry 51.7% of bits
+grow=0 apm=1 final_tables=1.00MiB avg_tables=1.00MiB growths=0 bpb=2.2707 last10%=2.2031 | bytes<0.25bit 16.6% <0.5bit 27.0% <1bit 40.4% | hardest 20% of bytes carry 51.4% of bits
+grow=0 apm=1 final_tables=28.00MiB avg_tables=28.00MiB growths=0 bpb=1.8380 last10%=1.7684 | bytes<0.25bit 28.2% <0.5bit 38.5% <1bit 50.6% | hardest 20% of bytes carry 57.8% of bits
+
+== S2 integer phase algebra (Z_256) vs float32 complex rotation over 1,000,000 steps
+Z_256 phase: exact, |state| = 1 by construction | float32 complex: |state| = 0.975809, angle error = 0.0022 rad
+
+== S3 rotational fast weights: learn an unknown rotation online with Cayley-Hebbian steps
+step    0: ||R - R_true||_F = 5.8661, ||R^T R - I|| = 1.1e-15
+step  100: ||R - R_true||_F = 4.2052, ||R^T R - I|| = 1.2e-14
+step 1000: ||R - R_true||_F = 0.1780, ||R^T R - I|| = 5.2e-14
+step 2999: ||R - R_true||_F = 0.1764, ||R^T R - I|| = 9.3e-14
+delta rule after 3000 steps: ||S - R_true||_F = 0.2710, ||S^T S - I|| = 4.27e-01
+
+== S4 'sleep' consolidation: how many order-3 contexts add < 0.05 bit over their order-2 backoff?
+order-3 contexts seen >= 8 times: 5516; redundant (KL to order-2 < 0.05 bit): 16 (0.3%), covering 3.2% of their occurrences
+
+== S5 Kerr / self-phase-modulation oscillator: amplitude becomes phase (a bounded nonlinearity)
+kappa=0.0 : response to x vs 2x, cosine 1.000; max |h| 15.64 (bound sum|x|/(1-gamma) = 111.3)
+kappa=0.05: response to x vs 2x, cosine 0.138; max |h| 14.30 (bound sum|x|/(1-gamma) = 111.3)
+kappa=0.2 : response to x vs 2x, cosine 0.036; max |h| 14.62 (bound sum|x|/(1-gamma) = 111.3)
+
+== S6 breather: two near-equal frequencies give a slow beat (long timescale without gamma -> 1)
+predicted beat period 2*pi/delta = 314.2 steps; measured gap between envelope minima = 314.2 steps

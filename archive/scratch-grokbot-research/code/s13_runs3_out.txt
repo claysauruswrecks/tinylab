@@ -1,0 +1,7 @@
+m2=0 llgR=2.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=131072 tables=4.00MiB growths=0 bpb=2.0219 last10%=1.9626 inherit=0 fresh=0 admit=0 reject=0
+m2=0 llgR=0.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=131072 tables=4.00MiB growths=0 bpb=2.0217 last10%=1.9620 inherit=0 fresh=0 admit=0 reject=0
+m2=0 llgR=1.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=131072 tables=4.00MiB growths=0 bpb=2.0240 last10%=1.9651 inherit=0 fresh=0 admit=0 reject=0
+m2=0 llgR=4.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=131072 tables=4.00MiB growths=0 bpb=2.0217 last10%=1.9620 inherit=0 fresh=0 admit=0 reject=0
+m2=1 llgR=0.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=131072 tables=3.50MiB growths=0 bpb=2.0378 last10%=1.9806 inherit=0 fresh=0 admit=0 reject=0
+m2=0 llgR=2.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=1048576 tables=32.00MiB growths=0 bpb=1.8359 last10%=1.7666 inherit=0 fresh=0 admit=0 reject=0
+m2=1 llgR=0.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=1048576 tables=28.00MiB growths=0 bpb=1.8362 last10%=1.7665 inherit=0 fresh=0 admit=0 reject=0

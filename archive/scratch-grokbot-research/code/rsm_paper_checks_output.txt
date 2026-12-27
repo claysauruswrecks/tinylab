@@ -1,0 +1,18 @@
+== S1. Spinor -> S^2 via the Hopf map (paper p.30: phase S^1, polarization S^2, S^3/SU(2), spinors)
+ |n| = [1. 1. 1. 1. 1.]
+ global phase e^{i a} changes n by 2.220446049250313e-16 (the U(1) fibre = the paper's phase theta)
+== S2. Cayley step = Crank-Nicolson: norm-preserving for any step size
+ after 200 weight-tied loops: |psi| Cayley = 1.0   explicit Euler = 1.069e+20
+ 3-vector Cayley: |s'| = 1.0  R orthogonal: True
+== S3. Looping as time-stepping: the per-loop phase of a plane wave
+ k=0.8: exact omega=0.303293, Cayley omega=0.302714, continuum chi k^2/2m=0.320000
+== S4. Fundamental vs breather (paper p.17): two frequencies beat at |w1-w0|; one frequency does not
+ single-frequency |psi|^2 range: 8.88e-16;  breather |psi|^2 range: 1.101 (beat period 10.47)
+== S5. 'Field decomposition' as a spectral split of a weight (ML reading of eqs.(75)-(76), my inference)
+ energy kept by circulant part: 0.951; params 128 vs 16384; Fourier diagonalises it (off-diag fraction 4.4e-16)
+== S6. Paper's Compton table (p.85, eq.236) and CODATA f0 = m c^2 / h
+ per-row f0 (EHz): [122.1 128.2 120.8]  mean 123.7 +/- 4.0   CODATA: 123.559
+== S7. Eq.(198) with chi=hbar, g1=2e/hbar reproduces R_inf
+ R from eq.(198) = 10973731.588309 1/m  (CODATA R_inf = 10973731.568157 1/m)
+== S8. London depth: eq.(184) with kappa*g1^2 = 2q^2/m (eq.188) equals the textbook m/(mu0 n q^2)
+ lambda_L = 53.141 nm vs 53.141 nm

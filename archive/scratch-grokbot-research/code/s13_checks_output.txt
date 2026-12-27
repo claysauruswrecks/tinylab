@@ -1,0 +1,30 @@
+C5 entropy patching (costs from s13_cm, 32 MiB tables, whole book; realized cost is an optimistic proxy for predicted entropy)
+  tau=0.5 bit: boundary bytes 60.6%  mean patch 1.65 bytes  bits in boundary bytes 96.4%
+  tau=1.0 bit: boundary bytes 48.6%  mean patch 2.06 bytes  bits in boundary bytes 91.6%
+  tau=2.0 bit: boundary bytes 35.0%  mean patch 2.86 bytes  bits in boundary bytes 80.8%
+  tau=3.0 bit: boundary bytes 24.9%  mean patch 4.02 bytes  bits in boundary bytes 67.1%
+
+C6 commutative phase vs non-commutative SU(2) on distinct 4-grams of the book
+  distinct 4-grams 60985; sharing a byte multiset with another distinct 4-gram: 39097 (64.11%) -> any pure commutative phase sum merges them
+  SU(2) product, components quantized to 8 bits: 60943 distinct states for 60985 4-grams (0.069% merged); max norm drift 7.77e-16
+  SU(2) product, components quantized to 6 bits: 58113 distinct states for 60985 4-grams (4.709% merged); max norm drift 7.77e-16
+  Z256 commutative phase sum, 4 channels (32 bits): 33071 distinct states (45.772% merged)
+  Z256 with an odd multiplier per step (affine, order-aware), 4 channels: 60984 distinct (0.002% merged)
+
+C9 phase reservoir + online softmax readout (no backprop through time), first 300 KB, bpb on last 30%
+  reservoir pass 1.4s
+  adaptive counts order-0: 4.627 bpb
+  adaptive counts order-1: 3.463 bpb
+  adaptive counts order-2: 3.011 bpb
+  readout on last byte only: 3.521 bpb
+  readout on reservoir phases only: 3.626 bpb
+  readout on last byte + reservoir phases: 3.308 bpb   (25s for three readouts)
+
+C10 rotation memory vs linear memories: store K random key->value pairs in a 64x64 matrix, mean recall cosine
+  K=  8: Hebbian 0.953  least-squares(delta) 1.000  best rotation 0.974
+  K= 16: Hebbian 0.914  least-squares(delta) 1.000  best rotation 0.953
+  K= 32: Hebbian 0.852  least-squares(delta) 1.000  best rotation 0.895
+  K= 64: Hebbian 0.710  least-squares(delta) 1.000  best rotation 0.752
+  K=128: Hebbian 0.584  least-squares(delta) 0.713  best rotation 0.568
+  structured (true map is a rotation), K=32: generalisation to 500 new keys: least-squares 0.694  rotation 0.502
+  structured (true map is a rotation), K=128: generalisation to 500 new keys: least-squares 0.995  rotation 0.998

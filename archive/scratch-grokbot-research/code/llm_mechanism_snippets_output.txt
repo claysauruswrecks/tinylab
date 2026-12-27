@@ -1,0 +1,20 @@
+llg_norm_err_128: 3.7203573555188996e-13
+cos_toB_before: 0.00019185835285556672
+cos_toB_after_1step_gam0.5: 0.26185862102254215
+cos_toB_change_gam0: 4.440892098500626e-16
+q115_norm_err_after_newton: 8.575391508003349e-10
+max_over_rms_3vec: 1.7319214947350328
+sqrt3: 1.7320508075688772
+int8_relerr_s2: 0.00395339962698301
+int8_relerr_outlier: 0.06039314567524231
+linear_attn_assoc_err: 2.6645352591003757e-14
+delta_WY_chunk_vs_recurrent_err: 3.552713678800501e-15
+delta_exact_recall_err: 5.551115123125783e-16
+svd_rank_99pct: 16
+svd_relerr: 0.01122950528716542
+svd_param_ratio: 0.125
+lowdin_orthonormal_err: 2.220446049250313e-15
+fixed_op_coefs: [0.001, 0.801, -0.3, -0.001]
+mp2s_toy_final_rel_loss: 0.4405719480912129
+wsd_samples: [0.0, 0.0015, 0.003, 0.003, 0.003, 0.000889, 2.2e-05]
+policy_target: [0.8218, 0.1765, 0.0017, 0.0, 0.0]

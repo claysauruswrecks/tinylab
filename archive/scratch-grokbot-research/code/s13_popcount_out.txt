@@ -1,0 +1,1 @@
+C7 1024-dim dot products, 16384 stored vectors, single thread: binary XNOR-popcount 7.5 ns/dot (134 M dots/s, 2.10 MB table); float32 642.0 ns/dot (2 M dots/s, 67.1 MB table); speedup 86.1x, memory 32x smaller

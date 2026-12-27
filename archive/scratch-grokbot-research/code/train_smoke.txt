@@ -1,0 +1,2 @@
+llg train loss first10=4.101 last10=1.825 val_loss=1.875 val_top1(vs argmax target)=0.309 time=61s
+norm train loss first10=4.353 last10=1.995 val_loss=1.966 val_top1(vs argmax target)=0.285 time=36s

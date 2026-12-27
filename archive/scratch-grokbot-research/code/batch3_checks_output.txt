@@ -1,0 +1,62 @@
+
+== 1 dyadic folding
+M=       1  bins= 1  floor(log2 M)+1= 1  sizes sum ok=True
+M=       7  bins= 3  floor(log2 M)+1= 3  sizes sum ok=True
+M=    1000  bins= 6  floor(log2 M)+1=10  sizes sum ok=True
+M= 1048575  bins=20  floor(log2 M)+1=20  sizes sum ok=True
+M= 1048576  bins= 1  floor(log2 M)+1=21  sizes sum ok=True
+M=   32768  bins= 1  floor(log2 M)+1=16  sizes sum ok=True
+monoid sum merge exact: True
+
+== 2 Chan merge / downdate
+merge  max err mean, M2: 2.220446049250313e-16 1.1368683772161603e-13
+downdate max err mean, M2: 4.440892098500626e-16 1.1368683772161603e-13
+
+== 3 block log-partition: exact vs 1st-order (Jensen) vs 2nd-order cumulant
+logit std~0.5: logZ - 1st order: mean 0.121 (min 0.041 >= 0 by Jensen)   logZ - 2nd order: mean -0.001 |max| 0.135   rel. error of mean-value readout 0.45
+logit std~1.0: logZ - 1st order: mean 0.493 (min 0.192 >= 0 by Jensen)   logZ - 2nd order: mean +0.002 |max| 0.653   rel. error of mean-value readout 0.73
+logit std~3.0: logZ - 1st order: mean 3.421 (min 1.323 >= 0 by Jensen)   logZ - 2nd order: mean -0.910 |max| 3.797   rel. error of mean-value readout 0.94
+needle block: exact logZ 28.59  1st-order 4.20  2nd-order 5.13  needle weight in block 1.00
+
+== 4 RoPE coherence |mean_j e^{i theta j}| over a block of B positions
+B=32: channels kept by Pi_B (theta(B-1)<pi/2): 43/64;  R_b of kept min 0.902;  R_b of dropped max 0.871, median 0.160
+closed form |sin(B th/2)/(B sin(th/2))| matches: True
+phase wrap (flowerornament): channel theta=0.8660, p=1e6: float32 naive angle error 0.016 rad, cos error 0.008; wrapped-then-float32 cos error 1.8e-08
+
+== 5 box bound u_A(q) = sum_c max(q_c lo_c, q_c hi_c) vs true max_j q.k_j
+d=  2: mean (upper bound - true max) = 0.53 logits  (true max ~ 0.33)
+d= 16: mean (upper bound - true max) = 4.58 logits  (true max ~ 2.55)
+d=128: mean (upper bound - true max) = 16.48 logits  (true max ~ 1.79)
+
+== 6 TV <= Pinsker sqrt(KL/2), Bretagnolle-Huber sqrt(1-e^-KL), tanh(delta/2) for logit shifts <= delta/2
+violations in 20000 random trials: 0
+tanh bound is tight: two-point case delta=1 -> max TV 0.4621
+||sum (p-q) v|| <= 2 TV max||v||: True
+
+== 7 Othello screenshot arithmetic
+param ratio 108418/1282 = 84.6x ; residual decay 0.2206/0.0015 = 147x ; precession vs gamma=0 on 8x8 oracle: 14.2 pp
+6x6 acc 62.2+-0.9 vs ResNet 61.0+-1.2: t=1.39 ; 8x8 zero-shot 45.0+-1.0 vs 37.0+-0.8: t=10.8 ; gamma=0 vs full on 8x8 acc: t=0.70
+9-point Laplacian D4-equivariance max err: 8.881784197001252e-16 | same stencil works on 6x6 and 8x8: size-agnostic by construction
+
+== 8 delta rule with fixed beta vs surprise-gated beta_t = b0*sigmoid(a*surprise - theta)
+ fixed beta=0.1: error in 100 steps after the switch 4.27; steady-state error 1.29
+ surprise-gated: error in 100 steps after the switch 2.47; steady-state error 1.26
+
+== 9 minimal state between pulses: a complex amplitude, not a real reading
+run A: visible Re(h)=0.50 -> after pulse Re(h)=1.047  spike(>0.9)=True
+run B: visible Re(h)=0.50 -> after pulse Re(h)=0.820  spike(>0.9)=False
+=> the state that must survive is (Re h, Im h) per oscillator (amplitude and phase): 2 reals, i.e. one complex number per (omega, gamma) mode
+
+== 10 size arithmetic
+wernicke-v1: 3.7 MiB Q8_0 -> ~3.7M weights
+broca-32m-v1: 48.1 MiB Q8_0 -> ~47.5M weights
+broca config estimate: 8x(attn 0.66M + SwiGLU 2.36M) + tied emb 15.7M = 39.8M (before FiD cross-attn)
+wernicke SwiGLU 1216->512->1024->512 approx 2.20M weights
+CarbonVision: 472114 params INT8 = 0.45 MiB ; 11.17M/0.472M = 23.7x  (ResNet-20, 0.27M params, reports 91.25% on CIFAR-10)
+Dory2.0 layers at K=2: 14+24*2+14 = 76; Fold-KV speed ratio 40.1/15.1 = 2.66x but measured at 1M vs 64K context
+
+== 11 telegraph modes tau*u_tt + u_t = D*u_xx  ->  tau*lam^2 + lam + D*k^2 = 0
+k=0.5: eigenvalues [-19.7468  -0.2532]  oscillatory=False  (threshold k > 1/(2 sqrt(tau D)) = 2.24)
+k=2.0: eigenvalues [-14.4721  -5.5279]  oscillatory=False  (threshold k > 1/(2 sqrt(tau D)) = 2.24)
+k=4.0: eigenvalues [-10.+14.8324j -10.-14.8324j]  oscillatory=True  (threshold k > 1/(2 sqrt(tau D)) = 2.24)
+tau=0 (pure diffusion): lam = -D k^2, real -> pure gamma, no omega

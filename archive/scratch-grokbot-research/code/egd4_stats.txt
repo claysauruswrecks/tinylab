@@ -1,0 +1,18 @@
+== sources/MarsMV4/data/eg_master_v4_clean_v4.egd4
+magic=34444745 a=1 n=680608 recsize=88
+empties(bucket of 10): [(0, 86186), (10, 157691), (20, 162922), (30, 157930), (40, 103235), (50, 12644)]
+src_tag: [(0, 270380), (1, 93030), (2, 317198)]
+best_score mean=3.84 absmean=19.74
+avg legal moves labeled=5.65
+== sources/MarsMV4/data/val_l22_clean.egd4
+magic=34444745 a=1 n=1000 recsize=88
+empties(bucket of 10): [(0, 121), (10, 217), (20, 231), (30, 243), (40, 173), (50, 15)]
+src_tag: [(0, 392), (1, 98), (2, 510)]
+best_score mean=1.10 absmean=18.84
+avg legal moves labeled=5.52
+== sources/MarsMV4/data/val_l22_dagger_1k.egd4
+magic=34444745 a=22 n=1000 recsize=88
+empties(bucket of 10): [(0, 109), (10, 206), (20, 179), (30, 214), (40, 228), (50, 64)]
+src_tag: [(0, 429), (1, 108), (2, 463)]
+best_score mean=1.39 absmean=17.12
+avg legal moves labeled=5.60

@@ -1,0 +1,5 @@
+train unique canonical (D4) positions: 658350 of 676608
+Val-4K tail        n=4000  found in train (up to D4 symmetry)=0 (0.00%)
+val_l22_clean      n=1000  found in train (up to D4 symmetry)=0 (0.00%)
+val_l22_dagger_1k  n=1000  found in train (up to D4 symmetry)=971 (97.10%)
+probe_400          n=400  found in train (up to D4 symmetry)=15 (3.75%)

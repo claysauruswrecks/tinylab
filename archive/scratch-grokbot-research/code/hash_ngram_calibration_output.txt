@@ -1,0 +1,4 @@
+train bytes 3,239,719 | orders 0..5 | exact count tables 13.5 MiB | build 0.5s
+held-out bpb on last 20,000 bytes: 2.054
+SAMPLE seed 0: Say "hello world" is a ready sprince Andrew and love of the standards of the enemy had been and when the more then, turning his head of Russia. It was a positions of his sought her the love without something beside officer.  “And should retreaten the lightly.  “Yes, you wanted him an of the would not only one to 
+SAMPLE seed 1: Say "hello world" is a pretender the had been understanding of the military carts of the process Mary, and as if fl, and the principal looked at once earth. The last one of the regiment, and with him who had which he had been the said the could not be able to tears and the horse and have with bright and the troops. The c

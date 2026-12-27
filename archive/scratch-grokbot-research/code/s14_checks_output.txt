@@ -1,0 +1,52 @@
+M1 multipole bins for long context: exact log-sum-exp per bin vs monopole (mean key + log N) vs + quadrupole (covariance term)
+  noise 0.25 (coherence R=0.97): monopole log-mass err 0.126, bin-mass TV 0.008 | +quadrupole err 0.0050, TV 0.0022
+  noise 0.50 (coherence R=0.89): monopole log-mass err 0.486, bin-mass TV 0.036 | +quadrupole err 0.0387, TV 0.0184
+  noise 1.00 (coherence R=0.71): monopole log-mass err 1.821, bin-mass TV 0.165 | +quadrupole err 0.2857, TV 0.1294
+  noise 2.00 (coherence R=0.46): monopole log-mass err 5.697, bin-mass TV 0.546 | +quadrupole err 2.1359, TV 0.5038
+  memory per bin: monopole d+1 floats; quadrupole adds d*d (or a rank-r factor d*r)
+
+Q1 online learning with 4-bit weights and no float master copy (logistic, d=64, 20k steps, step 1/8 grid)
+  fp32      : test accuracy 0.978   weight-code changes per weight per step 0.0000
+  nearest   : test accuracy 0.502   weight-code changes per weight per step 0.0000
+  stochastic: test accuracy 0.818   weight-code changes per weight per step 0.0300
+  ef        : test accuracy 0.921   weight-code changes per weight per step 0.0225
+  ef4       : test accuracy 0.922   weight-code changes per weight per step 0.0441
+
+Q2 writing a new skill into quiet directions (null-space of the old task inputs), linear regression d=64
+  unconstrained         : old-task MSE 22.552 (before 0.010)  new-task MSE 0.010 (before 116.076)
+  quiet directions only : old-task MSE 4.933 (before 0.010)  new-task MSE 17.535 (before 116.076)
+
+E1 quantising 2D pairs (6 bits per pair) for rotating vectors: MSE and rotation ripple
+  square grid 8x8 (Lloyd-Max per axis)  : MSE 0.1126   ripple over rotation (std/mean, avg over radii) 62%
+  polar 8 radii x 8 angles              : MSE 0.1188   ripple over rotation (std/mean, avg over radii) 76%
+  polar, golden twist per ring          : MSE 0.0770   ripple over rotation (std/mean, avg over radii) 60%
+  Vogel sunflower spiral, 64 points     : MSE 0.0781   ripple over rotation (std/mean, avg over radii) 62%
+  k-means (Lloyd) 64, reference         : MSE 0.0595   ripple over rotation (std/mean, avg over radii) 61%
+
+E2 key mean-centering before 4-bit quantisation (softmax ignores a constant shift of q.k); 200 trials
+  mean attention-output error: raw 4-bit keys 0.2103; centred 0.0763; ratio of means 2.75x; median per-trial ratio 2.65x
+  (bias of 30 in 4 of 64 dims; per-channel absmax scales)
+
+W1 rigid rotation vs ridge map when the true map has shear (n=32, 256 noisy pairs), test cosine on new keys
+  shear 0.0: relative error  ridge 0.019   best rotation 0.013
+  shear 0.1: relative error  ridge 0.019   best rotation 0.053
+  shear 0.2: relative error  ridge 0.019   best rotation 0.106
+  shear 0.4: relative error  ridge 0.019   best rotation 0.212
+  stacking 3 overlapping directions (mean |cos| 0.71): change per vector  Gram-Schmidt [0.    0.829 0.867]  Lowdin [0.578 0.465 0.484]
+
+L1 frozen vs living couplings when the world changes (64 +-1 spins, Hebbian bonds, weak field)
+  frozen bonds                          : overlap with new pattern after 300 steps +0.25; steps to reach 0.99: None
+  self-Hebbian bonds (learn own state)  : overlap with new pattern after 300 steps +0.25; steps to reach 0.99: None
+  decaying bonds (forget only)          : overlap with new pattern after 300 steps +1.00; steps to reach 0.99: 35
+  living bonds (learn the drive)        : overlap with new pattern after 300 steps +1.00; steps to reach 0.99: 26
+  (old and new patterns overlap 0.25; field 0.5 is too weak to beat the frozen bonds)
+
+Z1 exact Z8 accumulator vs count features for running sums mod 8 (train on length <= 3, test on length 8)
+  Z8 phase accumulator (token phases learned from length-1 examples): length-8 accuracy 1.000
+  linear softmax on token counts: train (L<=3) accuracy 0.418, length-8 accuracy 0.136 (chance 0.125)
+
+T1 tensor-geometry arithmetic (mmaaz post): M(n) tensor computes matmul; Strassen rank-7 decomposition of M(2); the 3-variable bound
+  n=2: einsum with M(n) equals A@B: True
+  n=3: einsum with M(n) equals A@B: True
+  Strassen: 7 rank-one terms reproduce M(2) exactly: True  -> omega <= log2(7) = 2.8074
+  max 2(a+b+c) s.t. a+b+c - (1/a+1/b+1/c)^-1 <= 1 by grid search: 2.2500 (post: 9/4 = 2.25 at a=b=c=3/8)

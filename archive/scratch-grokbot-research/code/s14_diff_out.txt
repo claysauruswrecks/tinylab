@@ -1,0 +1,6 @@
+DIFF: last 1% of the stream (33597 bytes) changed 355753 of 1048576 slots (33.93%); 41551 slots (3.96%) moved p by more than 1/32; patch at ~6 bytes per changed slot = 2.04 MiB vs 3.00 MiB tables
+m2=0 llgR=0.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=131072 tables=4.00MiB growths=0 bpb=2.0217 last1%=2.0040 inherit=0 fresh=0 admit=0 reject=0
+DIFF: last 1% of the stream (33597 bytes) changed 491170 of 8388608 slots (5.86%); 160821 slots (1.92%) moved p by more than 1/32; patch at ~6 bytes per changed slot = 2.81 MiB vs 24.00 MiB tables
+m2=0 llgR=0.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=1048576 tables=32.00MiB growths=0 bpb=1.8357 last1%=1.8562 inherit=0 fresh=0 admit=0 reject=0
+DIFF: last 10% of the stream (335961 bytes) changed 2165184 of 8388608 slots (25.81%); 911172 slots (10.86%) moved p by more than 1/32; patch at ~6 bytes per changed slot = 12.39 MiB vs 24.00 MiB tables
+m2=0 llgR=0.0 grow=0 tags=0 door=0 dual=0 extra=0 slots/table=1048576 tables=32.00MiB growths=0 bpb=1.8357 last10%=1.7659 inherit=0 fresh=0 admit=0 reject=0
