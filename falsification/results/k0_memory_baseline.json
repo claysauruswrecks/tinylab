@@ -12,35 +12,35 @@
       "mem_mib": 0.05,
       "bpb": 3.5927,
       "fit_s": 0.3,
-      "eval_s": 8.2
+      "eval_s": 6.9
     },
     "order_2": {
       "order": 2,
       "mem_mib": 0.48,
       "bpb": 2.8503,
-      "fit_s": 0.7,
-      "eval_s": 12.0
+      "fit_s": 0.6,
+      "eval_s": 11.9
     },
     "order_3": {
       "order": 3,
       "mem_mib": 2.79,
       "bpb": 2.2806,
-      "fit_s": 1.1,
-      "eval_s": 19.4
+      "fit_s": 1.0,
+      "eval_s": 17.0
     },
     "order_4": {
       "order": 4,
       "mem_mib": 11.18,
       "bpb": 1.9796,
-      "fit_s": 1.6,
-      "eval_s": 27.6
+      "fit_s": 1.5,
+      "eval_s": 22.4
     },
     "order_5": {
       "order": 5,
       "mem_mib": 33.54,
       "bpb": 1.8904,
-      "fit_s": 2.2,
-      "eval_s": 35.0
+      "fit_s": 2.0,
+      "eval_s": 28.6
     }
   },
   "line2_count_memory": {
@@ -56,7 +56,7 @@
         4746,
         4771
       ],
-      "elapsed_s": 77.6
+      "elapsed_s": 64.1
     },
     "20K contexts": {
       "max_contexts": 20000,
@@ -70,7 +70,7 @@
         19824,
         18928
       ],
-      "elapsed_s": 67.6
+      "elapsed_s": 62.2
     },
     "70K contexts": {
       "max_contexts": 70000,
@@ -84,7 +84,7 @@
         63514,
         69113
       ],
-      "elapsed_s": 58.7
+      "elapsed_s": 61.1
     },
     "500K contexts": {
       "max_contexts": 500000,
@@ -98,7 +98,7 @@
         423189,
         486813
       ],
-      "elapsed_s": 47.5
+      "elapsed_s": 46.0
     }
   },
   "kill_line": "line1 largest budget (HashNGramBaseline)",
@@ -106,5 +106,5 @@
   "kill_threshold": 2.0,
   "kill": false,
   "audit_window_hit": true,
-  "elapsed_s": 359.6
+  "elapsed_s": 325.7
 }

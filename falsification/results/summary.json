@@ -1,0 +1,52 @@
+{
+  "total": 11,
+  "passed": 8,
+  "killed": 3,
+  "errors": 0,
+  "results": {
+    "0": {
+      "status": "passed",
+      "error": null
+    },
+    "1": {
+      "status": "passed",
+      "error": null
+    },
+    "2": {
+      "status": "passed",
+      "error": null
+    },
+    "3": {
+      "status": "killed",
+      "error": null
+    },
+    "4": {
+      "status": "passed",
+      "error": null
+    },
+    "5": {
+      "status": "passed",
+      "error": null
+    },
+    "6": {
+      "status": "killed",
+      "error": null
+    },
+    "7": {
+      "status": "passed",
+      "error": null
+    },
+    "8": {
+      "status": "passed",
+      "error": null
+    },
+    "9": {
+      "status": "killed",
+      "error": null
+    },
+    "10": {
+      "status": "passed",
+      "error": null
+    }
+  }
+}

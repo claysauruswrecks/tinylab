@@ -58,5 +58,5 @@
   "compression_ratio": 60.946596298707334,
   "kill": false,
   "kill_reason": "replay is \u2264 1/10 patch storage at comparable quality (60.9x)",
-  "elapsed_s": 60.340781927108765
+  "elapsed_s": 32.44355607032776
 }

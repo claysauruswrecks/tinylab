@@ -1,0 +1,11 @@
+{
+  "test": "k8_dropout",
+  "results": {
+    "no_dropout": {
+      "bpb": 7.952355945232061
+    },
+    "dropout": {
+      "bpb": 7.952359813589115
+    }
+  }
+}
