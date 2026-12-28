@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 253 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 261 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-253 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+261 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -30,6 +30,14 @@ description: Master catalog of all 253 arXiv papers referenced across tinylab ra
 | [1807.03819](https://arxiv.org/abs/1807.03819) | Universal Transformers | Dehghani, Gouws, Vinyals, Uszkoreit, Kaiser | [10x] | Parallel-in-time recurrent Transformer; dynamic halting; Turing-complete |
 | [2612.41432](https://arxiv.org/abs/2612.41432) | LLM Writes Loop for Loop Transformer | MBZUAI authors | [9x] | LLM writes looped transformer weights |
 | [2612.25599](https://arxiv.org/abs/2612.25599) | Weight-tied Looping at Test Time | Various | [9x] | Weight-tied looping with variable test-time loop count |
+| [2610.26834](https://arxiv.org/abs/2610.26834) | Kronecker Delta Rule for Long Context Linear Attention (KronLSTM) | Hartl, Zólyomi, List, Klambauer, Böck, Hochreiter | [1x] | Scalar-association delta rule; bounded memory w/o normalizer; ICLR 2027 REJECT (OpenReview #25475); added 2026-12-28 |
+| [2405.04517](https://arxiv.org/abs/2405.04517) | xLSTM: Extended Long Short-Term Memory | Beck et al. | [1x] | Exponential gating + matrix memory (mLSTM); KronLSTM's parent family; added 2026-12-28 |
+| [2605.22791](https://arxiv.org/abs/2605.22791) | Gated DeltaNet-2: Decoupling Erase and Write in Linear Attention | Hatamizadeh, Choi, Kautz | [1x] | Decoupled channel-wise erase/write gates; KronLSTM reuses its chunkwise WY/UT form; fills pre-existing index gap; added 2026-12-28 |
+| [2006.16236](https://arxiv.org/abs/2006.16236) | Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention | Katharopoulos et al. | [1x] | Foundational linear attention; recurrent matrix state; added 2026-12-28 |
+| [2312.00752](https://arxiv.org/abs/2312.00752) | Mamba: Linear-Time Sequence Modeling with Selective State Spaces | Gu, Dao | [1x] | Selective SSM baseline in KronLSTM comparisons; added 2026-12-28 |
+| [2405.21060](https://arxiv.org/abs/2405.21060) | Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality (Mamba-2) | Dao, Gu | [1x] | SSD framework; GDN improves Mamba2; added 2026-12-28 |
+| [2603.15569](https://arxiv.org/abs/2603.15569) | Mamba-3: Improved Sequence Modeling using State Space Principles | Lahoti, Li, Chen, Wang, et al. | [1x] | KronLSTM baseline; already cited in wiki concepts (looped-residual-scaling); added 2026-12-28 |
+| [2510.26692](https://arxiv.org/abs/2510.26692) | Kimi Linear: An Expressive, Efficient Attention Architecture | Kimi Team, Zhang, Lin, Yao, et al. | [1x] | Introduces Kimi Delta Attention (KDA), channel-wise decay; KronLSTM baseline; added 2026-12-28 |
 
 ## 2. Rotation / Orthogonal / Unitary RNNs
 

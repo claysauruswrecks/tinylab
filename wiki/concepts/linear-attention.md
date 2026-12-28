@@ -66,4 +66,5 @@ Full softmax attention at 4k context with d=256 is a dispatch/bandwidth loser on
 - [[sliding-window-vs-linear-attention]] — static sink+window mask outperforms linear retrofits on long-context with zero training
 - [[fast-weight-programmers-and-linear-transformers]] — implementation guide and update rules
 - [[fast-weight-programmer-historical-lineage]] — von der Malsburg → Schmidhuber → modern linear attention
+- [[kronlstm-kronecker-delta-rule]] — KronLSTM: scalar-association delta rule with provably bounded memory (added 2026-12-28)
 - [[cpu-native-training]] — where this is deployed

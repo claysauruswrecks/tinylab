@@ -2660,3 +2660,18 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Skipped (unverified, no source)**: report's "later work emphasizes absence of lookahead" claim - no citation, not merged.
 - **Files**: concepts/hierarchical-networks-dynamic-chunking.md (equations section + prior-art ID), references/arxiv-index.md (+1 section 17, 252->253), log.md
 - **Git**: committed
+## 2026-12-28 — Doc 18 ingested: KronLSTM — Kronecker Delta Rule for Long Context Linear Attention
+
+- **Source**: user attachment "Kronecker Delta Rule for Long Context Linear Attention: Technical Report" (sha256 ff66cd3aa06f3b77...)
+- **Dupe check**: net-new. Zero wiki hits for KronLSTM, Kronecker Delta Rule, Hartl, Zolyomi. Delta-rule family already covered (GDN-2, DeltaNet, FWP lineage) but scalar-association correction is new.
+- **Verified**:
+  - arXiv API: 2610.26834v1 (19 Oct 2026, Hartl/Zolyomi/List/Klambauer/Bock/Hochreiter); all cited IDs confirmed: 2405.04517 (xLSTM), 2605.22791 (GDN-2), 2006.16236 (Katharopoulos), 2312.00752 (Mamba), 2405.21060 (Mamba-2), 2603.15569 (Mamba-3, Lahoti et al.), 2510.26692 (Kimi Linear/KDA)
+  - Update rule + gates verified verbatim vs paper HTML 2610.26834v1 (Eq 3 scalar correction; c_t-tilde = c_t/beta_t reparameterization = report's gated form; forget gate decays from the right S_t F_t)
+  - Repo NX-AI/KronLSTM (MIT, 2026-10-19): kernel form y_t = k_t^T D_t S_{t-1} v_t, u_t = beta*_t(c_t||v_t||^2 - y_t), s=2 under allow_neg_eigval; decouple_erase on by default; chunkwise training reuses GDN-2/KDA WY/UT kernels on vec(k_t v_t^T) without forming KV-dimensional keys
+  - Theory: Theorem 1 (Markov chain, geometric convergence to least-squares fixed point A^-1 b) + Theorem 2 (non-expansive kappa <= 1; transient factor "decays geometrically from 4 to 1") verified vs paper; capacity = d_k*d_v constraints verified verbatim
+  - Experiments vs paper: 1.5B/100B FineWeb-Edu Llama2 tokenizer 8K; Table 1 KronLSTM 59.72 linear / 59.56 hybrid Avg-6 (KDA 58.12, GDN-2 57.94, GDN 57.73, Mamba-3 57.31, mLSTM 57.18); recall suite best average both settings (30.31/37.40); RULER: baselines track window coverage, Mamba-3/mLSTM zero at 16k, KronLSTM best on 6/6 at 16k except S1; context extension 75B+25B@32K ProLong-64K keeps lead
+  - HF collection NX-AI/kronlstm: 4 checkpoints verified (1.5B pure 24 layers 8K/32K + SWA hybrid 20+4 layers 8K/32K)
+- **KEY FINDING — report omits the review outcome**: OpenReview forum 2XDUbuZOTH = ICLR 2027 submission #25475, Decision: REJECT (2026-12-17). Meta-review: advantage over KDA small at longest RULER context; stability analysis assumes independent inputs. Reviewer concerns recorded on page (no measured efficiency comparisons; normalization ablation mixed — value l2 norm helps NIAH@4K 59.5 vs 39.6 but removing it helps recall/NIAH@8K).
+- **Unverified labeled on page**: "40B tokens" for 400M model (400M scale confirmed via Appendix A6/Table A1); head dims d_k=d_v=128; Fejer monotonicity (not in main text); kron-lstm.vercel.app visualization; conv+SiLU projection details
+- **Files**: concepts/kronlstm-kronecker-delta-rule.md (NEW), raw/articles/kronlstm-kronecker-delta-rule-report-2026.md (NEW), references/arxiv-index.md (+8 section 1, counts 253->261; fills pre-existing GDN-2/Mamba/KDA index gaps), index.md (+1, 411->412), backlinks: gated-deltanet-2.md, linear-attention.md, fast-weight-programmer-historical-lineage.md
+- **Git**: committed

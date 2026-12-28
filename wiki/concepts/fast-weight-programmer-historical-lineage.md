@@ -92,3 +92,4 @@ This is not an analogy. It is the same recurrence expressed in two notations. Th
 - [[linear-attention-block]] — V2Model's gated linear attention block
 - [[vectorized-linear-attention]] — V1's vectorized version
 - [[sliding-window-attention]] — SWA as a complementary pattern
+- [[kronlstm-kronecker-delta-rule]] — KronLSTM: scalar-association delta rule with bounded memory (added 2026-12-28)

@@ -52,3 +52,4 @@ This is the closest match to M2R's existing SWA+Linear design. The recurrent mix
 - [[doc-isolation]] — recurrent state must reset at document boundaries
 - [[mini-cpm-sala]] — sparse+linear hybrid at 9B scale
 - [[simplified-sparse-attention-gist-tokens]] — gist-token sparse access without recurrent state
+- [[kronlstm-kronecker-delta-rule]] — Kronecker Delta Rule: scalar-association correction on vec(k⊗v); reuses GDN-2's chunkwise WY/UT kernels (added 2026-12-28)
