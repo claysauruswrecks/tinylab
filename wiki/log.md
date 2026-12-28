@@ -2508,3 +2508,13 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **arxiv-index**: no new arXiv IDs (classical references only); **SCHEMA**: AI-mathematics tag family; **index**: 400→401
 - **Raw capture**: `openai-bsd-synthetic-arithmetic-cohomology-report-2026.md` (sha256 recorded)
 - **Git**: committed
+
+## [2026-12-27] ingest | Disentangling Memorization from Reasoning (six-paper synthesis)
+- **Source**: user-provided technical report (sha256 1d372760…); six papers separating parametric memorization from procedural reasoning
+- **New page**: `concepts/memorization-reasoning-separation.md` (confidence: MEDIUM — papers real, abstracts support core claims, detailed per-paper numbers unverified) — P1 influence tracing (2411.12580: reasoning shares procedural docs, facts retrieve instances); P2 MoE parrots (2410.19034: experts store facts, dense width needed for algorithms); P3 K-FAC curvature spectrum (2510.24256: recitation 3–16% vs logic ≥95% retained, label-free edit beats BalancedSubnet); P4 hierarchical memories (2510.02375, Apple: anchor + memory bank); P5 Engram (2601.07372: hashed n-gram lookup, U-shaped allocation law, DeepSeek-V4.1 claim UNCONFIRMED in repo README); P6 K&K puzzles (2410.23123: memorization and reasoning co-develop); cross-cutting themes; tinylab relevance (curvature edit × weight-space programming, width-vs-experts for MoE designs, Engram ↔ lookup_ffn/counting-memory)
+- **Verified**: all 6 arXiv IDs via API (titles + author lists match); Engram headline numbers (MMLU +3.4, CMMLU +4.0, BBH +5.0, ARC +3.7, HumanEval +3.0, MATH +2.4) match abstract VERBATIM; Engram repo fetched (Apache-2.0, created 2026-01-12, demo script)
+- **Index correction**: 2601.07372 author list was 14 names, actual v2 has 21 (Tian, Deng, Zhou, Wei, Xu, Zhang, Zhao missing) — corrected in arxiv-index; report repeats the incomplete list
+- **arxiv-index**: new section 14 "Memorization vs Reasoning" +5 papers (200→205); **SCHEMA**: memorization-vs-reasoning tag family; **index**: 401→402
+- **Backlinks**: two-speed-hybrid + counting-memory (both already cited Engram) now point to the new page
+- **Raw capture**: `memorization-reasoning-synthesis-report-2026.md` (sha256 recorded)
+- **Git**: committed

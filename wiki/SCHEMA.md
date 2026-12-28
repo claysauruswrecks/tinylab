@@ -46,6 +46,7 @@ contradictions: [other-page-slug]
 - **Thermodynamics of computation:** thermodynamics, landauer, reversible-computing, energy, efficiency, hardware, adiabatic-cmos, thermodynamic-computing
 - **Formal verification:** formal-verification, lean4, transparency-logs, trust, computability, ai-assisted-proofs
 - **AI mathematics (openai/math):** openai-math, number-theory, bsd-conjecture, synthetic-arithmetic-cohomology, lean-verification, ai-research
+- **Memorization vs reasoning:** memorization, reasoning, moe, kf-ac, curvature, engram, unlearning, influence-tracing, moe-sparsity
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source

@@ -53,7 +53,7 @@ The two-speed hybrid is a LLM architecture with three speed tiers: a fast counti
 ## Related Work
 
 - PAQ/cmix: context mixing achieves 1.17 bpb on enwik8 (cmix v21)
-- Engram: hashed lookup as a separate axis of capacity at scale ([2601.07372](https://arxiv.org/abs/2601.07372))
+- Engram: hashed lookup as a separate axis of capacity at scale ([2601.07372](https://arxiv.org/abs/2601.07372)) — full treatment in [[memorization-reasoning-separation]] (U-shaped MoE-vs-Engram allocation law; verified abstract numbers)
 - NVIDIA Dory2.0: elastic latent recurrence at 4B scale ([arXiv 2610.12582](https://arxiv.org/abs/2610.12582))
 
 ## See Also

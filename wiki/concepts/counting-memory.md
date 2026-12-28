@@ -27,7 +27,7 @@ The counting memory is the "big CPU-side memory" in the reconstructed 1.55 MB mo
 
 ## Mapping to Known Mechanisms
 - LookupFFN (2403.07221)
-- Engram: conditional memory via scalable lookup (2601.07372)
+- Engram: conditional memory via scalable lookup (2601.07372) — see [[memorization-reasoning-separation]]
 - cmix: compression benchmark software
 - Context tree weighting
 - Linear hashing
