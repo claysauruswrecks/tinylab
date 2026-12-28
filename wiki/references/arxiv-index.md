@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 246 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 252 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-246 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+252 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -227,6 +227,12 @@ description: Master catalog of all 246 arXiv papers referenced across tinylab ra
 | [2406.17557](https://arxiv.org/abs/2406.17557) | The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale | Penedo, Kydlicek, Ben allal et al. | [1x] | Dust/Noise training corpus (15T-token filtered CommonCrawl); added 2026-12-27 |
 | [2606.03938](https://arxiv.org/abs/2606.03938) | q0: Primitives for Hyper-Epoch Pretraining | Mandal, Berman, Vegesna | [1x] | Hyper-epoch pretraining: population of models beats single refined model; added 2026-12-27 |
 | [2609.10980](https://arxiv.org/abs/2609.10980) | EGGROLL, Unrolled | Kaya, Hashemi | [1x] | Mean-field analysis of rank-one EGGROLL perturbations; resolvent form can be nonconservative; added 2026-12-27 |
+| [2107.03941](https://arxiv.org/abs/2107.03941) | Zeroth-Order Optimization with Orthogonal Random Directions | Kozak, Molinari, Rosasco, Tenorio, Villa | [1x] | Theory of orthogonal ZO probing; foundation for Hadamard draws on Dust; added 2026-12-27 |
+| [2205.14737](https://arxiv.org/abs/2205.14737) | Stochastic Zeroth Order Gradient and Hessian Estimators: Variance Reduction and Refined Bias Bounds | Feng, Wang | [1x] | Orthogonal-direction sampling reduces ZO estimator variance; added 2026-12-27 |
+| [2507.20981](https://arxiv.org/abs/2507.20981) | Stochastic Gradient with Least-Squares Control Variates | Nobile, Raviola, Schaeffer | [1x] | SG-LSCV; template for Dust's associative-memory control variate; added 2026-12-27 |
+| [2312.04709](https://arxiv.org/abs/2312.04709) | How to Guess a Gradient | Singhal, Cheung, Chandra, Ragan-Kelley et al. | [1x] | Gradients lie in low-dim architecture-dependent subspaces predictable from activations; added 2026-12-27 |
+| [2610.16451](https://arxiv.org/abs/2610.16451) | StructZO: Structured Zeroth-Order Optimization for Memory-Efficient LLM Fine-Tuning | Yang, Li, Lin | [1x] | Activation-induced subspace estimation + spectral control; added 2026-12-27 |
+| [2610.15225](https://arxiv.org/abs/2610.15225) | Zeroth-Order Fine-Tuning of LLMs in Learnable Low-Rank Subspaces (AdaSub-ZO) | Tong, Chen | [1x] | Learnable projections from finite-difference feedback; added 2026-12-27 |
 
 
 ## 19. Mechanistic Interpretability / Superposition

@@ -2637,3 +2637,16 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Unverified labeled**: Nemotron 3.5 specs, SWE-smith venue, 40.2% Qwen fine-tune, SWE-PreTrain figures (no ID), record.sh commit, 178k instances/$3k cost, SmolLM3 comparison, 250-examples claim, softcap/RoPE-theta details, "Alec Radford" attribution (wiki credits Levine/Duvenaud/Radford line)
 - **Files**: concepts/nanoswe-speedrun-swebench.md (NEW), raw/articles/nanoswe-speedrun-report-2026.md (NEW), references/arxiv-index.md (+2 section 11, counts 244->246), index.md (+1, 409->410), entities/talkie-1930.md + concepts/nanochat-speedrun-autoresearch.md (backlinks)
 - **Git**: committed
+
+## 2026-12-27 — Doc 17 ingested: ZO optimization prior art & 2026 frontier
+
+- **Source**: user attachment "Zeroth-Order Optimization for Neural Network Training" report (sha256 19382bd123e9f6e2...)
+- **Dupe check**: mostly net-new. Dust summary consistent with doc 15 (no contradictions); JaydenTeoh's two tricks previously a one-liner in doc 12; theory/literature all new. Zero hits: Kozak, control variate, SG-LSCV, StructZO, AdaSub-ZO, ZIVR, mesa-optimizer, all 6 new IDs
+- **Verified**:
+  - 6 new arXiv IDs via API, titles/authors match report exactly: 2107.03941 (Kozak et al., orthogonal random directions), 2205.14737 (Feng/Wang, ZO gradient+Hessian variance), 2507.20981 (Nobile/Raviola/Schaeffer, SG-LSCV), 2312.04709 (Singhal/Cheung/Chandra/Ragan-Kelley, How to guess a gradient), 2610.16451 (Yang/Li/Lin, StructZO), 2610.15225 (Tong/Chen, AdaSub-ZO)
+  - Teoh X post 2110803412824535242 fetched verbatim (2026-10-15): "<4 loss within a few days"; both tricks as described; collaborators @cs_serdar @industriaalist @Alaxarr; Teehan reply = provenance of the 2312.04709 citation
+  - EGGROLL 91% claim VERIFIED from primary abstract (2511.16652): "up to 91% of the throughput of pure batch inference" -> upgrades doc-15 unverified flag
+  - Werfel/Xie/Seung: BOTH NIPS 2003 (proceedings.neurips.cc) and Neural Computation 17(12):2699-2718 2005 (DOI 10.1162/089976605774320539) exist; report's "2003/2005" and wiki's "NeurIPS 2003" both accurate
+- **Unverified labeled on page** (no IDs given): ZIVR, ZO-SVRG, SOMA, AGZO, AIM-ZO, Dominant-Layer ZO, SAZO, ZOIF, VAMO, R-AdaZO, GRZO/LOZO/QuZO/MeZO-GV details, Awesome-Gradient-Free-LLMOpt repo, Kozak journal_ref + special-cases claim, Feng&Wang Stiefel detail, EGGROLL-Unrolled LOO-MSE detail
+- **Files**: concepts/zeroth-order-optimization-landscape.md (NEW), raw/articles/zo-optimization-prior-art-frontier-2026.md (NEW), references/arxiv-index.md (+6 section 18, counts 246->252), index.md (+1, 410->411), dust page (91% upgrade + backlink), noise page (backlink)
+- **Git**: committed

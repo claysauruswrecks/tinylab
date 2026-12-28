@@ -118,7 +118,7 @@ Doc-12's `forward-only-pretraining-noise-speedrun.md` covers the current Noise f
 
 ## Unverified Claims
 
-- EGGROLL "~91% of pure batch inference" (from EGGROLL paper, not fetched)
+- ~~EGGROLL "~91% of pure batch inference"~~ — **VERIFIED 2026-12-27** from primary abstract (2511.16652): "achieving up to 91% of the throughput of pure batch inference" at large population sizes (via doc-17 ZO landscape report)
 - "Larger populations favor slower decay" (no primary source)
 - MeZO "~1% of Adam up to 66B" (no primary source)
 - Allaire/KronZO (no IDs)
@@ -131,6 +131,7 @@ Doc-12's `forward-only-pretraining-noise-speedrun.md` covers the current Noise f
 - `concepts/forward-only-pretraining-noise-speedrun.md` — Noise competition framework (current state, doc 12)
 - `concepts/relay-forward-only-pretraining.md` — Relay backprop-free pretraining (doc 13)
 - `concepts/forward-forward.md` — Forward-Forward algorithm (alternative to backprop)
+- `concepts/zeroth-order-optimization-landscape.md` — ZO prior art & 2026 frontier: orthogonal probing, control variates, the two Dust improvements (doc 17)
 - `references/arxiv-index.md` — Section 18: Zeroth-Order Optimization / Evolution Strategies
 
 ---
