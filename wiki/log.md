@@ -2808,3 +2808,16 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   or e-print source + pandoc), which beats any PDF parser.
 - Updated: references/papers-offline.md tier-3 description; references/arxiv-papers.json
   extractor fields (mineru-v2/basic).
+
+## [2026-12-28] update | Math ground-truth verification for the 2 MinerU papers
+
+- 1609.09106: author LaTeX recovered from the e-print comment block; all 25 display
+  environments pandoc-converted and diffed — all 13 MinerU display equations match
+  the source. Definitive.
+- 2106.07688: no author source (e-print = vendored PDF, sha256 identical). Verified
+  without vision via two independent sources: canonical Lorenz-63/Chua forms match;
+  PDF embedded text objects (base-level glyphs, independent of MinerU) confirm
+  6/15 exact + 3 strong match, 0 math errors; all 14 numbered displays present.
+  Cosmetic artifact: tag (10) attached to the "double-scroll" caption.
+- Added scripts/verify_paper_math.py (both verification methods + glyph decoder);
+  pypandoc-binary added to the `pdf` extra (pandoc 3.9 in project venv).

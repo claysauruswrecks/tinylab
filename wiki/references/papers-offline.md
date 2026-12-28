@@ -250,4 +250,26 @@ Flagged `not_arxiv` in `references/arxiv-papers.json`.
 - The machine-readable catalog `references/arxiv-papers.json` carries `vendored: true`,
   `local`, `extractor`, and `pdf` fields per entry.
 
+### Math ground-truth verification (2026-12-28)
+
+- **1609.09106 (HyperNetworks) — definitive.** The authors' full LaTeX source was
+  recovered from the arXiv e-print (it sits inside a `\begin{comment}` block of
+  `main.tex`). All 25 display-equation environments were converted with pandoc and
+  diffed against the MinerU markdown: all 13 display equations match the author
+  source (1 exact, 7 strong match, 5 normalization artifacts, 0 hallucinated).
+- **2106.07688 (NG-RC) — verified without vision, two independent sources.**
+  No author LaTeX exists (the e-print is byte-identical to the vendored PDF,
+  sha256 `02bc9534...`). Checks: (a) canonical forms — eq (7) Lorenz 63 matches
+  sigma=10, rho=28, beta=8/3 exactly; Chua parameters match the paper text.
+  (b) The PDF's embedded text objects: base-level glyphs (font size >= 11pt) are
+  correctly encoded and independent of MinerU's recognition — 6/15 regions exact
+  at base-symbol level, 3 strong match, the rest explained by decoder artifacts
+  (fraction-slash order, sqrt encoding, caption bleed); **0 math errors**.
+  Completeness: all 14 numbered displays (1)-(14) present, no gaps (right-margin
+  tag scan). One cosmetic artifact: MinerU attached tag (10) to the "double-scroll"
+  caption instead of its equation line.
+- Method + glyph decoder: `scripts/verify_paper_math.py`. A manual side-by-side
+  spot-check page (printed-page crops vs MinerU transcription) was generated for
+  2106.07688; 1609.09106 needs no manual pass (source-verified).
+
 Related: [[arxiv-master]] · [[arxiv-index]]
