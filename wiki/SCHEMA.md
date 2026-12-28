@@ -44,6 +44,7 @@ contradictions: [other-page-slug]
 - **Physics-inspired architectures:** physics-inspired, spinor-dynamics, llg-equation, model-growth, capacity-expansion, baoab, spinor-memory, ood-detection, adaptive-k-inference
 - **Statistical mechanics of attention:** statistical-mechanics, gibbs, hopfield, lyapunov, multipole, unitary-rnn, coarse-graining
 - **Thermodynamics of computation:** thermodynamics, landauer, reversible-computing, energy, efficiency, hardware, adiabatic-cmos, thermodynamic-computing
+- **Formal verification:** formal-verification, lean4, transparency-logs, trust, computability, ai-assisted-proofs
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source

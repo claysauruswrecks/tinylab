@@ -2488,3 +2488,13 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Raw capture**: `phobos-compact-othello-engine-report-2026.md` (sha256 recorded)
 - **Index**: 396→398 pages (concept + entity); marshallbanang entry moved into Entities section (alphabetical after designerofevery)
 - **Git**: committed
+
+## [2026-12-27] ingest | Factoring Trust — Exact Representation of Verification
+- **Source**: user-provided ingestion report (sha256 c7dcada6…); new topic line — formal verification / Lean 4, distinct from SpinorFlow/thermodynamics/Othello lines
+- **New page**: `concepts/factoring-trust-verification.md` (confidence: MEDIUM — primary source verified, math not re-derived) — D∩C∩M unique factorization of error-free offline verification under cohesion + faithful-verifier grants; witness/voucher/watcher trust debts mapped to CAP indistinguishability / Kleene–Rice–Shapiro Σ⁰₁ / EON–CALM; monimographs (erasure-free evolution); ◆ reflector + Δ⁰₁ adjoint asymmetry; rank-stratified Lean 4.29.1 dev with build-enforced axiom audit (propext/Classical.choice/Quot.sound only; no sorryAx/opaque/unsafe/extern); transparency-log case study; Papers 1–3 status; 7 research vectors
+- **New entity**: `entities/nrdqed.md` — Tim DeHerrera (report-given name, unconfirmed) + Zachary Collier; Cyphrme org; Claude-assisted release context recorded (DeepMind-restriction claim in thread flagged as unverified rumor)
+- **Verified**: GitHub README fetched — report matches nearly verbatim (D/C/M, trust roles, monimographs, 1071-job build, rank table, licenses, LMCS); X post 2137309088786878473 fetched (Dec 25, repo link, "Claude helped me build it"); arXiv 2006.10698 = Lewis-Pye & Roughgarden "Resource Pools and the CAP Theorem" ✓
+- **arxiv-index**: +1 paper (199→200); **SCHEMA**: formal-verification tag family; **index**: 398→400
+- **Cross-links**: aquarius-lab-softspace (Lean kernel as root of trust), zero-shock-growth, platonic-manifold
+- **Raw capture**: `factoring-trust-report-2026.md` (sha256 recorded)
+- **Git**: committed
