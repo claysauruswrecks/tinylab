@@ -2581,3 +2581,9 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Backlinks**: doc-12 + relay pages (Cammarata notes -> verified, link new page); frontier-repetition-suppression (new See Also section)
 - **Raw capture**: `raw/articles/neural-networks-already-clean-report-2026.md` (sha256 04cbf312ed57fb13...)
 - **Git**: committed
+
+## [2026-12-27] fix | Universal Transformers arXiv ID (1807.03818 -> 1807.03819)
+- **Found via**: user re-sent the LiFT report (attachment sha256 ac27f805...); duplicate check vs existing `concepts/lift-loop-flow-transformers.md` + `raw/articles/lift-loop-flow-transformers.md` (ingested 2026-10-13)
+- **Error**: both files cited Dehghani et al. "Universal Transformers" as arXiv:1807.03818 - API check: 1807.03818 is "A geometrical instability for ultra-light fields during inflation?" (cosmology); correct ID is 1807.03819v3 ("Universal Transformers"). arxiv-index.md already had the correct ID
+- **Fixed**: `concepts/universal-transformer.md:17`, `raw/articles/lift-loop-flow-transformers.md:187`
+- **Git**: committed

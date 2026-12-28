@@ -184,7 +184,7 @@ Suggested first reproduction target: LiFT-B/2 or LiFT-L/2-R10, K_train=2, ImageN
 - Latent diffusion: Rombach et al. (arXiv:2112.10752)
 
 ### Looped / recurrent transformers
-- Universal Transformers: Dehghani et al. 2019 (arXiv:1807.03818)
+- Universal Transformers: Dehghani et al. 2019 (arXiv:1807.03819)
 - Depth generalization: Schwarzschild et al. 2021 (arXiv:2106.04537)
 - Training for longer rollouts: Bansal et al. 2022
 - Language looped-transformer scaling: Geiping et al. 2025; SMELT compute-matched MoE looped transformers (arXiv:2609.01343)

@@ -14,7 +14,7 @@ state: current
 
 ## Definition
 
-A Transformer variant where the same encoder/decoder block is applied repeatedly (recurrently) with a shared weight matrix, allowing adaptive computation per example. Published by Dehghani et al. (arXiv:1807.03818).
+A Transformer variant where the same encoder/decoder block is applied repeatedly (recurrently) with a shared weight matrix, allowing adaptive computation per example. Published by Dehghani et al. (arXiv:1807.03819).
 
 ## Architecture
 
