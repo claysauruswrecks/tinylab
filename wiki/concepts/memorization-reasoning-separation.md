@@ -87,4 +87,4 @@ Can the curvature edit be continuous/layer-adaptive (spare arithmetic, suppress 
 
 ## See Also
 
-[[two-speed-hybrid]] · [[counting-memory]] · [[exact-lookup-head]] · [[block-routed-moe]] · [[cosmos-moe]] · [[greg-tiny-moe-reasoning]]
+[[two-speed-hybrid]] · [[counting-memory]] · [[exact-lookup-head]] · [[block-routed-moe]] · [[cosmos-moe]] · [[greg-tiny-moe-reasoning]] · [[inkling-2-small-psgd-kfac]] (same Kronecker machinery as an optimizer hypothesis)

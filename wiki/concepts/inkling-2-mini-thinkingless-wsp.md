@@ -131,6 +131,7 @@ Rank-1 updates $\Delta W = \mathbf{a}\mathbf{b}^\top$ and directional projection
 ## Cross-References
 
 - [[looped-weight-space-programming]] — cirnosad's LoopedWSP (algorithm programming into looped weights; distinct technique)
+- [[inkling-2-small-psgd-kfac]] — sibling model (594B/17B, Nov 2026) + the unconfirmed PSGD-KFAC optimizer hypothesis for its efficiency; Mini's looping is frontier-scale validation of tinylab's architecture direction
 - [[fast-weight-programmers-and-linear-transformers]] — FWP/delta-rule machinery (dynamic generalisation of the static rank-1 edit)
 - [[fast-weight-programmer-historical-lineage]] — Schmidhuber 1991–92 lineage
 - [[universal-transformer]] — layer-reuse architecture family

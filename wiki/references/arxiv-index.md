@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 214 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 222 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-214 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 13 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+222 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 13 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -183,16 +183,29 @@ description: Master catalog of all 214 arXiv papers referenced across tinylab ra
 | [2606.27029](https://arxiv.org/abs/2606.27029) | Symplectic Neural Networks for Learning Non-Separable Hamiltonians | Choudhary, Kungurtsev | [1x] | Symplectic nets, non-separable case; added 2026-12-27 |
 | [2610.10630](https://arxiv.org/abs/2610.10630) | Phase-HDC: Replacing Optimizer History with Gradient Thresholds in Discrete Phase Learning | Nebli | [1x] | Discrete phase updates; 16-23x less state than fp32 Adam (with ~5-pt accuracy caveat); added 2026-12-27 |
 
+## 16. Second-Order Optimizers / PSGD / K-FAC
+
+| ID | Title | Authors | Mentions | Relevance |
+|----|-------|---------|----------|-----------|
+| [1512.04202](https://arxiv.org/abs/1512.04202) | Preconditioned Stochastic Gradient Descent | Li | [1x] | PSGD foundational theory (IEEE TNNLS); added 2026-12-27 |
+| [1606.04449](https://arxiv.org/abs/1606.04449) | Recurrent neural network training with preconditioned stochastic gradient descent | Li | [1x] | PSGD for RNNs; added 2026-12-27 |
+| [1809.10232](https://arxiv.org/abs/1809.10232) | Preconditioner on Matrix Lie Group for SGD | Li | [1x] | Lie-group preconditioners; added 2026-12-27 |
+| [1803.09383](https://arxiv.org/abs/1803.09383) | Online Second Order Methods for Non-Convex Stochastic Optimizations | Li | [1x] | Online second-order theory; added 2026-12-27 |
+| [2211.04422](https://arxiv.org/abs/2211.04422) | Black Box Lie Group Preconditioners for SGD | Li | [1x] | Black-box Lie-group preconditioners; added 2026-12-27 |
+| [2402.04553](https://arxiv.org/abs/2402.04553) | Curvature-Informed SGD via General Purpose Lie-Group Preconditioners | Pooladzandi, Li | [1x] | Curvature-informed Lie-group SGD; added 2026-12-27 |
+| [2402.11858](https://arxiv.org/abs/2402.11858) | Stochastic Hessian Fittings with Lie Groups | Li | [1x] | Stochastic Hessian fitting; added 2026-12-27 |
+| [1503.05671](https://arxiv.org/abs/1503.05671) | Optimizing Neural Networks with Kronecker-factored Approximate Curvature | Martens, Grosse | [1x] | K-FAC foundational (ICML 2015); added 2026-12-27 |
+
 ## Full Paper List (Alphabetical by ID)
 
-214 total papers. The categories above cover the most-referenced ones. Full list by ID:
+222 total papers. The categories above cover the most-referenced ones. Full list by ID:
 
-**2000s-2020s:** physics/0210005, 1709.03698, 1711.06583, 1709.04893, 1803.02789, 1806.10183, 1906.01563, 1909.01377, 2010.13581, 2006.10698, 2008.02217, 2102.11174, 2103.17228, 2106.00906, 2106.11753, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2111.06077, 2112.00114, 2301.13196, 2301.08243, 2302.04869, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2306.09342, 2309.10668, 2309.17453, 2310.11960, 2310.19387, 2405.07987, 2312.07922, 2401.02415, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2407.09093, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2410.19034, 2410.23123, 2411.12537, 2411.12580, 2412.06464, 2412.16787, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2508.01234, 2509.01234, 2509.10406, 2509.14252, 2510.01234, 2510.02375, 2510.24256, 2511.05743, 2512.01234, 2512.02056, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2606.27029, 2609.01234, 2610.10630, 2610.12582, 2610.39302, 2611.29113, 2612.25599, 2612.30244, 2612.41432
+**2000s-2020s:** physics/0210005, 1503.05671, 1512.04202, 1606.04449, 1709.03698, 1711.06583, 1709.04893, 1803.02789, 1803.09383, 1806.10183, 1809.10232, 1906.01563, 1909.01377, 2010.13581, 2006.10698, 2008.02217, 2102.11174, 2103.17228, 2106.00906, 2106.11753, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2111.06077, 2112.00114, 2211.04422, 2301.13196, 2301.08243, 2302.04869, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2306.09342, 2309.10668, 2309.17453, 2310.11960, 2310.19387, 2405.07987, 2312.07922, 2401.02415, 2402.04553, 2402.11858, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2407.09093, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2410.19034, 2410.23123, 2411.12537, 2411.12580, 2412.06464, 2412.16787, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2508.01234, 2509.01234, 2509.10406, 2509.14252, 2510.01234, 2510.02375, 2510.24256, 2511.05743, 2512.01234, 2512.02056, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2606.27029, 2609.01234, 2610.10630, 2610.12582, 2610.39302, 2611.29113, 2612.25599, 2612.30244, 2612.41432
 
 **1900s-2010s:** 1511.05641, 1511.06464, 1603.05279, 1603.08983, 1610.06258, 1612.00796, 1709.07432, 1806.04418, 1807.03819, 1808.04962, 2111.06077
 
 **Notes:**
-- This index covers the 214 unique arXiv IDs found in the raw articles.
+- This index covers the 222 unique arXiv IDs found in the raw articles.
 - Full paper metadata (titles, authors) for the top 30 papers by mention count is provided above.
 - For the remaining ~149 papers, the IDs are listed for cross-referencing; use arXiv search to retrieve titles/abstracts as needed.
 - The most impactful papers for tinylab research are in categories 1-4 (looped/recurrent transformers, rotation/orthogonal RNNs, quantization, and memory/Hopfield networks).

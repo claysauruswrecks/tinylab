@@ -2527,3 +2527,14 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Backlinks**: platonic-manifold (theorem-side counterpart note); walkurealice entity (benchmark-post section appended)
 - **Raw capture**: `jepa-symplectic-efficiency-report-2026.md` (sha256 recorded)
 - **Git**: committed
+
+## [2026-12-27] ingest | Inkling 2 Small + PSGD-KFAC hypothesis
+- **Source**: user-provided technical report (sha256 667b2e34…); Thinking Machines Lab Inkling 2 Small (594B/17B MoE) + @vikhyatk's unconfirmed "psgd kfac" optimizer theory
+- **New page**: `concepts/inkling-2-small-psgd-kfac.md` (confidence: MEDIUM — model facts fully verified; optimizer link clearly-labeled speculation)
+- **Verified**: announcement (H1 8.4T/68h/GB300 NVL72, H2 3.8T@512K, H3 320B@1M w/ K3 distillation, H4 34B, RL 1,075 steps/17M+ rollouts/9 days/2,048 GPUs/>4×10²³ FLOPs, StableReinforce); HF card (AA 30.6, Apache 2.0 Nov 12, NVFP4+MXFP8, 292M Perception Encoder, 1M ctx); vLLM recipe (40+8 attention, no RoPE, BAR 8×6, gated+sunk attention, DSpark); X thread via nitter (vikhyatk Nov 7 "my theory is they used psgd kfac"); all 8 optimizer arXiv IDs (PSGD family ×7 + K-FAC 1503.05671)
+- **Flagged**: hidden-4608/expert-2304/vocab details unverified (community analysis); pricing unverified; PSGD-KFAC usage unconfirmed (official sources never name an optimizer)
+- **arxiv-index**: new section 16 "Second-Order Optimizers / PSGD / K-FAC" +8 papers (214→222); **SCHEMA**: second-order-optimizers tag family; **index**: 403→404
+- **New entity**: `entities/vikhyatk.md` (Prime Intellect, prev moondream; the hypothesis post)
+- **Backlinks**: inkling-2-mini-thinkingless-wsp (sibling model + looping validation), memorization-reasoning-separation (same Kronecker machinery)
+- **Raw capture**: `inkling-2-small-psgd-kfac-report-2026.md` (sha256 recorded)
+- **Git**: committed
