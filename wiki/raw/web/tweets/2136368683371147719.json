@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/legallydav1dpro/status/2136368683371147719",
+ "id": "2136368683371147719",
+ "user": "legallydav1dpro",
+ "created_at": "Fri Dec 25 07:49:20 +0000 2026",
+ "likes": 1,
+ "text": "@cirnosad Interesting direction. A question that may help with the simulation speedup.\n\nTwo different pulse histories can produce identical current readings and spike histories, yet respond differently to the same next pulse.\n\nWhat is the minimum state that must survive between pulses?",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HaXnv__aYAAKz5o.jpg?name=orig"
+ ]
+}

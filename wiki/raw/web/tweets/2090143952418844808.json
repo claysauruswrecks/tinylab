@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/mathemagic1an/status/2090143952418844808",
+ "id": "2090143952418844808",
+ "user": "mathemagic1an",
+ "created_at": "Wed Aug 19 18:28:45 +0000 2026",
+ "likes": 738,
+ "text": "Interesting result\n\nIf you pretrain a model on only K-5th grade material, then RL it on high school problems, it fails to generalize\n\nICL also does not bridge the gap\n\nUnderlying \"thought algorithms\" or problem solving techniques need to be present in pretraining data, it seems, and RL just shifts the distribution toward them",
+ "quote": "\"LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure\"\n\nWhat happens if you train an LLM that has only ever seen elementary school knowledge?\n\nThis paper trains a 5B model from scratch on 88B tokens filtered to K-5 content, creating an explicit boundary around what the model was exposed to during pretraining.\n\nScaling, few-shot prompting, and even SFT + GRPO improve capabilities within that boundary, but do little for genuinely out-of-scope reasoning.\n\nThis gave insights on how pretraining exposure may set a much harder capability ceiling than we think, with post-training mostly amplifying what the model already learned rather than creating entirely new capabilities.\n\nhttps://alphaxiv.org/abs/2608.13545",
+ "media": [
+  "https://pbs.twimg.com/media/HQGuFw3bwAAdxiw.jpg?name=orig"
+ ]
+}

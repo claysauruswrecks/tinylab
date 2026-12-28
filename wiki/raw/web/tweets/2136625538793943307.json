@@ -1,0 +1,14 @@
+{
+ "url": "https://x.com/designerofevery/status/2136625538793943307",
+ "id": "2136625538793943307",
+ "user": "designerofevery",
+ "created_at": "Sat Dec 26 00:49:59 +0000 2026",
+ "likes": 36,
+ "text": "This is exactly what I did, just pasted screenshots into Neon.\n\nIf I see a tweet with some equation I don't even understand I just paste it to Neon and ask if it's something that could help us.\n\nI can't stop playing with this. This so much fun. I have so many ideas that I want to test. Thank you!\n\nThis are the latest results, I've been training TinyStories on my 4060, 3.12mb(before pruning, <2mb probably possible) model can do this, these are really coherent stories for the size, I think:",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HabN849WYAA_ezm.jpg?name=orig",
+  "https://pbs.twimg.com/media/HabPZP7XkAA-7JI.jpg?name=orig",
+  "https://pbs.twimg.com/media/HabPhJNXAAAsX6-.jpg?name=orig"
+ ]
+}

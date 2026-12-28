@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/cirnosad/status/2136630379406893556",
+ "id": "2136630379406893556",
+ "user": "cirnosad",
+ "created_at": "Sat Dec 26 01:09:13 +0000 2026",
+ "likes": 99,
+ "text": "Correct. It's because we don't destroy the context.\n\nEventually when you train it enough it will beat GPT at everything and at any context length.",
+ "quote": "@cirnosad Trained my version on War and Peace. GPT beat it at 128 bytes, but at 8x context ours barely budged (2.25 to 2.24 bits/byte). GPT went from 2.07 to 4.13.\n\nNext we're scaling to 2M\u201315M parameters and testing speed with fused CUDA kernels.\n\nAll I had to do was give Neon your X URL",
+ "media": []
+}

@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/unifiedenergy11/status/2136473221385924748",
+ "id": "2136473221385924748",
+ "user": "unifiedenergy11",
+ "created_at": "Fri Dec 25 14:44:44 +0000 2026",
+ "likes": 45,
+ "text": "Yesterday we twisted 2D polar quantization grids with the Golden Ratio to compress LLM weights.\n\nToday we pointed the same math at KV caches, real AMD ROCm GPU hardware, and portable 4-bit \"git diffs for brains.\"\n\nThree surprises fell straight out of the data:\n\nA hidden 316-sigma static bias inside Qwen2.5 keys was quietly blowing up naive 4-bit KV caches (PPL 1449). Subtracting a single sequence mean (which cancels identically inside softmax) cut 7B KV error by 1,073x and made 2-bit KV caches (8x smaller than BF16) actually work.\n\nOn a real Radeon 8060S GPU, a 1 KB FP16 lookup table (zero bit-shifts, zero masks) ran 2.1x faster than NF4 nibble-unpacking.\n\nWe took brand-new verified physics findings from our CPU verification engine, baked them straight into 4-bit weights with zero FP16 master copies, and exported a 1.5 MB reversible .escherdiff patch. Recall jumped 0/5 to 4/5 verbatim with zero prompt context, and rollback restored every single bit cleanly.\n\nExact numbers, honest hardware limits, and open code below.",
+ "quote": null,
+ "media": []
+}

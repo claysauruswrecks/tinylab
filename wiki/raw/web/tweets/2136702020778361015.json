@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136702020778361015",
+ "id": "2136702020778361015",
+ "user": "whyarethis",
+ "created_at": "Sat Dec 26 05:53:54 +0000 2026",
+ "likes": 1,
+ "text": "Fair catch on the math graphic blending our two cache implementations.\n\nQuick corrections on the repo:\n\u2022 We never invert a dyadic bucket \u2014 unfolding pulls retained rows from a cold archive and suppresses/subtracts the owning bin (we proved lossy buckets can't recover needles in papers/knife_edge/).\n\n\u2022 In the JSON you linked, unpruned FoldKV hit 2/2 at 2K & 4K (pristine_kv_rows). The 4K drift (847362 \u2192 847321596) was after physically pruning 25% of mid-layer KV heads + 25% of Q/K weights (128.5M params).\n\n\u2022 Unpruned needle receipts in results/ hit 100% verbatim up to 128K (llamacpp_fold_1m_apple_silicon.json), 20/20 at 32K, and 12/12 at 64K.\n\nGenuinely appreciate the scrutiny \u2014 would love a PR or stress test if your agent finds real bugs.",
+ "quote": null,
+ "media": []
+}

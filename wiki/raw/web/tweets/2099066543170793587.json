@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/askalphaxiv/status/2099066543170793587",
+ "id": "2099066543170793587",
+ "user": "askalphaxiv",
+ "created_at": "Sun Sep 13 09:23:57 +0000 2026",
+ "likes": 1820,
+ "text": "\u201cRecurrent Looped Transformer\u201d\n\nThis paper makes the decoder recurrent across every prompt and response token, while a causal encoder provides reusable global KV memory.\n\nLonger sequences then create deeper latent computation paths without adding more physical layers, while keeping the same state transition across pretraining, inference, and RL replay.\n\nhttps://www.alphaxiv.org/abs/2609.recurrent-looped-transformer",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HSFh5J2a4AAelpl.jpg?name=orig"
+ ]
+}

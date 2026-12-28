@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/GregoryDiamos/status/2096873745420075020",
+ "id": "2096873745420075020",
+ "user": "GregoryDiamos",
+ "created_at": "Mon Sep 07 08:10:33 +0000 2026",
+ "likes": 2595,
+ "text": "I think we should revisit outrageously small neural nets. \n\nI needed a 10k tok/s CPU model for data processing. So I gave Anthropic claude code a pile of tokens to build one.\n\nIt made three interesting discoveries: https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/blob/main/paper.pdf",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HRmXjmCbsAAnwU9.png?name=orig"
+ ]
+}

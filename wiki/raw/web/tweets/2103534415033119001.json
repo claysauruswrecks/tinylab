@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/michaelyli_/status/2103534415033119001",
+ "id": "2103534415033119001",
+ "user": "michaelyli_",
+ "created_at": "Fri Sep 25 17:17:40 +0000 2026",
+ "likes": 3549,
+ "text": "Can an LM, starting from random init (!!), learn to generate all of its pretraining data?\n\nIntroducing Self-Play Pretraining with Zero Data. Two models start from random initialization: a generator proposes programs for a universal Turing machine and a learner trains on their outputs. We never train on any real data, but see predictable scaling on natural datasets: zero-shot val loss on images, text, audio, and melodies decreases predictably with self-play compute. And the learner develops in-context learning capabilities.\n\nA fun proof-of-concept, co-led with @AdityaCowsik and @KfirDolev and co-authors @gbruno_dl, @ANourya @noahdgoodman, and @YoavLevine.",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HTE9rwmb0AAECYJ.jpg?name=orig"
+ ]
+}

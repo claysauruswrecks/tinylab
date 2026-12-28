@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/dair_ai/status/2092698602401599868",
+ "id": "2092698602401599868",
+ "user": "dair_ai",
+ "created_at": "Wed Aug 26 19:40:01 +0000 2026",
+ "likes": 217,
+ "text": "Interesting new approach to recursive self-improvement in agents.\n\nSystems that add a meta-level hold that level fixed.\n\nSystems that edit themselves have to leave part of their own editing machinery untouched to stay stable, which caps realized meta-depth at roughly two.\n\nMeta^n keeps the meta-operation fixed and recurses on its input instead.\n\nOne operator is applied repeatedly to its own products, reading the traces of the solver stack below together with the code that produced them, then writing the next layer as a strategic pre-process and a library of callable helpers.\n\nDepth is set by convergence rather than fixed in advance, and an evolutionary archive searches over layer chains.\n\nBecause the operator never changes it cannot destabilize the system, and because its input strictly grows each layer reasons from a higher vantage than the last.\n\nAcross two backbones it outperforms prior self-improving agents on all eight benchmark families. On ARC-AGI-2, built to resist skill memorization, it is the only method scoring above zero. Distinct layer roles emerge with depth although no prompt prescribes them.\n\nPaper: https://arxiv.org/abs/2608.24735\n\nTrack more trending AI papers in our academy: https://academy.dair.ai/",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HQrCSbPbIAAlj9_.jpg?name=orig"
+ ]
+}

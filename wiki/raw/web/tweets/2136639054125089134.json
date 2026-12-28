@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136639054125089134",
+ "id": "2136639054125089134",
+ "user": "whyarethis",
+ "created_at": "Sat Dec 26 01:43:41 +0000 2026",
+ "likes": 194,
+ "text": "We just ran 1,048,576 (1M) tokens on a 26B model on an Apple M1 Max MacBook \u2014 completely flat.\n\nStock llama.cpp @ 64K: 15.1 t/s decode \u00b7 231 t/s prefill\n\nFold-KV @ 1,048,576 (1M): 40.1 t/s decode \u00b7 422 t/s prefill \u00b7 14.50 GiB flat RSS (12 summary bins)\n\nOpen-sourcing both the C++/Metal runtime (MIT) and full HuggingFace Python library (Apache-2.0) today. \ud83e\uddf5\ud83d\udc47\n\nhttps://github.com/project-89/coherence-llm",
+ "quote": null,
+ "media": []
+}

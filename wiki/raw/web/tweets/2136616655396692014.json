@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/arrtificer/status/2136616655396692014",
+ "id": "2136616655396692014",
+ "user": "arrtificer",
+ "created_at": "Sat Dec 26 00:14:41 +0000 2026",
+ "likes": 16,
+ "text": "@cirnosad Trained my version on War and Peace. GPT beat it at 128 bytes, but at 8x context ours barely budged (2.25 to 2.24 bits/byte). GPT went from 2.07 to 4.13.\n\nNext we're scaling to 2M\u201315M parameters and testing speed with fused CUDA kernels.\n\nAll I had to do was give Neon your X URL",
+ "quote": null,
+ "media": []
+}

@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/industriaalist/status/2107194534501433804",
+ "id": "2107194534501433804",
+ "user": "industriaalist",
+ "created_at": "Mon Oct 05 19:41:41 +0000 2026",
+ "likes": 2646,
+ "text": "Backprop has been the only credit assignment algorithm capable of training large neural nets.\n\nIntroducing Dust, the first zeroth-order method to pretrain transformers to approach and sometimes even *exceed* backprop with large amounts of computation (bitter lesson!)\n\n- Dust is on the order of 1,000 to 10,000x more compute efficient than EGGROLL, the state-of-the-art ES method, for training transformers.\n\n- We chose pretraining transformers because it's arguably the hardest task possible for zeroth-order optimization.\n\n- Search in high dimensions is really misunderstood: zeroth-order usually gets better with overparameterization, not worse, i.e. at a fixed population size, larger models (up to 120x) reach a lower loss than smaller ones.\n\n- Backprop-like gradients emerge from a large population of activation perturbations, and the alignment holds up at every scale we tested, up to 1B tokens, which is critical for scaling.\n\nThe core idea is a *virtual population*, which helps scale to large populations in transformers by perturbing activations in parallel.\n\nw/ @bishmdl76, @cs_serdar, @akshayvegesna",
+ "quote": null,
+ "media": [
+  "https://video.twimg.com/amplify_video/2107194514461065216/vid/avc1/1080x956/vgJ_p8D8gvUzP_5s.mp4?tag=29"
+ ]
+}

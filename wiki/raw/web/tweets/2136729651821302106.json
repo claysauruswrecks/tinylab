@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/cirnosad/status/2136729651821302106",
+ "id": "2136729651821302106",
+ "user": "cirnosad",
+ "created_at": "Sat Dec 26 07:43:42 +0000 2026",
+ "likes": 124,
+ "text": "Who wants to tell them that it's just a broken ODE solution? \ud83e\udd2d\n\nPaper coming soon!",
+ "quote": "Great paper on whether loops in AI models actually think step by step or just polish their first guess.\n\nI used to picture looped Transformers as silent chain of thought engines running inside. \n\nEvery extra pass felt like the model taking another quiet step toward the final answer. \n\nThen I read this new paper, and it shook up that whole mental model.\n\nWhen they actually peeked inside open weight models, loops mostly weren't reasoning anew. \n\nInstead, they just sharpened a guess the model already liked from the earlier passes. \n\nThey boosted the top token 42% to 68% of the time, only swapping it 3% to 22% of the time.\n\nWhat really surprised me is that the top prediction settles whether states drift or cycle. \n\nI honestly would have bet fixed point convergence mattered a lot more than it does here.\n\nAt matched compute, writing a longer chain of thought still beats adding more loops. \n\nAccuracy gains from extra recurrence just flatten out right around the default loop count.\n\nEven so, Im not writing off loops because they still earn their keep in tight spots. \n\nWhen reasoning length is capped, you get fewer tokens without taking an accuracy hit. Plus, early loop speculative decoding and cross loop KV sharing are smart systems wins.\n\nSolid reality check from Zhu, Jin, Huang, and You\n\nFULL PAPER PDF: https://arxiv.org/pdf/2612.25599",
+ "media": []
+}

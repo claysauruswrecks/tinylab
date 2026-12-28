@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/mmaaz_98/status/2136477083387748812",
+ "id": "2136477083387748812",
+ "user": "mmaaz_98",
+ "created_at": "Fri Dec 25 15:00:05 +0000 2026",
+ "likes": 1681,
+ "text": "I haven't seen anyone point out that OpenAI's tensor geometry is closely linked to optimization, which is what finally made it click for me. The \"price\" of a tensor is like shadow prices from linear programming, and at its core is a duality theory.\n\nhttps://www.mmaaz.ca/writings/tensorgeometry.html",
+ "quote": null,
+ "media": []
+}

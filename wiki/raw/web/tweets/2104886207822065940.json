@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/TheSeriousProg/status/2104886207822065940",
+ "id": "2104886207822065940",
+ "user": "TheSeriousProg",
+ "created_at": "Tue Sep 29 10:49:13 +0000 2026",
+ "likes": 0,
+ "text": "I think this is largely because, the loss function in RL is a continuous proxy of the true reward function and the loss valley of the proxy gets modified a bit for every model update\n\nWith the proxy changing course slightly every now and then, you cannot really afford to have a high learning rate as it will result in divergence or early plateau\n\nIn case sft, the loss valley doesn't change, its not a proxy, its continuous on its own, meaning the valley only barely changes due to micro arches, which keeps the global minima stable. Allowing you to have higher LRs\n\nOne can still have high enough LR when using lora",
+ "quote": null,
+ "media": []
+}

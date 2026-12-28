@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/cirnosad/status/2136043598499971239",
+ "id": "2136043598499971239",
+ "user": "cirnosad",
+ "created_at": "Thu Dec 24 10:17:34 +0000 2026",
+ "likes": 178,
+ "text": "I used the same autonomous one-shot training architecture, without hyperparameters, and I have a 128KB Chess player that has an Elo of 2380 after just 17 minutes of training.\n\nNot exactly an impressive result on its own until you realise it reused the same \"embryo\" as other games and this LLM.",
+ "quote": "1.55MB LLM model trained on less than 200MB of data.\n\nLOL, genuinely scary output, it must be a coincidence. (we're basically trying to decode an ancient forgotten language)",
+ "media": []
+}

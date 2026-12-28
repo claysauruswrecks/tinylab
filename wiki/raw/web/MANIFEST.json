@@ -1,0 +1,25 @@
+{
+ "fetched_at": "2026-12-28T14:10Z (network lost mid-grab)",
+ "blogs_converted": 80,
+ "tweets": 210,
+ "missing_when_network_returns": {
+  "hf_model_cards": "117 URLs (huggingface.co) - DNS failed before fetch",
+  "wikipedia": "43 URLs (en.wikipedia.org) - DNS failed before fetch",
+  "perplexity_sessions": "18 of 19 (only 024c790c fetched; rest blocked)",
+  "blog_pdfs": [
+   "coherence.greenloom.org/papers/the-platonic-manifold.pdf",
+   "paradigma.inc/research/limite-1b-violetto.pdf"
+  ],
+  "datasets": [
+   "mattmahoney.net/dc/enwik8.zip (~100MB, likely skip)"
+  ],
+  "failed_tweets": "9 (5 empty, 4 blocked) - see tweets/failed.json",
+  "code_snippets": "github URLs - deferred to last per user"
+ },
+ "fetch_scripts": [
+  "/Users/couchetard/.hermes/cache/scratch/fetch_tweets.py",
+  "/Users/couchetard/.hermes/cache/scratch/fetch_hf_wiki.py"
+ ],
+ "blogs_final": 73,
+ "dedup_note": "removed 3 cache-named dups + 4 junk challenge pages"
+}

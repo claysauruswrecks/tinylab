@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/cirnosad/status/2135681809388376316",
+ "id": "2135681809388376316",
+ "user": "cirnosad",
+ "created_at": "Wed Dec 23 10:19:57 +0000 2026",
+ "likes": 197,
+ "text": "This is a really hard stiffness problem, but that you got this far... I think you have all figured out the correct algebra to use. Ironically it's the ONLY algebra that can work.\n\nWell done oomf!\n\nHere is a small reward. This is what the Othello layers look like. It's incredible. The first layer is what I was talking about when I said it was the zero parameter one. Each layer on top adds no additional parameter, it's all analytical + some constants and overall layer weight (single).\n\nThey of course all show D_4 symmetry.\n\nBut the analytical form is completely unexpected.",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HaN23DfbYAAXBTi.jpg?name=orig"
+ ]
+}

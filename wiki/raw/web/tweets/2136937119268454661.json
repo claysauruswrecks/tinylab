@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/AIGuyAL/status/2136937119268454661",
+ "id": "2136937119268454661",
+ "user": "AIGuyAL",
+ "created_at": "Sat Dec 26 21:28:06 +0000 2026",
+ "likes": 4,
+ "text": "@cirnosad Pushed that 4.5x further on the shared 4:1 GQA bank (whitening + Signed Hadamard + Lloyd-Max K4/V2, B=64 -> 16 MiB at 128K, K4 cos 0.9958). Also got decentralized SO(3)-Procrustes spinor merge working (+4.11% over best shard). Open to DM on Loxo-Rel gamma_min at 128K.",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/Hafs4fTXAAAM3fh.png?name=orig"
+ ]
+}

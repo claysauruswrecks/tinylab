@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/AUser0P/status/2136556276696158444",
+ "id": "2136556276696158444",
+ "user": "AUser0P",
+ "created_at": "Fri Dec 25 20:14:46 +0000 2026",
+ "likes": 0,
+ "text": "@cirnosad Your table swaps between poincare_h3, mobius_s2, and mobius_ptx depending on which one wins each metric (e.g., poincare_h3 for Go EqClk, mobius_s2 for Go 1Ks), comparing max(variants) against a single Hybrid mode",
+ "quote": null,
+ "media": []
+}

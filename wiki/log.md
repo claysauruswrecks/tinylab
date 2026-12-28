@@ -2821,3 +2821,11 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   Cosmetic artifact: tag (10) attached to the "double-scroll" caption.
 - Added scripts/verify_paper_math.py (both verification methods + glyph decoder);
   pypandoc-binary added to the `pdf` extra (pandoc 3.9 in project venv).
+
+
+## [2026-12-28] capture | offline web grab (network window closed mid-grab)
+- Staged wiki/raw/web/: 73 blog/post captures (markdown), 210 tweet JSONs (fxtwitter API), 1 Perplexity session transcript, MANIFEST.json.
+- Audit fixes committed alongside: 3 frontmatter @@MATH@@ placeholders resolved (2401.17377, 1807.03819, 2605.16893); 4 remote image refs stripped (perplexity logos, threadreader 1px); stray empty fence removed (1901.09847); sha256 recomputed for all 5 edited files (convention verified: body.lstrip newlines).
+- wiki_lint.py: raw/web/ exempt from link lint (captured source material, same class as raw/papers/).
+- Lint: 714 pages, 0 broken links, 0 frontmatter issues, index reconciled.
+- MISSING (need network later): 117 HF model/dataset cards, 43 Wikipedia pages, 18 Perplexity sessions, 2 blog PDFs (platonic-manifold, limite-1b-violetto), 9 tweets (5 empty/4 blocked), code snippets (deferred to last per user). Fetch scripts: scratch/fetch_tweets.py, scratch/fetch_hf_wiki.py.

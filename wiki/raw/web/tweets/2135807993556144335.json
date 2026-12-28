@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/AUser0P/status/2135807993556144335",
+ "id": "2135807993556144335",
+ "user": "AUser0P",
+ "created_at": "Wed Dec 23 18:41:21 +0000 2026",
+ "likes": 0,
+ "text": "@ranvncvlvs_ @cirnosad Just like the other\u2019s, there is no gamma = 0 control and no loop1x8 (or SVD-pruned looped Transformer) control. Without those, you can\u2019t tell whether breaking past 75.25% came from LLG precession, spherical normalization, weight-tying, or  a poorly tuned 6-layer baseline",
+ "quote": null,
+ "media": []
+}

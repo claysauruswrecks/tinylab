@@ -1,9 +1,9 @@
 ---
 source_url: local ingest (no URL recorded)
 ingested: 2026-09-22
-sha256: a4fd93f49df91a99168d2d8f00d97e5e04a3baab61b7e5011cf30a4d87219b6a
+sha256: e518589c923872b81f3b3c5fb67f6c9c74612fde966d63a281bb4046fa74c286
 ---
-<img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
+
 
 # I’ve seen some long special tokens what’s up with that? What’s the best chars to use for denoting special tokens? Longer is better due to less chance of collision with corpus?
 

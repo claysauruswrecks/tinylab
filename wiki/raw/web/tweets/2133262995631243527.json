@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/unifiedenergy11/status/2133262995631243527",
+ "id": "2133262995631243527",
+ "user": "unifiedenergy11",
+ "created_at": "Wed Dec 16 18:08:26 +0000 2026",
+ "likes": 353,
+ "text": "Two halves of one open system \u2014 all built on one laptop, 100% reproducible on CPU:\n\n1] Universal Neural PCIe (Paper III): Frozen LLMs are the neocortex. Tiny 172 KB geometric cores plug onto a shared RMSNorm bus with ~0.00000 bits collateral KL. Stack a Code Organ + Anti-Sycophancy Shield: \u2022 Lying code reviewer: 0% \u2192 100% (clean) / 77.1% (wild multi-branch) \u2022 Built-in zero-shot contradiction alarm: 1.0000 AUROC separating live forks from dead if False: poison branches (197.7\u00d7 separation, 0 trap training examples)\n\n2] Zero-Download GGUF + 2.8T X-Ray v5.0: \u2022 Decoded excised safety circuits directly from 2.8T / 1.56 TB Kimi weights in 35.9 s (0 GPU) \u2022 Audits 16 GGML GGUF formats over HTTP Range (Q8_0 \u2192 Q2_K) & cross-format Safetensors \u2194 GGUF (caught 15\u201328% silent norm drift between official HF Qwen2.5 BF16 and GGUF repos!)\n\nPaper III: https://jacksonjp0311-gif.github.io/cortex-artificial-cognition/modular-geometric-brain.html",
+ "quote": null,
+ "media": []
+}

@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136565382261719402",
+ "id": "2136565382261719402",
+ "user": "whyarethis",
+ "created_at": "Fri Dec 25 20:50:57 +0000 2026",
+ "likes": 55,
+ "text": "Okay. I will release my flat inference geometric fold/unfold realtime compression. Cleaning it all up now.",
+ "quote": "It's official. KV-cache is O(1) at 27 MB on a 35B model. Now everyone can run advanced AI locally, forever. I'm rushing this out under MIT-NC for reasons everyone here gets :)\n\nIt turns out real world data is far more compressible than we anticipated!\n\nMerry Christmas everyone \ud83c\udf81\n\nhttps://github.com/Symbolia-Assurance/hybrid-cls-v2",
+ "media": []
+}

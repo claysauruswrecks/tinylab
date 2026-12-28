@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/Orange41324306/status/2104000769121034411",
+ "id": "2104000769121034411",
+ "user": "Orange41324306",
+ "created_at": "Sun Sep 27 00:10:48 +0000 2026",
+ "likes": 8,
+ "text": "feel that \"most of the weights does not get updated during rl\" is because they are hidden by bf16 rounding",
+ "quote": null,
+ "media": []
+}

@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/EmanueleRodola/status/2113150611583594909",
+ "id": "2113150611583594909",
+ "user": "EmanueleRodola",
+ "created_at": "Thu Oct 22 06:09:00 +0000 2026",
+ "likes": 282,
+ "text": "update: training without a backward pass is now faster than backprop.\n\nwhat I did: a data-free start (block 1\u2019s heads begin as lag-1 RoPE heads), a tail average of the weights, skipping 4 blocks\u2019 attention credit late in the run, then overlapped collectives and a compiled forward.",
+ "quote": "forward-only pretraining now matches backprop on the Noise benchmark.\n\nRelay: val 3.704 in 2.5 min on 8\u00d7H100. \n\nbackprop with the same model, data and optimizer: 3.712. the current record, Boost\u2192Cut: 3.945 in 7.6 min.\n\nno autograd anywhere. \ud83e\uddf5",
+ "media": [
+  "https://video.twimg.com/tweet_video/HVNqPESXMAEGQ-g.mp4"
+ ]
+}

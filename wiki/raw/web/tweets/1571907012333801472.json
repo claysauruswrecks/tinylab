@@ -1,0 +1,13 @@
+{
+ "url": "https://x.com/_arohan_/status/1571907012333801472",
+ "id": "1571907012333801472",
+ "user": "_arohan_",
+ "created_at": "Mon Sep 19 17:00:11 +0000 2022",
+ "likes": 63,
+ "text": "Incredible! Found linear mode connectivity on test loss (right) not on train !\n\nMy mind is blown -- this is huge !?\n\nUpdates (@stanislavfort's colab)\n+ With DistributedShampoo(~0 train loss \ud83d\ude80)\ntrain/test loss=0.0002/0.314 vs (0.350/0.333)\ntrain/test accuracy=0.999/0.982",
+ "quote": "I reran Stan's colab (thank you for the colab!) with DistributedShampoo instead of Adam or SGD and got this. \n\nEverything looks connected. Hmm? is this a bug??? \n\nWant to know more? Well, you have to wait for a bit.",
+ "media": [
+  "https://pbs.twimg.com/media/FdCH_r_aUAEqaFJ.png?name=orig",
+  "https://pbs.twimg.com/media/FdCIBxlaAAEU0Ly.png?name=orig"
+ ]
+}

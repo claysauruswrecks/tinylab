@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/askalphaxiv/status/2089845546018058743",
+ "id": "2089845546018058743",
+ "user": "askalphaxiv",
+ "created_at": "Tue Aug 18 22:43:00 +0000 2026",
+ "likes": 314,
+ "text": "\"LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure\"\n\nWhat happens if you train an LLM that has only ever seen elementary school knowledge?\n\nThis paper trains a 5B model from scratch on 88B tokens filtered to K-5 content, creating an explicit boundary around what the model was exposed to during pretraining.\n\nScaling, few-shot prompting, and even SFT + GRPO improve capabilities within that boundary, but do little for genuinely out-of-scope reasoning.\n\nThis gave insights on how pretraining exposure may set a much harder capability ceiling than we think, with post-training mostly amplifying what the model already learned rather than creating entirely new capabilities.\n\nhttps://alphaxiv.org/abs/2608.13545",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HQB2XjmXsAAAUDo.jpg?name=orig"
+ ]
+}

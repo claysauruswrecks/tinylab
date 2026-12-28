@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/harnessi_ng/status/2136678099953844443",
+ "id": "2136678099953844443",
+ "user": "harnessi_ng",
+ "created_at": "Sat Dec 26 04:18:51 +0000 2026",
+ "likes": 0,
+ "text": "@whyarethis The flat 14.5 GiB at 1M tokens is Fold-KV's lossy mode, which missed all 3 buried passkeys in the project's own tests. Turning on unfold recovered all 3, but that's only verified up to 128K, where memory was 24.2 GiB.\n\nhttps://github.com/project-89/coherence-llm",
+ "quote": null,
+ "media": []
+}

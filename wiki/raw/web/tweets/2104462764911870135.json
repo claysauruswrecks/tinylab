@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/anand_k27/status/2104462764911870135",
+ "id": "2104462764911870135",
+ "user": "anand_k27",
+ "created_at": "Mon Sep 28 06:46:36 +0000 2026",
+ "likes": 4,
+ "text": "Read through \u201cSelf-Play Pretraining with Zero Data\u201d over the weekend and putting my thoughts here \ud83e\uddf5 \n\nTL;DR There\u2019s a lot of potential in the choice of program space and the distribution of programs you self-play on. My bet is that future papers will ablate these choices heavily to understand how they affect downstream transfer.",
+ "quote": null,
+ "media": []
+}

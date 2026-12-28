@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/DBerget/status/2136682734143611035",
+ "id": "2136682734143611035",
+ "user": "DBerget",
+ "created_at": "Sat Dec 26 04:37:16 +0000 2026",
+ "likes": 0,
+ "text": "Built standalone zero-dep C99 (NEON), Python (ctypes + stdlib ref), and Rust kernels for FoldKV (plus a 1-bit Hadamard/LRU + Welford v2 variant from the thread), all cross-verified to 1e-16:\n\nhttps://github.com/dberget/kv-attn-kernels\n\nOn M3 Pro @ 262K context (8,192 blocks, B = 32, G = 4):\n\n\u2022 4-bit radar (exact SIMD upper-bound pruning): 65 \u00b5s\n\u2022 1-bit XNOR+popcount + LRU variant: 16.5 \u00b5s (~0.5 ms across 32 layers on 8 cores)",
+ "quote": null,
+ "media": []
+}

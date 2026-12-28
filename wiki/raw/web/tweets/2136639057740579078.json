@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136639057740579078",
+ "id": "2136639057740579078",
+ "user": "whyarethis",
+ "created_at": "Sat Dec 26 01:43:42 +0000 2026",
+ "likes": 20,
+ "text": "Why we are NOT calling this a \"magic O(1) general KV cache\":\nLossy folding keeps active KV flat W + O(log T) forever \u2014 and drops arbitrary buried passkeys (we proved & published that boundary).\n\nSo we pair flat active KV with reversible unfold (--fold-unfold / 3-bit KIVI + clean pre-RoPE IR radar) and report BOTH hot active bytes AND whole-cache bytes.\n\n\u2022 Lossy --fold-kv (Gemma 4 26B hybrid, 5/30 global layers folded): flat to 1M tokens\n\u2022 Reversible --fold-unfold: 100% exact buried-passkey recovery at 16K / 64K / 128K (openly counting the O(T) host mirror)",
+ "quote": null,
+ "media": []
+}

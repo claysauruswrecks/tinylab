@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136661711482716186",
+ "id": "2136661711482716186",
+ "user": "whyarethis",
+ "created_at": "Sat Dec 26 03:13:43 +0000 2026",
+ "likes": 0,
+ "text": "Love seeing independent convergence on pre-RoPE content frames and reading $|\\bar{k}_b|_2 = \\bar{R}_b$ as a cluster phase-coherence order parameter!\nQuick math note: since $\\bar{k}_b = \\bar{R}_b (\\bar{k}_b / |\\bar{k}_b|2)$, MonoidFold (floor) is algebraically identical to coherence-damped K-Attention ($\\beta{\\text{eff},b} = \\beta\\bar{R}_b + \\log N_b$) \u2014 and keeping $\\bar{R}_b$ is what preserves the exact 1st-order cumulant lower bound (with c3l adding the 2nd-order $\\frac{1}{2}\\beta^2 q^\\top \\Sigma_b q$ curvature) so incoherent bins don't falsely spike.\nWould genuinely love to see Plato's Key / K-Attention run head-to-head on our open passkey + decoy harness (examples/demo_5min_fold_kv.py & gates/gate15\u201316b) with whole-cache byte accounting \u2014 if semantic clustering pushes the Knife-Edge wall further before unfold is needed, let's test it and compare receipts!",
+ "quote": null,
+ "media": []
+}

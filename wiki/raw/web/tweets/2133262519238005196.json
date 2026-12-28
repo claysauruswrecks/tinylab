@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/unifiedenergy11/status/2133262519238005196",
+ "id": "2133262519238005196",
+ "user": "unifiedenergy11",
+ "created_at": "Wed Dec 16 18:06:33 +0000 2026",
+ "likes": 4402,
+ "text": "We just trained a tiny 43,000-parameter reasoning \"organ\" inside Qwen2.5-7B, froze 100% of its weights, unplugged it, and plugged it into Llama (SmolLM2) and OLMo-2.\n\nBoth models jumped straight to 100.0% on deep multi-step reasoning without changing a single base weight.\n\nAnd we just upgraded our zero-download AI X-Ray tool to inspect quantized GGUFs (16 formats) and decode concepts straight out of 2.8T models with zero GPU.\n\nPaper III & open-source release (v49.0) are live. Charts & receipts below \ud83e\uddf5\ud83d\udc47",
+ "quote": null,
+ "media": []
+}

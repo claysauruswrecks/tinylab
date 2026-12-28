@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136639059569316263",
+ "id": "2136639059569316263",
+ "user": "whyarethis",
+ "created_at": "Sat Dec 26 01:43:43 +0000 2026",
+ "likes": 21,
+ "text": "Zero training. Zero neural nets added. Backed by independent adversarial audits, published negative results, and machine-checked Lean 4 proofs (0 sorry).\nWe want people to stress-test this on larger local models (7B / 8B / 26B / 30B+ \u2014 Apple Silicon, CUDA, whatever you've got) and post receipts:\n\n\ud83d\udc0d coherence-llm (Apache-2.0, 5-min local demo): https://github.com/project-89/coherence-llm\n\n\u26a1 llama.cpp-fold (MIT, --fold-kv --fold-unfold): https://github.com/project-89/llama.cpp-fold",
+ "quote": null,
+ "media": []
+}

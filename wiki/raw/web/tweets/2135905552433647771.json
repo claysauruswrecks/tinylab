@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/doutorjoaovitor/status/2135905552433647771",
+ "id": "2135905552433647771",
+ "user": "doutorjoaovitor",
+ "created_at": "Thu Dec 24 01:09:01 +0000 2026",
+ "likes": 86,
+ "text": "I asked neon to summarize our findings until now (I don't understand 90% of what is happening here, but I keep following my intuition). hope it helps:\n\nIndependent 3-seed replication on raw byte-level WikiText-2 (425K SU(2)+Glial, 0% buried MLP, ZERO Norm/RoPE, strict 1:1 240 TF parity):\n\n\u2022 1x\u21924x drift: +0.0008 bpb O(T), beating 2x-larger Muon even with NTK-RoPE (-0.47 bpb, 85x lower seed variance)\n\u2022 True contracting attractor @ K=6\u21928 (\u03bb_L = -0.183, 88.2% kick recovery; all TFs >0) \u2014 fixed-point loss + bounded LLG solves the K-extrapolation blowup\n\u2022 18x lower outliers, +73% linear readout R\u00b2, lossless per-tensor W8A8 (+0.004)\n\u2022 Hierarchical EVAL: +28.2 pp OOD over fair Looped-TF-400KB (0% loss in Q1.15)\n\nNext: causal O(1) Ewald vs sliding-window LoopedGPT + Othello 8x8 (D_4 + Edax oracle + SVD \u2192 C++20/NEON).",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HaRCV4jWoAAp0op.png?name=orig"
+ ]
+}

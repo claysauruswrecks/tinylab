@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/askalphaxiv/status/2104813464212627771",
+ "id": "2104813464212627771",
+ "user": "askalphaxiv",
+ "created_at": "Tue Sep 29 06:00:10 +0000 2026",
+ "likes": 246,
+ "text": "\"Recursive Self-Improvement via On-Policy Distillation for Reasoning\"\n\nWhat if you make on-policy distillation recursive?\n\nThis paper proposes that after each round, the improved model becomes both the next student and the new gold-conditioned teacher, letting better reasoning feed into future supervision.\n\nThey also train on shorter verified self-rewrites to stop stronger reflection from simply producing longer reasoning.\n\nOn Qwen3-8B, Average@12 jumped from 30.35% with frozen-teacher OPSD to 65.97%.\n\nhttps://www.alphaxiv.org/abs/2609.30652",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HTXMYFvbIAAeDhz.jpg?name=orig"
+ ]
+}

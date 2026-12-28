@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/industriaalist/status/2100593227388895370",
+ "id": "2100593227388895370",
+ "user": "industriaalist",
+ "created_at": "Thu Sep 17 14:30:27 +0000 2026",
+ "likes": 80,
+ "text": "5/ We also study the data-constrained, multi-epoch setting and find that looping has a regularizing effect. \n\nAt a fixed model size, val loss decreases monotonically with more loops, and the optimal number of loops grows with compute, leading to 2.2x compute efficiency over a standard transformer even with tuned weight decay.",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HSbOaIcaMAAATxV.jpg?name=orig"
+ ]
+}

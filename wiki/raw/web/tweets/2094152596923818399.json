@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/askalphaxiv/status/2094152596923818399",
+ "id": "2094152596923818399",
+ "user": "askalphaxiv",
+ "created_at": "Sun Aug 30 19:57:41 +0000 2026",
+ "likes": 335,
+ "text": "\u201cMeta^n: Recursive Self-Improvement through Emergent Depth\u201d\n\nMost self-improving agents can revise a bad answer, but they don\u2019t really learn how to become better at revising.\n\nSo Meta^n recursively applies one fixed meta-operation to its own previous layers, so deeper layers can inspect both failures and the code that caused them, then refine or override earlier strategies.\n\nThis recursive depth drives most of the gains, including 0.331 on ARC-AGI-2 versus 0.054 for G\u00f6del Agent and 0.003 for OpenEvolve.\n\nhttps://www.alphaxiv.org/abs/2608.24735",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HQ_sqwLWQAEJamf.jpg?name=orig"
+ ]
+}

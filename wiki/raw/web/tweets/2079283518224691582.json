@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/askalphaxiv/status/2079283518224691582",
+ "id": "2079283518224691582",
+ "user": "askalphaxiv",
+ "created_at": "Mon Jul 20 19:13:16 +0000 2026",
+ "likes": 247,
+ "text": "\"Loop the Loopies!\"\n\nThis paper Loopie shows recurrent Transformers can be compute efficient, not just parameter efficient.\n\nContrast to how we love stacking more layers, they have each MoE layer loops twice before moving on. This actually saves activation memory, improves throughput, and reinvests the gain into capacity.\n\nTheir Loopie-20B-A2B using this approach beats a compute-matched vanilla 30B-A3B MoE baseline, with only 2B active params, and reaches gold-level IMO/IPhO performance without tools.",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HNsZVm6XQAAxpbz.jpg?name=orig"
+ ]
+}

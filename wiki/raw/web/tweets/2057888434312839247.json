@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/PavloMolchanov/status/2057888434312839247",
+ "id": "2057888434312839247",
+ "user": "PavloMolchanov",
+ "created_at": "Fri May 22 18:16:51 +0000 2026",
+ "likes": 76,
+ "text": "Want to know how @karpathy's Autoresearch + Nanochat (130k+ \u2b50 combined) curate training data?\nIt\u2019s powered by our NeurIPS 2025 work: Nemotron-CLIMB: https://research.nvidia.com/labs/lpr/climb/\nWe show that data filtering, quality and distribution matter way more than quantity.\nBest part? You can now run the exact same CLIMB curation pipeline on your own data with NVIDIA NeMo Curator.\n\ud83d\udc49 Full tutorial + code: https://github.com/NVIDIA-NeMo/Curator/tree/main/tutorials/text/nemotron-climb-data-curation\n\ud83d\udcc4 Paper: https://arxiv.org/abs/2504.13161\n\ud83d\udcca ClimbMix dataset: https://huggingface.co/datasets/nvidia/Nemotron-ClimbMix\nLearn more about Nemotron data: https://huggingface.co/blog/nvidia/open-data-for-ai\nWatch description, video, slides: https://neurips.cc/virtual/2025/loc/san-diego/poster/121568 \n\nExcited to see what you build with it! \n\nTIL: Gemini is amazing at videos!",
+ "quote": null,
+ "media": [
+  "https://video.twimg.com/amplify_video/2057888349957074944/vid/avc1/1280x720/1WAOzGw2HZ_LcOWf.mp4?tag=27"
+ ]
+}

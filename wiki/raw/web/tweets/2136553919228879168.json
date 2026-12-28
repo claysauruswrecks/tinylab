@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136553919228879168",
+ "id": "2136553919228879168",
+ "user": "whyarethis",
+ "created_at": "Fri Dec 25 20:05:24 +0000 2026",
+ "likes": 1,
+ "text": "Yes \u2014 straight into high-D Orthogonal Procrustes (Wahba in O(D))! That was the exact bridge in Paper 1 and our first drug-graph experiments (formalized in Lean 4).\n\nOn subtle positional isomers, strict rigid rotations hit a metric-distortion obstruction (also formalized in Lean), plus the LLM's internal trait plane rotates sharply token-to-token. So to be exact, our newest 3-dial molecular steering swaps global Procrustes for tiny linear ridge maps into 1D/2D subspaces (and tests L\u00f6wdin orthogonalization when stacking them).\n\nStatic molecular graphs for now \u2014 no reaction networks yet, though I'd love to hear how you think about PROPs \u00d7 model spaces.",
+ "quote": null,
+ "media": []
+}

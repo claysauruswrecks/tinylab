@@ -1,0 +1,13 @@
+{
+ "url": "https://x.com/stanislavfort/status/1570771158106275841",
+ "id": "1570771158106275841",
+ "user": "stanislavfort",
+ "created_at": "Fri Sep 16 13:46:42 +0000 2022",
+ "likes": 33,
+ "text": "I still need to check what happens in the significantly more challenging ResNet on CIFAR-10 case but it is now unfortunately clear that Git Re-Basin's success => the success of the single basin hypothesis is greatly dependent on the specifics of the training e.g. optimizer and LR",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/Fcx-RRXaIAIVF_N.png?name=orig",
+  "https://pbs.twimg.com/media/Fcx-RRvagAUjTGO.png?name=orig"
+ ]
+}

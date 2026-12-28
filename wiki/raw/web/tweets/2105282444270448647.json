@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/RulinShao/status/2105282444270448647",
+ "id": "2105282444270448647",
+ "user": "RulinShao",
+ "created_at": "Wed Sep 30 13:03:43 +0000 2026",
+ "likes": 2208,
+ "text": "\u203c\ufe0fThe Bitter Lesson for context management: Giving LMs unrestricted control over their context beats human-designed SOTA!\n\nIntroducing \ud83e\ude75Context Language Models (CLMs)\ud83e\ude75\n- Natively manage their own context\n- Treat context as a file\n- Learn policies in CLM weights, no harness",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HTbDnARbkAA_ug4.jpg?name=orig"
+ ]
+}

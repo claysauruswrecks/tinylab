@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/unifiedenergy11/status/2136068769432674727",
+ "id": "2136068769432674727",
+ "user": "unifiedenergy11",
+ "created_at": "Thu Dec 24 11:57:35 +0000 2026",
+ "likes": 2,
+ "text": "Great catch, and you are right on the physics:\nDuring the offline bake step:\n\n Yes, you still do one sequential scan of each 4-bit tensor to compute which ~0.1% to 4.5% of codes flip by 1 ULP. The bandwidth win there is 4x fewer bytes than touching a 16-bit BF16 master (streaming one tensor at a time, ~2.6 GB peak RAM even on a 70B down_proj), plus cortex sleep-buffer lets you stage N skills in a few-MB buffer so you scan the 4-bit .gguf once instead of N times.\n\nAt inference time (where bandwidth actually bottlenecks tok/s): Because the skills live directly inside the native 4-bit blocks (exact same byte size), the model reads the exact same single 4-bit matrix at 100% stock speed (llama.cpp: 47.8 tok/s merged vs 44.7 tok/s stock) with zero extra runtime LoRA reads or extra matmuls on the memory bus.",
+ "quote": null,
+ "media": []
+}

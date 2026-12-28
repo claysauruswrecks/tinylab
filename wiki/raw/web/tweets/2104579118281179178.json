@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/_arohan_/status/2104579118281179178",
+ "id": "2104579118281179178",
+ "user": "_arohan_",
+ "created_at": "Mon Sep 28 14:28:57 +0000 2026",
+ "likes": 110,
+ "text": "Linear mode connectivity is one of the most underrated feature of training neural networks. I remembered this 4 year old post, and how it appears.",
+ "quote": "Incredible! Found linear mode connectivity on test loss (right) not on train !\n\nMy mind is blown -- this is huge !?\n\nUpdates (@stanislavfort's colab)\n+ With DistributedShampoo(~0 train loss \ud83d\ude80)\ntrain/test loss=0.0002/0.314 vs (0.350/0.333)\ntrain/test accuracy=0.999/0.982",
+ "media": []
+}

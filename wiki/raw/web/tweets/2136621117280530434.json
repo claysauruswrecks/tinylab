@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/whyarethis/status/2136621117280530434",
+ "id": "2136621117280530434",
+ "user": "whyarethis",
+ "created_at": "Sat Dec 26 00:32:25 +0000 2026",
+ "likes": 5,
+ "text": "Honest answer: not measured at 128K\u20131M yet \u2014 we haven't run full RULER at those lengths, so I won't pretend we have.\nTwo clarifications on what actually breaks vs. what doesn't based on our audited 16K\u201364K runs:\nDiagonal variance ($\\Delta_b$) isn't what saves sharp needles. We actually proved/published the opposite (Knife-Edge Law): no lossy bin summary preserves arbitrary sharp needles \u2014 $\\Delta_b$ only smooths background continuation perplexity on non-unfolded bins. Sharp needles come strictly from unfolding top-$k$ blocks out of the 3-bit cold archive.\n3-bit KIVI itself isn't losing the needles (50/50 1-needle on full 3-bit KIVI at 16K). The actual stress point is block-centroid radar crowding under decoys/multi-needle \u2014 and you can already see an honest gap below exact full KV in our 32K Qwen3-8B audits:\n1-needle: 100% (k=8..32) vs 10% 4-bit Quest / 0% window-only\n3-needle: 75.0% (k=8) \u2192 83.3% (k=16/32) vs 100% exact full KV\n10-decoy adversarial: 60% (k=8) \u2192 70% (k=16/32) vs 100% exact full KV (85\u2013100% across families at 16K)\n64K re-based: 12/12 1-needle only so far.\nAt 128K\u20131M, two real limits to watch: (a) coarse super-blocks dilute short needles (we falsified contiguous B=256 trees and moved to fine B=32 centroids + Spherical IVF), and (b) global RULER aggregation tasks (like CWE/VT) that genuinely need thousands of distinct tokens will always hit a ceiling under any fixed small k\u00b7B unfold budget. Running full 128K+ RULER is high on the list once we open the repo.",
+ "quote": null,
+ "media": []
+}

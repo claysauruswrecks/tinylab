@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/cirnosad/status/2136233878432194878",
+ "id": "2136233878432194878",
+ "user": "cirnosad",
+ "created_at": "Thu Dec 24 22:53:40 +0000 2026",
+ "likes": 31,
+ "text": "(Hint: The point to a tiny model outperforming a large one is wall time, and model size means you can fit the entire thing without reaching for L2 catch and get dramatic speed ups. I've beaten every single one of the published 11-60MB existing models in Othello within 64KB, will release my best model soon.)",
+ "quote": null,
+ "media": []
+}

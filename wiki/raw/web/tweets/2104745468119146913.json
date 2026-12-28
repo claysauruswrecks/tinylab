@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/LongTermMemoryE/status/2104745468119146913",
+ "id": "2104745468119146913",
+ "user": "LongTermMemoryE",
+ "created_at": "Tue Sep 29 01:29:58 +0000 2026",
+ "likes": 857,
+ "text": "Raven 0.2.0 \u2014 The Harness of Harnesses, built for RSI. \ud83d\udc26\u200d\u2b1b\n\nOne harness can't be best at everything. Raven combines its own specialist harnesses (Research, Code, Design, Oncall) with the agents you already use (Claude Code, Codex and more) into one team.\n\nAnd it's built for RSI, and not just at the skill level. The whole harness can be rewritten by AI: prompts, policies, strategy code, playbooks. Every sub-harness, including the orchestration layer itself, is its own instance that can be improved.\n\nWith Raven you can:\n\n1. Orchestrate many agents as one team. Raven's sub-harnesses and external agents work in one task graph with shared memory across sub-agents, powered by leading orchestration (0.963 Node F1 on the Multi-Agent Orchestration Benchmark).\n\n2. Run long, complex tasks. Oncall and proactive execution keep work going for days, from scientific research loops to shipping a full Godot game.\n\n3. Build vertical agents with RSI. Use Raven's RSI to develop and refine an agent for your domain, and we'll optimize it with you. Experimental for now; reach out to the Raven team(Discord:https://discord.gg/VVSm8MESch).\n\nMore in the video and slides below. Open source, Apache-2.0.\n\nhttp://github.com/EverMind-AI/Raven (lots of work made with Raven lives there, and much of this launch's material was made with Raven too)",
+ "quote": null,
+ "media": [
+  "https://video.twimg.com/amplify_video/2104744078068142080/vid/avc1/1280x720/MgRiph-lvbZvrE_8.mp4?tag=29"
+ ]
+}

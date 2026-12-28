@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/gurtej__gill_/status/2104987635492282641",
+ "id": "2104987635492282641",
+ "user": "gurtej__gill_",
+ "created_at": "Tue Sep 29 17:32:15 +0000 2026",
+ "likes": 62,
+ "text": "Anyone who has spent time trying to build Self Improving Agents knows the frustration of watching an agent hack its own eval. \n\nYou let it modify its prompts, tools, and control flow in a loop, and on paper, the scores look incredible.\n\nBut when when you run it on held-out tasks, you realize it just memorized benchmark quirks and bloated its context with hyper specific prompt patches.\n\nThis new paper out of Google tackles this problem.\n\nThe paper is called RRSI (Regularized Recursive Self-Improvement).\n\nThis paper treats Recursive Self-Improvement as a regularized optimization problem instead of letting the agent mutate unchecked.\n\nThey constrain both proposal and selection.\n\nAn annealed edit budget forces targeted, novel exploration, while a critic and pruner strip out benchmark specific hacks and token heavy bloat.\n\nThe results hold up.\n\nIt shows up to +14.1 points on the evolution split, a +4.7 point lift across five out-of-distribution benchmarks, and 30% fewer policy tokens than unregularized setups.\n\nIts a very practical blueprint for automated scaffolding search.\n\nRead the full paper here: https://arxiv.org/pdf/2609.24972",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HTZrF08bUAAfFpd.jpg?name=orig"
+ ]
+}

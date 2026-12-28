@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/roydanroy/status/2104603539465011240",
+ "id": "2104603539465011240",
+ "user": "roydanroy",
+ "created_at": "Mon Sep 28 16:06:00 +0000 2026",
+ "likes": 19,
+ "text": "First linear mode connectivity (not named that until Frankle, Dziugaite, et al 2019) observation was by @_vaishnavh and it was on test loss when swapping the training data. LMC in Frankle, Dziugaite, et al 2019 was defined on train, IIUC, but we definitely observed it on test (and think it was in the abstract). There's been a lot of cool work since then.",
+ "quote": null,
+ "media": []
+}

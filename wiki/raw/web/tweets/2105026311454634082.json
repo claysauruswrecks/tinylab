@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/kataletheia/status/2105026311454634082",
+ "id": "2105026311454634082",
+ "user": "kataletheia",
+ "created_at": "Tue Sep 29 20:05:56 +0000 2026",
+ "likes": 16,
+ "text": "you can also use this to purify vectors; because it's a precise functional, you can do gram-schmidt orthogonalization to clean a vector of the entropy relevant effect and isolate something better. can do the same with repetition too!",
+ "quote": "a construction of a steering vector that requires no contrasts or labels, and is functionally a better emulator of what temperature intends to do (as well as impls for eos and repetition control)! less than 300 lines, tested on a lot of models.\n\nhttps://github.com/LuxiaSL/entropy-vector",
+ "media": []
+}

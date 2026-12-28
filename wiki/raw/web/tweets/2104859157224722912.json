@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/ar0cket1/status/2104859157224722912",
+ "id": "2104859157224722912",
+ "user": "ar0cket1",
+ "created_at": "Tue Sep 29 09:01:44 +0000 2026",
+ "likes": 4,
+ "text": "@Orange41324306 Lr at the end of pretraining is roughly the same as RL lr so I don\u2019t think that\u2019s too major?\n\nYou also get less noise in updates during RL (variance reduction) and we have observed that RL updates are largely low dimensional so fewer changes weights makes sense",
+ "quote": null,
+ "media": []
+}

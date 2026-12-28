@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/robinfaro13/status/2105967412684247291",
+ "id": "2105967412684247291",
+ "user": "robinfaro13",
+ "created_at": "Fri Oct 02 10:25:32 +0000 2026",
+ "likes": 1068,
+ "text": "\ud83c\udfaf Learning is most effective at the frontier of capability: problems that are too easy or too hard teach nothing.\n\nFor LLM reasoners trained with GRPO this is literal: problems the model always or never solves give zero gradient.\n\nWe introduce Frontier Learning\ud83d\udc47\ud83e\uddf5",
+ "quote": null,
+ "media": [
+  "https://video.twimg.com/tweet_video/HTnjnAjWQAEV7kE.mp4"
+ ]
+}

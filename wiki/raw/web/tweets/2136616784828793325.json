@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/ekryski/status/2136616784828793325",
+ "id": "2136616784828793325",
+ "user": "ekryski",
+ "created_at": "Sat Dec 26 00:15:12 +0000 2026",
+ "likes": 39,
+ "text": "Certainly not as written. There are bunch of definitions missing and even some contradictions in the suggested implementation of combining existing sliding window + compacted RoPE (StreamingLLM)  + top-k block retrieval (Quest) + 3-bit KV quantization for flat decode.\n\nThe dense SO(d) and set-algebra notation makes it read like a deep geometric theorem, when in reality there is no new RoPE geometry at all and the novel glue between the five pieces is exactly where the math falls apart and is missing definitions and has contradictions.\n\n@whyarethis if you have the definitions for Mt\u200b and \u0394b I'd love to see them.",
+ "quote": "Merry Christmas. \n\nFlat inference.",
+ "media": []
+}

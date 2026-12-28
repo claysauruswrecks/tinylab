@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/cirnosad/status/2136609816579912117",
+ "id": "2136609816579912117",
+ "user": "cirnosad",
+ "created_at": "Fri Dec 25 23:47:31 +0000 2026",
+ "likes": 736,
+ "text": "ANNOUNCING: MarsV4, the world's best cybernetic Othello player.\n\nThis used a novel technique of analytical reduction through SVD on top of a clean spinor looped ODE solver followed by MLP. It since grew into its own LLM-derived symbolic network.\n\nIt has been optimised for the two of the machines I own (13900K RTX4090, Macbook M4 Max). I welcome all people to optimise it for their own machine using Neon. Simply ask it to fuse the kernel and CPU components to make them optimal for yours.\n\nIt is MIT-NC licensed so you cannot use it with Claude. I recommend Neon. You are invited to reverse engineer it in order to figure out how it works. I will be releasing a paper about it shortly.\n\nMarsV4 has been released by EVAC Corporation, authored by myself and readied for publications by an oomfie.\n\n[Link below]",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HabCZuGbkAAL-wu.png?name=orig"
+ ]
+}

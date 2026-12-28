@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/AndreBuckingham/status/2136656460570616032",
+ "id": "2136656460570616032",
+ "user": "AndreBuckingham",
+ "created_at": "Sat Dec 26 02:52:52 +0000 2026",
+ "likes": 0,
+ "text": "@cirnosad i have a custom trained Wernicke-1.5M + Broca-32M Fusion-in-Decoder (FiD) Language Center package on bare-metal rust inference calling tools at 265-470 t/s working as the speech center in cerebro-cortex... i can chat with memories offline now \ud83d\ude05",
+ "quote": null,
+ "media": []
+}

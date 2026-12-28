@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/EmanueleRodola/status/2112218292634939901",
+ "id": "2112218292634939901",
+ "user": "EmanueleRodola",
+ "created_at": "Mon Oct 19 16:24:18 +0000 2026",
+ "likes": 442,
+ "text": "forward-only pretraining now matches backprop on the Noise benchmark.\n\nRelay: val 3.704 in 2.5 min on 8\u00d7H100. \n\nbackprop with the same model, data and optimizer: 3.712. the current record, Boost\u2192Cut: 3.945 in 7.6 min.\n\nno autograd anywhere. \ud83e\uddf5",
+ "quote": "Inspired by Nick Cammarata\u2019s interpretability essay \u201cNeural Networks Are Already Clean\u201d, I turned a couple of its ideas into speedups for pretraining without backpropagation. Still in the works. 2.3x speedup, cool https://x.com/industriaalist/status/2109740297274191914?s=20",
+ "media": [
+  "https://video.twimg.com/tweet_video/HVAaAvEWoAIryuD.mp4"
+ ]
+}

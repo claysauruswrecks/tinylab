@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/AndreBuckingham/status/2136329725870227737",
+ "id": "2136329725870227737",
+ "user": "AndreBuckingham",
+ "created_at": "Fri Dec 25 05:14:32 +0000 2026",
+ "likes": 2,
+ "text": "@cirnosad it works really well in an omni-modal ai-memory pipeline so far... i took the *-JEPA's and mushed them around a bit on some gpu's and wrapped the in some custom inference stuff to fit the cerebro tasks...\n\ni share work and progress on git and hf...\n\nhttps://huggingface.co/buckmazzta/cerebro-models",
+ "quote": null,
+ "media": []
+}

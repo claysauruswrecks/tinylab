@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/jayden_teoh_/status/2110803412824535242",
+ "id": "2110803412824535242",
+ "user": "jayden_teoh_",
+ "created_at": "Thu Oct 15 18:42:05 +0000 2026",
+ "likes": 222,
+ "text": "Zeroth-order optimization is inevitable. We managed to get Dust down to <4 loss within a few days.\n\nKey tricks that enable this leverages the fact that Dust perturbs the activation space instead of weight space. The activation space is much smaller in dimension. This enables:\n1. Associative memory approach to Zeroth Order Optimization: instead of \"guessing\" gradient vectors from a uniform prior, why not use past (input, gradients) as an associative memory to provide a rough guess? This rough guess (control variate) helps reduce the variance of each update step. We can update this associative memory using least squares regression mesa-optimization. I could not find this associative memory approach to credit assignment in current literature, would love to discuss with relevant people on this.\n\n2. Orthogonal noise draws: I am actually surprised orthogonal probing isn't already the default for Dust. Independent Gaussian draws are random directions, so they overlap, and are statistically wasteful. Orthogonal draws never re-measure a direction, thereby reducing redundancy. Because Dust perturbs activations per token and not weights, each draw lives in small 512\u20132048 dimensions and this makes sampling orthogonal draws very feasible! Implementation-wise, at a site, the draws are rows of a Hadamard matrix under a per-cycle sign pattern\n\nGreat work along with @cs_serdar, @industriaalist, and @Alaxarr. ZO is coming.",
+ "quote": "Replacing backprop with zeroth-order optimization is inevitable.\n\nIntroducing Noise: a speedrun for pretraining without backprop.\n\nLast week we presented Dust, the first method to approach backprop with SGD for pretraining transformers. We think another 1,000x improvement on top of it is possible, and it will require *co-designing* credit assignment, optimizers, architectures, and eventually, hardware. \n\nWe built Noise to iterate on this faster.",
+ "media": [
+  "https://pbs.twimg.com/media/HUsQ7hRWYAA5CXf.jpg?name=orig"
+ ]
+}

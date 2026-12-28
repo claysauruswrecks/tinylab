@@ -1,0 +1,15 @@
+{
+ "url": "https://x.com/cirnosad/status/2136489359826411860",
+ "id": "2136489359826411860",
+ "user": "cirnosad",
+ "created_at": "Fri Dec 25 15:48:52 +0000 2026",
+ "likes": 246,
+ "text": "Not bad for a 10^18 FLOP 48.5M parameter model with the simplest naive spinor architecture. XD\n\nMy first shot, took 3 hours to train on my RTX5090.\nI would need more data to go 10x longer to try and beat GPT-2 Small (124M).\nThere's also a bug in inference speed that I need to fix.",
+ "quote": "I trained my first chunkier LLM let's see what's inside. It's like a Christmas gift hehe.",
+ "media": [
+  "https://pbs.twimg.com/media/HaZT2bna0AAWIjL.png?name=orig",
+  "https://pbs.twimg.com/media/HaZUCTxbsAAOKnW.png?name=orig",
+  "https://pbs.twimg.com/media/HaZUVvuagAAuhPp.png?name=orig",
+  "https://pbs.twimg.com/media/HaZUZi1bcAAOPX2.png?name=orig"
+ ]
+}

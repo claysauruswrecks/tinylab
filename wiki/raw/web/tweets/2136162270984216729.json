@@ -1,0 +1,14 @@
+{
+ "url": "https://x.com/simplifyinAI/status/2136162270984216729",
+ "id": "2136162270984216729",
+ "user": "simplifyinAI",
+ "created_at": "Thu Dec 24 18:09:08 +0000 2026",
+ "likes": 445,
+ "text": "Yann LeCun published a paper that might end the LLM era.\n\nHis research team built a 109M-parameter model that outperformed a 72B-parameter model at aligning text with visual representations.\n\nAnd it needed 42x fewer training samples than next-token prediction on the same text to reach comparable alignment.\n\nHow did they do it?\n\nTraditional LLMs learn by predicting the next word in a document.\n\nLeCun's team took a different approach called JEPA (Joint-Embedding Predictive Architecture).\n\nThey trained a small model using two different descriptions of the same scene.\n\nThe goal was to learn what both descriptions have in common.\n\nThe results were surprising.\n\nTheir 109M model aligned better with vision models like DINOv2 and CLIP than both Llama-3-70B and Qwen2.5-72B.\n\nIt even outperformed CLIP's own text encoder on the alignment task.\n\nThat's a model roughly 650x smaller beating some of the biggest LLMs at this specific task.\n\nThe research raises an interesting question.\n\nHow much of the computing power we spend training AI could we save simply by changing how it learns?",
+ "quote": null,
+ "media": [
+  "https://pbs.twimg.com/media/HaUsQcjbYAAQkIC.png?name=orig",
+  "https://pbs.twimg.com/media/HaUsQcvbYAA6cYB.jpg?name=orig",
+  "https://pbs.twimg.com/media/HaUsQcjaoAEgIqK.png?name=orig"
+ ]
+}

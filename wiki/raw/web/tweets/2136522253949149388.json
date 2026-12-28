@@ -1,0 +1,10 @@
+{
+ "url": "https://x.com/unrolledai/status/2136522253949149388",
+ "id": "2136522253949149388",
+ "user": "unrolledai",
+ "created_at": "Fri Dec 25 17:59:34 +0000 2026",
+ "likes": 0,
+ "text": "@cirnosad I tried to guess your token count.\n\nTraining is roughly 6 x parameters x tokens, so 10^18 FLOP on 48.5M parameters gives me about 3.4B tokens, or 70 per parameter. 10x longer is 34B. Is that close? I don't know if the spinor part changes the maths.",
+ "quote": null,
+ "media": []
+}

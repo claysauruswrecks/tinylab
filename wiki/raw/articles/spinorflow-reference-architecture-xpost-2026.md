@@ -1,11 +1,11 @@
 ---
 source_url: "https://threadreaderapp.com/user/designerofevery (mirror of X article by @designerofevery, 27 Dec 2026: 'Physical AI (SpinorFlow) Reference Architecture Alpha')"
 ingested: 2026-12-27
-sha256: 55f4c2de27f37b7a899d773299b64e726cbbe78e0d9fc470173e9781474e7983
+sha256: 83296b73ee9d078e359dd1a8df3132379cd6514847c94f52ec28d7a54f44bdc1
 note: "Primary source for the SpinorFlow Technical Specification & Research Compendium digest. Fetched via threadreaderapp mirror 2026-12-27; middle of the article elided in the mirror preview but full clean text saved by the extractor. Post attributes the architecture to @cirnosad ('outlined by @cirnosad'; closes 'All glory to the Korobochka!')."
 ---
 
-[![Image](https://threadreaderapp.com/images/1px.png)](https://pbs.twimg.com/media/Hak_tllWgAAoN9p.jpg)
+[](https://pbs.twimg.com/media/Hak_tllWgAAoN9p.jpg)
 
 ## Physical AI (SpinorFlow) Reference Architecture Alpha
 

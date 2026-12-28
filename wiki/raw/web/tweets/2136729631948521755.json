@@ -1,0 +1,12 @@
+{
+ "url": "https://x.com/AndreBuckingham/status/2136729631948521755",
+ "id": "2136729631948521755",
+ "user": "AndreBuckingham",
+ "created_at": "Sat Dec 26 07:43:37 +0000 2026",
+ "likes": 1,
+ "text": "Wow amd's ai sw stack has matured... and nvidia is doing sorcery with edge models it seems\ud83e\uddd9\u200d\u2642\ufe0f\n\nJust ported NVIDIA's brand-new looped hybrid model Dory2.0-4B (14 + 24\u00d7K + 14 elastic layers: 3-step Householder Gated DeltaProduct + NoPE Attention + ReLU\u00b2) natively onto AMD's Ryzen AI XDNA 2 Linux NPU using the newly MIT-open-sourced ROCm/FastFlowLM v1.0.17 dev-kit.\n\nBuilt Dory2.0-4B-NPU2 (libdory2_npu.so) on Ubuntu 26.04...\n\n-  Single 1.95 GiB NPU BO across all 8 aie2p columns (OP_PROJ8, 95% NPU compute / <5% Zen 5 AVX-512 glue)\n-  last_loop KV sharing (only 24 KiB/tok across 6 attention layers \u2192 3.47 GiB total RAM @ 32K ctx, 0% GPU)\n-  Lossless 8-row LoopDraft verification (dory2-loopdraft:4b) + flm_state_api v2 prefix cache & 26 ms NVMe KV spill\n-  Beats the laptop's Radeon 840M Vulkan iGPU (12.8 tok/s @ 5.04 GiB) at full K=2 (76 layers): 17.5 tok/s on Rust code & 28.0 tok/s on constrained MCP tool calling (1.35s cold load)\n\n25-30 t/s on mcp/tool-calling is more than enough for what i plan to use it for, and maybe turn into Cerebrory for what i need a small fast llm for in CerebroCortex... haven't even tuned or optimized anything yet... first run with a working version \ud83d\ude05\n\nQ4NX weights (OpenMDW-1.1) + MIT C++20 XDNA 2 engine, converter & 1-command installer in comments...",
+ "quote": "NVIDIA is DEAD SERIOUS about open source, and this 4B model is the proof \ud83e\udd2f\n\nNot 4B active. 4B TOTAL. Small enough to run on your own laptop, offline. And it scores 94.6% on olympiad-level math, a number that used to belong to models many times its size.\n\nThe trick: Dory 2.0 doesn't grow to get smarter. It re-reads its own thoughts up to 4 times before answering, looping the same 24 layers with ZERO extra parameters.\n\n-> AIME25 math: 74.8% -> 94.6%\n-> SWE-bench code: 47.1% -> 65.5%\n-> goes toe to toe with models up to 9x its size, using 44% fewer tokens\n-> 256K context, open weights, free\n\nThe whole \"you need a giant closed model\" story just quietly died, and the thing that killed it fits on your machine. Save this before you need it.",
+ "media": [
+  "https://pbs.twimg.com/media/HacwOafWsAA8fb6.jpg?name=orig"
+ ]
+}
