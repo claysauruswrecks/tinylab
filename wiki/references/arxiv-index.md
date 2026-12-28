@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 244 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 246 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-244 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+246 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -119,6 +119,8 @@ description: Master catalog of all 244 arXiv papers referenced across tinylab ra
 | ID | Title | Authors | Mentions | Relevance |
 |----|-------|---------|----------|-----------|
 | [2411.12537](https://arxiv.org/abs/2411.12537) | LLM Convergence / Independent Confirmations | Various | [9x] | LLMs converging on published mechanisms |
+| [2504.21798](https://arxiv.org/abs/2504.21798) | SWE-smith: Scaling Data for Software Engineering Agents | Yang, Lieret, Jimenez, Wettig, Khandpur et al. | [1x] | Synthetic SWE task generation from arbitrary Python repos; nanoswe's data pipeline; added 2026-12-27 |
+| [2610.22019](https://arxiv.org/abs/2610.22019) | Priming Base Models for Agentic Post-Training: An Open Midtraining Recipe | Singhal, Jennings, Shum, Bukharin, Bhardwaj et al. | [1x] | NVIDIA midtraining recipe (packed repos, issue-PR pairs, build logs, 256k ctx) for agentic post-training; added 2026-12-27 |
 | [2107.05407](https://arxiv.org/abs/2107.05407) | PonderNet | Various | [7x] | Learning when to compute |
 | [2511.05743](https://arxiv.org/abs/2511.05743) | Hapax: Easy Token Masking | Various | [8x] | Induction-predictable token masking |
 | [2606.12059](https://arxiv.org/abs/2606.12059) | Kuramoto Group Folding | Various | [8x] | Group-level Kuramoto order parameter folding |

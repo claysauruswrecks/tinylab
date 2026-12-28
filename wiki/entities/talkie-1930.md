@@ -34,3 +34,4 @@ Talkie can be "RL'd into coding" while LittleLearner cannot be "RL'd into grade 
 - [[bounded-pretraining]] — LittleLearner's temporal/pedagogical bound analog
 - [[elicitation-vs-acquisition]] — the contrast illuminates this concept
 - [[littlelearner-project]] — the controlled comparison
+- [[nanoswe-speedrun-swebench]] — $1000 SWE-bench speedrun; its "vintage model" comparison includes pre-1931 text; talkie-1930-coder's 4.5% pass@1 is the same SFT-on-SWE-smith-trajectories pattern

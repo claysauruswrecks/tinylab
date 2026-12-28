@@ -127,3 +127,4 @@ Not a nanochat leaderboard entry. Useful as a second agent protocol.
 ## Related
 
 - [[compositional-tokenization-supertokens]] — position-count reduction as an alternative throughput lever; same val_bpb accounting (bytes-per-position + bpb cost)
+- [[nanoswe-speedrun-swebench]] — nanoswe is a nanochat fork applied to SWE-bench Verified speedrunning ($1000 / 192 B200-h track, 25.5% pass@1)

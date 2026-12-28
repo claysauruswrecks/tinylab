@@ -2621,3 +2621,19 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Raw capture**: supplement section appended with all 10 items + provenance
 - **index.md**: LiFT entry annotated with update note; header count left at 409 (merge adds no page; the 115-vs-409 discrepancy is pre-existing format drift, flagged for lint pass)
 - **Git**: committed
+
+## 2026-12-27 — Doc 16 ingested: nanoswe $1000 SWE-bench speedrun
+
+- **Source**: user attachment "nanoswe project" report (sha256 1fcec9bd881255ac...)
+- **Dupe check**: NOT in wiki — zero hits for nanoswe/Olmedo/mini-swe-agent/192h/SWE-PreTrain/2504.21798/2610.22019. Adjacent: nanochat-speedrun-autoresearch.md (substrate), talkie-1930.md (vintage-model line), littlelearner brief (specialization theme)
+- **Verified vs primary sources** (nanoswe.com home/rules/blog, HF card nanoswe/nanoswe-192h-261006, github.com/nanosweb/nanoswe, arXiv API):
+  - 25.47% pass@1 (615/2415, K=5, temp 0.7) on 483-instance cluster-runnable subset; record 2026-10-06
+  - 192.0 B200-h (~$960 at $5/B200-h), 8xB200 node, 24.0 h wall-clock; stage split 17.76 + 174.24 GPU-h = 90.75% specialization
+  - 1.68B scaling / 2.82B total params; 32x2048, 16 heads x 128, no GQA, ctx 32768, SSSL 8192-on-3-of-4; bf16 + tensorwise fp8; assistant-span-only CE
+  - 1,383,822 trajectories, 1,133 repos, teacher nemotron-3.5-lightning; contamination rule (12 repos, fork check 0 hits)
+  - Milestones 11.0/11.8/15.7/25.5 + $60-track 5.0%; models-to-beat Opus 15.8% / GPT-4o 23.2%
+  - arXiv: 2504.21798 (SWE-smith, Yang et al.), 2610.22019 (NVIDIA midtraining, Singhal et al., 15 Oct 2026)
+- **Discrepancies flagged on page**: (1) eval 2048 vs 8192 tokens/turn (HF card: 8192 for record); (2) MMLU "near GPT-2" vs paper "worse than GPT-2"; (3) 15.7% run "without web warmup" unconfirmed
+- **Unverified labeled**: Nemotron 3.5 specs, SWE-smith venue, 40.2% Qwen fine-tune, SWE-PreTrain figures (no ID), record.sh commit, 178k instances/$3k cost, SmolLM3 comparison, 250-examples claim, softcap/RoPE-theta details, "Alec Radford" attribution (wiki credits Levine/Duvenaud/Radford line)
+- **Files**: concepts/nanoswe-speedrun-swebench.md (NEW), raw/articles/nanoswe-speedrun-report-2026.md (NEW), references/arxiv-index.md (+2 section 11, counts 244->246), index.md (+1, 409->410), entities/talkie-1930.md + concepts/nanochat-speedrun-autoresearch.md (backlinks)
+- **Git**: committed
