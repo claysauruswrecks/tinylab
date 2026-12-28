@@ -2650,3 +2650,13 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Unverified labeled on page** (no IDs given): ZIVR, ZO-SVRG, SOMA, AGZO, AIM-ZO, Dominant-Layer ZO, SAZO, ZOIF, VAMO, R-AdaZO, GRZO/LOZO/QuZO/MeZO-GV details, Awesome-Gradient-Free-LLMOpt repo, Kozak journal_ref + special-cases claim, Feng&Wang Stiefel detail, EGGROLL-Unrolled LOO-MSE detail
 - **Files**: concepts/zeroth-order-optimization-landscape.md (NEW), raw/articles/zo-optimization-prior-art-frontier-2026.md (NEW), references/arxiv-index.md (+6 section 18, counts 246->252), index.md (+1, 410->411), dust page (91% upgrade + backlink), noise page (backlink)
 - **Git**: committed
+
+## 2026-12-27 — H-Nets re-synthesis report: dupe of doc 11, merged 2 net-new items
+
+- **Source**: user attachment "H-Nets: End-to-End Dynamic Chunking" re-synthesis (sha256 aa18a552b27668c5...)
+- **Dupe check**: DUPE of doc 11 (already ingested 46a05ea). Existing page concepts/hierarchical-networks-dynamic-chunking.md already covers architecture, all scaling multipliers (1.28x/2.06x/2.04x/3.10x/5.37x Prolog, 3.67B vs 3.08B, ~1T vs ~11T, 43% outer FLOPs), prior art, implementation resources, emergent behaviors - all verified at ingestion vs paper + both Cartesia blogs + repo. Report's "1.8-2.1x" and "~7-8 bytes" framings already reconciled on the page.
+- **Net-new item 1 - DC mechanism equations**: report gives explicit formulas; existing page had prose only. Verified verbatim vs paper HTML 2507.07955v2: routing Eq 4 (p_t = 1/2(1 - cos(q_t, k_{t-1})), p_1=1, b_t=1[p_t>=0.5]); smoothing Eq 5 (EMA zbar_t); upsampler confidence + STE Eqs 6-7; ratio loss Eq 10 (L = N/(N-1)((N-1)FG + (1-F)(1-G)), min 1 at F=G=1/N, MoE load-balance inspiration). Paper adds alpha=0.03 fixed in all experiments (not in report). Added to page with dated marker.
+- **Net-new item 2 - arXiv 2211.09761**: "Efficient Transformers with Dynamic Token Pooling" (Nawrot, Chorowski Lancucki, Ponti, 2022) - the paper the existing page flagged "no ID given". API-verified. Report calls it "DPT" - NOT the paper's title; collides with DINOv2 Dense Prediction Transformer; caveat recorded. Added to arxiv-index section 17 + page prior-art line. Counts 252->253.
+- **Skipped (unverified, no source)**: report's "later work emphasizes absence of lookahead" claim - no citation, not merged.
+- **Files**: concepts/hierarchical-networks-dynamic-chunking.md (equations section + prior-art ID), references/arxiv-index.md (+1 section 17, 252->253), log.md
+- **Git**: committed

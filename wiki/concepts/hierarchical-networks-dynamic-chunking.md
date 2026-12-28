@@ -33,6 +33,35 @@ Multi-stage: the main network is itself an H-Net. 2026 two-stage models: outer s
 - **Ratio loss**: auxiliary loss targeting compression ratio N, balancing realized boundary fraction F against mean probability G.
 - Cosine routing + smoothing are critical; entropy-proxy (BLT-style) and frozen-proxy boundaries underperform end-to-end learned ones on validation BPB across compute budgets (blog-verified claim).
 
+### Exact Equations (verified verbatim vs paper HTML 2507.07955v2, added 2026-12-27)
+
+**Routing (paper Eq 4):**
+```
+q_t = W_q (x̂)_t,  k_t = W_k (x̂)_t
+p_t = ½(1 − q_tᵀk_{t−1} / (‖q_t‖‖k_{t−1}‖)) ∈ [0,1],  p_1 = 1 by definition
+b_t = 1[p_t ≥ 0.5]
+```
+Low adjacent similarity (semantic shift) → high boundary probability.
+
+**Smoothing (paper Eq 5):**
+```
+z̄_t = P_t ẑ_t + (1 − P_t) z̄_{t−1}
+```
+EMA over dechunked representations; high-confidence chunks (P_t≈1) stay discrete, low-confidence (P_t≈0.5) interpolate with previous context — self-correcting. Paper: this removes the need for stochastic exploration (GumbelSoftmax) for gradient flow.
+
+**Upsampler confidence + STE (paper Eqs 6–7):**
+```
+c_t = p_t if b_t=1, else 1−p_t
+STE(c_t) = c_t + stop_gradient(1 − c_t)
+```
+
+**Ratio loss (paper Eq 10):**
+```
+L_ratio = N/(N−1) · ((N−1)FG + (1−F)(1−G))
+F = (1/L) Σ b_t  (realized boundary fraction),  G = (1/L) Σ p_t  (mean probability)
+```
+Minimum L_ratio = 1 when F = G = 1/N; inspired by MoE load-balancing (Fedus et al. 2022). Total objective: `L = L_AR + α Σ_s L_ratio^s` with **α = 0.03 fixed in all paper experiments** (α detail from paper, not in the re-synthesis report).
+
 ## Scaling Results (blog-verified, vendor-reported)
 
 Cartesia built compute-optimal BPE Transformer ladders, converted each rung to 1-stage H-Net with matched FLOPs/params and identical ~4.57 bytes/chunk compression. Data: 70% English / 20% code / 5% math / 5% multilingual (by bytes); in-corpus BPE retrained for the baseline (worth the baseline ~1.1× compute).
@@ -59,7 +88,7 @@ Cartesia built compute-optimal BPE Transformer ladders, converted each rung to 1
 
 ## Prior Art (IDs verified via API)
 
-- **Hourglass Transformers** — [2110.13711](https://arxiv.org/abs/2110.13711) (Nawrot et al., "Hierarchical Transformers Are More Efficient Language Models"); fixed-size pooling, non-adaptive. Also "Efficient Transformers with Dynamic Token Pooling" (no ID given in report).
+- **Hourglass Transformers** — [2110.13711](https://arxiv.org/abs/2110.13711) (Nawrot et al., "Hierarchical Transformers Are More Efficient Language Models"); fixed-size pooling, non-adaptive. Also "Efficient Transformers with Dynamic Token Pooling" — [2211.09761](https://arxiv.org/abs/2211.09761) (Nawrot, Chorowski, Łańcucki, Ponti, 2022; **ID added 2026-12-27**, API-verified; the re-synthesis report calls it "DPT" but that is not the paper's title and collides with DINOv2's Dense Prediction Transformer). This is the end-to-end boundary-predictor prior art the H-Net paper cites as unstable at scale (Gumbel-sigmoid reparameterisation; also Unigram/entropy-spike supervised variants).
 - **MegaByte** — [2305.07185](https://arxiv.org/abs/2305.07185) (Yu et al. 2023; already indexed): fixed patches + local/global hierarchy.
 - **BLT (Byte Latent Transformer)** — [2412.09871](https://arxiv.org/abs/2412.09871) (Pagnoni et al., Meta): entropy-based dynamic patching from a separate small byte model; local encoder / global Transformer / local decoder. Code: facebookresearch/blt. H-Nets differ: boundaries learned jointly, no separate entropy model at inference.
 - **MrT5** — [2410.20771](https://arxiv.org/abs/2410.20771) (Kallini, Murty, Manning): dynamic token deletion/merging gates in a ByT5-style encoder.

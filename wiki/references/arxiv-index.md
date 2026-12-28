@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 252 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 253 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-252 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+253 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -204,6 +204,7 @@ description: Master catalog of all 252 arXiv papers referenced across tinylab ra
 |----|-------|---------|----------|-----------|
 | [2507.07955](https://arxiv.org/abs/2507.07955) | Dynamic Chunking for End-to-End Hierarchical Sequence Modeling | Hwang, Wang, Gu | [1x] | H-Nets core paper (Cartesia/CMU); learned dynamic chunking replaces tokenizers; added 2026-12-27 |
 | [2110.13711](https://arxiv.org/abs/2110.13711) | Hierarchical Transformers Are More Efficient Language Models | Nawrot et al. | [1x] | Hourglass Transformers; fixed-size pooling prior art; added 2026-12-27 |
+| [2211.09761](https://arxiv.org/abs/2211.09761) | Efficient Transformers with Dynamic Token Pooling | Nawrot, Chorowski, Łańcucki, Ponti | [1x] | End-to-end learned boundary predictor (Gumbel-sigmoid); H-Net's cited unstable-at-scale prior art; added 2026-12-27 |
 | [2412.09871](https://arxiv.org/abs/2412.09871) | Byte Latent Transformer: Patches Scale Better Than Tokens | Pagnoni et al. | [1x] | BLT (Meta); entropy-based dynamic patching; H-Net comparison baseline; added 2026-12-27 |
 | [2410.20771](https://arxiv.org/abs/2410.20771) | MrT5: Dynamic Token Merging for Efficient Byte-level Language Models | Kallini, Murty, Manning | [1x] | Dynamic token deletion/merging gates in ByT5-style encoder; added 2026-12-27 |
 
