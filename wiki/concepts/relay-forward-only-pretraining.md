@@ -72,7 +72,7 @@ Also referenced: SPELA and related single-forward local-loss algorithms (⚠ no 
 
 ## Cammarata essay (verified — with one attribution caveat)
 
-Nick Cammarata, "Neural Networks Are Already Clean" (Goodfire, [already-clean.goodfire.com](https://already-clean.goodfire.com)): polysemanticity/superposition evidence was largely misread — tools, architectures, and **recursive generalization** rather than arbitrary packing; most neurons in modern models are legible (preliminary Qwen3-32B audit: ~90% of neuron poles have one main job, ~7% two related jobs, ~2–4% unexplained; InceptionV1 final layer 99–100% interpretable with better tools). **Caveat**: the report says "Rodolà explicitly cited ideas from this essay" — the *verified* citation is **spicylemonade's** (Oct 17 tweet in the Relay thread: "Inspired by Nick Cammarata's interpretability essay… I turned a couple of its ideas into speedups for pretraining without backpropagation. 2.3x speedup"). Rodolà's own citation and the essay's stated date (15 Oct 2026) are unverified.
+Nick Cammarata, "Neural Networks Are Already Clean" (Goodfire, [already-clean.goodfire.com](https://already-clean.goodfire.com)): polysemanticity/superposition evidence was largely misread — tools, architectures, and **recursive generalization** rather than arbitrary packing; most neurons in modern models are legible (preliminary Qwen3-32B audit: ~90% of neuron poles have one main job, ~7% two related jobs, ~2–4% unexplained; InceptionV1 final layer 99–100% interpretable with better tools). **Caveat**: the report says "Rodolà explicitly cited ideas from this essay" — the *verified* citation is **spicylemonade's** (Oct 17 tweet in the Relay thread: "Inspired by Nick Cammarata's interpretability essay… I turned a couple of its ideas into speedups for pretraining without backpropagation. 2.3x speedup"). Rodolà's own citation remains unverified. The essay's stated date is now verified (published 15 Oct 2026, revised 30 Oct 2026 - full coverage: [[neural-networks-are-already-clean]]).
 
 ## Infrastructure
 
@@ -90,7 +90,8 @@ Developed with **Paradigm Inc.'s Flywheel** infrastructure (branching, backtrack
 | Cammarata essay content (recursive generalization, Qwen3-32B ~90%, InceptionV1 99–100%) | ✓ essay page |
 | arXiv 2212.13345 / 2201.11665 / 2302.05440 / 1703.03864 / 2511.16652 / 2509.10973 / 2605.22967 | ✓ API / abs pages |
 | Report's "top 256 units per token" | ✗ PR #20 says **512 (H/4, submitted)** — report error |
-| "Rodolà explicitly cited" the essay; essay date 15 Oct 2026; Dust baseline "~4.167"; Shen et al. ECCV 2016; SPELA; "Gladia Lab, Sapienza" affiliation | ⚠ not verified |
+| "Rodolà explicitly cited" the essay; Dust baseline "~4.167"; Shen et al. ECCV 2016; SPELA; "Gladia Lab, Sapienza" affiliation | ⚠ not verified |
+| Essay date (published 15 Oct 2026, rev. 30 Oct 2026); full essay coverage | ✓ verified 2026-12-27 - see [[neural-networks-are-already-clean]] |
 
 **Confidence: HIGH** — the report is accurate on every checkable point except the "top 256 units" detail (PR says 512 routes); secondary citations flagged above.
 
@@ -108,4 +109,4 @@ Does linear-in-depth cost and high gradient fidelity persist at larger sizes / l
 
 ## See Also
 
-[[forward-only-pretraining-noise-speedrun]] · [[continual-learning-without-erasure]] · [[architecture-search-methodology]]
+[[forward-only-pretraining-noise-speedrun]] · [[continual-learning-without-erasure]] · [[architecture-search-methodology]] · [[neural-networks-are-already-clean]]

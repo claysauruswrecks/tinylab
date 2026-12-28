@@ -66,7 +66,7 @@ Five optimizations (all tweet-verified):
 | EGGROLL: ES at the Hyperscale (Sarkar et al. 2025) | [2511.16652](https://arxiv.org/abs/2511.16652) | Weight-space ES SOTA; Dust's comparison target |
 | Werfel, Xie & Seung 2003 | NeurIPS 16 | Node perturbation learning curves (no arXiv) |
 
-Also cited by the report but **not independently verified**: Nick Cammarata's essay "Neural Networks Are Already Clean" (community motivation); the UbiquitousLearning/Backpropagation_Free_Training_Survey GitHub repo; the "0.25 ms → 0.10 ms exposed communication" and "0.8 ms eager copies/casts" systems numbers (attributed to "related systems work"); Rodolà's "Gladia Lab, Sapienza" affiliation (GitHub handle `erodola` verified; Sapienza professorship plausible but not checked here).
+Also cited by the report but **not independently verified**: the UbiquitousLearning/Backpropagation_Free_Training_Survey GitHub repo; the "0.25 ms → 0.10 ms exposed communication" and "0.8 ms eager copies/casts" systems numbers (attributed to "related systems work"); Rodolà's "Gladia Lab, Sapienza" affiliation (GitHub handle `erodola` verified; Sapienza professorship plausible but not checked here). **Update 2026-12-27**: the Cammarata essay has since been verified in full - see [[neural-networks-are-already-clean]].
 
 ## Verification Status (2026-12-27)
 
@@ -81,7 +81,8 @@ Also cited by the report but **not independently verified**: Nick Cammarata's es
 | arXiv 2202.08587 / 2305.17333 / 2607.16612 / 2512.20668 / 2511.01061 | ✓ API verified (titles/authors) |
 | GEMINI NIPS 1988 LeCun/Galland/Hinton | ✓ NeurIPS proceedings (report's one-liner imprecise — see above) |
 | Hinton FF original on arXiv | ✗ **corrected 2026-12-27**: 2212.13345 exists (doc-13 verification); the earlier "no arXiv posting" claim came from a search that missed it |
-| Cammarata essay; survey repo; 0.25→0.10 ms / 0.8 ms systems numbers; Gladia affiliation | ⚠ not verified |
+| survey repo; 0.25→0.10 ms / 0.8 ms systems numbers; Gladia affiliation | ⚠ not verified |
+| Cammarata essay content | ✓ verified 2026-12-27 - see [[neural-networks-are-already-clean]] |
 
 **Confidence: HIGH** — the report is accurate on every checkable point; the two unverified items are secondary citations. (Unusual for this batch: previous reports carried vendor-reported or community-only numbers; here even the headline speedup is directly quoted from the primary source.)
 
@@ -100,4 +101,4 @@ Scaling to 100M–1B tokens and hundreds of millions+ of params; matching Adam's
 
 ## See Also
 
-[[continual-learning-without-erasure]] · [[architecture-search-methodology]] · [[hierarchical-networks-dynamic-chunking]] · [[relay-forward-only-pretraining]]
+[[continual-learning-without-erasure]] · [[architecture-search-methodology]] · [[hierarchical-networks-dynamic-chunking]] · [[relay-forward-only-pretraining]] · [[neural-networks-are-already-clean]]

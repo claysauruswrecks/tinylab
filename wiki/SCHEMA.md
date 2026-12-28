@@ -50,6 +50,7 @@ contradictions: [other-page-slug]
 - **Structure-preserving efficiency:** jepa, platonic-representation-hypothesis, symplectic, hamiltonian, lagrangian, phase-retrieval, optimizer-free, structure-preserving
 - **Second-order optimizers:** psgd, kfac, kronecker-factored, preconditioner, natural-gradient, lie-group, moe-training
 - **Forward-only training:** noise-benchmark, dust, relay, backward-induction, hadamard-probe, forward-gradients, zeroth-order, backprop-free, credit-assignment, node-perturbation, evolution-strategies, pepita, forward-forward
+- **Mechanistic interpretability:** interpretability, mechanistic-interpretability, superposition, polysemanticity, sae, recursive-generalization, monosemanticity, neuron-audit
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source

@@ -2,7 +2,7 @@
 ---
 title: Frontier Repetition Suppression Methods
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-12-27
 type: concept
 tags: [training, repetition-suppression, frontier, cpu-native]
 sources: [arxiv.org/abs/2304.10611, arxiv.org/abs/2409.19877, arxiv.org/abs/2504.20131, arxiv.org/abs/2505.10860, arxiv.org/abs/2404.10830, arxiv.org/abs/2510.15061, arxiv.org/abs/2608.29539, arxiv.org/abs/2403.07221, arxiv.org/abs/2507.10524, arxiv.org/abs/1910.09362, blog.eleuther.ai/yarn/, pytorch.org/blog/maximizing-training-throughput/, arxiv.org/abs/2408.09621, arxiv.org/abs/2403.01273, arxiv.org/abs/2506.06644, arxiv.org/abs/2511.05743, arxiv.org/abs/2608.26676, arxiv.org/abs/2607.22694, arxiv.org/abs/2605.09516, arxiv.org/abs/2504.14452, arxiv.org/abs/2605.06546, arxiv.org/abs/2602.04289, arxiv.org/abs/2504.14218]
@@ -520,3 +520,7 @@ This stack gives us:
 12. **CTSD (arXiv:2409.19877):** Contrastive Token Learning with Similarity Decay. Deployed at Alibaba.com. Untested on CPU.
 
 13. **FOCUS & RePAIR (arXiv:2608.26676):** Token-level guidance for pruned models. Margin loss prevents early commitment to repetition loops. Lower priority — fine-tuning pipeline needed.
+
+## See Also
+
+[[neural-networks-are-already-clean]] - the essay's direct-neuron-reading argument and the geometric-vs-learning-principle distinction (Gorton/Nanda) bear on how SAE repetition features are found, interpreted, and audited.
