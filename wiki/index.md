@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 406
+Total wiki pages: 407
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 406
+> Updated: 2026-12-27 | Total pages: 407
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -209,6 +209,7 @@ Total wiki pages: 406
 |- [[inkling-2-small-psgd-kfac|Inkling 2 Small and the PSGD-KFAC Hypothesis]] — **NEW 2026-12-27** — 594B/17B MoE facts fully verified (announcement + HF card + vLLM recipe); training pipeline verbatim (H1 8.4T/H2 3.8T/H3 320B/H4 34B, RL 1,075 steps/17M+ rollouts/2,048 GPUs); vikhyatk 'psgd kfac' theory verified via nitter (Nov 7) but UNCONFIRMED; 8 optimizer papers indexed; confidence MEDIUM
 |- [[hierarchical-networks-dynamic-chunking|Hierarchical Networks (H-Nets) — End-to-End Dynamic Chunking]] — **NEW 2026-12-27** — Cartesia/CMU learned tokenization replacing BPE; all blog numbers verified verbatim (1.28x in-domain, 5.37x Prolog OOD, 3.67B matches SmolLM3-3B at 1T vs 11T); repo MIT 954★ verified; 4 related papers indexed; fixed pre-existing 2407.04620 mislabel (TTT, not PonderNet); confidence MEDIUM
 |- [[forward-only-pretraining-noise-speedrun|Forward-Only Pretraining — Noise Speedrun, Dust, Rodolà's Faster-than-Backprop Result]] — **NEW 2026-12-27** — zeroth-order pretraining, no backward pass; headline 2.71 s vs 4.8 s Adam verified verbatim from X post + PR #20 (Relay 3.7044 @ 147 s vs backprop 3.7122); Noise benchmark scale (37.7M/30M) = tinylab scale; track-1 forward-only 3.300 beats backprop Adam 3.419; 5 papers indexed (section 18); confidence HIGH
+|- [[relay-forward-only-pretraining|Relay — Forward-Only Pretraining Matching Backprop on Noise]] — **NEW 2026-12-27** — method deep-dive: backward induction over depth, val 3.7044 (5-seed mean 3.7107) in 149 s vs backprop 3.7122 in 38 s — all verified vs PR #20; CutBI closure story (jax.grad 1e-15 match) included; corrects doc-12 Forward-Forward arXiv error (2212.13345 exists); +7 papers (section 18); confidence HIGH
 |- [[arithmetic-tensor-geometry|Arithmetic Tensor Geometry — Simplicial Topology Bridge]] — **NEW 2026-12-27** — OpenAI ATG preprints (spectral geometric prices; claimed abc/ERH/Schanuel/Beal applications) + Tomov's simplicial bridge (3χ=3Q−R+2, ∂₁∂₂=0 closed surfaces) + Topology in Action interactive textbook; confidence MEDIUM (proof claims unverified)
 |- [[extreme-kv-compression-gqa-tcq|Extreme KV Compression — GQA+Hadamard+TCQ]] — **NEW 2026-12-27** — Ewald K4/V2 Lloyd-Max (191–253× @128K), SO(3)-Procrustes spinor merge (+4.11%), Loxo-Rel loxodromic operator (Helion/Solis), TurboKV 2.0 turbo3_tcq (1M ctx in 4.06 GiB on RTX 3080, Qwen4-35B-A3B); confidence LOW (self-reported; TCQ sub-claim MEDIUM — public code)
 |- [[continual-learning-without-erasure|Continual Learning Without Erasure (Delta)]] — **NEW 2026-12-27** — Three tracks: pure base-weight sequential RL on Qwen3.5-4B (+13.19 pp sealed suite, 3.45× fewer tokens than DoRA+Dr.GRPO, zero replay); test-time correction geometry (additive gated interventions recover 79.7% of planted errors; ungated destroys traces; math=continuation vs code=prefix-reset asymmetry); backprop-free Iris/Fern (access failure ≠ erasure); confidence LOW (no public code, protocols on request)

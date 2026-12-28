@@ -49,7 +49,7 @@ contradictions: [other-page-slug]
 - **Memorization vs reasoning:** memorization, reasoning, moe, kf-ac, curvature, engram, unlearning, influence-tracing, moe-sparsity
 - **Structure-preserving efficiency:** jepa, platonic-representation-hypothesis, symplectic, hamiltonian, lagrangian, phase-retrieval, optimizer-free, structure-preserving
 - **Second-order optimizers:** psgd, kfac, kronecker-factored, preconditioner, natural-gradient, lie-group, moe-training
-- **Forward-only training:** noise-benchmark, dust, forward-gradients, zeroth-order, backprop-free, credit-assignment, node-perturbation, evolution-strategies
+- **Forward-only training:** noise-benchmark, dust, relay, backward-induction, hadamard-probe, forward-gradients, zeroth-order, backprop-free, credit-assignment, node-perturbation, evolution-strategies, pepita, forward-forward
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source

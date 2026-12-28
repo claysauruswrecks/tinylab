@@ -2558,3 +2558,14 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **arxiv-index**: new section 18 "Forward-Only and Backprop-Free Training" +5 papers (226→231); also fixed stale "13 thematic categories" count; **SCHEMA**: new Forward-only training family; **index**: 405→406
 - **Raw capture**: `forward-only-pretraining-noise-report-2026.md` (sha256 recorded)
 - **Git**: committed
+
+## [2026-12-27] ingest | Relay deep-dive (doc 13) + Forward-Forward arXiv correction
+- **Source**: user-provided report (sha256 359278405855e686…); NOT a dupe of doc 12 — sibling deep-dive on the Relay method itself
+- **New page**: `concepts/relay-forward-only-pretraining.md` (confidence: HIGH)
+- **Verified**: full 4-method results table vs cached PR #20 (Relay 3.7044 / 3.7107±0.0056 (5 seeds) / 149 s vs backprop 3.7122±0.0089 / 38 s; cosines 0.977/0.998; checkpoint sha256 + eval 3.70442578); method mechanics (backward induction, O(L²)→O(L), W=512 Hadamard cycles); CutBI PR #17 closure story (flyingspaghettiI: matches jax.grad to 1e-15; Euraba closed own PR; rules tightened); model architecture vs utils/model.py; Flywheel/Paradigm infra (X post); Cammarata essay content
+- **Correction to doc 12**: Hinton Forward-Forward IS on arXiv (2212.13345, "Some Preliminary Investigations", 27 Dec 2022) — earlier "no arXiv posting" claim came from a search that missed it; doc-12 page fixed
+- **Report error flagged**: "top 256 units per token" — PR #20 says 512 (H/4, submitted)
+- **Attribution caveat**: essay citation verified for spicylemonade, not Rodolà; essay date unverified
+- **arXiv +7** (section 18): 2212.13345, 2201.11665 (PEPITA), 2302.05440, 1703.03864 (Salimans ES), 2511.16652 (EGGROLL), 2509.10973, 2605.22967 (name collision) — 231→238; **SCHEMA** Forward-only family extended; **index** 406→407
+- **Raw capture**: `relay-forward-only-pretraining-report-2026.md` (sha256 recorded)
+- **Git**: committed

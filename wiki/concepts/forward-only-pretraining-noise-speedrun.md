@@ -61,7 +61,7 @@ Five optimizations (all tweet-verified):
 | Split Forward Gradients (Qin & Huang 2026) | [2607.16612](https://arxiv.org/abs/2607.16612) | "Backpropagation-Free Trunk Training via the Split Forward Gradients"; exact head gradient + forward-gradient trunk |
 | FOTON (Caillon, Colagrande, Fagnou 2025) | [2512.20668](https://arxiv.org/abs/2512.20668) | Report calls it "FOTON (2026)"; actual title "Forward Only Learning for Orthogonal Neural Networks of any Depth" — recovers BP updates under linear orthogonal assumptions |
 | Energy-Efficient DL Without Backpropagation (Spyra & Dzwinel) | [2511.01061](https://arxiv.org/abs/2511.01061) | CaFo/Mono-Forward; MF 12–20% less energy than backprop on A100 (report's claim; paper verified, energy numbers not re-checked) |
-| Hinton's Forward-Forward (2022) | no arXiv | Original never posted to arXiv (verified by search); follow-ups exist: Scalable FF [2501.03176](https://arxiv.org/abs/2501.03176), Extending FF [2307.04205](https://arxiv.org/abs/2307.04205), Predictive FF [2301.01452](https://arxiv.org/abs/2301.01452) |
+| Hinton's Forward-Forward (2022) | [2212.13345](https://arxiv.org/abs/2212.13345) | "The Forward-Forward Algorithm: Some Preliminary Investigations" (submitted 27 Dec 2022). **Corrected 2026-12-27**: earlier claim "never posted to arXiv" was wrong — search had missed it. Follow-ups: Scalable FF [2501.03176](https://arxiv.org/abs/2501.03176), Extending FF [2307.04205](https://arxiv.org/abs/2307.04205), Predictive FF [2301.01452](https://arxiv.org/abs/2301.01452) |
 | GEMINI (LeCun, Galland & Hinton, NIPS 1988) | no arXiv | Verified via NeurIPS proceedings. **Report's description imprecise**: noise injected at the FIRST hidden layer only (correlated noise later), per-layer matrix inversion (LMS) recovers error-derivatives — no backprop, works with unknown nonlinearities |
 | EGGROLL: ES at the Hyperscale (Sarkar et al. 2025) | [2511.16652](https://arxiv.org/abs/2511.16652) | Weight-space ES SOTA; Dust's comparison target |
 | Werfel, Xie & Seung 2003 | NeurIPS 16 | Node perturbation learning curves (no arXiv) |
@@ -80,7 +80,7 @@ Also cited by the report but **not independently verified**: Nick Cammarata's es
 | Track 1 forward-only 3.300 beats backprop Adam 3.419 / ANVIL II 3.340 (30M) | ✓ repo records table |
 | arXiv 2202.08587 / 2305.17333 / 2607.16612 / 2512.20668 / 2511.01061 | ✓ API verified (titles/authors) |
 | GEMINI NIPS 1988 LeCun/Galland/Hinton | ✓ NeurIPS proceedings (report's one-liner imprecise — see above) |
-| Hinton FF original: no arXiv posting | ✓ search confirmed; follow-up IDs verified |
+| Hinton FF original on arXiv | ✗ **corrected 2026-12-27**: 2212.13345 exists (doc-13 verification); the earlier "no arXiv posting" claim came from a search that missed it |
 | Cammarata essay; survey repo; 0.25→0.10 ms / 0.8 ms systems numbers; Gladia affiliation | ⚠ not verified |
 
 **Confidence: HIGH** — the report is accurate on every checkable point; the two unverified items are secondary citations. (Unusual for this batch: previous reports carried vendor-reported or community-only numbers; here even the headline speedup is directly quoted from the primary source.)
@@ -100,4 +100,4 @@ Scaling to 100M–1B tokens and hundreds of millions+ of params; matching Adam's
 
 ## See Also
 
-[[continual-learning-without-erasure]] · [[architecture-search-methodology]] · [[hierarchical-networks-dynamic-chunking]]
+[[continual-learning-without-erasure]] · [[architecture-search-methodology]] · [[hierarchical-networks-dynamic-chunking]] · [[relay-forward-only-pretraining]]
