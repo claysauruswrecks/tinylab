@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 222 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 226 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-222 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 13 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+226 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 13 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -69,7 +69,7 @@ description: Master catalog of all 222 arXiv papers referenced across tinylab ra
 | ID | Title | Authors | Mentions | Relevance |
 |----|-------|---------|----------|-----------|
 | [2309.17453](https://arxiv.org/abs/2309.17453) | Efficient Streaming Language Models with Attention Sinks (StreamingLLM) | Xiong, Yang, Yu, Tao, Xiao, Sun, Liu | [10x] | Attention sinks for streaming; preserves context |
-| [2407.04620](https://arxiv.org/abs/2407.04620) | PonderNet: Learning to Ponder | Various | [9x] | Adaptive computation time; pondering networks |
+| [2407.04620](https://arxiv.org/abs/2407.04620) | Learning to (Learn at Test Time): RNNs with Expressive Hidden States | Sun, Li, Dalal et al. | [9x] | TTT layers (test-time regression as RNN hidden state); WAS MISLABELED 'PonderNet' until 2026-12-27 fix - real PonderNet is 2107.05407 |
 | [2401.02415](https://arxiv.org/abs/2401.02415) | LLaMA Pro: Progressive LLM Growth | Various | [7x] | Progressive model growth; structural expansion |
 | [2305.02869](https://arxiv.org/abs/2305.02869) | Masked Structural Growth | Various | [6x] | Masked structural growth methods |
 
@@ -196,16 +196,25 @@ description: Master catalog of all 222 arXiv papers referenced across tinylab ra
 | [2402.11858](https://arxiv.org/abs/2402.11858) | Stochastic Hessian Fittings with Lie Groups | Li | [1x] | Stochastic Hessian fitting; added 2026-12-27 |
 | [1503.05671](https://arxiv.org/abs/1503.05671) | Optimizing Neural Networks with Kronecker-factored Approximate Curvature | Martens, Grosse | [1x] | K-FAC foundational (ICML 2015); added 2026-12-27 |
 
+## 17. Hierarchical / Byte-Level Models and Learned Tokenization
+
+| ID | Title | Authors | Mentions | Relevance |
+|----|-------|---------|----------|-----------|
+| [2507.07955](https://arxiv.org/abs/2507.07955) | Dynamic Chunking for End-to-End Hierarchical Sequence Modeling | Hwang, Wang, Gu | [1x] | H-Nets core paper (Cartesia/CMU); learned dynamic chunking replaces tokenizers; added 2026-12-27 |
+| [2110.13711](https://arxiv.org/abs/2110.13711) | Hierarchical Transformers Are More Efficient Language Models | Nawrot et al. | [1x] | Hourglass Transformers; fixed-size pooling prior art; added 2026-12-27 |
+| [2412.09871](https://arxiv.org/abs/2412.09871) | Byte Latent Transformer: Patches Scale Better Than Tokens | Pagnoni et al. | [1x] | BLT (Meta); entropy-based dynamic patching; H-Net comparison baseline; added 2026-12-27 |
+| [2410.20771](https://arxiv.org/abs/2410.20771) | MrT5: Dynamic Token Merging for Efficient Byte-level Language Models | Kallini, Murty, Manning | [1x] | Dynamic token deletion/merging gates in ByT5-style encoder; added 2026-12-27 |
+
 ## Full Paper List (Alphabetical by ID)
 
-222 total papers. The categories above cover the most-referenced ones. Full list by ID:
+226 total papers. The categories above cover the most-referenced ones. Full list by ID:
 
-**2000s-2020s:** physics/0210005, 1503.05671, 1512.04202, 1606.04449, 1709.03698, 1711.06583, 1709.04893, 1803.02789, 1803.09383, 1806.10183, 1809.10232, 1906.01563, 1909.01377, 2010.13581, 2006.10698, 2008.02217, 2102.11174, 2103.17228, 2106.00906, 2106.11753, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2111.06077, 2112.00114, 2211.04422, 2301.13196, 2301.08243, 2302.04869, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2306.09342, 2309.10668, 2309.17453, 2310.11960, 2310.19387, 2405.07987, 2312.07922, 2401.02415, 2402.04553, 2402.11858, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2407.09093, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2410.19034, 2410.23123, 2411.12537, 2411.12580, 2412.06464, 2412.16787, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2508.01234, 2509.01234, 2509.10406, 2509.14252, 2510.01234, 2510.02375, 2510.24256, 2511.05743, 2512.01234, 2512.02056, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2606.27029, 2609.01234, 2610.10630, 2610.12582, 2610.39302, 2611.29113, 2612.25599, 2612.30244, 2612.41432
+**2000s-2020s:** physics/0210005, 1503.05671, 1512.04202, 1606.04449, 1709.03698, 1711.06583, 1709.04893, 1803.02789, 1803.09383, 1806.10183, 1809.10232, 1906.01563, 1909.01377, 2010.13581, 2006.10698, 2008.02217, 2102.11174, 2103.17228, 2106.00906, 2106.11753, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2110.13711, 2111.06077, 2112.00114, 2211.04422, 2301.13196, 2301.08243, 2302.04869, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2306.09342, 2309.10668, 2309.17453, 2310.11960, 2310.19387, 2405.07987, 2312.07922, 2401.02415, 2402.04553, 2402.11858, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2407.09093, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2410.19034, 2410.20771, 2410.23123, 2411.12537, 2411.12580, 2412.06464, 2412.09871, 2412.16787, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2507.07955, 2508.01234, 2509.01234, 2509.10406, 2509.14252, 2510.01234, 2510.02375, 2510.24256, 2511.05743, 2512.01234, 2512.02056, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2606.27029, 2609.01234, 2610.10630, 2610.12582, 2610.39302, 2611.29113, 2612.25599, 2612.30244, 2612.41432
 
 **1900s-2010s:** 1511.05641, 1511.06464, 1603.05279, 1603.08983, 1610.06258, 1612.00796, 1709.07432, 1806.04418, 1807.03819, 1808.04962, 2111.06077
 
 **Notes:**
-- This index covers the 222 unique arXiv IDs found in the raw articles.
+- This index covers the 226 unique arXiv IDs found in the raw articles.
 - Full paper metadata (titles, authors) for the top 30 papers by mention count is provided above.
 - For the remaining ~149 papers, the IDs are listed for cross-referencing; use arXiv search to retrieve titles/abstracts as needed.
 - The most impactful papers for tinylab research are in categories 1-4 (looped/recurrent transformers, rotation/orthogonal RNNs, quantization, and memory/Hopfield networks).

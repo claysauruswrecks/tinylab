@@ -2538,3 +2538,13 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Backlinks**: inkling-2-mini-thinkingless-wsp (sibling model + looping validation), memorization-reasoning-separation (same Kronecker machinery)
 - **Raw capture**: `inkling-2-small-psgd-kfac-report-2026.md` (sha256 recorded)
 - **Git**: committed
+
+## [2026-12-27] ingest | H-Nets: End-to-End Dynamic Chunking (Cartesia)
+- **Source**: user-provided technical report (sha256 aa18a552…); Hwang/Wang/Gu (Cartesia AI / CMU) learned dynamic chunking replacing tokenizers
+- **New page**: `concepts/hierarchical-networks-dynamic-chunking.md` (confidence: MEDIUM — paper/repo/blog all verified; scaling multipliers vendor-reported, no independent reproduction)
+- **Verified**: arXiv 2507.07955 via API; ALL blog headline numbers verbatim (1.28x in-domain, 2.06x downstream, code 2.04x/3.10x/5.37x Prolog, 3.67B vs SmolLM3-3B at ~1T vs ~11T tokens, 43% outer-stage FLOPs, 7.6x compression vs 4.57 BPE bytes, JiT vision, DNA codon emergence); repo goombalab/hnet (MIT, 954★, 2025-07-11, dc.py/hnet.py, HF checkpoints); related IDs 2410.20771 MrT5 / 2412.09871 BLT / 2110.13711 Hourglass / 2305.07185 MegaByte (already indexed)
+- **Fixed pre-existing index error**: 2407.04620 was mislabeled "PonderNet" — it is TTT (Sun et al., "Learning to Learn at Test Time"); real PonderNet is 2107.05407 (already indexed separately). arxiv-papers.json and raw articles already had it right as TTT
+- **Fixed inaccurate BLT description** in tokenizer-free-models.md (was "byte/subword/word levels with routing" — actually entropy-driven patching + local/global/local hierarchy) and added H-Nets section + backlink
+- **arxiv-index**: new section 17 "Hierarchical / Byte-Level Models and Learned Tokenization" +4 papers (222→226); **SCHEMA**: Tokenizer family extended; **index**: 404→405
+- **Raw capture**: `hnets-dynamic-chunking-report-2026.md` (sha256 recorded)
+- **Git**: committed

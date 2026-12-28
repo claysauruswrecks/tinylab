@@ -35,7 +35,7 @@ contradictions: [other-page-slug]
 - **FFN & Normalization:** moe, block-routed-moe, cosmos-moe, bottleneck, ffn, parameter-reduction, qk-norm, spectral-norm, stability, bf16, memory-bandwidth, unigram, vocabulary, logit-bias, loss-optimization, checkpointing, efficiency
 - **Training:** training, pretrain, sft, distillation, sampled-softmax, grpo, score-centering, off-policy, correction, tim, drift, gradient-checkpointing, mixed-precision, optimization
 - **Data:** data, dataset, curation, synthetic-data, bounded-pretraining, k12, k5, k5-boundary, littlecurriculum, littlelearner, mathcamps, edu-datasets, evaluation, data-curation, science, math, contamination-control, curriculum-design, decontamination, cross-domain, verified, verification
-- **Tokenizer:** tokenizer, tokenization, bpe, unicode, character-level, embedding, token, protocol, special-tokens, tokenizer-free-models
+- **Tokenizer:** tokenizer, tokenization, bpe, unicode, character-level, embedding, token, protocol, special-tokens, tokenizer-free-models, h-net, dynamic-chunking, hierarchical-networks, byte-level
 - **Reasoning:** reasoning, elicitation, elicitation-methods, answer-conditioned-chain-degradation, think-prune-train, quiet-star, klpo, critic-free, critic-free-rl, mc-kl, recursive-reasoning, puzzle-tasks, halting, token-primitives, elicitation-playbook, elicitation-not-acquisition, deepseek-r1
 - **Capabilities:** emergent-behavior, induction, qa, induction-heads, in-context-learning, reasoning
 - **Performance:** throughput, roofline, l2-resident, memory

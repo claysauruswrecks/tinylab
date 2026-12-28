@@ -41,7 +41,11 @@ Byte-level model using byte-pair embeddings with a 256-character vocabulary. Dem
 
 ### Byte Latent Transformer (BLT)
 
-Multi-scale architecture that operates at byte, subword, and word levels simultaneously. Each scale has its own set of transformer layers with a routing mechanism. Achieves better efficiency than pure BPE by keeping the smallest scale (bytes) always active.
+Meta architecture (Pagnoni et al., arXiv:2412.09871): a small byte-level model predicts entropy to drive dynamic patching; a local byte encoder feeds a global Transformer, then a local decoder expands. Matches tokenized models at scale with better inference efficiency on predictable spans. Code: facebookresearch/blt. (Description corrected 2026-12-27 during H-Nets ingest.)
+
+### Hierarchical Networks (H-Nets)
+
+Cartesia/CMU (Hwang, Wang, Gu, arXiv:2507.07955): recursive U-Net-style hierarchy with learned dynamic chunking (cosine-similarity routing + smoothing + STE + ratio loss), fully end-to-end — no separate entropy model. 1.28× compute efficiency in-domain, up to 5.37× on OOD code; 3.67B 2-stage H-Net matches SmolLM3-3B at ~1T vs ~11T tokens. Code: goombalab/hnet (MIT). Full page: [[hierarchical-networks-dynamic-chunking]].
 
 ## Trade-offs
 
@@ -67,6 +71,7 @@ See [[v1-tokenizer-comparison]] for a head-to-head BPE vs Unicode comparison on 
 
 ## See Also
 
+- [[hierarchical-networks-dynamic-chunking]] — H-Nets: learned dynamic chunking, the scaled-up successor to raw-byte models
 - [[vocab-surgery]] — BPE vocabulary optimization strategies
 - [[token-primitives]] — String delimiter vs. atomic tokenizer token
 - [[special-token-design]] — Collision-resistant special token naming
