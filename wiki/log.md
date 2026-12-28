@@ -2401,3 +2401,27 @@ Concept page links to:
 ✅ Log entry appended
 
 **Assessment:** One of the most actionable ingests of the day — MIT license, bundled verification script, and a receipt on the user's exact model/platform class. MEDIUM confidence justified by public checkable artifacts + self-correction under audit, held below HIGH only because all numbers remain author receipts until locally re-run.
+
+## [2026-12-27] create | Falsification audit verification + step-4 fix results (K3–K10)
+
+### Create
+- `research-logs/2026-12-27-falsification-audit-verification.md` — **NEW** (committed `14b5e83`; log entry retroactively added) — Code-level verification of the external audit `tinylab_falsification_audit.md`: all 11 K0–K10 verdicts invalid; 20 claims confirmed against source; root causes; 5-step fix plan.
+- `research-logs/2026-12-27-falsification-step4-results.md` — **NEW** — Step-4 rewrite results for K3/K6/K7/K8/K9/K10 on the shared causal backbone (`falsification/seq_backbone.py`) and real corpus (overlap 0.0028).
+
+### Key results (step 4)
+- **K7 PASS** — Z256-STE phase gap 0.0017 bpb (≤ 0.05): 8-bit phase quantization is a drop-in for float phase.
+- **K8 PASS** — rotational (Cayley) fast weight better by 0.7199 bpb; orthogonality kept to 3.6e-4 vs delta-rule violation 1.3e6; holds at 4x length.
+- **K3 KILL** — neural gap 0.4287, but z256 arm is BETTER than float (direction flagged F1); math test fixed: float32 drifts 2.79e-02 rad/1M steps, int exact (old test used a dyadic step and could never drift — flag F2).
+- **K6 KILL** — gap 0.3449, Kerr better at 0.87x params (direction flagged F1); unbounded κ·|h|² feedback diverged to nan → saturating a/(1+a) form (flag F4); nan-verdict bug fixed (diverged arm = KILL, never PASS).
+- **K9 KILL** — genome +0.1828 bpb worse than matched-budget dense (ratio 0.98); clean mechanism failure; old contradictory criteria resolved to signed >0.05 (flag F3).
+- **K10 PASS** — rewritten (complex state, true rotation, permanent mode masking, signed threshold). Energy pruning beats random by +0.0019 bpb at 75% only (noise-level — flag F6); all prunings improve bpb by 0.08–0.11 (mode removal regularizes on 256K tokens).
+
+### Flags for review
+- F1: K3/K6 kill in the mechanism-wins direction (`abs()` criteria kept verbatim for comparability).
+- F3: K9 threshold choice (0.05 signed; verdict unchanged under 0.1).
+- F4: K6 mechanism deviation (bounded feedback) documented in code + JSON.
+- F5: `run_all.py` prints "Early exit" but does not exit (benign for re-run; left unchanged).
+- F6: K10 passes by a noise-level margin (+0.0019 bpb at 75% only); do not build on "energy pruning > random" from this.
+
+### Index
+- Total pages 390 → 392 (audit-verification retroactively counted + step4-results).

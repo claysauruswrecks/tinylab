@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 390
+Total wiki pages: 392
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 390
+> Updated: 2026-12-27 | Total pages: 392
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -347,6 +347,8 @@ Total wiki pages: 390
 ||- [[growlength|GrowLength — Accelerating LLM Pretraining by Progressively Growing Training Length]] — Continuous length growth from 128 to 1024 tokens. ICLR 2024.
 ||- [[ssd-rope-research-summary|SSD Attention and RoPE — Research Summary]] — SSD (Mamba-2) intra-chunk attention with RoPE: why intra-chunk needs rope_base but not YaRN; Nemotron-H vs Jamba vs Kimi Linear comparative analysis
 - [[final-composition-checkpoint-inspection|Final CompositionModel Checkpoint Inspection]] — 936K params, 5 blocks, 2 rounds, LoGo SSD weight tying, gradient flow analysis
+- [[2026-12-27-falsification-audit-verification|Falsification Audit Verification]] — Code-level verification of the external audit: all 11 K0–K10 verdicts invalid; 20 claims confirmed; root causes; fix plan.
+- [[2026-12-27-falsification-step4-results|Falsification Suite — Step 4 Results (K3–K10 rewrites)]] — Shared causal backbone fixes; K7/K8 PASS, K3/K6/K9 KILL (K3/K6 in mechanism-wins direction — flagged); K6 nan-verdict bug + Kerr divergence fixed.
 
 ## 2026-11-08: Throughput Discrepancy Analysis
 

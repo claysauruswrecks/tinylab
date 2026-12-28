@@ -1,0 +1,28 @@
+{
+  "test": "k10_resonance_pruning",
+  "description": "Energy-based resonance mode pruning, complex states (audit-fixed)",
+  "seed": 42,
+  "baseline_bpb": 3.380138504814973,
+  "n_params": 1710592,
+  "results": {
+    "baseline": 3.3801,
+    "energy_0.25": 3.3024,
+    "random_0.25": 3.2923,
+    "energy_0.5": 3.2853,
+    "random_0.5": 3.2772,
+    "energy_0.75": 3.2672,
+    "random_0.75": 3.2691
+  },
+  "energy_50_change": -0.09486315185010019,
+  "improvements": {
+    "0.25": -0.0101,
+    "0.5": -0.0081,
+    "0.75": 0.0019
+  },
+  "best_improvement": 0.001928977249763264,
+  "kill_no_improvement": false,
+  "kill_bpb_threshold": false,
+  "kill": false,
+  "overlap_fraction": 0.0028,
+  "elapsed_s": 1102.6
+}
