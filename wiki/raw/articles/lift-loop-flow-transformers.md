@@ -1,7 +1,7 @@
 ---
 title: LiFT — Loop Flow Transformers
 created: 2026-10-13
-updated: 2026-10-13
+updated: 2026-12-27
 type: raw article
 tags: [looped-transformer, flow-matching, diffusion-transformer, recurrent-depth, trajectory-supervision, depth-extrapolation, test-time-compute, image-generation]
 sources: [https://arxiv.org/abs/2610.05538]
@@ -226,3 +226,21 @@ https://arxiv.org/abs/2609.40305
 - [[architecture-search-methodology]]
 - [[no-positional-encoding]]
 - [[yarn-rope-extension]]
+
+
+---
+
+## Supplement 2026-12-27 — second report attachment (merged)
+
+Source: user-provided LiFT report attachment (sha256 ac27f80563cdb633...). Items below were NOT in the original 2026-10-13 capture; merged into `concepts/lift-loop-flow-transformers.md` the same day.
+
+1. **Status:** Preprint (arXiv:2610.05538v1, submitted 4 Oct 2026). Not peer-reviewed. Single-run results on class-conditional ImageNet-256 only.
+2. **Authors:** equal co-authorship Derakhshani & Curvo; equal supervision Burghouts, van de Meent, Snoek. VISLab / AMLab, University of Amsterdam; TNO Intelligent Imaging.
+3. **Discussion links:** https://www.alphaxiv.org/abs/2610.05538 · https://huggingface.co/papers/2610.05538 · Author thread: Pedro Curvo on X, search "LiFT: Loop Flow Transformers" (Oct 2026).
+4. **LoopDiT (Chai, 2026) disambiguation:** LiFT's related-work text discusses a "LoopDiT" with prelude/core/coda + MeanFlow final loss for T2I (claim: 260M looped beats ~6.5× larger at ~4.9× lower inference compute). Distinct or overlapping system — verify PDF bibliography before equating.
+5. **Looped-DiT code:** https://github.com/OpenSenseNova/Looped-DiT (arXiv:2609.40305, Chng, Chen et al., 30 Sep 2026).
+6. **Figure 1:** FID vs inference FLOPs for B/2, L/2, XL/2; marker area = parameter count; color = inference loop count.
+7. **Iso-depth rule of thumb:** shared recurrence is worth on the order of half a unique block (cited from Geiping et al. 2025; SMELT, arXiv:2609.01343).
+8. **No public training code as of 8 Oct 2026.**
+9. **Validation note:** validate any numerical claim against a matched dense DiT before attributing gains to the trajectory loss.
+10. **Ingestion preference:** HTML at https://arxiv.org/html/2610.05538 for equations/related-work prose; PDF for Figure 1.

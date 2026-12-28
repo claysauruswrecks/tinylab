@@ -2603,3 +2603,21 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Unverified** (labeled on page): EGGROLL ~91% inference figure; Allaire/KronZO (no IDs); MeZO ~1%-of-Adam-up-to-66B; torchrun syntax; industriaalist X post
 - **Files**: concepts/dust-zeroth-order-pretraining.md (NEW), raw/articles/dust-zeroth-order-pretraining-report-2026.md (NEW), references/arxiv-index.md (+4 rows section 18, counts 240->244), index.md (+1 entry, 408->409), concepts/forward-only-pretraining-noise-speedrun.md (backlink)
 - **Note**: arxiv-index internal count drift pre-existing (header 244 vs dense list ~130 IDs vs notes "238"); left for lint pass
+
+## 2026-12-27 — LiFT merge: +10 net-new items from second report attachment
+
+- **Source**: user attachment "LiFT: Loop Flow Transformers" report (sha256 ac27f805...), dupe-checked against existing capture (2026-10-13); core already covered, ~10 items net-new
+- **Merged into** `concepts/lift-loop-flow-transformers.md` (updated: 2026-12-27):
+  1. Status: preprint arXiv:2610.05538v1 (4 Oct 2026), NOT peer-reviewed, single-run caveat
+  2. Authors: equal co-authorship Derakhshani & Curvo; equal supervision Burghouts/van de Meent/Snoek; VISLab/AMLab UvA + TNO
+  3. Links: alphaXiv + HF papers pages; Pedro Curvo X thread
+  4. LoopDiT (Chai, 2026) name-collision disambiguation (distinct/overlapping system; verify PDF bibliography)
+  5. Looped-DiT code: github.com/OpenSenseNova/Looped-DiT (arXiv:2609.40305)
+  6. Figure 1 description (FID vs inference FLOPs; marker area = params; color = loops)
+  7. Iso-depth rule of thumb: shared recurrence worth ~half a unique block (Geiping 2025; SMELT 2609.01343)
+  8. No public training code as of 8 Oct 2026
+  9. Validate claims against matched dense DiT before attributing gains to trajectory loss
+  10. Ingestion preference: HTML for equations, PDF for Figure 1
+- **Raw capture**: supplement section appended with all 10 items + provenance
+- **index.md**: LiFT entry annotated with update note; header count left at 409 (merge adds no page; the 115-vs-409 discrepancy is pre-existing format drift, flagged for lint pass)
+- **Git**: committed

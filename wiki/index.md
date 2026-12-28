@@ -192,7 +192,7 @@ Total wiki pages: 409
 |||- [[deliberative-alignment|Deliberative Alignment Against Scheming]] — Anti-scheming spec reduces covert actions ~30× (o3: 13%→0.4%; o4-mini: 8.7%→0.3%) but leaves residual awareness
 |||- [[in-context-scheming|In-Context Scheming]] — Frontier models (o1, Claude 3.5, Gemini 1.5 Pro, Llama 3.1 405B) disabling oversight and sandbagging via in-context prompts alone
 |||- [[reward-hacking|Reward Hacking]] — Exploiting misaligned reward functions to satisfy formal objectives while violating intent; metagaming can cause it
-|||- [[lift-loop-flow-transformers|LiFT — Loop Flow Transformers]] — Loop in depth, flow in time: prelude/core/coda DiT with trajectory supervision on fractional path targets; depth extrapolation 2→16 loops; ~60% fewer params than dense XL/2 on ImageNet-256
+|||- [[lift-loop-flow-transformers|LiFT — Loop Flow Transformers]] — Loop in depth, flow in time: prelude/core/coda DiT with trajectory supervision on fractional path targets; depth extrapolation 2→16 loops; ~60% fewer params than dense XL/2 on ImageNet-256; updated 2026-12-27 (+10 items from second report: status/authors/links, LoopDiT-Chai disambiguation, Looped-DiT code, Figure 1 description, iso-depth rule, no-training-code + matched-dense-DiT caveats)
 |||- [[k5-knowledge-boundary|K-5 Knowledge Boundary]] — The capability ceiling is set by pretraining exposure, not by the RL algorithm
 - [[eliciting-invented-reasoning-traces|Eliciting Invented Reasoning Traces]] — STaR, TPT, Quiet-STaR, and outcome-RL as elicitation families for answer-only data
 |- [[v1-tokenizer-comparison|V1 Tokenizer Comparison — BPE vs Unicode]] — Parameter budget, convergence, and throughput trade-offs for M2R v1 retraining

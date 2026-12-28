@@ -1,7 +1,7 @@
 ---
 title: LiFT — Loop Flow Transformers
 created: 2026-10-13
-updated: 2026-10-13
+updated: 2026-12-27
 type: concept
 tags: [looped-transformer, flow-matching, diffusion-transformer, recurrent-depth, trajectory-supervision, depth-extrapolation, test-time-compute, image-generation]
 sources: [raw/articles/lift-loop-flow-transformers.md]
@@ -17,6 +17,12 @@ state: current
 LiFT (Loop Flow Transformers) partitions a Diffusion Transformer into a fixed prelude, a shared recurrent core, and a coda. Each loop is supervised on a depth-indexed point along the straight path from the model's own initial velocity estimate to the conditional flow-matching target. Training with as few as 2 loops improves when unrolled to 8–16 loops at inference.
 
 Slogan: **"Loop in depth, flow in time."** Recurrent depth becomes a second inference-time knob that can be increased after training without early-exit heads or retraining.
+
+**Status (added 2026-12-27):** Preprint (arXiv:2610.05538v1, submitted 4 Oct 2026). **Not peer-reviewed.** Single-run results on class-conditional ImageNet-256 only. Suitable as a starting point for frontier efficiency / test-time compute scaling experiments, not as a drop-in SOTA recipe.
+
+**Authors (added 2026-12-27):** Derakhshani & Curvo (equal co-authorship); supervision: Burghouts, van de Meent, Snoek (equal). VISLab / AMLab, University of Amsterdam; TNO Intelligent Imaging.
+
+**Links (added 2026-12-27):** [alphaXiv](https://www.alphaxiv.org/abs/2610.05538) · [HF Papers](https://huggingface.co/papers/2610.05538) · Author thread: Pedro Curvo on X, search "LiFT: Loop Flow Transformers" (Oct 2026).
 
 ## Core mechanism
 
@@ -52,6 +58,7 @@ Key design choice: targets are **fractional corrections** (1-s)b + s u*, not ful
 - **Efficiency:** LiFT-L/2 (~270 M, 8 loops, 50 steps, ~28.2 TFLOPs) reaches FID 10.95 vs dense DiT-XL/2 (~675 M, 250 steps, ~59.3 TFLOPs) FID 14.30. ~60% fewer parameters, ~32% fewer training FLOPs, ~52% fewer inference FLOPs.
 - **Scale caveat:** at B/2 the dense model remains stronger. Gains appear at L/2 and XL/2.
 - **Grid sensitivity:** random grids are more robust than fixed grids at large inference K.
+- **Figure 1 (added 2026-12-27):** plots FID vs inference FLOPs for B/2, L/2, XL/2; marker area encodes parameter count, color encodes inference loop count.
 
 ## Relation to prior work
 
@@ -68,7 +75,9 @@ LiFT operates on the [[flow-matching]] framework (Lipman et al., ICLR 2023) with
 || **Looped-DiT** (Chng et al.) | Full u* at every depth | None | Limited (spatial detail erodes) |
 || **Universal Transformer** (Dehghani et al.) | Full target | None | Yes (algorithmic tasks) |
 
-LiFT positions itself between ELT (no teacher-student distillation, continuous depth coordinate) and Looped-DiT (fractional targets, not full u*).
+LiFT positions itself between ELT (no teacher-student distillation, continuous depth coordinate) and Looped-DiT (fractional targets, not full u*). Looped-DiT code: https://github.com/OpenSenseNova/Looped-DiT (linked from the arXiv HTML; arXiv:2609.40305).
+
+**Name-collision caveat (added 2026-12-27):** LiFT's related-work text also discusses a "LoopDiT" (Chai, 2026) — text-to-image looping with prelude/core/coda and MeanFlow final loss, claiming a 260M looped model beats a ~6.5× larger model at ~4.9× lower inference compute. Treat that citation as a **distinct or overlapping system**; verify the PDF bibliography before equating the two.
 
 ### Deep supervision variants
 
@@ -80,6 +89,8 @@ LiFT shares the prelude/core/coda partition pattern with [[looped-transformer]] 
 
 This is analogous to [[iterative-supervision]] (supervise every loop step, not just final output) but with a structured target progression rather than identical targets at each step.
 
+**Rule of thumb (added 2026-12-27):** LiFT cites recent language looped-transformer scaling work (Geiping et al. 2025; SMELT compute-matched MoE looped transformers, arXiv:2609.01343) for the empirical rule that **shared recurrence is worth on the order of half a unique block** under iso-depth comparisons.
+
 ## Limitations
 
 - Only class-conditional ImageNet 256, no CFG, one run per config, analytical FLOPs only.
@@ -87,6 +98,8 @@ This is analogous to [[iterative-supervision]] (supervise every loop step, not j
 - Sequential recurrence may lose wall-clock even when FLOPs drop.
 - Unspecified behavior under CFG, text tokens, video, higher resolution, or few-step distillation.
 - Inference grid is prescribed (uniform). No learned halting or adaptive allocation.
+- **No public training code as of 8 Oct 2026** (added 2026-12-27).
+- Validate any numerical claim against a **matched dense DiT** before attributing gains to the trajectory loss (added 2026-12-27).
 
 ## One-sentence summary
 
