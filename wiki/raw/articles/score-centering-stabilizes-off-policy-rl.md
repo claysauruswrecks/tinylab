@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-23
+sha256: 66ad35e55b570a0e4ba5da5e3ab31b222d98324c1e2b371e505a9f88dda50080
+---
 I’ll pull a few missing paper IDs, implementation notes, and canonical links so the wiki page is complete enough to implement from.# LLM Wiki: Sparse RL Updates, BF16 Absorption, and Why RL Learning Rates Stay Tiny
 
 **Audience:** Hermes agents implementing LLM post-training research (GRPO/PPO/RLVR infra, precision, sparse sync).  

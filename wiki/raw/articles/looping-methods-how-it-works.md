@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 414f729111db1aa08f3bf90239a1fb24bb5444a07edd5862d07921717f1eb46e
+---
 The idea is a self-play loop that searches for *programs* rather than just predicting bytes. The SPP paper trains a forward model: generate Brainfuck, emit bytes, predict those bytes. Cephaloform flips the second role into an inverse model: given a *partially observed* byte string, emit a program that reconstructs the full string. That inverse model is then a reusable “masked model of any 8-bit process” whose hypotheses are executable code.
 
 ## How the loop can actually work

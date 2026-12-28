@@ -2,6 +2,7 @@
 source_url: https://paradigma.inc/research/limite-1b-violetto/
 ingested: 2026-10-06
 sha256: placeholder
+sha256: dffb1acdb078a42849c0a4b57e14e6ef1df7bab682fa1d6e3eaf5ab35da075dd
 ---
 # Limite 1B-Violetto — Paradigma
 

@@ -16,6 +16,7 @@ sources: [raw/research/exposure-bias.md]---
 
 FastSimCoT V35 achieves val loss 0.8208 (best of all experiments) but autoregressive inference collapses to raw byte IDs. The GRU produces correct predictions during teacher forcing but diverges during free-running generation. This is the **exposure bias problem**: the training distribution (ground truth tokens) differs from the inference distribution (self-generated tokens), causing the GRU hidden state to follow different dynamics.
 
+updated: 2026-12-04
 ---
 
 ## 1. Bengio et al. (2015) — Scheduled Sampling

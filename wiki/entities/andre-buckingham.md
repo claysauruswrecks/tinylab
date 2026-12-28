@@ -3,6 +3,9 @@ type: entity
 name: andre-buckingham
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.9
+title: Andre Buckingham
+updated: 2026-12-26
+tags: [memory, hybrid, model]
 ---
 
 # Andre Buckingham

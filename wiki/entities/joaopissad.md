@@ -3,6 +3,9 @@ type: entity
 name: joaopissad
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.2
+title: joaopissad
+updated: 2026-12-26
+tags: []
 ---
 
 # joaopissad

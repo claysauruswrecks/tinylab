@@ -2,6 +2,7 @@
 source_url: https://github.com/karpathy/nanochat
 ingested: 2026-10-06
 sha256: placeholder
+sha256: 393ae7b9351dcf08768cd4e789d8d9cf61bd090820778ceee7c55b9aee579e26
 ---
 # Nanochat — Time to GPT-2, Autoresearch, and Related Agentic Training Research
 

@@ -1,11 +1,13 @@
 # Wiki Index
 
-Total wiki pages: 363
+Total wiki pages: 450
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-28 | Total pages: 363
+> Updated: 2026-12-28 | Total pages: 450
 
 ## Entities
+
+
 <!-- Alphabetical within section -->
 
 - [[factory-pattern|Factory Pattern — _min_cfg()]] — Unified factory creating minimal model configs for all 30 trainable families; rapid benchmarking
@@ -69,6 +71,8 @@ Total wiki pages: 363
 - [[aquarius-lab-softspace|Aquarius Lab Softspace]] — **NEW 2026-12-27** — Boundary-locked reversible substrate claiming 1T-token O(1) KV in 56.88 MiB on RTX 3070; hyperfactor-ipr bijective addressing; Jolt/Pulsar inference; >6,500 Lean 4 theorems; confidence LOW pending reproduction
 
 ## Concepts
+
+
 
 - [[bayesian-recursive-capability-evolution|BRCE]] — Bayesian RSI as inference over latent self-world state; solidSF's October 2026 announcement; low-resource RSI on Raspberry Pi 5
 - [[adaptive-softmax|Adaptive Softmax]] — A factorized output head for large-vocabulary language models that reduces softmax…
@@ -275,6 +279,8 @@ Total wiki pages: 363
 
 ## Looped Transformers (new 2026-09-24)
 
+
+
 - [[coconut-latent-cot|Coconut Latent-CoT]] — Feed last hidden state back as next embedding; continuous thought in latent space
 - [[fixed-point-convergence|Fixed-Point Convergence]] — Adaptive fixed-point convergence halting; det/gamma/expon training modes
 - [[recurrent-looped-transformer|Recurrent Looped Transformer (RLT)]] — Time-looping: carry state from token t to t+1; O(window) KV cache
@@ -289,6 +295,8 @@ Total wiki pages: 363
 - [[token-adaptive-recursion|Token-Adaptive Recursion]] — Lightweight router assigns per-token recursion depth; MoR is the cleanest implementation
 
 ## Bench Methodology (new 2026-09-28)
+
+
 
 - [[4-axis-bench-compose-maxxing|4-Axis Bench/Compose Maxxing]] — Two-tier benchmark: Suite 16 component bench (single core pinned) → Suite 17 composed model bench (full cores); select best by throughput, loss/step, L3 MB, efficiency ratio
 - [[architecture-search-methodology|Architecture Search Methodology]] — Two-tier bench→compose workflow: single-core pinned component bench → multi-core model bench → select best by 4-axis metrics
@@ -318,6 +326,8 @@ Total wiki pages: 363
 - [[intra-interleaved-sparse-attention|INTRA — Interleaved Non-contiguous Token spaRse Attention]] — Scatter/Gather relay groups with CQS-compatible kernels; 1.53× FLUX.1-dev, 3.6–8.4× over MoBA; two-layer graph-theoretic reachability
 
 ## Comparisons
+
+
 
 - [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] — Companion experiments: architecture efficiency vs. data curation precision; design rule for data mixes
 - [[frontier-learning-vs-curriculum-baselines|Frontier Learning vs Curriculum Baselines]] — Frontier learning expands support via mutation+exploration; fixed-pool methods only reweight; PLR is closest prior art; verdict: use frontier learning if task has a parameter vector, AdaRFT/CoDaPO if static set
@@ -362,12 +372,104 @@ Total wiki pages: 363
 - [[counting-memory|Counting Memory]] — CPU-side hashed n-gram table; exact short-range storage; foundation of the 1.55 MB model
 - [[hybrid-fast-slow-memory|Hybrid Fast/Slow Memory]] — Delta rule for content, rotation for position; three-speed hybrid: counting + multipole + looped core
 
+## Summaries
+
+
+- [[m2r-train-all-results|M2R Train-All Results]] — 222 runs analyzed via W&B API; 52 runs with training ≥ 50k tokens
+
 ## Raw Articles
 
-- [[m2r-train-all-results|M2R Train-All Results]] — 222 runs analyzed via W&B API; 52 runs with training ≥ 50k and inference ≥ 50 tok/s; codi (1l, w64) fastest at 639k train / 355 infer; 28 architecture families; V2 pure linear attention model analyzed; context extension strategy for pipeline (NTK-Aware → banded SWA → YaRN)
 
+- [[1-likely-path-proposal|1 Likely Path Proposal]]
+- [[aquarius-lab-softspace-fullstack-2026|Aquarius Lab Softspace Fullstack 2026]]
+- [[arithmetic-tensor-geometry-simplicial-2026|Arithmetic Tensor Geometry Simplicial 2026]]
+- [[bpe-tokenizer-adversarial-vulnerabilities|Bpe Tokenizer Adversarial Vulnerabilities]]
+- [[bpe-tokenizer-adversarial-vulnerabilities-2026|Bpe Tokenizer Adversarial Vulnerabilities 2026]]
+- [[compositional-tokenization-supertokens-2026|Factorized Compositional Tokenization, Supertokens, and Structured Multi-Output Prediction]]
+- [[continual-learning-without-erasure-delta-2026|Continual Learning Without Erasure: Preliminary Empirical Findings from Base-Weight Self-I]]
+- [[corpusmap-entity-centric-navigation|CorpusMap and Entity-Centric Navigation for Agentic Document Search]]
+- [[dust-zeroth-order-pretraining-report-2026|Dust Zeroth Order Pretraining Report 2026]]
+- [[edu-datasets-comparison-k12-math-science|Edu Datasets Comparison for K-12 Math and Science]]
+- [[elicitation-playbook-star-tpt-quiet-star|Elicitation Playbook Star Tpt Quiet Star]]
+- [[ewald-kv-compression-v1-2026|Extreme KV Cache Compression via Shared 4:1 GQA, Signed Hadamard Lloyd-Max Quantization, a]]
+- [[ewald-kv-compression-v2-2026|Extreme KV Cache Compression via Shared 4:1 GQA, Signed Hadamard Lloyd-Max Quantization, S]]
+- [[ewald-kv-compression-v3-2026|Extreme KV Cache Compression via Shared 4:1 GQA, Signed Hadamard Lloyd-Max Quantization, S]]
+- [[factoring-trust-report-2026|Factoring Trust Report 2026]]
+- [[faro-2026-frontier-learning|Frontier Learning source card]]
+- [[flat-inference-report-2026|Flat Inference: Geometric Binary-Counter Monoid KV-Cache Folding for Constant-Memory Long-]]
+- [[flat-inference-screenshot-analysis-2026|Flat Inference Screenshot Analysis 2026]]
+- [[forward-only-pretraining-noise-report-2026|Forward-Only Pretraining of Transformers: Technical Report on the Noise Benchmark and Rodo]]
+- [[frontier_physics_tinylab_llm_mechanisms|General mechanisms and math: LLMs, pretraining, pruning, self-updating weights]]
+- [[gene-extrapolation-scale|GeNE: Context Length Extension via Generalized Extrapolation Scale]]
+- [[growlength|GrowLength: Accelerating LLMs Pretraining by Progressively Growing Training Length]]
+- [[guided-capacity-expansion-spinorflow-report-2026|Guided Capacity Expansion for SpinorFlow AI]]
+- [[guided-capacity-expansion-spinorflow-xpost-2026|Guided Capacity Expansion Guide for SpinorFlow AI]]
+- [[hnets-dynamic-chunking-report-2026|Hnets Dynamic Chunking Report 2026]]
+- [[horizon-kv-tiered-offloading-2026|Horizon Kv Tiered Offloading 2026]]
+- [[hybrid-architectures-analysis-2026|Rethinking the Role of Efficient Attention in Hybrid Architectures]]
+- [[inkling-2-mini-thinkingless-wsp-2026|Inkling 2 Mini Thinkingless: Zero-Training Weight-Space Programming for Reduced Reasoning ]]
+- [[inkling-2-small-psgd-kfac-report-2026|Inkling 2 Small Psgd Kfac Report 2026]]
+- [[jepa-symplectic-efficiency-report-2026|Technical Report: Efficiency Gains via JEPA, Direct Phase-Displacement Solving, and Symple]]
+- [[kronlstm-kronecker-delta-rule-report-2026|Kronecker Delta Rule for Long Context Linear Attention: Technical Report]]
+- [[likely-path-worked-math-pretrain-then-tpt|Likely Path: Natural Worked Math Pretrain Then TPT]]
+- [[linear-mode-connectivity-knowledge-base|Linear Mode Connectivity Knowledge Base]]
+- [[littlelearner-bounded-pretrain-wiki-brief|LittleLearner — Agent Wiki]]
+- [[looped-recurrent-transformers-2026|Looped and Recurrent-Depth Transformers: Prior Art, Methods, and the September 2026 Fronti]]
+- [[looping-methods-empirical-findings|Looping Methods Empirical Findings]]
+- [[looping-methods-how-it-works|Looping Methods How It Works]]
+- [[looping-methods-implementation-guide|Looping Methods Implementation Guide]]
+- [[looping-methods-overview|Looping Methods Overview]]
+- [[looping-methods-what-it-is|Looping Methods What It Is]]
+- [[m2r-benchmark-speed-demon-131k|M2R Benchmark — Speed Demon Analysis (131k Context)]]
+- [[mars-v4-spinor-othello-engine-2026|Technical Report: Mars v4 Native (S^2) Spinor Othello Engine — Architecture, ARM64/NEON Op]]
+- [[memorization-reasoning-synthesis-report-2026|Disentangling Memorization from Reasoning in Large Language Models: A Technical Synthesis ]]
+- [[nanochat-time-to-gpt2-autoresearch|Nanochat — Time to GPT-2, Autoresearch, and Related Agentic Training Research]]
+- [[nanoswe-speedrun-report-2026|Nanoswe Speedrun Report 2026]]
+- [[neural-networks-already-clean-report-2026|Technical Report: Neural Networks Are Already Clean — Interpretability, Recursive Generali]]
+- [[neural-thickets-randopt-report-2026|Technical Report: Neural Thickets, RandOpt, and the Geometry of Post-Training Diversity in]]
+- [[openai-bsd-synthetic-arithmetic-cohomology-report-2026|Technical Report: Synthetic Arithmetic Cohomology and OpenAI Claims on the Full Birch and ]]
+- [[outrageously-small-amx-lm-paper|Outrageously Small Neural Networks on Single-Core AMX]]
+- [[outrageously-small-amx-lm-wiki-brief|Outrageously Small Neural Networks — Agent Wiki]]
+- [[outrageously-small-blog-post|Outrageously Small Neural Networks — Blog Post (Full Extract)]]
+- [[phobos-compact-othello-engine-report-2026|Technical Report: Phobos Compact Othello Engine – MCTS Alignment, ARM64 NEON Inference, Ad]]
+- [[physics-inspired-attention-spinormind-report-2026|Physics-Inspired Attention Mechanisms for Efficient Long-Context Models]]
+- [[pi-attention-periodic-sparse|pi-Attention: Periodic Sparse Transformers for Long-Context Modeling]]
+- [[platonic-manifold-sharpe-2026|Platonic Manifold Sharpe 2026]]
+- [[prolong-long-context-training|ProLong: How to Train Long-Context Language Models (Effectively)]]
+- [[randomized-yarn|Randomized YaRN: Improving Length Generalization for Long-Context Reasoning]]
+- [[rattention-minimal-window|RATTENTION: Minimal Sliding Window Size with Residual Linear Attention]]
+- [[reasoning-with-neural-cellular-automata|Reasoning with Neural Cellular Automata]]
+- [[recursive-self-improvement-overview|Recursive Self Improvement Overview]]
+- [[recursive-self-improvement-working-definition|Recursive Self Improvement Working Definition]]
+- [[relay-forward-only-pretraining-report-2026|Technical Report: Relay — Forward-Only Pretraining Matching Backpropagation on the Noise B]]
+- [[resonance-rope|Resonance RoPE: Improving Context Length Generalization of Large Language Models]]
+- [[score-centering-stabilizes-off-policy-rl|Compare SFT-init vs RL-final in the same dtype used for inference (usually BF16).]]
+- [[self-play-pretraining-zero-data|Self Play Pretraining Zero Data]]
+- [[self-play-program-search-utm-pretraining-swarms|LLM-Wiki: Self-Play Program Search, UTM Pretraining, and Reverse-Engineering Swarms]]
+- [[sliding-window-beats-linear-attention|Sliding-Window Beats Linear Attention]]
+- [[sparse-rl-updates-rl-techniques|Sparse Rl Updates Rl Techniques]]
+- [[special-token-categories-for-reasoning|What special tokens are useful for reasoning models?]]
+- [[special-token-design-principles|I've seen some long special tokens what's up with that? What's the best chars to use for d]]
+- [[specialist-kernel-residual-action-2026|Specialist Kernel Residual Action for Shared Continuous-Time Specialist Runtimes]]
+- [[spinorflow-reference-architecture-xpost-2026|Spinorflow Reference Architecture Xpost 2026]]
+- [[spinorflow-spec-compendium-report-2026|Spinorflow Spec Compendium Report 2026]]
+- [[spinormind-paper-spinor-fields-2026|Spinor Fields Are All Attention Needed: Transformers as Coarse Emulators of Physical Seque]]
+- [[ssd-rope-research-summary|SSD Attention and RoPE — Research Summary]]
+- [[swan-nope-swa-interleaving|SWAN: NoPE + SWA-RoPE Interleaving for Length Extrapolation]]
+- [[synth-pleias-its-all-training|SYNTH — PleIAs "It's All Training"]]
+- [[thermodynamic-limits-reversible-computation-report-2026|Thermodynamic Limits, Reversible Computation, Ledger Costs, and Implications for Local Fro]]
+- [[tinylab_section12_technoshaman|§12. Technoshaman path: bolder hypotheses and a falsifiable experiment ladder]]
+- [[tinylab_section13_deep_jungle|§13. Deep jungle, CPU only: a baker's dozen of falsifiable bets]]
+- [[tinylab_section14_survival|§14. Bonus survival round: nine more posts, nine more cheap kills]]
+- [[token-cues-eliciting-reasoning-base-models|Token Cues for Eliciting Reasoning in Base Models]]
+- [[unicode-encoding-private-use-areas|Unicode Encoding and Private Use Areas]]
+- [[What other edu datasets like mathcamp are good and|What other edu datasets like mathcamp are good and clean?]]
+- [[zero-data-universal-self-play-pretraining|Zero-Data and Universal Self-Play Pretraining]]
+- [[zo-optimization-prior-art-frontier-2026|Zeroth-Order Optimization for Neural Network Training: Prior Art, Dust, Variance-Reduction]]
 
 ## References
+
+
 
 - [[arxiv-index|arXiv Paper Reference Index]] — Master catalog of all 240 arXiv papers referenced across tinylab raw articles, grouped by 19 themes with titles, authors, and relevance
 - [[arxiv-master|arXiv Paper Master Reference]] — Complete list of all 182 arXiv IDs with mention counts, source articles, and context snippets (machine-readable)
@@ -375,6 +477,8 @@ Total wiki pages: 363
 - [[training-summary-v1|Training Summary V1]] — Overview of training experiments and results
 
 ## Research Logs
+
+
 
 - [[2026-12-09-amx-throughput-optimization|AMX Throughput Optimization — GEMM and Dispatch Strategies]] — Diamos blog post analysis: dispatch floor 1.4 µs, 70 MFLOP GEMM minimum, ReLU² vs SiLU, fused kernels. Applied to SSD re-inject architecture: C×C intra-chunk attention is the bottleneck, not SSD ops.
 - [[2026-11-08-throughput-discrepancy-analysis|created: 2026-12-04]] — The simcot model achieves 396,540 tok/s (reported).
@@ -389,12 +493,15 @@ Total wiki pages: 363
 - [[2026-12-01-inference-throughput-benchmark|Inference Throughput Benchmark (16k–128k)]] — Full sweep: 4 modes × 4 seq lengths. Recurrent decode 11–26x faster than eager. torch.compile on generation adds negligible overhead. Prompt compilation gives 1–1.4x speedup.
 - [[2026-12-01-ssd-mamba-cross-reference|SSD vs Mamba (1,2,3) Cross-Reference]] — Validates our SSD implementation against official Mamba papers/code. Matches Mamba-2 except Step 1 uses softmax+RoPE instead of raw linear attention kernel. Recurrent step is algorithmically equivalent.
 - [[2026-11-08-context-extension-sweep|Context Extension Sweep — Raw 4k vs 4k+8x YaRN]] — Empirical comparison: 10 models, 100k tokens, bfloat16 on M4 Max CPU. Raw 4k is faster and produces comparable losses.
+- [[2026-12-13-final-composition-checkpoint-inspection|Final CompositionModel Checkpoint Inspection]] — 2026-12-13; 936K-param d256 composition checkpoint: structure, gradient flow, weight tying verified
 - [[2026-12-27-falsification-audit-verification|Falsification Audit Verification]] — Code-level verification of the external audit: all 11 K0–K10 verdicts invalid; 20 claims confirmed; root causes; fix plan.
 - [[2026-12-09-introspection-results|Introspection Results — composition-d256-l3-r3-w128-optimized-smoketest-light.yaml]] — PyTorch 2.15.0, macOS aarch64, CPU 12 threads, MPS available
 - [[2026-12-09-ssd-bmm-optimization|SSD Backward Optimization: BMM Rewrite Results]] — Replaced torch.einsum with torch.bmm (batched matrix multiply) in the SSD forward pass to…
 - [[2026-12-27-falsification-step4-results|Falsification Suite — Step 4 Results (K3–K10 rewrites)]] — Shared causal backbone fixes; K7/K8 PASS, K3/K6/K9 KILL (K3/K6 in mechanism-wins direction — flagged); K6 nan-verdict bug + Kerr divergence fixed.
 
 ## 2026-11-08: Throughput Discrepancy Analysis
+
+
 - [[2026-12-27-falsification-suite-final-results|Falsification Suite — Final Verified Run]] — > ⚠️ VOID — DO NOT TRUST THESE VERDICTS (added 2026-12-27).
 - [[2026-12-27-implementation-verification|Implementation Verification Report]] — Date: 2026-12-27
 - [[2026-12-27-wiki-trail-assessment|Wiki Articles: Trail vs Blazing Assessment]] — Date: 2026-12-27
@@ -402,11 +509,15 @@ Total wiki pages: 363
 - [Throughput Discrepancy Analysis](research-logs/2026-11-08-throughput-discrepancy-analysis.md) — Why the v0 model is 12x slower than the simcot model on M4 Max.
 ## Queries
 
+
+
 - [[implement-frontier-learning|Implement Frontier Learning]] — Reproduce the training distribution controller (buffer, Zipf sampling, regret-guided mutation, exploration); do not start by changing the GRPO loss; hyperparameter defaults from paper
 - [[6m-klpo-littlecurriculum-playbook|6M KLPO LittleCurriculum Playbook]] — Goal: Elicit short K-5 reasoning in a ~6M decoder. Not a 0.6B finetune. Not Beyond-K-5…
 |- 6M KLPO LittleCurriculum Playbook — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning
 
 ## Analysis
+
+
 - [[all-swa-architecture-analysis|All-SWA Architecture Analysis]] — Are simcot/codi pure all-SWA models, or do they use mixed architectures?
 - [[diamos-v0-datasets|Diamos V0 Training Data — Full Dataset Inventory]] — sources: [tinylab/data/]
 - [[diamos-v0-vs-our-v0|Diamos V0 vs Our V0 — Full Comparison]] — sources: [tinylab/model/]
@@ -418,8 +529,12 @@ Total wiki pages: 363
 - [[swa-architecture-reasoning-research|SWA Architecture + Reasoning Research]] — Our fastest 6-layer models use all-sliding-window attention (allSWA) architecture. The…
 
 ## Articles
+
+
 - [[dataset-special-token-audit|Dataset Loading & Special Token Audit (Part 3)]] — COMMIT ee02dc1 — Replaced dynamic _find_text_column() with explicit _TEXT_COLUMN_MAP.…
 - [[fastsimcot-collapse-experiment-results|FastSimCoT Collapse Experiment Results]] — We tested five approaches to fix autoregressive generation collapse in FastSimCoT models
 
 ## Tasks
+
+
 - [[nfkc-equivalence-trainset|Trainset for NFKC Equivalence Training]] — Build a training dataset that teaches the model to treat NFKC-normalized forms as…

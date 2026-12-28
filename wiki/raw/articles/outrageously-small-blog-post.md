@@ -7,6 +7,8 @@ tags: [cpu-native, amx, tiny-models, moe-collapse, vocab-surgery, sampled-softma
 sources: [https://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html]
 confidence: high
 state: final
+sha256: a296e97e49d31266f65ba7ce79b9faa39433fb03748518bb9b4b272ad69c50c4
+ingested: 2026-11-04
 ---
 
 # Outrageously Small Neural Networks — Blog Post (Full Extract)

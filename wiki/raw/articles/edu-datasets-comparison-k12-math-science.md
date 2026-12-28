@@ -1,7 +1,7 @@
 ---
 source_url: https://perplexity.ai
 ingested: 2026-09-22
-sha256: f8b2c4d6a3e1
+sha256: 80150074a8706b219ea56b031acf58b2b93e223f4235412d097377643bb8cc1c
 ---
 # Edu Datasets Comparison for K-12 Math and Science
 

@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: 901baea089c9e7a8f773c4d8405e8ac82b2c2fde3520e0922464f2b1cea27879
+---
 # pi-Attention: Periodic Sparse Transformers for Long-Context Modeling
 
 Source: arXiv 2511.10696v3, 2025

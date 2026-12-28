@@ -3,6 +3,9 @@ type: concept
 name: exact-lookup-head
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §7.1
+title: Exact Lookup Head
+updated: 2026-12-26
+tags: [transformer, vocabulary, attention, protocol, model, token]
 ---
 
 # Exact Lookup Head

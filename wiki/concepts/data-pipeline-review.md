@@ -7,6 +7,7 @@ sources: []
 confidence: medium
 state: draft
 sources: [raw/references/data-pipeline.md]---
+updated: 2026-12-28
 ---
 
 # Data Pipeline Review — Training, Snapshot Logging, and Record Separation

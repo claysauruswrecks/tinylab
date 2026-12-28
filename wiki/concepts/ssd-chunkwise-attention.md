@@ -5,6 +5,7 @@ type: concept
 tags: []
 state: current
 sources: []
+updated: 2026-12-09
 ---
 
 # SSD — Chunkwise Structured State Space Duality

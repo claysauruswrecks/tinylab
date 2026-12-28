@@ -28,7 +28,7 @@ A systematic procedure for finding and fixing NaN (and Inf) losses and gradients
 |---------|--------|--------|
 | Loss NaN in KLPO | refresh MC records, raise beta to 0.2, clip grads | [[6m-klpo-littlecurriculum-playbook]] |
 | fp16 NaN loss | switch to bf16/fp32, or reduce LR / add grad clip | [[l3-cache-optimization]] |
-| Suspected dead gradients | audit gradient flow per block | [[final-composition-checkpoint-inspection]] |
+| Suspected dead gradients | audit gradient flow per block | [[2026-12-13-final-composition-checkpoint-inspection]] |
 
 ## A debugging ladder
 

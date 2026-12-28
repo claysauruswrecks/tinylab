@@ -1,7 +1,7 @@
 ---
 source_url: https://perplexity.ai
 ingested: 2026-09-21
-sha256: bed1326e6c86
+sha256: 45d83426556b0c928b59103a9d9238718e9a01dd97482e1fed42acfd7899e22b
 ---
 # Applying KLPO to Elicit Reasoning in a 6M Model on LittleCurriculum
 

@@ -1,6 +1,10 @@
 ---
 title: arXiv Paper Reference Index
 description: Master catalog of all 267 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+type: reference
+created: 2026-12-26
+updated: 2026-12-28
+tags: [transformer, attention, halting, memory, model]
 ---
 
 # arXiv Paper Reference Index

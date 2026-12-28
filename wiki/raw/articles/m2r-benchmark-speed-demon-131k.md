@@ -9,6 +9,8 @@ sources:
   - bench/20261106_092836/all_families.jsonl
   - bench/20261104_135649/all_families.jsonl
   - bench/20261106_051455/all_families.jsonl
+sha256: 405f34988d9eff187f47a8edaa584b6eedea0044bfd07ab31fa29ee371a0c4ce
+ingested: 2026-11-07
 ---
 
 # M2R Benchmark — Speed Demon Analysis (131k Context)

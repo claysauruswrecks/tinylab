@@ -3,6 +3,9 @@ type: concept
 name: spiral-2d-codes
 created: 2026-12-26
 source: tinylab_section14_survival.md §14.2 (V4)
+title: Golden and Spiral 2D Quantization Codes
+updated: 2026-12-26
+tags: []
 ---
 
 # Golden and Spiral 2D Quantization Codes

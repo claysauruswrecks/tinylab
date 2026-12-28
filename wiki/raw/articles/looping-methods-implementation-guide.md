@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 0432452e51f7a6e75d238e88a7edaa8c5247c4a0d7d90338ae5d9705320f091b
+---
 I'll pull canonical paper/repo links and a few implementation details so the wiki page is complete enough for an agent to implement from.# Entropy-Vector Steering and Related Activation Control
 
 **Wiki type:** implementation + literature map  

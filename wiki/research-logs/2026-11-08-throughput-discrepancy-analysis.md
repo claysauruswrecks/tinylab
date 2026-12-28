@@ -5,6 +5,8 @@ type: research-log
 tags: []
 state: current
 sources: []
+title: Throughput Discrepancy Analysis — Final Summary
+updated: 2026-12-04
 ---
 
 

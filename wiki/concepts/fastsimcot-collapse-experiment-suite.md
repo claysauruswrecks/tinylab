@@ -7,6 +7,7 @@ sources: []
 confidence: high
 state: draft
 sources: [raw/analysis/fastsimcot-collapse-suite.md]---
+updated: 2026-12-28
 ---
 
 # FastSimCoT Autoregressive Collapse — Experiment Suite

@@ -2,6 +2,7 @@
 source_url: https://arxiv.org/abs/2609.37226
 ingested: 2026-10-06
 sha256: placeholder
+sha256: bed8377178fc13a4e0ece2d8ad19cb8086b633f7fa36593cbfd54290a6fc9a29
 ---
 # CorpusMap and Entity-Centric Navigation for Agentic Document Search
 

@@ -2,6 +2,7 @@
 source_url: https://arxiv.org/abs/2102.11174
 ingested: 2026-10-06
 sha256: placeholder
+sha256: cc3b71e78bbbffde2246ea560ac4298fd49c1cbfc8330db70732af4bb50e7c0d
 ---
 I'll compile a self-contained implementation-oriented report with primary-source links, exact update rules, and the variants an agent would actually code.# Fast Weight Programmers and Linear Transformers
 

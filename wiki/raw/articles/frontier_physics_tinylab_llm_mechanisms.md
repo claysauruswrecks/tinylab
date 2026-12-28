@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-12-26
+sha256: bd2fbefbb1622eb5c1d91721a47a01d9b016aec47dcf79d98670f228d8c62ea5
+---
 # General mechanisms and math: LLMs, pretraining, pruning, self-updating weights
 
 Distilled from cirnosad's MarsMV4 / "CarbonBrain" work and the replication threads on X. Companion to [MarsMV4_mechanisms_report.md](MarsMV4_mechanisms_report.md), which covers the Othello engine in depth.

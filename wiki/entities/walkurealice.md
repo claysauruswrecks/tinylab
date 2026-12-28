@@ -3,6 +3,9 @@ type: entity
 name: WalkureAlice
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §6
+title: WalkureAlice
+updated: 2026-12-27
+tags: [correction, byte-level, benchmark, model, token, math, moe]
 ---
 
 # WalkureAlice

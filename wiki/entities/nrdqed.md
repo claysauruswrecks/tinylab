@@ -4,6 +4,8 @@ name: nrdqed
 created: 2026-12-27
 updated: 2026-12-27
 source: raw/articles/factoring-trust-report-2026.md
+title: nrdqed
+tags: [verification, verified, trust, tim]
 ---
 
 # nrdqed

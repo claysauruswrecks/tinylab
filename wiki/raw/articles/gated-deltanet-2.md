@@ -2,7 +2,7 @@
 title: Gated DeltaNet-2 — Decoupling Erase and Write in Linear Attention
 created: 2026-11-10
 ingested: 2026-11-10
-sha256: 91f57510c0658115aefd50f45d193c11f08935cfe1d9c1a71915b2677e744047
+sha256: 96924842ae8c881a96e70822e5fa28f0e10f9bfe99c569ef37e060c0ffbb1c38
 ---
 # Gated DeltaNet-2: Decoupling Erase and Write in Linear Attention
 

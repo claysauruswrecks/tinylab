@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-12-26
+sha256: 78ee22b79f8ba4fb73e4a7891730e63ddf8aba4bae228d4d7c9f68aa90a5aa39
+---
 # §12. Technoshaman path: bolder hypotheses and a falsifiable experiment ladder
 
 *Companion to [tinylab_llm_mechanisms.md](tinylab_llm_mechanisms.md). §11 there reconstructed the most plausible design behind the posts. This document goes further off the trail on purpose: each idea here is bolder and less supported, but each one comes with a cheap test that can kill it. Nothing here has been run inside tinylab, and nothing has been pushed to the repo.*

@@ -1,7 +1,7 @@
 ---
 source_url: https://x.com/i/grok/share/b34fe34982db4112b6c836197e58598d
 ingested: 2026-09-24
-sha256: a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2
+sha256: 7899435e7b77f024900d754fae9faffaefe60da3c484b08b873b223d006bc06e
 ---
 
 # Looped and Recurrent-Depth Transformers: Prior Art, Methods, and the September 2026 Frontier

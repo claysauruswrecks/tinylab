@@ -4,6 +4,7 @@ state: draft
 created: 2026-12-13
 updated: 2026-12-13
 tags: [lo-go, implementation, plan, ssm, attention, throughput]
+type: concept
 ---
 # LoGo Enable — Implementation Plan
 

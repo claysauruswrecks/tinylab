@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-17
+sha256: 36519655e01d34bff02e6b4b52dda2e65f189a5a98cc0cf596543c9993f9bed2
+---
 # LittleLearner — Agent Wiki
 
 A working brief for agents continuing the **pedagogically bounded pretraining** program opened by Li, Zeller, Prada-Corral, Wiedemer, Mayilvahanan, Cotterell, and Brendel (MPI-IS / ELLIS Tübingen / ETH Zürich), and the claim Jay Hack ([@mathemagic1an](https://x.com/mathemagic1an/status/2090143952418844808)) extracted from it:

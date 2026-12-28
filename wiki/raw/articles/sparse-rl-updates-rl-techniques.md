@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: a95c37fa60e6d869e1c030f5fffe3969409bcaa423a84a3c8847ccc3d8055e55
+---
 I’ll look for papers, threads, and prior observations on sparse RL updates, BF16 rounding, small RL learning rates, and why those rates stay so much lower than SFT/pretrain.The core papers match the post closely. I’ll pull their mechanisms and the thread replies next so the lineage is clear.The observation in that thread is already a research topic with a fairly clear paper trail. The useful split is: **what is empirically true**, **why it looks that way in BF16**, and **why RL still uses tiny steps even if precision were not the issue**.
 
 **The empirical fact predates the precision story.** Mukherjee, Yuan, Hakkani-Tür, and Peng (May 2025) showed that PPO, GRPO, DPO, and several other post-training methods update only about 5–30% of parameters, while SFT on the same models typically moves 85–95%. The updated set overlaps across seeds, datasets, and algorithms more than chance, and training just that subnetwork recovers full RL performance. That is the “most weights don’t change during RL” claim in its original form.

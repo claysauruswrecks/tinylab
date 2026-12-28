@@ -1,4 +1,7 @@
-sha256: 2b73506952c18277bceee6f44e7baa7b9027ab7566e69586942b75237410d813
+---
+sha256: 542b71619005babf1a1686e41ac5275d4df56374c1afa2c5ddd99dfb74bb902e
+ingested: 2026-11-10
+---
 title: INTRA — Interleaved Non-contiguous Token spaRse Attention
 url: https://arxiv.org/abs/2610.34056
 ingested: 2026-11-10

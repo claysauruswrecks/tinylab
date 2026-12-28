@@ -2,7 +2,7 @@
 title: "Kronecker Delta Rule for Long Context Linear Attention — Technical Report"
 created: 2026-12-28
 ingested: 2026-12-28
-sha256: ff66cd3aa06f3b77bc31f90f5fbf2c6b13d569c724c5453f689681812b0be521
+sha256: f28f354714ac4cfe70c00e0753baccf79887e502b96a2d952b23e1ad89615b03
 source: user attachment web-09911955149f0798-pasted.txt
 ---
 

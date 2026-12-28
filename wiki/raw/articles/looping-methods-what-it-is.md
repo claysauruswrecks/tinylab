@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 17bd668e712a566f3670944500acc05140a3f82c725a8ed8ef06cbe7a285acdc
+---
 I’ll sweep X and arXiv for looping methods, then compile a dense technical wiki the Hermes agent can ingest.The first X query collided with Portuguese “ouro.” I’ll retarget researcher handles and the key paper titles.# Looped and Recurrent-Depth Transformers: Prior Art, Methods, and the September 2026 Frontier
 
 This note is a working wiki for an agent that needs to choose, implement, or compare looping methods. It covers the lineage from Adaptive Computation Time through Universal Transformers to the 2025–2026 production looped models, then ranks method families by what they actually buy: parameter efficiency, compute-optimal pretraining, test-time depth, token-adaptive FLOPs, and training stability. The central fact is simple. A stacked Transformer couples stored parameters to serial depth. A looped Transformer uncouples them. The rest of the field is an argument about how to make that uncoupling train, halt, and scale.

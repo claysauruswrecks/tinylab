@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: 075917f58668ff6e13a7a4ec0e83705ce72f4283cf04ca133526b6034b1bbd0a
+---
 # SWAA: Sliding Window Attention Adaptation for FA-Pretrained Models
 
 Source: arXiv 2025, published EMNLP 2026

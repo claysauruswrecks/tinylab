@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 15622d9b7e7abec0c334331626765f2fbbf3054e5dc2b52f401baa96a76ff09f
+---
 **Self-Play Pretraining with Zero Data** is a 2026 proof-of-concept showing that two randomly initialized transformers can co-evolve on purely synthetic byte sequences produced by programs running on a universal Turing machine (UTM), with no natural data ever used in training, yet still exhibit predictable power-law improvements in zero-shot next-token loss on held-out natural modalities plus the emergence of in-context learning.
 
 The work, posted 24–25 September 2026, treats data generation itself as an adaptive search over the space of all computable structure, drawing directly on Solomonoff induction. A generator proposes short programs; a learner trains by ordinary next-token prediction on the resulting byte strings; the generator is updated with RL so that it keeps proposing programs whose outputs sit at the current frontier of what the learner can usefully absorb. The result is an unbounded, compute-limited curriculum whose regularities (repetition, composition, recursion) transfer across domains.

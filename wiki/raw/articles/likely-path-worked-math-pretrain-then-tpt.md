@@ -1,7 +1,7 @@
 ---
 source_url: https://perplexity.ai
 ingested: 2026-09-22
-sha256: a7c3d2e1b9f4
+sha256: da8e28b2edaf86ecd1b8c1e8ebc66bf92326c612f31a519e5df6377cb1e877a2
 ---
 # Likely Path: Natural Worked Math Pretrain Then TPT
 

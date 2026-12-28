@@ -5,6 +5,7 @@ type: research-log
 tags: []
 state: current
 sources: []
+updated: 2026-12-28
 ---
 
 # Mamba-3 Training and Inference Analysis

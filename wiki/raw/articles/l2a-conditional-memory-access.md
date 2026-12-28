@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: 56a83eed8d74c6242f2b4cdb8e433fa11c0aa774d6fe346bd7596caf8990b469
+---
 # L2A: Learning When to Attend — Conditional Memory Access for Long-Context LLMs
 
 Source: arXiv 2603.17484v2, presented at ICML 2026

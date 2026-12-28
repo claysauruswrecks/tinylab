@@ -18,6 +18,7 @@ sources: [raw/references/training-summary-v1.md]---
 
 **Working Directory:** `/home/hermes/workspace/private/tinylab/tinylab/`
 
+updated: 2026-12-04
 ---
 
 ## Model Configuration

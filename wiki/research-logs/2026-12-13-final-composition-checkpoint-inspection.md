@@ -1,3 +1,13 @@
+---
+title: Final CompositionModel Checkpoint Inspection
+created: 2026-12-13
+updated: 2026-12-13
+type: research-log
+tags: [checkpointing, gradient-checkpointing, deeploop, fixed-point, training, efficiency]
+sources: [scripts/inspect_composition_final.py]
+confidence: high
+---
+
 # Final CompositionModel Checkpoint Inspection
 
 **Date:** 2026-12-13  

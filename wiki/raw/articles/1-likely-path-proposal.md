@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-22
+sha256: e73de707629299fdd177640501789176c850b001a6f49ab63d3f2d947ccb2bb6
+---
 The textbook-vs-word-problem distinction matters a lot here. I’ll check what actually sits in common K–12 / math-web corpora and which training routes have produced reasoning without synthesized CoT.Yes on textbooks. No on word-problem *statements*. Those two look similar and they are not.
 
 The English in a MathCAMPS prompt (“Calculate… First find… then…”) is task language. It tells the student what to do. It is not a worked solution. Training `statement → answer` on that text still teaches a lookup, not a procedure. You already measured that: no newlines in answers, no solution field, CoT-ish words live only in the prompt.

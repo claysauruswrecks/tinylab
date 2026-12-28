@@ -2,7 +2,7 @@
 title: Simplified Sparse Attention via Gist Tokens
 created: 2026-11-10
 ingested: 2026-11-10
-sha256: 687c16ed90298e4030cdeb2eefbc5e7464964121c387fcb71252c75c22a1d42b
+sha256: 74bfdbfd7f5d47c9baf343bf4073e2c6792aa8517b88696cfdad0769a425ac1c
 ---
 # Simplified Sparse Attention via Gist Tokens (SSA)
 

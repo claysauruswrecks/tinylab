@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-22
+sha256: 037d5a7543bd06d37711842da687d75d23533f84622778d3a3489d15da7429f2
+---
 <img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
 
 # What special tokens are useful for reasoning models?

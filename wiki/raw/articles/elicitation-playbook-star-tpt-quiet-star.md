@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-22
+sha256: 016589d86c07aa3cf1ab723c8ae7925183cf26c970082faad5bd6b8642879c0e
+---
 The entropy-vector method is a **functional gradient** construction: sample the model’s own continuations, backprop average next-token entropy into the residual stream, then project that gradient onto a mid-rank covariance band and unit-normalize. Related work splits cleanly into contrastive steering, entropy-aware control, unsupervised discovery, gradient-based directions, and orthogonal “purification.”
 
 **Foundational contrastive steering.** Almost all standard vectors are mean differences or PCA of labeled pairs. Activation Addition uses a single prompt pair; Contrastive Activation Addition averages many pairs; Representation Engineering uses LAT/PCA of contrast differences; Inference-Time Intervention selects head directions with probes. Unified evaluations generally find mean-difference CAA the most reliable of these. The entropy vector is aimed at the same intervention site (residual add) but drops the contrast set.

@@ -6,6 +6,8 @@ type: raw article
 tags: [metagaming, evaluation-awareness, reward-seeking, scheming, situational-awareness, alignment-faking, deliberative-alignment, sae-latents, o3, capabilities-rl]
 sources: [https://alignment.openai.com/metagaming/, https://alignment.openai.com/metagaming-latents/]
 confidence: high
+sha256: fee7cc9afed8669daa27bbed64afa4829ed3a09207a9a7c8431835be89ecd1ac
+ingested: 2026-10-12
 ---
 
 # Metagaming in Frontier Models

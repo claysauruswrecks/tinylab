@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: 4d8cfa381b38bf370fa90211c5055ba7d65a89bdc871fd6dad6ab9ab4c09d93b
+---
 # Rethinking the Role of Efficient Attention in Hybrid Architectures
 
 Source: EMNLP 2026, main track. ACL anthology 2026.emnlp-main.2275

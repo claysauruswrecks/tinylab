@@ -2,6 +2,7 @@
 source_url: https://arxiv.org/abs/2608.28444
 ingested: 2026-10-06
 sha256: placeholder
+sha256: 837b9045afcfb982a0254e5b5a0c217e3643d7388f34b91f732c99ba5de9fdb1
 ---
 # Sliding-Window Beats Linear Attention
 

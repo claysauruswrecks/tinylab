@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-27
+sha256: cbe77528c0be7f15465ac4855ede4cec07ee3b1664a79c300b7a6a598af95a86
+---
 # GeNE: Context Length Extension via Generalized Extrapolation Scale
 
 Source: Findings of ACL 2024, "Context Length Extension via Generalized Extrapolation Scale"

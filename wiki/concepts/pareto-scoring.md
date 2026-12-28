@@ -7,6 +7,7 @@ sources: []
 confidence: medium
 state: draft
 sources: [raw/analysis/pareto-scoring.md]---
+updated: 2026-12-28
 ---
 
 # 5-Axis Pareto Scoring

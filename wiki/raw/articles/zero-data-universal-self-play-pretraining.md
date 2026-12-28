@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 23542d4861dde218ab1aae46effd46037e2e2759d28ee90415fd2074654bc6ec
+---
 ```markdown
 ---
 title: Zero-Data and Universal Self-Play Pretraining

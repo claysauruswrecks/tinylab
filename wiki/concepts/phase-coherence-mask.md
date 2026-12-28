@@ -3,6 +3,9 @@ type: concept
 name: phase-coherence-mask
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.6
+title: Phase Coherence Mask (Fold-KV)
+updated: 2026-12-26
+tags: [model]
 ---
 
 # Phase Coherence Mask (Fold-KV)

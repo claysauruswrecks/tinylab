@@ -3,6 +3,9 @@ type: concept
 name: selective-attention
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.8
+title: Selective Attention with Error Certificate
+updated: 2026-12-26
+tags: [correction, attention, verified]
 ---
 
 # Selective Attention with Error Certificate

@@ -1,7 +1,7 @@
 ---
 source_url: https://en.wikipedia.org/wiki/Private_Use_Areas
 ingested: 2026-09-30
-sha256: 758af30ffb474310f5012239c7e731c92d65746fd24f9c5bef06f434b639e689
+sha256: 477670cf1970d26127e0f3505529da67f9ec8cc88733869e3d516ffbf7dcdc78
 ---
 
 # Unicode Encoding and Private Use Areas

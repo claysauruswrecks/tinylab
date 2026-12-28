@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: c678d58b95ca4b54b5b807495b5861c8ad1a1ed726084bbee0b60e5cf68f5754
+---
 I’ll sweep X and arXiv for the strongest current RSI methods, then fold that into a long-form wiki document with full references.# LLM-Wiki: Recursive Self-Improvement Methods
 **Ingest target:** Hermes agent / LLM-wiki skill  
 **Compiled:** 2026-09-30  

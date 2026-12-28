@@ -3,6 +3,9 @@ type: concept
 name: surprise-gated-write
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.4
+title: Surprise-Gated Write Strength
+updated: 2026-12-26
+tags: [verified, memory]
 ---
 
 # Surprise-Gated Write Strength

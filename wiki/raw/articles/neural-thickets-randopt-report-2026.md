@@ -5,6 +5,8 @@ source_sha256: a87ebc46c86b3b4040e76fef32ede87d1f791b8bea7816aeceef02530cf34a38
 captured: 2026-12-28
 doc: 19
 type: raw-capture
+sha256: 883aa75640556538ca17a0257162c39eb41df52792df11a1e57d4a4fc77d45cd
+ingested: 2026-12-28
 ---
 
 > **Verification note (2026-12-28).** Every arXiv ID and headline number in this report was checked against primary sources before indexing.

@@ -3,6 +3,9 @@ type: concept
 name: counting-memory
 created: 2026-12-26
 source: tinylab_section13_deep_jungle.md, tinylab_section14_survival.md
+title: Counting Memory
+updated: 2026-12-27
+tags: [benchmark, engram, memory, model]
 ---
 
 # Counting Memory

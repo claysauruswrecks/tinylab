@@ -2,7 +2,7 @@
 title: MiniCPM-SALA — Hybridizing Sparse and Linear Attention
 created: 2026-11-10
 ingested: 2026-11-10
-sha256: 84f295293ba053ff8a37e2e9adb9aeffbd404b764e196abd340925cef04b9065
+sha256: ff5234129dc6a05ca5121cdb4fa2c51a083b7a6089d4dc0285fe92813bd756a6
 ---
 # MiniCPM-SALA: Hybridizing Sparse and Linear Attention for Efficient Long-Context Modeling
 

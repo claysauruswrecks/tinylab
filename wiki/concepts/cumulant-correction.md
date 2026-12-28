@@ -3,6 +3,9 @@ type: concept
 name: cumulant-correction
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.6
+title: Cumulant Correction (Fold-KV Second-Order Term)
+updated: 2026-12-26
+tags: [correction, multipole, attention, method]
 ---
 
 # Cumulant Correction (Fold-KV Second-Order Term)

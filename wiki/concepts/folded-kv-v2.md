@@ -3,6 +3,9 @@ type: concept
 name: folded-kv-v2
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.7
+title: Fold-KV v2 (ChezRD Revision)
+updated: 2026-12-27
+tags: [verification, correction, verified, math, v2, v1]
 ---
 
 # Fold-KV v2 (ChezRD Revision)

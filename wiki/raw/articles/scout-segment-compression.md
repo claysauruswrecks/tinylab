@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: f431f68b071c612c6c6c5281c36d4a983ee9d9078a2c81d54fa8bf6e8f6e064f
+---
 # SCOUT: Segment Compression for Optimized Utility in Transformers
 
 Source: arXiv 2509.00935, 2025

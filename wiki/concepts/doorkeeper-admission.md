@@ -3,6 +3,9 @@ type: concept
 name: doorkeeper-admission
 created: 2026-12-26
 source: tinylab_section13_deep_jungle.md §13.1 (J2)
+title: Doorkeeper Admission Policy
+updated: 2026-12-26
+tags: [memory, token]
 ---
 
 # Doorkeeper Admission Policy

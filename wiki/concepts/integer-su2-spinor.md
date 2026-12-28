@@ -3,6 +3,9 @@ type: concept
 name: integer-su2-spinor
 created: 2026-12-26
 source: tinylab_section13_deep_jungle.md §13.1 (J6)
+title: Integer SU(2) Spinor Core
+updated: 2026-12-26
+tags: []
 ---
 
 # Integer SU(2) Spinor Core

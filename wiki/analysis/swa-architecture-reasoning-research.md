@@ -16,6 +16,7 @@ sources: [raw/research/swa-reasoning.md]---
 
 Our fastest 6-layer models use **all-sliding-window attention (allSWA)** architecture. The fastest models achieve ~212k train tok/s and 156 infer tok/s (simcot family). We need to understand how to elicit reasoning in SWA models without collapse.
 
+updated: 2026-12-04
 ---
 
 ## 1. Token Cues Elicit Reasoning (Wang et al., Oct 2026)

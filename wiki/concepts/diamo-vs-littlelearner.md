@@ -4,6 +4,10 @@ ingested: 2026-09-30
 status: concept
 state: current
 sources: []
+type: concept
+created: 2026-09-30
+updated: 2026-12-04
+tags: [littlecurriculum, littlelearner, efficiency, reasoning, curation, model, k5, rl]
 ---
 ---
 # Diamos Tiny Net vs LittleLearner — Companion Experiments

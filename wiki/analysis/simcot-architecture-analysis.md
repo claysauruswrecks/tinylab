@@ -27,6 +27,7 @@ sources: [raw/analysis/simcot-architecture.md]---
 **Code:** https://github.com/InternLM/SIM-CoT
 **HuggingFace:** https://huggingface.co/internlm/SIM_COT-GPT2-CODI
 
+updated: 2026-12-04
 ---
 
 ## Internal Analysis: Our SimCoT Architecture Experiment

@@ -3,6 +3,10 @@ title: Looped Mamba-SSD Gradient Flow — Research Findings
 date: 2026-12-06
 authors: [0xgang]
 status: verified
+type: concept
+created: 2026-12-06
+updated: 2026-12-09
+tags: [spectral-norm, stability, deeploop, model]
 ---
 
 # Looped Mamba-SSD Gradient Flow — Research Findings

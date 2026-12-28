@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: 294f3c5b7287182aeed278d1b0ddf4018dd8d9157716c6e1eee929c2b6198701
+---
 # RATTENTION: Minimal Sliding Window Size with Residual Linear Attention
 
 Source: arXiv 2506.15545, 2025

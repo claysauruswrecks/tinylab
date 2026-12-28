@@ -7,6 +7,7 @@ sources: []
 confidence: medium
 state: draft
 sources: [raw/analysis/inference-quality.md]---
+updated: 2026-12-28
 ---
 
 # Inference Quality Assessment — Current Status

@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-12-26
+sha256: 286318b08ba403b77aff5f47f2f0462db918ba9c2afba7f1c2fd7d9ee1e6b870
+---
 # §13. Deep jungle, CPU only: a baker's dozen of falsifiable bets
 
 *Companion to [tinylab_llm_mechanisms.md](tinylab_llm_mechanisms.md) and [§12](tinylab_section12_technoshaman.md). §11 reconstructed the likely design. §12 made bolder bets that need a laptop GPU. §13 goes further off the map with **no GPU at all**: every hypothesis, check and ladder rung runs on a laptop CPU. Nothing here has run inside tinylab, and nothing has been pushed to the repo.*

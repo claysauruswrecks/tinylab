@@ -1,7 +1,7 @@
 ---
 source_url: https://perplexity.ai
 ingested: 2026-09-21
-sha256: 87f3f4e0de9
+sha256: cd738bb9baa551699fc9a37fd86af9ee27ea2ce6ab3ba5443683e777c0b7ff26
 ---
 # What special tokens are useful for reasoning models?
 

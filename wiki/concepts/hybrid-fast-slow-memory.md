@@ -3,6 +3,9 @@ type: concept
 name: hybrid-fast-slow-memory
 created: 2026-12-26
 source: tinylab_section13_deep_jungle.md §13.1 (J9), tinylab_section14_survival.md §14.4
+title: Hybrid Fast/Slow Memory
+updated: 2026-12-26
+tags: [multipole, reasoning, hopfield, memory, hybrid, token]
 ---
 
 # Hybrid Fast/Slow Memory

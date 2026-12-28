@@ -2,6 +2,7 @@
 source_url: https://www.preprints.org/manuscript/202609.2073
 ingested: 2026-10-06
 sha256: placeholder
+sha256: e1c0f5736472a3f5129f39302a81312cdff65e0a225c52e76acc60f06eb754c2
 ---
 I’ll look up the paper and nearby literature so I can trace the prior work it actually builds on.The Bayesian RSI paper solidSF pointed to is publicly listed as *Bayesian Recursive Self-Improvement* (BRCE) on Preprints.org, posted 23 Sep 2026. Its full reference list is not extractable from the landing page, but the abstract itself is a map of the lineage. It does not invent RSI; it recasts RSI as Bayesian inference and belief-space control over a capability archive.
 

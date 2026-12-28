@@ -4,6 +4,8 @@ name: marshallbanang
 created: 2026-12-27
 updated: 2026-12-27
 source: raw/articles/phobos-compact-othello-engine-report-2026.md
+title: marshallbanang
+tags: []
 ---
 
 # marshallbanang

@@ -5,6 +5,7 @@ type: concept
 tags: []
 state: current
 sources: []
+updated: 2026-12-04
 ---
 
 # CODI (Cooperative Discovery Inference) Architecture

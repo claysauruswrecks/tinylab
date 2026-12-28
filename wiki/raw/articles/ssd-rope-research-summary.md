@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-27
+sha256: 22530d5df5dc94bf0085a56157356501be9521c9786c8ec59d59fd3ad6cad0e0
+---
 # SSD Attention and RoPE — Research Summary
 
 ## Overview

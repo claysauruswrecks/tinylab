@@ -3,6 +3,9 @@ type: concept
 name: stair-self-training
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §6.3
+title: STaR-Style Self-Training (Expert Iteration)
+updated: 2026-12-26
+tags: [reasoning, model, math, v2]
 ---
 
 # STaR-Style Self-Training (Expert Iteration)

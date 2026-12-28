@@ -6,6 +6,7 @@ tags: [component-mapping, suite, m2r]
 sources: [raw/articles/grid.py]
 confidence: high
 state: draft
+updated: 2026-12-04
 ---
 
 # M2R Component-to-Suite Mapping

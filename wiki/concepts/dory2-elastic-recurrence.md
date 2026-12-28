@@ -3,6 +3,9 @@ type: concept
 name: dory2-elastic-recurrence
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.9
+title: Dory2.0 Elastic Latent Recurrence
+updated: 2026-12-26
+tags: [distillation, attention, baseline, verified, memory, hybrid, model, bf16]
 ---
 
 # Dory2.0 Elastic Latent Recurrence

@@ -4,6 +4,7 @@ state: draft
 created: 2026-12-13
 updated: 2026-12-13
 tags: [lo-go, ssm, attention, throughput, optimization, mamba-3, ssa]
+type: concept
 ---
 # LoGo Enable — Minimal Impact Plan
 

@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: de55695716cae9bf61d6de620be6f4f329c824012162ac98b34ad1235cbec009
+---
 I'll pull the paper's method details and check how they compare to current frontier architectures.The companion paper looks like the methods source. I’ll pull that plus the RL depth result they reproduced.They describe two families of interventions that try to raise *usable* depth, not just stacked layer count. The companion paper is Chen, Vegesna, Dahal, and Wilson (Sep 2026).
 
 **How they measure depth.** They distinguish raw layer count from *computational* depth: how many layers actually move the predicted distribution. Many later Pre-LN blocks behave like near-identity maps (the “curse of depth”). Their proxy \(d_{\text{lens}}\) uses the logit lens: decode each residual \(h_\ell\) with the unembedding, then find how late the intermediate distribution \(q_\ell\) still differs from the final \(p\):

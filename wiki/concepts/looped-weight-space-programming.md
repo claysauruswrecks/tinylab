@@ -3,6 +3,9 @@ type: concept
 name: looped-weight-space-programming
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §7
+title: Looped Weight-Space Programming
+updated: 2026-12-27
+tags: [transformer, stability, attention, benchmark, model, token, moe]
 ---
 
 # Looped Weight-Space Programming

@@ -22,6 +22,7 @@ After fixing the Pareto scoring system with proper collapse detection and correc
 
 The v0 coconut model with seq_len=512 has val_loss=0.86 (vs best at 0.0001), meaning it never learned anything. The Pareto score now correctly penalizes it by 90%.
 
+updated: 2026-12-04
 ---
 
 ## 1B Token Batch — Final Rankings (10 experiments)

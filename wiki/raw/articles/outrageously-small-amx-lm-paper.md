@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-19
+sha256: 734ebc4b74e31a26a7c7703d6583eaa23f823cf2c9bc4394d5c40b22faf835e1
+---
 # Outrageously Small Neural Networks on Single-Core AMX
 
 **Source:** `https://huggingface.co/gdiamos/amx-reasoning-v1-instruct/resolve/main/paper.pdf`

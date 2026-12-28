@@ -3,6 +3,9 @@ type: concept
 name: chan-welford-merge
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.7
+title: Chan-Welford Pairwise Merge and Downdate
+updated: 2026-12-26
+tags: [verification, verified, v2]
 ---
 
 # Chan-Welford Pairwise Merge and Downdate

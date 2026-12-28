@@ -5,6 +5,7 @@ type: research-log
 tags: []
 state: current
 sources: []
+updated: 2026-12-04
 ---
 
 # SSD Implementation vs Mamba (1, 2, 3) — Cross-Reference Analysis

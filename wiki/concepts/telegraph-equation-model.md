@@ -3,6 +3,9 @@ type: concept
 name: telegraph-equation-model
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §9.5
+title: Telegraph Equation Model (Bioelectric Pattern Recovery)
+updated: 2026-12-26
+tags: [lyapunov, energy, model]
 ---
 
 # Telegraph Equation Model (Bioelectric Pattern Recovery)

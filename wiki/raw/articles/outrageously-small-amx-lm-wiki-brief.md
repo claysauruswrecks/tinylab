@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-17
+sha256: e1464151799bae4edad14836ac562eca4b9662f7cd81de684fc23bad2a3077f4
+---
 # Outrageously Small Neural Networks — Agent Wiki
 
 A working brief for agents continuing Greg Diamos's 2026-09-07 experiment: **hardware-roofline-first tiny LMs**, trained end-to-end on **one Intel AMX core**, showing **early emergence of basic reasoning** and usable passage-grounded QA after ~5.4B tokens.

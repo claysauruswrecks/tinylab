@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-22
+sha256: 29caf776e4004c3dd99a684de10a4917d14e92d4b36f57045f0af80affcc1bf0
+---
 <img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
 
 # What other edu datasets like mathcamp are good and clean?

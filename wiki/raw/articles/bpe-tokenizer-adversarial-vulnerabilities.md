@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 04ac566b5e4a218c19978fe70e6d943ffe7b69295ee8ccfd988709f3f3ef5e93
+---
 I'll run a broad literature sweep across arXiv and related venues for linear mode connectivity, re-basin/permutation alignment, and adjacent mode-connectivity work, then compile an exhaustive second report.# Linear Mode Connectivity — Academic Literature Report
 **Companion ingest for Hermes LLM-wiki skill**  
 **Scope:** arXiv + major ML venues, 2015–2026  

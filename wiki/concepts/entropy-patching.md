@@ -3,6 +3,9 @@ type: concept
 name: entropy-patching
 created: 2026-12-26
 source: tinylab_section13_deep_jungle.md §13.1 (J5)
+title: Entropy Patching
+updated: 2026-12-26
+tags: [byte-level, memory, token]
 ---
 
 # Entropy Patching

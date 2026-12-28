@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 66f31c53af13ac0010ded2405d438b705c130f8eb6b768cbef743af00dec402e
+---
 I'll pull the latest arXiv and X work on self-play, UTM pretraining, program inversion, and related synthesis methods, then fold it into a single ingestible technical wiki.```markdown
 # LLM-Wiki: Self-Play Program Search, UTM Pretraining, and Reverse-Engineering Swarms
 

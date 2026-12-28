@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: 5d1daec4c28772d2183d70e80b6584660bdbbe91c7e0aea4508163eb4d9133f4
+---
 # LoGo: Token-Level Dynamic Local-Global Attention
 
 Source: arXiv 2608.29539, 2026

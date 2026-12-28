@@ -3,6 +3,9 @@ type: concept
 name: dc-centering-quantization
 created: 2026-12-26
 source: tinylab_section14_survival.md §14.2 (V5)
+title: DC Centering for Quantization
+updated: 2026-12-26
+tags: [memory]
 ---
 
 # DC Centering for Quantization

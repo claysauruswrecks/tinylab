@@ -2,6 +2,7 @@
 source_url: https://arxiv.org/abs/2610.06851
 ingested: 2026-10-06
 sha256: placeholder
+sha256: 4e2355b924685de46af5cb5bade66d731f5d58aecd437f766a40d16e0a96939b
 ---
 # Token Cues for Eliciting Reasoning in Base Models
 

@@ -4,6 +4,9 @@ summary: Results from 186 completed experiments in the m2r-train-all-1m project 
 tags: [architecture, benchmark, simcot, codi, lotus, coconut, hybrid, v0, v1, v2, looped-sandwich, composition, allswa, rlt, fprm]
 state: current
 sources: []
+type: concept
+created: 2026-11-01
+updated: 2026-12-04
 ---
 ---
 

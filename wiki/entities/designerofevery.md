@@ -4,6 +4,8 @@ name: designerofevery
 created: 2026-12-26
 updated: 2026-12-27
 source: frontier_physics_tinylab_llm_mechanisms.md §8
+title: designerofevery
+tags: [verification, fixed-point, verified, baoab, model]
 ---
 
 # designerofevery

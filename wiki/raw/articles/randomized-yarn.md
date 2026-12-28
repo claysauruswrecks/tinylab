@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-27
+sha256: cf5aefe5e1d9753192b6a2cc2d07ee4905bb9e473a94332a28f5ce9248c08d12
+---
 # Randomized YaRN: Improving Length Generalization for Long-Context Reasoning
 
 Source: arXiv 2606.23687 (Jun 2026), published EMNLP 2026 Findings as "Randomized YaRN Improves Length Generalization for Long-Context Reasoning"

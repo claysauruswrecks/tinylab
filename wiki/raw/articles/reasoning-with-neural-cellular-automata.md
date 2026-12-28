@@ -2,6 +2,7 @@
 source_url: https://arxiv.org/abs/2609.36126
 ingested: 2026-10-06
 sha256: placeholder
+sha256: 5f207166355dd6eb9ffa08f463394e01eac1d59a91671aaf5246e762d4e5fe14
 ---
 # Reasoning with Neural Cellular Automata
 

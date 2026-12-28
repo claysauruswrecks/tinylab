@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: c1a74e92e0ab6be7e5adcb0e8099f68c2c31d05bfedab83936d5ced3ad2e628a
+---
 # Switch Attention (SwiAttn): Dynamic Fine-Grained Hybrid Transformers
 
 Source: ACL 2026 (aclanthology.org/2026.acl-long.176 and arXiv 2603.26380)

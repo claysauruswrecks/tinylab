@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-24
+sha256: cf8ed577cca7ccae23b36d2f1277d39e14b5a0a38ee4a67e32768f1e4e930844
+---
 BPE “hacks” are not one bug. They are a cluster of mismatches between **what a human sees**, **what a guardrail tokenizes**, and **what the model actually embeds**. A Unicode codepoint table plus atomic specials would kill some of those mismatches and leave others intact. That is why the field has been moving in three directions at once: sanitize Unicode before BPE, make the tokenizer less brittle, or throw the tokenizer away.
 
 ## What people are actually exploiting

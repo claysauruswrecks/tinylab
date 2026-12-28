@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-27
+sha256: 3f1931b31f2d80f0bbcee198639f4e56aa725f84f438b92e7b8ddd9f6aed7e9a
+---
 # ProLong: How to Train Long-Context Language Models (Effectively)
 
 Source: arXiv 2410.02660 (Oct 2024), published ACL 2025 main track as "How to Train Long-Context Language Models (Effectively)"

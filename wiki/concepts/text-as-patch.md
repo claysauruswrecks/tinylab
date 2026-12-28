@@ -3,6 +3,9 @@ type: concept
 name: text-as-patch
 created: 2026-12-26
 source: tinylab_section14_survival.md §14.2 (V9)
+title: Text as Patch for Counting Memory
+updated: 2026-12-26
+tags: [memory, model]
 ---
 
 # Text as Patch for Counting Memory

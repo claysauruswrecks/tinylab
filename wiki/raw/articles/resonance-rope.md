@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-27
+sha256: 353786e5b7ac677609bc055b8689da5902372c53636418387f460ee06ee61f7e
+---
 # Resonance RoPE: Improving Context Length Generalization of Large Language Models
 
 Source: Findings of ACL 2024 (Findings SIG), "Resonance RoPE: Improving Context Length Generalization of Large Language Models"

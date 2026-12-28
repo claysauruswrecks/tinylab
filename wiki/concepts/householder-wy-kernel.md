@@ -3,6 +3,9 @@ type: concept
 name: householder-wy-kernel
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §8.3, §8.6
+title: Householder-WY Kernel
+updated: 2026-12-26
+tags: [memory]
 ---
 
 # Householder-WY Kernel

@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-01
+sha256: 6a3fcc2a5020244a2b752cf8dd45b685dfe5395107cafde2dcdc157ea10de17d
+---
 # SWAN: NoPE + SWA-RoPE Interleaving for Length Extrapolation
 
 Source: arXiv 2504.08719 (Apr 2025), published EMNLP 2025 as "SWAN: An Efficient and Scalable Approach for Long-Context Language Modeling" (EMNLP 2025, main track)

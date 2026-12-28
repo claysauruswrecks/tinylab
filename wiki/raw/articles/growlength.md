@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-11-27
+sha256: 7565d16a4eed76eead0a9275b8f6c230c32900c09b0bf3c951d13b339dcd38e4
+---
 # GrowLength: Accelerating LLMs Pretraining by Progressively Growing Training Length
 
 Source: arXiv 2310.00576 (Oct 2023), submitted to ICLR 2024

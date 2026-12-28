@@ -13,6 +13,9 @@ sources:
     created: 2026-09-30
     type: message
 state: draft
+created: 2026-09-30
+updated: 2026-12-28
+tags: [evaluation, reasoning, benchmark, verified, science, model, grid, math]
 ---
 
 # Verifiable Reasoning Curriculum

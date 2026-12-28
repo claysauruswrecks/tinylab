@@ -6,6 +6,8 @@ type: raw article
 tags: [looped-transformer, flow-matching, diffusion-transformer, recurrent-depth, trajectory-supervision, depth-extrapolation, test-time-compute, image-generation]
 sources: [https://arxiv.org/abs/2610.05538]
 confidence: medium
+sha256: 94168f4f0d0ea6e431005f7e5e7e5c5fe488d040515c02c0da98308191d4a023
+ingested: 2026-10-12
 ---
 
 # LiFT — Loop Flow Transformers

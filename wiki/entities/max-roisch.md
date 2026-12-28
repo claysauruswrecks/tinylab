@@ -3,6 +3,9 @@ type: entity
 name: max-roisch
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §8.6
+title: max_roisch
+updated: 2026-12-26
+tags: [attention]
 ---
 
 # max_roisch

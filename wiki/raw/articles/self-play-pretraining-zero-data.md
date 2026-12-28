@@ -1,7 +1,7 @@
 ---
 source_url: https://arxiv.org/abs/2609.30063
 ingested: 2026-09-25
-sha256: f47fa3dfe949b3ff97b6f1315cd91e728267dd2a7386b448d6d273d23edd1acb
+sha256: 9f71caabbb89a945d6852d5cf7ebf5ef433bddc8f23f38c93a653e5f215b5266
 ---
 Self-Play Pretraining with Zero Data is a 2026 proof-of-concept showing that two randomly initialized transformers can co-evolve on purely synthetic byte sequences produced by programs running on a universal Turing machine (UTM), with no natural data ever used in training, yet still exhibit predictable power-law improvements in zero-shot next-token loss on held-out natural modalities plus the emergence of in-context learning.
 

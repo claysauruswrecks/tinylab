@@ -2,6 +2,7 @@
 source_url: https://arxiv.org/abs/2609.37891
 ingested: 2026-10-06
 sha256: placeholder
+sha256: fd7e5bce308f637877afd4b58af671114778df78a5391cd704ac179a7a9fd5e2
 ---
 # SYNTH — PleIAs "It's All Training"
 

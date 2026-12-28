@@ -3,6 +3,9 @@ type: concept
 name: xnor-popcount-core
 created: 2026-12-26
 source: tinylab_section13_deep_jungle.md §13.1 (J7)
+title: XNOR-Popcount Neural Core
+updated: 2026-12-26
+tags: []
 ---
 
 # XNOR-Popcount Neural Core

@@ -5,6 +5,7 @@ type: research-log
 tags: []
 state: current
 sources: []
+updated: 2026-12-28
 ---
 
 # Mamba-3 Full Model Inference Comparison (2026-12-02)

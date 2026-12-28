@@ -3,6 +3,9 @@ type: concept
 name: snapping-activation
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §7.1
+title: Snapping Activation Function
+updated: 2026-12-26
+tags: [correction, stability]
 ---
 
 # Snapping Activation Function

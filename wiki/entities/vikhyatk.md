@@ -3,6 +3,9 @@ type: entity
 name: vikhyatk
 created: 2026-12-27
 source: inkling-2-small-psgd-kfac report + nitter mirror verification
+title: vikhyatk (@vikhyatk)
+updated: 2026-12-27
+tags: [open-source, efficiency, verified, safety, model, kfac]
 ---
 
 # vikhyatk (@vikhyatk)

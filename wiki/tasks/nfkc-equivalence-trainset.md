@@ -5,6 +5,7 @@ type: task
 tags: [data-engineering, tokenizer, nfc, nfkc, equivalence, training-data]
 sources: [tinylab/data/tokenizer.py, concepts/v1-tokenizer-comparison.md]
 state: TODO
+updated: 2026-11-06
 ---
 
 # Trainset for NFKC Equivalence Training

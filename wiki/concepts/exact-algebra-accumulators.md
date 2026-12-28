@@ -3,6 +3,9 @@ type: concept
 name: exact-algebra-accumulators
 created: 2026-12-26
 source: tinylab_section14_survival.md §14.2 (V8)
+title: Exact Algebra Accumulators (Z_n Organ)
+updated: 2026-12-26
+tags: [token]
 ---
 
 # Exact Algebra Accumulators (Z_n Organ)

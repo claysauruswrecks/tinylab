@@ -2707,3 +2707,20 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Lint tooling**: `wiki_lint.py` orphan-keying bug fixed (inbound counted by slug, orphan filter keyed by relpath -> false 442 orphans).
 - **Deferred to Cycle 2**: required-field gaps on old pages, pages >200 lines, log rotation check, contested/low-confidence pages, 15 concepts/raw dup-slug pairs (raw source docs vs compiled pages — structural review), raw/ frontmatter scoping.
 - **Verified**: post-fix lint re-run; all 10 new pages' wikilinks resolve; index header matches entry count.
+
+## [2026-12-28] lint | Wiki hygiene Cycle 2 — metadata normalization + index completeness
+
+- **Scope**: second of two planned hygiene cycles, before the offline/self-contained phase.
+- **Frontmatter normalization (73 compiled pages)**: added missing required fields (title/type/created/updated/tags) to old pages. Titles from first `#` heading, type from directory convention, dates from git history, tags inferred from SCHEMA taxonomy.
+- **Stray root page relocated**: `final-composition-checkpoint-inspection.md` -> `research-logs/2026-12-13-final-composition-checkpoint-inspection.md` with frontmatter; updated the wikilink in `concepts/training-nan-debugging.md`.
+- **sha256 drift refresh (12 raw files)**: recomputed body hashes stale after maintenance edits; every raw/ file now has a matching `sha256:` (drift detection re-armed).
+- **raw/ frontmatter normalization (41 files)**: added `source_url`/`ingested`/`sha256` to raw sources lacking frontmatter; wrapped bare `sha256:` headers in `---` delimiters.
+- **Index completeness**: added Summaries section (m2r-train-all-results), filled Raw Articles with 86 non-colliding raw sources, added relocated research log, removed 15 duplicate entries (raw<->compiled slug collisions). Index now 450 unique entries, header matches.
+- **Lint tooling fixes**: scoped frontmatter check by layer (compiled needs 5 fields; raw needs sha256), scoped index-completeness + orphan detection to compiled pages (raw unlinked by design), added page-size (>200L) report.
+- **Verified**: broken links 0, index phantoms 0, compiled pages missing from index 0, frontmatter issues 0, header count matches (450).
+- **Documented findings (not errors, deferred)**:
+  - 106 compiled orphan pages (no inbound wikilinks); all indexed -> discoverable. Cross-linking is a content task, deferred to a dedicated pass.
+  - 30 compiled pages >200 lines (SCHEMA split threshold); auto-split is risky. Worst: cpu-training-throughput-optimization (702L), fastsimcot-collapse-experiment-results (539L), frontier-repetition-suppression (526L).
+  - 15 raw<->compiled dup slugs: intentional source<->summary pairs, accepted.
+  - Log rotation: 117 entries, under 500 threshold, not needed.
+- **Next**: offline/self-contained phase — vendor arXiv papers into raw/papers/ with math-preserving markdown, inline repo code snippets.

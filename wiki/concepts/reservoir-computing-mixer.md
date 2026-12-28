@@ -3,6 +3,9 @@ type: concept
 name: reservoir-computing-mixer
 created: 2026-12-26
 source: tinylab_section13_deep_jungle.md §13.1 (J8)
+title: Reservoir Computing Mixer
+updated: 2026-12-26
+tags: []
 ---
 
 # Reservoir Computing Mixer

@@ -1,7 +1,7 @@
 ---
 source_url: https://perplexity.ai
 ingested: 2026-09-21
-sha256: 3c4f0079bea5
+sha256: e73f8cdd560a70c7e5bcbbc4a05e96adfd2f406b9db9868270dbbb316da2b733
 ---
 # I've seen some long special tokens what's up with that? What's the best chars to use for denoting special tokens? Longer is better due to less chance of collision with corpus?
 

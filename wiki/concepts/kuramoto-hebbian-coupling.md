@@ -3,6 +3,9 @@ type: concept
 name: kuramoto-hebbian-coupling
 created: 2026-12-26
 source: frontier_physics_tinylab_llm_mechanisms.md §8.5
+title: Kuramoto-Style Hebbian Coupling
+updated: 2026-12-26
+tags: [verified, memory, model]
 ---
 
 # Kuramoto-Style Hebbian Coupling

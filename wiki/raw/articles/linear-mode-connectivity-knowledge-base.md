@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-09-30
+sha256: 750e1bdbcac4a4d8cae583b063432572548db2cbc001dda8f5cfc217b8bcfd17
+---
 # Linear Mode Connectivity Knowledge Base
 **Source thread:** Rohan Anil (`@_arohan_`) — 2026-09-28  
 **Purpose:** Exhaustive ingest document for Hermes LLM-wiki skill / implementation notes  

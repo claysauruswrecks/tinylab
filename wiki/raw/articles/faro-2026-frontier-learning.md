@@ -6,6 +6,8 @@ type: summary
 tags: [llm, reinforcement-learning, grpo, curriculum, procedural-generation]
 sources: [raw/articles/faro-2026-frontier-learning.md]
 confidence: high
+sha256: a6369867f5cf3d319971067d774440609474e3c2e6a106bfb85a91124e6762de
+ingested: 2026-10-06
 ---
 
 # Frontier Learning source card

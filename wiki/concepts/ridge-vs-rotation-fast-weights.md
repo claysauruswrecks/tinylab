@@ -3,6 +3,9 @@ type: concept
 name: ridge-vs-rotation-fast-weights
 created: 2026-12-26
 source: tinylab_section14_survival.md §14.2 (V6)
+title: Ridge Maps vs Rotations for Fast Weights
+updated: 2026-12-26
+tags: [regression, math]
 ---
 
 # Ridge Maps vs Rotations for Fast Weights

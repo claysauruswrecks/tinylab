@@ -4,6 +4,8 @@ name: zero-shock-growth
 created: 2026-12-26
 updated: 2026-12-27
 source: frontier_physics_tinylab_llm_mechanisms.md §6.3, §9.3
+title: Zero-Shock Model Growth
+tags: [model]
 ---
 
 # Zero-Shock Model Growth

@@ -1,3 +1,8 @@
+---
+source_url: local ingest (no URL recorded)
+ingested: 2026-12-26
+sha256: 080fc288441e57d574f38a16b8fa49569f3573de5f6d1f72a06488d8d7c51475
+---
 # §14. Bonus survival round: nine more posts, nine more cheap kills
 
 *Companion to [tinylab_llm_mechanisms.md](tinylab_llm_mechanisms.md), [§12](tinylab_section12_technoshaman.md) and [§13](tinylab_section13_deep_jungle.md). Same method as before: read each post and everything it links, say what it literally claims, what it hints at, and the closest real mechanism. Then turn the useful parts into CPU-only hypotheses, each with a kill rule, and run the cheap checks here. Nothing here has run inside tinylab; nothing was pushed.*

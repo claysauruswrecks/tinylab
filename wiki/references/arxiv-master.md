@@ -1,6 +1,10 @@
 ---
 title: arXiv Paper Master Reference
 description: Complete list of all 182 arXiv IDs found in tinylab raw articles, with mention counts, source articles, and first context snippet.
+type: reference
+created: 2026-12-26
+updated: 2026-12-26
+tags: []
 ---
 
 # arXiv Paper Master Reference
