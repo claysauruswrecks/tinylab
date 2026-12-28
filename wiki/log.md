@@ -2548,3 +2548,13 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **arxiv-index**: new section 17 "Hierarchical / Byte-Level Models and Learned Tokenization" +4 papers (222→226); **SCHEMA**: Tokenizer family extended; **index**: 404→405
 - **Raw capture**: `hnets-dynamic-chunking-report-2026.md` (sha256 recorded)
 - **Git**: committed
+
+## [2026-12-27] ingest | Forward-Only Pretraining: Noise Speedrun + Rodola's 2.71 s result
+- **Source**: user-provided technical report (sha256 97fc9dd3a2ca8e7f…); Q Labs Noise benchmark, Dust baseline, Emanuele Rodola's faster-than-backprop result
+- **New page**: `concepts/forward-only-pretraining-noise-speedrun.md` (confidence: HIGH — strongest verification of the batch; every checkable claim confirmed against primary sources)
+- **Verified verbatim**: X post 2113150611583594909 (2.71 s vs 4.8 s Adam to val 4.2; five records in a day 4.9→2.7 s; all five optimizations); Relay PR #20 (3.7044 @ 147 s vs backprop 3.7122 ± 0.0089); Noise repo (rules, tracks, 37.7M/30M, BPE-4096, target 4.2→3.5, track-1 record 3.300 beats backprop Adam 3.419 / ANVIL II 3.340); qlabs blog (~4,000× wall-clock reduction 1.76 h→1.6 s); Dust page (virtual population, 10³–10⁴× vs EGGROLL, larger models more population-efficient)
+- **arXiv verified via API**: 2202.08587, 2305.17333 (MeZO), 2607.16612 (Split-FG), 2512.20668 (report's "FOTON" = "Forward Only Learning for Orthogonal NNs"), 2511.01061 (Spyra/Dzwinel)
+- **Corrections/notes**: GEMINI (NIPS 1988, LeCun/Galland/Hinton) verified via proceedings — report's one-liner imprecise (noise at FIRST hidden layer only + per-layer matrix inversion); Hinton Forward-Forward original has no arXiv posting (follow-ups 2501.03176/2307.04205/2301.01452 verified); NOT verified: Cammarata essay, survey repo, 0.25→0.10 ms systems numbers, Gladia affiliation
+- **arxiv-index**: new section 18 "Forward-Only and Backprop-Free Training" +5 papers (226→231); also fixed stale "13 thematic categories" count; **SCHEMA**: new Forward-only training family; **index**: 405→406
+- **Raw capture**: `forward-only-pretraining-noise-report-2026.md` (sha256 recorded)
+- **Git**: committed
