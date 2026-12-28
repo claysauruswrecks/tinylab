@@ -199,6 +199,7 @@ Given MEDIUM confidence rating (claims from primary sources but not independentl
 
 ## Cross-References
 
+- [[phobos-compact-othello-engine]] — **NEW 2026-12-27** — Phobos (~20.7 KB INT8) reported 55–5–40 (+53 Elo) vs MarsV4 on 4 ARM64 phone cores; MCTS policy–value dissociation + NEON tanh-hoisting analysis; confidence LOW (self-reported notes)
 - [[cirnosad]] — Primary author behind CarbonBrain/MarsMV4/SpinorMind ecosystem
 - [[spinor-mind]] — Related physics-inspired LLM by whyarethis/SachekDenis using SU(2) spinor states
 - [[whyarethis]] — Primary author of SpinorMind/Fold-KV; ridge maps for molecular steering

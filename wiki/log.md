@@ -2477,3 +2477,14 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Raw capture**: `thermodynamic-limits-reversible-computation-report-2026.md` (sha256 recorded)
 - **Index**: 395→396 pages; log appended
 - **Git**: committed
+
+## [2026-12-27] ingest | Phobos Compact Othello Engine report
+- **Source**: user-provided technical report (sha256 3869eaa3…); Phobos (~20.7 KB INT8 Othello engine) vs MarsV4, from Gemini-generated notes shared by @marshallbanang
+- **New page**: `concepts/phobos-compact-othello-engine.md` (confidence: LOW — self-reported notes, primary source not independently located) — MCTS policy–value dissociation (0-ply 42% vs 24% only modestly improving MCTS Elo; v4.0 175 vs 154 sims with 0-ply 27%→16%); ARM64 NEON tanh hoisting (776→473 sims/move scalar libm, 748 precomputed = 4.57× MarsV4); Adaptive-K early exit 0.0% (metric mismatch / dead-break hypotheses); SpinorFlow carry-over with Othello caveats; verification table
+- **New entity**: `entities/marshallbanang.md` — source of Phobos notes; origin of MarsV4 discussion (post 2137036337760895027, already cited on MarsV4 page)
+- **Verified**: arXiv 2310.19387 (Takizawa "Othello is Solved") ✓ — **wording flagged**: abstract says "Othello is now solved; perfect play leads to a draw", report says "weakly solved… 36 empty squares"; 2103.17228 OLIVAW ✓; 1711.06583 Liskowski ✓; MarsV4 specs match evaccorp/MarsMV4 README + existing page ✓
+- **Cross-links**: MarsV4 page Cross-References gained Phobos entry; Phobos page links mars-v4-spinor-othello-engine, spinorflow-core-architecture, guided-capacity-expansion
+- **arxiv-index**: +3 papers in section 11 (196→199); full list updated
+- **Raw capture**: `phobos-compact-othello-engine-report-2026.md` (sha256 recorded)
+- **Index**: 396→398 pages (concept + entity); marshallbanang entry moved into Entities section (alphabetical after designerofevery)
+- **Git**: committed

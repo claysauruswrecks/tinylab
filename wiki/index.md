@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 396
+Total wiki pages: 398
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 396
+> Updated: 2026-12-27 | Total pages: 398
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -53,6 +53,7 @@ Total wiki pages: 396
 - [[whyarethis|whyarethis]] — Primary author of SpinorMind/Fold-KV; ridge maps for molecular steering; LLG/living bonds; 3,600+ Lean theorems
 - [[walkurealice|WalkureAlice]] — Chinese concept designer; SU(2)+NoPE+Ternary byte models on CPU; 27-leaf routing; self-state token [感]; zero-shock growth; STaR-style math training
 - [[designerofevery|designerofevery]] — X user; Neon agent replicator; LLG vs Householder-WY TinyStories comparisons; Othello D4-S2-LLG
+- [[marshallbanang|marshallbanang]] — **NEW 2026-12-27** — X user; source of Phobos technical notes; origin of MarsV4 discussion thread
 - [[max-roisch|max_roisch]] — 240+ experiments on RTX 5080; O(5) reflections for S₅ state tracking; Householder-WY fp64 error; null-space continual learning
 - [[joaopissad|joaopissad]] — CarbonVision v3: 86.84% CIFAR-10 at 472K params, zero norm/activations
 |- [[andre-buckingham|Andre Buckingham]] — CerebroCortex JEPA omni-modal memory; Dory2.0-4B AMD NPU port; agents named neon/carbon/helium
@@ -213,6 +214,7 @@ Total wiki pages: 396
 - [[physics-inspired-attention-mechanisms|Physics-Inspired Attention Mechanisms]] — **NEW 2026-12-27** — Statistical-mechanics lineage of attention: softmax = Gibbs max-entropy identity; Hopfield-Lyapunov equivalence (Ramsauer 2008.02217); multipole attention family (Barnes-Hut → H-Transformer/FMA/Multipole-Attn/MSA); unitary RNNs (Arjovsky); SpinorMind unification critique; confidence MEDIUM (established math; critiques unattributed)
 - [[spinorflow-core-architecture|SpinorFlow Core Architecture (Reference Architecture Alpha)]] — **NEW 2026-12-27** — Base spec of the pure-physics unit-sphere fixed-point learner (designerofevery, attributed to cirnosad): S² states, glial unit-ball projection, WK stiffening, critically damped BAOAB μ=6.0, B=2×K=4 looped core, 5 sanity invariants; verified against primary X post; prior-art IDs verified (2106.00906 mislabel noted); confidence LOW (self-reported, no code)
 - [[thermodynamic-limits-of-computation|Thermodynamic Limits of Computation]] — **NEW 2026-12-27** — Landauer bound (2.87e-21 J @300K, recomputed ✓), Bennett reversible simulation + 1989 time-space trade-offs (verified verbatim vs SIAM), Φ_ex excess functional (UNATTRIBUTED, open), reversible AI architectures + adiabatic CMOS + thermodynamic computing (Nature Comms 2025 SPU); confidence MEDIUM (foundations peer-reviewed and verified)
+- [[phobos-compact-othello-engine|Phobos Compact Othello Engine]] — **NEW 2026-12-27** — ~20.7 KB INT8 engine reported 55–5–40 (+53 Elo) vs MarsV4 on ARM64 phones; MCTS policy–value dissociation, NEON tanh hoisting (776→473→748 sims/move), Adaptive-K 0.0% early exit; arXiv IDs verified (Takizawa 'solved' wording flagged); confidence LOW (self-reported notes)
 
 ## Looped Transformers (new 2026-09-24)
 
