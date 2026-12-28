@@ -1,0 +1,15 @@
+{
+  "test": "k6_kerr_channels",
+  "description": "Kerr amplitude-dependent phase vs plain recurrence (audit-fixed)",
+  "seed": 42,
+  "kerr_bpb": 3.4797813991703164,
+  "mlp_bpb": 3.8246811451772174,
+  "gap": 0.344899746006901,
+  "diverged": false,
+  "kerr_params": 329088,
+  "plain_params": 377472,
+  "param_ratio": 0.872,
+  "overlap_fraction": 0.0028,
+  "kill": true,
+  "elapsed_s": 741.1
+}

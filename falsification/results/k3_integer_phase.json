@@ -1,0 +1,25 @@
+{
+  "test": "k3_integer_phase",
+  "description": "Z256 integer phase exactness (audit-fixed: causal backbone, real data)",
+  "seed": 42,
+  "math": {
+    "n_steps": 1000000,
+    "step_turn": "37/256",
+    "int_drift": 0.0,
+    "float_drift": 0.02793972094985442,
+    "float_dtype": "float32, non-dyadic step (2*pi*37/256 rad)",
+    "int_exact": true
+  },
+  "neural": {
+    "z256_bpb": 3.3959624183758814,
+    "float_bpb": 3.8246811451772174,
+    "gap": 0.42871872680133594,
+    "z256_params": 377472,
+    "float_params": 377472,
+    "overlap_fraction": 0.0028
+  },
+  "math_kill": false,
+  "neural_kill": true,
+  "kill": true,
+  "elapsed_s": 598.8
+}

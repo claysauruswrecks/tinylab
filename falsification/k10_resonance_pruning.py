@@ -1,15 +1,31 @@
 #!/usr/bin/env python3
-"""K10: Resonance pruning - prune (w, g) modes by energy vs random.
+"""K10: Resonance pruning — energy-based mode pruning with complex states.
 
-Tests whether energy-based pruning of oscillator modes beats random pruning.
-From 12 H9.
+From the plan (§12 H10, §14 K13):
+  Each resonance mode has an energy E_m = mean amplitude^2 x ||to_d block||.
+  Prune the lowest-energy modes. Expected: E_m pruning keeps bpb within
+  0.03 at 50% pruning. Kill: E_m is no better than random pruning.
 
-From the plan:
-  - Train a 1.5M (w, g) core
-  - Prune 25/50/75% of channels by energy E_m
-  - Fine-tune 500 steps each. Compare to random pruning.
-  - Expected: E_m pruning keeps bpb within 0.03 at 50% pruning
-  - Kill criterion: E_m is no better than random pruning
+FIXED per the 2026-12-27 falsification audit. The original had:
+  1. The "rotation" was real-valued: `h * cos(omega) * gamma` — scaling a
+     real state by cos is amplitude decay, NOT a rotation. Fixed: the
+     state is COMPLEX (h_re, h_im) and the update is a true complex
+     rotation  h' = g * exp(i*omega) * h + Bx  (cos AND sin terms).
+  2. Pruning removed NOTHING: zeroing a mode's state still left its B
+     (input) and to_d (output) weights connected, so pruned modes kept
+     injecting/reading signal. Fixed: a permanent mode_mask zeroes both
+     the B input block and the to_d output block of every pruned mode, so
+     pruned modes contribute exactly nothing (true parameter reduction).
+  3. The bpb threshold used `abs(change) > 0.03`, so a mode pruning that
+     IMPROVED bpb by >0.03 (regularization) was KILLed. Fixed: signed —
+     fail only if energy_50_change > +0.03 (degradation); improvement
+     passes.
+  4. Energy ignored the readout: E_m was mean amplitude^2 only. Fixed:
+     E_m = mean amplitude^2(m) x ||to_d block(m)||, so a loud mode that
+     the readout ignores is not kept.
+
+The "no better than random" kill (best_improvement <= 0) was already
+directionally correct and is kept.
 
 Usage:
     uv run python falsification/k10_resonance_pruning.py
@@ -18,548 +34,286 @@ Usage:
 from __future__ import annotations
 
 import os
-import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ["OMP_NUM_THREADS"] = "12"
+os.environ["MKL_NUM_THREADS"] = "12"
 
+import copy
 import json
 import math
-import random
 import sys
 import time
 from pathlib import Path
 
-# Set threading BEFORE importing torch
-from falsification.threading_utils import setup_threading
-setup_threading(12)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-# Set PyTorch thread count
-from falsification.threading_utils import set_torch_threads
-set_torch_threads(12)
+from falsification.data import load_corpus, overlap_fraction, set_seed
 
+SEED = 42
+D_MODEL = 256
+N_MODES = 32
+D_STATE = 48           # per-mode state width
+TRAIN_BYTES = 256 * 1024
+TEST_BYTES = 64 * 1024
+SEQ_LEN = 64
+EPOCHS = 2
+FT_EPOCHS = 1
+LR = 1e-3
+PRUNE_FRACS = (0.25, 0.50, 0.75)
 
-# ---------------------------------------------------------------------------
-# Data
-# ---------------------------------------------------------------------------
-
-def generate_text(size: int) -> bytes:
-    """Generate synthetic text for testing."""
-    random.seed(42)
-    text = (
-        "The quick brown fox jumps over the lazy dog. A journey of a "
-        "thousand miles begins with a single step. Knowledge is power, "
-        "but wisdom is knowing how to use it. The sky is blue because "
-        "of Rayleigh scattering. Water boils at one hundred degrees at "
-        "sea level. The earth orbits the sun once every three hundred "
-        "sixty five days. The moon reflects sunlight in a periodic cycle. "
-        "Stars burn hydrogen in their cores through nuclear fusion. "
-        "The ocean covers most of the earth surface. "
-    ) * 500
-    return text[:size].encode("utf-8")
-
-
-# ---------------------------------------------------------------------------
-# Resonance core model
-# ---------------------------------------------------------------------------
 
 class ResonanceCore(nn.Module):
-    """Bank of (w, g) oscillator modes for byte prediction.
+    """Complex per-mode resonance states with prunable modes.
 
-    Each mode m has:
-    - w_m: frequency (rotation speed)
-    - g_m: dissipation (amplitude decay)
+    State per mode m: complex h = h_re + i*h_im, shape [B, n_modes, d].
+    Update (true complex rotation with decay):
+        h' = g * exp(i*omega) * h + B_m(x)
+    Readout: to_d maps the masked [h_re, h_im] of all modes -> d_model.
 
-    The core computes: h_m = g_m * exp(i*w_m) * h_m + B_m * x
-
-    Energy of mode m: E_m = ||w_m|| * ||g_m||
-    Modes with high energy contribute more to the output.
+    A pruned mode (mode_mask[m]=0) has its B input block and to_d output
+    block zeroed, so it contributes nothing (permanent pruning).
     """
 
-    def __init__(self, d: int = 128, n_modes: int = 256) -> None:
+    def __init__(self, d_model: int = D_MODEL, n_modes: int = N_MODES,
+                 d: int = D_STATE):
         super().__init__()
-        self.d = d
+        self.d_model = d_model
         self.n_modes = n_modes
+        self.d = d
+        self.B = nn.Linear(d_model, n_modes * 2 * d)      # per-mode complex input
+        self.to_d = nn.Linear(n_modes * 2 * d, d_model)   # per-mode complex output
+        self.omega = nn.Parameter(torch.randn(n_modes, d) * 0.5)
+        self.gamma = nn.Parameter(torch.full((n_modes, d), 2.0))  # sigmoid -> decay
+        self.register_buffer("mode_mask", torch.ones(n_modes))
+        self.mode_amp2 = None  # [n_modes], filled during forward
 
-        # Embedding
-        self.embed = nn.Embedding(256, d)
+    def reset_state(self):
+        z = lambda: torch.zeros(1, self.n_modes, self.d, device=self.mode_mask.device)
+        self.h_re = z()
+        self.h_im = z()
 
-        # Oscillator parameters
-        self.omega = nn.Parameter(torch.randn(n_modes, d) * 0.1)  # frequencies
-        self.gamma = nn.Parameter(torch.full((n_modes, d), 0.9))   # dissipation
+    def prune(self, keep_mask: torch.Tensor):
+        """keep_mask [n_modes] bool: True = keep, False = prune (permanent)."""
+        self.mode_mask.copy_(keep_mask.float())
 
-        # Input projection per mode
-        self.B = nn.Linear(d, n_modes * d, bias=False)
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # x: [B, T, d_model] (already embedded)
+        B, T, _ = x.shape
+        x_modes = self.B(x).view(B, T, self.n_modes, 2, self.d)
+        x_modes = x_modes * self.mode_mask[None, None, :, None, None]  # mask input
+        x_re, x_im = x_modes[..., 0, :], x_modes[..., 1, :]
 
-        # Output projection: flatten modes -> d
-        self.to_d = nn.Linear(n_modes * d, d)
+        cos_w = torch.cos(self.omega)
+        sin_w = torch.sin(self.omega)
+        g = torch.sigmoid(self.gamma)
+        mask_hd = self.mode_mask.repeat_interleave(2 * self.d)  # [n_modes*2d]
 
-        # Byte readout
-        self.readout_weight = nn.Parameter(torch.randn(256, d) * (d ** -0.5))
+        self.reset_state()
+        amp2_sum = torch.zeros(self.n_modes, device=x.device)
+        out = []
+        for t in range(T):
+            h_re, h_im = self.h_re, self.h_im
+            new_re = g * (cos_w * h_re - sin_w * h_im) + x_re[:, t]
+            new_im = g * (sin_w * h_re + cos_w * h_im) + x_im[:, t]
+            self.h_re, self.h_im = new_re, new_im
+            amp2_sum += (new_re ** 2 + new_im ** 2).sum(dim=(0, 2))
+            h_cat = torch.stack([new_re, new_im], dim=2).reshape(B, self.n_modes * 2 * self.d)
+            h_cat = h_cat * mask_hd  # mask readout input (pruned modes -> 0)
+            out.append(self.to_d(h_cat))
+        self.mode_amp2 = amp2_sum / (B * T)  # [n_modes] mean amplitude^2
+        return torch.stack(out, dim=1)  # [B, T, d_model]
+
+
+class ResonanceModel(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.embed = nn.Embedding(256, D_MODEL)
+        self.core = ResonanceCore()
+        self.head = nn.Linear(D_MODEL, 256)
 
     def forward(self, idx: torch.Tensor) -> torch.Tensor:
-        """idx: [B, T] integer tokens -> logits: [B, T, 256].
-
-        Each mode independently rotates and dissipates,
-        then receives input from x via B.
-        """
-        x = self.embed(idx)  # [B, T, d]
-        B, T, d = x.shape
-
-        # Project input to mode space
-        x_modes = self.B(x)  # [B, T, n_modes * d]
-        x_modes = x_modes.reshape(B, T, self.n_modes, d)  # [B, T, n_modes, d]
-
-        # For each mode: h_m = g_m * exp(i*w_m) * h_m + x_m
-        cos_w = torch.cos(self.omega)  # [n_modes, d]
-        g = self.gamma  # [n_modes, d]
-
-        # Build hidden states for all timesteps at once (no in-place)
-        h_all = []
-        h_prev = torch.zeros(B, self.n_modes, d, device=x.device)
-        for t in range(T):
-            rotated = h_prev * cos_w * g  # [B, n_modes, d]
-            h_t = rotated + x_modes[:, t]  # [B, n_modes, d]
-            h_all.append(h_t)
-            h_prev = h_t
-
-        # Stack and project
-        h_final = torch.stack(h_all, dim=1)  # [B, T, n_modes, d]
-        h_flat = h_final.reshape(B, T, self.n_modes * d)
-        h_d = self.to_d(h_flat)  # [B, T, d]
-        logits = h_d @ self.readout_weight.t()  # [B, T, 256]
-        return logits
+        return self.head(self.core(self.embed(idx)))
 
 
-# ---------------------------------------------------------------------------
-# Energy computation
-# ---------------------------------------------------------------------------
+def count_params(model: nn.Module) -> int:
+    return sum(p.numel() for p in model.parameters())
 
-def compute_mode_energy(core: ResonanceCore, sample_input: torch.Tensor) -> torch.Tensor:
-    """Compute energy E_m = (readout_weight)² · mean(amp(h_m)²) for each mode.
 
-    This measures each mode's actual contribution to the output, not just
-    parameter norms. High energy means the mode strongly influences predictions.
-
-    Args:
-        core: Trained ResonanceCore model.
-        sample_input: Sample token indices [B, T] for computing activations.
-
-    Returns:
-        Energy per mode [n_modes].
-    """
+def mode_energy(model: ResonanceModel, tokens: torch.Tensor) -> np.ndarray:
+    """E_m = mean amplitude^2(m) x ||to_d block(m)||, measured on `tokens`."""
+    model.eval()
     with torch.no_grad():
-        x = core.embed(sample_input)  # [B, T, d]
-        B, T, d = x.shape
-
-        # Project input to mode space
-        x_modes = core.B(x)  # [B, T, n_modes * d]
-        x_modes = x_modes.reshape(B, T, core.n_modes, d)  # [B, T, n_modes, d]
-
-        cos_w = torch.cos(core.omega)  # [n_modes, d]
-        g = core.gamma  # [n_modes, d]
-
-        # Run forward pass to get mode activations
-        h_all = []
-        h_prev = torch.zeros(B, core.n_modes, d, device=x.device)
-        for t in range(T):
-            rotated = h_prev * cos_w * g
-            h_t = rotated + x_modes[:, t]
-            h_all.append(h_t)
-            h_prev = h_t
-
-        h_final = torch.stack(h_all, dim=1)  # [B, T, n_modes, d]
-
-        # Mean squared amplitude per mode: mean(amp(h_m)²)
-        # amp(h_m) = ||h_m|| across d dimensions
-        amp_sq = (h_final ** 2).sum(dim=-1)  # [B, T, n_modes]
-        mean_amp_sq = amp_sq.mean(dim=(0, 1))  # [n_modes]
-
-        # Readout weight contribution: (readout_weight)² summed over d
-        # This measures how much each mode's output affects the final logits
-        readout_sq = (core.readout_weight ** 2).sum(dim=-1)  # [256]
-
-        # Energy = mean_amp_sq * (average readout weight magnitude)
-        # Since modes project through to_d then readout, we approximate
-        # the readout contribution as the norm of the readout weights
-        energy = mean_amp_sq * readout_sq.mean()
-
-        return energy
+        model(tokens[:SEQ_LEN].unsqueeze(0))  # populate core.mode_amp2
+    amp2 = model.core.mode_amp2.detach().cpu().numpy()
+    W = model.core.to_d.weight.detach()  # [d_model, n_modes*2d]
+    two_d = 2 * D_STATE
+    # Use the model's actual n_modes, not the module global: keeps this
+    # function correct if N_MODES is ever changed after construction.
+    n_modes = model.core.n_modes
+    norms = np.array([W[:, m * two_d:(m + 1) * two_d].norm().item()
+                      for m in range(n_modes)])
+    return amp2 * norms
 
 
-# ---------------------------------------------------------------------------
-# Pruning strategies
-# ---------------------------------------------------------------------------
-
-def prune_by_energy(core: ResonanceCore, fraction: float, sample_input: torch.Tensor) -> tuple[list[int], dict]:
-    """Prune the lowest-energy modes.
-
-    Args:
-        core: ResonanceCore model.
-        fraction: Fraction of modes to prune (0.25, 0.5, 0.75).
-        sample_input: Sample tokens for energy computation.
-
-    Returns:
-        indices: List of kept mode indices.
-        stats: Pruning statistics.
-    """
-    energy = compute_mode_energy(core, sample_input)
-    n_prune = int(fraction * core.n_modes)
-
-    # Keep highest-energy modes
-    _, sorted_idx = energy.sort(descending=True)
-    kept_idx = sorted_idx[:core.n_modes - n_prune].tolist()
-    pruned_idx = sorted_idx[core.n_modes - n_prune:].tolist()
-
-    return kept_idx, {
-        "kept": len(kept_idx),
-        "pruned": len(pruned_idx),
-        "kept_energy": energy[kept_idx].mean().item(),
-        "pruned_energy": energy[pruned_idx].mean().item(),
-    }
+def iterate_chunks(tokens: torch.Tensor, seq_len: int):
+    n = tokens.shape[0]
+    for start in range(0, n - seq_len, seq_len):
+        yield (tokens[start:start + seq_len].unsqueeze(0),
+               tokens[start + 1:start + seq_len + 1].unsqueeze(0))
 
 
-def prune_random(core: ResonanceCore, fraction: float, seed: int = 42, sample_input: torch.Tensor | None = None) -> tuple[list[int], dict]:
-    """Prune a random fraction of modes.
+def train_model(model: ResonanceModel, tokens: torch.Tensor, epochs: int) -> float:
+    opt = torch.optim.Adam(model.parameters(), lr=LR)
+    total, nb = 0.0, 0
+    for _ in range(epochs):
+        for x, y in iterate_chunks(tokens, SEQ_LEN):
+            opt.zero_grad()
+            loss = F.cross_entropy(model(x).reshape(-1, 256), y.reshape(-1))
+            loss.backward()
+            opt.step()
+            total += loss.item()
+            nb += 1
+    return total / max(nb, 1)
 
-    Args:
-        core: ResonanceCore model.
-        fraction: Fraction of modes to prune.
-        seed: Random seed.
-        sample_input: Optional sample tokens for energy stats.
 
-    Returns:
-        indices: List of kept mode indices.
-        stats: Pruning statistics.
-    """
-    rng = random.Random(seed)
-    all_idx = list(range(core.n_modes))
-    rng.shuffle(all_idx)
-    n_prune = int(fraction * core.n_modes)
+@torch.no_grad()
+def eval_bpb(model: ResonanceModel, tokens: torch.Tensor) -> float:
+    model.eval()
+    total_lp, ntok = 0.0, 0
+    for x, y in iterate_chunks(tokens, SEQ_LEN):
+        logits = model(x)
+        lp = F.log_softmax(logits.reshape(-1, 256), dim=-1).gather(1, y.reshape(-1, 1)).squeeze(1)
+        total_lp += lp.sum().item()
+        ntok += y.numel()
+    return -total_lp / (ntok * math.log(2))
 
-    kept_idx = all_idx[:core.n_modes - n_prune]
-    pruned_idx = all_idx[core.n_modes - n_prune:]
 
-    if sample_input is not None:
-        energy = compute_mode_energy(core, sample_input)
-        stats = {
-            "kept": len(kept_idx),
-            "pruned": len(pruned_idx),
-            "kept_energy": energy[kept_idx].mean().item(),
-            "pruned_energy": energy[pruned_idx].mean().item(),
-        }
+def prune_mask(energy: np.ndarray, frac: float, method: str,
+               n_modes: int) -> torch.Tensor:
+    """keep_mask: True for kept modes. Prune the lowest-energy (or random) frac."""
+    n_prune = int(round(frac * n_modes))
+    keep = torch.ones(n_modes, dtype=torch.bool)
+    if method == "energy":
+        order = np.argsort(energy)          # ascending energy
+        prune_idx = order[:n_prune]
     else:
-        stats = {"kept": len(kept_idx), "pruned": len(pruned_idx)}
-
-    return kept_idx, stats
-
-
-def apply_pruning(core: ResonanceCore, kept_idx: list[int]) -> None:
-    """Apply pruning by setting pruned mode parameters to zero."""
-    mask = torch.zeros(core.n_modes, device=core.omega.device)
-    for idx in kept_idx:
-        mask[idx] = 1.0
-
-    # Zero out pruned modes
-    core.omega.data *= mask.unsqueeze(-1)
-    core.gamma.data *= mask.unsqueeze(-1)
-
-
-# ---------------------------------------------------------------------------
-# Main test
-# ---------------------------------------------------------------------------
-
-def run_k10() -> dict:
-    """Run K10: resonance pruning test.
-
-    Returns:
-        Results dict with pruning comparison.
-    """
-    print("  Generating text...")
-    raw = generate_text(2 * 1024 * 1024)  # 2 MB for speed
-    train = raw[:len(raw) // 2]
-    test = raw[len(raw) // 2:]
-
-    train_tokens = torch.tensor(list(train), dtype=torch.long)
-    test_tokens = torch.tensor(list(test), dtype=torch.long)
-
-    device = torch.device("cpu")
-    train_tokens = train_tokens.to(device)
-    test_tokens = test_tokens.to(device)
-
-    seq_len = 32
-    d_model = 128
-    n_modes = 256
-
-    # ------------------------------------------------------------------
-    # 1. Train full resonance core
-    # ------------------------------------------------------------------
-    print("\n  [1/5] Training full resonance core...")
-    t0 = time.time()
-
-    core = ResonanceCore(d=d_model, n_modes=n_modes).to(device)
-    optimizer = torch.optim.Adam(core.parameters(), lr=0.003)
-
-    train_sub = train_tokens[:10000]
-
-    for epoch in range(3):
-        total_loss = 0.0
-        num_batches = 0
-        for start in range(0, len(train_sub) - seq_len, seq_len):
-            x = train_sub[start:start + seq_len].unsqueeze(0)
-            y = train_sub[start + 1:start + seq_len + 1].unsqueeze(0)
-
-            optimizer.zero_grad()
-            logits = core(x)
-            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
-            loss.backward()
-            optimizer.step()
-            total_loss += loss.item()
-            num_batches += 1
-
-    # Save full model weights for comparison
-    full_state = {k: v.clone() for k, v in core.state_dict().items()}
-    print(f"    Full core trained in {time.time()-t0:.1f}s")
-
-    # Evaluate full core
-    total_lp_full = 0.0
-    full_tokens = 0
-    for start in range(0, len(test_tokens) - seq_len, seq_len):
-        x = test_tokens[start:start + seq_len].unsqueeze(0)
-
-        with torch.no_grad():
-            logits = core(x)
-            probs = F.softmax(logits, dim=-1)
-            y = test_tokens[start + 1:start + seq_len + 1].unsqueeze(0)
-            for t in range(seq_len):
-                p = probs[0, t, y[0, t]].item()
-                total_lp_full += math.log(max(p, 1e-30))
-                full_tokens += 1
-
-    full_bpb = -total_lp_full / (full_tokens * math.log(2))
-    print(f"    Full core bpb: {full_bpb:.4f}")
-
-    # ------------------------------------------------------------------
-    # 2. Test pruning at different fractions
-    # ------------------------------------------------------------------
-    print("\n  [2/5] Testing energy-based pruning...")
-
-    fractions = [0.25, 0.50, 0.75]
-    energy_results = {}
-    random_results = {}
-
-    # Sample input for energy computation
-    # Need 2D shape [B, T] for compute_mode_energy
-    sample_input = train_tokens[:100].unsqueeze(0)  # [1, 100]
-
-    for frac in fractions:
-        # Energy-based pruning
-        core.load_state_dict(full_state)
-        kept_energy, stats_e = prune_by_energy(core, frac, sample_input)
-        apply_pruning(core, kept_energy)
-
-        # Fine-tune 500 steps
-        core_optimizer = torch.optim.Adam(core.parameters(), lr=0.001)
-        for step in range(500):
-            start = random.randint(0, len(train_sub) - seq_len)
-            x = train_sub[start:start + seq_len].unsqueeze(0)
-            y = train_sub[start + 1:start + seq_len + 1].unsqueeze(0)
-
-            core_optimizer.zero_grad()
-            logits = core(x)
-            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
-            loss.backward()
-            core_optimizer.step()
-
-        # Evaluate
-        total_lp = 0.0
-        tokens = 0
-        for start in range(0, len(test_tokens) - seq_len, seq_len):
-            x = test_tokens[start:start + seq_len].unsqueeze(0)
-
-            with torch.no_grad():
-                logits = core(x)
-                probs = F.softmax(logits, dim=-1)
-                y = test_tokens[start + 1:start + seq_len + 1].unsqueeze(0)
-                for t in range(seq_len):
-                    p = probs[0, t, y[0, t]].item()
-                    total_lp += math.log(max(p, 1e-30))
-                    tokens += 1
-
-        energy_bpb = -total_lp / (tokens * math.log(2))
-        energy_results[frac] = {
-            "bpb": energy_bpb,
-            "bpb_change": energy_bpb - full_bpb,
-            "stats": stats_e,
-        }
-        print(f"    Energy prune {frac*100:.0f}%: bpb={energy_bpb:.4f}, "
-              f"change={energy_bpb-full_bpb:+.4f}")
-
-    # ------------------------------------------------------------------
-    # 3. Test random pruning
-    # ------------------------------------------------------------------
-    print("\n  [3/5] Testing random pruning...")
-
-    for frac in fractions:
-        core.load_state_dict(full_state)
-        kept_random, stats_r = prune_random(core, frac, seed=42)
-        apply_pruning(core, kept_random)
-
-        # Fine-tune 500 steps
-        core_optimizer = torch.optim.Adam(core.parameters(), lr=0.001)
-        for step in range(500):
-            start = random.randint(0, len(train_sub) - seq_len)
-            x = train_sub[start:start + seq_len].unsqueeze(0)
-            y = train_sub[start + 1:start + seq_len + 1].unsqueeze(0)
-
-            core_optimizer.zero_grad()
-            logits = core(x)
-            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
-            loss.backward()
-            core_optimizer.step()
-
-        # Evaluate
-        total_lp = 0.0
-        tokens = 0
-        for start in range(0, len(test_tokens) - seq_len, seq_len):
-            x = test_tokens[start:start + seq_len].unsqueeze(0)
-
-            with torch.no_grad():
-                logits = core(x)
-                probs = F.softmax(logits, dim=-1)
-                y = test_tokens[start + 1:start + seq_len + 1].unsqueeze(0)
-                for t in range(seq_len):
-                    p = probs[0, t, y[0, t]].item()
-                    total_lp += math.log(max(p, 1e-30))
-                    tokens += 1
-
-        random_bpb = -total_lp / (tokens * math.log(2))
-        random_results[frac] = {
-            "bpb": random_bpb,
-            "bpb_change": random_bpb - full_bpb,
-            "stats": stats_r,
-        }
-        print(f"    Random prune {frac*100:.0f}%: bpb={random_bpb:.4f}, "
-              f"change={random_bpb-full_bpb:+.4f}")
-
-    # ------------------------------------------------------------------
-    # 4. Compare energy vs random
-    # ------------------------------------------------------------------
-    print("\n  [4/5] Comparing energy vs random pruning...")
-
-    comparison = {}
-    for frac in fractions:
-        energy_gap = energy_results[frac]["bpb"] - full_bpb
-        random_gap = random_results[frac]["bpb"] - full_bpb
-        improvement = random_gap - energy_gap  # positive = energy is better
-
-        comparison[frac] = {
-            "energy_bpb": energy_results[frac]["bpb"],
-            "energy_change": energy_gap,
-            "random_bpb": random_results[frac]["bpb"],
-            "random_change": random_gap,
-            "improvement": improvement,
-        }
-        print(f"    {frac*100:.0f}%: energy={energy_gap:+.4f}, "
-              f"random={random_gap:+.4f}, diff={improvement:+.4f}")
-
-    # Check if energy pruning is better than random at 50%
-    best_improvement = max(c["improvement"] for c in comparison.values())
-
-    # bpb threshold gate: E_m pruning should keep bpb within 0.03 of full at 50%
-    # This is the plan's expected criterion (§12 H9)
-    energy_50_change = comparison[0.50]["energy_change"]
-    bpb_threshold_pass = abs(energy_50_change) <= 0.03
-
-    return {
-        "full_bpb": full_bpb,
-        "energy_results": energy_results,
-        "random_results": random_results,
-        "comparison": comparison,
-        "best_improvement": best_improvement,
-        "bpb_threshold_pass": bpb_threshold_pass,
-        "energy_50_change": energy_50_change,
-    }
+        rng = np.random.default_rng(SEED)
+        prune_idx = rng.choice(n_modes, size=n_prune, replace=False)
+    keep[torch.tensor(prune_idx)] = False
+    return keep
 
 
 def main() -> None:
     print("=" * 70)
-    print("K10: Resonance pruning - energy-based vs random mode pruning")
+    print("K10: Resonance pruning — energy vs random, complex states")
     print("=" * 70)
+    set_seed(SEED)
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:TRAIN_BYTES]
+    test = corpus[TRAIN_BYTES:TRAIN_BYTES + TEST_BYTES]
+    frac_overlap = overlap_fraction(train, test)
+    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
+          f"overlap (32-byte windows): {frac_overlap:.4f}")
+    train_tokens = torch.tensor(list(train), dtype=torch.long)
+    test_tokens = torch.tensor(list(test), dtype=torch.long)
 
     t0 = time.time()
-    results = run_k10()
+
+    # Train the unpruned baseline.
+    print("\n  Training baseline (unpruned)...")
+    torch.manual_seed(SEED)
+    baseline = ResonanceModel()
+    n_params = count_params(baseline)
+    base_loss = train_model(baseline, train_tokens, EPOCHS)
+    baseline_bpb = eval_bpb(baseline, test_tokens)
+    print(f"    baseline: params={n_params:,} loss={base_loss:.3f} "
+          f"bpb={baseline_bpb:.4f} ({time.time() - t0:.1f}s)")
+
+    # Measure per-mode energy on the trained baseline.
+    energy = mode_energy(baseline, train_tokens)
+    print(f"    energy: min={energy.min():.3e} max={energy.max():.3e}")
+
+    results = {"baseline": baseline_bpb}
+    for frac in PRUNE_FRACS:
+        for method in ("energy", "random"):
+            torch.manual_seed(SEED)
+            model = copy.deepcopy(baseline)
+            keep = prune_mask(energy, frac, method, baseline.core.n_modes)
+            model.core.prune(keep)
+            active = int(keep.sum().item())
+            ft_loss = train_model(model, train_tokens, FT_EPOCHS)
+            bpb = eval_bpb(model, test_tokens)
+            results[f"{method}_{frac}"] = bpb
+            print(f"    {method} @{frac:.0%} ({active}/{baseline.core.n_modes} modes): "
+                  f"bpb={bpb:.4f} (Δ={bpb - baseline_bpb:+.4f})")
+
     elapsed = time.time() - t0
+
+    # Comparisons.
+    energy_50_change = results["energy_0.5"] - baseline_bpb      # signed
+    improvements = {f: results[f"random_{f}"] - results[f"energy_{f}"]
+                    for f in PRUNE_FRACS}                          # >0 = energy better
+    best_improvement = max(improvements.values())
+
+    # Kill criteria.
+    kill_no_improvement = best_improvement <= 0          # energy must beat random
+    kill_bpb_threshold = energy_50_change > 0.03         # SIGNED (audit fix #3)
+    kill = kill_no_improvement or kill_bpb_threshold
 
     print(f"\n{'=' * 70}")
     print("RESULTS SUMMARY")
     print("=" * 70)
-    print(f"  Full core bpb:     {results['full_bpb']:.4f}")
-    print(f"\n  Energy vs Random comparison:")
-    for frac, comp in results["comparison"].items():
-        print(f"    {frac*100:.0f}% prune: energy={comp['energy_change']:+.4f}, "
-              f"random={comp['random_change']:+.4f}, "
-              f"improvement={comp['improvement']:+.4f}")
+    print(f"  Baseline bpb:        {baseline_bpb:.4f}  ({n_params:,} params)")
+    for f in PRUNE_FRACS:
+        print(f"  energy @{f:.0%}: {results[f'energy_{f}']:.4f}  |  "
+              f"random @{f:.0%}: {results[f'random_{f}']:.4f}  |  "
+              f"improvement: {improvements[f]:+.4f}")
+    print(f"  energy_50_change (signed): {energy_50_change:+.4f} bpb")
+    print(f"  best_improvement (energy vs random): {best_improvement:+.4f} bpb")
+    print(f"  Kill (energy no better than random): {kill_no_improvement}")
+    print(f"  Kill (energy_50 degradation > 0.03): {kill_bpb_threshold}")
+    print(f"\n  Time: {elapsed:.1f}s")
 
-    print(f"\n  Best improvement:  {results['best_improvement']:+.4f}")
-    print(f"  Time:              {elapsed:.1f}s")
-
-    # Kill criteria (from §12 H9):
-    # 1. Energy pruning no better than random (best_improvement <= 0)
-    # 2. bpb threshold: E_m pruning should keep bpb within 0.03 at 50%
-    kill_no_improvement = results["best_improvement"] <= 0
-    kill_bpb_threshold = not results["bpb_threshold_pass"]
-    kill = kill_no_improvement or kill_bpb_threshold
-
-    print(f"\n  Kill criteria:")
-    print(f"    Energy no better than random: {'PASS' if not kill_no_improvement else 'KILL'}")
-    print(f"    bpb within 0.03 at 50%: {'PASS' if results['bpb_threshold_pass'] else 'KILL'}")
-    print(f"    (actual change at 50%: {results['energy_50_change']:+.4f})")
-
-    # Save results
     results_dir = Path(__file__).parent / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
-    results_file = results_dir / "k10_resonance_pruning.json"
-
     output = {
         "test": "k10_resonance_pruning",
-        "description": "Resonance mode pruning",
-        "full_bpb": results["full_bpb"],
-        "energy_results": {
-            str(k): {"bpb": v["bpb"], "bpb_change": v["bpb_change"]}
-            for k, v in results["energy_results"].items()
-        },
-        "random_results": {
-            str(k): {"bpb": v["bpb"], "bpb_change": v["bpb_change"]}
-            for k, v in results["random_results"].items()
-        },
-        "comparison": {
-            str(k): {
-                "energy_bpb": v["energy_bpb"],
-                "random_bpb": v["random_bpb"],
-                "improvement": v["improvement"],
-            }
-            for k, v in results["comparison"].items()
-        },
-        "best_improvement": results["best_improvement"],
+        "description": "Energy-based resonance mode pruning, complex states (audit-fixed)",
+        "seed": SEED,
+        "baseline_bpb": baseline_bpb,
+        "n_params": n_params,
+        "results": {k: round(v, 4) for k, v in results.items()},
+        "energy_50_change": energy_50_change,
+        "improvements": {str(k): round(v, 4) for k, v in improvements.items()},
+        "best_improvement": best_improvement,
+        "kill_no_improvement": kill_no_improvement,
+        "kill_bpb_threshold": kill_bpb_threshold,
         "kill": kill,
-        "elapsed_s": elapsed,
+        "overlap_fraction": round(frac_overlap, 4),
+        "elapsed_s": round(elapsed, 1),
     }
-
+    results_file = results_dir / "k10_resonance_pruning.json"
     with open(results_file, "w") as f:
         json.dump(output, f, indent=2)
     print(f"\n  Results saved to {results_file}")
 
     if kill:
-        print(f"\n  VERDICT: KILL - energy pruning is not better than random.")
-        print("  The spectroscopy claim fails.")
+        print(f"\n  VERDICT: KILL — energy pruning is not better than random "
+              f"(best improvement {best_improvement:+.4f}) or 50% pruning "
+              f"degrades by {energy_50_change:+.4f} bpb (> 0.03).")
         sys.exit(1)
     else:
-        print(f"\n  VERDICT: PASS - energy pruning improves over random by "
-              f"{results['best_improvement']:+.4f} bpb.")
+        print(f"\n  VERDICT: PASS — energy pruning beats random by "
+              f"{best_improvement:+.4f} bpb and 50% pruning change is "
+              f"{energy_50_change:+.4f} bpb (<= 0.03).")
         sys.exit(0)
 
 

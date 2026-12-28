@@ -1,0 +1,18 @@
+{
+  "test": "k7_z256_phases",
+  "description": "Z256 STE-quantized phase vs float phase (audit-fixed: causal backbone)",
+  "seed": 42,
+  "Z256": {
+    "bpb": 3.822964842043366,
+    "n_params": 377472
+  },
+  "float32": {
+    "bpb": 3.8246811451772174,
+    "n_params": 377472
+  },
+  "z256_bpb": 3.822964842043366,
+  "gap": 0.0017163031338514045,
+  "overlap_fraction": 0.0028,
+  "kill": false,
+  "elapsed_s": 918.8
+}

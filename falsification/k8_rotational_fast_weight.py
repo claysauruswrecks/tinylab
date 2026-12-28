@@ -1,15 +1,37 @@
 #!/usr/bin/env python3
-"""K8: Rotational fast weights — Cayley rotation vs delta rule.
+"""K8: Rotational fast-weight update vs delta-rule fast-weight update.
 
-Tests whether rotational fast weights stay orthogonal and beat delta rule.
-From §12 H7.
+From the plan (§12 H7):
+  Compare a rotational fast-weight update (Cayley transform, preserves
+  orthogonality) against the standard delta-rule update. Expected:
+  equivalent bpb and no drift at 4x length. Kill: bpb >0.02 worse at
+  training length.
 
-From the plan:
-  - Write a rotational fast weight: R <- Cay(eta A) R where A = 1/2(vy^T - yv^T), y = Rk
-  - Replace half the heads' delta-rule memory with rotational fast weights
-  - Compare bpb and norm drift at 4x training length
-  - Expected: Equal bpb and no drift at 4x length
-  - Kill criterion: bpb >0.02 worse at training length
+FIXED per the 2026-12-27 falsification audit. The original had:
+  1. The rotation arm stored `self.lr` but never used it — the Cayley
+     generator was built WITHOUT the learning-rate scale, so the two
+     arms did not take comparable update steps. Fixed: the generator is
+     now A = 0.5 * lr * (v y^T - y v^T) / B.
+  2. `k = v = x[:, t, :]` — key and value were the SAME tensor (a
+     degenerate self-association). Fixed: separate learned projections
+     W_k, W_v.
+  3. `R.data` persisted across chunks/epochs with no reset, so the
+     fast-weight state was contaminated by earlier training data.
+     Fixed: R is a buffer (fast-weight STATE, not a trained Parameter)
+     reset to its init at the start of every sequence/chunk.
+  4. The kill used `abs(gap)`, so the rotation arm being BETTER by
+     >0.02 bpb also KILLed. Fixed: directional — kill only if the
+     rotation arm is WORSE than the delta arm by >0.02 bpb at training
+     length (the plan says "bpb >0.02 worse").
+
+Drift is reported for BOTH arms under BOTH metrics (||R^T R - I||
+orthogonality violation and ||R - I||) so the comparison is apples-to-
+apples; the rotation hypothesis predicts the rotation arm keeps
+||R^T R - I|| ~ 0 while the delta arm's grows.
+
+Note (faithfulness): the original initialized the delta arm at 0.1*I and
+the rotation arm at I; that asymmetry is kept as-is (the audit did not
+flag it) but both drift metrics are reported so it can be inspected.
 
 Usage:
     uv run python falsification/k8_rotational_fast_weight.py
@@ -17,320 +39,269 @@ Usage:
 
 from __future__ import annotations
 
-
-# Set threading BEFORE importing torch
 import os
+
 os.environ["OMP_NUM_THREADS"] = "12"
 os.environ["MKL_NUM_THREADS"] = "12"
-os.environ["OPENBLAS_NUM_THREADS"] = "12"
-os.environ["NUMEXPR_NUM_THREADS"] = "12"
-
-import sys
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import json
 import math
-import random
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from falsification.data import load_corpus, overlap_fraction, set_seed
 
-# ---------------------------------------------------------------------------
-# Data
-# ---------------------------------------------------------------------------
-
-def generate_text(size: int) -> bytes:
-    """Generate synthetic text for testing."""
-    random.seed(42)
-    text = (
-        "The quick brown fox jumps over the lazy dog. A journey of a "
-        "thousand miles begins with a single step. Knowledge is power, "
-        "but wisdom is knowing how to use it. The sky is blue because "
-        "of Rayleigh scattering. Water boils at one hundred degrees at "
-        "sea level. The earth orbits the sun once every three hundred "
-        "sixty five days. The moon reflects sunlight in a periodic cycle. "
-        "Stars burn hydrogen in their cores through nuclear fusion. "
-        "The ocean covers most of the earth surface. "
-    ) * 500
-    return text[:size].encode("utf-8")
+SEED = 42
+D = 64
+INNER_LR = 0.01      # fast-weight update step (the "lr" that was unused)
+TRAIN_BYTES = 256 * 1024
+TEST_BYTES = 64 * 1024
+SEQ_LEN = 64
+EPOCHS = 2
+SLOW_LR = 1e-3
+LENGTH_MULT = 4      # evaluate at 4x training length
 
 
-# ---------------------------------------------------------------------------
-# Fast weight modules
-# ---------------------------------------------------------------------------
-
+# ----------------------------------------------------------------------
+# Fast-weight modules (R is STATE: a buffer, reset per sequence)
+# ----------------------------------------------------------------------
 class DeltaRuleFastWeight(nn.Module):
-    """Delta-rule fast weight memory.
+    """Delta-rule fast weight: R <- R + lr * (v - R k) k^T."""
 
-    Updates: R <- R + eta * (v - R k) k^T
-    This is the standard delta-rule for key-value storage.
-    """
-
-    def __init__(self, d: int, lr: float = 0.01) -> None:
+    def __init__(self, d: int, lr: float = INNER_LR):
         super().__init__()
         self.d = d
         self.lr = lr
-        self.R = nn.Parameter(torch.eye(d) * 0.1)
+        self.register_buffer("R", torch.eye(d) * 0.1)
+
+    def reset(self):
+        self.R.copy_(torch.eye(self.d, device=self.R.device) * 0.1)
 
     def forward(self, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-        """Retrieve value for key k.
-
-        Args:
-            k: Key tensor [B, d]
-            v: Value tensor [B, d]
-
-        Returns:
-            Retrieved value [B, d]
-        """
-        out = self.R @ k.t()  # [d, B]
-        # Delta rule update
-        error = v - out.t()  # [B, d]
-        update = self.lr * torch.einsum("bi,bj->ij", error, k)  # [d, d]
-        self.R.data += update
-        return out.t()  # [B, d]
-
-    def norm_drift(self) -> float:
-        """Measure norm drift from identity."""
-        return (self.R.data - torch.eye(self.d, device=self.R.device)).norm().item()
+        out = k @ self.R.t()                       # retrieve R k  [B, d]
+        error = v - out
+        self.R.data += self.lr * (error.t() @ k)   # lr * (v - Rk) k^T
+        return out
 
 
 class RotationalFastWeight(nn.Module):
-    """Rotational fast weight using Cayley transform.
+    """Rotational fast weight: R <- Cayley(lr * A) R, A = (v y^T - y v^T)/2.
 
-    Updates: R <- Cay(eta A) R where A = 1/2(vy^T - yv^T), y = Rk
-
-    The Cayley transform ensures R stays orthogonal (a rotation).
-    A = 1/2(vy^T - yv^T) is skew-symmetric, so Cay(eta A) is orthogonal.
+    A is skew-symmetric, so Cayley(lr*A) is orthogonal: R stays a
+    rotation (no norm drift). lr now scales the generator (audit fix).
     """
 
-    def __init__(self, d: int, lr: float = 0.01) -> None:
+    def __init__(self, d: int, lr: float = INNER_LR):
         super().__init__()
         self.d = d
         self.lr = lr
-        self.R = nn.Parameter(torch.eye(d))
+        self.register_buffer("R", torch.eye(d))
+
+    def reset(self):
+        self.R.copy_(torch.eye(self.d, device=self.R.device))
 
     def _cayley(self, A: torch.Tensor) -> torch.Tensor:
-        """Cayley transform: (I - A/2)^{-1} (I + A/2).
-
-        For small A, this is approximately exp(A).
-        Ensures the result is orthogonal.
-        """
-        I = torch.eye(A.shape[0], device=A.device)
+        I = torch.eye(A.shape[0], device=A.device, dtype=A.dtype)
         half_A = A / 2
-        left = I - half_A
-        right = I + half_A
         try:
-            X = torch.linalg.solve(left, right)
+            return torch.linalg.solve(I - half_A, I + half_A)
         except RuntimeError:
-            X = I + A + 0.5 * A @ A
-        return X
+            return I + A + 0.5 * (A @ A)
 
     def forward(self, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-        """Retrieve value for key k, then update R.
+        y = k @ self.R.t()                         # retrieve R k  [B, d]
+        # Skew-symmetric generator, SCALED BY lr (audit fix #1).
+        A = 0.5 * self.lr * (v.t() @ y - y.t() @ v) / k.shape[0]
+        self.R.data = self._cayley(A) @ self.R.data
+        return y
 
-        Args:
-            k: Key tensor [B, d]
-            v: Value tensor [B, d]
-
-        Returns:
-            Retrieved value [B, d]
-        """
-        # Retrieve for all samples at once
-        y = self.R @ k.t()  # [d, B]
-
-        # Build skew-symmetric generator for batch
-        # A = 1/B * sum_b 1/2(v_b y_b^T - y_b v_b^T)
-        vy_t = torch.einsum("bi,bj->ij", v, y)  # [d, d]
-        yv_t = torch.einsum("bi,bj->ij", y, v)  # [d, d]
-        A = 0.5 * (vy_t - yv_t) / k.shape[0]  # [d, d] average over batch
-
-        # Cayley transform and update
-        Cay_A = self._cayley(A)
-        self.R.data = Cay_A @ self.R.data
-
-        return y.t()  # [B, d]
-
-    def norm_drift(self) -> float:
-        """Measure how far R is from orthogonal."""
-        RtR = self.R.data.t() @ self.R.data
-        return (RtR - torch.eye(self.d, device=self.R.device)).norm().item()
-
-
-# ---------------------------------------------------------------------------
-# Models
-# ---------------------------------------------------------------------------
 
 class FastWeightModel(nn.Module):
-    """Simple byte model with fast weight memory.
+    """Byte model with fast-weight memory: embed -> W_k/W_v -> fw -> norm
+    -> tied readout. R is reset at the start of every sequence."""
 
-    Embedding -> fast weight memory -> norm -> tied readout.
-    """
-
-    def __init__(self, d: int = 64, use_rotation: bool = False) -> None:
+    def __init__(self, d: int = D, use_rotation: bool = False):
         super().__init__()
         self.d = d
         self.embed = nn.Embedding(256, d)
-        if use_rotation:
-            self.fw = RotationalFastWeight(d, lr=0.01)
-        else:
-            self.fw = DeltaRuleFastWeight(d, lr=0.01)
+        self.w_k = nn.Linear(d, d, bias=False)     # audit fix #2: k != v
+        self.w_v = nn.Linear(d, d, bias=False)
+        self.fw = RotationalFastWeight(d) if use_rotation else DeltaRuleFastWeight(d)
         self.norm = nn.LayerNorm(d)
         self.readout_weight = nn.Parameter(torch.randn(256, d) * (d ** -0.5))
 
-    def forward(self, idx: torch.Tensor) -> torch.Tensor:
-        x = self.embed(idx)  # [B, T, d]
-        B, T, d = x.shape
+    def reset_state(self):
+        self.fw.reset()
 
+    def forward(self, idx: torch.Tensor) -> torch.Tensor:
+        self.reset_state()                         # audit fix #3: per-sequence reset
+        x = self.embed(idx)                        # [B, T, d]
+        B, T, d = x.shape
         outputs = []
         for t in range(T):
-            k = x[:, t, :]  # [B, d]
-            v = x[:, t, :]  # [B, d] (self-supervised)
-            out = self.fw(k, v)  # [B, d]
-            out = self.norm(out)
-            outputs.append(out)
+            k = self.w_k(x[:, t, :])               # [B, d]
+            v = self.w_v(x[:, t, :])               # [B, d]
+            out = self.fw(k, v)                    # [B, d]
+            outputs.append(self.norm(out))
+        h = torch.stack(outputs, dim=1)            # [B, T, d]
+        return h @ self.readout_weight.t()         # [B, T, 256]
 
-        x = torch.stack(outputs, dim=1)  # [B, T, d]
-        logits = x @ self.readout_weight.t()  # [B, T, 256]
-        return logits
+    @torch.no_grad()
+    def state_drift(self) -> dict:
+        R = self.fw.R.data
+        I = torch.eye(self.d, device=R.device)
+        return {
+            "orthogonality_violation": (R.t() @ R - I).norm().item(),  # ||R^T R - I||
+            "identity_drift": (R - I).norm().item(),                   # ||R - I||
+        }
 
 
-# ---------------------------------------------------------------------------
-# Main test
-# ---------------------------------------------------------------------------
+# ----------------------------------------------------------------------
+# Train / eval helpers
+# ----------------------------------------------------------------------
+def _batches(tokens: torch.Tensor, seq_len: int):
+    n = tokens.shape[0]
+    for start in range(0, n - seq_len - 1, seq_len):
+        chunk = tokens[start:start + seq_len + 1]
+        yield chunk[:-1].unsqueeze(0), chunk[1:].unsqueeze(0)
 
-def run_k8() -> dict:
-    """Run K8: rotational fast weights vs delta rule test.
 
-    Returns:
-        Results dict with delta and rotational bpb + norm drift.
-    """
-    print("  Generating text...")
-    raw = generate_text(2 * 1024 * 1024)  # 2 MB for speed
-    train = raw[:len(raw) // 2]
-    test = raw[len(raw) // 2:]
+def train_model(model: nn.Module, tokens: torch.Tensor, seq_len: int,
+                epochs: int) -> float:
+    opt = torch.optim.Adam(model.parameters(), lr=SLOW_LR)
+    total, nb = 0.0, 0
+    for _ in range(epochs):
+        for x, y in _batches(tokens, seq_len):
+            opt.zero_grad()
+            logits = model(x)
+            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
+            loss.backward()
+            opt.step()
+            total += loss.item()
+            nb += 1
+    return total / max(nb, 1)
 
-    train_tokens = torch.tensor(list(train), dtype=torch.long)
-    test_tokens = torch.tensor(list(test), dtype=torch.long)
 
-    device = torch.device("cpu")
-    train_tokens = train_tokens.to(device)
-    test_tokens = test_tokens.to(device)
-
-    seq_len = 32
-    d_model = 64
-
-    results = {}
-
-    for name, use_rotation in [("delta_rule", False), ("rotational", True)]:
-        print(f"\n  [1/2] Training {name} model...")
-        t0 = time.time()
-
-        model = FastWeightModel(d=d_model, use_rotation=use_rotation).to(device)
-        optimizer = torch.optim.Adam(model.parameters(), lr=0.005)
-
-        train_sub = train_tokens[:10000]
-
-        for epoch in range(3):
-            total_loss = 0.0
-            num_batches = 0
-            for start in range(0, len(train_sub) - seq_len, seq_len):
-                x = train_sub[start:start + seq_len].unsqueeze(0)
-                y = train_sub[start + 1:start + seq_len + 1].unsqueeze(0)
-
-                optimizer.zero_grad()
-                logits = model(x)
-                loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
-                loss.backward()
-                optimizer.step()
-                total_loss += loss.item()
-                num_batches += 1
-
-        # Evaluate at 4x training length
-        print(f"    Evaluating at 4x training length...")
-        total_lp = 0.0
-        tokens = 0
-        eval_len = min(len(test_tokens), seq_len * 4)
-
-        for start in range(0, eval_len - seq_len, seq_len):
-            x = test_tokens[start:start + seq_len].unsqueeze(0)
-            y = test_tokens[start + 1:start + seq_len + 1].unsqueeze(0)
-
-            with torch.no_grad():
-                logits = model(x)
-                probs = F.softmax(logits, dim=-1)
-                for t in range(seq_len):
-                    p = probs[0, t, y[0, t]].item()
-                    total_lp += math.log(max(p, 1e-30))
-                    tokens += 1
-
-        bpb = -total_lp / (tokens * math.log(2))
-        norm_drift = model.fw.norm_drift()
-        elapsed = time.time() - t0
-        results[name] = {"bpb": bpb, "tokens": tokens, "norm_drift": norm_drift, "elapsed_s": elapsed}
-        print(f"    {name:>12s}: bpb = {bpb:.4f}, norm_drift = {norm_drift:.6f} ({elapsed:.1f}s)")
-
-    gap = abs(results["rotational"]["bpb"] - results["delta_rule"]["bpb"])
-
-    return {**results, "gap": gap}
+@torch.no_grad()
+def eval_bpb(model: nn.Module, tokens: torch.Tensor, seq_len: int) -> float:
+    """bpb on `tokens`, resetting state once per seq_len window."""
+    model.eval()
+    total_lp, total_tok = 0.0, 0
+    for x, y in _batches(tokens, seq_len):
+        logits = model(x)
+        lp = F.log_softmax(logits, dim=-1).gather(2, y.unsqueeze(-1)).squeeze(-1)
+        total_lp += lp.sum().item()
+        total_tok += y.numel()
+    return -total_lp / (total_tok * math.log(2))
 
 
 def main() -> None:
     print("=" * 70)
-    print("K8: Rotational fast weights - Cayley rotation vs delta rule")
+    print("K8: Rotational vs delta-rule fast-weight update")
     print("=" * 70)
+    set_seed(SEED)
+    torch.manual_seed(SEED)
+
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:TRAIN_BYTES]
+    test = corpus[TRAIN_BYTES:TRAIN_BYTES + TEST_BYTES]
+    frac = overlap_fraction(train, test)
+    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
+          f"overlap (32-byte windows): {frac:.4f}")
+
+    train_tokens = torch.tensor(list(train), dtype=torch.long)
+    test_tokens = torch.tensor(list(test), dtype=torch.long)
 
     t0 = time.time()
-    results = run_k8()
+    arms = {}
+    for name, use_rot in (("delta", False), ("rotational", True)):
+        print(f"\n  Training {name} arm...")
+        ta = time.time()
+        torch.manual_seed(SEED)
+        model = FastWeightModel(d=D, use_rotation=use_rot)
+        loss = train_model(model, train_tokens, SEQ_LEN, EPOCHS)
+        bpb_train_len = eval_bpb(model, test_tokens, SEQ_LEN)
+        arms[name] = {
+            "model": model,
+            "avg_loss": loss,
+            "bpb_train_len": bpb_train_len,
+            "train_s": round(time.time() - ta, 1),
+        }
+        print(f"    {name}: loss={loss:.3f} | bpb@{SEQ_LEN}={bpb_train_len:.4f} | "
+              f"{arms[name]['train_s']}s")
+
+    # Directional gap (audit fix #4): rotation WORSE than delta by >0.02 -> kill.
+    gap = arms["rotational"]["bpb_train_len"] - arms["delta"]["bpb_train_len"]
+    kill = gap > 0.02
+
+    # 4x-length stability check: one long sequence per arm, report bpb + drift.
+    eval_len = SEQ_LEN * LENGTH_MULT
+    print(f"\n  Evaluating at {LENGTH_MULT}x length ({eval_len} tokens)...")
+    for name in ("delta", "rotational"):
+        model = arms[name]["model"]
+        long_seq = test_tokens[:eval_len + 1]
+        with torch.no_grad():
+            model.reset_state()
+            logits = model(long_seq[:-1].unsqueeze(0))
+            y = long_seq[1:].unsqueeze(0)
+            lp = F.log_softmax(logits, dim=-1).gather(2, y.unsqueeze(-1)).squeeze(-1)
+            bpb_long = -lp.sum().item() / (y.numel() * math.log(2))
+        drift = model.state_drift()
+        arms[name]["bpb_4x"] = bpb_long
+        arms[name]["drift"] = drift
+        print(f"    {name}: bpb@{eval_len}={bpb_long:.4f} | "
+              f"||R^T R - I||={drift['orthogonality_violation']:.4f} | "
+              f"||R - I||={drift['identity_drift']:.4f}")
+
     elapsed = time.time() - t0
 
     print(f"\n{'=' * 70}")
     print("RESULTS SUMMARY")
     print("=" * 70)
-    print(f"  Delta rule bpb:      {results['delta_rule']['bpb']:.4f}")
-    print(f"  Delta rule drift:    {results['delta_rule']['norm_drift']:.6f}")
-    print(f"  Rotational bpb:      {results['rotational']['bpb']:.4f}")
-    print(f"  Rotational drift:    {results['rotational']['norm_drift']:.6f}")
-    print(f"  BPB gap:             {results['gap']:.4f}")
-    print(f"  Time:                {elapsed:.1f}s")
+    print(f"  Delta:      bpb@{SEQ_LEN}={arms['delta']['bpb_train_len']:.4f}")
+    print(f"  Rotational: bpb@{SEQ_LEN}={arms['rotational']['bpb_train_len']:.4f}")
+    print(f"  Gap (rotational - delta): {gap:+.4f} bpb "
+          f"({'rotation WORSE' if gap > 0 else 'rotation better/equal'})")
+    print(f"  Kill criterion (rotation worse by >0.02 at train length): "
+          f"{'PASS' if not kill else 'KILL'}")
+    print(f"\n  Time: {elapsed:.1f}s")
 
-    # Kill criterion: bpb >0.02 worse at training length
-    kill = results["gap"] > 0.02
-
-    print(f"\n  Kill criterion (gap >0.02 bpb): {'PASS' if not kill else 'KILL'}")
-
-    # Save results
     results_dir = Path(__file__).parent / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
-    results_file = results_dir / "k8_rotational_fast_weight.json"
-
     output = {
         "test": "k8_rotational_fast_weight",
-        "description": "Rotational fast weights",
-        "delta_rule_bpb": results["delta_rule"]["bpb"],
-        "delta_rule_drift": results["delta_rule"]["norm_drift"],
-        "rotational_bpb": results["rotational"]["bpb"],
-        "rotational_drift": results["rotational"]["norm_drift"],
-        "gap": results["gap"],
+        "description": "Rotational (Cayley) vs delta-rule fast weight (audit-fixed)",
+        "seed": SEED,
+        "delta_bpb": arms["delta"]["bpb_train_len"],
+        "rotational_bpb": arms["rotational"]["bpb_train_len"],
+        "gap": gap,
+        "delta_bpb_4x": arms["delta"]["bpb_4x"],
+        "rotational_bpb_4x": arms["rotational"]["bpb_4x"],
+        "delta_drift": arms["delta"]["drift"],
+        "rotational_drift": arms["rotational"]["drift"],
+        "overlap_fraction": round(frac, 4),
         "kill": kill,
-        "elapsed_s": elapsed,
+        "elapsed_s": round(elapsed, 1),
     }
-
+    results_file = results_dir / "k8_rotational_fast_weight.json"
     with open(results_file, "w") as f:
         json.dump(output, f, indent=2)
     print(f"\n  Results saved to {results_file}")
 
     if kill:
-        print(f"\n  VERDICT: KILL - rotational is {results['gap']:.4f} bpb worse than delta rule.")
-        print("  The rotational fast weight claim fails.")
+        print(f"\n  VERDICT: KILL — rotational fast weight is {gap:+.4f} bpb "
+              f"worse than delta (> 0.02) at training length.")
         sys.exit(1)
     else:
-        print(f"\n  VERDICT: PASS - rotational is within {results['gap']:.4f} bpb of delta rule.")
+        print(f"\n  VERDICT: PASS — rotational fast weight is within 0.02 bpb "
+              f"of delta ({gap:+.4f}).")
         sys.exit(0)
 
 

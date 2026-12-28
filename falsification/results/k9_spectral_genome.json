@@ -1,0 +1,16 @@
+{
+  "test": "k9_spectral_genome",
+  "description": "Spectral genome kernel parameterization in a causal model (audit-fixed)",
+  "seed": 42,
+  "genome_bpb": 3.6517904639120653,
+  "genome_params": 81584,
+  "genome_d": 128,
+  "dense_bpb": 3.469036641672121,
+  "dense_params": 83584,
+  "dense_d": 64,
+  "gap": 0.18275382223994452,
+  "param_ratio": 0.976,
+  "overlap_fraction": 0.0028,
+  "kill": true,
+  "elapsed_s": 426.7
+}

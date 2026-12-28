@@ -1,0 +1,21 @@
+{
+  "test": "k8_rotational_fast_weight",
+  "description": "Rotational (Cayley) vs delta-rule fast weight (audit-fixed)",
+  "seed": 42,
+  "delta_bpb": 4.322621378428725,
+  "rotational_bpb": 3.6027126993051373,
+  "gap": -0.7199086791235874,
+  "delta_bpb_4x": 4.943151492461777,
+  "rotational_bpb_4x": 3.8546626322267077,
+  "delta_drift": {
+    "orthogonality_violation": 1292185.25,
+    "identity_drift": 1138.7369384765625
+  },
+  "rotational_drift": {
+    "orthogonality_violation": 0.0003639678761828691,
+    "identity_drift": 7.088901996612549
+  },
+  "overlap_fraction": 0.0028,
+  "kill": false,
+  "elapsed_s": 265.8
+}
