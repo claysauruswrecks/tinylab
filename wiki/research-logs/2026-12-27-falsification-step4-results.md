@@ -46,9 +46,12 @@
 
 **F6 — K10 passes by a noise-level margin.** Energy pruning beats random by +0.0019 bpb at 75% only; random is better at 25% (−0.0101) and 50% (−0.0081). The criterion ("energy must beat random somewhere") passes, but a 0.002 bpb single-seed margin does not distinguish the methods. Do not build on "energy pruning > random" from this result.
 
-## Suite status after step 4
+## Suite status after step 4 + step 5 re-run
 
 **All 11 tests re-run with fixed code: 8 PASS, 3 KILL.**
 PASS: K0, K1, K2, K4, K5 (`0135b38`), K7, K8, K10 (this step).
 KILL: K3, K6, K9 (this step) — K3/K6 in the mechanism-wins direction (flag F1), K9 a clean mechanism failure.
-Next: the full `run_all.py` re-run (step 5) before any C/C++ port target is picked.
+
+**Step 5 complete:** full `run_all.py` re-run (2026-12-27, commit `a9c8e47`): 11/11 tests executed, 8 passed / 3 killed / 0 errors; `summary.json` matches the individual runs; every metric reproduces exactly (only timing fields differ). `run_all.py` exit code 1 is its expected "killed hypotheses exist" signal, not a failure. Legacy voided-suite JSONs untracked in `1ddd8f3`.
+
+**Port decision input:** the audit's "hold the C/C++ port" condition is lifted for verdict validity. K9 is a genuine mechanism failure (do not port). K3/K6 mechanisms win on one seed/corpus (flag F1) — not portable on this evidence; needs a second seed and a larger corpus first.
