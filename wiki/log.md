@@ -339,8 +339,8 @@ The term "M2R" conflated three distinct things: (1) the AMX paper/repo, (2) our 
 ## [2026-09-30] ingest | 2 messages from Discord — reasoning architecture research plan
 
 ### New entity pages
-- [[open-r1-math-220k]] — OpenR1-Math-220k dataset: 220k math problems with 2-4 DeepSeek-R1 verified traces; core training dataset
-- [[open-thoughts-114k]] — OpenThoughts-114k cross-domain CoT dataset: 114k items (math, code, science, puzzles) with verified traces
+- open-r1-math-220k — OpenR1-Math-220k dataset: 220k math problems with 2-4 DeepSeek-R1 verified traces; core training dataset
+- open-thoughts-114k — OpenThoughts-114k cross-domain CoT dataset: 114k items (math, code, science, puzzles) with verified traces
 
 ### New concept pages
 - [[reasoning-architecture-research-plan]] — Comprehensive reasoning architecture research plan: three-claim design, verifiable curriculum, contamination controls, evaluation battery (BBH, MuSR, ARC, GSM8K, MATH-500, GPQA), private benchmark, CoT format, minimal experiment plan
@@ -353,10 +353,10 @@ The term "M2R" conflated three distinct things: (1) the AMX paper/repo, (2) our 
 ## [2026-09-30] ingest | Hermes LLM-Wiki Ingest Pack (message3.txt) — 6M KLPO playbook + entity/concept pages
 
 ### New entity pages
-- [[littlecurriculum]] — K-5 filtered pretraining corpus (~88B tokens, 5-stage precision-first filter)
-- [[littlecurriculum-chat]] — Synthetic K-5 dialogues from Gemini 2.5 Flash, filtered by LittleCurriculum pipeline
+- littlecurriculum — K-5 filtered pretraining corpus (~88B tokens, 5-stage precision-first filter)
+- littlecurriculum-chat — Synthetic K-5 dialogues from Gemini 2.5 Flash, filtered by LittleCurriculum pipeline
 - [[littlelearner]] — Qwen3-dense models trained from scratch on LittleCurriculum at 0.6B, 1.3B, 5B
-- [[mathcamps]] — Synthetic word problems tied to 44 Common Core standards, grades K-8
+- mathcamps — Synthetic word problems tied to 44 Common Core standards, grades K-8
 - [[gsm8k]] — Grade school math dataset (use filtered K-5 subset only)
 - [[tinystories]] — Prior that sub-10M decoders can produce fluent English and limited reasoning
 
@@ -366,10 +366,10 @@ The term "M2R" conflated three distinct things: (1) the AMX paper/repo, (2) our 
 - [[tiny-lm-reasoning]] — Sub-10M models reason only on short, bounded distributions; target 2-8 sentence CoT, K-3 arithmetic first
 
 ### New comparison page
-- [[klpo-vs-grpo-vs-flashreinforce]] — Rollouts, critics, baselines, and off-policy handling compared
+- klpo-vs-grpo-vs-flashreinforce — Rollouts, critics, baselines, and off-policy handling compared
 
 ### New query page
-- [[6m-klpo-littlecurriculum-playbook]] — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning for 6M decoder
+- 6m-klpo-littlecurriculum-playbook — Offline playbook: pretrain → SFT → KLPO on K-5 reasoning for 6M decoder
 
 ### Index
 |- Updated total pages from 114 to 123
@@ -1858,7 +1858,7 @@ The new concept page links to:
 - [[block-routed-moe]], [[routing-statistics]], [[switch-attention]] — MoE routing strategies
 - [[integer-online-learning]] — Extreme compression alternative
 - [[composition-model-gradient-flow-fixes]], [[logo-enable-minimal-impact]] — tinylab architecture work
-- [[littlecurriculum]], [[mathcamps]] — K-5 math curriculum relevance
+- littlecurriculum, mathcamps — K-5 math curriculum relevance
 - [[grpo-gradient-starvation]] — RL training stabilization connection
 
 ### Index Update
@@ -2691,3 +2691,19 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Unverified labeled on page (9 items)**: "50-60% at 32B" density band (figure-level; text supports "most perturbations improve" + Asilis-cited "up to 45% improve anchor by 15%+"); "recovers most" vs Dufour's "much of" (single block); report's "or worse than TT-MV" (body: indistinguishable 10/12 + RandOpt ~2% better in 2); voting>averaging attributed to G&I (evidence is Dufour Table 1 — G&I never discusses soups); logit-sigma "0.1-1.0" range (report note, not in Dufour text); Population Serving "cites Neural Thickets" (not in fetched blog text); PaLM-540B attribution for +17.9% (abstract doesn't tie); base-model gains claim (paper covers base+instruct, not broken out); iter_randopt blog URL (repo branch + paper mention confirmed, URL not fetched)
 - **Files**: concepts/neural-thickets-randopt.md (NEW), raw/articles/neural-thickets-randopt-report-2026.md (NEW), references/arxiv-index.md (+6 rows in NEW section 20 "Random-Search Post-Training and Test-Time Diversity (Neural Thickets lineage)", counts 261->267, 19->20 categories), index.md (+1, 412->413), backlinks: linear-mode-connectivity.md, elicitation-vs-acquisition.md, zeroth-order-optimization-landscape.md
 - **Git**: committed
+
+## [2026-12-28] lint | Wiki hygiene Cycle 1 — structural repair + concept backfill
+
+- **Scope**: first of two planned hygiene cycles before the offline/self-contained phase.
+- **Frontmatter repair (179 files)**: removed 147 stray leading `---` delimiters, closed 10 unterminated blocks, generated frontmatter for 22 pages missing it entirely (type inferred per directory, dates from git history). All 371 pages then parsed clean.
+- **Tag regen (22 files)**: fixed tag-inference parser (bullet-line split on `:`); regenerated tags for generated pages against the 210-tag SCHEMA taxonomy; confirmed `byte-level` is a real tag.
+- **Duplicate slugs (18 pairs)**: merged concepts/ stub duplicates into correct-dir keepers (unique sections appended); archived the 18 concepts/ copies to `_archive/`. 0 dup slugs remain among compiled pages.
+- **Index rewrite**: dropped 18 dup + 22 phantom entries, normalized path prefixes, added 80 missing pages, new Analysis/Articles/Tasks sections; header reconciled to disk.
+- **Broken-link batch 1**: 29 retargets + 27 dewikilinks across 28 files; broken links 135 -> 97.
+- **Concept backfill (10 new pages)**: created `concepts/no-positional-encoding.md`, `yarn-rope-extension.md`, `scheduled-sampling.md`, `repetition-basin.md`, `contamination-control.md`, `error-feedback.md`, `mamba-3.md`, `model-stitching.md`, `moe-collapse.md`, `training-nan-debugging.md` — grounded in existing wiki pages and raw articles, each with >=2 outbound wikilinks and a derivation snippet. This resolved the 66 boilerplate See-Also footer links (NoPE/YaRN x33) and the 10 singleton broken targets. Broken links 97 -> 20.
+- **Raw article fix**: dewikilinked malformed title-case `related:` links in `raw/articles/zero-data-universal-self-play-pretraining.md` (retargeted `[[bennett-weakness]]`, `[[in-context-learning]]`; plain-text the two non-existent targets).
+- **Remaining 20 broken links**: all non-actionable — historical citations in append-only `log.md`/`SCHEMA.md` (16) + code-span false positives in `raw/articles/unicode-encoding-private-use-areas.md` (2 `^1_001`, `SC:agent.invoke.v1` inside backticks).
+- **Index updated**: +10 entries in Concepts (alphabetical), total 353 -> 363.
+- **Lint tooling**: `wiki_lint.py` orphan-keying bug fixed (inbound counted by slug, orphan filter keyed by relpath -> false 442 orphans).
+- **Deferred to Cycle 2**: required-field gaps on old pages, pages >200 lines, log rotation check, contested/low-confidence pages, 15 concepts/raw dup-slug pairs (raw source docs vs compiled pages — structural review), raw/ frontmatter scoping.
+- **Verified**: post-fix lint re-run; all 10 new pages' wikilinks resolve; index header matches entry count.

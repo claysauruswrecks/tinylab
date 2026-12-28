@@ -1,3 +1,11 @@
+---
+title: LLG and Living Bonds
+created: 2026-12-26
+updated: 2026-12-28
+type: concept
+tags: [hierarchical, verified, eval]
+sources: []
+---
 # LLG and Living Bonds
 
 **Status:** hypothesis (partially verified)
@@ -48,4 +56,4 @@ The SU(2) models beat the standard GPT (2.108 bpb vs 1.900 bpb on WikiText-2 at 
 
 ## See Also
 
-- [[spinor-mind]], [[tinylab-section13-deep-jungle]], [[coherence-lattice]], [[tinylab-section14-survival]]
+- [[spinor-mind]], [[tinylab_section13_deep_jungle]], [[coherence-lattice]], [[tinylab_section14_survival]]

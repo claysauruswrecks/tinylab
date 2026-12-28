@@ -85,7 +85,7 @@ Same thread: ~100× target; "Lagrangians rather than cost functions" (@cirnosad)
 
 1. **Direct phase solving × looped weight-space programming:** tinylab's looped transformers write algorithm steps into weights; coordinates with closed-form solutions (phase alignment, symplectic steps) could bypass Adam moments entirely — the Phase-HDC threshold rule is a ready-made discrete-phase update template.
 2. **Symplectic integrators × SSD/BAOAB:** the spinor-flow lineage already uses Cayley/Rodrigues and BAOAB splitting; the HNN/SympFlow literature is the formal backbone for treating those as structure-preserving training rather than ad-hoc dynamics.
-3. **JEPA good views × data curriculum:** the 42× sample-efficiency result and the good/bad-view taxonomy give a concrete design rule for [[littlecurriculum]] / [[verifiable-reasoning-curriculum]]: prefer multi-observation positive pairs over next-token-style bad views where the data allows.
+3. **JEPA good views × data curriculum:** the 42× sample-efficiency result and the good/bad-view taxonomy give a concrete design rule for littlecurriculum / [[verifiable-reasoning-curriculum]]: prefer multi-observation positive pairs over next-token-style bad views where the data allows.
 4. **PRH connection:** [[platonic-manifold]] tests PRH hypothesis B constructively (zero-NN baseline); 2610.39302 supplies the theorem-side counterpart (JEPA minimizers coincide up to rotation under good views) — the two pages triangulate the same hypothesis from opposite directions.
 
 ## Implementation Roadmap (from report, condensed)

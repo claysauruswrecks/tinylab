@@ -1,7 +1,7 @@
 ---
 title: Universal Transformer
 created: 2026-10-13
-updated: 2026-10-13
+updated: 2026-12-28
 type: concept
 tags: [universal-transformer, recurrent-transformer, weight-sharing, adaptive-computation, dehqani-2019]
 sources: [raw/articles/lift-loop-flow-transformers.md]
@@ -38,4 +38,4 @@ The Universal Transformer applies a shared transformer block recurrently for ada
 
 - [[architecture-search-methodology]]
 - [[flow-matching]]
-- [[lift-loop-flow-transformer]]
+- [[lift-loop-flow-transformers]]

@@ -1,5 +1,4 @@
 ---
----
 title: Concurrent Training + Inference in L3
 created: 2026-09-25
 updated: 2026-09-25
@@ -87,7 +86,7 @@ During training, weights are updated in L3 cache (or main memory). Inference nor
 ## Relation to other work
 - [[training-inference-mismatch]] — This approach addresses TIM by keeping inference on the live training trajectory rather than a frozen checkpoint
 - [[l2-resident|L2-Cache-Resident Inference]] — Extends the cache-resident model concept to concurrent training scenarios
-- [[littlecurriculum|LittleCurriculum]] — The 6M reasoning model fits entirely in L3, making this approach feasible at the intended model sizes
+- LittleCurriculum — The 6M reasoning model fits entirely in L3, making this approach feasible at the intended model sizes
 
 ## Open questions
 - How many concurrent inference requests does the system need to handle? (1 vs. 1000 changes the architecture)

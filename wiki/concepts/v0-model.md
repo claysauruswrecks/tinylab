@@ -1,8 +1,7 @@
 ---
----
 title: V0 Model — AMX Paper Replication
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-28
 type: concept
 tags: [model, architecture, v0, amx, cpu-native, replication]
 sources: [tinylab/model/core.py, tinylab/config.py, entities/amx-reasoning-v1-instruct.md]
@@ -59,7 +58,7 @@ V0 uses the `amx_bpe` tokenizer — the same 16,384-token vocabulary from the AM
 ## Related
 
 - [[amx-paper]] — the original AMX paper and repo
-- [[amx-reasoning-v1-instruct]] — the original checkpoint's evaluation results
-- [[v1-model]] — V1: six improvements on V0 (banded SWA, vectorized linear, etc.)
+- amx-reasoning-v1-instruct — the original checkpoint's evaluation results
+- [[v1-improvements]] — V1: six improvements on V0 (banded SWA, vectorized linear, etc.)
 - [[factory-pattern]] — `_min_cfg()` factory for V0 configs
 - [[m2r-architecture]] — V0 is the first of four base model variants

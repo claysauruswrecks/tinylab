@@ -1,5 +1,4 @@
 ---
----
 title: KLPO
 created: 2026-09-21
 updated: 2026-09-21
@@ -56,8 +55,8 @@ GPU paper-scale benchmarks not validated. Fixed-record reuse is a surrogate. Tre
 
 ## Related
 
-- [[elicitation-playbook]] — the 4-stage pipeline KLPO is Stage 3
+- elicitation-playbook — the 4-stage pipeline KLPO is Stage 3
 - [[think-prune-train]] — the TPT loop KLPO comes after
 - [[grpo-training]] — what KLPO replaces at tiny scale
 - [[likely-path-worked-math-then-tpt]] — Phase A on FineMath-4+ before TPT
-- [[klpo-littlecurriculum-6m-reasoning]] — 6M recipe: pretrain → SFT → KLPO
+- klpo-littlecurriculum-6m-reasoning — 6M recipe: pretrain → SFT → KLPO

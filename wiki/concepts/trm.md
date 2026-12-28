@@ -1,5 +1,4 @@
 ---
----
 title: TRM — Tiny Recursive Model
 created: 2026-09-22
 updated: 2026-09-22
@@ -28,6 +27,6 @@ TRM provides the hierarchical baseline against which FPRM (non-hierarchical) is 
 
 ## See Also
 
-- [[fprm]] — Fixed-Point Reasoning Model
+- fprm — Fixed-Point Reasoning Model
 - [[hrm]] — Hierarchical Reasoning Model baseline
 - [[fixed-point-looped-transformer]] — the FPRM method

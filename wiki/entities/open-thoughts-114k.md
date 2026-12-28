@@ -1,5 +1,4 @@
 ---
----
 title: OpenThoughts-114k
 type: entity
 tags:
@@ -50,6 +49,28 @@ A second option beyond OpenR1-Math-220k if you want broader modality coverage—
 ## See Also
 
 - [[verifiable-reasoning-curriculum]] — curriculum design using this dataset
-- [[open-r1-math-220k]] — math-focused CoT dataset
+- open-r1-math-220k — math-focused CoT dataset
 - [[edu-datasets-comparison]] — comparison of educational reasoning datasets
 - [[contamination-control]] — benchmark decontamination protocols
+
+<!-- merged from concepts/open-thoughts-114k.md (archived 2026-12-27) -->
+
+## Key Details
+
+- **Size:** 114k samples
+- **Domains:** Math, code, science, puzzles
+- **Verification:** Answer matching + unit tests for each trace
+- **Purpose:** Cross-domain reasoning training — models learn to reason across multiple knowledge areas
+- **Relation to project:** Referenced in the [dataset-engineering-lexical-graph](dataset-engineering-lexical-graph.md) concept as a key training resource
+
+## Use in TinyLab
+
+OpenThoughts-114k complements OpenR1-Math-220k by providing:
+- Cross-domain reasoning traces beyond pure math
+- Verified solutions with automated checking
+- Diverse problem types for general reasoning capability
+
+## Resources
+
+- GitHub: https://github.com (search OpenThoughts-114k)
+- Source: [dataset-engineering-lexical-graph.md](../raw/articles/dataset-engineering-lexical-graph.md)

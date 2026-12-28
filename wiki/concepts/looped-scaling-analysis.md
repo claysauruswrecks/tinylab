@@ -1,3 +1,11 @@
+---
+title: Looped Scaling Analysis
+created: 2026-12-06
+updated: 2026-12-07
+type: concept
+tags: [transformer, baseline, unigram, memory, model]
+sources: []
+---
 # Looped Scaling Analysis
 
 ## Summary

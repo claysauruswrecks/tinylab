@@ -1,8 +1,7 @@
 ---
----
 title: Intel Xeon 6 (Granite Rapids / Emerald Rapids)
 created: 2026-09-07
-updated: 2026-11-03
+updated: 2026-12-27
 type: entity
 tags: [cpu, accelerator, amx, cpu-native]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
@@ -53,7 +52,7 @@ One AMX core sustains ~2,231 GF/s of bf16 matmul at these dimensions but pays a 
 - llama.cpp / ggml AMX backend
 - oneDNN (Intel's deep neural network library)
 - Intel Extension for PyTorch
-- [[amx-reasoning-v1-instruct]] uses PyTorch + `torch.compile` + bf16 + sampled softmax
+- amx-reasoning-v1-instruct uses PyTorch + `torch.compile` + bf16 + sampled softmax
 - PyTorch AMX backend via `torch.backends.x86amx`
 
 ## Related Work
@@ -67,3 +66,24 @@ One AMX core sustains ~2,231 GF/s of bf16 matmul at these dimensions but pays a 
 - [[cpu-native-training]] — the methodology
 - [[tiny-models-emergence]] — models trained on this hardware
 - [[l2-resident]] — L2 cache residency strategy
+
+<!-- merged from concepts/intel-emerald-rapids.md (archived 2026-12-27) -->
+
+## Key Details
+
+- **Manufacturer:** Intel
+- **Generation:** Xeon Emerald Rapids (Granite Rapids microarchitecture)
+- **Type:** Server CPU
+- **Relevance:** Compute platform for training/running small models, particularly in CPU-native or hybrid training setups
+
+## Compute Context
+
+The TinyLab project tracks compute infrastructure across the spectrum from GPU clusters to CPU-native training. Emerald Rapids represents a high-core-count, memory-bandwidth-rich server platform that can be relevant for:
+
+- **CPU-native training:** Models small enough to train entirely on CPU, as studied in the [cpu-native-training](cpu-native-training.md) concept
+- **Data preprocessing:** High-core-count CPUs excel at parallel data pipeline work (tokenization, filtering, augmentation)
+- **Inference:** Running tiny models at low latency on CPU-only infrastructure
+
+## Resources
+
+- Source material: [outrageously-small-amx-lm-wiki-brief.md](../raw/articles/outrageously-small-amx-lm-wiki-brief.md)

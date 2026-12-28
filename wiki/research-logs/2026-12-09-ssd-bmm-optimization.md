@@ -1,3 +1,11 @@
+---
+title: SSD Backward Optimization: BMM Rewrite Results
+created: 2026-12-10
+updated: 2026-12-10
+type: research-log
+tags: [optimization, bottleneck, attention, memory, method, model]
+sources: []
+---
 # SSD Backward Optimization: BMM Rewrite Results
 
 ## Summary

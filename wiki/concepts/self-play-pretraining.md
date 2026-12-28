@@ -1,8 +1,7 @@
 ---
----
 title: Self-Play Pretraining with Zero Data
 created: 2026-09-25
-updated: 2026-09-25
+updated: 2026-12-28
 type: concept
 tags: [pretrain, synthetic-data, in-context-learning, scaling-laws, training, data, tiny-models]
 sources: [raw/articles/self-play-pretraining-zero-data.md]
@@ -125,22 +124,22 @@ Criteria: hit must start at offset ≤30, run to end of tape, minimal period ≥
 ## Relation to Prior Work
 
 - **Solomonoff (1964)**: idealized, uncomputable predictor considering every program weighted by length.
-- **Grau-Moya et al. (2024)** "Learning Universal Predictors" [[arXiv:2401.14953]] — transformers meta-trained on UTM traces exhibit in-context algorithmic learning. [[google-deepmind/neural_networks_solomonoff_induction]]
-- **Bloem (2025)** "Universal pre-training by iterated random computation" [[arXiv:2506.20057]] — training on traces of random computation yields zero-shot ICL. This paper replaces the fixed random generator with an adaptive, learner-aware generator.
-- **Finzi, Qiu, Jiang, Izmailov, Kolter & Wilson (2026)** introduced *epiplexity* (compute-bounded reusable structure measure) [[arXiv:2601.03220]]. [[shikaiqiu/epiplexity]]
+- **Grau-Moya et al. (2024)** "Learning Universal Predictors" arXiv:2401.14953 — transformers meta-trained on UTM traces exhibit in-context algorithmic learning. google-deepmind/neural_networks_solomonoff_induction
+- **Bloem (2025)** "Universal pre-training by iterated random computation" arXiv:2506.20057 — training on traces of random computation yields zero-shot ICL. This paper replaces the fixed random generator with an adaptive, learner-aware generator.
+- **Finzi, Qiu, Jiang, Izmailov, Kolter & Wilson (2026)** introduced *epiplexity* (compute-bounded reusable structure measure) arXiv:2601.03220. shikaiqiu/epiplexity
 |- Schmidhuber's intrinsic-motivation papers; recent self-play in formal math / reasoning / coding.
 |- **Bennett (2023–2026)**: "Bennett Weakness" — generalisation driven by hypothesis weakness (low overconstraint), not simplicity or description length. The search objective for UTM generators should maximise optionality, not minimise program length. [[bennett-weakness]]
 
 ## Resources
 
-- Paper: [[arXiv:2609.30063]] (PDF, HTML)
-- Reproduction code (offline, no GPU): [[acowsik/self_play_pretraining]]
-- Released checkpoints (100 k–24 M params, every 256 rounds): [[nourya-cohen/solomonoff-paper]]
-- X thread: [[michaelyli_]]
+- Paper: arXiv:2609.30063 (PDF, HTML)
+- Reproduction code (offline, no GPU): [[acowsik-self-play-pretraining]]
+- Released checkpoints (100 k–24 M params, every 256 rounds): [[nourya-cohen-solomonoff-paper]]
+- X thread: @michaelyli_
 
 ## Significance for LittleLearner
 
-This work suggests a direction beyond bounded pretraining on filtered natural data. Instead of curating finite synthetic corpora (e.g., [[littlecurriculum]]), an adaptive generator could produce an unbounded curriculum that continually feeds the learner its current learning frontier. Key open question: can a small natural-data seed be mixed into the generator to bootstrap contingent world knowledge, then scale further on self-generated universal structure?
+This work suggests a direction beyond bounded pretraining on filtered natural data. Instead of curating finite synthetic corpora (e.g., littlecurriculum), an adaptive generator could produce an unbounded curriculum that continually feeds the learner its current learning frontier. Key open question: can a small natural-data seed be mixed into the generator to bootstrap contingent world knowledge, then scale further on self-generated universal structure?
 
 Compare with [[kaplan-hoffmann-scaling]] — this work asks whether the scaling exponents arise from data scale or from the *computational universality* of the data-generating process.
 

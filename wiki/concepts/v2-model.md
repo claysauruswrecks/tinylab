@@ -1,5 +1,4 @@
 ---
----
 title: V2Model
 created: 2026-09-24
 updated: 2026-09-24

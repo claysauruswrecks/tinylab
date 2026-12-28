@@ -8,10 +8,10 @@ ingested: 2026-10-06
 sha256: 84fd6867e8ca89c3851b9b83071d984e7e7f9d49433165707bf2323d340c1e8a
 status: synthesis
 related:
-  - [[Solomonoff Induction]]
-  - [[Bennett Weakness]]
-  - [[Synthetic Pretraining]]
-  - [[In-Context Learning Emergence]]
+  - Solomonoff induction
+  - [[bennett-weakness]]
+  - Synthetic pretraining
+  - [[in-context-learning]]
 ---
 
 # Zero-Data and Universal Self-Play Pretraining

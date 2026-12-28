@@ -1,5 +1,4 @@
 ---
----
 title: AMX Throughput Analysis
 created: 2026-11-19
 updated: 2026-11-19
@@ -179,6 +178,6 @@ LZ77-based inference-time penalty achieves effectively zero degenerate repetitio
 ## See Also
 
 - [[model-composition-hierarchy]] — CompositionModel architecture
-- [[amx-reasoning-v1-instruct]] — AMX reasoning features
+- amx-reasoning-v1-instruct — AMX reasoning features
 - [[amx-bpe-snapshot-bug]] — AMX BPE snapshot bug fix
 - [[composition-execution-paths]] — Full execution path trace

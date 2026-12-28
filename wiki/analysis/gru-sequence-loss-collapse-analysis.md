@@ -7,6 +7,7 @@ sources: []
 confidence: medium
 state: draft
 sources: [raw/analysis/gru-sequence-loss-collapse.md]---
+---
 
 # GRU Sequence Loss + Scheduled Sampling: Collapse Analysis
 

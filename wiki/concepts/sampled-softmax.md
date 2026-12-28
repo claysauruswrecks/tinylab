@@ -1,5 +1,4 @@
 ---
----
 title: Sampled Softmax
 created: 2026-09-07
 updated: 2026-11-19
@@ -13,7 +12,7 @@ state: draft
 # Sampled Softmax
 
 ## Overview
-A training technique used in [[amx-reasoning-v1-instruct]] to handle a large vocabulary (16k BPE) efficiently. Uses negative sampling with unigram proposal distribution to approximate full-vocabulary softmax.
+A training technique used in amx-reasoning-v1-instruct to handle a large vocabulary (16k BPE) efficiently. Uses negative sampling with unigram proposal distribution to approximate full-vocabulary softmax.
 
 ## Training Config
 ```yaml

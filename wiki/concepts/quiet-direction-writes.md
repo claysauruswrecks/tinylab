@@ -1,3 +1,11 @@
+---
+title: Quiet-Direction Writes
+created: 2026-12-26
+updated: 2026-12-28
+type: concept
+tags: [verified, memory, model]
+sources: []
+---
 # Quiet-Direction Writes
 
 **Status:** hypothesis V3 (plausible)
@@ -49,4 +57,4 @@ Linear model, d = 64. Old task lives on 8 high-variance directions; new skill is
 
 ## See Also
 
-- [[integer-online-learning]], [[tinylab-section14-survival]], [[continual-learning]]
+- [[integer-online-learning]], [[tinylab_section14_survival]], [[continual-learning-without-erasure]]

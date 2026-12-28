@@ -1,5 +1,4 @@
 ---
----
 title: M2R Mode Collapse Analysis
 created: 2026-10-21
 updated: 2026-10-21
@@ -99,7 +98,7 @@ See the companion document: `m2r-mode-collapse-experiment-design.md`
 ## See Also
 
 - [[m2r-mode-collapse-experiment-design]] — Experiment design to confirm hypotheses
-- [[amx-reasoning-v1-instruct]] — AMX model card and architecture
+- amx-reasoning-v1-instruct — AMX model card and architecture
 - AMX paper analysis (no wiki page exists for outrageously-small-amx-lm)
 - [[coconut-latent-cot]] — Coconut latent-CoT architecture
 - [[tiny-lm-reasoning]] — Tiny LM reasoning constraints

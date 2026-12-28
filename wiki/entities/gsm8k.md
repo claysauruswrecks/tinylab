@@ -22,6 +22,6 @@ state: draft
 
 ## See Also
 
-- [[littlecurriculum]] — K-5 filtered pretraining corpus
-- [[6m-klpo-littlecurriculum-playbook]] — 6M KLPO LittleCurriculum playbook
+- littlecurriculum — K-5 filtered pretraining corpus
+- 6m-klpo-littlecurriculum-playbook — 6M KLPO LittleCurriculum playbook
 - [[k5-knowledge-boundary]] — K-5 knowledge boundary concept

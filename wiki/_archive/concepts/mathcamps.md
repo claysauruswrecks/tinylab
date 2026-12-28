@@ -1,5 +1,4 @@
 ---
----
 title: MathCAMPS Eval Suite
 created: 2026-09-07
 updated: 2026-09-21
@@ -30,7 +29,7 @@ For a tiny model with reserved special tokens, the staged pipeline is:
 3. Light outcome RL (GRPO or REINFORCE) when yield is decent
 4. Optional Quiet-STaR-lite if tokens stay unused
 
-See [[elicitation-playbook]] for the full protocol.
+See elicitation-playbook for the full protocol.
 
 ## Usage
 - Pass@k matters: curves flatten before 1024, so the Grade-8 miss is a **support problem**, not a decoding-budget problem

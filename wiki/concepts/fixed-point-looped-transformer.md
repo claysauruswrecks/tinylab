@@ -1,5 +1,4 @@
 ---
----
 title: Fixed-Point Looped Transformer
 created: 2026-09-22
 updated: 2026-09-22
@@ -41,7 +40,7 @@ Pre-norm + residual scaling (`residual_scale`, `alpha_1_init`, `alpha_2_init`) k
 
 ## See Also
 
-- [[fprm]] — the Fixed-Point Reasoning Model
+- fprm — the Fixed-Point Reasoning Model
 - [[trm]] — Tiny Recursive Model baseline
 - [[hrm]] — Hierarchical Reasoning Model baseline
 - [[recursive-reasoning]] — broader concept

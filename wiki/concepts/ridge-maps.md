@@ -1,3 +1,11 @@
+---
+title: Ridge Maps for Molecular Steering
+created: 2026-12-26
+updated: 2026-12-28
+type: concept
+tags: [multipole, model]
+sources: []
+---
 # Ridge Maps for Molecular Steering
 
 **Status:** hypothesis W1 (concrete limit identified)
@@ -29,4 +37,4 @@ For molecular steering and other weight-space transformations, strict rigid rota
 
 ## See Also
 
-- [[tinylab-section14-survival]], [[tinylab-section13-deep-jungle]], [[model-stitching]]
+- [[tinylab_section14_survival]], [[tinylab_section13_deep_jungle]], [[model-stitching]]

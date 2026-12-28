@@ -1,8 +1,7 @@
 ---
----
 title: amx-reasoning-v1-instruct
 created: 2026-09-07
-updated: 2026-09-07
+updated: 2026-12-27
 type: entity
 tags: [model, architecture, amx, tiny-models, cpu-native, qa, reasoning]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
@@ -13,7 +12,7 @@ state: draft
 # amx-reasoning-v1-instruct
 
 ## Overview
-A ~3.3M active-parameter causal LM checkpoint released by [[greg-diamos]] in September 2026. Trained end-to-end on one Intel AMX core, showing early emergence of basic reasoning and usable passage-grounded QA after ~5.4B tokens. See [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] for a side-by-side with the LittleLearner program. The training code is in [[greg-tiny-moe-reasoning]].
+A ~3.3M active-parameter causal LM checkpoint released by greg-diamos in September 2026. Trained end-to-end on one Intel AMX core, showing early emergence of basic reasoning and usable passage-grounded QA after ~5.4B tokens. See [[diamos-vs-littlelearner|Diamos Tiny Net vs LittleLearner]] for a side-by-side with the LittleLearner program. The training code is in greg-tiny-moe-reasoning.
 
 ## Model Card
 - **Repo:** amx-reasoning-v1-instruct on [Hugging Face](https://huggingface.co/gdiamos/amx-reasoning-v1-instruct) (Apache-2.0)
@@ -97,9 +96,37 @@ Model already emits BOS — do not prepend. Stop on `EOT`. Greedy only. `thinkin
 
 ## Related
 - [[m2r-architecture]] — the model family
-- [[intel-emerald-rapids]] — training hardware
+- intel-emerald-rapids — training hardware
 - [[cpu-native-training]] — methodology
 - [[tiny-models-emergence]] — emergence claims
 - [[sampled-softmax]] — training technique used
 - [[vocab-surgery]] — open problem noted by author
 - [[littlelearner-project]] — companion experiment (inverse question)
+
+<!-- merged from concepts/amx-reasoning-v1-instruct.md (archived 2026-12-27) -->
+
+## Key Details
+
+- **Model family:** AMX Reasoning V1
+- **Type:** Instruct (instruction-tuned variant)
+- **Scale:** Very small — the brief describes it as "outrageously small," consistent with the <100M parameter regime
+- **Domain:** Structured reasoning, math, and instruction following
+- **Relation to project:** Serves as a benchmark target and architectural reference for the TinyLab reasoning pipeline
+
+## Position in the AMX Lineup
+
+The AMX Reasoning V1 family includes both base and instruct variants. The instruct version is fine-tuned on instruction-response pairs to improve compliance with user prompts and structured output formats. It is one of several small models being studied for their reasoning capabilities relative to parameter count.
+
+## Relevance to TinyLab
+
+AMX Reasoning V1 Instruct is part of the competitive landscape for tiny-model reasoning. The TinyLab project studies whether small models (6M–100M params) can elicit reasoning behavior through careful data curation, training methodology, and post-training — and AMX serves as a comparable reference point.
+
+## Resources
+
+- Source material: [outrageously-small-amx-lm-wiki-brief.md](../raw/articles/outrageously-small-amx-lm-wiki-brief.md)
+
+## See Also
+
+- [[architecture-search-methodology]]
+- [[no-positional-encoding]]
+- [[yarn-rope-extension]]

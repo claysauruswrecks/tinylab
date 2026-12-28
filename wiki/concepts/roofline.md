@@ -1,5 +1,4 @@
 ---
----
 title: Roofline Analysis
 created: 2026-09-07
 updated: 2026-09-07
@@ -43,6 +42,6 @@ When active params fit in L2: 14,572 tok/s inference. Cache geometry is a first-
 
 ## Related
 -  — the methodology
-- [[intel-emerald-rapids]] — the hardware platform
-- [[amx-reasoning-v1-instruct]] — the trained model
+- intel-emerald-rapids — the hardware platform
+- amx-reasoning-v1-instruct — the trained model
 - [[l2-resident]] — L2 cache residency strategy

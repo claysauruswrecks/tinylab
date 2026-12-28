@@ -1,5 +1,4 @@
 ---
----
 title: Training-Inference Mismatch (TIM)
 created: 2026-09-22
 updated: 2026-09-22
@@ -60,7 +59,7 @@ TIM is referenced across 20+ wiki pages but was never defined as a standalone co
 
 - [[klpo]] — entity page
 - [[grpo-training]] — GRPO training results
-- [[fprm]] — Fixed-Point Reasoning Model
+- fprm — Fixed-Point Reasoning Model
 - [[sampled-softmax]] — training technique
 - [[mc-kl]] — Monte Carlo KL estimator
 - [[tiny-models-emergence]] — emergence of reasoning
@@ -68,7 +67,7 @@ TIM is referenced across 20+ wiki pages but was never defined as a standalone co
 - [[think-prune-train]] — TPT loop
 - [[quiet-star]] — learnable thought tokens
 - [[in-context-learning]] — ICL results
-- [[talkie-1930]] — Talkie training
+- talkie-1930 — Talkie training
 - [[data-curation-as-distillation]] — curation philosophy
 
 ## See Also

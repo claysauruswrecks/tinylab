@@ -6,7 +6,7 @@ type: concept
 tags: [memorization, reasoning, moe, kf-ac, curvature, engram, unlearning, influence-tracing, moe-sparsity, ai-research]
 sources: [raw/articles/memorization-reasoning-synthesis-report-2026.md]
 confidence: medium
-related: [two-speed-hybrid, counting-memory, exact-lookup-head, block-routed-moe, cosmos-moe, greg-tiny-moe-reasoning]
+related: ["two-speed-hybrid", "counting-memory", "exact-lookup-head", "block-routed-moe", "cosmos-moe"]
 ---
 
 # Disentangling Memorization from Reasoning in LLMs
@@ -67,7 +67,7 @@ Dynamically generated Knights-and-Knaves benchmark with automatic perturbation; 
 1. **P3 curvature edit × weight-space programming:** tinylab's looped transformers write algorithm steps into weights; a K-FAC low-curvature ablation could strip instance memorization while preserving procedural loops — a candidate cleanup step for looped weight-space programming.
 2. **P2 width-vs-experts:** directly informs block-routed-moe / cosmos-moe design — expect experts to buy knowledge, not algorithmic capacity.
 3. **P5 Engram:** the lookup axis is already mapped on [[two-speed-hybrid]] (lookup_ffn.py extension path) and [[counting-memory]] (CPU-side memory role); the U-shaped allocation law is a design tool for the memory/compute split.
-4. **P1 influence tracing:** data attribution for curriculum design ([[littlecurriculum]], [[verifiable-reasoning-curriculum]]) — identify which pretraining docs actually drive reasoning vs recall.
+4. **P1 influence tracing:** data attribution for curriculum design (littlecurriculum, [[verifiable-reasoning-curriculum]]) — identify which pretraining docs actually drive reasoning vs recall.
 5. **P6 perturbation protocol:** robustness-under-perturbation should join the verifiable-reasoning evaluation suite; saturation on static benchmarks may be interpolation.
 
 ## Implementation Roadmap (from report, condensed)
@@ -87,4 +87,4 @@ Can the curvature edit be continuous/layer-adaptive (spare arithmetic, suppress 
 
 ## See Also
 
-[[two-speed-hybrid]] · [[counting-memory]] · [[exact-lookup-head]] · [[block-routed-moe]] · [[cosmos-moe]] · [[greg-tiny-moe-reasoning]] · [[inkling-2-small-psgd-kfac]] (same Kronecker machinery as an optimizer hypothesis)
+[[two-speed-hybrid]] · [[counting-memory]] · [[exact-lookup-head]] · [[block-routed-moe]] · [[cosmos-moe]] · greg-tiny-moe-reasoning · [[inkling-2-small-psgd-kfac]] (same Kronecker machinery as an optimizer hypothesis)

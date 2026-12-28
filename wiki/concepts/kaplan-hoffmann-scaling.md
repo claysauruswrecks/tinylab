@@ -1,5 +1,4 @@
 ---
----
 title: Kaplan / Hoffmann Scaling Laws
 created: 2026-09-07
 updated: 2026-09-07
@@ -13,7 +12,7 @@ state: draft
 # Kaplan / Hoffmann Scaling Laws
 
 ## Overview
-Classic scaling laws from Kaplan & Hoffmann. The [[amx-reasoning-v1-instruct]] run **intentionally overtrains** vs these laws.
+Classic scaling laws from Kaplan & Hoffmann. The amx-reasoning-v1-instruct run **intentionally overtrains** vs these laws.
 
 ## Key Difference
 - Kaplan/Hoffmann: optimize for train-optimal loss (Chinchilla-optimal compute allocation)

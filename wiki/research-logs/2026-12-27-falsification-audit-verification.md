@@ -1,3 +1,11 @@
+---
+title: Falsification Audit Verification — All K0–K10 Verdicts Invalid
+created: 2026-12-27
+updated: 2026-12-27
+type: research-log
+tags: [verification, baseline, hybrid, memory, energy, token]
+sources: []
+---
 # Falsification Audit Verification — All K0–K10 Verdicts Invalid
 
 **Date:** 2026-12-27

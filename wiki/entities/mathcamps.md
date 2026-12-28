@@ -1,7 +1,7 @@
 ---
 title: MathCAMPS
 created: 2026-09-21
-updated: 2026-09-30
+updated: 2026-12-27
 type: entity
 tags: [dataset, eval, reward, k5, k8]
 sources:
@@ -28,6 +28,37 @@ state: draft
 
 ## See Also
 
-- [[littlecurriculum]] — K-5 filtered pretraining corpus
-- [[6m-klpo-littlecurriculum-playbook]] — 6M KLPO LittleCurriculum playbook
+- littlecurriculum — K-5 filtered pretraining corpus
+- 6m-klpo-littlecurriculum-playbook — 6M KLPO LittleCurriculum playbook
 - [[gsm8k]] — Grade school math dataset (use filtered K-5 subset only)
+
+<!-- merged from concepts/mathcamps.md (archived 2026-12-27) -->
+
+## Overview
+Synthetic word problems from 44 Common Core standards, grades K-8. Created by Poesia et al. This is why the [[littlelearner-project]] paper can say "grade 8" instead of "hard math" — coverage is grade-stratified by Common Core standards.
+
+## Elicitation dataset
+MathCAMPS is also a strong candidate for **elicitation** methods (generating reasoning traces from answer-only data):
+
+- Gold answers exist and are short (`4`, `15/14`, `<`, …).
+- Semantic equivalence is defined in the official eval (equivalent fractions count as equal).
+- Problems are stratified by Common Core standard and grade, enabling curriculum by grade band.
+- Follow-up items (`followup_to`) give a second check that invented traces were not lucky guesses.
+- A grammar-based generator can produce additional unique items per round.
+
+For a tiny model with reserved special tokens, the staged pipeline is:
+1. Measure raw elicitability (pass@1, pass@16)
+2. Think–Prune–Train on grade K–2 first
+3. Light outcome RL (GRPO or REINFORCE) when yield is decent
+4. Optional Quiet-STaR-lite if tokens stay unused
+
+See elicitation-playbook for the full protocol.
+
+## Usage
+- Pass@k matters: curves flatten before 1024, so the Grade-8 miss is a **support problem**, not a decoding-budget problem
+- RL cannot reinforce a trajectory the base never samples
+- Non-monotonic internals: better at some 2-digit division than 1-digit; framing effects
+- Human grade labels ≠ model learning order
+
+## Limitation
+Coverage is only ~19% of K-8 CC standards — another limitation to remember.

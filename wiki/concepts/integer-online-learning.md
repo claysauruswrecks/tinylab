@@ -1,3 +1,11 @@
+---
+title: Integer Online Learning
+created: 2026-12-26
+updated: 2026-12-28
+type: concept
+tags: [regression, reasoning, hardware, verified, memory, model]
+sources: []
+---
 # Integer Online Learning
 
 **Status:** hypothesis V2 (grounded)
@@ -53,4 +61,4 @@ Codes change about 2–4% of weights per step.
 
 ## See Also
 
-- [[tinylab-section14-survival]], [[quiet-direction-writes]], [[error-feedback]]
+- [[tinylab_section14_survival]], [[quiet-direction-writes]], [[error-feedback]]

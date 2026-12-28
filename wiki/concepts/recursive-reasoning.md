@@ -1,5 +1,4 @@
 ---
----
 title: Recursive Reasoning Models
 created: 2026-09-22
 updated: 2026-09-22
@@ -18,7 +17,7 @@ Architectures designed to model computation that requires reasoning through stat
 
 | Model | Type | Best for |
 |---|---|---|
-| [[fprm]] | Fixed-point looped Transformer (non-hierarchical) | Sudoku-Extreme, Maze, state-tracking |
+| fprm | Fixed-point looped Transformer (non-hierarchical) | Sudoku-Extreme, Maze, state-tracking |
 | [[trm]] | Tiny Recursive Model (hierarchical) | Puzzle tasks — hierarchical baseline |
 | [[hrm]] | Hierarchical Reasoning Model (hierarchical) | Puzzle tasks — fully hierarchical baseline |
 

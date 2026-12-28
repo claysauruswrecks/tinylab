@@ -1,5 +1,4 @@
 ---
----
 title: LittleLearner Project
 created: 2026-09-07
 updated: 2026-09-07
@@ -48,9 +47,9 @@ A 5B Qwen3-dense LM trained from scratch on 88B tokens of K-5-filtered FineWeb-E
 
 ## See Also
 - [[bounded-pretraining]] — the methodology
-- [[littlecurriculum]] — the data filter
+- littlecurriculum — the data filter
 - [[elicitation-vs-acquisition]] — the central claim
-- [[mathcamps]] — the eval suite
-- [[talkie-1930]] — the contrastive control
+- mathcamps — the eval suite
+- talkie-1930 — the contrastive control
 - [[tiny-models-emergence]] — companion Diamos experiment
 - [[data-curation-as-distillation]] — Diamos's data philosophy

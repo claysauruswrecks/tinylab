@@ -1,3 +1,11 @@
+---
+title: Diamos V0 vs Our V0 — Full Comparison
+created: 2026-10-30
+updated: 2026-12-04
+type: analysis
+tags: [vocabulary, reasoning, pretrain, unigram, token, model]
+sources: []
+---
 sources: [tinylab/model/]
 ---
 title: diamos-v0-vs-our-v0

@@ -1,3 +1,11 @@
+---
+title: Fold-KV
+created: 2026-12-26
+updated: 2026-12-28
+type: entity
+tags: [multipole, reasoning, attention, hardware, memory, model]
+sources: []
+---
 # Fold-KV
 
 **Status:** research artifact (deployment hold)
@@ -46,4 +54,4 @@ Fold-KV is a long-context attention system that uses Barnes-Hut-style multipole 
 - README: [llama.cpp-fold README](https://raw.githubusercontent.com/project-89/llama.cpp-fold/main/README.md)
 - Paper XX: [Paper XX markdown](https://github.com/jacksonjp0311-gif/cortex-artificial-cognition/blob/main/docs/PAPER_XX_ESCHER_ROPE_KV_AND_BRAIN_DIFFS.md)
 - **Formal math layer (2026-12-27):** [[flat-inference-monoid-fold]] — binary-counter monoid formalization, SO(d) geometry, monoid inverse unfold, two-engine comparison, Lean 4 spine (project-89/Foundation)
-- See also: [[spinor-mind]], [[coherence-lattice]], [[cirnosad]], [[tinylab-section14-survival]], [[flat-inference-monoid-fold]]
+- See also: [[spinor-mind]], [[coherence-lattice]], [[cirnosad]], [[tinylab_section14_survival]], [[flat-inference-monoid-fold]]

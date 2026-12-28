@@ -1,5 +1,4 @@
 ---
----
 title: Structure Over Scale
 created: 2026-09-07
 updated: 2026-09-21
@@ -23,5 +22,5 @@ Shows that CPU-native tiny LM design is a growing field. Different hardware (AMD
 
 ## See Also
 - [[cpu-native-training]] — the methodology
-- [[intel-emerald-rapids]] — Diamos's hardware
+- intel-emerald-rapids — Diamos's hardware
 - [[roofline]] — performance analysis

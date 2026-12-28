@@ -1,5 +1,4 @@
 ---
----
 title: Likely Path — Natural Worked Math Then TPT
 created: 2026-09-22
 updated: 2026-09-22
@@ -53,6 +52,6 @@ If compute allows only one experiment: **Phase A on FineMath-4+, then TPT on Mat
 
 - [[think-prune-train]]
 - [[quiet-star]]
-- [[mathcamps]]
-- [[elicitation-playbook]]
+- mathcamps
+- elicitation-playbook
 - [[data-curation-as-distillation]]

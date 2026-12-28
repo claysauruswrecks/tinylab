@@ -1,5 +1,4 @@
 ---
----
 title: Block-Routed Mixture of Experts
 created: 2026-09-07
 updated: 2026-09-07
@@ -35,7 +34,7 @@ We implement **token-level routing** (correct for MoRRouter paper) but have not 
 - Block-level: AMX innovation for CPU dispatch reduction
 - Can be combined: token-level depth within block-level routing
 
-## Config from [[amx-reasoning-v1-instruct]]
+## Config from amx-reasoning-v1-instruct
 ```
 n_experts=128  (not set in this ckpt; described in thread/paper)
 route_block: 1024

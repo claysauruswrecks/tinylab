@@ -1,3 +1,11 @@
+---
+title: Two-Speed Hybrid
+created: 2026-12-26
+updated: 2026-12-28
+type: concept
+tags: [transformer, byte-level, multipole, attention, verified, hybrid]
+sources: []
+---
 # Two-Speed Hybrid
 
 **Status:** core architecture hypothesis
@@ -58,5 +66,5 @@ The two-speed hybrid is a LLM architecture with three speed tiers: a fast counti
 
 ## See Also
 
-- [[tinylab-section11-reconstruction]], [[tinylab-section12-technoshaman]], [[tinylab-section14-survival]]
+- tinylab section 11 (reconstruction), [[tinylab_section12_technoshaman]], [[tinylab_section14_survival]]
 - [[cirnosad]], [[fold-kv]], [[spinor-mind]]

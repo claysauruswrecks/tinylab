@@ -1,5 +1,4 @@
 ---
----
 title: OpenR1-Math-220k
 type: entity
 tags:
@@ -44,7 +43,28 @@ The closest "it should just work" public training set for reasoning SFT. The rel
 ## See Also
 
 - [[verifiable-reasoning-curriculum]] — curriculum design using this dataset
-- [[open-thoughts-114k]] — cross-domain reasoning SFT dataset
+- open-thoughts-114k — cross-domain reasoning SFT dataset
 - [[edu-datasets-comparison]] — comparison of educational reasoning datasets
 - [[contamination-control]] — benchmark decontamination protocols
 - [[training-methods]] — supervised fine-tuning and CoT methods
+
+<!-- merged from concepts/open-r1-math-220k.md (archived 2026-12-27) -->
+
+## Key Details
+
+- **Size:** 220k problems
+- **Traces:** 2–4 verified reasoning traces per problem from DeepSeek-R1
+- **Purpose:** Training verifiable reasoning — models learn to produce checkable, step-by-step solutions
+- **Relation to project:** Referenced in the [dataset-engineering-lexical-graph](dataset-engineering-lexical-graph.md) concept as a key training resource
+
+## Use in TinyLab
+
+OpenR1-Math-220k is used in the verifiable reasoning curriculum for:
+- SFT training on structured reasoning traces
+- KLPO/RL reward verification (answer matching + trace validation)
+- Evaluation benchmark contamination control
+
+## Resources
+
+- Hugging Face: https://huggingface.co/datasets (search OpenR1-Math-220k)
+- Source: [dataset-engineering-lexical-graph.md](../raw/articles/dataset-engineering-lexical-graph.md)

@@ -1,8 +1,7 @@
 ---
----
 title: CPU-Native Training Optimizations
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-28
 type: concept
 tags: [cpu, training, inference, optimization, torch-compile, simd]
 sources: [arxiv.org/abs/2403.01273, arxiv.org/abs/2403.07221, arxiv.org/abs/2608.29539, arxiv.org/abs/2506.06644, arxiv.org/abs/2502.12444, github.com/pytorch/pytorch/issues/161757, blog.ezyang.com/2025/08/state-of-torch-compile-august-2025/]
@@ -173,4 +172,4 @@ This page consolidates frontier CPU training and inference optimizations relevan
 - [[banded-swa]] — sliding window attention
 - [[frontier-repetition-suppression]] — repetition methods
 - [[amx-throughput-analysis]] — throughput benchmarks
-- [[torch.compile]] — not yet in wiki
+- `torch.compile` — not yet in wiki

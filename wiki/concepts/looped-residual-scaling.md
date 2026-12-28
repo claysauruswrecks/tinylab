@@ -1,3 +1,11 @@
+---
+title: Looped Residual Scaling: DeepLoop, Loop-μP, and Compromise Scaling
+created: 2026-12-05
+updated: 2026-12-28
+type: concept
+tags: [recursive-reasoning, looped-transformer, input-reinjection, curse-of-depth, fixed-point, stability]
+sources: []
+---
 # Looped Residual Scaling: DeepLoop, Loop-μP, and Compromise Scaling
 
 ## The gradient flow problem in looped models
@@ -144,7 +152,7 @@ Once 1/N scaling is applied to the residual branch, the optimal learning rate is
 - [[looped-scaling-analysis]] — empirical p-sweep results and model comparison
 - [[looped-transformer]] — where residual scaling applies
 - [[mamba-3]] — Mamba-3 SSD architecture (complex-valued SSM, MIMO)
-- [[lo-go-attention]] — our LoGo hybrid attention (SSD local + SSD global)
+- [[lo-go-token-level-local-global]] — our LoGo hybrid attention (SSD local + SSD global)
 - [[input-reinjection]] — boundary operator re-injection (alpha_reinject)
 - [[recursive-reasoning]] — fixed-point reasoning with different scaling
 - [[curse-of-depth]] — training stability and depth scaling

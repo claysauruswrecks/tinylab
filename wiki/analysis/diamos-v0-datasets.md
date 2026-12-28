@@ -1,3 +1,11 @@
+---
+title: Diamos V0 Training Data — Full Dataset Inventory
+created: 2026-10-30
+updated: 2026-12-04
+type: analysis
+tags: [distillation, reasoning, pretrain, model, math, sft]
+sources: []
+---
 sources: [tinylab/data/]
 ---
 title: diamos-v0-datasets

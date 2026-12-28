@@ -1,5 +1,4 @@
 ---
----
 title: Elicitation Methods
 created: 2026-09-21
 updated: 2026-09-21
@@ -85,7 +84,7 @@ Post-training from answers alone is usually interpreted as *elicitation of laten
 ## References
 
 - [[elicitation-vs-acquisition]]
-- [[mathcamps]]
+- mathcamps
 - [[think-prune-train]]
 - [[quiet-star]]
 - [[klpo]]

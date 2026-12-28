@@ -1,3 +1,11 @@
+---
+title: whyarethis
+created: 2026-12-26
+updated: 2026-12-26
+type: entity
+tags: [multipole, verified, memory, token, model]
+sources: []
+---
 # whyarethis
 
 **Status:** active contributor

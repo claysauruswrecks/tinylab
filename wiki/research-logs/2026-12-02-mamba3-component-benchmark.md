@@ -126,5 +126,5 @@ The throughput difference between the slow Dec1 runs (1,092-1,448 tok/s) and fas
 ## See Also
 
 - [[architecture-search-methodology]]
-- [[ssd-state-space-diffusion]]
+- [[ssd-chunkwise-attention]]
 - [[m2r-architecture]]

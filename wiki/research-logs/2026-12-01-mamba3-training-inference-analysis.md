@@ -132,5 +132,5 @@ Already contains all Mamba-3 mechanics from previous commits:
 ## See Also
 
 - [[architecture-search-methodology]]
-- [[ssd-state-space-diffusion]]
+- [[ssd-chunkwise-attention]]
 - [[m2r-architecture]]

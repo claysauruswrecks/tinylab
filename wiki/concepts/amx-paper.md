@@ -1,5 +1,4 @@
 ---
----
 title: AMX Paper / amx-reasoning-v1-instruct
 created: 2026-12-04
 updated: 2026-12-04
@@ -52,8 +51,8 @@ See [[v0-model]] for the full description of our replication. Key points:
 ## Related
 
 - [[v0-model]] — our replication of the AMX paper model
-- [[amx-reasoning-v1-instruct]] — model card and evaluation results for the original checkpoint
+- amx-reasoning-v1-instruct — model card and evaluation results for the original checkpoint
 - [[cpu-native-training]] — where the AMX paper was trained
-- [[intel-emerald-rapids]] — the hardware platform
+- intel-emerald-rapids — the hardware platform
 - [[2026-12-09-amx-throughput-optimization|AMX Throughput Optimization — GEMM and Dispatch Strategies]] — Diamos blog post analysis: dispatch floor, GEMM size requirements, ReLU² vs SiLU, fused kernels. Applied to our SSD re-inject architecture.
 - [[2026-12-09-frontier-throughput-research|Frontier Research — Throughput Optimization]] — 8 recent papers (Sep–Nov 2026): AttnFuse (fused attention DSL, 2.1×), Mamba-3 MIMO (decode arithmetic intensity), Hyperscale Lottery (MIMO hurts B=1), Fused-Softmax (softmax on matrix cores), TLX GLU fusion (1.8× MLP), PyTorch Inductor epilogue fusion, TileGEMD (AMX tile reuse). Prioritized action items for our SSD re-inject architecture.

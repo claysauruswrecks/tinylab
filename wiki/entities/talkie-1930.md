@@ -1,8 +1,7 @@
 ---
----
 title: Talkie-1930
 created: 2026-09-07
-updated: 2026-09-07
+updated: 2026-12-27
 type: entity
 tags: [model, cpu-native, tiny-models, data, dataset]
 sources: [raw/articles/littlelearner-bounded-pretrain-wiki-brief.md]
@@ -35,3 +34,20 @@ Talkie can be "RL'd into coding" while LittleLearner cannot be "RL'd into grade 
 - [[elicitation-vs-acquisition]] — the contrast illuminates this concept
 - [[littlelearner-project]] — the controlled comparison
 - [[nanoswe-speedrun-swebench]] — $1000 SWE-bench speedrun; its "vintage model" comparison includes pre-1931 text; talkie-1930-coder's 4.5% pass@1 is the same SFT-on-SWE-smith-trajectories pattern
+
+<!-- merged from concepts/talkie-1930.md (archived 2026-12-27) -->
+
+## Key Details
+
+- **Content scope:** Pre-1930 knowledge, events, and concepts
+- **Exclusions:** No digital computers, no Python, no post-1930 events
+- **Purpose:** Contamination-free evaluation — tests whether models genuinely understand historical knowledge vs. memorizing from modern training corpora
+- **Relation to project:** Referenced in the [outrageously-small AMX LM wiki brief](../raw/articles/outrageously-small-amx-lm-wiki-brief.md) as a contamination control benchmark
+
+## Why Contamination Control Matters
+
+As models are trained on increasingly large web-scale corpora, contamination (training data overlapping with evaluation data) becomes a significant concern. Talkie-1930 provides a clean evaluation surface by restricting content to a period before the internet and digital computing existed, making contamination from modern training corpora essentially impossible.
+
+## Resources
+
+- Source: [outrageously-small-amx-lm-wiki-brief.md](../raw/articles/outrageously-small-amx-lm-wiki-brief.md)

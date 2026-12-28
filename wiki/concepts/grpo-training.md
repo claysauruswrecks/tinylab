@@ -1,5 +1,4 @@
 ---
----
 title: GRPO Training
 created: 2026-09-07
 updated: 2026-09-07
@@ -30,4 +29,4 @@ If someone claims "RL can create the primitive," they need a different recipe, n
 - [[elicitation-vs-acquisition]] — the central finding
 - [[in-context-learning]] — the other failed post-training intervention
 -  — where this was tested
-- [[talkie-1930]] — where RL/SFT *did* work (different setup)
+- talkie-1930 — where RL/SFT *did* work (different setup)

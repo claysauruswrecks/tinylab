@@ -23,6 +23,6 @@ state: draft
 
 ## See Also
 
-- [[littlecurriculum]] — K-5 filtered pretraining corpus
+- littlecurriculum — K-5 filtered pretraining corpus
 - [[tiny-lm-reasoning]] — Tiny LM reasoning concept
-- [[6m-klpo-littlecurriculum-playbook]] — 6M KLPO LittleCurriculum playbook
+- 6m-klpo-littlecurriculum-playbook — 6M KLPO LittleCurriculum playbook

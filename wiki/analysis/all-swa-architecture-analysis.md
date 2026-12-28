@@ -7,6 +7,7 @@ sources: []
 confidence: high
 state: draft
 sources: [raw/analysis/all-swa-analysis.md]---
+---
 
 # All-SWA Architecture Analysis
 

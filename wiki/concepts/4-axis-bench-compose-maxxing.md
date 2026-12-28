@@ -1,5 +1,4 @@
 ---
----
 title: 4-Axis Bench/Compose Maxxing
 created: 2026-09-29
 updated: 2026-09-29

@@ -1,8 +1,7 @@
 ---
----
 title: AMX Throughput Optimization — Action Items (Dec 9, 2026)
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-28
 type: research-log
 tags: [amx, throughput, optimization, gemm, dispatch, ssd, composition-model, activation, fused-kernels]
 confidence: high
@@ -76,5 +75,5 @@ The model config uses `max-autotune` (correct). The compiled benchmark sweep use
 
 - [[2026-12-09-amx-throughput-optimization|AMX Throughput Optimization — GEMM and Dispatch Strategies]]
 - [[2026-12-09-frontier-throughput-research|Frontier Research — Throughput Optimization]]
-- [[bench/output/benchmark/RESULTS.md]] — Current benchmark results
+- `bench/output/benchmark/RESULTS.md` — Current benchmark results
 - [[activation-function-selection|Activation Function Selection]]

@@ -1,5 +1,4 @@
 ---
----
 title: Factory Pattern — _min_cfg()
 created: 2026-09-29
 updated: 2026-09-29

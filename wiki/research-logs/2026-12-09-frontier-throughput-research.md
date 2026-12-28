@@ -1,8 +1,7 @@
 ---
----
 title: Frontier Research — Throughput Optimization (Dec 9, 2026)
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-28
 type: research-log
 tags: [throughput, optimization, fused-kernels, attention, ssm, mamba, amx, mimo]
 confidence: high
@@ -172,5 +171,5 @@ state: [CURRENT]
 ## Related
 
 - [[2026-12-09-amx-throughput-optimization|AMX Throughput Optimization — GEMM and Dispatch Strategies]] — Diamos blog post analysis: dispatch floor, GEMM size requirements, ReLU² vs SiLU, fused kernels.
-- [[bench/output/benchmark/RESULTS.md]] — Current benchmark results showing backward degradation at T=16k+
-- [[bench_deep_bottleneck.py]] — Deep profiler showing SSD ops are NOT the bottleneck
+- `bench/output/benchmark/RESULTS.md` — Current benchmark results showing backward degradation at T=16k+
+- `bench_deep_bottleneck.py` — Deep profiler showing SSD ops are NOT the bottleneck

@@ -1,5 +1,4 @@
 ---
----
 title: HRM — Hierarchical Reasoning Model
 created: 2026-09-22
 updated: 2026-09-22
@@ -20,6 +19,6 @@ HRM provides the fully hierarchical baseline against which both FPRM (non-hierar
 
 ## See Also
 
-- [[fprm]] — Fixed-Point Reasoning Model (non-hierarchical, fixed-point loop)
+- fprm — Fixed-Point Reasoning Model (non-hierarchical, fixed-point loop)
 - [[trm]] — Tiny Recursive Model (hierarchical baseline)
 - [[recursive-reasoning]] — broader concept

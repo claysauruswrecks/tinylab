@@ -1,3 +1,11 @@
+---
+title: Introspection Results — composition-d256-l3-r3-w128-optimized-smoketest-light.yaml
+created: 2026-12-10
+updated: 2026-12-10
+type: research-log
+tags: [optimization, bottleneck, attention, baseline, memory, model]
+sources: []
+---
 # Introspection Results — composition-d256-l3-r3-w128-optimized-smoketest-light.yaml
 
 ## Environment

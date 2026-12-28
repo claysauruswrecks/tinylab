@@ -1,8 +1,7 @@
 ---
----
 title: Imitation Loss (DySI)
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-28
 type: concept
 tags: [training, exposure-bias, imitation, cpu-native]
 sources: [arxiv.org/abs/2301.13753, raw/articles/outrageously-small-amx-lm-wiki-brief.md]
@@ -87,7 +86,7 @@ def imitation_loss(self, x, t, route_stat=None, use_hidden_mse=False):
 
 ## Related
 - [[scheduled-sampling]] — the curriculum learning approach DySI builds on
-- [[exposure-bias]] — the train-test discrepancy DySI addresses
+- [[exposure-bias-literature-review]] — the train-test discrepancy DySI addresses
 - [[repetition-basin]] — the pathology DySI aims to prevent
 - [[adaptive-softmax]] — another fix for vocabulary issues
 - [[routing-statistics]] — routing decisions affect TF vs OP consistency

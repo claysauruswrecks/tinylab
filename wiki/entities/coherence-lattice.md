@@ -1,3 +1,11 @@
+---
+title: Coherence Lattice
+created: 2026-12-26
+updated: 2026-12-28
+type: entity
+tags: [verified, hybrid, memory, model]
+sources: []
+---
 # Coherence Lattice
 
 **Status:** research project (Lean theorem proving)
@@ -33,4 +41,4 @@ Coherence Lattice is a formal mathematics project that uses Lean 4 to prove theo
 - README: [coherence-lattice README](https://raw.githubusercontent.com/project-89/coherence-lattice/main/README.md)
 - coherence-llm: [project-89/coherence-llm](https://github.com/project-89/coherence-llm)
 - Foundation: [project-89/Foundation](https://github.com/project-89/Foundation)
-- See also: [[spinor-mind]], [[fold-kv]], [[whyarethis]], [[tinylab-section14-survival]]
+- See also: [[spinor-mind]], [[fold-kv]], [[whyarethis]], [[tinylab_section14_survival]]

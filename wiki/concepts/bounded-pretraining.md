@@ -1,5 +1,4 @@
 ---
----
 title: Bounded Pretraining
 created: 2026-09-07
 updated: 2026-09-07
@@ -37,8 +36,8 @@ You cannot tell whether GSM8K "emerged" or was *already in Common Crawl*. Bounde
 LittleLearner shows that even with 88B tokens, 5B params, and aggressive post-training, the K-5 boundary holds. Post-training raises in-scope performance but cannot create out-of-scope primitives.
 
 ## See Also
-- [[littlecurriculum]] — the K-5 filter implementation
+- littlecurriculum — the K-5 filter implementation
 - [[littlelearner-project]] — the primary experiment
-- [[talkie-1930]] — the temporal bound comparison
+- talkie-1930 — the temporal bound comparison
 - [[elicitation-vs-acquisition]] — the central finding
 - [[data-curation-as-distillation]] — Diamos's data philosophy (companion work)

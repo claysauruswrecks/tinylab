@@ -1,7 +1,7 @@
 ---
 title: Optimization Algorithms
 created: 2026-11-24
-updated: 2026-12-04
+updated: 2026-12-28
 type: concept
 tags: [optimization, training, adam, lion, muon, sophia, ademamix, adamp, sgd, adaptive-learning-rate, 3d-params, gram-newton-schulz, fp16, bf16, activation-overflow, rmsnorm, amp]
 sources: []
@@ -36,7 +36,7 @@ Lion uses sign of momentum instead of sign of gradient. This gives smoother upda
 - **Pros:** Half the optimizer state, competitive loss curves
 - **Cons:** Requires larger batch sizes for stable sign estimation; sensitive to LR
 
-The benchmark [[benchmarking-llm-pretraining]] (2025) found Lion benefits significantly from batch sizes >= 256×512. With small batches (32×512), Lion underperforms AdamW. With large batches and high weight decay (0.5), Lion can outperform AdamW on short training horizons.
+The benchmark the benchmarking-LLM-pretraining study (2025) found Lion benefits significantly from batch sizes >= 256×512. With small batches (32×512), Lion underperforms AdamW. With large batches and high weight decay (0.5), Lion can outperform AdamW on short training horizons.
 
 ## Sophia-G (Second-Order Hessian Approximation)
 
@@ -48,7 +48,7 @@ Sophia-G approximates the diagonal Hessian to precondition gradients.
 - **Pros:** 1 state tensor, second-order preconditioning
 - **Cons:** Diverges with small batches; update interval tuning critical
 
-The benchmark [[benchmarking-llm-pretraining]] found Sophia diverges at small batch sizes (32×512) even with LR tuning. It works at large batch sizes (256×512) but degrades over long training. It was excluded from the small-batch benchmark entirely.
+The benchmark the benchmarking-LLM-pretraining study found Sophia diverges at small batch sizes (32×512) even with LR tuning. It works at large batch sizes (256×512) but degrades over long training. It was excluded from the small-batch benchmark entirely.
 
 ## Muon (Matrix-aware Orthogonalized Update)
 
@@ -63,7 +63,7 @@ Muon orthogonalizes the momentum matrix using Newton-Schulz iteration. Only work
 - **Pros:** Theoretically principled, state-of-the-art speed records (NanoGPT speedrun)
 - **Cons:** Only 2D params; Newton-Schulz is O(n³) per step; requires MuonWithAuxAdam for 1D/3D+ params
 
-Muon is used in the [[littlelearner-project]] (LittleLearner 88B token training). [[Muon is Scalable for LLM Training]] (Moonshot, 2025) showed Muon can reuse AdamW learning rates with the `match_rms_adamw` scaling, making it practical for LLM training.
+Muon is used in the [[littlelearner-project]] (LittleLearner 88B token training). Muon is Scalable for LLM Training (Moonshot, 2025) showed Muon can reuse AdamW learning rates with the `match_rms_adamw` scaling, making it practical for LLM training.
 
 PyTorch now includes Muon natively (`torch.optim.Muon`) as of 2025, confirming its production readiness.
 
@@ -133,7 +133,7 @@ AdEMAMix uses three EMA buffers: fast first moment, slow first moment, and secon
 - **Formula:** `m_fast_t = beta_fast * m_fast_{t-1} + (1-beta_fast) * g_t`, `m_slow_t = beta_slow * m_slow_{t-1} + (1-beta_slow) * g_t`, `v_t = beta2 * v_{t-1} + (1-beta2) * g_t^2`
 - **Update:** `(m_fast_hat + alpha * m_slow) / sqrt(v_hat) + eps`
 - **Defaults:** beta=(0.9, 0.999, 0.9999), alpha=5–8
-- **Pros:** Best performer in [[benchmarking-llm-pretraining]] across all batch sizes and durations
+- **Pros:** Best performer in the benchmarking-LLM-pretraining study across all batch sizes and durations
 - **Cons:** 3 state tensors (1.5x AdamW memory); Apple-only open source; beta3 warmup schedule needed
 
 The benchmark found AdEMAMix consistently outperforms all other optimizers across all training durations. It takes the lead early and maintains it.
@@ -170,7 +170,7 @@ Baselines for comparison.
 
 ## Key Findings from Benchmarking
 
-The comprehensive [[benchmarking-llm-pretraining]] (2025) benchmark of 124M Llama-like models on FineWeb found:
+The comprehensive the benchmarking-LLM-pretraining study (2025) benchmark of 124M Llama-like models on FineWeb found:
 
 1. **AdEMAMix** is the clear winner across all batch sizes and training durations
 2. **D-Muon** leads at short horizons with large batches
@@ -180,7 +180,7 @@ The comprehensive [[benchmarking-llm-pretraining]] (2025) benchmark of 124M Llam
 6. **Weight decay matters:** 0.5 weight decay helps Lion/Signum on short horizons
 7. **No single optimizer wins universally** — batch size and training duration matter more than optimizer choice for most methods
 
-The [[Deconstructing What Makes a Good Optimizer]] study (2025) on 150m–1.2b models found that Adam, Adafactor, Lion, Signum, and Sophia all perform comparably at optimal LR, with SGD being the only clear loser. This suggests optimizer choice can be guided by practical considerations (memory, implementation ease) rather than expected loss gains.
+The Deconstructing What Makes a Good Optimizer study (2025) on 150m–1.2b models found that Adam, Adafactor, Lion, Signum, and Sophia all perform comparably at optimal LR, with SGD being the only clear loser. This suggests optimizer choice can be guided by practical considerations (memory, implementation ease) rather than expected loss gains.
 
 ## References
 
@@ -193,4 +193,4 @@ The [[Deconstructing What Makes a Good Optimizer]] study (2025) on 150m–1.2b m
 - Benchmarking: "Benchmarking Optimizers for Large Language Model Pretraining" (2025)
 - Deconstructing: "Deconstructing What Makes a Good Optimizer for Autoregressive Language Models" (2025)
 - Muon Scalable: Moonshot "Muon is Scalable for LLM Training" (2025)
-- [[littlelearner-project]] | [[benchmarking-llm-pretraining]] | [[Deconstructing What Makes a Good Optimizer]]
+- [[littlelearner-project]] | the benchmarking-LLM-pretraining study | Deconstructing What Makes a Good Optimizer

@@ -1,5 +1,4 @@
 ---
----
 title: LittleLearner
 created: 2026-09-21
 updated: 2026-09-30
@@ -14,7 +13,7 @@ state: draft
 
 # LittleLearner
 
-**Summary:** Qwen3-dense models trained from scratch on [[littlecurriculum]] at 0.6B, 1.3B, 5B. Paper: "LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure" (arXiv:2608.13545, Aug 2026) by Li, Zeller, Prada-Corral, Wiedemer, Mayilvahanan, Cotterell, Brendel.
+**Summary:** Qwen3-dense models trained from scratch on littlecurriculum at 0.6B, 1.3B, 5B. Paper: "LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure" (arXiv:2608.13545, Aug 2026) by Li, Zeller, Prada-Corral, Wiedemer, Mayilvahanan, Cotterell, Brendel.
 
 **Training details:**
 - Architecture: Qwen3-dense (3072 hidden, 44 layers, 24Q/8KV, 9216 FFN)
@@ -36,9 +35,9 @@ state: draft
 - Validated against CommonCoreText ground-truth benchmark
 
 **See Also:**
-- [[littlecurriculum]] — K-5 filtered pretraining corpus
+- littlecurriculum — K-5 filtered pretraining corpus
 - [[klpo]] — KLPO: critic-free RL with KL penalties
 - [[continual-learning-without-erasure]] — Delta 2026: pure base-weight sequential RL gains without erasure (complements LittleLearner's capability-ceiling findings: what sequential post-training can and cannot add)
-- [[6m-klpo-littlecurriculum-playbook]] — 6M KLPO LittleCurriculum playbook
+- 6m-klpo-littlecurriculum-playbook — 6M KLPO LittleCurriculum playbook
 - [[k5-knowledge-boundary]] — K-5 knowledge boundary concept
 - [[elicitation-vs-acquisition]] — distinction between eliciting latent knowledge vs acquiring new capability

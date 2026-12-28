@@ -1,8 +1,7 @@
 ---
----
 title: Self-Play Pretraining Reproduction (acowsik)
 created: 2026-09-25
-updated: 2026-09-25
+updated: 2026-12-27
 type: entity
 tags: [open-source, tiny-models, reproduction, evaluation]
 sources: [raw/articles/self-play-pretraining-zero-data.md]
@@ -50,6 +49,33 @@ Figure/table reproduction code for the [[self-play-pretraining]] paper. Designed
 ## See Also
 
 -  — the paper this reproduces
-- [[nourya-cohen-solomonoff-paper]] — released checkpoints
+- nourya-cohen-solomonoff-paper — released checkpoints
 - [[kaplan-hoffmann-scaling]] — scaling law comparison
 - [[in-context-learning]] — ICL emergence
+
+<!-- merged from concepts/acowsik-self-play-pretraining.md (archived 2026-12-27) -->
+
+## What It Is
+
+Two randomly initialized transformers (generator + learner) co-evolve through an iterative loop:
+
+1. **Generator** proposes short programs in a Brainfuck-like language
+2. **Learner** trains by standard next-token prediction on the resulting byte strings
+3. **Generator** is updated with RL using a "gradient-overlap" reward that prefers programs pushing the learner along its current learning trajectory
+4. Training proceeds in interleaved rounds: sample → execute → update learner → compute rewards → update generator
+
+## Key Innovation
+
+The generator is **adaptive and learner-aware**, unlike prior work that used fixed random programs. The reward function is the absolute value of the AdamW-preconditioned inner product between the gradient of the learner's loss and the learner's recent parameter movement. A KL penalty toward a uniform (Solomonoff-like) prior keeps the generator from collapsing.
+
+## Resources
+
+- Paper: https://arxiv.org/abs/2609.30063
+- Code: https://github.com/acowsik/self_play_pretraining
+- Checkpoints: https://huggingface.co/nourya-cohen/solomonoff-paper
+
+## Related Concepts
+
+- [Self-Play Pretraining](self-play-pretraining.md) — the broader concept
+- [Nourya Cohen Solomonoff Paper](nourya-cohen-solomonoff-paper.md) — the paper entity
+- [In-Context Learning](in-context-learning.md) — emergent capability

@@ -1,3 +1,11 @@
+---
+title: Wiki Articles: Trail vs Blazing Assessment
+created: 2026-12-27
+updated: 2026-12-27
+type: research-log
+tags: [distillation, transformer, efficiency, byte-level, attention, hybrid]
+sources: []
+---
 # Wiki Articles: Trail vs Blazing Assessment
 ## Sections 11-14 (Recent Markdown Reports)
 

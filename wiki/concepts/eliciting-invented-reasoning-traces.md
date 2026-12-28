@@ -180,7 +180,7 @@ The filter (STaR) or reward (RL) acts as a **selection mechanism**: it keeps onl
 - [[think-prune-train]] — TPT: Think → Prune (correct answer) → Train loop
 - [[quiet-star]] — Quiet-STaR: learnable thought tokens during next-token training
 - [[answer-conditioned-chain-degradation]] — Answer-conditioned degradation as an elicitation probe
-- [[mathcamps]] — MathCAMPS dataset: K–5 math reasoning with gold answers
-- [[littlecurriculum]] — LittleCurriculum: K–5 pretraining corpus
+- mathcamps — MathCAMPS dataset: K–5 math reasoning with gold answers
+- littlecurriculum — LittleCurriculum: K–5 pretraining corpus
 - [[klpo]] — KLPO: critic-free RL with KL penalties for stable training
 - [[critic-free-single-rollout-rl]] — Critic-free single-rollout RL methods

@@ -173,4 +173,4 @@ Our banded SWA uses a single SDPA call with banded causal mask. O(L·W) memory. 
 - [[linear-attention|Linear Attention]] — FWP equivalence and delta-rule family
 - [[fast-weight-programmers-and-linear-transformers]] — outer-product memory implementation guide
 - [[cpu-native-training|CPU-Native Training]] — where this architecture is trained
-- [[amx-reasoning-v1-instruct|AMX Reasoning V1 Instruct]] — trained model using this architecture
+- AMX Reasoning V1 Instruct — trained model using this architecture

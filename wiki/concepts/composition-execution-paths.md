@@ -1,5 +1,4 @@
 ---
----
 title: Composition Model Execution Paths
 created: 2026-11-19
 updated: 2026-11-19
@@ -271,4 +270,4 @@ This effect is most pronounced with SWA because the sliding window creates fixed
 - [[adaptive-softmax]] — Adaptive softmax (hierarchical softmax) details
 - [[imitation-loss]] — Imitation loss (DySI exposure bias correction)
 - [[model-composition-hierarchy]] — CompositionModel architecture
-- [[amx-reasoning-v1-instruct]] — AMX reasoning features
+- amx-reasoning-v1-instruct — AMX reasoning features

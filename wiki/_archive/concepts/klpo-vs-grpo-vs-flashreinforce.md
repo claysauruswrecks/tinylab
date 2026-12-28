@@ -41,5 +41,5 @@ At 6M parameters, spending FLOPs on **more distinct prompts** (KLPO) beats spend
 ## See Also
 
 - [[architecture-search-methodology]]
-- [[klpo-littlecurriculum-6m-reasoning]]
-- [[littlecurriculum-chat]]
+- klpo-littlecurriculum-6m-reasoning
+- littlecurriculum-chat

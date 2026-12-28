@@ -1,5 +1,4 @@
 ---
----
 title: LittleCurriculum Filter
 created: 2026-09-07
 updated: 2026-09-07
@@ -55,5 +54,5 @@ Rewrites are the leak surface. If a rewrite teacher smuggles algebra into "grade
 ## See Also
 - [[bounded-pretraining]] — the methodology
 - [[littlelearner-project]] — where this is used
-- [[mathcamps]] — the eval suite
-- [[talkie-1930]] — filter harshness comparison
+- mathcamps — the eval suite
+- talkie-1930 — filter harshness comparison

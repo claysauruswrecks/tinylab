@@ -1,8 +1,7 @@
 ---
----
 title: Gregory Diamos
 created: 2026-09-07
-updated: 2026-09-07
+updated: 2026-12-27
 type: entity
 tags: [person, cpu-native, accelerator, tiny-models]
 sources: [raw/articles/outrageously-small-amx-lm-wiki-brief.md]
@@ -38,7 +37,23 @@ AI systems architect and computer science researcher. Known for work at the inte
 - Favors skill-isolated data curation over architectural complexity for tiny models
 
 ## See Also
-- [[amx-reasoning-v1-instruct]] — his 2026 tiny LM experiment
-- [[intel-emerald-rapids]] — hardware he leverages
+- amx-reasoning-v1-instruct — his 2026 tiny LM experiment
+- intel-emerald-rapids — hardware he leverages
 - [[cpu-native-training]] — his methodology
 - [[data-curation-as-distillation]] — his data philosophy
+
+<!-- merged from concepts/greg-diamos.md (archived 2026-12-27) -->
+
+## Key Details
+
+- **Role:** Researcher / engineer in efficient AI
+- **Focus area:** Small-model reasoning, architecture search, compute-efficient training
+- **Relation to project:** Referenced in the [outrageously-small AMX LM wiki brief](../raw/articles/outrageously-small-amx-lm-wiki-brief.md) as a point of comparison for small-model reasoning approaches
+
+## Context
+
+The TinyLab project tracks researchers and organizations working on the frontier of tiny-model capabilities. Greg Dianos is noted for contributions to efficient model architectures and reasoning elicitation at scale-constrained parameter budgets.
+
+## Resources
+
+- Source material: [outrageously-small-amx-lm-wiki-brief.md](../raw/articles/outrageously-small-amx-lm-wiki-brief.md)

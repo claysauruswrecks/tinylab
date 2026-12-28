@@ -1,5 +1,4 @@
 ---
----
 title: Diamos Tiny Net vs LittleLearner — Companion Experiments
 created: 2026-09-07
 updated: 2026-09-21
@@ -94,8 +93,8 @@ This rule underpins the elicitation playbook for tiny models: if the base model 
 - [[bounded-pretraining]] — LittleLearner's methodology
 - [[elicitation-vs-acquisition]] — the central claim from LittleLearner
 - [[tiny-models-emergence]] — what Damos's model discovers
-- [[talkie-1930]] — the contrastive control that sits between them
+- talkie-1930 — the contrastive control that sits between them
 - [[littlelearner-project]] — the experiment details
-- [[amx-reasoning-v1-instruct]] — Damos's trained model
-- [[elicitation-playbook]] — how the design rule applies to answer-only data
+- amx-reasoning-v1-instruct — Damos's trained model
+- elicitation-playbook — how the design rule applies to answer-only data
 - [[special-token-design]] — the token protocol used in elicitation

@@ -8,6 +8,7 @@ sources: []
 confidence: medium
 state: draft
 sources: [raw/research/attention-comparison.md]---
+---
 
 # Attention Architecture Comparison
 

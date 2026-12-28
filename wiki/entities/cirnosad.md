@@ -1,3 +1,11 @@
+---
+title: cirnosad
+created: 2026-12-26
+updated: 2026-12-28
+type: entity
+tags: [transformer, byte-level, reasoning, verified, hybrid, memory]
+sources: []
+---
 # cirnosad
 
 **Status:** active contributor
@@ -40,4 +48,4 @@ cirnosad is the primary author behind the "CarbonBrain" / "MarsMV4" / "SpinorMin
 
 - X posts: [2135925914651521208](https://x.com/cirnosad/status/2135925914651521208), [2136052010407588256](https://x.com/cirnosad/status/2136052010407588256), [2135372945803686039](https://x.com/cirnosad/status/2135372945803686039), [2133524059229130990](https://x.com/cirnosad/status/2133524059229130990), [2135614657029144992](https://x.com/cirnosad/status/2135614657029144992), [2136113304389255449](https://x.com/cirnosad/status/2136113304389255449), [2136687648995692665](https://x.com/cirnosad/status/2136687648995692665)
 - Zenodo: [Relativistic Soliton Mechanics](https://doi.org/10.5281/zenodo.18109461) (not peer reviewed)
-- See also: [[frontier-physics-tinylab-llm-mechanisms]], [[tinylab-section12-technoshaman]], [[tinylab-section13-deep-jungle]], [[tinylab-section14-survival]]
+- See also: [[frontier_physics_tinylab_llm_mechanisms]], [[tinylab_section12_technoshaman]], [[tinylab_section13_deep_jungle]], [[tinylab_section14_survival]]

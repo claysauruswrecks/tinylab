@@ -19,6 +19,6 @@ Keep tokenizer, SFT traces, and RL prompts inside the same filter. A custom smal
 
 ## See Also
 
-- [[littlecurriculum]] — K-5 filtered pretraining corpus (~88B tokens)
+- littlecurriculum — K-5 filtered pretraining corpus (~88B tokens)
 - [[elicitation-vs-acquisition]] — Can a model learn reasoning from answers alone?
-- [[6m-klpo-littlecurriculum-playbook]] — 6M KLPO LittleCurriculum playbook
+- 6m-klpo-littlecurriculum-playbook — 6M KLPO LittleCurriculum playbook

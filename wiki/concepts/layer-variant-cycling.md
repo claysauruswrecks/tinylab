@@ -1,5 +1,4 @@
 ---
----
 title: Layer Variant Cycling
 type: concept
 tags: [benchmark, grid, architecture-search, layer-variants, training]

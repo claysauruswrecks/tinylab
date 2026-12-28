@@ -1,5 +1,4 @@
 ---
----
 title: Think–Prune–Train
 created: 2026-09-21
 updated: 2026-09-21
@@ -40,6 +39,6 @@ A self-training loop that generates and prunes reasoning traces from answer-only
 ## Related
 
 - [[elicitation-methods]]
-- [[mathcamps]]
+- mathcamps
 - [[klpo]]
 - [[answer-conditioned-chain-degradation]] — why STaR rationalization needs fading to avoid unfaithful chains

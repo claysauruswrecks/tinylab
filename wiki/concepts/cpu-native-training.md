@@ -1,5 +1,4 @@
 ---
----
 title: CPU-Native Training
 created: 2026-09-07
 updated: 2026-09-07
@@ -13,7 +12,7 @@ state: draft
 # CPU-Native Training
 
 ## Overview
-The methodology of deriving LM architecture from a single-core CPU roofline, then training on that same core. Pioneered by [[greg-diamos]] with [[amx-reasoning-v1-instruct]] on Intel AMX.
+The methodology of deriving LM architecture from a single-core CPU roofline, then training on that same core. Pioneered by greg-diamos with amx-reasoning-v1-instruct on Intel AMX.
 
 ## Hardware Platform
 - **Training:** Intel Xeon 6 (Granite Rapids / Emerald Rapids) with AMX tensor units
@@ -45,7 +44,7 @@ Operational need: ≥10k tok/s single-core CPU model to chew large private corpu
 - **Expert-parallel MoE:** possible but fights "L2-resident" thesis unless routing is sticky
 
 ## Key Papers/Work
-- [[amx-reasoning-v1-instruct]] — the canonical experiment
+- amx-reasoning-v1-instruct — the canonical experiment
 - blog post with failure diagnostics, limitations, and author self-critique (no wiki page exists)
 - [[structure-over-scale]] — parallel 2026 CPU-native work on AMD EPYC
 - [[liquid-ai]] — device-native foundation models
@@ -54,5 +53,5 @@ Operational need: ≥10k tok/s single-core CPU model to chew large private corpu
 - [[roofline]] — performance analysis pattern
 - [[tiny-models-emergence]] — results from this methodology
 - [[l2-resident]] — L2 cache residency strategy
-- [[intel-emerald-rapids]] — the server hardware platform
+- intel-emerald-rapids — the server hardware platform
 - [[apple-m4-max]] — Apple Silicon dev box

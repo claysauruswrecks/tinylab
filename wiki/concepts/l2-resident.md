@@ -1,5 +1,4 @@
 ---
----
 title: L2-Cache-Resident Inference
 created: 2026-09-07
 updated: 2026-09-07
@@ -13,7 +12,7 @@ state: draft
 # L2-Cache-Resident Inference
 
 ## Overview
-The strategy of fitting active model parameters entirely in L2 cache to maximize inference throughput. When [[amx-reasoning-v1-instruct]] active params fit in L2, inference reaches 14,572 tok/s.
+The strategy of fitting active model parameters entirely in L2 cache to maximize inference throughput. When amx-reasoning-v1-instruct active params fit in L2, inference reaches 14,572 tok/s.
 
 ## Why It Matters
 - Plain bf16 weights at these sizes (15 MB bf16 for entire model) are easily cache-resident

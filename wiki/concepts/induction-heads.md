@@ -1,5 +1,4 @@
 ---
----
 title: Induction Heads / In-Context Learning
 created: 2026-09-07
 updated: 2026-09-07
@@ -13,7 +12,7 @@ state: draft
 # Induction Heads / In-Context Learning
 
 ## Overview
-The ability of small models to perform in-context copying and induction. [[amx-reasoning-v1-instruct]] achieves 93% on in-context copying probes at 259M tokens (chance: 7%).
+The ability of small models to perform in-context copying and induction. amx-reasoning-v1-instruct achieves 93% on in-context copying probes at 259M tokens (chance: 7%).
 
 ## Key Number
 In-context induction/copying: **93%** at 259M tokens (MoE E=128), vs 7% chance. This is the thing to instrument with probes according to Anthropic's induction heads literature.

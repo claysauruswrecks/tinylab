@@ -1,5 +1,4 @@
 ---
----
 title: Tiny Models — Emergence of Reasoning
 created: 2026-09-07
 updated: 2026-09-07
@@ -67,6 +66,6 @@ The author acknowledges several gaps:
 - blog post with failure diagnostics and limitations (no wiki page exists)
 - [[induction-heads]] — ICL circuits literature
 - [[data-curation-as-distillation]] — why 2026 data differs from 2018
-- [[amx-reasoning-v1-instruct]] — the model showing this emergence
+- amx-reasoning-v1-instruct — the model showing this emergence
 - [[cpu-native-training]] — where these models are trained
 - [[littlelearner-project]] — inverse experiment: exclusion from pretrain

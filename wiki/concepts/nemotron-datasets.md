@@ -1,5 +1,4 @@
 ---
----
 title: NVIDIA Nemotron Datasets
 created: 2026-09-07
 updated: 2026-09-07
@@ -13,7 +12,7 @@ state: draft
 # NVIDIA Nemotron Datasets
 
 ## Overview
-Public dataset family from NVIDIA. The [[amx-reasoning-v1-instruct]] pretrain used 4.91B tokens from this family (exact slice not public).
+Public dataset family from NVIDIA. The amx-reasoning-v1-instruct pretrain used 4.91B tokens from this family (exact slice not public).
 
 ## Public Family
 - **Nemotron-CC** (~6.3T, incl. 1.9T synthetic) — English language pretraining

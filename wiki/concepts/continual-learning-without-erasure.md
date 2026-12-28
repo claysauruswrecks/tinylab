@@ -1,7 +1,7 @@
 ---
 title: Continual Learning Without Erasure — Base-Weight Self-Improvement, Test-Time Correction Geometry, Backprop-Free Memory
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 type: concept
 tags: [continual-learning, catastrophic-forgetting, sequential-rl, grpo, dr-grpo, dora, base-weight, test-time-intervention, error-gating, token-cap, backprop-free, local-plasticity, hebbian, access-failure, qwen3.5, iris, fern]
 sources: [raw/articles/continual-learning-without-erasure-delta-2026.md]
@@ -121,7 +121,7 @@ related: [frontier-learning, klpo, littlelearner, recursive-self-improvement-ove
 - [[kuramoto-hebbian-coupling]] — Hebbian dynamics background for Track 3
 - [[snapping-activation]] — activation editing; ungated-edit failure mode parallels Track 2
 - [[inkling-2-mini-thinkingless-wsp]] — zero-training weight edit (other direction: static edit vs sequential learning)
-- [[recursive-self-improvement-overview]] — self-improvement context for base-weight self-modification
+- [[recursive-self-improvement]] — self-improvement context for base-weight self-modification
 
 ## References
 

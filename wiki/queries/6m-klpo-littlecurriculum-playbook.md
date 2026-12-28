@@ -1,7 +1,7 @@
 ---
 title: 6M KLPO LittleCurriculum Playbook
 created: 2026-09-21
-updated: 2026-09-30
+updated: 2026-12-27
 type: query
 tags: [ops, offline, tiny-lm, rl, klpo, littlecurriculum, k5, mathcamps]
 sources:
@@ -30,7 +30,7 @@ Dense decoder, tied embeddings.
 
 ---
 
-## Stage A — Pretrain from [[littlecurriculum]]
+## Stage A — Pretrain from littlecurriculum
 
 Stream, do not materialize 178 GB unless disk is free.
 
@@ -44,7 +44,7 @@ Optional 10-20% [[tinystories]] if grammar is unstable.
 
 ---
 
-## Stage B — SFT from [[littlecurriculum-chat]] + [[mathcamps]]
+## Stage B — SFT from littlecurriculum-chat + mathcamps
 
 Keep Chat `math` + `factual_qa`/`explanation`/`definition`.
 Drop comprehension items that need missing seed text.
@@ -135,8 +135,8 @@ GRPO G=4 only if decode budget is leftover.
 ## See Also
 
 - [[klpo]] — KLPO: critic-free RL with KL penalties for stable training
-- [[littlecurriculum]] — K-5 filtered pretraining corpus (~88B tokens)
-- [[mathcamps]] — Synthetic word problems tied to 44 Common Core standards
+- littlecurriculum — K-5 filtered pretraining corpus (~88B tokens)
+- mathcamps — Synthetic word problems tied to 44 Common Core standards
 - [[gsm8k]] — Grade school math dataset (use filtered K-5 subset only)
 - [[tinystories]] — Prior that sub-10M decoders can produce fluent English
 - [[critic-free-single-rollout-rl]] — Critic-free RL methods for tiny models

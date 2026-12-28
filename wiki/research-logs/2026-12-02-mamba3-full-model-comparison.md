@@ -81,5 +81,5 @@ The isolated SSD benchmarks showed +8-15% throughput improvement because they me
 ## See Also
 
 - [[architecture-search-methodology]]
-- [[ssd-state-space-diffusion]]
+- [[ssd-chunkwise-attention]]
 - [[m2r-architecture]]

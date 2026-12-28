@@ -1,5 +1,4 @@
 ---
----
 title: Component Verification — Advanced (Gaps & Implemented)
 created: 2026-12-04
 updated: 2026-12-04

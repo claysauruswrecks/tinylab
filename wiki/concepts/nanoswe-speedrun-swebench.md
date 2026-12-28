@@ -68,7 +68,7 @@ type: concept
 - SWE-PreTrain: 22.8M non-embedding params solving non-zero instances; 905M solving 34/91 of an easier subset — **no arXiv ID given**
 - record.sh commit `74f06cbb747412d408c44b93501e25c1324742d0`; 178k synthesized instances; ~$3k data-generation cost
 - SmolLM3 comparison (specialization-maxxing vs >99.5%-pretraining baselines)
-- "First successful issue resolutions after only 250 examples" (1930-vintage LM fine-tune; report attributes to "Alec Radford" — wiki's [[talkie-1930]] credits the Levine/Duvenaud/Radford line)
+- "First successful issue resolutions after only 250 examples" (1930-vintage LM fine-tune; report attributes to "Alec Radford" — wiki's talkie-1930 credits the Levine/Duvenaud/Radford line)
 - Architecture details not in fetched sources: softcap 15, RoPE θ=1M, untied embeddings, ReLU², parameterless RMSNorm (nanochat lineage plausible)
 - "Frontier labs now devote majority of training FLOPs to post-training" (contextual claim)
 
@@ -82,13 +82,13 @@ type: concept
 
 - **Budget-constrained training at tinylab scale:** 1.68B scaling params is above tinylab's range, but the *methodology* (fixed wall-clock budget timer, two-stage specialization, scaling-law forecasting within 0.3 pp) transfers directly to tinylab's bounded-pretraining experiments.
 - **Specialization vs pre-training interchangeability** connects to [[bounded-pretraining]] / LittleLearner (does a bounded mix beat unfiltered in-distribution?) and [[elicitation-vs-acquisition]].
-- **Jagged capabilities** = the same "self-contained skill without general knowledge" pattern as [[talkie-1930]] (4.5% pass@1 from SFT on SWE-smith trajectories).
+- **Jagged capabilities** = the same "self-contained skill without general knowledge" pattern as talkie-1930 (4.5% pass@1 from SFT on SWE-smith trajectories).
 - **Trajectory-data flywheel:** 1.38M teacher trajectories across 1,133 repos for ~$3k data cost — the data recipe may matter more than the architecture for tinylab's agent experiments.
 
 ## See Also
 
 - [[nanochat-speedrun-autoresearch]] — nanochat time-to-GPT-2 speedrun + autoresearch agents (nanoswe's substrate)
-- [[talkie-1930]] — pre-1931 LM; SFT on SWE-smith trajectories (4.5% pass@1); the "vintage model" comparison
+- talkie-1930 — pre-1931 LM; SFT on SWE-smith trajectories (4.5% pass@1); the "vintage model" comparison
 - [[bounded-pretraining]] — LittleLearner's temporal/pedagogical bound
 - [[elicitation-vs-acquisition]] — specialization vs general capability
 - [[forward-only-pretraining-noise-speedrun]] — the other $-budget speedrun family (Noise, forward-only)

@@ -1,7 +1,7 @@
 ---
 title: Rectified Flow
 created: 2026-10-13
-updated: 2026-10-13
+updated: 2026-12-28
 type: concept
 tags: [rectified-flow, iterative-ot, straight-trajectory, flow-matching]
 sources: [raw/articles/lift-loop-flow-transformers.md]
@@ -32,4 +32,4 @@ Rectified flow iteratively straightens transport trajectories by retraining on g
 
 - [[architecture-search-methodology]]
 - [[flow-matching]]
-- [[lift-loop-flow-transformer]]
+- [[lift-loop-flow-transformers]]

@@ -1,3 +1,11 @@
+---
+title: Falsification Suite — Final Verified Run
+created: 2026-12-27
+updated: 2026-12-27
+type: research-log
+tags: [optimization, evaluation, regression, stability, baseline, verified]
+sources: []
+---
 # Falsification Suite — Final Verified Run
 
 > ⚠️ **VOID — DO NOT TRUST THESE VERDICTS (added 2026-12-27).**

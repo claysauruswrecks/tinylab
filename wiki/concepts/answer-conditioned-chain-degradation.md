@@ -1,5 +1,4 @@
 ---
----
 title: Answer-Conditioned Chain Degradation
 created: 2026-09-21
 updated: 2026-09-21
@@ -39,4 +38,4 @@ After a model invents a trace for problem A, ask the linked `followup_to` item (
 ## Related
 
 - [[think-prune-train]]
-- [[mathcamps]]
+- mathcamps

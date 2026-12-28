@@ -1,5 +1,4 @@
 ---
----
 title: Apple M4 Max
 created: 2026-11-03
 updated: 2026-11-03
@@ -45,7 +44,7 @@ Core AI (Apple's native runtime) is the fastest for small models (0.6B–8B). ML
 - **Complement to AMX servers:** M4 Max handles inference QA and small-model training (under 1B); Emerald Rapids handles full-scale CPU-native training (6M–500M+)
 
 ## Related
-- [[intel-emerald-rapids]] — training hardware (server)
+- intel-emerald-rapids — training hardware (server)
 - [[cpu-native-training]] — the methodology
 - [[l2-resident]] — cache residency strategy
 - [[roofline]] — performance analysis

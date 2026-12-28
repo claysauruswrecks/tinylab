@@ -97,7 +97,7 @@ Performance table for three specialist configurations:
 
 3. **Extreme compression experiments:** 12 KB target connects to tinylab's tiny-model direction. Compare against [[integer-online-learning]] approaches (int4/int8 weights without float master copy).
 
-4. **Arithmetic-specialist modules:** NAU/NMU integration could replace generic specialist slices for arithmetic subgroups. Relevant for K-5 math curriculum work ([[littlecurriculum]], [[mathcamps]]).
+4. **Arithmetic-specialist modules:** NAU/NMU integration could replace generic specialist slices for arithmetic subgroups. Relevant for K-5 math curriculum work (littlecurriculum, mathcamps).
 
 5. **Dynamic specialist allocation:** Béna & Goodman findings suggest testing dynamic allocation as resource constraints change. Connects to [[grpo-gradient-starvation]] and frontier learning approaches.
 
@@ -137,8 +137,8 @@ Before scaling:
 - [[integer-online-learning]] — int4/int8 weights learn without float master copy
 - [[composition-model-gradient-flow-fixes]] — Six structural fixes restoring gradient flow
 - [[logo-enable-minimal-impact]] — Implementation plan for LoGo local attention
-- [[littlecurriculum]] — K-5 filtered pretraining corpus
-- [[mathcamps]] — Synthetic word problems tied to Common Core standards
+- littlecurriculum — K-5 filtered pretraining corpus
+- mathcamps — Synthetic word problems tied to Common Core standards
 - [[grpo-gradient-starvation]] — Group-mean advantage zero on all-correct/all-wrong groups
 
 ## References

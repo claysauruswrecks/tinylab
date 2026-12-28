@@ -1,5 +1,4 @@
 ---
----
 title: Looped Transformer
 created: 2026-09-24
 updated: 2026-09-24
@@ -90,5 +89,5 @@ Naive looping often fails because residual scaling rules copied from untied Deep
 -  — motivation for looping
 - [[test-time-compute]] — scaling inference compute via looping
 - [[recursive-reasoning]] — FPRM, TRM, HRM implementations
-- [[fprm]] — fixed-point looped reasoning
+- fprm — fixed-point looped reasoning
 - [[m2r-architecture]] — our current hybrid linear/SWA design

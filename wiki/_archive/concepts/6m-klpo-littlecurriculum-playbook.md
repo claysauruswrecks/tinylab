@@ -15,7 +15,7 @@ The 6M KLPO LittleCurriculum Playbook is an offline, implementable recipe for el
 - [[context-window-extension]]
 - [[sliding-window-attention]]
 
-For the full detailed recipe, see [[klpo-littlecurriculum-6m-reasoning|KLPO LittleCurriculum 6M Reasoning]], which contains:
+For the full detailed recipe, see KLPO LittleCurriculum 6M Reasoning, which contains:
 - Architecture specifications (d_model=256, 8 layers, 512 context)
 - 3-stage data plan (pretrain → SFT → KLPO)
 - Reward function design

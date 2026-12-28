@@ -6,7 +6,7 @@ type: concept
 tags: [moe, optimizer, psgd, kfac, kronecker-factored, second-order, nvfp4, block-attention-residuals, looped-transformer, thinking-machines-lab, ai-research]
 sources: [raw/articles/inkling-2-small-psgd-kfac-report-2026.md]
 confidence: medium
-related: [inkling-2-mini-thinkingless-wsp, looped-weight-space-programming, memorization-reasoning-separation, block-routed-moe, cosmos-moe, greg-tiny-moe-reasoning]
+related: ["inkling-2-mini-thinkingless-wsp", "looped-weight-space-programming", "memorization-reasoning-separation", "block-routed-moe", "cosmos-moe"]
 related_entities: [vikhyatk]
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Optimizer Comparison
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-28
 type: comparison
 tags: [optimization, comparison, adam, lion, muon, sophia, ademamix]
 sources: []
@@ -32,7 +32,7 @@ This page compares optimization algorithms for training small language models on
 
 ## Loss Performance Ranking (124M Llama, Large Batch)
 
-Based on [[benchmarking-llm-pretraining]] (2025), ranked by validation loss at optimal hyperparameters:
+Based on the benchmarking-LLM-pretraining study (2025), ranked by validation loss at optimal hyperparameters:
 
 1. **AdEMAMix** — consistent leader across all durations
 2. **D-Muon** — best at short horizons, closes gap over time
@@ -151,6 +151,6 @@ All optimizers in `tinylab/train/optimizers.py` support:
 ## References
 
 - [[optimization-algorithms]] — detailed descriptions of each optimizer
-- [[benchmarking-llm-pretraining]] — comprehensive LLM optimizer benchmark
-- [[Deconstructing What Makes a Good Optimizer]] — autoregressive optimizer study
+- the benchmarking-LLM-pretraining study — comprehensive LLM optimizer benchmark
+- Deconstructing What Makes a Good Optimizer — autoregressive optimizer study
 - [[littlelearner-project]] — LittleLearner uses Sharded Muon for 88B training

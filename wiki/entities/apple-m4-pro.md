@@ -8,6 +8,7 @@ sources: []
 confidence: medium
 state: draft
 sources: [raw/benchmarks/apple-silicon-llm-bench.md]---
+---
 
 # Apple M4 Pro
 
@@ -38,5 +39,5 @@ MLX dominates decode throughput on M4 Pro. MPS prefill is fast but decode is lim
 
 ## Related
 - [[apple-m4-max]] — top-tier Apple dev box
-- [[intel-emerald-rapids]] — training hardware (server)
+- intel-emerald-rapids — training hardware (server)
 - [[cpu-native-training]] — the methodology

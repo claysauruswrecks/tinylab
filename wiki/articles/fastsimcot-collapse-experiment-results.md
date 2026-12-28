@@ -7,6 +7,7 @@ sources: []
 confidence: high
 state: draft
 sources: [raw/articles/fastsimcot-collapse-results.md]---
+---
 
 # FastSimCoT Collapse Experiment Results
 

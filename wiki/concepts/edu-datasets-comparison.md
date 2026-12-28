@@ -1,5 +1,4 @@
 ---
----
 title: Edu Datasets Comparison for K-12 Math and Science
 created: 2026-09-22
 updated: 2026-09-22
@@ -47,7 +46,7 @@ state: draft
 
 ## Related
 
-- [[mathcamps]]
-- [[mathodyssey]]
+- mathcamps
+- mathodyssey
 - [[data-curation-as-distillation]]
 - [[bounded-pretraining]]

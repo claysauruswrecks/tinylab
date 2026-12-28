@@ -1,7 +1,7 @@
 ---
 title: Private Use Areas
 created: 2026-09-30
-updated: 2026-09-30
+updated: 2026-12-28
 type: concept
 tags: [unicode, encoding, private-use, pua, surrogate]
 sources: [raw/articles/unicode-encoding-private-use-areas.md]
@@ -91,7 +91,7 @@ There is no authority that allocates PUA code points. A code point can be unassi
 3. Check SMuFL if symbols are musical
 4. Search the proposed range with `site:github.com` and major font repositories
 5. Publish your own stable mapping table, font, license, and versioned registry
-6. Provide ASCII/standard-Unicode serialization alongside PUA (e.g., `[[SC:agent.invoke.v1]]`)
+6. Provide ASCII/standard-Unicode serialization alongside PUA (e.g., ``SC:agent.invoke.v1``)
 7. If interoperability is required, pursue a formal Unicode proposal
 
 ## UTF-8 Byte Ranges for PUA

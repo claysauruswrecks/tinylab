@@ -1,3 +1,11 @@
+---
+title: Golden-Twisted Polar Codes
+created: 2026-12-26
+updated: 2026-12-28
+type: concept
+tags: [verified, grid]
+sources: []
+---
 # Golden-Twisted Polar Codes
 
 **Status:** hypothesis V4 (plausible)
@@ -27,4 +35,4 @@ Quantise each (ω, γ) complex channel, or RoPE pair, as one 2D point from a 64-
 
 ## See Also
 
-- [[tinylab-section14-survival]], [[integer-online-learning]], [[fold-kv]]
+- [[tinylab_section14_survival]], [[integer-online-learning]], [[fold-kv]]

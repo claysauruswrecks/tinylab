@@ -39,5 +39,5 @@ The work is framed as an existence proof rather than a practical recipe: models 
 ## See Also
 
 - [[verifiable-reasoning-curriculum]]
-- [[acowsik-self-play-pretraining]]
-- [[littlecurriculum-chat]]
+- acowsik-self-play-pretraining
+- littlecurriculum-chat

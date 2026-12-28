@@ -1,8 +1,7 @@
 ---
----
 title: AMX Throughput Optimization — GEMM and Dispatch Strategies
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-28
 type: research-log
 tags: [amx, throughput, optimization, gemm, dispatch, ssd, composition-model]
 confidence: high
@@ -106,6 +105,6 @@ Priority actions:
 
 - [[v0-model]] — our replication of the AMX paper model
 - [[composition-model-gradient-flow-fixes|CompositionModel — Structural Gradient Flow Fixes]]
-- [[bench_ssd_inject_throughput.py]] — throughput benchmark script
-- [[bench_deep_bottleneck.py]] — deep bottleneck profiler
-- [[bench/output/benchmark/RESULTS.md]] — benchmark results
+- `bench_ssd_inject_throughput.py` — throughput benchmark script
+- `bench_deep_bottleneck.py` — deep bottleneck profiler
+- `bench/output/benchmark/RESULTS.md` — benchmark results

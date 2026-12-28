@@ -1,3 +1,11 @@
+---
+title: Falsification Suite — Step 4 Results (K3–K10 rewrites)
+created: 2026-12-27
+updated: 2026-12-27
+type: research-log
+tags: [transformer, baseline, verified, energy, model, drift]
+sources: []
+---
 # Falsification Suite — Step 4 Results (K3–K10 rewrites)
 
 **Date:** 2026-12-27

@@ -1,7 +1,7 @@
 ---
 title: SpinorMind
 created: 2026-12-26
-updated: 2026-12-27
+updated: 2026-12-28
 type: entity
 name: spinor-mind
 tags: [physics-inspired, spinor-dynamics, llg-equation, model-growth, baoab, spinor-memory, ood-detection, adaptive-k-inference]
@@ -94,4 +94,4 @@ Claimed origin: sparked by @cirnosad's ("Korobochka") public posts on spinor-geo
 - Paper (fetched 2026-12-27, complete; sha256 in raw capture frontmatter): raw/articles/spinormind-paper-spinor-fields-2026.md
 - User-provided digest report: raw/articles/physics-inspired-attention-spinormind-report-2026.md
 - Paper online: [SPINORMIND_PAPER.md](https://raw.githubusercontent.com/SachekDenis/SpinorMind/main/paper/SPINORMIND_PAPER.md)
-- See also: [[physics-inspired-attention-mechanisms]], [[fold-kv]], [[coherence-lattice]], [[cirnosad]], [[whyarethis]], [[tinylab-section13-deep-jungle]]
+- See also: [[physics-inspired-attention-mechanisms]], [[fold-kv]], [[coherence-lattice]], [[cirnosad]], [[whyarethis]], [[tinylab_section13_deep_jungle]]
