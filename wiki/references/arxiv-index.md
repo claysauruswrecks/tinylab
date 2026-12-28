@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 187 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 196 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-187 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 12 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+196 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 13 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -139,16 +139,32 @@ description: Master catalog of all 187 arXiv papers referenced across tinylab ra
 
 ---
 
+## 13. Thermodynamics of Computation / Reversible AI Hardware
+
+| ID | Title | Authors | Mentions | Relevance |
+|----|-------|---------|----------|-----------|
+| [physics/0210005](https://arxiv.org/abs/physics/0210005) | Notes on Landauer's principle, Reversible Computation and Maxwell's Demon | Bennett | [1x] | Foundational review; added 2026-12-27 |
+| [1803.02789](https://arxiv.org/abs/1803.02789) | Back to the Future: The Case for Reversible Computing | Frank | [1x] | Reversible computing case; added 2026-12-27 |
+| [1806.10183](https://arxiv.org/abs/1806.10183) | Generalized Reversible Computing | Frank | [1x] | Generalized reversible computation framework; added 2026-12-27 |
+| [1709.03698](https://arxiv.org/abs/1709.03698) | Reversible Architectures for Arbitrarily Deep Residual Neural Networks | Chang, Meng, Haber et al. | [1x] | RevNets: activation recomputation by inversion; added 2026-12-27 |
+| [2302.04869](https://arxiv.org/abs/2302.04869) | Reversible Vision Transformers | Mangalam, Fan, Li et al. | [1x] | Reversible ViT; added 2026-12-27 |
+| [2407.09093](https://arxiv.org/abs/2407.09093) | On Exact Bit-level Reversible Transformers Without Changing Architectures | Zhang, Lewis, Kleijn | [1x] | Exact bit-level reversibility; added 2026-12-27 |
+| [2512.02056](https://arxiv.org/abs/2512.02056) | Reversing Large Language Models for Efficient Training and Fine-Tuning | Gal, Eliasof, Turek et al. | [1x] | LLM reversal for training/fine-tuning; added 2026-12-27 |
+| [2312.07922](https://arxiv.org/abs/2312.07922) | Memory-Efficient Reversible Spiking Neural Networks | Zhang, Zhang | [1x] | Reversible spiking networks; added 2026-12-27 |
+| [2306.09342](https://arxiv.org/abs/2306.09342) | PaReprop: Fast Parallelized Reversible Backpropagation | Zhu, Mangalam | [1x] | Parallelized reversible backprop; added 2026-12-27 |
+
+---
+
 ## Full Paper List (Alphabetical by ID)
 
-187 total papers. The categories above cover the most-referenced ones. Full list by ID:
+196 total papers. The categories above cover the most-referenced ones. Full list by ID:
 
-**2000s-2020s:** 1709.04893, 1906.01563, 1909.01377, 2008.02217, 2102.11174, 2106.00906, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2111.06077, 2112.00114, 2301.13196, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2309.10668, 2309.17453, 2310.11960, 2401.02415, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2411.12537, 2412.06464, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2508.01234, 2509.01234, 2509.10406, 2510.01234, 2511.05743, 2512.01234, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2609.01234, 2610.12582, 2611.29113, 2612.25599, 2612.30244, 2612.41432
+**2000s-2020s:** physics/0210005, 1709.03698, 1709.04893, 1803.02789, 1806.10183, 1906.01563, 1909.01377, 2008.02217, 2102.11174, 2106.00906, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2111.06077, 2112.00114, 2301.13196, 2302.04869, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2306.09342, 2309.10668, 2309.17453, 2310.11960, 2312.07922, 2401.02415, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2407.09093, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2411.12537, 2412.06464, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2508.01234, 2509.01234, 2509.10406, 2510.01234, 2511.05743, 2512.01234, 2512.02056, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2609.01234, 2610.12582, 2611.29113, 2612.25599, 2612.30244, 2612.41432
 
 **1900s-2010s:** 1511.05641, 1511.06464, 1603.05279, 1603.08983, 1610.06258, 1612.00796, 1709.07432, 1806.04418, 1807.03819, 1808.04962, 2111.06077
 
 **Notes:**
-- This index covers the 187 unique arXiv IDs found in the raw articles.
+- This index covers the 196 unique arXiv IDs found in the raw articles.
 - Full paper metadata (titles, authors) for the top 30 papers by mention count is provided above.
 - For the remaining ~149 papers, the IDs are listed for cross-referencing; use arXiv search to retrieve titles/abstracts as needed.
 - The most impactful papers for tinylab research are in categories 1-4 (looped/recurrent transformers, rotation/orthogonal RNNs, quantization, and memory/Hopfield networks).

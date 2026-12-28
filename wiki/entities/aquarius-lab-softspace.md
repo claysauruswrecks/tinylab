@@ -268,6 +268,7 @@ Primary sources:
 Foundational literature:
 - Landauer (1961): Irreversibility and Heat Generation in Computing
 - Bennett (1973): Logical Reversibility of Computation
+- Full treatment of these foundations: [[thermodynamic-limits-of-computation]]
 - Fredkin & Toffoli (1982): Conservative Logic
 - Lean 4 / Mathlib documentation
 - FlashAttention, vLLM, PagedAttention papers

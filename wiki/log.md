@@ -2466,3 +2466,14 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Raw captures**: `spinorflow-spec-compendium-report-2026.md` + `spinorflow-reference-architecture-xpost-2026.md` (sha256 recorded)
 - **Index**: 394→395 pages; log appended
 - **Git**: committed
+
+## [2026-12-27] ingest | Thermodynamic Limits, Reversible Computation, Ledger Costs
+- **Source**: user-provided report (sha256 2ca0f9e4…); different topic line from the SpinorFlow/SpinorMind docs — thermodynamics of computation + energy-constrained AI
+- **New page**: `concepts/thermodynamic-limits-of-computation.md` (confidence: MEDIUM — foundations peer-reviewed and independently verified) — Landauer bound k_B·T·ln2 (recomputed: 2.8710e-21 J @300K ✓); Bennett 1973 uncomputation + 1989 time-space trade-offs (verified VERBATIM against SIAM J. Comput. 18(4) abstract: O(T^{1+ε}) time / O(S log T) space, or linear time / O(S·T^ε)); Levine–Sherman 1990 refinement (confirmed in Bennett's note added in proof); Φ_ex(n) excess functional flagged UNATTRIBUTED + OPEN (super-polynomial claim would be a separation result; no lower bound published); AI relevance: RevNets/reversible ViTs/bit-level reversible transformers/LLM reversal/reversible SNNs/PaReprop, adiabatic CMOS (Vaire Computing via Quanta 2025 ✓), thermodynamic computing (Nature Comms 16:3757 Melanson et al. SPU ✓); 5 local-agent research directions
+- **Verification**: all 9 arXiv IDs via API (physics/0210005, 1803.02789, 1806.10183, 1709.03698, 2302.04869, 2407.09093, 2512.02056, 2312.07922, 2306.09342) — titles/authors match ✓; Quanta article located (Matt von Hippel, May 30 2025) ✓; Landauer arithmetic recomputed ✓
+- **arxiv-index**: new section 13 "Thermodynamics of Computation / Reversible AI Hardware", +9 papers (187→196); full list updated
+- **SCHEMA**: new tag family "Thermodynamics of computation"
+- **Cross-links**: aquarius-lab-softspace (same Landauer framing, applied to KV-cache compression) backlinked; spinor-mind explicitly distinguished (metaphorical vs literal thermodynamics)
+- **Raw capture**: `thermodynamic-limits-reversible-computation-report-2026.md` (sha256 recorded)
+- **Index**: 395→396 pages; log appended
+- **Git**: committed
