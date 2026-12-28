@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 240 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 244 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-240 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+244 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -221,6 +221,10 @@ description: Master catalog of all 240 arXiv papers referenced across tinylab ra
 | [2511.16652](https://arxiv.org/abs/2511.16652) | EGGROLL: Evolution Strategies at the Hyperscale | Sarkar et al. | [1x] | Weight-space ES SOTA; Dust's comparison target; added 2026-12-27 |
 | [2509.10973](https://arxiv.org/abs/2509.10973) | Decoupling Search and Learning in Neural Net Training | Vegesna, Dahal | [1x] | Dust authors' prior work; added 2026-12-27 |
 | [2605.22967](https://arxiv.org/abs/2605.22967) | Learned Relay Representations for Forward-Thinking Discrete Diffusion Models | Rozonoyer, Minniti, Patel | [1x] | Name-collision disambiguation only (discrete diffusion, truncated BPTT); added 2026-12-27 |
+| [2310.00965](https://arxiv.org/abs/2310.00965) | Node Perturbation Can Effectively Train Multi-Layer Neural Networks | Dalm, van Gerven, Ahmadi | [1x] | Theoretical foundation for Dust's activation perturbation (v8); added 2026-12-27 |
+| [2406.17557](https://arxiv.org/abs/2406.17557) | The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale | Penedo, Kydlicek, Ben allal et al. | [1x] | Dust/Noise training corpus (15T-token filtered CommonCrawl); added 2026-12-27 |
+| [2606.03938](https://arxiv.org/abs/2606.03938) | q0: Primitives for Hyper-Epoch Pretraining | Mandal, Berman, Vegesna | [1x] | Hyper-epoch pretraining: population of models beats single refined model; added 2026-12-27 |
+| [2609.10980](https://arxiv.org/abs/2609.10980) | EGGROLL, Unrolled | Kaya, Hashemi | [1x] | Mean-field analysis of rank-one EGGROLL perturbations; resolvent form can be nonconservative; added 2026-12-27 |
 
 
 ## 19. Mechanistic Interpretability / Superposition

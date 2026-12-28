@@ -2587,3 +2587,19 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Error**: both files cited Dehghani et al. "Universal Transformers" as arXiv:1807.03818 - API check: 1807.03818 is "A geometrical instability for ultra-light fields during inflation?" (cosmology); correct ID is 1807.03819v3 ("Universal Transformers"). arxiv-index.md already had the correct ID
 - **Fixed**: `concepts/universal-transformer.md:17`, `raw/articles/lift-loop-flow-transformers.md:187`
 - **Git**: committed
+
+## 2026-12-27 — Doc 15 ingested: Dust zeroth-order pretraining (activation perturbation)
+
+- **Source**: user attachment "Zeroth-Order Pretraining of Transformers via Activation Perturbation: Dust, Noise, and Related Methods" (sha256 c10ad3b0d5a06b8e...)
+- **Dupe check**: NOT a dupe — distinct from doc 12 (Noise speedrun framework) and doc 13 (Relay). This is the Dust METHOD deep-dive: estimator math, Table 1 results, tuning, independent reproduction. Ecosystem already covered by docs 12/13.
+- **Verified vs primary sources** (qlabs.sh/research/dust + appendix, fetched 2026-12-27):
+  - Estimator Eqs 1-3 verbatim (r_t decayed credit; g_hat_t reward-weighted noise; G_hat_W outer product)
+  - Table 1 verbatim: 24 Dust cells (pop 64-16k+inf-fit x 100k-20M tokens), EGGROLL rows, backprop 7.216/5.959/4.989/4.633; 20M/16k = 4.802; inf-fit 4.431 (95% CI 3.89-4.58) below backprop
+  - Architecture vs Appendix A: 8 blocks width 512, 8 heads, RMSNorm, RoPE, squared-ReLU MLP 2048, no biases, SWA-1024 in 3/4 blocks, 37.7M
+  - Cosine fit C(K) = c_max/sqrt(1+c/K); 10^3-10^4x vs EGGROLL (Appendix D: 3,000-23,000x); 243M beats 120x-smaller
+  - huskydoge/dust reproduction VERIFIED: paper within 0.05; AdamW gap ~1 nat at 10M; Dust-under-Adam 0.44 above at 16k/10M; 42.69 GPU-h vs 0.024 (~1,752x)
+- **arXiv API** (all 4 new, were un-indexed): 2310.00965 (Dalm node perturbation), 2406.17557 (FineWeb), 2606.03938 (q0 hyper-epoch), 2609.10980 (EGGROLL Unrolled mean-field)
+- **Stale vs doc-12 state** (flagged on page): two tracks -> three; target 4.2 -> 3.5; 10M -> 30M tokens (10M archived 2026-10-22); record 4.167/1.76h -> 3.767 @ 5h17m on 30M
+- **Unverified** (labeled on page): EGGROLL ~91% inference figure; Allaire/KronZO (no IDs); MeZO ~1%-of-Adam-up-to-66B; torchrun syntax; industriaalist X post
+- **Files**: concepts/dust-zeroth-order-pretraining.md (NEW), raw/articles/dust-zeroth-order-pretraining-report-2026.md (NEW), references/arxiv-index.md (+4 rows section 18, counts 240->244), index.md (+1 entry, 408->409), concepts/forward-only-pretraining-noise-speedrun.md (backlink)
+- **Note**: arxiv-index internal count drift pre-existing (header 244 vs dense list ~130 IDs vs notes "238"); left for lint pass
