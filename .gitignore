@@ -45,6 +45,11 @@ bench/*.log
 bench/*.jsonl
 bench/*.md
 results/
+# Falsification suite: commit the fixed-run result JSONs (audit step 5
+# requires a durable record with fixed seeds); ignore the downloaded
+# Gutenberg corpus cache (data.py re-downloads it, ~10 MB).
+!falsification/results/
+falsification/data/
 .hermes/cache/
 # Research archives (temporary, will be cleaned up)
 scratch/

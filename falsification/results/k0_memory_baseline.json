@@ -1,0 +1,110 @@
+{
+  "test": "k0_memory_baseline",
+  "description": "Counting memory on real held-out text (audit-fixed)",
+  "seed": 42,
+  "corpus_bytes": 10669259,
+  "train_bytes": 10407115,
+  "test_bytes": 262144,
+  "overlap_fraction": 0.0021,
+  "line1_hash_ngram": {
+    "order_1": {
+      "order": 1,
+      "mem_mib": 0.05,
+      "bpb": 3.5927,
+      "fit_s": 0.3,
+      "eval_s": 8.2
+    },
+    "order_2": {
+      "order": 2,
+      "mem_mib": 0.48,
+      "bpb": 2.8503,
+      "fit_s": 0.7,
+      "eval_s": 12.0
+    },
+    "order_3": {
+      "order": 3,
+      "mem_mib": 2.79,
+      "bpb": 2.2806,
+      "fit_s": 1.1,
+      "eval_s": 19.4
+    },
+    "order_4": {
+      "order": 4,
+      "mem_mib": 11.18,
+      "bpb": 1.9796,
+      "fit_s": 1.6,
+      "eval_s": 27.6
+    },
+    "order_5": {
+      "order": 5,
+      "mem_mib": 33.54,
+      "bpb": 1.8904,
+      "fit_s": 2.2,
+      "eval_s": 35.0
+    }
+  },
+  "line2_count_memory": {
+    "5K contexts": {
+      "max_contexts": 5000,
+      "bpb": 3.5506,
+      "table_sizes": [
+        1,
+        134,
+        2821,
+        4550,
+        4985,
+        4746,
+        4771
+      ],
+      "elapsed_s": 77.6
+    },
+    "20K contexts": {
+      "max_contexts": 20000,
+      "bpb": 3.0059,
+      "table_sizes": [
+        1,
+        134,
+        2821,
+        18217,
+        19177,
+        19824,
+        18928
+      ],
+      "elapsed_s": 67.6
+    },
+    "70K contexts": {
+      "max_contexts": 70000,
+      "bpb": 2.7182,
+      "table_sizes": [
+        1,
+        134,
+        2821,
+        25317,
+        67964,
+        63514,
+        69113
+      ],
+      "elapsed_s": 58.7
+    },
+    "500K contexts": {
+      "max_contexts": 500000,
+      "bpb": 2.6033,
+      "table_sizes": [
+        1,
+        134,
+        2821,
+        25317,
+        126380,
+        423189,
+        486813
+      ],
+      "elapsed_s": 47.5
+    }
+  },
+  "kill_line": "line1 largest budget (HashNGramBaseline)",
+  "bpb_largest_budget": 1.8904,
+  "kill_threshold": 2.0,
+  "kill": false,
+  "audit_window_hit": true,
+  "elapsed_s": 359.6
+}

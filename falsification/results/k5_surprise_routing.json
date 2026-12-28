@@ -1,0 +1,56 @@
+{
+  "test": "k5_surprise_routing",
+  "description": "Surprise compute routing (audit-fixed: causal net, aligned memory ctx)",
+  "seed": 42,
+  "train_bytes": 262144,
+  "test_bytes": 65536,
+  "overlap_fraction": 0.0028,
+  "n_params": 952064,
+  "hybrid_bpb": 3.386948058670424,
+  "routing_results": {
+    "0.5": {
+      "bpb": 3.387195438469647,
+      "bpb_change": 0.00024737979922306863,
+      "skip_rate": 0.07636852394916911,
+      "skipped": 50,
+      "routed": 65422,
+      "tokens": 65472
+    },
+    "0.6": {
+      "bpb": 3.386927730965743,
+      "bpb_change": -2.0327704680855874e-05,
+      "skip_rate": 0.004582111436950147,
+      "skipped": 3,
+      "routed": 65469,
+      "tokens": 65472
+    },
+    "0.7": {
+      "bpb": 3.386948058670424,
+      "bpb_change": 0.0,
+      "skip_rate": 0.0,
+      "skipped": 0,
+      "routed": 65472,
+      "tokens": 65472
+    },
+    "0.8": {
+      "bpb": 3.386948058670424,
+      "bpb_change": 0.0,
+      "skip_rate": 0.0,
+      "skipped": 0,
+      "routed": 65472,
+      "tokens": 65472
+    },
+    "0.9": {
+      "bpb": 3.386948058670424,
+      "bpb_change": 0.0,
+      "skip_rate": 0.0,
+      "skipped": 0,
+      "routed": 65472,
+      "tokens": 65472
+    }
+  },
+  "best_config": null,
+  "kill_config": null,
+  "kill": false,
+  "elapsed_s": 56.41592192649841
+}

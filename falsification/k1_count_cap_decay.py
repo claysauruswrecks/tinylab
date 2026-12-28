@@ -1,193 +1,205 @@
 #!/usr/bin/env python3
 """K1: Count cap / decay at topic switch — bounded count tables.
 
-Tests whether bounded count tables cause a measurable bpb spike at
-topic switches. From §13 H8 (J13): counting memory 'forgives' topic
-switches because old counts decay.
+Tests whether per-slot count decay (caps) lets a bounded count table
+adapt faster after a real topic switch. From §13 H8 (J13): counting
+memory 'forgives' topic switches because old counts decay.
 
-From the plan:
-  - Run memory from K0 with count caps (60, 120, ∞)
-  - Measure bpb in 1 MB windows across the switch
-  - Expected: Cap=60 shows a 0.02+ bpb spike right after the switch
-  - Kill criterion: If no cap shows a >0.02 bpb spike, decay hypothesis is dead
+FIXED per the 2026-12-27 falsification audit. The original version had
+three independent bugs:
+  1. Data: two synthetic blocks (~700 B each) repeated to 4 MB, and
+     both "topics" were slices of the same pool; the declared switch
+     position (len//3) was not even at the train/eval boundary (len//2).
+  2. Hypothesis: the "caps" (60/120/inf) were passed as max_contexts —
+     TABLE SIZE — not per-slot count caps. Count decay was never
+     actually tested.
+  3. Metric: each window's log-prob was divided by a fixed 1 MiB
+     (window_bytes), including the short final window, and the average
+     by (len - len(context)) — producing spikes around -7 bpb.
+
+Fixed protocol:
+  - Real two-domain corpus (data.two_domain_split): domain A =
+    Shakespeare (~5.4 MB), domain B = three novels (~5.2 MB), >4 MB
+    per side as the plan requires.
+  - Memory stays ACTIVE ONLINE across the boundary: domain A warms the
+    table (record only), then domain B is eval-then-record per byte in
+    one continuous stream (context carries over).
+  - TRUE per-slot count halving via CountMemory(count_cap=C). Table
+    size is held CONSTANT across arms (50K contexts/order) so only the
+    decay policy varies.
+  - Window bpb divides by the window's ACTUAL token count.
+  - Windows: 64 KB over domain B (~82 windows).
+
+Verdict (criterion unchanged from the plan): kill if NO cap shows a
+>0.02 bpb spike at the switch. The cross-arm recovery profile
+(windows to return to within 0.05 bpb of the domain-B tail) is the
+informative comparison for the decay hypothesis.
 
 Usage:
-    python falsification/k1_count_cap_decay.py
+    uv run python falsification/k1_count_cap_decay.py
 """
 
 from __future__ import annotations
 
-
-
 # Set threading BEFORE importing torch
 import os
+
 os.environ["OMP_NUM_THREADS"] = "12"
 os.environ["MKL_NUM_THREADS"] = "12"
 os.environ["OPENBLAS_NUM_THREADS"] = "12"
 os.environ["NUMEXPR_NUM_THREADS"] = "12"
 
-import sys
-
-# Ensure the project root is on the path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import json
 import math
-import os
 import sys
 import time
 from pathlib import Path
 
+# Ensure the project root is on the path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from falsification.data import overlap_fraction, set_seed, two_domain_split
 from falsification.memory_model import CountMemory
 
-
-def generate_topic_switch_text(
-    topic_a_size: int = 3 * 1024 * 1024,
-    topic_b_size: int = 3 * 1024 * 1024,
-    switch_window: int = 512 * 1024,
-) -> bytes:
-    """Generate text with a sharp topic switch."""
-    import random
-
-    random.seed(42)
-
-    prose = (
-        "The quick brown fox jumps over the lazy dog. A journey of a "
-        "thousand miles begins with a single step. Knowledge is power, "
-        "but wisdom is knowing how to use it. The sky is blue because "
-        "of Rayleigh scattering. Water boils at one hundred degrees at "
-        "sea level. The earth orbits the sun once every three hundred "
-        "sixty five days. The moon reflects sunlight in a periodic cycle. "
-        "Stars burn hydrogen in their cores through nuclear fusion. "
-        "The ocean covers most of the earth surface. Mountains form when "
-        "tectonic plates collide. Rivers carve valleys over millennia. "
-        "Rain falls when water vapor condenses into droplets. Wind moves "
-        "air from high to low pressure zones. Seasons change as the earth "
-        "tilts toward or away from the sun. Snow forms when temperatures "
-        "drop below freezing. Thunderstorms bring lightning and heavy rain. "
-    ) * 50
-
-    code = (
-        "def fib(n): return n if n <= 1 else fib(n-1) + fib(n-2)\n"
-        "for i in range(10): print(i)\n"
-        "x = [1, 2, 3, 4, 5]\n"
-        "result = sum(x) / len(x)\n"
-        "if x > 0: return abs(x)\n"
-        "import math; print(math.sqrt(16))\n"
-        "class Node: pass\n"
-        "def main(): pass\n"
-        "y = lambda x: x * 2\n"
-        "z = {k: v for k, v in enumerate(range(10))}\n"
-        "while True: break\n"
-        "try: raise Exception()\n"
-        "except: pass\n"
-        "a, b = 0, 1\n"
-        "for _ in range(100): a, b = b, a + b\n"
-        "print(a)\n"
-    ) * 50
-
-    topic_a = prose[:topic_a_size]
-    switch_zone = (prose + code)[:switch_window]
-    topic_b = code[:topic_b_size]
-
-    return (topic_a + switch_zone + topic_b).encode("utf-8")
+SEED = 42
+TABLE_CONTEXTS = 50_000  # FIXED across arms — only the decay policy varies
+WINDOW_BYTES = 64 * 1024
+MAX_ORDERS = 6
+SPIKE_THRESHOLD = 0.02
+RECOVERY_TOLERANCE = 0.05  # bpb above tail mean that still counts as "recovered"
+TAIL_WINDOWS = 8  # windows averaged for the domain-B tail baseline
 
 
-def run_k1(
-    max_contexts: int = 60,
-    window_bytes: int = 1024 * 1024,
+def run_arm(
+    domain_a: bytes,
+    domain_b: bytes,
+    count_cap: int | None,
+    arm_name: str,
 ) -> dict:
-    """Run K1: count cap / decay at topic switch."""
-    print(f"  Generating text with topic switch...")
-    raw = generate_topic_switch_text(
-        topic_a_size=2 * 1024 * 1024,
-        topic_b_size=2 * 1024 * 1024,
-        switch_window=256 * 1024,
+    """Run one count-cap arm: warm on A, eval-then-record across B."""
+    memory = CountMemory(
+        max_contexts=TABLE_CONTEXTS,
+        max_orders=MAX_ORDERS,
+        smoothing=1.0,
+        count_cap=count_cap,
     )
-    print(f"  Total text: {len(raw):,} bytes")
 
-    switch_pos = len(raw) // 3
+    # Phase 1: warm the table on domain A (record only, no eval).
+    t0 = time.time()
+    context: list[int] = []
+    for byte in domain_a:
+        if context:
+            memory.record(context, byte)
+        context.append(byte)
+        if len(context) > 64:
+            context = context[-64:]
+    warm_s = time.time() - t0
 
-    caps = {
-        "cap=60": 60,
-        "cap=120": 120,
-        "cap=inf": 10_000_000,
-    }
+    # Phase 2: continuous stream into domain B — eval-then-record.
+    # Context carries over the boundary (one continuous stream).
+    t0 = time.time()
+    windows: list[dict] = []
+    window_lp = 0.0
+    window_tokens = 0
+    total_lp = 0.0
+    total_tokens = 0
 
-    results = {}
+    for i, byte in enumerate(domain_b):
+        if context:
+            lp = memory.log_prob(context, byte)
+            total_lp += lp
+            total_tokens += 1
+            window_lp += lp
+            window_tokens += 1
+        memory.record(context, byte)
+        context.append(byte)
+        if len(context) > 64:
+            context = context[-64:]
 
-    for cap_name, cap_value in caps.items():
-        print(f"\n  === {cap_name} ===")
-        memory = CountMemory(
-            max_contexts=cap_value,
-            max_orders=6,
-            smoothing=1.0,
-        )
-
-        train_end = len(raw) // 2
-        context: list[int] = []
-        for byte in raw[:train_end]:
-            if context:
-                memory.record(context, byte)
-            context.append(byte)
-            if len(context) > 64:
-                context = context[-64:]
-
-        windows = []
-        context = []
-        total_lp = 0.0
-        window_lp = 0.0
-
-        for i, byte in enumerate(raw[train_end:]):
-            if context:
-                lp = memory.log_prob(context, byte)
-                total_lp += lp
-                window_lp += lp
-
-            context.append(byte)
-            if len(context) > 64:
-                context = context[-64:]
-
-            if (i + 1) % window_bytes == 0 or i == len(raw[train_end:]) - 1:
-                abs_pos = train_end + i
-                dist_from_switch = abs_pos - switch_pos
-                bpb = -window_lp / (window_bytes * math.log(2)) if window_lp < 0 else 0.0
+        if window_tokens >= WINDOW_BYTES or i == len(domain_b) - 1:
+            if window_tokens > 0:
                 windows.append({
-                    "window_start": abs_pos,
-                    "dist_from_switch": dist_from_switch,
-                    "bpb": bpb,
+                    "window": len(windows),
+                    "bpb": round(-window_lp / (window_tokens * math.log(2)), 4),
+                    "tokens": window_tokens,
                 })
-                window_lp = 0.0
+            window_lp = 0.0
+            window_tokens = 0
 
-        avg_bpb = -total_lp / ((len(raw[train_end:]) - len(context)) * math.log(2))
-        results[cap_name] = {"avg_bpb": avg_bpb, "windows": windows}
+    eval_s = time.time() - t0
+    avg_bpb = -total_lp / (total_tokens * math.log(2)) if total_tokens else float("inf")
 
-        spike = max(w["bpb"] for w in windows) - avg_bpb if windows else 0
-        results[cap_name]["max_spike"] = spike
-        print(f"    Avg BPB: {avg_bpb:.4f} | Max spike above avg: {spike:.4f}")
+    # Spike: worst window minus the domain-B average (criterion unchanged).
+    bpbs = [w["bpb"] for w in windows]
+    max_spike = max(bpbs) - avg_bpb if bpbs else 0.0
 
-    return results
+    # Recovery: first window from which the next TAIL_WINDOWS windows all
+    # sit within RECOVERY_TOLERANCE of the domain-B tail mean.
+    tail_mean = sum(bpbs[-TAIL_WINDOWS:]) / min(TAIL_WINDOWS, len(bpbs)) if bpbs else 0.0
+    recovery = None
+    for w in range(len(bpbs)):
+        lookahead = bpbs[w : w + TAIL_WINDOWS]
+        if all(b <= tail_mean + RECOVERY_TOLERANCE for b in lookahead):
+            recovery = w
+            break
+
+    print(f"    {arm_name}: avg={avg_bpb:.4f} | first={bpbs[0]:.4f} | "
+          f"tail={tail_mean:.4f} | spike={max_spike:.4f} | "
+          f"recovery@window {recovery} | ({warm_s:.0f}s warm, {eval_s:.0f}s eval)")
+
+    return {
+        "count_cap": count_cap if count_cap is not None else "inf",
+        "table_contexts": TABLE_CONTEXTS,
+        "avg_bpb": round(avg_bpb, 4),
+        "first_window_bpb": bpbs[0] if bpbs else None,
+        "tail_mean_bpb": round(tail_mean, 4),
+        "max_spike": round(max_spike, 4),
+        "recovery_window": recovery,
+        "n_windows": len(windows),
+        "windows": windows,
+        "warm_s": round(warm_s, 1),
+        "eval_s": round(eval_s, 1),
+    }
 
 
 def main() -> None:
     print("=" * 70)
     print("K1: Count cap / decay at topic switch")
     print("=" * 70)
+    set_seed(SEED)
 
-    max_contexts = int(os.environ.get("K1_MAX_CONTEXTS", 60))
-    results = run_k1(max_contexts=max_contexts)
+    domain_a, domain_b = two_domain_split()
+    frac = overlap_fraction(domain_a, domain_b)
+    print(f"  Domain A (warmup): {len(domain_a):,} bytes (Shakespeare)")
+    print(f"  Domain B (eval):   {len(domain_b):,} bytes (3 novels)")
+    print(f"  A/B overlap (32-byte windows): {frac:.4f}")
+    print(f"  Table size FIXED at {TABLE_CONTEXTS:,} contexts/order across arms")
+
+    arms = {
+        "cap=60": 60,
+        "cap=120": 120,
+        "cap=inf": None,  # no per-slot decay — the control arm
+    }
+
+    results = {}
+    for name, cap in arms.items():
+        results[name] = run_arm(domain_a, domain_b, cap, name)
 
     print("\n" + "=" * 70)
     print("RESULTS SUMMARY")
     print("=" * 70)
     for name, r in results.items():
-        print(f"  {name:>12s}: avg bpb={r['avg_bpb']:.4f}, max spike={r['max_spike']:.4f}")
+        rec = r["recovery_window"]
+        rec_s = f"{rec * WINDOW_BYTES / 1024:.0f} KB into B" if rec is not None else "never"
+        print(f"  {name:>8s}: avg bpb={r['avg_bpb']:.4f} | spike={r['max_spike']:.4f} | "
+              f"recovered: {rec_s}")
 
     max_spike = max(r["max_spike"] for r in results.values())
-    kill = max_spike <= 0.02
+    kill = max_spike <= SPIKE_THRESHOLD
 
     print(f"\n  Max spike across all caps: {max_spike:.4f}")
-    print(f"  Kill criterion (>0.02 spike): {'PASS' if not kill else 'KILL'}")
+    print(f"  Kill criterion (spike > {SPIKE_THRESHOLD} in at least one arm): "
+          f"{'PASS' if not kill else 'KILL'}")
 
     results_dir = Path(__file__).parent / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -195,10 +207,19 @@ def main() -> None:
 
     output = {
         "test": "k1_count_cap_decay",
+        "description": "Per-slot count decay at a real topic boundary (audit-fixed)",
+        "seed": SEED,
+        "domain_a_bytes": len(domain_a),
+        "domain_b_bytes": len(domain_b),
+        "ab_overlap_fraction": round(frac, 4),
+        "table_contexts": TABLE_CONTEXTS,
+        "window_bytes": WINDOW_BYTES,
+        "spike_threshold": SPIKE_THRESHOLD,
         "results": {
-            name: {"avg_bpb": r["avg_bpb"], "max_spike": r["max_spike"]}
+            name: {k: v for k, v in r.items() if k != "windows"}
             for name, r in results.items()
         },
+        "window_series": {name: r["windows"] for name, r in results.items()},
     }
 
     with open(results_file, "w") as f:
@@ -211,6 +232,7 @@ def main() -> None:
         sys.exit(1)
     else:
         print("\n  VERDICT: PASS — Decay hypothesis survives this test.")
+        print("  (Cross-arm recovery profile above is the informative signal.)")
         sys.exit(0)
 
 

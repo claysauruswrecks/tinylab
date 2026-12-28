@@ -1,0 +1,62 @@
+{
+  "test": "k2_replay_vs_patch",
+  "description": "Replay vs patch encoding \u2014 equal prediction quality (audit-fixed)",
+  "seed": 42,
+  "replay_order_2": {
+    "bpb": 2.9879188490757924,
+    "storage_bytes": 172048,
+    "n_tokens": 262142
+  },
+  "replay_order_4": {
+    "bpb": 3.590502904029294,
+    "storage_bytes": 2484566,
+    "n_tokens": 262140
+  },
+  "replay_order_6": {
+    "bpb": 5.412665526349627,
+    "storage_bytes": 10231174,
+    "n_tokens": 262138
+  },
+  "patch_ctx_4": {
+    "bpb": 3.590502904029294,
+    "storage_bytes": 10485740,
+    "n_tokens": 262140
+  },
+  "patch_ctx_8": {
+    "bpb": 6.802057130022606,
+    "storage_bytes": 18874296,
+    "n_tokens": 262136
+  },
+  "patch_ctx_16": {
+    "bpb": 7.956175892519863,
+    "storage_bytes": 35651312,
+    "n_tokens": 262128
+  },
+  "patch_ctx_32": {
+    "bpb": 7.999201590672228,
+    "storage_bytes": 69204960,
+    "n_tokens": 262112
+  },
+  "patch_ctx_64": {
+    "bpb": 8.000000000029633,
+    "storage_bytes": 136310720,
+    "n_tokens": 262080
+  },
+  "train_bytes": 2097152,
+  "test_bytes": 262144,
+  "overlap_fraction": 0.0008,
+  "best_replay": "replay_order_2",
+  "best_replay_bpb": 2.9879188490757924,
+  "best_replay_storage": 172048,
+  "best_patch": "patch_ctx_4",
+  "best_patch_bpb": 3.590502904029294,
+  "best_patch_storage": 10485740,
+  "closest_patch_config": "patch_ctx_4",
+  "closest_patch_bpb": 3.590502904029294,
+  "quality_comparable": false,
+  "replay_worse": false,
+  "compression_ratio": 60.946596298707334,
+  "kill": false,
+  "kill_reason": "replay is \u2264 1/10 patch storage at comparable quality (60.9x)",
+  "elapsed_s": 60.340781927108765
+}

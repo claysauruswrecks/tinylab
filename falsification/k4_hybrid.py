@@ -2,11 +2,44 @@
 """K4: Memory + net hybrid — standard model with memory logits.
 
 From the plan (§12 H10):
-  Train standard model (d256 l3 w64, ~1.5M params), add memory
+  Train standard model (d256 l3 w64, ~1M params), add memory
   logits as input to logistic mixer. Compare: memory-only, net-only, hybrid.
 
 Expected: Hybrid ≤ min(memory_bpb, net_bpb) − 0.05 bpb.
 Kill: Hybrid > max(memory_bpb, net_bpb) or no improvement over best single.
+
+FIXED per the 2026-12-27 falsification audit. The original version had
+four bugs:
+  1. Data: one ~450 B block repeated 500x to 2 MB, 50/50 split — the
+     test set was a duplicate of training (overlap 1.000).
+  2. Last-position-only training: each 64-token chunk trained on its
+     final token only (logits = tied_logits(h[:, -1, :])) — 64x less
+     supervision than intended. Training and evaluation both used only
+     the last position of every chunk.
+  3. Off-by-one memory path: the net's logits at position t predict
+     token t+1, but the memory path built ctx = idx[t-order : t] and
+     predicted token t — the two pathways were blended while
+     predicting DIFFERENT targets.
+  4. train_sub = train_tokens[:20000] silently discarded most of the
+     training data.
+
+Fixed protocol:
+  - Real held-out corpus (data.load_corpus): train = first 256 KB,
+    test = next 64 KB, disjoint (overlap verified).
+  - All T tokens per chunk trained and evaluated (full cross-entropy
+    over [B*T, 256] vs targets).
+  - Memory path aligned with the net: precomputed mem_logits at
+    position t use context tokens[t-order+1 : t+1] and therefore
+    predict token t+1, exactly like tied_logits(h)[t]. SimpleMemory
+    is fit once on train and never updated, so its logits for the
+    whole stream are precomputed once (removes the per-position
+    Python loop from every forward pass).
+  - Fixed seeds (data.set_seed + torch.manual_seed).
+
+Note: the audit's re-run hit "No module named 'pydantic'" for this
+test under run_all.py. Not reproducible in the current .venv (pydantic
+2.14.1; tinylab.config and tinylab.model.core import cleanly) — that
+was an environment issue on the re-run machine, not a code bug.
 
 Usage:
     uv run python falsification/k4_hybrid.py
@@ -16,13 +49,13 @@ from __future__ import annotations
 
 # Set threading BEFORE importing torch (must happen first)
 import os
+
 os.environ["OMP_NUM_THREADS"] = "12"
 os.environ["MKL_NUM_THREADS"] = "12"
 os.environ["OPENBLAS_NUM_THREADS"] = "12"
 
 import json
 import math
-import random
 import sys
 import time
 from pathlib import Path
@@ -39,25 +72,15 @@ torch.set_num_threads(12)
 from tinylab.model.core import Model
 from tinylab.config import ModelConfig
 
+from falsification.data import load_corpus, overlap_fraction, set_seed
 
-# ---------------------------------------------------------------------------
-# Data
-# ---------------------------------------------------------------------------
-
-def generate_text(size: int) -> bytes:
-    """Generate synthetic text for testing."""
-    random.seed(42)
-    text = (
-        "The quick brown fox jumps over the lazy dog. A journey of a "
-        "thousand miles begins with a single step. Knowledge is power, "
-        "but wisdom is knowing how to use it. The sky is blue because "
-        "of Rayleigh scattering. Water boils at one hundred degrees at "
-        "sea level. The earth orbits the sun once every three hundred "
-        "sixty five days. The moon reflects sunlight in a periodic cycle. "
-        "Stars burn hydrogen in their cores through nuclear fusion. "
-        "The ocean covers most of the earth surface. "
-    ) * 500
-    return text[:size].encode("utf-8")
+SEED = 42
+TRAIN_BYTES = 256 * 1024
+TEST_BYTES = 64 * 1024
+SEQ_LEN = 64
+EPOCHS = 2
+LR = 0.001
+MEMORY_ORDER = 4
 
 
 # ---------------------------------------------------------------------------
@@ -116,15 +139,51 @@ class SimpleMemory:
         return -total_lp / (n_tokens * math.log(2)) if n_tokens > 0 else float("inf")
 
 
+def precompute_mem_logits(memory: SimpleMemory, tokens: torch.Tensor) -> torch.Tensor:
+    """Memory logits for every position, ALIGNED WITH THE NET.
+
+    Position t predicts token t+1 (same target as tied_logits(h)[t]),
+    so its context is tokens[t-order+1 : t+1]. Positions t < order-1
+    have no full context and get zeros (the memory's unseen-context
+    placeholder, which softmax treats as uniform).
+
+    SimpleMemory is fit once and never updated during training, so the
+    whole stream's memory logits can be precomputed once instead of in
+    a per-position Python loop inside every forward pass.
+    """
+    n = tokens.shape[0]
+    out = torch.zeros(n, 256)
+    order = memory.order
+    py = tokens.tolist()
+    for t in range(order - 1, n):
+        ctx = tuple(py[t - order + 1 : t + 1])
+        out[t] = memory.predict_logits(ctx)
+    return out
+
+
 # ---------------------------------------------------------------------------
-# Hybrid model: composition model + memory logits
+# Models — common forward(idx, mem_logits) interface
 # ---------------------------------------------------------------------------
+
+class NetOnly(nn.Module):
+    """Standard model, neural pathway only."""
+
+    def __init__(self, std_model: Model):
+        super().__init__()
+        self.std_model = std_model
+
+    def forward(self, idx: torch.Tensor, mem_logits: torch.Tensor) -> torch.Tensor:
+        mask = torch.ones_like(idx)
+        h = self.std_model.body(idx, mask)
+        return self.std_model.tied_logits(h)
+
 
 class HybridModel(nn.Module):
     """Standard model with memory logits mixed in.
 
     The standard model produces logits from the neural pathway.
-    Memory produces logits from n-gram statistics.
+    Memory produces logits from n-gram statistics (precomputed, and
+    ALIGNED: both pathways at position t predict token t+1).
     A learned scalar gate blends them: logits = α * net_logits + (1-α) * mem_logits.
     """
 
@@ -135,38 +194,17 @@ class HybridModel(nn.Module):
         # Learned gate (sigmoid output in [0, 1])
         self.gate = nn.Parameter(torch.tensor(0.0))  # sigmoid(0) = 0.5
 
-    def forward(self, idx: torch.Tensor) -> torch.Tensor:
-        """Forward pass.
-
-        Args:
-            idx: Input token indices [B, T].
-
-        Returns:
-            Blended logits [B, T, 256].
-        """
-        # Neural pathway (use body + tied_logits interface)
+    def forward(self, idx: torch.Tensor, mem_logits: torch.Tensor) -> torch.Tensor:
         mask = torch.ones_like(idx)
         h = self.std_model.body(idx, mask)
         net_logits = self.std_model.tied_logits(h)  # [B, T, 256]
 
-        # Memory pathway (per-position n-gram prediction)
-        B, T = idx.shape
-        mem_logits = torch.zeros(B, T, 256, device=idx.device)
-        for b in range(B):
-            for t in range(T):
-                if t >= self.memory.order:
-                    ctx = tuple(idx[b, t - self.memory.order : t].tolist())
-                    mem_logits[b, t] = self.memory.predict_logits(ctx)
-
-        # Blend
         alpha = torch.sigmoid(self.gate)
-        blended = alpha * net_logits + (1 - alpha) * mem_logits
-
-        return blended
+        return alpha * net_logits + (1 - alpha) * mem_logits
 
 
 # ---------------------------------------------------------------------------
-# Main test
+# Training / evaluation
 # ---------------------------------------------------------------------------
 
 def create_standard_model() -> Model:
@@ -186,105 +224,103 @@ def create_standard_model() -> Model:
     return model
 
 
-def train_model(
+def iterate_chunks(tokens: torch.Tensor, seq_len: int):
+    """Yield (x, y) chunks: x = tokens[s:s+L], y = tokens[s+1:s+L+1]."""
+    n = tokens.shape[0]
+    for start in range(0, n - seq_len, seq_len):
+        x = tokens[start : start + seq_len].unsqueeze(0)
+        y = tokens[start + 1 : start + seq_len + 1].unsqueeze(0)
+        yield start, x, y
+
+
+def train_and_eval(
     model: nn.Module,
     train_tokens: torch.Tensor,
     test_tokens: torch.Tensor,
-    seq_len: int = 64,
-    epochs: int = 2,
-    lr: float = 0.001,
+    mem_train: torch.Tensor,
+    mem_test: torch.Tensor,
 ) -> dict:
-    """Train model and evaluate bpb."""
+    """Train on ALL positions of every chunk; evaluate bpb the same way.
+
+    The original trained and evaluated on the last position of each
+    chunk only. Full-chunk cross-entropy over [T, 256] vs shifted
+    targets gives T times the supervision per batch.
+    """
     device = next(model.parameters()).device
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    optimizer = torch.optim.Adam(model.parameters(), lr=LR)
 
-    train_sub = train_tokens[:20000]
-
-    for epoch in range(epochs):
+    for epoch in range(EPOCHS):
         total_loss = 0.0
         num_batches = 0
-        for start in range(0, len(train_sub) - seq_len, seq_len):
-            x = train_sub[start : start + seq_len].unsqueeze(0)
-            y = train_sub[start + 1 : start + seq_len + 1].unsqueeze(0)
+        for start, x, y in iterate_chunks(train_tokens, SEQ_LEN):
+            x = x.to(device)
+            y = y.to(device)
+            mem = mem_train[start : start + SEQ_LEN].unsqueeze(0).to(device)
 
             optimizer.zero_grad()
-            # Handle both standard Model (body+tied_logits) and HybridModel (forward)
-            if hasattr(model, 'body') and hasattr(model, 'tied_logits'):
-                mask = torch.ones_like(x)
-                h = model.body(x, mask)
-                logits = model.tied_logits(h[:, -1, :])
-                loss = F.cross_entropy(logits, y[:, -1])
-            else:
-                # HybridModel has forward(idx) -> logits
-                logits = model(x)
-                loss = F.cross_entropy(logits[:, -1, :], y[:, -1])
-            
+            logits = model(x, mem)  # [1, T, 256]
+            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
             loss.backward()
             optimizer.step()
             total_loss += loss.item()
             num_batches += 1
 
-    # Evaluate
+    # Evaluate: all positions of every test chunk.
     total_lp = 0.0
-    tokens = 0
-    for start in range(0, len(test_tokens) - seq_len, seq_len):
-        x = test_tokens[start : start + seq_len].unsqueeze(0)
-        y = test_tokens[start + 1 : start + seq_len + 1].unsqueeze(0)
+    tokens_eval = 0
+    with torch.no_grad():
+        for start, x, y in iterate_chunks(test_tokens, SEQ_LEN):
+            x = x.to(device)
+            y = y.to(device)
+            mem = mem_test[start : start + SEQ_LEN].unsqueeze(0).to(device)
+            logits = model(x, mem)
+            log_probs = F.log_softmax(logits.reshape(-1, 256), dim=-1)
+            target_lp = log_probs.gather(1, y.reshape(-1, 1)).squeeze(1)
+            total_lp += target_lp.sum().item()
+            tokens_eval += y.numel()
 
-        with torch.no_grad():
-            if hasattr(model, 'body') and hasattr(model, 'tied_logits'):
-                mask = torch.ones_like(x)
-                h = model.body(x, mask)
-                logits = model.tied_logits(h[:, -1, :])
-            else:
-                logits = model(x)[:, -1, :]
-            
-            probs = F.softmax(logits, dim=-1)
-            p = probs[0, y[0, -1]].item()
-            total_lp += math.log(max(p, 1e-30))
-            tokens += 1
-
-    bpb = -total_lp / (tokens * math.log(2))
-    return {"bpb": bpb, "tokens": tokens}
+    bpb = -total_lp / (tokens_eval * math.log(2)) if tokens_eval else float("inf")
+    return {"bpb": bpb, "tokens": tokens_eval, "avg_epoch_loss": total_loss / max(num_batches, 1)}
 
 
 def run_k4() -> dict:
-    """Run K4: Memory + net hybrid test.
-
-    Returns:
-        Results dict with memory-only, net-only, and hybrid bpb.
-    """
-    print("  Generating text...")
-    raw = generate_text(2 * 1024 * 1024)  # 2 MB
-    train = raw[: len(raw) // 2]
-    test = raw[len(raw) // 2 :]
+    """Run K4: Memory + net hybrid test on real held-out text."""
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:TRAIN_BYTES]
+    test = corpus[TRAIN_BYTES : TRAIN_BYTES + TEST_BYTES]
+    frac = overlap_fraction(train, test)
+    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
+          f"overlap (32-byte windows): {frac:.4f}")
 
     train_tokens = torch.tensor(list(train), dtype=torch.long)
     test_tokens = torch.tensor(list(test), dtype=torch.long)
-
     device = torch.device("cpu")
-    train_tokens = train_tokens.to(device)
-    test_tokens = test_tokens.to(device)
 
-    results = {}
+    results: dict = {}
 
     # 1. Memory-only baseline
     print("\n  [1/3] Memory-only baseline...")
-    memory = SimpleMemory(order=4)
+    memory = SimpleMemory(order=MEMORY_ORDER)
+    t0 = time.time()
     memory.fit(train)
     mem_bpb = memory.evaluate_bpb(test)
-    print(f"    Memory bpb = {mem_bpb:.4f}")
+    print(f"    Memory bpb = {mem_bpb:.4f} ({time.time() - t0:.0f}s)")
     results["memory_only"] = {"bpb": mem_bpb}
 
     # 2. Net-only baseline (standard model)
     print("\n  [2/3] Net-only baseline (standard model)...")
     t0 = time.time()
-    std_model = create_standard_model()
-    std_model = std_model.to(device)
+    torch.manual_seed(SEED)
+    std_model = create_standard_model().to(device)
     n_params = sum(p.numel() for p in std_model.parameters())
     print(f"    Standard model params: {n_params:,}")
 
-    net_results = train_model(std_model, train_tokens, test_tokens)
+    net_model = NetOnly(std_model)
+    # Net-only ignores memory logits; pass zeros.
+    mem_zeros_train = torch.zeros(train_tokens.shape[0], 256)
+    mem_zeros_test = torch.zeros(test_tokens.shape[0], 256)
+    net_results = train_and_eval(net_model, train_tokens, test_tokens,
+                                 mem_zeros_train, mem_zeros_test)
     net_elapsed = time.time() - t0
     print(f"    Net bpb = {net_results['bpb']:.4f} ({net_elapsed:.1f}s)")
     results["net_only"] = {**net_results, "n_params": n_params}
@@ -293,18 +329,24 @@ def run_k4() -> dict:
     print("\n  [3/3] Hybrid (standard model + memory)...")
     t0 = time.time()
     # Re-create standard model (fresh init for fair comparison)
-    std_model2 = create_standard_model()
-    std_model2 = std_model2.to(device)
-    memory2 = SimpleMemory(order=4)
+    torch.manual_seed(SEED)
+    std_model2 = create_standard_model().to(device)
+    memory2 = SimpleMemory(order=MEMORY_ORDER)
     memory2.fit(train)
 
-    hybrid_model = HybridModel(std_model2, memory2)
-    hybrid_model = hybrid_model.to(device)
+    print("    Precomputing aligned memory logits...")
+    mem_train = precompute_mem_logits(memory2, train_tokens)
+    mem_test = precompute_mem_logits(memory2, test_tokens)
 
-    hybrid_results = train_model(hybrid_model, train_tokens, test_tokens)
+    hybrid_model = HybridModel(std_model2, memory2).to(device)
+    hybrid_results = train_and_eval(hybrid_model, train_tokens, test_tokens,
+                                    mem_train, mem_test)
     hybrid_elapsed = time.time() - t0
-    print(f"    Hybrid bpb = {hybrid_results['bpb']:.4f} ({hybrid_elapsed:.1f}s)")
-    results["hybrid"] = {**hybrid_results, "n_params": n_params}
+    gate_alpha = torch.sigmoid(hybrid_model.gate).item()
+    print(f"    Hybrid bpb = {hybrid_results['bpb']:.4f} ({hybrid_elapsed:.1f}s, "
+          f"learned gate α = {gate_alpha:.3f})")
+    results["hybrid"] = {**hybrid_results, "n_params": n_params,
+                         "gate_alpha": round(gate_alpha, 4)}
 
     # Analysis
     best_single = min(mem_bpb, net_results["bpb"])
@@ -312,6 +354,9 @@ def run_k4() -> dict:
 
     return {
         **results,
+        "train_bytes": len(train),
+        "test_bytes": len(test),
+        "overlap_fraction": round(frac, 4),
         "best_single_bpb": best_single,
         "improvement": improvement,
     }
@@ -321,6 +366,8 @@ def main() -> None:
     print("=" * 70)
     print("K4: Memory + net hybrid — standard model with memory logits")
     print("=" * 70)
+    set_seed(SEED)
+    torch.manual_seed(SEED)
 
     t0 = time.time()
     results = run_k4()
@@ -334,9 +381,10 @@ def main() -> None:
     print(f"  Hybrid bpb:       {results['hybrid']['bpb']:.4f}")
     print(f"  Best single:      {results['best_single_bpb']:.4f}")
     print(f"  Improvement:      {results['improvement']:.4f}")
+    print(f"  Gate α (memory weight = 1-α): {results['hybrid']['gate_alpha']:.3f}")
     print(f"  Time: {elapsed:.1f}s")
 
-    # Kill criteria:
+    # Kill criteria (unchanged from the plan):
     # 1. Hybrid > max(memory_bpb, net_bpb) — hybrid is worse than worst single
     # 2. No improvement over best single (improvement <= 0)
     max_single = max(results["memory_only"]["bpb"], results["net_only"]["bpb"])
@@ -353,12 +401,17 @@ def main() -> None:
 
     output = {
         "test": "k4_hybrid",
-        "description": "Memory + net hybrid — standard model with memory logits",
+        "description": "Memory + net hybrid — standard model with memory logits (audit-fixed)",
+        "seed": SEED,
+        "train_bytes": results["train_bytes"],
+        "test_bytes": results["test_bytes"],
+        "overlap_fraction": results["overlap_fraction"],
         "memory_only_bpb": results["memory_only"]["bpb"],
         "net_only_bpb": results["net_only"]["bpb"],
         "hybrid_bpb": results["hybrid"]["bpb"],
         "best_single_bpb": results["best_single_bpb"],
         "improvement": results["improvement"],
+        "gate_alpha": results["hybrid"]["gate_alpha"],
         "n_params": results["net_only"].get("n_params", 0),
         "kill": kill,
         "elapsed_s": elapsed,

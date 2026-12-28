@@ -5,14 +5,48 @@ From the plan (§13 H12 / V9):
   Test whether replay encoding (n-gram count table) achieves comparable
   prediction quality to patch encoding (raw context bytes) at smaller size.
 
-Key insight: Both encodings must achieve similar bpb for the comparison
-to be meaningful. We measure:
-  1. bpb achieved by replay (count table predictions)
-  2. bpb achieved by patch (context-based predictions)
-  3. Storage size of each encoding
+  Expected: Replay ≤ 1/10 the storage of patch at similar bpb.
+  Kill: Replay cannot match patch quality at any reasonable size.
 
-Expected: Replay ≤ 1/10 the storage of patch at similar bpb.
-Kill: Replay cannot match patch quality at any reasonable size.
+FIXED per the 2026-12-27 falsification audit. The original version had
+three bugs:
+  1. Data: 10 short phrases repeated to 512 KB, 80/20 split — the test
+     set was made entirely of phrases present in training (overlap
+     1.000), so both encodings scored memorization, not generalization.
+  2. Inverted kill: compression_ratio = patch_storage / replay_storage,
+     then `kill = ratio > 10.0`. A ratio > 10 means the patch achieving
+     comparable quality uses >10x replay's storage — i.e. replay IS ≤
+     1/10 the size at comparable quality — the hypothesis SUCCEEDS, yet
+     the code killed. The `inf` case (no patch within 5% of replay bpb,
+     i.e. replay strictly better) also killed. Both backwards.
+  3. No sys.exit: main() printed "VERDICT: KILL" but exited 0, so
+     run_all.py logged K2 as PASSED.
+
+Fixed protocol:
+  - Real held-out corpus (data.load_corpus + disjoint sequential
+    split): train = first 2 MB, test = next 256 KB. Overlap verified.
+  - Patch family extended to context lengths [4, 8, 16, 32, 64]: exact
+    long contexts almost never repeat in real prose, so without short
+    contexts the patch family has no quality frontier at all (the
+    original synthetic data made every context repeat by construction).
+  - Verdict (corrected direction):
+      kill if best_replay_bpb > best_patch_bpb * 1.05
+           (replay cannot match patch quality), OR
+      kill if compression_ratio < 10.0
+           (at the closest achievable quality, patch storage is less
+           than 10x replay storage — the ≤1/10 claim fails).
+    compression_ratio = closest_patch.storage / best_replay.storage,
+    where closest_patch is the patch config with bpb nearest replay's
+    best. Same definition as the original; only the comparison
+    direction is fixed.
+  - sys.exit(1) on kill, sys.exit(0) otherwise.
+
+Caveat (documented, not "fixed"): the storage models are the original
+design's. Replay is billed 10 B per (context, byte) pair + 8 B per
+context; patch is billed (context_len + 1) B per TRAINING POSITION
+(duplicates included). A real count table would use quantized counts
+and hashed contexts; a real patch store would deduplicate. The ratio
+is therefore model-dependent — read it as "under these billing rules".
 
 Usage:
     uv run python falsification/k2_replay_vs_patch.py
@@ -23,7 +57,7 @@ from __future__ import annotations
 import json
 import math
 import os
-import random
+import sys
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -35,34 +69,19 @@ os.environ["MKL_NUM_THREADS"] = "12"
 os.environ["OPENBLAS_NUM_THREADS"] = "12"
 os.environ["NUMEXPR_NUM_THREADS"] = "12"
 
+# Ensure the project root is on the path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# ---------------------------------------------------------------------------
-# Data generation
-# ---------------------------------------------------------------------------
+from falsification.data import load_corpus, overlap_fraction, set_seed
 
-def generate_text(size: int, seed: int = 42) -> bytes:
-    """Generate synthetic text with predictable patterns."""
-    random.seed(seed)
-    phrases = [
-        "The quick brown fox jumps over the lazy dog.",
-        "In the beginning there was nothing but potential.",
-        "Knowledge is power, but wisdom is knowing how to use it.",
-        "The universe expands in all directions simultaneously.",
-        "Time flows like water, eroding even the strongest mountains.",
-        "Light bends around massive objects in spacetime.",
-        "Consciousness emerges from complex neural computation.",
-        "Entropy always increases in isolated systems.",
-        "Evolution selects for reproductive fitness above all.",
-        "Quantum mechanics governs behavior at atomic scales.",
-    ]
-    text = ""
-    while len(text.encode("utf-8")) < size:
-        text += random.choice(phrases) + " "
-    return text[:size].encode("utf-8")
+SEED = 42
+TRAIN_BYTES = 2 * 1024 * 1024  # 2 MB train (bounds PatchEncoding RAM)
+TEST_BYTES = 256 * 1024  # 256 KB held-out tail of the split
 
 
 # ---------------------------------------------------------------------------
-# Encoding schemes
+# Encoding schemes (unchanged from the original — these are the systems
+# under test; only the data and the verdict logic were broken)
 # ---------------------------------------------------------------------------
 
 class ReplayEncoding:
@@ -202,42 +221,44 @@ class PatchEncoding:
 # ---------------------------------------------------------------------------
 
 def run_k2() -> dict:
-    """Run K2: Replay vs patch encoding comparison.
+    """Run K2: Replay vs patch encoding comparison on real held-out text."""
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:TRAIN_BYTES]
+    test = corpus[TRAIN_BYTES : TRAIN_BYTES + TEST_BYTES]
+    frac = overlap_fraction(train, test)
+    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
+          f"overlap (32-byte windows): {frac:.4f}")
 
-    Returns:
-        Results dict with bpb and storage for both encodings.
-    """
-    print("  Generating text...")
-    raw = generate_text(512 * 1024)  # 512 KB for speed
-    split = int(len(raw) * 0.8)
-    train = raw[:split]
-    test = raw[split:]
-
-    results = {}
+    results: dict[str, dict] = {}
 
     # Test different orders/context lengths
     for order in [2, 4, 6]:
         print(f"\n  [Replay] Order {order}...")
         replay = ReplayEncoding(order=order)
+        t0 = time.time()
         replay.fit(train)
         bpb_replay, n_tokens = replay.evaluate(test)
         storage_replay = replay.storage_bytes()
 
-        print(f"    bpb = {bpb_replay:.4f}, storage = {storage_replay:,} bytes")
+        print(f"    bpb = {bpb_replay:.4f}, storage = {storage_replay:,} bytes "
+              f"({time.time() - t0:.0f}s)")
         results[f"replay_order_{order}"] = {
             "bpb": bpb_replay,
             "storage_bytes": storage_replay,
             "n_tokens": n_tokens,
         }
 
-    for ctx_len in [16, 32, 64]:
+    for ctx_len in [4, 8, 16, 32, 64]:
         print(f"\n  [Patch] Context length {ctx_len}...")
         patch = PatchEncoding(context_len=ctx_len)
+        t0 = time.time()
         patch.fit(train)
         bpb_patch, n_tokens = patch.evaluate(test)
         storage_patch = patch.storage_bytes()
+        del patch  # free the lookup dict before the next config
 
-        print(f"    bpb = {bpb_patch:.4f}, storage = {storage_patch:,} bytes")
+        print(f"    bpb = {bpb_patch:.4f}, storage = {storage_patch:,} bytes "
+              f"({time.time() - t0:.0f}s)")
         results[f"patch_ctx_{ctx_len}"] = {
             "bpb": bpb_patch,
             "storage_bytes": storage_patch,
@@ -254,22 +275,27 @@ def run_k2() -> dict:
         key=lambda x: x[1]["bpb"],
     )
 
-    # Compare at similar quality
-    # Find patch config with bpb closest to best replay
+    # Compare at similar quality: the patch config with bpb closest to
+    # replay's best (same definition as the original code).
     target_bpb = best_replay[1]["bpb"]
     closest_patch = min(
         [(k, v) for k, v in results.items() if k.startswith("patch")],
         key=lambda x: abs(x[1]["bpb"] - target_bpb),
     )
 
-    # Calculate compression ratio
-    if closest_patch[1]["bpb"] <= target_bpb * 1.05:  # Within 5% bpb
-        compression_ratio = closest_patch[1]["storage_bytes"] / best_replay[1]["storage_bytes"]
-    else:
-        compression_ratio = float("inf")
+    # Compression ratio: patch storage / replay storage at the closest
+    # achievable quality. > 10 means replay is ≤ 1/10 the size — the
+    # hypothesis's expectation. (Original computed this correctly and
+    # then compared it the wrong way round.)
+    compression_ratio = closest_patch[1]["storage_bytes"] / best_replay[1]["storage_bytes"]
+    quality_comparable = closest_patch[1]["bpb"] <= target_bpb * 1.05
+    replay_worse = best_replay[1]["bpb"] > best_patch[1]["bpb"] * 1.05
 
     return {
         **results,
+        "train_bytes": len(train),
+        "test_bytes": len(test),
+        "overlap_fraction": round(frac, 4),
         "best_replay": best_replay[0],
         "best_replay_bpb": best_replay[1]["bpb"],
         "best_replay_storage": best_replay[1]["storage_bytes"],
@@ -278,6 +304,8 @@ def run_k2() -> dict:
         "best_patch_storage": best_patch[1]["storage_bytes"],
         "closest_patch_config": closest_patch[0],
         "closest_patch_bpb": closest_patch[1]["bpb"],
+        "quality_comparable": quality_comparable,
+        "replay_worse": replay_worse,
         "compression_ratio": compression_ratio,
     }
 
@@ -286,6 +314,7 @@ def main() -> None:
     print("=" * 70)
     print("K2: Replay vs patch encoding — equal prediction quality")
     print("=" * 70)
+    set_seed(SEED)
 
     t0 = time.time()
     results = run_k2()
@@ -301,16 +330,29 @@ def main() -> None:
     print(f"    bpb = {results['best_patch_bpb']:.4f}")
     print(f"    storage = {results['best_patch_storage']:,} bytes")
     print(f"  Closest patch to replay quality: {results['closest_patch_config']}")
-    print(f"    bpb = {results['closest_patch_bpb']:.4f}")
+    print(f"    bpb = {results['closest_patch_bpb']:.4f} "
+          f"({'comparable' if results['quality_comparable'] else 'NOT comparable (worse)'})")
     print(f"  Compression ratio (patch/replay): {results['compression_ratio']:.2f}x")
     print(f"  Time: {elapsed:.1f}s")
 
-    # Kill criterion: Replay cannot match patch quality at any reasonable size
-    # If compression ratio < 10x, replay wins (smaller storage at similar quality)
-    # If compression ratio > 10x or infinite, patch wins (much better quality)
-    kill = results["compression_ratio"] > 10.0
+    # Kill criterion (FIXED direction, per audit):
+    #   kill if replay cannot match patch quality (replay_bpb > 1.05 * patch_bpb)
+    #   kill if, at the closest achievable quality, patch storage is < 10x
+    #        replay storage (the "≤ 1/10 storage at similar bpb" claim fails).
+    # The original killed on ratio > 10.0 — exactly inverted — and never
+    # exited non-zero, so run_all.py logged PASS on a printed KILL.
+    kill = results["replay_worse"] or (results["compression_ratio"] < 10.0)
 
-    print(f"\n  Kill criterion (compression >10x): {'PASS' if not kill else 'KILL'}")
+    if results["replay_worse"]:
+        reason = (f"replay bpb {results['best_replay_bpb']:.4f} > "
+                  f"1.05 x patch bpb {results['best_patch_bpb']:.4f}")
+    elif results["compression_ratio"] < 10.0:
+        reason = (f"closest-quality patch storage is {results['compression_ratio']:.2f}x "
+                  f"replay storage (< 10x)")
+    else:
+        reason = (f"replay is ≤ 1/10 patch storage at comparable quality "
+                  f"({results['compression_ratio']:.1f}x)")
+    print(f"\n  Kill criterion: {'KILL' if kill else 'PASS'} — {reason}")
 
     # Save results
     results_dir = Path(__file__).parent / "results"
@@ -319,17 +361,11 @@ def main() -> None:
 
     output = {
         "test": "k2_replay_vs_patch",
-        "description": "Replay vs patch encoding — equal prediction quality",
-        "best_replay": results["best_replay"],
-        "best_replay_bpb": results["best_replay_bpb"],
-        "best_replay_storage": results["best_replay_storage"],
-        "best_patch": results["best_patch"],
-        "best_patch_bpb": results["best_patch_bpb"],
-        "best_patch_storage": results["best_patch_storage"],
-        "closest_patch_config": results["closest_patch_config"],
-        "closest_patch_bpb": results["closest_patch_bpb"],
-        "compression_ratio": results["compression_ratio"],
+        "description": "Replay vs patch encoding — equal prediction quality (audit-fixed)",
+        "seed": SEED,
+        **{k: v for k, v in results.items()},
         "kill": kill,
+        "kill_reason": reason,
         "elapsed_s": elapsed,
     }
 
@@ -338,11 +374,11 @@ def main() -> None:
     print(f"\n  Results saved to {results_file}")
 
     if kill:
-        print(f"\n  VERDICT: KILL — Patch achieves much better quality ({results['compression_ratio']:.1f}x storage).")
-        print("  Replay encoding does not provide sufficient compression.")
+        print(f"\n  VERDICT: KILL — {reason}.")
+        sys.exit(1)
     else:
-        print(f"\n  VERDICT: PASS — Replay achieves {results['compression_ratio']:.1f}x compression at similar quality.")
-        print("  Count tables are more storage-efficient than raw patches.")
+        print(f"\n  VERDICT: PASS — {reason}.")
+        sys.exit(0)
 
 
 if __name__ == "__main__":

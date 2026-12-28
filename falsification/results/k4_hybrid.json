@@ -1,0 +1,17 @@
+{
+  "test": "k4_hybrid",
+  "description": "Memory + net hybrid \u2014 standard model with memory logits (audit-fixed)",
+  "seed": 42,
+  "train_bytes": 262144,
+  "test_bytes": 65536,
+  "overlap_fraction": 0.0028,
+  "memory_only_bpb": 5.2279529048949875,
+  "net_only_bpb": 2.9303584835106435,
+  "hybrid_bpb": 2.567375630757036,
+  "best_single_bpb": 2.9303584835106435,
+  "improvement": 0.3629828527536074,
+  "gate_alpha": 0.0909,
+  "n_params": 952064,
+  "kill": false,
+  "elapsed_s": 184.99663996696472
+}

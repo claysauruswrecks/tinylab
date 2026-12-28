@@ -5,11 +5,41 @@ Tests whether surprise routing can skip the net for easy bytes.
 From §12 H3: the net only needs to think about hard bytes.
 
 From the plan:
-  - Run the K4 hybrid at inference
-  - For each byte, if the memory's top prediction has p > 0.8, use memory alone
-  - Otherwise, blend memory + net
+  - Run the hybrid at inference
+  - For each byte, if the memory's top prediction has p > threshold,
+    use memory alone
+  - Otherwise, blend memory + net (0.5/0.5)
   - Expected: >=35% skip at <=0.01 bpb loss
-  - Kill criterion: If loss >0.03 bpb at 25% skip rate, keep the net on every byte
+  - Kill criterion: If loss >0.03 bpb at 25% skip rate, keep the net
+    on every byte
+
+FIXED per the 2026-12-27 falsification audit. The original version had
+three bugs:
+  1. Data: one ~450 B block repeated 500x to 2 MB, 50/50 split — the
+     test set was a duplicate of training (overlap 1.000).
+  2. The "net" was SimpleByteNet — a 1-byte MLP with NO recurrence and
+     NO attention: every position was predicted from a single embedded
+     byte, so it could not be a causal sequence model and the routing
+     comparison was meaningless. Per the audit fix, K5 now trains and
+     reuses the same causal sequence model as K4 (tinylab Model,
+     d256 l3 w64, body + tied logits, all-position supervision).
+  3. Off-by-one + truncated memory context (original lines 175/209):
+     ctx = test[start + t - min(t, 64) : start + t] ends one token
+     BEFORE the target (which is test[start+t+1]) and is truncated at
+     the chunk boundary (empty at t=0). Fixed: the memory context for
+     target test[i+1] is the last 64 bytes test[i-63 : i+1], crossing
+     chunk boundaries, precomputed once per test position.
+
+Protocol:
+  - Real held-out corpus (data.load_corpus): train = first 256 KB,
+    test = next 64 KB, disjoint (overlap verified).
+  - Memory: CountMemory (200K contexts/order, orders 0-6) fit on train.
+  - Net: causal sequence model trained on train (all positions, 2
+    epochs, seq_len 64, lr 0.001) — same recipe as K4's net pathway.
+  - Baseline: 0.5/0.5 memory/net mixture at every position.
+  - Routing: memory alone when its top probability exceeds the
+    threshold, else the 0.5/0.5 mixture. Thresholds 0.5-0.9.
+  - Fixed seeds (data.set_seed + torch.manual_seed).
 
 Usage:
     uv run python falsification/k5_surprise_routing.py
@@ -17,105 +47,106 @@ Usage:
 
 from __future__ import annotations
 
-
-# Set threading BEFORE importing torch
+# Set threading BEFORE importing torch (must happen first)
 import os
+
 os.environ["OMP_NUM_THREADS"] = "12"
 os.environ["MKL_NUM_THREADS"] = "12"
 os.environ["OPENBLAS_NUM_THREADS"] = "12"
 os.environ["NUMEXPR_NUM_THREADS"] = "12"
 
-import sys
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import json
 import math
-import random
 import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+# Set PyTorch thread count to use all 12 performance cores
+torch.set_num_threads(12)
+
+from tinylab.model.core import Model
+from tinylab.config import ModelConfig
+
+from falsification.data import load_corpus, overlap_fraction, set_seed
 from falsification.memory_model import CountMemory
 
-
-# ---------------------------------------------------------------------------
-# Data
-# ---------------------------------------------------------------------------
-
-def generate_text(size: int) -> bytes:
-    """Generate synthetic text for testing."""
-    random.seed(42)
-    text = (
-        "The quick brown fox jumps over the lazy dog. A journey of a "
-        "thousand miles begins with a single step. Knowledge is power, "
-        "but wisdom is knowing how to use it. The sky is blue because "
-        "of Rayleigh scattering. Water boils at one hundred degrees at "
-        "sea level. The earth orbits the sun once every three hundred "
-        "sixty five days. The moon reflects sunlight in a periodic cycle. "
-        "Stars burn hydrogen in their cores through nuclear fusion. "
-        "The ocean covers most of the earth surface. "
-    ) * 500
-    return text[:size].encode("utf-8")
+SEED = 42
+TRAIN_BYTES = 256 * 1024
+TEST_BYTES = 64 * 1024
+SEQ_LEN = 64
+EPOCHS = 2
+LR = 0.001
+MEMORY_CONTEXT = 64  # bytes of context fed to CountMemory.predict
+THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.9]
 
 
-# ---------------------------------------------------------------------------
-# Neural net model
-# ---------------------------------------------------------------------------
-
-class SimpleByteNet(nn.Module):
-    """Simple byte prediction network."""
-
-    def __init__(self, d: int = 128, hidden: int = 256) -> None:
-        super().__init__()
-        self.embed = nn.Embedding(256, d)
-        self.fc1 = nn.Linear(d, hidden)
-        self.fc2 = nn.Linear(hidden, hidden)
-        self.fc3 = nn.Linear(hidden, 256)
-        self.relu = nn.ReLU()
-
-    def forward(self, idx: torch.Tensor) -> torch.Tensor:
-        x = self.embed(idx)
-        x = self.relu(self.fc1(x))
-        x = self.relu(self.fc2(x))
-        return self.fc3(x)
+def create_standard_model() -> Model:
+    """Create the causal sequence model (same spec as K4)."""
+    config = ModelConfig(
+        d_model=256,
+        d_ff=256,
+        n_layers=3,
+        vocab_size=256,
+        d_head=64,
+        kv_heads=1,
+        q_heads=2,
+        window=64,
+        layer_types=("swa", "swa", "swa"),
+    )
+    return Model(config)
 
 
-# ---------------------------------------------------------------------------
-# Main test
-# ---------------------------------------------------------------------------
+def train_net(net: nn.Module, train_tokens: torch.Tensor, device: torch.device) -> dict:
+    """Train the causal sequence model on ALL positions of every chunk."""
+    optimizer = torch.optim.Adam(net.parameters(), lr=LR)
+    n = train_tokens.shape[0]
+    total_loss = 0.0
+    num_batches = 0
+
+    for epoch in range(EPOCHS):
+        for start in range(0, n - SEQ_LEN, SEQ_LEN):
+            x = train_tokens[start : start + SEQ_LEN].unsqueeze(0).to(device)
+            y = train_tokens[start + 1 : start + SEQ_LEN + 1].unsqueeze(0).to(device)
+
+            optimizer.zero_grad()
+            mask = torch.ones_like(x)
+            h = net.body(x, mask)
+            logits = net.tied_logits(h)  # [1, T, 256]
+            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
+            loss.backward()
+            optimizer.step()
+            total_loss += loss.item()
+            num_batches += 1
+
+    return {"avg_loss": total_loss / max(num_batches, 1), "batches": num_batches}
+
 
 def run_k5() -> dict:
-    """Run K5: surprise routing test.
-
-    Returns:
-        Results dict with routing statistics.
-    """
-    print("  Generating text...")
-    raw = generate_text(2 * 1024 * 1024)  # 2 MB for speed
-    train = raw[:len(raw) // 2]
-    test = raw[len(raw) // 2:]
+    """Run K5: surprise routing test on real held-out text."""
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:TRAIN_BYTES]
+    test = corpus[TRAIN_BYTES : TRAIN_BYTES + TEST_BYTES]
+    frac = overlap_fraction(train, test)
+    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
+          f"overlap (32-byte windows): {frac:.4f}")
 
     train_tokens = torch.tensor(list(train), dtype=torch.long)
     test_tokens = torch.tensor(list(test), dtype=torch.long)
-
     device = torch.device("cpu")
-    train_tokens = train_tokens.to(device)
-    test_tokens = test_tokens.to(device)
-
-    seq_len = 32
 
     # ------------------------------------------------------------------
-    # 1. Train memory
+    # 1. Fit memory (CountMemory, streamed over train)
     # ------------------------------------------------------------------
-    print("\n  [1/5] Training memory...")
+    print("\n  [1/5] Fitting memory (CountMemory)...")
     t0 = time.time()
-
-    memory = CountMemory(max_contexts=200000, max_orders=6, smoothing=1.0)
+    memory = CountMemory(max_contexts=200_000, max_orders=6, smoothing=1.0)
     context: list[int] = []
     for byte in train:
         if context:
@@ -123,136 +154,119 @@ def run_k5() -> dict:
         context.append(byte)
         if len(context) > 64:
             context = context[-64:]
-
-    print(f"    Memory trained in {time.time()-t0:.1f}s")
+    print(f"    Memory fitted in {time.time()-t0:.1f}s | tables = {memory.table_sizes()}")
 
     # ------------------------------------------------------------------
-    # 2. Train net
+    # 2. Train the causal sequence model (replaces the 1-byte MLP)
     # ------------------------------------------------------------------
-    print("\n  [2/5] Training net...")
+    print("\n  [2/5] Training causal sequence model...")
+    t0 = time.time()
+    torch.manual_seed(SEED)
+    net = create_standard_model().to(device)
+    n_params = sum(p.numel() for p in net.parameters())
+    train_info = train_net(net, train_tokens, device)
+    print(f"    Net trained in {time.time()-t0:.1f}s | params = {n_params:,} | "
+          f"avg loss = {train_info['avg_loss']:.4f}")
+
+    # ------------------------------------------------------------------
+    # 3. Precompute memory probs per test position (aligned to targets)
+    # ------------------------------------------------------------------
+    # For anchor position i (predicting test[i+1]), context = the last
+    # MEMORY_CONTEXT bytes ending AT i — crossing chunk boundaries, and
+    # one token further than the original (which stopped at i-1 and was
+    # truncated at the chunk start).
+    print("\n  [3/5] Precomputing aligned memory probs...")
+    t0 = time.time()
+    test_np = np.frombuffer(test, dtype=np.uint8)
+    n_anchors = len(test) - 1
+    mem_probs = np.zeros((n_anchors, 256), dtype=np.float32)
+    for i in range(n_anchors):
+        lo = max(0, i - MEMORY_CONTEXT + 1)
+        mem_probs[i] = memory.predict(list(test_np[lo : i + 1]))
+    print(f"    Memory probs: {n_anchors:,} positions in {time.time()-t0:.1f}s")
+
+    # ------------------------------------------------------------------
+    # 4. Baseline hybrid + routing sweep (shared net forward per chunk)
+    # ------------------------------------------------------------------
+    print("\n  [4/5] Baseline hybrid + routing sweep...")
     t0 = time.time()
 
-    net = SimpleByteNet(d=128, hidden=256).to(device)
-    optimizer = torch.optim.Adam(net.parameters(), lr=0.005)
+    # Net probs per chunk: chunk c covers anchors [c*64, c*64+64);
+    # logits[j] predicts target test[c*64 + j + 1] = anchor i = c*64+j.
+    n_chunks = (len(test) - 1) // SEQ_LEN  # anchors covered by full chunks
+    net_chunk_probs = []
+    with torch.no_grad():
+        for c in range(n_chunks):
+            start = c * SEQ_LEN
+            x = test_tokens[start : start + SEQ_LEN].unsqueeze(0).to(device)
+            mask = torch.ones_like(x)
+            h = net.body(x, mask)
+            logits = net.tied_logits(h)
+            net_chunk_probs.append(F.softmax(logits[0], dim=-1).cpu().numpy())
+    net_probs_all = np.concatenate(net_chunk_probs, axis=0)  # [n_chunks*64, 256]
 
-    train_sub = train_tokens[:10000]
-
-    for epoch in range(3):
-        total_loss = 0.0
-        num_batches = 0
-        for start in range(0, len(train_sub) - seq_len, seq_len):
-            x = train_sub[start:start + seq_len].unsqueeze(0)
-            y = train_sub[start + 1:start + seq_len + 1].unsqueeze(0)
-
-            optimizer.zero_grad()
-            logits = net(x)
-            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
-            loss.backward()
-            optimizer.step()
-            total_loss += loss.item()
-            num_batches += 1
-
-    print(f"    Net trained in {time.time()-t0:.1f}s")
-
-    # ------------------------------------------------------------------
-    # 3. Evaluate baseline hybrid (always use both)
-    # ------------------------------------------------------------------
-    print("\n  [3/5] Baseline hybrid (no routing)...")
-    t0 = time.time()
-
+    # Baseline: 0.5/0.5 mixture at every covered anchor.
     total_lp_hybrid = 0.0
     hybrid_tokens = 0
-
-    for start in range(0, len(test_tokens) - seq_len, seq_len):
-        x = test_tokens[start:start + seq_len].unsqueeze(0)
-        y = test_tokens[start + 1:start + seq_len + 1].unsqueeze(0)
-
-        with torch.no_grad():
-            net_probs = F.softmax(net(x), dim=-1)
-
-        # Get memory probs
-        for t in range(seq_len):
-            ctx = list(test[start + t - min(t, 64):start + t])
-            mem_probs = memory.predict(ctx)
-
-            # Blend: 50/50 mixture
-            blended = 0.5 * torch.tensor(mem_probs) + 0.5 * net_probs[0, t]
-            p = blended[y[0, t]].item()
-            total_lp_hybrid += math.log(max(p, 1e-30))
+    for c in range(n_chunks):
+        base = c * SEQ_LEN
+        for j in range(SEQ_LEN):
+            i = base + j  # anchor; target = test[i+1]
+            target = int(test_np[i + 1])
+            blended = 0.5 * mem_probs[i] + 0.5 * net_probs_all[i]
+            total_lp_hybrid += math.log(max(blended[target], 1e-30))
             hybrid_tokens += 1
-
     hybrid_bpb = -total_lp_hybrid / (hybrid_tokens * math.log(2))
-    print(f"    Hybrid bpb: {hybrid_bpb:.4f} ({time.time()-t0:.1f}s)")
+    print(f"    Baseline hybrid bpb: {hybrid_bpb:.4f} ({hybrid_tokens:,} tokens)")
 
-    # ------------------------------------------------------------------
-    # 4. Evaluate with surprise routing at different thresholds
-    # ------------------------------------------------------------------
-    print("\n  [4/5] Testing surprise routing at different thresholds...")
-
-    thresholds = [0.5, 0.6, 0.7, 0.8, 0.9]
+    # Routing sweep.
     routing_results = {}
-
-    for threshold in thresholds:
+    for threshold in THRESHOLDS:
         total_lp = 0.0
         tokens = 0
         skipped = 0
-        routed = 0
-
-        for start in range(0, len(test_tokens) - seq_len, seq_len):
-            x = test_tokens[start:start + seq_len].unsqueeze(0)
-            y = test_tokens[start + 1:start + seq_len + 1].unsqueeze(0)
-
-            with torch.no_grad():
-                net_probs = F.softmax(net(x), dim=-1)
-
-            for t in range(seq_len):
-                ctx = list(test[start + t - min(t, 64):start + t])
-                mem_probs = memory.predict(ctx)
-
-                # Check if memory is confident enough to skip the net
-                top_mem_p = max(mem_probs)
-                if top_mem_p > threshold:
-                    # Skip net: use memory alone
-                    p = mem_probs[y[0, t].item()]
+        for c in range(n_chunks):
+            base = c * SEQ_LEN
+            for j in range(SEQ_LEN):
+                i = base + j
+                target = int(test_np[i + 1])
+                mp = mem_probs[i]
+                if mp.max() > threshold:
+                    p = mp[target]  # skip the net: memory alone
                     skipped += 1
                 else:
-                    # Route to hybrid: blend memory + net
-                    blended = 0.5 * torch.tensor(mem_probs) + 0.5 * net_probs[0, t]
-                    p = blended[y[0, t]].item()
-                    routed += 1
-
+                    p = 0.5 * mp[target] + 0.5 * net_probs_all[i][target]
                 total_lp += math.log(max(p, 1e-30))
                 tokens += 1
 
         routing_bpb = -total_lp / (tokens * math.log(2))
         skip_rate = skipped / tokens * 100
-        bpb_change = routing_bpb - hybrid_bpb
-
         routing_results[threshold] = {
             "bpb": routing_bpb,
-            "bpb_change": bpb_change,
+            "bpb_change": routing_bpb - hybrid_bpb,
             "skip_rate": skip_rate,
             "skipped": skipped,
-            "routed": routed,
+            "routed": tokens - skipped,
             "tokens": tokens,
         }
-
         print(f"    threshold={threshold:.1f}: bpb={routing_bpb:.4f}, "
-              f"change={bpb_change:+.4f}, skip={skip_rate:.1f}%")
+              f"change={routing_bpb - hybrid_bpb:+.4f}, skip={skip_rate:.1f}%")
+
+    print(f"    Sweep took {time.time()-t0:.1f}s")
 
     # ------------------------------------------------------------------
     # 5. Find best routing config
     # ------------------------------------------------------------------
     print("\n  [5/5] Finding best routing configuration...")
 
-    # Find the threshold that gives >=35% skip at <=0.01 bpb loss
+    # >=35% skip at <=0.01 bpb loss
     best_config = None
     for threshold, r in routing_results.items():
         if r["skip_rate"] >= 35 and r["bpb_change"] <= 0.01:
             if best_config is None or r["bpb_change"] < best_config["bpb_change"]:
                 best_config = {**r, "threshold": threshold}
 
-    # Also check if any config meets the kill criterion (<=25% skip at >0.03 bpb loss)
+    # Kill: any config with >=25% skip at >0.03 bpb loss
     kill_config = None
     for threshold, r in routing_results.items():
         if r["skip_rate"] >= 25 and r["bpb_change"] > 0.03:
@@ -260,6 +274,10 @@ def run_k5() -> dict:
             break
 
     return {
+        "train_bytes": len(train),
+        "test_bytes": len(test),
+        "overlap_fraction": round(frac, 4),
+        "n_params": n_params,
         "hybrid_bpb": hybrid_bpb,
         "routing_results": routing_results,
         "best_config": best_config,
@@ -271,6 +289,8 @@ def main() -> None:
     print("=" * 70)
     print("K5: Surprise routing — skip the net when memory handles it")
     print("=" * 70)
+    set_seed(SEED)
+    torch.manual_seed(SEED)
 
     t0 = time.time()
     results = run_k5()
@@ -312,7 +332,12 @@ def main() -> None:
 
     output = {
         "test": "k5_surprise_routing",
-        "description": "Surprise compute routing",
+        "description": "Surprise compute routing (audit-fixed: causal net, aligned memory ctx)",
+        "seed": SEED,
+        "train_bytes": results["train_bytes"],
+        "test_bytes": results["test_bytes"],
+        "overlap_fraction": results["overlap_fraction"],
+        "n_params": results["n_params"],
         "hybrid_bpb": results["hybrid_bpb"],
         "routing_results": {
             str(k): {
