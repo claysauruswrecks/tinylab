@@ -2724,3 +2724,72 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   - 15 raw<->compiled dup slugs: intentional source<->summary pairs, accepted.
   - Log rotation: 117 entries, under 500 threshold, not needed.
 - **Next**: offline/self-contained phase — vendor arXiv papers into raw/papers/ with math-preserving markdown, inline repo code snippets.
+
+## [2026-12-28] ingest | Offline paper archive — 179 arXiv papers vendored to raw/papers/
+
+- Verified all 182 catalogued arXiv IDs against the arXiv API: 179 resolve; 3 are
+  journal DOI suffixes mis-parsed from reference strings (1934.0059 Born-Infeld,
+  1961.0018 Skyrme, 2004.83674 Gilbert) — flagged `not_arxiv` in arxiv-papers.json.
+- Vendored 179 papers via three-tier pipeline:
+  1. arXiv LaTeXML HTML (176): `<math alttext>` → `$...$`/`$$...$$` LaTeX via inert
+     placeholder tokens so markdownify cannot escape subscripts (fixed a `\_` bug
+     found in testing before the batch ran).
+  2. LaTeX source + pandoc (1: 1901.09847 SignSGD error feedback): e-print tarball,
+     `\input`/`\include` inlined, `latex -> gfm`.
+  3. PDF + pymupdf (2: 1609.09106 HyperNetworks, 2106.07688 Next-Gen Reservoir
+     Computing): PDF-only author uploads; PDFs vendored alongside; math is
+     Unicode-approximated (flagged in frontmatter `note`).
+- 1609.09106 special case: published doc is `\includepdf` of a 29-page PDF; the
+  commented-out LaTeX source has unbalanced environments, so the PDF path was used.
+- New page `references/papers-offline.md` (tier tables, pipeline docs, DOI notes).
+- `references/arxiv-papers.json`: added `vendored`/`local`/`extractor`/`pdf` per entry.
+- Index: +1 entry (451 total, header verified). Lint to follow after repo work.
+- Tools: scratch venv `paper_venv` (bs4, markdownify, pypandoc-binary, pymupdf);
+  scripts `vendor_papers.py`, `vendor_papers_fallback.py` in hermes scratch.
+
+## [2026-12-28] ingest | Code repository manifest + inline algorithm excerpts
+
+- Verified all 346 GitHub repos cited in the wiki against the GitHub API
+  (`gh api`, account claysauruswrecks): 320 live, 26 dead or citation-extraction
+  artifacts. 3 renamed (acowsik/self_play_pretraining→nourya-aliz/…,
+  HazyResearch/state-spaces→state-spaces/s4, HazyResearch/monarch→HazyResearch/fly).
+- New page `references/code-repos.md`: full manifest (stars, language, last push,
+  description, citing pages) + dead-reference list.
+- Fetched 12 core algorithm files from 9 repos (HEAD, raw.githubusercontent.com)
+  and inlined verbatim excerpts into 7 compiled pages:
+  - `entities/acowsik-self-play-pretraining.md` — model core (RMSNorm/RoPE/GQA, model.py L40-133)
+  - `concepts/forward-only-pretraining-noise-speedrun.md` — fused add+norm Triton kernels (L540-570, L665-686)
+  - `concepts/dust-zeroth-order-pretraining.md` — `direct_errors` ZO estimator (L159-199)
+  - `concepts/extreme-kv-compression-gqa-tcq.md` — QuaRot rotation (L88-123), KIVI group quantizer (L167-207), KVQuant NormalFloat (L193-263)
+  - `entities/spinor-mind.md` — CFL free-energy relaxation core (L95-167)
+  - `concepts/fast-weight-programmer-historical-lineage.md` — reference FWP implementation (L146-216)
+  - `concepts/gated-deltanet-2.md` — GDN-2 chunked forward orchestration (L1189-1274)
+- Each excerpt carries repo/path/line provenance and a note; no submodules (policy).
+- Excerpts extracted programmatically by line range from fetched files (verbatim guarantee).
+- Index: +1 entry (452 total, header verified). Lint + commit to follow.
+
+## [2026-12-28] verify | Offline verification — lint clean, vendored-paper fixes
+
+- Lint (post-ingest): broken_links 0, frontmatter_issues 0, index reconciled
+  (452 entries = header), orphans 104 (compiled, by design), raw_unlinked 268,
+  dup_slugs 15 (intentional raw↔compiled pairs), oversized 33.
+- Contamination scare resolved: `raw/papers/1609.09106.md` contains `[[...]]`
+  text — verified this is GENUINE paper content (appendix A.4 "EXAMPLES OF
+  GENERATED WIKIPEDIA TEXT" — the hypernetwork's incoherent output demos, plus
+  the French-translation example input on p.29). PDF re-downloaded from arXiv
+  and byte-differed (vendored copy was an earlier revision, same structure);
+  content confirmed authentic. No corruption.
+- Cleaned 21 dead image embeds `![[Uncaptioned image]](arxiv-relative-path)`
+  (LaTeXML extraction artifacts) → `[figure: path]` in 9 raw/papers files;
+  sha256 refreshed over body for each.
+- Linter convention: `raw/papers/` excluded from broken-link scan (vendored
+  external content; `[[...]]` there is paper content, not wiki links — same
+  exemption family as raw/ orphan/index checks). Remaining genuine captured
+  links (e.g. [[statutory instrument]] in 2309.10668) intentionally unflagged.
+- index.md: stale "Total pages: 450" line corrected to 452 (header L3 was
+  already correct; L6 blockquote lagged).
+- Oversized pages 30 → 33: +papers-offline (248, catalog exception),
+  +code-repos (398, catalog exception), +extreme-kv-compression (340, excerpts
+  kept inline per goal — splitting would fragment the derivation context).
+  Documented, not split (consistent with cycle-2 decision on the 30 prior).
+

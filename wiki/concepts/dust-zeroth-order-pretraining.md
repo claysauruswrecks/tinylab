@@ -1,7 +1,7 @@
 ---
 title: "Dust: Zeroth-Order Pretraining via Activation Perturbation"
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [zeroth-order, evolution-strategies, dust, node-perturbation, backprop-free, virtual-population, qlabs]
 confidence: high
 type: concept
@@ -125,6 +125,57 @@ Doc-12's `forward-only-pretraining-noise-speedrun.md` covers the current Noise f
 - torchrun command syntax (implementation detail)
 - industriaalist X post (https://x.com/industriaalist/status/2107194534501433804)
 - "Forward-from-perturbed-layer cost comparable to checkpointed backprop" (huskydoge wall-clock table supports cost point but not this specific comparison)
+
+## Offline Code Excerpt — The DUST Estimator (verbatim)
+
+Verbatim excerpt from [`qlabs-eng/dust`](https://github.com/qlabs-eng/dust) — `dust.py` @ `main`, fetched 2026-12-28.
+`direct_errors` implements the paper's Appendix 2.2 estimator: per-token Gaussian jitter on layer outputs, reward-weighted noise averaged over draws = estimated error at the site; the einsum contracts reward against noise draws.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+    def noise(self, *shape, dtype=None):
+        return torch.randn(*shape, device=self.device, dtype=dtype or self.dtype, generator=self.generator)
+
+    def losses(self, x, y):
+        with self.autocast():
+            return self.model(x, y, loss_reduction='none').view_as(y).float()
+
+    def capture(self, x, y):
+        self.x, self.y = x, y
+        self.batch, self.length = x.shape
+        self.capturing = True
+        try:
+            self.clean_loss = self.losses(x, y)
+        finally:
+            self.capturing = False
+
+    def direct_errors(self, sites, draws, sigma):
+        """One-sided loss drops, centered across each chunk of draws. """
+        n = self.settings.nrep
+        x, y = self.x.repeat(n, 1), self.y.repeat(n, 1)
+        width = lambda s: self.model.config.n_embd if s.startswith('o@') else self.outputs[s].shape[-1]
+        errors = {s: torch.zeros(self.batch, self.length, width(s), device=self.device) for s in sites}
+
+        for _ in range(draws // n):
+            noise = {s: self.noise(n * self.batch, self.length, width(s)) for s in sites}
+            self.jitter = {s: sigma * a for s, a in noise.items()}
+            try:
+                perturbed_loss = self.losses(x, y).view(n, self.batch, self.length)
+            finally:
+                self.jitter = {}
+
+            reward = self.clean_loss.unsqueeze(0) - perturbed_loss
+            if n > 1:
+                reward = reward - reward.mean(0, keepdim=True)
+            for site, a in noise.items():
+                errors[site] -= torch.einsum(
+                    'nbt,nbtd->btd', reward.to(self.dtype),
+                    a.view(n, self.batch, self.length, -1),
+                ).float() / sigma
+
+        return {s: error / draws for s, error in errors.items()}
+```
 
 ## See Also
 

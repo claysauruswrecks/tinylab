@@ -1,7 +1,7 @@
 ---
 title: Fast Weight Programmer Historical Lineage
 created: 2026-10-06
-updated: 2026-10-06
+updated: 2026-12-28
 type: concept
 tags: [fast-weight, delta-rule, outer-product, associative-memory, linear-attention, schmidhuber, history]
 sources: [raw/articles/fast-weight-programmers-and-linear-transformers.md]
@@ -83,6 +83,87 @@ Causal linear attention with kernel \(\kappa(a,b)=\phi(a)^\top\phi(b)\) is exact
 - **The feature map** \(\phi\) (elu+1, ReLU, DPFP) is the bridge between the two formalisms.
 
 This is not an analogy. It is the same recurrence expressed in two notations. The 2020 linear attention papers are a re-expression of Schmidhuber's 1991 mechanism.
+
+## Offline Code Excerpt — Reference FWP Implementation (verbatim)
+
+Verbatim excerpt from [`ischlag/fast-weight-transformers`](https://github.com/ischlag/fast-weight-transformers) — `synthetic/linearAttention.py` @ `main`, fetched 2026-12-28.
+Schlag et al.'s own reference code: the prefix-sum linear-attention forward with elu+1 / tanh / FAVOR / DPFP feature-map variants — the concrete `phi` bridge described in The Equivalence above.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+    def forward(self, x, q):
+        key_indecies = x[:, 0, :]
+        value_indecies = x[:, 1, :]
+        bs, sl = value_indecies.shape
+        d, e = self.d, self.e
+        check(value_indecies, [bs, sl])
+        check(key_indecies, [bs, sl])
+        check(q, [bs, 1])
+
+        # embed words and keys and concatenate them
+        with torch.no_grad():
+            v_emb = self.embeddingV(value_indecies - self.n_values)
+            check(v_emb, [bs, sl, self.n_values])
+
+        k_emb = self.embeddingK(key_indecies)
+        check(k_emb, [bs, sl, e])
+
+        x = torch.cat([v_emb, k_emb], dim=-1)
+        check(x, [bs, sl, e + self.n_values])
+
+        # embed the query
+        q = self.embeddingK(q)
+        check(q, [bs, 1, e])
+
+        # compute k,v for each pos in parallel
+        K = self.W_k(x)
+        V = v_emb
+        check(K, [bs, sl, d])
+        check(V, [bs, sl, self.n_values])
+
+        # compute optional variables
+        betas = self.W_b(x)
+        F = self.W_f(x)
+        check(betas, [bs, sl, 1])
+        check(F, [bs, sl, d])
+
+        # compute Q from q
+        Q = self.W_q(q)
+        check(Q, [bs, 1, d])
+        
+        # ===== Linear Attentions =====
+        if self.attention_type == 'linear':
+            K = elu(K, alpha=1.) + 1.
+            Q = elu(Q, alpha=1.) + 1.
+            check(K, [bs, sl, d])
+            check(Q, [bs, 1, d])
+
+        elif self.attention_type == 'tanh':
+            K = tanh(K)
+            Q = tanh(Q)
+            check(K, [bs, sl, d])
+            check(Q, [bs, 1, d])
+
+        elif self.attention_type == 'favor':
+            m = self.arg
+            # Omega: generate random projection matrix
+            Omega = orthogonal_random_matrix_(d, m, x.device)
+            check(Omega, [d, m])
+
+            K = prime(K, Omega)
+            Q = prime(Q, Omega)
+            check(K, [bs, sl, m*2])
+            check(Q, [bs, 1, m*2])
+
+        elif self.attention_type == 'dpfp':
+            check(K, [bs, sl, d])
+            check(Q, [bs, 1, d])
+            nu = self.arg
+            r = lambda x: relu(x)  # relu or exp
+
+            def dpfp(x, nu):
+```
 
 ## Related Pages
 

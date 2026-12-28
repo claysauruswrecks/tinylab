@@ -89,6 +89,89 @@ Claimed origin: sparked by @cirnosad's ("Korobochka") public posts on spinor-geo
 - Independent support for the two-speed hybrid (§11 reconstruction) → [[hybrid-fast-slow-memory]]
 - The Gibbs/Hopfield identity result (report §3.1–3.2) is a useful sanity anchor: any "new physics" stability claim should first be checked against the existing attention-as-statistical-mechanics literature.
 
+## Offline Code Excerpt — CFL Free-Energy Relaxation Core (verbatim)
+
+Verbatim excerpt from [`SachekDenis/SpinorMind`](https://github.com/SachekDenis/SpinorMind) — `emulator/spinormind_v5.py` @ `main`, fetched 2026-12-28.
+Level 2 of the paper: the bounded-parameter free energy `F(s) = -<s,h> - 0.5 sᵀJ_sym s - Σ log cosh(Ws+b)`, its exact gradient, and the CFL-safe adaptive-step relaxation loop (Theorem 2's monotonic descent). Frobenius-norm bounding gives the global Lipschitz constant ≤ 6 used by the step-size rule.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+    def _bounded_params(self) -> Tuple[torch.Tensor, torch.Tensor, float]:
+        J = 0.5 * (self.J_raw + self.J_raw.T)
+        # Bound Frobenius norm => strict upper bound on spectral norm ||J||_2 <= ||J||_F <= 2.0, ||W||_2 <= 2.0!
+        J_b = J / (1.0 + J.norm() / 2.0)
+        W_b = self.W_raw / (1.0 + self.W_raw.norm() / 2.0)
+        # Global Lipschitz constant of h_eff(s) is <= ||J_b||_2 + ||W_b||_2^2 <= 2 + 4 = 6.0!
+        return J_b, W_b, 6.0
+
+    def free_energy(self, s: torch.Tensor, h_ext: torch.Tensor) -> torch.Tensor:
+        # s: (..., C, 3), h_ext: (..., D) -> scalar energy (...)
+        sf = s.float().reshape(*s.shape[:-2], self.D)
+        hf = h_ext.float()
+        J_b, W_b, _ = self._bounded_params()
+        e_ext = -(sf * hf).sum(dim=-1)
+        e_J = -0.5 * (sf * (sf @ J_b)).sum(dim=-1)
+        u = F.linear(sf, W_b, self.b.float())
+        au = u.abs()
+        e_pot = -(au + F.softplus(-2.0 * au) - math.log(2.0)).sum(dim=-1)
+        return e_ext + e_J + e_pot
+
+    def grad_neg_energy(self, s: torch.Tensor, h_ext: torch.Tensor) -> torch.Tensor:
+        sf = s.float().reshape(*s.shape[:-2], self.D)
+        hf = h_ext.float()
+        J_b, W_b, _ = self._bounded_params()
+        u = F.linear(sf, W_b, self.b.float())
+        h = hf + (sf @ J_b) + F.linear(torch.tanh(u), W_b.T)
+        return h.view(*s.shape)
+
+    def relax(
+        self,
+        s: torch.Tensor,
+        h_ext: torch.Tensor,
+        n_steps: int = 4,
+        halt_eps: float = 0.0,
+        track_energy: bool = False,
+    ):
+        """
+        CFL-guaranteed monotonic Lyapunov relaxation on (S^2)^C.
+        Adaptive local CFL step dt_eff = dt_base / (1 + alpha_max * ||h_eff||_max) ensures exact
+        discrete-time descent F(s_{k+1}) <= F(s_k) on 100.0% of steps without backtracking!
+        """
+        s_cur = s.float()
+        hf = h_ext.float()
+        # Reshape gamma/alpha to broadcast cleanly against (..., C, 3)
+        lead_ones = (1,) * (s_cur.ndim - 2)
+        gam = self.gamma.float().view(*lead_ones, self.C, 1)
+        alp = F.softplus(self.alpha.float()).clamp(0.2, 2.0).view(*lead_ones, self.C, 1)
+
+        energies, deltas = [], []
+        if track_energy:
+            energies.append(self.free_energy(s_cur, hf).mean().item())
+
+        k_used = 0
+        s_prev = s_cur
+        for ki in range(n_steps):
+            s_prev = s_cur
+            h_eff = self.grad_neg_energy(s_cur, hf)
+            # CFL-safe per-spin step bound: keeps ||w|| small enough that Cayley-LLG strictly descends F!
+            h_norm = h_eff.norm(dim=-1, keepdim=True).clamp_min(1.0)
+            dt_cfl = self.dt_base / (1.0 + 0.5 * h_norm)
+            s_next = llg_step(s_cur, h_eff, gamma=gam, alpha=alp, dt=dt_cfl)
+            d2 = (s_next - s_cur).pow(2).mean().item()
+            if track_energy:
+                deltas.append(math.sqrt(max(d2, 0.0)))
+                energies.append(self.free_energy(s_next, hf).mean().item())
+            s_cur = s_next
+            k_used = ki + 1
+            if halt_eps > 0.0 and ki >= 1 and d2 < halt_eps:
+                break
+
+        if track_energy:
+            return s_cur, s_prev, k_used, energies, deltas
+        return s_cur, s_prev, k_used
+```
+
 ## References
 
 - Paper (fetched 2026-12-27, complete; sha256 in raw capture frontmatter): raw/articles/spinormind-paper-spinor-fields-2026.md

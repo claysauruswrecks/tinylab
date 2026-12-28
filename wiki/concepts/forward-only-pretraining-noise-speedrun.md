@@ -1,7 +1,7 @@
 ---
 title: Forward-Only Pretraining — Noise Speedrun, Dust, and Rodolà's Faster-than-Backprop Result
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 type: concept
 tags: [forward-only, noise-benchmark, dust, zeroth-order, backprop-free, credit-assignment, node-perturbation, evolution-strategies, training-efficiency, ai-research]
 sources: [raw/articles/forward-only-pretraining-noise-report-2026.md]
@@ -98,6 +98,70 @@ Also cited by the report but **not independently verified**: the UbiquitousLearn
 ## Open Questions (from report + sources)
 
 Scaling to 100M–1B tokens and hundreds of millions+ of params; matching Adam's asymptotic loss at scale; hardware co-design (accelerators without reverse-mode units); rule enforcement against "forward-only" methods that reconstruct a reverse sweep; optimizer–estimator co-design as the next 1,000× (qlabs' stated goal).
+
+## Offline Code Excerpt — Fused Residual-Add + RMSNorm Triton Kernels (verbatim)
+
+Verbatim excerpt from [`qlabs-eng/noise`](https://github.com/qlabs-eng/noise) — `train/speedrun/forward_kernels.py` @ `main`, fetched 2026-12-28.
+The forward-only speedrun's core systems layer: fused residual add + norm in one Triton kernel (L540-570), plus its Python launcher (L665-686). Row-parallel over 512-dim rows, bf16 output, fp32 accumulate.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+@triton.jit
+def _add_and_norm_kernel(
+    X, Delta, OutF32, NormBF16, XxOut, AuxScalar, V8Buf,
+    SCALE_AUX: tl.constexpr, FLOOR_AUX: tl.constexpr,
+    EPS: tl.constexpr, BR: tl.constexpr,
+    HAS_XX: tl.constexpr = False, PACK_MODE: tl.constexpr = 0,
+):
+    row = tl.program_id(0) * BR + tl.arange(0, BR)
+    col = tl.arange(0, 512)
+    row64 = row[:, None].to(tl.int64)
+    off = row64 * 512 + col[None, :]
+    out = tl.load(X + off).to(tl.float32) + tl.load(Delta + off, eviction_policy="evict_first").to(tl.float32)
+    tl.store(OutF32 + off, out)
+    ss = tl.sum(out * out, 1)
+    if HAS_XX:
+        tl.store(XxOut + row, tl.maximum(ss, 1.0e-20))
+    if PACK_MODE == 5:
+        base_v = row64 * 1024 + col[None, :]
+        tl.store(V8Buf + base_v, out.to(tl.bfloat16))
+        sgn5 = 1.0 - 2.0 * ((row ^ (row >> 2)) & 1)
+        tl.store(AuxScalar + row, tl.maximum(tl.sqrt(ss) * SCALE_AUX, FLOOR_AUX) * sgn5 * 0.35)
+    elif PACK_MODE == 6:
+        base_v = row64 * 1024 + col[None, :]
+        tl.store(V8Buf + base_v, out.to(tl.bfloat16))
+        sgn6 = 1.0 - 2.0 * ((row ^ (row >> 1) ^ (row >> 2)) & 1)
+        tl.store(AuxScalar + row, tl.maximum(tl.sqrt(ss) * SCALE_AUX, FLOOR_AUX) * sgn6)
+    elif PACK_MODE == 7:
+        base_v = row64 * 1024 + 512 + col[None, :]
+        tl.store(V8Buf + base_v, out.to(tl.bfloat16))
+    inv = tl.rsqrt(ss * (1.0 / 512.0) + EPS)
+    tl.store(NormBF16 + off, (out * inv[:, None]).to(tl.bfloat16))
+
+def add_and_norm(
+    x: torch.Tensor, delta: torch.Tensor, norm_out: torch.Tensor,
+    xx_out: torch.Tensor = None, out: torch.Tensor = None,
+    pack_mode: int = 0, aux_scalar: torch.Tensor = None, v8_buf: torch.Tensor = None,
+    scale_aux: float = 0.0, floor_aux: float = 0.0,
+):
+    b, t, d = x.shape
+    n = b * t
+    assert d == 512 and n % 4 == 0 and x.is_contiguous() and delta.is_contiguous()
+    mid = out if out is not None else torch.empty((b, t, d), device=x.device, dtype=torch.bfloat16)
+    br = 4 if n >= 8192 else 2
+    _add_and_norm_kernel[(n // br,)](
+        x, delta, mid, norm_out,
+        (xx_out if xx_out is not None else norm_out),
+        (aux_scalar if aux_scalar is not None else norm_out),
+        (v8_buf if v8_buf is not None else norm_out),
+        SCALE_AUX=scale_aux, FLOOR_AUX=floor_aux,
+        EPS=1.1920928955078125e-7, BR=br,
+        HAS_XX=(xx_out is not None), PACK_MODE=pack_mode,
+        num_warps=4, enable_fp_fusion=True,
+    )
+    return mid
+```
 
 ## See Also
 

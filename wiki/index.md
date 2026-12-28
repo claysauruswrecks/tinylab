@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 450
+Total wiki pages: 452
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-28 | Total pages: 450
+> Updated: 2026-12-28 | Total pages: 452
 
 ## Entities
 
@@ -473,6 +473,8 @@ Total wiki pages: 450
 
 - [[arxiv-index|arXiv Paper Reference Index]] — Master catalog of all 240 arXiv papers referenced across tinylab raw articles, grouped by 19 themes with titles, authors, and relevance
 - [[arxiv-master|arXiv Paper Master Reference]] — Complete list of all 182 arXiv IDs with mention counts, source articles, and context snippets (machine-readable)
+- [[papers-offline|Offline Paper Archive]] — All 179 catalogued arXiv papers vendored into `raw/papers/` as math-preserving markdown; offline-usable, three-tier extraction pipeline
+- [[code-repos|Code Repository Manifest]] — All 346 cited GitHub repos verified live (320 live / 26 dead); 9 repos carry verbatim inline algorithm excerpts in wiki pages
 - [[component-suite-mapping|Component-Suite Mapping]] — Mapping of model families to component-level benchmark suites
 - [[training-summary-v1|Training Summary V1]] — Overview of training experiments and results
 

@@ -1,7 +1,7 @@
 ---
 title: Extreme KV Cache Compression — GQA + Hadamard Lloyd-Max + SO(3) Spinor Merge + TurboKV TCQ
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 type: concept
 tags: [kv-cache, quantization, gqa, hadamard, lloyd-max, trellis-coded-quantization, turboquant, procrustes, spinor-merge, loxodromic, mobius, flashkv, long-context, consumer-gpu, qwen4]
 sources: [raw/articles/ewald-kv-compression-v3-2026.md, raw/articles/ewald-kv-compression-v2-2026.md, raw/articles/ewald-kv-compression-v1-2026.md]
@@ -128,6 +128,186 @@ The TurboKV receipt is on **Qwen4-35B-A3B** — the exact model family tinylab's
 - γ_min schedule unpublished; Loxo-Rel is a clarification, not a released method
 - TurboKV numbers are the most credible sub-claim (public code + dataset + specific hardware receipt) but still single-source
 - TCQ decode complexity claims (O(1) sliding window) are checkable from the public repo
+
+## Offline Code Excerpts — Quantization Primitives (verbatim)
+
+### QuaRot: orthogonal rotation for quantization incoherence
+
+Verbatim excerpt from [`spcl/QuaRot`](https://github.com/spcl/QuaRot) — `fake_quant/rotation_utils.py` @ `main`, fetched 2026-12-28.
+QR-based random orthogonal matrix (sign-corrected), then `W ← W·Q` folded into embeddings and attention projections — the incoherence preprocessing this page's Hadamard/Lloyd-Max pipeline generalizes.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+def random_orthogonal_matrix(size, device):
+    """
+    Generate a random orthogonal matrix of the specified size.
+    First, we generate a random matrix with entries from a standard distribution.
+    Then, we use QR decomposition to obtain an orthogonal matrix.
+    Finally, we multiply by a diagonal matrix with diag r to adjust the signs.
+    
+    Args:
+    size (int): The size of the matrix (size x size).
+    
+    Returns:
+    torch.Tensor: An orthogonal matrix of the specified size.
+    """
+    torch.cuda.empty_cache()
+    random_matrix = torch.randn(size, size, dtype=torch.float64).to(device)
+    q, r = torch.linalg.qr(random_matrix)
+    q *= torch.sign(torch.diag(r)).unsqueeze(0)
+    return q
+
+def get_orthogonal_matrix(size, mode, device=utils.DEV):
+    if mode == 'random':
+        return random_orthogonal_matrix(size, device)
+    elif mode == 'hadamard':
+        return random_hadamard_matrix(size, device)
+    else:
+        raise ValueError(f'Unknown mode {mode}')
+
+    
+
+def rotate_embeddings(model, Q: torch.Tensor) -> None:
+    # Rotate the embeddings.
+    model_type = model_utils.model_type_extractor(model)
+    for W in model_utils.get_embeddings(model, model_type):
+        dtype = W.weight.data.dtype
+        W_ = W.weight.data.to(device=utils.DEV, dtype=torch.float64)
+        W.weight.data = torch.matmul(W_, Q).to(device="cpu", dtype=dtype)
+```
+
+### KIVI: asymmetric group quantizer with straight-through backward
+
+Verbatim excerpt from [`jy-yuan/KIVI`](https://github.com/jy-yuan/KIVI) — `models/utils_quant.py` @ `main`, fetched 2026-12-28.
+Per-group min/max asymmetric quantization; backward passes gradients straight through (STE). This is the KV-cache quantizer referenced in §5 prior work.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+class AsymGroupedQuantizer(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, input, clip_val, num_bits, group_size, prec_map_indices=None):
+        ctx.save_for_backward(input, clip_val)
+        # input = torch.clamp(input, clip_val[0], clip_val[1])
+        # input = torch.where(input < clip_val[1], input, clip_val[1])
+        # input = torch.where(input > clip_val[0], input, clip_val[0])
+        # NOTE: dynamic scaling (max_input).
+
+        bs, seqlen, d = input.shape
+        num_groups = d // group_size
+        if num_groups * group_size != input.shape[-1]:
+            raise ValueError("group_size should be a factor of the last dimension size")
+
+
+        input_in_groups = input.view(bs, seqlen, num_groups, group_size)
+
+        #####
+        # input_in_groups_cpy = input_in_groups.clone().detach()
+        #####
+
+        mx, mn = input_in_groups.max(dim=-1)[0], input_in_groups.min(dim=-1)[0]
+        mx, mn = mx.unsqueeze(-1), mn.unsqueeze(-1)
+
+        scale = (mx - mn) / (2 ** num_bits - 1)
+        input_in_groups = (input_in_groups - mn) / scale
+        input_in_groups = F.relu(input_in_groups)
+        rounded_input_in_groups = input_in_groups.round_()
+        dequantized_input_in_groups = rounded_input_in_groups * scale + mn
+
+        #####
+        # if prec_map_indices is not None:
+        #     _, num_heads, _ = prec_map_indices.shape
+        #     for i in range(bs):
+        #         for j in range(num_heads):
+        #             for k in prec_map_indices[i, j]:
+        #                 dequantized_input_in_groups[i, k, j, :] = input_in_groups_cpy[i, k, j, :]
+        #####
+
+        dequantized_input = dequantized_input_in_groups.view(bs, seqlen, -1)
+        return dequantized_input
+```
+
+### KVQuant: NormalFloat simulated quantization with outlier handling
+
+Verbatim excerpt from [`SqueezeAILab/KVQuant`](https://github.com/SqueezeAILab/KVQuant) — `quant/kvquant/simquant_module_quantizer.py` @ `main`, fetched 2026-12-28.
+Dense-and-sparse NormalFloat quantization: outliers recentered to median, range normalized to [-1,1], rounded to nearest NormalFloat pole (`nf_lut`), outliers added back. The reference implementation for the NF4-style codebooks in §1.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+def quant_fn_nf(
+    inp,
+    bits=8,
+    qchannel = -1,
+    dynamicquantization=False,
+    include_sparse=False,
+    outlier_mask=None,
+    maxval=-1,
+    minval=-1,
+    nf_lut=None
+):
+    """
+    inp: weight/act values (2d matrix)
+    bits: number of bits for quantization
+    qchannel: which dimension to share scaling factors along
+    dynamicquantization: whether to compute scaling factors / outlier thresholds online
+    include_sparse: whether to use dense-and-sparse quantization
+    outlier_mask: positions of outlier values
+    maxval: upper outlier thresholds (if not dynamically computed)
+    minval: lower outlier thresholds (if not dynamically computed)
+    nf_lut: NormalFloat signpost values
+
+    Performs simulated NormalFloat quantization
+    """
+
+    # set quantization threshold dynamically
+    if dynamicquantization:
+        if include_sparse:
+            outliers = inp * outlier_mask
+            median = torch.median(inp, dim=qchannel).values
+            median = median.unsqueeze(qchannel)
+            median_mask = median * outlier_mask
+
+            # recenter using mean to avoid having outliers skew quant distribution
+            tmp_inp = inp - outliers + median_mask
+            maxval = torch.max(tmp_inp, dim=qchannel).values
+            minval = torch.min(tmp_inp, dim=qchannel).values
+        else:
+            maxval = torch.max(inp, dim=qchannel).values
+            minval = torch.min(inp, dim=qchannel).values
+
+    # compute offset here:
+    offset = (maxval + minval) / 2
+    rangeval = (maxval - minval) / 2
+    offset = offset.unsqueeze(qchannel)
+    rangeval = rangeval.unsqueeze(qchannel)
+
+    # subtract offset
+    inp = inp - offset
+
+    # need to handle outlier removal here due to issues with zeroing out non-outliers
+    if include_sparse:
+        outliers = inp * outlier_mask
+        inp = inp - outliers
+
+    #dividing by range to normalize to [-1,1]
+    inp_scaled = inp / rangeval
+
+    Q = round_to_nearest_pole_sim(inp_scaled.flatten(), nf_lut)
+    qinp_out = Q.reshape(inp.shape).half().cuda()
+    qinp_out = qinp_out * rangeval
+
+    # add outliers back
+    if include_sparse:
+        qinp_out = qinp_out + outliers
+
+    #shift by offset
+    qinp_out = qinp_out + offset
+    qinp_out = torch.nan_to_num(qinp_out, nan=0.0, posinf=0.0, neginf=0.0) #TODO: debug (shouldn't be necessary)
+
+    return qinp_out
+```
 
 ## Cross-References
 

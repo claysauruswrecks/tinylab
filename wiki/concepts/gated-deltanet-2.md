@@ -1,7 +1,7 @@
 ---
 title: Gated DeltaNet-2
 created: 2026-11-10
-updated: 2026-11-10
+updated: 2026-12-28
 type: concept
 tags: [linear-attention, delta-rule, hybrid, swa, long-context, nvidia-2026, recurrent, sparse-access]
 sources: [raw/articles/gated-deltanet-2.md]
@@ -43,6 +43,102 @@ This is the closest match to M2R's existing SWA+Linear design. The recurrent mix
 - Memory capacity limited: global influence ≠ lossless recall
 - Evidence at 4K context, 8K retrieval — not proven at 65K target
 - Single-source page; confidence: medium
+
+## Offline Code Excerpt — GDN-2 Forward Pipeline (verbatim)
+
+Verbatim excerpt from [`NVlabs/GatedDeltaNet-2`](https://github.com/NVlabs/GatedDeltaNet-2) — `lit_gpt/gdn2_ops/chunk_gdn2.py` @ `main`, fetched 2026-12-28.
+Top-level chunked forward: gate cumsum → beta-guard projection (certified-safe erase gate) → intra-chunk WY decomposition (`chunk_gdn2_fwd_intra` yields w, u, qg, kg, Aqk, Akk) → inter-chunk state recurrence (`chunk_gated_delta_rule_fwd_h`) → output assembly. The Triton kernels themselves are in the same file (2,441 lines); this orchestration is the derivable skeleton.
+Not vendored as a submodule (wiki policy); the excerpt plus the page text is enough to re-derive a fresh implementation offline.
+Live status of all referenced repos: [[code-repos]].
+
+```python
+    """Top-level GDN-2 forward pipeline.
+
+    Returns (o, final_state, g_cumsum, Aqk, Akk, w, u, qg, kg, v_new, h,
+    initial_state) -- same tuple shape as `chunk_kda_fwd` so downstream code
+    can be wired up symmetrically.
+    """
+    if use_gate_in_kernel:
+        g = kda_gate_chunk_cumsum(
+            g=g,
+            A_log=A_log,
+            dt_bias=dt_bias,
+            scale=RCP_LN2,
+            chunk_size=chunk_size,
+            cu_seqlens=cu_seqlens,
+            chunk_indices=chunk_indices,
+            lower_bound=lower_bound,
+        )
+    else:
+        g = chunk_local_cumsum(
+            g=g,
+            scale=RCP_LN2,
+            chunk_size=chunk_size,
+            cu_seqlens=cu_seqlens,
+            chunk_indices=chunk_indices,
+        )
+
+    # Beta guard: certified-safe erase gate used by every kernel below.
+    b_effective = (
+        _GDN2BetaGuard.project(
+            k=k,
+            b=b,
+            g_cumsum=g,
+            chunk_size=chunk_size,
+            cu_seqlens=cu_seqlens,
+        )
+        if beta_guard
+        else b
+    )
+
+    w, u, qg, kg, Aqk, Akk = chunk_gdn2_fwd_intra(
+        q=q,
+        k=k,
+        v=v,
+        gk=g,
+        b=b_effective,
+        wg=wg,
+        scale=scale,
+        cu_seqlens=cu_seqlens,
+        chunk_size=chunk_size,
+        chunk_indices=chunk_indices,
+        safe_gate=safe_gate,
+        disable_recompute=disable_recompute,
+    )
+
+    h, v_new, final_state = chunk_gated_delta_rule_fwd_h(
+        k=kg,
+        w=w,
+        u=u,
+        gk=g,
+        initial_state=initial_state,
+        output_final_state=output_final_state,
+        cu_seqlens=cu_seqlens,
+        cu_seqlens_cpu=cu_seqlens_cpu,
+        chunk_indices=chunk_indices,
+    )
+
+    o = chunk_gla_fwd_o_gk(
+        q=q,
+        v=v_new,
+        g=g,
+        A=Aqk,
+        h=h,
+        scale=scale,
+        cu_seqlens=cu_seqlens,
+        chunk_size=chunk_size,
+        chunk_indices=chunk_indices,
+    )
+
+    if disable_recompute is False:
+        # Free memory we don't need to retain for the current path.
+        w, u, qg, kg, v_new = None, None, None, None, None
+        if not return_intermediate_states:
+            h = None
+        if use_gate_in_kernel:
+            g = None
+    return o, final_state, g, Aqk, Akk, w, u, qg, kg, v_new, h, initial_state
+```
 
 ## Related
 
