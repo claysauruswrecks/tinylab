@@ -2498,3 +2498,13 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Cross-links**: aquarius-lab-softspace (Lean kernel as root of trust), zero-shock-growth, platonic-manifold
 - **Raw capture**: `factoring-trust-report-2026.md` (sha256 recorded)
 - **Git**: committed
+
+## [2026-12-27] ingest | OpenAI BSD claim — synthetic arithmetic cohomology (family 387)
+- **Source**: user-provided technical report (sha256 112209b0…); OpenAI family 387 — claimed FULL BSD for every abelian variety over a number field
+- **New page**: `concepts/openai-bsd-synthetic-arithmetic-cohomology.md` (confidence: LOW — unverified Millennium-level claim) — D/C/M-style claim scope from history.md + Rubinstein's broader list (report OMITS: RH for elliptic curves over ℚ, Kato's cyclotomic length formula, monodromy ℓ-independence, analytic-rank equality for conjugate weight-two eigenforms); SAC I–IV paper structure + page counts (unmeasured); lineage ATG (Dec 11) → family 386 (Dec 19 rank+RH+Sha) → family 387 (Dec 25 full BSD)
+- **Verification**: history.md + CONTENTS.md fetched — family 387 claim confirmed verbatim ✓; README fetched (756 manuscripts/381 families, ~42% formalized, Apache-2.0, "raw research data" framing) ✓; Clay math.org confirms BSD still Active ✓; Rubinstein independent Lean check fetched — mid-run at 2026-12-28 03:45 UTC: 18,108 modules compiled 0 errors, leanchecker 18,084/18,108, Comparator 2/11, kernel checkers 3/6, post-build 80.2%; statement-fidelity audit is a separate human task
+- **Discrepancies flagged**: report says "added Dec 25" vs Rubinstein "released Dec 27 07:10 UTC (manuscripts dated Dec 25)"; README family count 381 vs family number 387 (non-dense numbering or stale README); report omits 4+ claimed results present in Rubinstein's list
+- **Cross-links**: arithmetic-tensor-geometry gained backlink (openai/math lineage); factoring-trust-verification linked (machine-checked ≠ mathematically correct pattern)
+- **arxiv-index**: no new arXiv IDs (classical references only); **SCHEMA**: AI-mathematics tag family; **index**: 400→401
+- **Raw capture**: `openai-bsd-synthetic-arithmetic-cohomology-report-2026.md` (sha256 recorded)
+- **Git**: committed

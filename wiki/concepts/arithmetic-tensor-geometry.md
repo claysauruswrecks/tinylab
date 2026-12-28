@@ -96,6 +96,7 @@ ATG is pure mathematics (tensor complexity, number theory, topology) — no dire
 
 ## Cross-References
 
+- [[openai-bsd-synthetic-arithmetic-cohomology]] — **NEW 2026-12-27** — the openai/math lineage continues: family 386 (Dec 19, rank+RH+Sha) then family 387 (Dec 25, full BSD via synthetic arithmetic cohomology); Clay still lists BSD open; Rubinstein Lean check mid-run
 - [[platonic-manifold]] — other December 2026 Lean-verified geometry work (project-89 Foundation spine)
 - [[flat-inference-monoid-fold]] — Lean 4 formal spine pattern (FlatFoldRuntime etc., 0 sorry)
 - [[exact-lookup-head]] — discrete arithmetic inside continuous models (weak conceptual link)

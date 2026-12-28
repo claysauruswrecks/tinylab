@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 400
+Total wiki pages: 401
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 400
+> Updated: 2026-12-28 | Total pages: 401
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -217,6 +217,7 @@ Total wiki pages: 400
 - [[thermodynamic-limits-of-computation|Thermodynamic Limits of Computation]] — **NEW 2026-12-27** — Landauer bound (2.87e-21 J @300K, recomputed ✓), Bennett reversible simulation + 1989 time-space trade-offs (verified verbatim vs SIAM), Φ_ex excess functional (UNATTRIBUTED, open), reversible AI architectures + adiabatic CMOS + thermodynamic computing (Nature Comms 2025 SPU); confidence MEDIUM (foundations peer-reviewed and verified)
 - [[phobos-compact-othello-engine|Phobos Compact Othello Engine]] — **NEW 2026-12-27** — ~20.7 KB INT8 engine reported 55–5–40 (+53 Elo) vs MarsV4 on ARM64 phones; MCTS policy–value dissociation, NEON tanh hoisting (776→473→748 sims/move), Adaptive-K 0.0% early exit; arXiv IDs verified (Takizawa 'solved' wording flagged); confidence LOW (self-reported notes)
 - [[factoring-trust-verification|Factoring Trust — Exact Representation of Verification]] — **NEW 2026-12-27** — Lean 4 mechanization decomposing offline verification into D∩C∩M (determination/certifiability/monotonicity); witness/voucher/watcher trust debts; monimographs; build-enforced axiom audit; repo + X post verified; confidence MEDIUM (preprint, math not re-derived)
+- [[openai-bsd-synthetic-arithmetic-cohomology|OpenAI BSD Claim — Synthetic Arithmetic Cohomology]] — **NEW 2026-12-27** — family 387: claimed full BSD for all abelian varieties over number fields (history.md/CONTENTS.md/README/Clay verified); Rubinstein Lean check mid-run (18,108 modules 0 errors; Comparator 2/11; kernel checkers 3/6); claim list broader than report (Kato formula, monodromy ℓ-independence); confidence LOW (unverified Millennium-level claim)
 
 ## Looped Transformers (new 2026-09-24)
 

@@ -45,6 +45,7 @@ contradictions: [other-page-slug]
 - **Statistical mechanics of attention:** statistical-mechanics, gibbs, hopfield, lyapunov, multipole, unitary-rnn, coarse-graining
 - **Thermodynamics of computation:** thermodynamics, landauer, reversible-computing, energy, efficiency, hardware, adiabatic-cmos, thermodynamic-computing
 - **Formal verification:** formal-verification, lean4, transparency-logs, trust, computability, ai-assisted-proofs
+- **AI mathematics (openai/math):** openai-math, number-theory, bsd-conjecture, synthetic-arithmetic-cohomology, lean-verification, ai-research
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source
