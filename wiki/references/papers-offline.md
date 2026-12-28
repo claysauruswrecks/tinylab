@@ -33,6 +33,8 @@ network fetch is required to read any cited paper's content.
    MinerU recovers real LaTeX math (13 display + 102 inline regions for 1609.09106;
    15 + 107 for 2106.07688) where pymupdf recovered none, and ~27% more body text.
    Figures are base64-stripped to placeholders; see the vendored PDF for figures.
+   MinerU is a declared project dependency: `uv sync --extra pdf` (pyproject
+   `[project.optional-dependencies] pdf`), then `uv run mineru-kit parse <file.pdf>`.
 
 ## Non-arXiv IDs (3)
 

@@ -41,6 +41,10 @@ dependencies = [
 [project.optional-dependencies]
 bench = ["numpy>=1.26"]
 dev = ["pytest>=8.0", "numpy>=1.26", "mypy>=1.10", "pydantic>=2.0"]
+# PDF-only paper extraction for the wiki (LaTeX-source papers need nothing extra).
+# MinerU v2 = best open-source formula-preserving PDF->markdown; see
+# wiki/references/papers-offline.md tier 3. Install: uv sync --extra pdf
+pdf = ["mineru[torch]>=4.0,<5"]
 
 [project.urls]
 Homepage = "https://github.com/0xgang/tinylab"
