@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 392
+Total wiki pages: 393
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 392
+> Updated: 2026-12-27 | Total pages: 393
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -209,6 +209,7 @@ Total wiki pages: 392
 |- [[continual-learning-without-erasure|Continual Learning Without Erasure (Delta)]] — **NEW 2026-12-27** — Three tracks: pure base-weight sequential RL on Qwen3.5-4B (+13.19 pp sealed suite, 3.45× fewer tokens than DoRA+Dr.GRPO, zero replay); test-time correction geometry (additive gated interventions recover 79.7% of planted errors; ungated destroys traces; math=continuation vs code=prefix-reset asymmetry); backprop-free Iris/Fern (access failure ≠ erasure); confidence LOW (no public code, protocols on request)
 |- [[horizon-kv-tiered-offloading|HorizonKV — Tiered KV Offloading]] — **NEW 2026-12-27** — MIT-licensed zero-retraining KV system (Ash Hart, 26 Dec 2026): O(1) active GPU set (10–56 MiB) + int8 NVMe cold tier with DC-Box certified pruning, async prefetch, optional AES-256-GCM; Qwen4-35B-A3B @1M tokens on M5 Max (25 GiB→~51 MiB GPU KV, 8/8 needle recall); bundled verify_receipts.py; confidence MEDIUM (self-corrected under audit)
 |- [[compositional-tokenization-supertokens|Compositional Tokenization & Supertokens]] — **NEW 2026-12-27** — Factorized tokenization survey (CoBPE/SuperBPE/MTP) + Sensible 1.2/1.3 line (ObscureLocal): base+modifier embedding sums, ~22–30% position elimination, 5.282 bytes/position @ +11% throughput / ~0.02 bpb; head ordering critical; confidence LOW (Sensible code unreleased; prior work published)
+- [[guided-capacity-expansion|Guided Capacity Expansion (SpinorFlow AI)]] — **NEW 2026-12-27** — Online growth of S²/S³ LLG+BAOAB spin models (designerofevery): zero-shock isometric embeddings, one-way active channels, Bessel ρ-melt recalibration, symmetry percolation; +10.1–32.6% steps on RTX 4060; report verified against primary X post; confidence LOW (self-reported, no code)
 
 ## Looped Transformers (new 2026-09-24)
 

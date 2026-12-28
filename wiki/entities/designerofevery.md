@@ -2,6 +2,7 @@
 type: entity
 name: designerofevery
 created: 2026-12-26
+updated: 2026-12-27
 source: frontier_physics_tinylab_llm_mechanisms.md §8
 ---
 
@@ -22,3 +23,11 @@ Screenshot tables. No code or checkpoints released.
 - Householder-WY kernel = DeltaNet (2406.06484)
 - D4-equivariant Othello = inductive bias of stencil, not novel physics
 - K-extrapolation degrades with more loops (9.4→17.02 PPL at K=16)
+
+## SpinorFlow AI — Guided Capacity Expansion (2026-12-27)
+
+New primary post: "Guided Capacity Expansion Guide for SpinorFlow AI" (2026-12-27). Online model growth for S²/S³ LLG+BAOAB spin networks: zero-shock isometric embeddings, one-way active channels, Bessel ρ-melt recalibration, symmetry percolation heads, CPU-staged execution; external W_mem cartridge for factual recall. Claims +10.1–32.6% more training steps on a single RTX 4060. Full treatment: [[guided-capacity-expansion]].
+
+- Report cross-checked against the primary X post same day: quantitative claims match (see [[guided-capacity-expansion]] §Verification Status).
+- Still self-reported: no code or checkpoints released. Prior LLG claims from this author drew skeptical ablations (γ=0 tie; SwiGLU/GELU wins; K-extrapolation degradation — frontier-physics analysis §8).
+- Related: [[zero-shock-growth]] (GCE mechanism 1 is the spinor-manifold instantiation), [[mars-v4-spinor-othello-engine]] (adjacent spinor-Othello work by others).

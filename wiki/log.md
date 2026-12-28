@@ -2425,3 +2425,24 @@ Concept page links to:
 
 ### Index
 - Total pages 390 → 392 (audit-verification retroactively counted + step4-results).
+
+## [2026-12-27] ingest | Guided Capacity Expansion (SpinorFlow AI) — zero-shock online growth of LLG spin networks (designerofevery)
+
+### Create
+- `concepts/guided-capacity-expansion.md` — **NEW** (confidence: low) — "Bucket-to-Ocean" online growth for S²/S³ LLG+BAOAB spin models. Five mechanisms: zero-shock isometric embeddings (|ΔL₀| < 1e-5), one-way active channels, Bessel ρ-melt + D'Alembert recalibration, symmetry percolation heads, CPU-staged execution. External W_mem cartridge for factual recall (100% needle at 64k, 0 B core growth). Claims +10.1–32.6% steps on a single RTX 4060.
+- `raw/articles/guided-capacity-expansion-spinorflow-report-2026.md` — **NEW** — user-provided technical report, verbatim (sha256 861a447b22e50e3ca7bc1e426fee373157c2eb91b4b011dd498ca27ce106a2f7).
+- `raw/articles/guided-capacity-expansion-spinorflow-xpost-2026.md` — **NEW** — primary X post, fetched 2026-12-27, verbatim (sha256 dc2992201f2f03b549c87a0f1ee4e71642fe8fb965806dda7bceadd807d7a1f7).
+
+### Update
+- `entities/designerofevery.md` — new section: SpinorFlow GCE, cross-check result, link to prior skeptic ablations.
+- `concepts/zero-shock-growth.md` — GCE mechanism 1 added as the spinor-manifold instantiation example.
+- `SCHEMA.md` — new tag family "Physics-inspired architectures" (physics-inspired, spinor-dynamics, llg-equation, model-growth, capacity-expansion, baoab, spinor-memory, ood-detection, adaptive-k-inference).
+- `index.md` — new entry; total 392 → 393.
+
+### Verification
+- Report vs primary source: X post fetched same day; every quantitative claim in the report matches the post (step efficiency, fixed-point tightening, AUROC, percolation jump, needle recall, Trap 5).
+- Report §6–8 (prior art, implementation notes, links) are the report author's additions, not in the post — noted in the raw file frontmatter.
+- DAMG arXiv:2612.30244 verified real (difficulty-aware model growth). arXiv:2608.22006 NOT independently verified — flagged on the page.
+
+### Assessment
+Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-triggered growth pattern is directly relevant to tinylab safe capacity addition (CompositionModel/LoGo). The author's prior LLG claims drew skeptical ablations (γ=0 tie; SwiGLU/GELU wins) — LOW confidence until matched-budget reproduction.

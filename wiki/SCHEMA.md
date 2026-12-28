@@ -41,6 +41,7 @@ contradictions: [other-page-slug]
 - **Performance:** throughput, roofline, l2-resident, memory
 - **Research:** tiny-models, tiny-lm, scaling-laws, cpu-native-training, bounded-pretrain, liquid-ai
 - **Meta:** comparison, benchmark, eval, model, person, open-source, safety, adversarial, v1, v2, method, residual-scaling, rl, time-looping, suite, grid, regression, architecture-ablation, experimental-design
+- **Physics-inspired architectures:** physics-inspired, spinor-dynamics, llg-equation, model-growth, capacity-expansion, baoab, spinor-memory, ood-detection, adaptive-k-inference
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source
