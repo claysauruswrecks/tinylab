@@ -47,6 +47,7 @@ contradictions: [other-page-slug]
 - **Formal verification:** formal-verification, lean4, transparency-logs, trust, computability, ai-assisted-proofs
 - **AI mathematics (openai/math):** openai-math, number-theory, bsd-conjecture, synthetic-arithmetic-cohomology, lean-verification, ai-research
 - **Memorization vs reasoning:** memorization, reasoning, moe, kf-ac, curvature, engram, unlearning, influence-tracing, moe-sparsity
+- **Structure-preserving efficiency:** jepa, platonic-representation-hypothesis, symplectic, hamiltonian, lagrangian, phase-retrieval, optimizer-free, structure-preserving
 
 ## Page Thresholds
 - Create a page when an entity/concept appears in 2+ sources OR is central to one source

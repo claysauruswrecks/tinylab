@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 205 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 214 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-205 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 13 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+214 unique arXiv papers are referenced across the four tinylab raw articles. They are grouped into 13 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -169,16 +169,30 @@ description: Master catalog of all 205 arXiv papers referenced across tinylab ra
 | [2510.02375](https://arxiv.org/abs/2510.02375) | Pretraining with hierarchical memories: separating long-tail and common knowledge | Pouransari, Grangier, Thomas, Kirchhof, Tuzel | [1x] | Apple: anchor + hierarchical parametric memory bank; added 2026-12-27 |
 | [2410.23123](https://arxiv.org/abs/2410.23123) | On Memorization of Large Language Models in Logical Reasoning | Xie, Huang, Zhang, Yu et al. | [1x] | Knights-and-Knaves: memorization and reasoning co-develop under fine-tuning; added 2026-12-27 |
 
+## 15. JEPA / Symplectic / Structure-Preserving Efficiency
+
+| ID | Title | Authors | Mentions | Relevance |
+|----|-------|---------|----------|-----------|
+| [2610.39302](https://arxiv.org/abs/2610.39302) | Proving and Improving the Platonic Representation Hypothesis with JEPAs | Balestriero, LeCun | [1x] | Platonic Representation Theorem; good views 42x fewer samples (abstract verbatim); added 2026-12-27 |
+| [2405.07987](https://arxiv.org/abs/2405.07987) | The Platonic Representation Hypothesis | Huh et al. | [1x] | Original PRH; anchor for platonic-manifold and 2610.39302; added 2026-12-27 |
+| [2301.08243](https://arxiv.org/abs/2301.08243) | Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA) | Assran et al. | [1x] | JEPA lineage; added 2026-12-27 |
+| [2509.14252](https://arxiv.org/abs/2509.14252) | LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures | Huang, LeCun, Balestriero | [1x] | JEPA for LLM pretraining/finetuning; added 2026-12-27 |
+| [2106.11753](https://arxiv.org/abs/2106.11753) | Symplectic Learning for Hamiltonian Neural Networks | David, Méhats | [1x] | Symplectic integrator in loss; exact modified Hamiltonian; added 2026-12-27 |
+| [2010.13581](https://arxiv.org/abs/2010.13581) | Simplifying Hamiltonian and Lagrangian Neural Networks via Explicit Constraints | Finzi, Wang, Wilson | [1x] | Lagrange multipliers; data efficiency on chaotic systems; NeurIPS 2020; added 2026-12-27 |
+| [2412.16787](https://arxiv.org/abs/2412.16787) | Symplectic Neural Flows for Modeling and Discovery (SympFlow) | Canizares, Murari, Schönlieb, Sherry, Shumaylov | [1x] | Time-dependent symplectic neural flow; added 2026-12-27 |
+| [2606.27029](https://arxiv.org/abs/2606.27029) | Symplectic Neural Networks for Learning Non-Separable Hamiltonians | Choudhary, Kungurtsev | [1x] | Symplectic nets, non-separable case; added 2026-12-27 |
+| [2610.10630](https://arxiv.org/abs/2610.10630) | Phase-HDC: Replacing Optimizer History with Gradient Thresholds in Discrete Phase Learning | Nebli | [1x] | Discrete phase updates; 16-23x less state than fp32 Adam (with ~5-pt accuracy caveat); added 2026-12-27 |
+
 ## Full Paper List (Alphabetical by ID)
 
-205 total papers. The categories above cover the most-referenced ones. Full list by ID:
+214 total papers. The categories above cover the most-referenced ones. Full list by ID:
 
-**2000s-2020s:** physics/0210005, 1709.03698, 1711.06583, 1709.04893, 1803.02789, 1806.10183, 1906.01563, 1909.01377, 2006.10698, 2008.02217, 2102.11174, 2103.17228, 2106.00906, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2111.06077, 2112.00114, 2301.13196, 2302.04869, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2306.09342, 2309.10668, 2309.17453, 2310.11960, 2310.19387, 2312.07922, 2401.02415, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2407.09093, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2410.19034, 2410.23123, 2411.12537, 2411.12580, 2412.06464, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2508.01234, 2509.01234, 2509.10406, 2510.01234, 2510.02375, 2510.24256, 2511.05743, 2512.01234, 2512.02056, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2609.01234, 2610.12582, 2611.29113, 2612.25599, 2612.30244, 2612.41432
+**2000s-2020s:** physics/0210005, 1709.03698, 1711.06583, 1709.04893, 1803.02789, 1806.10183, 1906.01563, 1909.01377, 2010.13581, 2006.10698, 2008.02217, 2102.11174, 2103.17228, 2106.00906, 2106.11753, 2106.07688, 2107.05407, 2107.11906, 2110.07143, 2111.06077, 2112.00114, 2301.13196, 2301.08243, 2302.04869, 2303.06349, 2305.02869, 2305.07185, 2305.18415, 2306.00978, 2306.09342, 2309.10668, 2309.17453, 2310.11960, 2310.19387, 2405.07987, 2312.07922, 2401.02415, 2402.17764, 2403.07221, 2404.00456, 2404.02258, 2406.06484, 2407.04620, 2407.09093, 2408.01234, 2409.01234, 2410.01131, 2410.02355, 2410.13821, 2410.19034, 2410.23123, 2411.12537, 2411.12580, 2412.06464, 2412.16787, 2501.00663, 2502.02617, 2502.10297, 2503.01234, 2504.01234, 2505.01234, 2506.01234, 2506.13059, 2507.01234, 2508.01234, 2509.01234, 2509.10406, 2509.14252, 2510.01234, 2510.02375, 2510.24256, 2511.05743, 2512.01234, 2512.02056, 2601.07372, 2602.01234, 2603.01234, 2604.25939, 2605.01234, 2606.12059, 2607.01234, 2608.01234, 2606.27029, 2609.01234, 2610.10630, 2610.12582, 2610.39302, 2611.29113, 2612.25599, 2612.30244, 2612.41432
 
 **1900s-2010s:** 1511.05641, 1511.06464, 1603.05279, 1603.08983, 1610.06258, 1612.00796, 1709.07432, 1806.04418, 1807.03819, 1808.04962, 2111.06077
 
 **Notes:**
-- This index covers the 205 unique arXiv IDs found in the raw articles.
+- This index covers the 214 unique arXiv IDs found in the raw articles.
 - Full paper metadata (titles, authors) for the top 30 papers by mention count is provided above.
 - For the remaining ~149 papers, the IDs are listed for cross-referencing; use arXiv search to retrieve titles/abstracts as needed.
 - The most impactful papers for tinylab research are in categories 1-4 (looped/recurrent transformers, rotation/orthogonal RNNs, quantization, and memory/Hopfield networks).

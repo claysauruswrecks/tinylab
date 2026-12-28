@@ -21,6 +21,8 @@ Constructive test of whether shared geometric structure in language model embedd
 
 ## Core Hypothesis
 
+> **Theorem-side counterpart (added 2026-12-27):** [[jepa-symplectic-efficiency]] covers Balestriero & LeCun's Platonic Representation Theorem ([2610.39302](https://arxiv.org/abs/2610.39302)) — JEPA minimizers on good views coincide up to rotation under idealized conditions; the two pages triangulate PRH from opposite directions (constructive zero-NN baseline vs proven theorem).
+
 Two competing explanations of the Platonic Representation Hypothesis (PRH; Huh et al., arXiv:2405.07987) — independently trained networks converge to shared representations:
 
 - **Hypothesis A (architectural/optimization convergence):** models invent similar geometries from shared inductive biases and training dynamics.

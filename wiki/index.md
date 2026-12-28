@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 402
+Total wiki pages: 403
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 402
+> Updated: 2026-12-27 | Total pages: 403
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -219,6 +219,7 @@ Total wiki pages: 402
 - [[factoring-trust-verification|Factoring Trust — Exact Representation of Verification]] — **NEW 2026-12-27** — Lean 4 mechanization decomposing offline verification into D∩C∩M (determination/certifiability/monotonicity); witness/voucher/watcher trust debts; monimographs; build-enforced axiom audit; repo + X post verified; confidence MEDIUM (preprint, math not re-derived)
 - [[openai-bsd-synthetic-arithmetic-cohomology|OpenAI BSD Claim — Synthetic Arithmetic Cohomology]] — **NEW 2026-12-27** — family 387: claimed full BSD for all abelian varieties over number fields (history.md/CONTENTS.md/README/Clay verified); Rubinstein Lean check mid-run (18,108 modules 0 errors; Comparator 2/11; kernel checkers 3/6); claim list broader than report (Kato formula, monodromy ℓ-independence); confidence LOW (unverified Millennium-level claim)
 - [[memorization-reasoning-separation|Disentangling Memorization from Reasoning in LLMs]] — **NEW 2026-12-27** — six-paper synthesis: influence tracing (procedural docs), MoE width-vs-experts, K-FAC curvature spectrum (recitation 3–16% vs logic ≥95%), hierarchical memories (Apple), Engram lookup (numbers verbatim ✓), K&K perturbation; all 6 arXiv IDs verified; Engram author list corrected in index; confidence MEDIUM
+- [[jepa-symplectic-efficiency|JEPA Sample Efficiency, Symplectic Structure, and Direct Phase Solving]] — **NEW 2026-12-27** — Platonic Representation Theorem (2610.39302; 42x good-view efficiency verbatim ✓), HNN/LNN/SympFlow lineage, Phase-HDC discrete phase updates (16–23x state reduction ✓, ~5-pt caveat flagged); WalkureAlice CPU benchmark table unverified (equations unpublished); confidence MEDIUM
 
 ## Looped Transformers (new 2026-09-24)
 

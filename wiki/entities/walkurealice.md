@@ -36,3 +36,7 @@ Screenshot tables throughout. No code or checkpoints released.
 - Zero-shock growth = Net2Net (1511.05641), LLaMA Pro (2401.02415)
 - Self-training = STaR (2203.14465)
 - [感] token = genuinely unusual, testable on its own
+
+## Additional Post (2026-12-26/27 thread)
+
+Reply post status 2136275441686348227: CPU single-thread benchmark table (i9-13900K, 192 real parameters, 288 model sets) contrasting Adam vs Adam+phase-correction vs direct phase/displacement solving (~17x speedup claimed; 0.034 ms detection+correction loop). **Unverified** — table image only; equations/loss/derivations not published (report's own admission); post unfetchable during 2026-12-27 ingest. Full treatment: [[jepa-symplectic-efficiency]].

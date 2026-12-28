@@ -2518,3 +2518,12 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Backlinks**: two-speed-hybrid + counting-memory (both already cited Engram) now point to the new page
 - **Raw capture**: `memorization-reasoning-synthesis-report-2026.md` (sha256 recorded)
 - **Git**: committed
+
+## [2026-12-27] ingest | JEPA / Symplectic / Direct Phase Solving efficiency report
+- **Source**: user-provided technical report (sha256 483f2842…); three efficiency levers from a late-2026 X thread (cirnosad 100x target, "Lagrangians rather than cost functions")
+- **New page**: `concepts/jepa-symplectic-efficiency.md` (confidence: MEDIUM — papers real, abstracts support headline mechanisms; X benchmark table unverified) — JEPA good-view training + Platonic Representation Theorem (2610.39302: 42x fewer samples, 145k–940M scale, scaling law — all verbatim from abstract); HNN/LNN/SympFlow symplectic lineage; Phase-HDC discrete phase updates (2610.10630: 16–23x less state than fp32 Adam — verified, but report OMITS the ~5-accuracy-point caveat); WalkureAlice 192-param CPU benchmark table (305–317 ms Adam → 7.01–7.44 ms direct displacement solving) flagged UNVERIFIED (post unfetchable; equations unpublished)
+- **Verified**: all 8 arXiv IDs via API (2610.39302, 2301.08243, 2509.14252, 2106.11753, 2010.13581, 2610.10630, 2412.16787, 2606.27029); SympFlow label correct; LLM-JEPA author list verified; Greydanus HNN already indexed
+- **arxiv-index**: new section 15 "JEPA / Symplectic / Structure-Preserving Efficiency" +9 papers (incl. PRH 2405.07987 newly added; 205→214); **SCHEMA**: structure-preserving-efficiency tag family; **index**: 402→403
+- **Backlinks**: platonic-manifold (theorem-side counterpart note); walkurealice entity (benchmark-post section appended)
+- **Raw capture**: `jepa-symplectic-efficiency-report-2026.md` (sha256 recorded)
+- **Git**: committed
