@@ -2456,3 +2456,13 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Verification**: all 6 arXiv IDs in report checked via arXiv API (real, titles/authors recorded); E8 Theorem 6 arithmetic independently recomputed (56,881 points / 1,371 patterns / 59,696 codes ✓); report's "1M demo uses pretrained hybrid" critique CONFIRMED by paper §7 Limitation 1; all performance numbers remain self-reported (confidence LOW on entity page)
 - **Index**: 393→394 pages; SpinorMind entity summary refreshed
 - **Git**: committed
+
+## [2026-12-27] ingest | SpinorFlow Technical Specification & Research Compendium (+ primary post)
+- **Source**: user-provided compendium digest (sha256 e268e090…) + primary source fetched 2026-12-27: "Physical AI (SpinorFlow) Reference Architecture Alpha" X article by @designerofevery via threadreaderapp mirror (full text captured)
+- **New page**: `concepts/spinorflow-core-architecture.md` (confidence: LOW — self-reported, no code; spec text verified against primary post) — three hard constraints (S²-only states w/ √3 ceiling, zero transformer scaffolding, B=2×K=4 looped fixed-point core); glial unit-ball projection + glial-tension OOD sensor; WK stiffening (κ=0.25/0.12, zero params); critically damped BAOAB μ=6.0 w/ Cayley/Rodrigues + Levi-Civita transport; D'Alembert/fixed-point regularizers; Householder-Ewald O(1) associative state + chiral DMI; 5 sanity invariants; testbed table (Othello 52.0% zero-shot, MNIST 99.57%, CIFAR-10 85.25%, Fashion-MNIST AUROC 0.9997 — all self-reported); implementation guidelines incl. 3 gradient traps
+- **Attribution chain established**: post credits @cirnosad ("outlined by @cirnosad"; "All glory to the Korobochka!") — consistent with SpinorMind paper §8 crediting cirnosad; both entity pages updated
+- **Verified**: all 4 cited arXiv IDs via API (1909.01377 DEQ ✓, 1906.01563 HNN ✓, 1709.04893 spherical CNNs ✓); **2106.00906 mislabeled in digest** — actual: "Operator Splitting for Learning to Predict Equilibria in Convex Games" (McKenzie/Heaton/Li), not "Fixed Point Networks/Jacobian-free backprop"; digest equations/constants match primary post exactly (μ=6.0, κ, √3, B=2/K=4, all 5 invariants)
+- **arxiv-index**: +4 papers (183→187); full list updated
+- **Raw captures**: `spinorflow-spec-compendium-report-2026.md` + `spinorflow-reference-architecture-xpost-2026.md` (sha256 recorded)
+- **Index**: 394→395 pages; log appended
+- **Git**: committed

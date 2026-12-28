@@ -28,6 +28,10 @@ Screenshot tables. No code or checkpoints released.
 
 New primary post: "Guided Capacity Expansion Guide for SpinorFlow AI" (2026-12-27). Online model growth for S²/S³ LLG+BAOAB spin networks: zero-shock isometric embeddings, one-way active channels, Bessel ρ-melt recalibration, symmetry percolation heads, CPU-staged execution; external W_mem cartridge for factual recall. Claims +10.1–32.6% more training steps on a single RTX 4060. Full treatment: [[guided-capacity-expansion]].
 
+## SpinorFlow Reference Architecture Alpha (2026-12-27)
+
+Second primary post, same day: "Physical AI (SpinorFlow) Reference Architecture Alpha" — the base spec for the pure-physics unit-sphere fixed-point learner (S² states, glial unit-ball projection replacing LayerNorm, WK stiffening, critically damped BAOAB μ=6.0, B=2×K=4 looped core, five sanity invariants). Post attributes the architecture to @cirnosad ("outlined by @cirnosad"; closes "All glory to the Korobochka!"). A user-provided compendium digest of this spec was verified against the post and ingested 2026-12-27. Full treatment: [[spinorflow-core-architecture]].
+
 - Report cross-checked against the primary X post same day: quantitative claims match (see [[guided-capacity-expansion]] §Verification Status).
 - Still self-reported: no code or checkpoints released. Prior LLG claims from this author drew skeptical ablations (γ=0 tie; SwiGLU/GELU wins; K-extrapolation degradation — frontier-physics analysis §8).
 - Related: [[zero-shock-growth]] (GCE mechanism 1 is the spinor-manifold instantiation), [[mars-v4-spinor-othello-engine]] (adjacent spinor-Othello work by others).

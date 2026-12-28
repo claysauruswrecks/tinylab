@@ -25,6 +25,10 @@ cirnosad is the primary author behind the "CarbonBrain" / "MarsMV4" / "SpinorMin
 - **Author assertion only**: Most numerical claims (46.6% accuracy, 100% reasoning, etc.) are not independently verified.
 - **Priority claim**: cirnosad claims priority on "Looped Weight-Space Programming", but the idea predates both their work and the MBZUAI paper [2612.41432].
 
+## SpinorFlow Attribution (2026-12-27)
+
+- @designerofevery's "Physical AI (SpinorFlow) Reference Architecture Alpha" post (27 Dec 2026) explicitly credits cirnosad: the architecture was "outlined by @cirnosad" and the post closes "All glory to the Korobochka!" (cirnosad's GitHub handle). The SpinorMind paper (§8) similarly credits cirnosad's spinor-geometric state-evolution posts. Full spec treatment: [[spinorflow-core-architecture]].
+
 ## Connections to tinylab
 
 - The **two-speed hybrid** (fast counting memory + slow looped core) from §11 reconstruction is the primary design pattern being tested

@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 394
+Total wiki pages: 395
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 394
+> Updated: 2026-12-27 | Total pages: 395
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -211,6 +211,7 @@ Total wiki pages: 394
 |- [[compositional-tokenization-supertokens|Compositional Tokenization & Supertokens]] — **NEW 2026-12-27** — Factorized tokenization survey (CoBPE/SuperBPE/MTP) + Sensible 1.2/1.3 line (ObscureLocal): base+modifier embedding sums, ~22–30% position elimination, 5.282 bytes/position @ +11% throughput / ~0.02 bpb; head ordering critical; confidence LOW (Sensible code unreleased; prior work published)
 - [[guided-capacity-expansion|Guided Capacity Expansion (SpinorFlow AI)]] — **NEW 2026-12-27** — Online growth of S²/S³ LLG+BAOAB spin models (designerofevery): zero-shock isometric embeddings, one-way active channels, Bessel ρ-melt recalibration, symmetry percolation; +10.1–32.6% steps on RTX 4060; report verified against primary X post; confidence LOW (self-reported, no code)
 - [[physics-inspired-attention-mechanisms|Physics-Inspired Attention Mechanisms]] — **NEW 2026-12-27** — Statistical-mechanics lineage of attention: softmax = Gibbs max-entropy identity; Hopfield-Lyapunov equivalence (Ramsauer 2008.02217); multipole attention family (Barnes-Hut → H-Transformer/FMA/Multipole-Attn/MSA); unitary RNNs (Arjovsky); SpinorMind unification critique; confidence MEDIUM (established math; critiques unattributed)
+- [[spinorflow-core-architecture|SpinorFlow Core Architecture (Reference Architecture Alpha)]] — **NEW 2026-12-27** — Base spec of the pure-physics unit-sphere fixed-point learner (designerofevery, attributed to cirnosad): S² states, glial unit-ball projection, WK stiffening, critically damped BAOAB μ=6.0, B=2×K=4 looped core, 5 sanity invariants; verified against primary X post; prior-art IDs verified (2106.00906 mislabel noted); confidence LOW (self-reported, no code)
 
 ## Looped Transformers (new 2026-09-24)
 
