@@ -2,71 +2,32 @@
 source_url: https://www.egaroucid.nyanyan.dev/en/technology/explanation/
 ingested: 2026-12-28
 kind: web-capture
-sha256: 82974900a9d909fc19edb95b84d0307fcf1393b3327284c83184fd7693aaa68f
+sha256: 25f8a02808f5a5f1b0a9189770b526b589a1dad9e424f52090cfbf8b5e0bcfd1
 ---
 ☰
 
-<div class="menu_items">
+[Home](https://www.egaroucid.nyanyan.dev/en/)
 
-<div class="menu_button">
+[Download](https://www.egaroucid.nyanyan.dev/en/download/)
 
-<a href="https://www.egaroucid.nyanyan.dev/en/" class="menu_a">Home</a>
+[Usage](https://www.egaroucid.nyanyan.dev/en/usage/)
 
-</div>
+[Console Version](https://www.egaroucid.nyanyan.dev/en/console/)
 
-<div class="menu_button">
+[Web Version](https://www.egaroucid.nyanyan.dev/en/web/)
 
-<a href="https://www.egaroucid.nyanyan.dev/en/download/" class="menu_a">Download</a>
+[Technology](https://www.egaroucid.nyanyan.dev/en/technology/)
 
-</div>
+[Library](https://www.egaroucid.nyanyan.dev/en/library/)
 
-<div class="menu_button">
-
-<a href="https://www.egaroucid.nyanyan.dev/en/usage/" class="menu_a">Usage</a>
-
-</div>
-
-<div class="menu_button">
-
-<a href="https://www.egaroucid.nyanyan.dev/en/console/" class="menu_a">Console Version</a>
-
-</div>
-
-<div class="menu_button">
-
-<a href="https://www.egaroucid.nyanyan.dev/en/web/" class="menu_a">Web Version</a>
-
-</div>
-
-<div class="menu_button">
-
-<a href="https://www.egaroucid.nyanyan.dev/en/technology/" class="menu_a">Technology</a>
-
-</div>
-
-<div class="menu_button">
-
-<a href="https://www.egaroucid.nyanyan.dev/en/library/" class="menu_a">Library</a>
-
-</div>
-
-</div>
-
-<div class="box">
-
-<div class="util_wrapper">
-
-<a href="https://twitter.com/share?ref_src=twsrc%5Etfw" class="twitter-share-button" data-text="Technical Explanation Egaroucid - One of the strongest Othello AI in the world" data-url="https://www.egaroucid.nyanyan.dev/en/technology/explanation" data-hashtags="egaroucid" data-related="takuto_yamana" data-show-count="false">Tweet</a>
-
-<a href="https://www.egaroucid.nyanyan.dev/ja/technology/explanation" data-font-size="1.5em">日本語</a>
-
-</div>
+[Tweet](https://twitter.com/share?ref_src=twsrc%5Etfw)
+[日本語](https://www.egaroucid.nyanyan.dev/ja/technology/explanation)
 
 # Egaroucid Technical Explanation
 
-**This page was machine translated from the <a href="https://www.egaroucid.nyanyan.dev/ja/technology/explanation/" target="_blank" data-el="noopener noreferrer">Japanese version</a>. Please refer to the Japanese version for the official content.**
+**This page was machine translated from the [Japanese version](https://www.egaroucid.nyanyan.dev/ja/technology/explanation/). Please refer to the Japanese version for the official content.**
 
-**The content written here is not for beginners. Beginner-friendly articles on Othello AI are written <a href="https://note.com/nyanyan_cubetech/m/m54104c8d2f12" target="_blank" data-el="noopener noreferrer">here</a>.**
+**The content written here is not for beginners. Beginner-friendly articles on Othello AI are written [here](https://note.com/nyanyan_cubetech/m/m54104c8d2f12).**
 
 This page contains various technical documents related to Othello AI. I will add to it slowly when I feel like it. The order of the chapters has no particular meaning. Please read only the parts you are interested in!
 
@@ -78,15 +39,11 @@ Last updated: After 2025/11/29, listed at the end of each section
 
 Table of Contents
 
-<span class="table_of_contents_li"></span>
-
 [Board Implementation](#Board%20Implementation)
 
 - [Bitboard](#Board%20Implementation_Bitboard)
 - [Speedup with SIMD](#Board%20Implementation_Speedup%20with%20SIMD)
 - [Utilizing Perft](#Board%20Implementation_Utilizing%20Perft)
-
-<span class="table_of_contents_li"></span>
 
 [Selection of Search Algorithm (Minimax or MCTS)](#Selection%20of%20Search%20Algorithm%20(Minimax%20or%20MCTS))
 
@@ -97,8 +54,6 @@ Table of Contents
 - [Results of Experiments with Both Algorithms](#Selection%20of%20Search%20Algorithm%20(Minimax%20or%20MCTS)_Results%20of%20Experiments%20with%20Both%20Algorithms)
 - [Personal Enjoyment](#Selection%20of%20Search%20Algorithm%20(Minimax%20or%20MCTS)_Personal%20Enjoyment)
 
-<span class="table_of_contents_li"></span>
-
 [Evaluation Function Model](#Evaluation%20Function%20Model)
 
 - [Disc Evaluation Patterns](#Evaluation%20Function%20Model_Disc%20Evaluation%20Patterns)
@@ -106,22 +61,16 @@ Table of Contents
 - [Trade-off between Accuracy and Speed](#Evaluation%20Function%20Model_Trade-off%20between%20Accuracy%20and%20Speed)
 - [NNUE Evaluation Function](#Evaluation%20Function%20Model_NNUE%20Evaluation%20Function)
 
-<span class="table_of_contents_li"></span>
-
 [Training Data for Evaluation Function](#Training%20Data%20for%20Evaluation%20Function)
 
 - [Gradient Descent](#Training%20Data%20for%20Evaluation%20Function_Gradient%20Descent)
 - [Deep Learning](#Training%20Data%20for%20Evaluation%20Function_Deep%20Learning)
-
-<span class="table_of_contents_li"></span>
 
 [Fast Execution of Evaluation Function](#Fast%20Execution%20of%20Evaluation%20Function)
 
 - [Using Differential Calculation](#Fast%20Execution%20of%20Evaluation%20Function_Using%20Differential%20Calculation)
 - [Speedup of Differential Calculation with SIMD](#Fast%20Execution%20of%20Evaluation%20Function_Speedup%20of%20Differential%20Calculation%20with%20SIMD)
 - [Speedup of Table Lookup with SIMD](#Fast%20Execution%20of%20Evaluation%20Function_Speedup%20of%20Table%20Lookup%20with%20SIMD)
-
-<span class="table_of_contents_li"></span>
 
 [Move Ordering](#Move%20Ordering)
 
@@ -132,14 +81,10 @@ Table of Contents
 - [Parity of Empty Squares When the Board is Divided into 4 (Quasi-Parity Theory)](#Move%20Ordering_Parity%20of%20Empty%20Squares%20When%20the%20Board%20is%20Divided%20into%204%20(Quasi-Parity%20Theory))
 - [Position of the Square to Play](#Move%20Ordering_Position%20of%20the%20Square%20to%20Play)
 
-<span class="table_of_contents_li"></span>
-
 [Transposition Table](#Transposition%20Table)
 
 - [Multithreading of Transposition Table](#Transposition%20Table_Multithreading%20of%20Transposition%20Table)
 - [Solid Stone / Solid Disc](#Transposition%20Table_Solid%20Stone%20/%20Solid%20Disc)
-
-<span class="table_of_contents_li"></span>
 
 [Backward Pruning](#Backward%20Pruning)
 
@@ -148,21 +93,15 @@ Table of Contents
 - [Enhanced Transposition Cutoff](#Backward%20Pruning_Enhanced%20Transposition%20Cutoff)
 - [Stability Cutoff](#Backward%20Pruning_Stability%20Cutoff)
 
-<span class="table_of_contents_li"></span>
-
 [Forward Pruning](#Forward%20Pruning)
 
 - [Multi-ProbCut](#Forward%20Pruning_Multi-ProbCut)
-
-<span class="table_of_contents_li"></span>
 
 [Speedup with Implementation Tricks](#Speedup%20with%20Implementation%20Tricks)
 
 - [YBWC](#Speedup%20with%20Implementation%20Tricks_YBWC)
 - [Lazy SMP](#Speedup%20with%20Implementation%20Tricks_Lazy%20SMP)
 - [Parallelization Algorithms for Distributed Memory Environments](#Speedup%20with%20Implementation%20Tricks_Parallelization%20Algorithms%20for%20Distributed%20Memory%20Environments)
-
-<span class="table_of_contents_li"></span>
 
 [Final N-Move Optimization](#Final%20N-Move%20Optimization)
 
@@ -171,15 +110,9 @@ Table of Contents
 - [Optimization for 3 Empty Squares](#Final%20N-Move%20Optimization_Optimization%20for%203%20Empty%20Squares)
 - [Optimization for 4 Empty Squares](#Final%20N-Move%20Optimization_Optimization%20for%204%20Empty%20Squares)
 
-<span class="table_of_contents_li"></span>
-
 [Countermeasures against Special Endings](#Countermeasures%20against%20Special%20Endings)
 
-<span class="table_of_contents_li"></span>
-
 [Search Using GPU](#Search%20Using%20GPU)
-
-<span class="table_of_contents_li"></span>
 
 [Game Characteristics](#Game%20Characteristics)
 
@@ -190,8 +123,6 @@ Table of Contents
 - [Shortest Draw](#Game%20Characteristics_Shortest%20Draw)
 - [Shortest Stoner](#Game%20Characteristics_Shortest%20Stoner)
 - [Average Number of Flipped Discs](#Game%20Characteristics_Average%20Number%20of%20Flipped%20Discs)
-
-<span class="table_of_contents_li"></span>
 
 [Reference Materials](#Reference%20Materials)
 
@@ -216,7 +147,7 @@ Bitboards are very fast on their own, but further speedup is possible with SIMD 
 
 SIMD processes bit strings of 128 bits, 256 bits, and even 512 bits at the CPU instruction level. If used effectively, for example, four 64-bit integer calculations (total of 4 operations) can be replaced by one 256-bit calculation. This allows for significant speedup. In Egaroucid, the SIMD version is about 1.5 times faster than the non-SIMD version.
 
-For speedup with SIMD, <a href="http://www.amy.hi-ho.ne.jp/okuhara/bitboard.htm" target="_blank" data-el="noopener noreferrer">Mr. Okuhara's explanation of bitboard speedup using AVX in Edax</a> is very helpful.
+For speedup with SIMD, [Mr. Okuhara's explanation of bitboard speedup using AVX in Edax](http://www.amy.hi-ho.ne.jp/okuhara/bitboard.htm) is very helpful.
 
 I would like to explain SIMD on this site someday, but it has been put off due to my lack of technical skill and the excellent explanation by Mr. Okuhara.
 
@@ -224,19 +155,13 @@ I would like to explain SIMD on this site someday, but it has been put off due t
 
 Boards can be implemented in various ways other than bitboards, but regardless of the method, it is necessary to verify that there are no implementation errors. Also, while it is good for board processing to be fast, it is necessary to firmly confirm how much performance improvement has been achieved before and after changes.
 
-For such debugging and verification purposes, a method called Perft is convenient. Perft is a method that expands the entire game tree to a predetermined depth and counts the number of leaf nodes. Since it counts the number of leaves, if there is a bug in the board implementation, it can be noticed immediately. Also, since game tree expansion involves a large number of legal move generations and disc flipping calculations, the speed of these board operations is conspicuously reflected in the execution time. Perft stands for "PERformance Test, move path enumeration" (according to Chess Programming Wiki). The implementation method is <a href="https://www.chessprogramming.org/Perft" target="_blank" data-el="noopener noreferrer">described in detail on the Chess Programming Wiki</a>.
+For such debugging and verification purposes, a method called Perft is convenient. Perft is a method that expands the entire game tree to a predetermined depth and counts the number of leaf nodes. Since it counts the number of leaves, if there is a bug in the board implementation, it can be noticed immediately. Also, since game tree expansion involves a large number of legal move generations and disc flipping calculations, the speed of these board operations is conspicuously reflected in the execution time. Perft stands for "PERformance Test, move path enumeration" (according to Chess Programming Wiki). The implementation method is [described in detail on the Chess Programming Wiki](https://www.chessprogramming.org/Perft).
 
 In Othello, the game ends after 9 moves. If the game ends, that node is a leaf of the game tree, so it is counted as one leaf even if it has not reached the specified depth.
 
-The Perft values for Othello (number of leaf nodes in the game tree for a given depth) are as follows. Two types of values are listed: Mode 1 is general Perft, and Mode 2 is Egaroucid's unique Perft. Mode 1 counts passes as one move, while Mode 2 counts passes as zero moves. In Othello, one square is filled with one move, so in AI implementation, passes are often counted as zero moves. Therefore, Egaroucid has prepared this as Mode 2. The values below were measured with Egaroucid, but Mode 1 values are also described <a href="https://aartbik.blogspot.com/2009/02/perft-for-reversi.html" target="_blank" data-el="noopener noreferrer">here</a>.
-
-<div class="table_wrapper">
+The Perft values for Othello (number of leaf nodes in the game tree for a given depth) are as follows. Two types of values are listed: Mode 1 is general Perft, and Mode 2 is Egaroucid's unique Perft. Mode 1 counts passes as one move, while Mode 2 counts passes as zero moves. In Othello, one square is filled with one move, so in AI implementation, passes are often counted as zero moves. Therefore, Egaroucid has prepared this as Mode 2. The values below were measured with Egaroucid, but Mode 1 values are also described [here](https://aartbik.blogspot.com/2009/02/perft-for-reversi.html).
 
 Depth
-
-</div>
-
-</div>
 
 Number of leaves (Mode 1: Pass is 1 move)
 
@@ -350,12 +275,12 @@ In minimax-based algorithms, if the game cannot be read to the end due to comput
 
 MCTS was originally developed for Go. In Go, minimax-based algorithms were difficult to use. The reason for this was the difficulty in creating an evaluation function for Go. In Shogi, the NNUE evaluation function seems to be strong, and the combination of NNUE + minimax system and PV-MCTS seems to be in a close contest.
 
-In Othello, after the pattern-based evaluation function was proposed in papers on Logistello <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1997)</a>, <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1999)</a>, it became possible to create highly accurate evaluation functions (relatively) easily. Therefore, the accuracy of the evaluation function is not much of a problem in Othello. In this respect, the minimax system is suitable for Othello.
+In Othello, after the pattern-based evaluation function was proposed in papers on Logistello [(Buro 1997)](https://skatgame.net/mburo/ps/improve.pdf), [(Buro 1999)](https://skatgame.net/mburo/ps/pattern.pdf), it became possible to create highly accurate evaluation functions (relatively) easily. Therefore, the accuracy of the evaluation function is not much of a problem in Othello. In this respect, the minimax system is suitable for Othello.
 
 References
 
-- (Buro 1997): Michael Buro: <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello</a>, NECI Tech. Rep. 96 (1997)
-- (Buro 1999): Michael Buro: <a href="https://doi.org/10.1007/3-540-48957-6_8" target="_blank" data-el="noopener noreferrer">From simple features to sophisticated evaluation functions</a>, in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">PDF</a>
+- (Buro 1997): Michael Buro: [Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello](https://skatgame.net/mburo/ps/improve.pdf), NECI Tech. Rep. 96 (1997)
+- (Buro 1999): Michael Buro: [From simple features to sophisticated evaluation functions](https://doi.org/10.1007/3-540-48957-6_8), in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, [PDF](https://skatgame.net/mburo/ps/pattern.pdf)
 
 Last updated: 2025/11/29
 
@@ -371,11 +296,11 @@ Unlike Go and Shogi, Othello is a game where the task is to maximize the differe
 
 Empirically, MCTS-based systems are said to be weak at games that maximize scores. Therefore, in Othello, the minimax system is considered better in this respect.
 
-However, in 2024, a method for handling games that maximize scores with MCTS was proposed <a href="http://id.nii.ac.jp/1001/00232803/" target="_blank" data-el="noopener noreferrer">(Mikoshima, Sakaji, Noda 2024)</a>, and I received the impression that this method is very well-designed. Perhaps the problem of maximizing scores can be resolved with MCTS-side ingenuity.
+However, in 2024, a method for handling games that maximize scores with MCTS was proposed [(Mikoshima, Sakaji, Noda 2024)](http://id.nii.ac.jp/1001/00232803/), and I received the impression that this method is very well-designed. Perhaps the problem of maximizing scores can be resolved with MCTS-side ingenuity.
 
 References
 
-- (Mikoshima, Sakaji, Noda 2024): Kazuya Mikoshima, Taiki Sakaji, Itsuki Noda: <a href="http://id.nii.ac.jp/1001/00232803/" target="_blank" data-el="noopener noreferrer">A Score Distribution Prediction Model in Deep Reinforcement Learning Using Self-Play</a>, IEICE Technical Report, Vol. 2024-GI-51, No. 29, pp. 1-8
+- (Mikoshima, Sakaji, Noda 2024): Kazuya Mikoshima, Taiki Sakaji, Itsuki Noda: [A Score Distribution Prediction Model in Deep Reinforcement Learning Using Self-Play](http://id.nii.ac.jp/1001/00232803/), IEICE Technical Report, Vol. 2024-GI-51, No. 29, pp. 1-8
 
 Last updated: 2025/11/29
 
@@ -387,7 +312,7 @@ Since MCTS-based algorithms are not suitable for strict searches like perfect re
 
 ### Results of Experiments with Both Algorithms
 
-When participating in the <a href="https://www.codingame.com/multiplayer/bot-programming/othello-1" target="_blank" data-el="noopener noreferrer">CodinGame Othello</a> AI contest, I tried both minimax and MCTS, but my MCTS implementation didn't get very strong. This is limited to my implementation skills at the time, so I cannot discuss whether MCTS is truly unsuitable for Othello, but at that time, I concluded that I should use minimax for now.
+When participating in the [CodinGame Othello](https://www.codingame.com/multiplayer/bot-programming/othello-1) AI contest, I tried both minimax and MCTS, but my MCTS implementation didn't get very strong. This is limited to my implementation skills at the time, so I cannot discuss whether MCTS is truly unsuitable for Othello, but at that time, I concluded that I should use minimax for now.
 
 However, there was an AI with a MCTS-like playing style among the top ranks of this contest, so it is more likely that the problem was with my implementation skills rather than MCTS actually being weak.
 
@@ -399,14 +324,14 @@ When I talk to Shogi AI developers, it seems that minor speedups are more effect
 
 ## Evaluation Function Model
 
-The pattern evaluation widely used in existing strong Othello AIs was proposed in Logistello <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1997)</a>, <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1999)</a>, and has been passed down to today's Edax with almost no change. Egaroucid is also based on this pattern evaluation, but with some added features.
+The pattern evaluation widely used in existing strong Othello AIs was proposed in Logistello [(Buro 1997)](https://skatgame.net/mburo/ps/improve.pdf), [(Buro 1999)](https://skatgame.net/mburo/ps/pattern.pdf), and has been passed down to today's Edax with almost no change. Egaroucid is also based on this pattern evaluation, but with some added features.
 
 Egaroucid added additional features to the existing method of evaluating discs as patterns, and the sum of all scores was used as the evaluation value. The evaluation function prepared a total of 60 phases, with each move as one phase, and a large amount of training data (1.8 billion positions in total for all phases) was prepared and optimized with Adam.
 
 References
 
-- (Buro 1997): Michael Buro: <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello</a>, NECI Tech. Rep. 96 (1997)
-- (Buro 1999): Michael Buro: <a href="https://doi.org/10.1007/3-540-48957-6_8" target="_blank" data-el="noopener noreferrer">From simple features to sophisticated evaluation functions</a>, in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">PDF</a>
+- (Buro 1997): Michael Buro: [Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello](https://skatgame.net/mburo/ps/improve.pdf), NECI Tech. Rep. 96 (1997)
+- (Buro 1999): Michael Buro: [From simple features to sophisticated evaluation functions](https://doi.org/10.1007/3-540-48957-6_8), in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, [PDF](https://skatgame.net/mburo/ps/pattern.pdf)
 
 Last updated: 2025/11/29
 
@@ -414,35 +339,17 @@ Last updated: 2025/11/29
 
 The patterns used in Egaroucid 7.7.0 for the board are as follows.
 
-<div class="centering_box">
-
-<img src="img/patterns.png" class="pic2" width="600" height="600" />
-
-</div>
-
-In Othello, the number of legal moves can be effectively used to evaluate the board position, so it is good to cover all linear continuous patterns of 3 or more squares so that potential information about the number of legal moves can be obtained from the disc patterns <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1999)</a>.
+In Othello, the number of legal moves can be effectively used to evaluate the board position, so it is good to cover all linear continuous patterns of 3 or more squares so that potential information about the number of legal moves can be obtained from the disc patterns [(Buro 1999)](https://skatgame.net/mburo/ps/pattern.pdf).
 
 By rotating and flipping these patterns, 64 features shown below are generated, and the sum of the scores assigned to these features is used as the evaluation value.
 
-<div class="centering_box">
-
-<img src="img/features.png" class="pic2" width="600" height="600" />
-
-</div>
-
 The heatmap showing how many features each square belongs to is as follows.
-
-<div class="centering_box">
-
-<img src="img/heatmap.png" class="pic2" width="600" height="600" />
-
-</div>
 
 In Othello, it is generally said that the shape of the corners and edges strongly affects the board position. Therefore, corner and edge squares are included in many patterns.
 
 References
 
-- (Buro 1999): Michael Buro: <a href="https://doi.org/10.1007/3-540-48957-6_8" target="_blank" data-el="noopener noreferrer">From simple features to sophisticated evaluation functions</a>, in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">PDF</a>
+- (Buro 1999): Michael Buro: [From simple features to sophisticated evaluation functions](https://doi.org/10.1007/3-540-48957-6_8), in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, [PDF](https://skatgame.net/mburo/ps/pattern.pdf)
 
 Last updated: 2025/11/29
 
@@ -462,19 +369,13 @@ To consider the "complex evaluation function makes it slow" issue more concretel
 
 ### NNUE Evaluation Function
 
-There is an evaluation function called <a href="https://github.com/ynasu87/nnue" target="_blank" data-el="noopener noreferrer">NNUE</a> that was developed for Shogi AI and later imported into Chess AI. Simply put, NNUE uses a very small neural network as an evaluation function. I experimented a little to see if this evaluation function, which has been successful in Shogi and Chess, could be used in Othello. The conclusion, for now, is that "it's not at all impossible to completely rule it out, but creating a high-performance evaluation function seems quite challenging."
+There is an evaluation function called [NNUE](https://github.com/ynasu87/nnue) that was developed for Shogi AI and later imported into Chess AI. Simply put, NNUE uses a very small neural network as an evaluation function. I experimented a little to see if this evaluation function, which has been successful in Shogi and Chess, could be used in Othello. The conclusion, for now, is that "it's not at all impossible to completely rule it out, but creating a high-performance evaluation function seems quite challenging."
 
 Neural networks tend to give the impression of being slow, and slow speeds might seem unsuitable for algorithms like αβ search. However, NNUE makes the neural network scale very small, and by calculating differences in the input layer for each move and accelerating the hidden layer with SIMD, it achieves sufficiently practical speeds on the CPU. In fact, in Shogi, it is said to be as fast as existing three-piece relationship evaluation functions.
 
 The advantage of NNUE is that it is a nonlinear evaluation function. Pattern evaluation and Shogi's three-piece relationship are both linear evaluation functions, so their expressive power has inherent limitations. However, neural networks do not have this limitation.
 
 I tried to see if a model of this scale could be sufficiently trained for Othello. As an experiment, I tentatively created a model (see figure below) with a total of 128 inputs (i.e., bitboard directly), 64 for the presence or absence of black discs and 64 for the presence or absence of white discs, with two fully connected layers of 32 nodes as hidden layers and ReLU as the activation function, and trained it with sufficient training data.
-
-<div class="centering_box">
-
-<img src="img/nnue_model.png" class="pic3" width="309" height="413" />
-
-</div>
 
 As a result, the evaluation performance did not reach that of existing pattern evaluations. Specifically, regarding the mean absolute error (MAE) of the evaluation function against the training data, pattern evaluation was about 3.5 discs, while this test model was about 5.4 discs. The advantage of NNUE was the improvement in evaluation performance due to its nonlinearity, so in Othello, I could not feel the superiority of NNUE in this experiment. If NNUE is to be used in Othello, I feel that devising the input layer or increasing the volume of the hidden layer is important for making NNUE practical. However, these solutions may impair inference speed, so it is necessary to consider this while balancing with speed.
 
@@ -496,7 +397,7 @@ In self-play, if battles are only conducted from the first move, data diversity 
 
 Training data generated by random moves + self-play is a method that can achieve quantity, diversity, and accuracy, but it has the weakness that opening training data cannot be created because random moves are made in the opening. Therefore, opening training data is created using a different method.
 
-In the opening, the number of positions that appear is very small, so it is sufficient to enumerate all possible positions in advance, perform lookahead for a fixed number of moves with an existing Othello AI for all enumerated positions, and calculate the evaluation values to use them as correct labels. In Othello, only about 20 million (\$2 \times 10^7\$) positions appear up to the 11th move, so Egaroucid adopted this method for the first 11 moves. The results of this investigation are written in <a href="./#ゲームの特性_オセロの序盤の展開数" data-font-size="1.5em">Othello Opening Expansion Count</a>. Please also refer to this.
+In the opening, the number of positions that appear is very small, so it is sufficient to enumerate all possible positions in advance, perform lookahead for a fixed number of moves with an existing Othello AI for all enumerated positions, and calculate the evaluation values to use them as correct labels. In Othello, only about 20 million (\$2 \times 10^7\$) positions appear up to the 11th move, so Egaroucid adopted this method for the first 11 moves. The results of this investigation are written in [Othello Opening Expansion Count](./#ゲームの特性_オセロの序盤の展開数). Please also refer to this.
 
 When actually creating the data, all unique openings up to the 11th move were enumerated, and all of them were evaluated by Egaroucid 7.4.0 at Level 17, and evaluation values were assigned.
 
@@ -504,9 +405,9 @@ When actually creating the data, all unique openings up to the 11th move were en
 
 Egaroucid does not have problems with training data because it can use the "self-play with the previous version to increase data" method. However, when creating an Othello AI for the first time, it can be difficult to prepare training data. Therefore, I will introduce publicly available game record data that can be used for training and how to convert the data. With these, you should be able to start training immediately without having to create data yourself.
 
-- <a href="./../train-data/" data-font-size="1.5em">Egaroucid Training Data</a>
-- <a href="https://www.ffothello.org/informatique/la-base-wthor/" target="_blank" data-el="noopener noreferrer">La base WTHOR (Game records of human matches distributed by the French Othello Federation)</a>
-- <a href="https://qiita.com/tanaka-a/items/e21d32d2931a24cfdc97" target="_blank" data-el="noopener noreferrer">How to Read the Othello Game Record Database WTHOR</a>
+- [Egaroucid Training Data](./../train-data/)
+- [La base WTHOR (Game records of human matches distributed by the French Othello Federation)](https://www.ffothello.org/informatique/la-base-wthor/)
+- [How to Read the Othello Game Record Database WTHOR](https://qiita.com/tanaka-a/items/e21d32d2931a24cfdc97)
 
 ## Optimization of Evaluation Function
 
@@ -514,15 +415,15 @@ The optimization (training) of the evaluation function is performed automaticall
 
 ### Gradient Descent
 
-Gradient descent has long been used for optimizing evaluation functions, especially pattern evaluation. This was devised in Logistello <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1997)</a>, <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1999)</a>. For optimization using gradient descent, the document by the author of Othello AI Thell <a href="https://sealsoft.jp/thell/learning.pdf" target="_blank" data-el="noopener noreferrer">(Seal Software 2005)</a> is detailed.
+Gradient descent has long been used for optimizing evaluation functions, especially pattern evaluation. This was devised in Logistello [(Buro 1997)](https://skatgame.net/mburo/ps/improve.pdf), [(Buro 1999)](https://skatgame.net/mburo/ps/pattern.pdf). For optimization using gradient descent, the document by the author of Othello AI Thell [(Seal Software 2005)](https://sealsoft.jp/thell/learning.pdf) is detailed.
 
 Egaroucid uses a self-implemented Adam, an improved algorithm of gradient descent, in CUDA, because simple gradient descent converges slowly. Also, since all training data can be loaded into GPU memory (24GB in my environment), batching is not performed.
 
 References
 
-- (Buro 1997): Michael Buro: <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello</a>, NECI Tech. Rep. 96 (1997)
-- (Buro 1999): Michael Buro: <a href="https://doi.org/10.1007/3-540-48957-6_8" target="_blank" data-el="noopener noreferrer">From simple features to sophisticated evaluation functions</a>, in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">PDF</a>
-- (Seal Software 2005): Seal Software: <a href="https://sealsoft.jp/thell/learning.pdf" target="_blank" data-el="noopener noreferrer">Reversi Evaluation Function Optimization</a> (2005)
+- (Buro 1997): Michael Buro: [Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello](https://skatgame.net/mburo/ps/improve.pdf), NECI Tech. Rep. 96 (1997)
+- (Buro 1999): Michael Buro: [From simple features to sophisticated evaluation functions](https://doi.org/10.1007/3-540-48957-6_8), in Proc. 1st Int. Comput. Games (Lecture Notes in Computer Science), 1999, pp. 126–145, [PDF](https://skatgame.net/mburo/ps/pattern.pdf)
+- (Seal Software 2005): Seal Software: [Reversi Evaluation Function Optimization](https://sealsoft.jp/thell/learning.pdf) (2005)
 
 Last updated: 2025/11/29
 
@@ -540,12 +441,6 @@ The test data is generated by making random moves for the first \$N (0 \leq N \l
 
 The following figures plot the loss of the evaluation function for the training data and test data. The horizontal axis represents the phase (synonymous with the number of moves), and the vertical axis represents the loss (MSE is the mean squared error, MAE is the mean absolute error). Since the teacher data is the final disc difference, the units are disc difference squared and disc difference, respectively.
 
-<div class="centering_box">
-
-<img src="img/eval_loss_mse.png" class="pic2" width="640" height="480" /><img src="img/eval_loss_mae.png" class="pic2" width="640" height="480" />
-
-</div>
-
 The training/validation data varies in quality across phases due to the timing of random moves, so the graphs have some irregular shapes.
 
 Overall, it can be seen that the model was sufficiently trained without overfitting. However, observing that \`test_mse\` increases after Phase 20 suggests that the evaluation function model may be too small for the complexity of the Othello game beyond Phase 20.
@@ -554,15 +449,9 @@ Overall, it can be seen that the model was sufficiently trained without overfitt
 
 Optimization of the evaluation function can also be done using deep learning. This does not mean performing inference during search, but rather performing inference for all possible states when the Othello AI starts up and restoring the evaluation function table. Parameters generated by deep learning can often reduce the amount of data compared to the original evaluation function model, so they can be used for compression. Also, empirically, deep learning tends to create stronger evaluation functions with less data than gradient descent-based methods.
 
-Originally, Egaroucid was developed for the purpose of participating in a programming contest called <a href="https://www.codingame.com/multiplayer/bot-programming/othello-1" target="_blank" data-el="noopener noreferrer">CodinGame Othello</a>. Therefore, to create a strong evaluation function while adhering to the contest's unique restriction of "code must be within 100,000 characters," it was devised as a compression of the evaluation function <a href="https://doi.org/10.1109/TG.2025.3624825" target="_blank" data-el="noopener noreferrer">(Yamana, Hoshino 2026)</a>, <a href="http://doi.org/10.20729/00239899" target="_blank" data-el="noopener noreferrer">(Yamana, Hoshino 2024)</a>, <a href="https://ipsj.ixsq.nii.ac.jp/records/218735" target="_blank" data-el="noopener noreferrer">(Yamana 2022)</a>.
+Originally, Egaroucid was developed for the purpose of participating in a programming contest called [CodinGame Othello](https://www.codingame.com/multiplayer/bot-programming/othello-1). Therefore, to create a strong evaluation function while adhering to the contest's unique restriction of "code must be within 100,000 characters," it was devised as a compression of the evaluation function [(Yamana, Hoshino 2026)](https://doi.org/10.1109/TG.2025.3624825), [(Yamana, Hoshino 2024)](http://doi.org/10.20729/00239899), [(Yamana 2022)](https://ipsj.ixsq.nii.ac.jp/records/218735).
 
 For each pattern appearing in the evaluation function, a neural network model like the one below is constructed. A separate model is prepared for each pattern, and finally, the sum of the output results of all patterns is used as the evaluation value and compared with the correct label. At this time, although there are multiple symmetric features for a single pattern, these features share the same neural network model.
-
-<div class="centering_box">
-
-<img src="img/nnue_model.png" class="pic3" width="309" height="413" />
-
-</div>
 
 In the current Egaroucid, since we have succeeded in creating a very large amount of training data (over 3.2 billion positions!), we are using Adam instead of deep learning.
 
@@ -570,10 +459,10 @@ My deep learning training is also summarized in the following materials.
 
 References
 
-- (Yamana, Hoshino 2026): T. Yamana and J. Hoshino, "<a href="https://doi.org/10.1109/TG.2025.3624825" target="_blank" data-el="noopener noreferrer">Compressing the Evaluation Function With Small-Scale Deep Learning on Othello</a>," in IEEE Transactions on Games, vol. 18, no. 1, pp. 128-138, March 2026, doi: 10.1109/TG.2025.3624825.
-- (Yamana, Hoshino 2024): Takuto Yamana, Junichi Hoshino: <a href="https://doi.org/10.20729/00239899" target="_blank" data-el="noopener noreferrer">Development and Evaluation of a Strong Othello AI Using Compression with Small-Scale Deep Learning</a>, IPSJ Transactions on Computer Games, Vol.65, No.10, pp.1545-1553 (2024)
-- (Yamana 2022): Takuto Yamana: <a href="https://ipsj.ixsq.nii.ac.jp/records/218735" target="_blank" data-el="noopener noreferrer">Developing a Powerful Othello AI Using Deep Learning Compression</a>, IEICE Technical Report, Vol. 2022-GI-48, No. 5, pp. 1-5 (2022)
-- Takuto Yamana: <a href="https://note.com/nyanyan_cubetech/n/nb6067ce73ccd" target="_blank" data-el="noopener noreferrer">Othello AI Textbook 7 [Evaluation] Pattern evaluation, etc.</a>
+- (Yamana, Hoshino 2026): T. Yamana and J. Hoshino, "[Compressing the Evaluation Function With Small-Scale Deep Learning on Othello](https://doi.org/10.1109/TG.2025.3624825)," in IEEE Transactions on Games, vol. 18, no. 1, pp. 128-138, March 2026, doi: 10.1109/TG.2025.3624825.
+- (Yamana, Hoshino 2024): Takuto Yamana, Junichi Hoshino: [Development and Evaluation of a Strong Othello AI Using Compression with Small-Scale Deep Learning](https://doi.org/10.20729/00239899), IPSJ Transactions on Computer Games, Vol.65, No.10, pp.1545-1553 (2024)
+- (Yamana 2022): Takuto Yamana: [Developing a Powerful Othello AI Using Deep Learning Compression](https://ipsj.ixsq.nii.ac.jp/records/218735), IEICE Technical Report, Vol. 2022-GI-48, No. 5, pp. 1-5 (2022)
+- Takuto Yamana: [Othello AI Textbook 7 [Evaluation] Pattern evaluation, etc.](https://note.com/nyanyan_cubetech/n/nb6067ce73ccd)
 
 Last updated: 2025/11/29
 
@@ -587,23 +476,23 @@ In pattern evaluation, for all patterns (considering symmetrical shapes), all fe
 
 If all indices are calculated at the start of the search and only the changed parts are updated each time a move is made, feature calculation becomes fast. When a move is made, for each square where a disc is placed and each disc that is flipped, differential calculation can be implemented by adding or subtracting \$3^x\$ for the pattern to which that square belongs. At this time, the pattern to which the square belongs and \$x\$ are constants determined by the square and pattern, so they are pre-calculated.
 
-Now, let's consider the computational cost (calculation amount + estimation of calculation frequency). Let \$F\$ be the number of patterns (which Egaroucid calls "features" in the code) that are considered identical due to symmetry, \$G\$ be the average number of features a single square belongs to, \$S\$ be the average number of squares included in one pattern, and \$D\$ be the number of discs flipped per move. Then, the cost of calculating all features is \$O(FS)\$, and the cost of differential calculation per move is \$O(GS(D+1))\$. In Egaroucid, \$F=64\$, \$G=8.8125\$, and \$S=8.8125\$. Also, in Othello, on average \$D=2.24\$ (see <a href="./#ゲームの特性_返る石数の平均値" data-font-size="1.5em">Average Number of Flipped Discs</a> for details), so the number of calculations when calculating all features is about 564, and the number of calculations for differential calculation is about 252.
+Now, let's consider the computational cost (calculation amount + estimation of calculation frequency). Let \$F\$ be the number of patterns (which Egaroucid calls "features" in the code) that are considered identical due to symmetry, \$G\$ be the average number of features a single square belongs to, \$S\$ be the average number of squares included in one pattern, and \$D\$ be the number of discs flipped per move. Then, the cost of calculating all features is \$O(FS)\$, and the cost of differential calculation per move is \$O(GS(D+1))\$. In Egaroucid, \$F=64\$, \$G=8.8125\$, and \$S=8.8125\$. Also, in Othello, on average \$D=2.24\$ (see [Average Number of Flipped Discs](./#ゲームの特性_返る石数の平均値) for details), so the number of calculations when calculating all features is about 564, and the number of calculations for differential calculation is about 252.
 
 In Othello AI, in addition to making moves, undoing moves is also frequently used. Undoing moves can also be implemented with differential calculation, but since Othello ends in at most 60 moves, there is no need to specifically use differential calculation. If 60 moves' worth of pattern evaluation features are prepared in advance and copied while performing differential calculation for each move, then for undoing moves, it is only necessary to refer to the previous calculation results.
 
 ### Speedup of Differential Calculation with SIMD
 
-Differential calculation can also be sped up with SIMD. This uses an idea from <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm" target="_blank" data-el="noopener noreferrer">Mr. Okuhara, who wrote Edax-AVX</a>, adapted for Egaroucid.
+Differential calculation can also be sped up with SIMD. This uses an idea from [Mr. Okuhara, who wrote Edax-AVX](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm), adapted for Egaroucid.
 
 If differential calculation is done naively, it seems to involve looping through each feature that a changing square belongs to one by one. However, different features can be calculated independently, so this can be parallelized (in a SIMD-like manner).
 
-The indices used for pattern evaluation can be limited to \$3^{10} (\<2^{16})\$ types if the number of squares included in a pattern is limited to 10. Therefore, all indices can be represented with 16 bits. If there are 64 features, then 4 (\$=F(=64)\times16/256\$) 256-bit SIMD vectors would be sufficient. For these 4 256-bit vectors, information about "how to operate if this square is flipped" is pre-calculated, and differential calculation is performed 4 times (number of vectors) for each flipped disc square.
+The indices used for pattern evaluation can be limited to \$3^{10} (\&lt;2^{16})\$ types if the number of squares included in a pattern is limited to 10. Therefore, all indices can be represented with 16 bits. If there are 64 features, then 4 (\$=F(=64)\times16/256\$) 256-bit SIMD vectors would be sufficient. For these 4 256-bit vectors, information about "how to operate if this square is flipped" is pre-calculated, and differential calculation is performed 4 times (number of vectors) for each flipped disc square.
 
 In this case, the computational complexity of differential calculation (to emphasize the importance of the constant factor) is \$O(F\times16/256\times (D+1))\$, and the number of calculations is approximately 13. This is a dramatic speedup. Of course, the speed differs depending on the instruction, so it is not possible to simply discuss speed in terms of the number of calculations, but SIMDization of differential calculation is very beneficial.
 
 ### Speedup of Table Lookup with SIMD
 
-Now, that differential calculation has been SIMDized, table lookups can also be SIMDized. This is also based on <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm" target="_blank" data-el="noopener noreferrer">Mr. Okuhara's idea</a>.
+Now, that differential calculation has been SIMDized, table lookups can also be SIMDized. This is also based on [Mr. Okuhara's idea](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm).
 
 Here, we use gather instructions. Gather instructions read a SIMD vector in 32-bit chunks, interpret them as indices, and perform memory accesses. When referencing a single array multiple times, if you provide the starting address of the array and a vector containing the indices to be referenced, you can reference them all at once, which is convenient. Although memory access itself is said to be very slow compared to other instructions, in this case, memory access must be performed, so any speedup here is welcome.
 
@@ -631,12 +520,6 @@ Egaroucid 7.0.0 and later uses a lightweight evaluation function dedicated to mo
 
 The endgame move ordering dedicated evaluation function in Egaroucid 7.4.0 uses the following four patterns. These patterns are part of the patterns used in the regular evaluation function, so they require minimal computational cost. Once the endgame search begins, differential calculation of evaluation values is performed only for these patterns. This calculates the endgame move ordering dedicated evaluation value at about 1/4 the cost of the regular evaluation function.
 
-<div class="centering_box">
-
-<img src="img/move_ordering_end_pattern.png" class="pic2" width="1141" height="284" />
-
-</div>
-
 ### Number of Opponent's Legal Moves After Own Move
 
 Prioritize moves that result in fewer legal moves for the opponent after your own move. This can be interpreted in two ways.
@@ -661,7 +544,7 @@ In human Othello, the concept of "openness" is (essentially) similar to this pot
 
 ### Parity of Empty Squares When the Board is Divided into 4 (Quasi-Parity Theory)
 
-In Othello, due to the rule of flipping opponent's discs by sandwiching them, discs placed and flipped by the last move of the game are never flipped back. Furthermore, in a similar vein, if the last square is played "locally," the discs placed and flipped by that move are less likely to be flipped back again. Therefore, it is desirable to play first in locally odd-numbered empty squares, and if there are three empty squares, it is desirable to finish that local area with one's own move, such as me -\> opponent -\> me. In human Othello, this idea is called the parity theory. Due to its characteristics, the parity theory is a very useful tactic in the endgame of Othello.
+In Othello, due to the rule of flipping opponent's discs by sandwiching them, discs placed and flipped by the last move of the game are never flipped back. Furthermore, in a similar vein, if the last square is played "locally," the discs placed and flipped by that move are less likely to be flipped back again. Therefore, it is desirable to play first in locally odd-numbered empty squares, and if there are three empty squares, it is desirable to finish that local area with one's own move, such as me -\&gt; opponent -\&gt; me. In human Othello, this idea is called the parity theory. Due to its characteristics, the parity theory is a very useful tactic in the endgame of Othello.
 
 Quasi-parity theory (which I named arbitrarily) is an approximate implementation of parity theory in Othello. The difficulty in implementing parity theory lies in the concept of "local." When observing game records of strong human Othello players, it is often found that squares near the corners remain empty in the endgame. Based on this fact, quasi-parity theory fixes this "local" area as the board divided into four 4x4 sub-boards. The number of empty squares belonging to each sub-board is counted, and legal moves belonging to odd-numbered empty sub-boards are prioritized for search.
 
@@ -702,15 +585,9 @@ In the latter, where all threads share the transposition table, it is necessary 
 
 ### Solid Stone / Solid Disc
 
-I personally consider it of little practical use, but there is an interesting technique related to the transposition table, so I will introduce it. In Othello, there are discs that "have no influence on any later development from that position," called Solid Stone or Solid Disc. These are discs that will never be flipped afterwards and will never serve as an anchor disc (the disc at the end of a line that triggers flipping) for any other move. There are approaches that manage positions containing such discs together, reducing transposition table consumption and increasing the transposition table hit rate <a href="https://www.ieice.org/publications/conference-FIT-DVDs/FIT2006/pdf/F/F_031.pdf" target="_blank" data-el="noopener noreferrer">(Matsuo et al., 2006)</a>, <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi" target="_blank" data-el="noopener noreferrer">(Okuhara, 20XX)</a>.
+I personally consider it of little practical use, but there is an interesting technique related to the transposition table, so I will introduce it. In Othello, there are discs that "have no influence on any later development from that position," called Solid Stone or Solid Disc. These are discs that will never be flipped afterwards and will never serve as an anchor disc (the disc at the end of a line that triggers flipping) for any other move. There are approaches that manage positions containing such discs together, reducing transposition table consumption and increasing the transposition table hit rate [(Matsuo et al., 2006)](https://www.ieice.org/publications/conference-FIT-DVDs/FIT2006/pdf/F/F_031.pdf), [(Okuhara, 20XX)](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi).
 
 Solid discs can be computed with bit operations, using as the condition (a sufficient condition for being a solid disc) that all lines through the disc (vertical, horizontal, and both diagonals) are filled with some discs. In the figure below, d5, marked with ☆, is a solid disc. All lines through this disc are filled with other discs (those marked with □). Therefore, whether d5 is black or white has no influence at all on the subsequent development.
-
-<div class="centering_box">
-
-<img src="img/solid_disc.png" class="pic2" width="600" height="600" />
-
-</div>
 
 In the implementation, it is good to register both the board and the score in the transposition table with all solid discs treated as belonging to either yourself or the opponent. When looking up the transposition table, you also process the solid discs before searching. For example, suppose a position has \$N\$ solid discs, of which \$P\$ are your own. If all solid discs were registered in the transposition table as the opponent's, the score \$S\$ registered in the transposition table is
 
@@ -722,47 +599,35 @@ Here, the score \$S'\$ we want to know for the current position is
 
 so it turns out that we only need to compute \$S+2P\$.
 
-Also, the computation of solid discs shares much with <a href="#後ろ向き枝刈り_確定石による枝刈り%20(Stability%20Cutoff)" data-font-size="1.5em">stability cutoff</a>, so it is good to compute them together with stable discs <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi" target="_blank" data-el="noopener noreferrer">(Okuhara, 20XX)</a>.
+Also, the computation of solid discs shares much with stability cutoff, so it is good to compute them together with stable discs [(Okuhara, 20XX)](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi).
 
 However, I think solid discs have two practical problems.
 
-First, the condition for solid discs to occur (all vertical, horizontal, and diagonal lines are filled) is mostly met only fairly close to the end of the game. In the endgame, what leads to speedup is sometimes simply computing a few clock cycles faster rather than reducing the number of visited nodes, and the transposition table is often used only in a limited way. The cost of computing solid discs is not negligible compared with the search itself, so in many cases it does not speed things up much in the first place. Incidentally, <a href="#後ろ向き枝刈り_確定石による枝刈り%20(Stability%20Cutoff)" data-font-size="1.5em">stability cutoff</a>, which shares much with the solid disc computation, addresses this problem by computing stable discs only in search windows where there is a high chance of pruning with stable discs.
+First, the condition for solid discs to occur (all vertical, horizontal, and diagonal lines are filled) is mostly met only fairly close to the end of the game. In the endgame, what leads to speedup is sometimes simply computing a few clock cycles faster rather than reducing the number of visited nodes, and the transposition table is often used only in a limited way. The cost of computing solid discs is not negligible compared with the search itself, so in many cases it does not speed things up much in the first place. Incidentally, stability cutoff, which shares much with the solid disc computation, addresses this problem by computing stable discs only in search windows where there is a high chance of pruning with stable discs.
 
 The other problem concerns games that end with empty squares. In Othello, when a game ends with empty squares, (in most cases) the empty squares are counted as the winner's discs. This rule combines very badly with solid discs. Let us consider the position below. It is Black's turn, and the best move is h6 (-4). The discs marked with ☆ are solid discs (here all of them are White discs = the opponent's), and there are 15 of them. If the game is played to the end with best play from this position, it goes \`h6h6g1f1\`, ending with 30 black discs, 33 white discs, and one empty square at h7, so Black loses by 4 (30-33-1=-4).
 
 `XOXXX--XOOOXXXXXOOOOXXXOOOXXOXXOOXXOOOXOOOOOOOO-XXXXXXX-OOOOOXXX X `
 
-<div class="centering_box">
-
-<img src="img/solid_disc_example_1.png" class="pic2" width="600" height="600" /><img src="img/solid_disc_example_2.png" class="pic2" width="600" height="600" />
-
-</div>
-
 Now, what if all the solid discs were black? If there were no empty squares, we would add twice the number of own solid discs, 15, to the score of -4 obtained with all solid discs as the opponent's, giving \$-4+2\times15=26\$, so it seems Black would win by 26. But in reality that is not the case. Let's try it.
 
 `XOXXX--XXXOXXXXXXXXOXXXOXXXXOXXOXXXXXOXOOOOOOOO-XXXXXXX-XXXXXXXX X `
-
-<div class="centering_box">
-
-<img src="img/solid_disc_example_3.png" class="pic2" width="600" height="600" /><img src="img/solid_disc_example_4.png" class="pic2" width="600" height="600" />
-
-</div>
 
 The result was 45 black discs, 18 white discs, and one empty square: Black wins by 28 (45-18+1=28). Because of the empty square, the score shifted when the color of the solid discs changed. This is only a problem in the rare case where the game ends with an empty square and the win/loss changes depending on the distribution of solid discs, but it nonetheless affects the exactness of the search. Incidentally, in this case the best line was the same even though the winner changed, but if a game ending with empty squares is included in the search tree, the best line itself may change.
 
 It is quite difficult to avoid this phenomenon. One option is to register solid-disc-aware entries in the transposition table only when the game over reached in the search has no empty squares, but this can make other pruning techniques unusable. Also, when looking up the transposition table, you end up in a state where "it is unknown whether solid discs can be used for this position," so you would need to perform both a solid-disc-aware lookup and a normal lookup, which increases the number of random memory accesses. That hardly leads to a speedup. Another solution is to compute the score in anticipation of the game ending with empty squares and record the range in which the score exists in the transposition table. However, this significantly reduces the pruning efficiency of the transposition table. If you have to pay this price, it is probably faster not to use solid discs.
 
-In <a href="https://github.com/okuhara/edax-reversi-AVX" target="_blank" data-el="noopener noreferrer">Okuhara's edax-reversi-AVX</a>, an accelerated version of Edax using AVX and so on, it appears to be implemented on the assumption that this exception does not exist (confirmed with the code as of October 2026; according to Okuhara, solid discs themselves may be disabled in the near future).
+In [Okuhara's edax-reversi-AVX](https://github.com/okuhara/edax-reversi-AVX), an accelerated version of Edax using AVX and so on, it appears to be implemented on the assumption that this exception does not exist (confirmed with the code as of October 2026; according to Okuhara, solid discs themselves may be disabled in the near future).
 
-According to <a href="https://www.ieice.org/publications/conference-FIT-DVDs/FIT2006/pdf/F/F_031.pdf" target="_blank" data-el="noopener noreferrer">(Matsuo et al., 2006)</a>, solid discs improved the transposition table hit rate, reduced the number of visited nodes by 44.7%, and shortened the search time by 43% (that is, nearly doubled the speed). However, according to <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi" target="_blank" data-el="noopener noreferrer">(Okuhara, 20XX)</a>, implementing solid discs in Edax reduced the number of visited nodes by only about 1-2% (when always used with 8-9 empty squares remaining). In practice, the actual edax-reversi-AVX apparently runs it only during the stable disc computation for practical reasons, and in that case the reduction in the number of nodes was reportedly less than 1%. When I tried implementing solid discs in Egaroucid (ignoring the exception caused by games ending with empty squares), the reduction in nodes was indeed only 1-2%. Considering the risk that the score cannot be calculated accurately in games ending with empty squares against such a very small benefit, my view is that solid discs are not worth implementing. It is a very interesting idea, so it is rather a pity. Egaroucid searches without solid discs.
+According to [(Matsuo et al., 2006)](https://www.ieice.org/publications/conference-FIT-DVDs/FIT2006/pdf/F/F_031.pdf), solid discs improved the transposition table hit rate, reduced the number of visited nodes by 44.7%, and shortened the search time by 43% (that is, nearly doubled the speed). However, according to [(Okuhara, 20XX)](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi), implementing solid discs in Edax reduced the number of visited nodes by only about 1-2% (when always used with 8-9 empty squares remaining). In practice, the actual edax-reversi-AVX apparently runs it only during the stable disc computation for practical reasons, and in that case the reduction in the number of nodes was reportedly less than 1%. When I tried implementing solid discs in Egaroucid (ignoring the exception caused by games ending with empty squares), the reduction in nodes was indeed only 1-2%. Considering the risk that the score cannot be calculated accurately in games ending with empty squares against such a very small benefit, my view is that solid discs are not worth implementing. It is a very interesting idea, so it is rather a pity. Egaroucid searches without solid discs.
 
-As an aside, when <a href="https://arxiv.org/abs/2310.19387" target="_blank" data-el="noopener noreferrer">(Takizawa, 2023)</a> reported the weak solution of Othello, a slightly modified version of Okuhara's <a href="https://github.com/okuhara/edax-reversi-AVX" target="_blank" data-el="noopener noreferrer">edax-reversi-AVX</a> was used. I worried that if solid discs had been implemented in the version used in that paper, the paper's reliability would be in question, so I hurriedly checked the Edax implementation used in the paper, and there was no solid disc implementation. What a relief.
+As an aside, when [(Takizawa, 2023)](https://arxiv.org/abs/2310.19387) reported the weak solution of Othello, a slightly modified version of Okuhara's [edax-reversi-AVX](https://github.com/okuhara/edax-reversi-AVX) was used. I worried that if solid discs had been implemented in the version used in that paper, the paper's reliability would be in question, so I hurriedly checked the Edax implementation used in the paper, and there was no solid disc implementation. What a relief.
 
 References
 
-- (Matsuo et al., 2006): 松尾, 英和，楢崎, 修二：<a href="https://www.ieice.org/publications/conference-FIT-DVDs/FIT2006/pdf/F/F_031.pdf" target="_blank" data-el="noopener noreferrer">オセロ盤面の冗長情報の破棄による探索の効率化</a>，FIT2006 第5回情報科学技術フォーラム（2006）．
-- (Okuhara, 20XX): <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi" target="_blank" data-el="noopener noreferrer">solid stones (endgame.c)</a>, Edax AVX - bitboard 以外の最適化 (Visited: 2026/10/24)
-- (Takizawa, 2023): Takizawa, H.: <a href="https://arxiv.org/abs/2310.19387" target="_blank" data-el="noopener noreferrer">Othello is Solved</a>, arXiv preprint arXiv:2310.19387 (2023).
+- (Matsuo et al., 2006): 松尾, 英和，楢崎, 修二：[オセロ盤面の冗長情報の破棄による探索の効率化](https://www.ieice.org/publications/conference-FIT-DVDs/FIT2006/pdf/F/F_031.pdf)，FIT2006 第5回情報科学技術フォーラム（2006）．
+- (Okuhara, 20XX): [solid stones (endgame.c)](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm#dogaishi), Edax AVX - bitboard 以外の最適化 (Visited: 2026/10/24)
+- (Takizawa, 2023): Takizawa, H.: [Othello is Solved](https://arxiv.org/abs/2310.19387), arXiv preprint arXiv:2310.19387 (2023).
 
 Last updated: 2026/10/25
 
@@ -774,7 +639,7 @@ Egaroucid prunes searches in various ways. Here, I will introduce backward pruni
 
 Egaroucid performs minimax-based search, so it increases pruning using the Negascout method. In addition to αβ search, the Negascout method searches for the best (or seemingly best) move (Principal Variation = PV) with a normal window \[α, β\], and then performs Null Window Search (NWS) for the remaining moves with \[α, α+1\]. If this fails high, it searches again with a normal window to update the PV, and if it fails low, it can be left as is.
 
-I wrote in detail about Negascout on <a href="https://note.com/nyanyan_cubetech/n/nf810b043fb78" target="_blank" data-el="noopener noreferrer">note</a>.
+I wrote in detail about Negascout on [note](https://note.com/nyanyan_cubetech/n/nf810b043fb78).
 
 ### Transposition Cutoff
 
@@ -790,7 +655,7 @@ Furthermore, by also recording the best move from past searches in the transposi
 
 When searching a node, even if that node is not registered in the transposition table, expanding its child nodes and referencing the transposition table may narrow the search window or determine the evaluation value. This is an idea implemented in Edax as Enhanced Transposition Cutoff (ETC).
 
-Suppose a node is searched with a search window of \[α, β\]. Also, child nodes are expanded, and for each child node, the minimum value L and maximum value H (from the perspective of the child node's turn) recorded in the transposition table are examined. Then, if β \< max(-{L}), β can be updated to max(-{L}), and similarly, if α \> max(-{H}), α can be updated to max(-{H}).
+Suppose a node is searched with a search window of \[α, β\]. Also, child nodes are expanded, and for each child node, the minimum value L and maximum value H (from the perspective of the child node's turn) recorded in the transposition table are examined. Then, if β \&lt; max(-{L}), β can be updated to max(-{L}), and similarly, if α \&gt; max(-{H}), α can be updated to max(-{H}).
 
 This repeatedly references the transposition table after expanding child nodes, so the overhead is quite large. This is performed only at nodes close to the root.
 
@@ -817,17 +682,17 @@ In contrast to backward pruning, which guarantees not to change search results, 
 
 ### Multi-ProbCut
 
-This is an old technique devised in Logistello <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">(Buro 1997)</a> and has been adopted by various Othello AIs since Logistello. I plan to add more details about this in the future (2024/06/10).
+This is an old technique devised in Logistello [(Buro 1997)](https://skatgame.net/mburo/ps/improve.pdf) and has been adopted by various Othello AIs since Logistello. I plan to add more details about this in the future (2024/06/10).
 
 References
 
-- (Buro 1997): Michael Buro: <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello</a>, NECI Tech. Rep. 96 (1997)
+- (Buro 1997): Michael Buro: [Experiments with Multi-ProbCut and a new high-quality eval-uation function for Othello](https://skatgame.net/mburo/ps/improve.pdf), NECI Tech. Rep. 96 (1997)
 
 Last updated: 2025/11/29
 
 ## Speedup with Implementation Tricks
 
-The basic flow for searching a certain position is "transposition table pruning -\> legal move generation -\> enhanced transposition table pruning -\> Multi-ProbCut -\> move ordering -\> search next positions in sorted order," but various omissions are possible through implementation tricks. This idea comes from Mr. eukaryo's article <a href="https://eukaryote.hateblo.jp/entry/2020/04/27/110543" target="_blank" data-el="noopener noreferrer">About Pruning Methods</a>, and I will explain the implementation in Egaroucid with some adaptations. In Egaroucid, the process from legal move generation to searching the next position is executed in the following order. With clever implementation ordering, a speedup of several percent can be expected.
+The basic flow for searching a certain position is "transposition table pruning -\&gt; legal move generation -\&gt; enhanced transposition table pruning -\&gt; Multi-ProbCut -\&gt; move ordering -\&gt; search next positions in sorted order," but various omissions are possible through implementation tricks. This idea comes from Mr. eukaryo's article [About Pruning Methods](https://eukaryote.hateblo.jp/entry/2020/04/27/110543), and I will explain the implementation in Egaroucid with some adaptations. In Egaroucid, the process from legal move generation to searching the next position is executed in the following order. With clever implementation ordering, a speedup of several percent can be expected.
 
 Transposition Table Pruning
 
@@ -874,13 +739,13 @@ YBWC is a very convenient parallelization algorithm, but it is known for having 
 
 Lazy SMP is considered an effective alternative to YBWC for Chess AI and Shogi AI. It cleverly utilizes the shared transposition table between threads to run searches of various depths simultaneously across threads. It is very simple to implement but is considered quite useful.
 
-There are no comprehensive websites summarizing the detailed implementation of Lazy SMP, but I personally referred to a doctoral thesis on Chess AI <a href="http://urn.nb.no/URN:NBN:no-56882" target="_blank" data-el="noopener noreferrer">(Østensen, 2016)</a>.
+There are no comprehensive websites summarizing the detailed implementation of Lazy SMP, but I personally referred to a doctoral thesis on Chess AI [(Østensen, 2016)](http://urn.nb.no/URN:NBN:no-56882).
 
 Egaroucid has been using Lazy SMP for mid-game search since version 7.0.0. However, Lazy SMP alone can sometimes make the calculation time too slow (although the strength per unit time probably improves, searching a fixed depth can be slower), so it is used in conjunction with YBWC. Also, after endgame perfect reading, the benefits of Lazy SMP cannot be fully utilized, so only YBWC is used.
 
 References
 
-- (Østensen, 2016): Østensen Emil Fredrik: <a href="http://urn.nb.no/URN:NBN:no-56882" target="_blank" data-el="noopener noreferrer">A complete chess engine parallelized using lazy smp</a>, MS thesis (2016) (As of November 2025, it seems to be no longer accessible)
+- (Østensen, 2016): Østensen Emil Fredrik: [A complete chess engine parallelized using lazy smp](http://urn.nb.no/URN:NBN:no-56882), MS thesis (2016) (As of November 2025, it seems to be no longer accessible)
 
 Last updated: 2025/11/29
 
@@ -888,8 +753,8 @@ Last updated: 2025/11/29
 
 Although not incorporated in Egaroucid, there are also parallelization algorithms for the αβ method for distributed memory environments. I will only introduce their names.
 
-- <a href="https://www.chessprogramming.org/APHID" target="_blank" data-el="noopener noreferrer">APHID</a>
-- <a href="https://doi.org/10.1007/s10462-022-10269-3" target="_blank" data-el="noopener noreferrer">ADABA</a>
+- [APHID](https://www.chessprogramming.org/APHID)
+- [ADABA](https://doi.org/10.1007/s10462-022-10269-3)
 
 ## Final N-Move Optimization
 
@@ -926,7 +791,7 @@ Also, for 2 empty squares, quasi-parity theory (see Move Ordering section) has n
 
 ### Optimization for 3 Empty Squares
 
-For 3 empty squares, move ordering can be performed using quasi-parity theory. Looking at each quadrant of the board, if one quadrant has 1 empty square and another quadrant has 2 empty squares, moves in the quadrant with 1 empty square are prioritized. To eliminate conditional branching in this ordering, the move ordering is achieved by using the position of the square (represented by 0 to 63) and a bit that corresponds to the quadrant, along with SIMD's shuffle function and table lookups. This idea is based on <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm" target="_blank" data-el="noopener noreferrer">Mr. Okuhara's explanation</a> of optimizing Edax for AVX.
+For 3 empty squares, move ordering can be performed using quasi-parity theory. Looking at each quadrant of the board, if one quadrant has 1 empty square and another quadrant has 2 empty squares, moves in the quadrant with 1 empty square are prioritized. To eliminate conditional branching in this ordering, the move ordering is achieved by using the position of the square (represented by 0 to 63) and a bit that corresponds to the quadrant, along with SIMD's shuffle function and table lookups. This idea is based on [Mr. Okuhara's explanation](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm) of optimizing Edax for AVX.
 
 For 3 empty squares, similar to 2 empty squares, legal move generation is omitted, and legal moves are simply determined, and moves are attempted in order. If the game ends with 3 empty squares, there are no draws, so the disc difference is calculated with a function that omits draw handling.
 
@@ -944,12 +809,6 @@ However, evaluation functions are naturally not perfect. For example, if a large
 
 For example, in the following position, it is White's turn, and White is in an overwhelmingly advantageous situation. However, if White mistakenly plays e6, Black plays e3, and White is wiped out and loses.
 
-<div class="centering_box">
-
-<img src="img/clog.png" class="pic2" width="447" height="447" />
-
-</div>
-
 To avoid such special endings (e.g., advantageous but with one very bad move), Egaroucid quickly enumerates all possible moves up to a certain depth, confirms that such special endings are not found, and then performs a mid-game search. Since only bitboard processing is performed, it can be implemented very quickly.
 
 ## Search Using GPU
@@ -960,70 +819,46 @@ Last updated: 2025/11/29
 
 #### My Research in 2024
 
-I devised a method for searching endgame positions using a GPU and compared execution times with the CPU <a href="https://ipsj.ixsq.nii.ac.jp/records/232914" target="_blank" data-el="noopener noreferrer">(Yamana 2024)</a>.
+I devised a method for searching endgame positions using a GPU and compared execution times with the CPU [(Yamana 2024)](https://ipsj.ixsq.nii.ac.jp/records/232914).
 
 This research uses a partial parallel αβ search with two types of load balancing algorithms and a simple move ordering algorithm. Load balancing was performed based on problem units and problem division.
 
-<div class="centering_box">
-
-<img src="img/gpu_search_load_balancing1.png" class="pic2" width="789" height="513" /><img src="img/gpu_search_load_balancing2.png" class="pic2" width="717" height="600" />
-
-</div>
-
 I used an RTX3090 as the GPU and a Core-i9 13900K as the CPU to investigate how much speedup was achieved with the GPU compared to the CPU. The results are shown in the graph below. If the vertical axis is greater than 1, it means the GPU is faster than the CPU. In this graph, the number of problems was fixed at \$2^{24}=16777216\$, and the search time was measured by varying the number of empty squares (almost equivalent to search depth). As a result, the GPU was faster than the CPU up to 13 empty squares (approximately 13-ply lookahead), but for more empty squares, the CPU was faster.
-
-<div class="centering_box">
-
-<img src="img/gpu_search_graph1.png" class="pic2" width="987" height="600" />
-
-</div>
 
 Furthermore, I plotted the ratio of visited nodes and NPS to the CPU when the number of empty squares was varied while keeping the number of problems fixed. It can be seen that as the number of empty squares increases, the number of visited nodes increases dramatically in the GPU, and NPS gradually decreases. The increase in the number of visited nodes is likely due to the simpler GPU move ordering compared to the CPU version. The decrease in NPS is likely due to the limitations of the load balancing algorithm.
 
-<div class="centering_box">
-
-<img src="img/gpu_search_graph3.png" class="pic" width="1587" height="600" />
-
-</div>
-
 In the example above, the number of problems was fixed, but I also conducted an experiment where the number of problems was varied while keeping the number of empty squares fixed. Although this is an experiment with slightly older code, I will post it. It can be seen that when the number of problems generally exceeds \$10^5\$, the GPU achieves top speed. Since the key to speeding up a GPU is how to operate a large number of threads in parallel, with my algorithm, many problems were required to bring out the GPU's performance. I believe that for any algorithm other than mine, if searching with a GPU, top speed will not be achieved unless there is a certain number of problems.
-
-<div class="centering_box">
-
-<img src="img/gpu_search_graph2.png" class="pic2" width="840" height="600" />
-
-</div>
 
 References
 
-- (Yamana 2024): Takuto Yamana: <a href="https://ipsj.ixsq.nii.ac.jp/records/232914" target="_blank" data-el="noopener noreferrer">Fast Othello Search Method Using αβ Pruning with GPGPU</a>, IEICE Technical Report, Vol. 2024-GI-51, No. 26, pp. 1-9 (2024)
+- (Yamana 2024): Takuto Yamana: [Fast Othello Search Method Using αβ Pruning with GPGPU](https://ipsj.ixsq.nii.ac.jp/records/232914), IEICE Technical Report, Vol. 2024-GI-51, No. 26, pp. 1-9 (2024)
 
 Last updated: 2025/11/29
 
 #### Mr. Sōsu-Poyo's Efforts Around 2016
 
-This is an effort to perform a perfect read of 1,091,780 positions with 10 empty squares using a GPU <a href="https://primenumber.hatenadiary.jp/entry/2016/12/20/003746" target="_blank" data-el="noopener noreferrer">(Sōsu-Poyo 2016-2018)</a>. As a result of various efforts, it took less than 9 seconds with a GPU (GTX1080) and 1 minute and 13 seconds with a CPU (Core i7-6700K). As a result of various efforts, it took less than 9 seconds with a GPU (GTX1080) and 1 minute and 13 seconds with a CPU (Core i7-6700K).
+This is an effort to perform a perfect read of 1,091,780 positions with 10 empty squares using a GPU [(Sōsu-Poyo 2016-2018)](https://primenumber.hatenadiary.jp/entry/2016/12/20/003746). As a result of various efforts, it took less than 9 seconds with a GPU (GTX1080) and 1 minute and 13 seconds with a CPU (Core i7-6700K). As a result of various efforts, it took less than 9 seconds with a GPU (GTX1080) and 1 minute and 13 seconds with a CPU (Core i7-6700K).
 
 Normally, search is written recursively, but it seems to have been sped up by unfolding it into a loop and storing the stack contents in Shared Memory. Furthermore, it also sped up by using 4 threads in a SIMD-like manner, reading one position with 4 threads.
 
-Related code is publicly available on GitHub <a href="https://github.com/primenumber/GPUOthello2" target="_blank" data-el="noopener noreferrer">(Sōsu-Poyo 2024)</a>.
+Related code is publicly available on GitHub [(Sōsu-Poyo 2024)](https://github.com/primenumber/GPUOthello2).
 
 References
 
-- (Sōsu-Poyo 2016-2018): Sōsu-Poyo: <a href="https://primenumber.hatenadiary.jp/entry/2016/12/20/003746" target="_blank" data-el="noopener noreferrer">Solving Othello at Blazing Speed with GPGPU</a> (2016-2018)
-- (Sōsu-Poyo 2024): Sōsu-Poyo, primenumber/GPUOthello2: <a href="https://github.com/primenumber/GPUOthello2" target="_blank" data-el="noopener noreferrer">GPUOthello2</a>
+- (Sōsu-Poyo 2016-2018): Sōsu-Poyo: [Solving Othello at Blazing Speed with GPGPU](https://primenumber.hatenadiary.jp/entry/2016/12/20/003746) (2016-2018)
+- (Sōsu-Poyo 2024): Sōsu-Poyo, primenumber/GPUOthello2: [GPUOthello2](https://github.com/primenumber/GPUOthello2)
 
 Last updated: 2025/11/29
 
 #### Mr. Okuhara's Efforts
 
-There is an effort to perform a perfect read of 5 empty squares using a GPU <a href="http://www.amy.hi-ho.ne.jp/okuhara/flipcuda.htm" target="_blank" data-el="noopener noreferrer">(Okuhara 20XX)</a>. This is not a regular αβ method, but a brute-force search that tries playing on all empty squares (including illegal moves). Therefore, for 5 empty squares, \$5!=120\$ searches are performed.
+There is an effort to perform a perfect read of 5 empty squares using a GPU [(Okuhara 20XX)](http://www.amy.hi-ho.ne.jp/okuhara/flipcuda.htm). This is not a regular αβ method, but a brute-force search that tries playing on all empty squares (including illegal moves). Therefore, for 5 empty squares, \$5!=120\$ searches are performed.
 
 With this approach, the result was ultimately an order of magnitude slower than the CPU's αβ method. The code is also publicly available on the cited page.
 
 References
 
-- (Okuhara 20XX): Toshihiko Okuhara: <a href="http://www.amy.hi-ho.ne.jp/okuhara/flipcuda.htm" target="_blank" data-el="noopener noreferrer">Experiment on Bitboard Implementation with GPU Computing</a>
+- (Okuhara 20XX): Toshihiko Okuhara: [Experiment on Bitboard Implementation with GPU Computing](http://www.amy.hi-ho.ne.jp/okuhara/flipcuda.htm)
 
 Last updated: 2025/11/29
 
@@ -1035,11 +870,7 @@ Here, I will summarize my knowledge about the game of Othello itself, obtained a
 
 In Othello, there is one position after one move, considering symmetrical shapes as identical (because playing in any of the four initial squares is essentially the same). After two moves, there are three positions (vertical capture, diagonal capture, parallel capture). By thinking this way, the total number of Othello opening expansions can be understood. I calculated this with a computer. "Considering symmetrical shapes as identical" means that positions that match by rotation, reflection, or point symmetry are all considered identical. Also, if the game ends midway, that position is not counted after the end of the game (Othello ends in a minimum of 9 moves, but for example, a position that ends in 9 moves is not counted after the 10th move).
 
-<div class="table_wrapper">
-
 Moves Played
-
-</div>
 
 Number of Positions
 
@@ -1097,13 +928,13 @@ Number of Positions
 
 Actually, this information was investigated when I thought "let's use all expansions for the first N moves as training data" when generating Egaroucid's evaluation function, and then determined the appropriate N.
 
-By the way, previous researchers have done similar calculations, such as <a href="https://hasera.net/othello/mame009.html" target="_blank" data-el="noopener noreferrer">counting the number of continuations after fixing only the first move</a> and <a href="https://www.aartbik.com/strategy.php" target="_blank" data-el="noopener noreferrer">not identifying any symmetrical positions (Perft for Reversi)</a>.
+By the way, previous researchers have done similar calculations, such as [counting the number of continuations after fixing only the first move](https://hasera.net/othello/mame009.html) and [not identifying any symmetrical positions (Perft for Reversi)](https://www.aartbik.com/strategy.php).
 
 ### Estimation of State Space Size
 
 Let's consider the "complexity" of the game of Othello. When considering the complexity of a game, it is often common to use the number of reachable positions (legal positions) or the number of possible game records (game tree size) in that game. These two values are very confusing, so first, I will explain the difference between these numbers, and then I will introduce the latest research (to my knowledge) regarding each number.
 
-The number of legal positions is well-known as \$10^{28}\$ in <a href="https://en.wikipedia.org/wiki/Game_complexity" target="_blank" data-el="noopener noreferrer">English Wikipedia</a>, etc., but as of 2025, there is recent research estimating it to be \$10^{25\sim26}\$. Also, for the game tree size, the value of \$10^{58\sim60}\$ is well-known as a common belief, but there is an anonymous discussion around 2006 and a 2019 study estimating it to be \$10^{54}\$.
+The number of legal positions is well-known as \$10^{28}\$ in [English Wikipedia](https://en.wikipedia.org/wiki/Game_complexity), etc., but as of 2025, there is recent research estimating it to be \$10^{25\sim26}\$. Also, for the game tree size, the value of \$10^{58\sim60}\$ is well-known as a common belief, but there is an anonymous discussion around 2006 and a 2019 study estimating it to be \$10^{54}\$.
 
 Last updated: 2025/12/28 (Yong et al. 2019) section added
 
@@ -1115,12 +946,6 @@ The number of legal positions counts the number of positions that can be reached
 
 In general, the game tree size tends to be larger than the number of legal positions. For example, in Othello, \`f5d6c3d3c4\` and \`f5d6c4d3c3\` are different game records (whether to go from the tiger system or the cat system to the tiger opening), but they result in exactly the same state. When counting legal positions, these positions are considered identical, but when considering the size of the game tree, they are considered different. This situation, where different game records lead to the same state, occurs very frequently in Othello. Therefore, the game tree size is larger than the number of legal positions (although these two numbers count completely different things).
 
-<div class="centering_box">
-
-<img src="img/confluence_example.png" class="pic2" width="1200" height="600" />
-
-</div>
-
 The estimate of \$10^{60}\$ for Othello's game tree size is likely based on the fact that Othello generally has about 10 legal moves per position, and a game typically ends in about 60 moves. The \$10^{58}\$ estimate likely came from reducing one move for the symmetry of the first move and one move for the last move, as there is no choice for the last move. However, after 9 empty squares, the number of legal moves obviously falls below 10, and the number of legal moves in the opening is often less than 10. On the other hand, the number of legal moves in the mid-game often exceeds 10. Therefore, this estimate of the game tree size is not one that can be expected to be highly accurate.
 
 By the way, a trivial upper bound for the number of legal positions in Othello is \$2^4 \times 3^{60} = 6.783 \times 10^{29}\$, considering the arrangement of the four central discs (black/white) and the arrangement of the other 60 squares (black/white/empty). Even seeing that this number is extremely small compared to the commonly cited \$10^{58}\$ for game tree size, it is clear that \$10^{58}\$ is an unsuitable value to represent the number of legal positions.
@@ -1129,40 +954,40 @@ Last updated: 2025/11/30
 
 #### Number of Legal Positions - Research by Ishii and Tanaka in 2025
 
-<a href="https://ipsj.ixsq.nii.ac.jp/records/2005522" target="_blank" data-el="noopener noreferrer">(Ishii, Tanaka 2025)</a>, <a href="https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/conference-slide-ja.pdf" target="_blank" data-el="noopener noreferrer">(Ishii, Tanaka 2025 Presentation Slides)</a>, and <a href="https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/%E3%82%AA%E3%82%BB%E3%83%AD%E3%81%AE%E5%AE%9F%E7%8F%BE%E5%8F%AF%E8%83%BD%E5%B1%80%E9%9D%A2%E6%95%B0%E3%81%AE%E6%8E%A8%E8%A8%88_%E6%AD%A3%E8%AA%A4%E8%A1%A8.pdf" target="_blank" data-el="noopener noreferrer">(Ishii, Tanaka 2025 Errata)</a> estimate the number of legal positions in Othello. As a result, it was found that in Othello, there are between \$4.488\times 10^{25}\$ and \$1.127\times 10^{26}\$ legal positions with a significance level of 99.5%.
+[(Ishii, Tanaka 2025)](https://ipsj.ixsq.nii.ac.jp/records/2005522), [(Ishii, Tanaka 2025 Presentation Slides)](https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/conference-slide-ja.pdf), and [(Ishii, Tanaka 2025 Errata)](https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/%E3%82%AA%E3%82%BB%E3%83%AD%E3%81%AE%E5%AE%9F%E7%8F%BE%E5%8F%AF%E8%83%BD%E5%B1%80%E9%9D%A2%E6%95%B0%E3%81%AE%E6%8E%A8%E8%A8%88_%E6%AD%A3%E8%AA%A4%E8%A1%A8.pdf) estimate the number of legal positions in Othello. As a result, it was found that in Othello, there are between \$4.488\times 10^{25}\$ and \$1.127\times 10^{26}\$ legal positions with a significance level of 99.5%.
 
-This research estimates the number of legal positions in Othello by randomly generating one million positions with discs randomly placed on the board and counting how many of them were legal positions. The method for checking the legality of random positions is very well thought out and interesting (which is why I haven't fully grasped it myself), so please read the paper and code. The legality determination is explained not only in the paper but also in detail in the publicly available code <a href="https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs" target="_blank" data-el="noopener noreferrer">(Ishii, Tanaka 2025 GitHub)</a>, and I am currently studying it. Also, this research includes positions whose legality is unknown, but it cleverly takes them into statistical consideration, which is very interesting.
+This research estimates the number of legal positions in Othello by randomly generating one million positions with discs randomly placed on the board and counting how many of them were legal positions. The method for checking the legality of random positions is very well thought out and interesting (which is why I haven't fully grasped it myself), so please read the paper and code. The legality determination is explained not only in the paper but also in detail in the publicly available code [(Ishii, Tanaka 2025 GitHub)](https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs), and I am currently studying it. Also, this research includes positions whose legality is unknown, but it cleverly takes them into statistical consideration, which is very interesting.
 
 In this research, symmetrical (line symmetry, rotational symmetry) board positions are considered identical. Also, positions where the same position occurs with a different turn are also considered identical (although such positions would be rare in Othello).
 
 References:
 
-- (Ishii, Tanaka 2025): Sotaro Ishii, Tetsuro Tanaka: <a href="https://ipsj.ixsq.nii.ac.jp/records/2005522" target="_blank" data-el="noopener noreferrer">Estimation of Possible Othello Game States</a>, Game Programming Workshop 2025 Proceedings, Vol. 2025, pp.171-178 (2025)
-- (Ishii, Tanaka 2025 Presentation Slides): Sotaro Ishii, Tetsuro Tanaka. u-tokyo-gps-tanaka-lab/othello_complexity_rs: <a href="https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/conference-slide-ja.pdf" target="_blank" data-el="noopener noreferrer">Estimation of the Number of Reachable Positions in Othello</a>
-- (Ishii, Tanaka 2025 Errata): Sotaro Ishii, Tetsuro Tanaka. u-tokyo-gps-tanaka-lab/othello_complexity_rs: <a href="https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/%E3%82%AA%E3%82%BB%E3%83%AD%E3%81%AE%E5%AE%9F%E7%8F%BE%E5%8F%AF%E8%83%BD%E5%B1%80%E9%9D%A2%E6%95%B0%E3%81%AE%E6%8E%A8%E8%A8%88_%E6%AD%A3%E8%AA%A4%E8%A1%A8.pdf" target="_blank" data-el="noopener noreferrer">Errata for Estimation of the Number of Reachable Positions in Othello</a>
-- (Ishii, Tanaka 2025 GitHub): Sotaro Ishii, Tetsuro Tanaka. <a href="https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs" target="_blank" data-el="noopener noreferrer">u-tokyo-gps-tanaka-lab/othello_complexity_rs</a>
+- (Ishii, Tanaka 2025): Sotaro Ishii, Tetsuro Tanaka: [Estimation of Possible Othello Game States](https://ipsj.ixsq.nii.ac.jp/records/2005522), Game Programming Workshop 2025 Proceedings, Vol. 2025, pp.171-178 (2025)
+- (Ishii, Tanaka 2025 Presentation Slides): Sotaro Ishii, Tetsuro Tanaka. u-tokyo-gps-tanaka-lab/othello_complexity_rs: [Estimation of the Number of Reachable Positions in Othello](https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/conference-slide-ja.pdf)
+- (Ishii, Tanaka 2025 Errata): Sotaro Ishii, Tetsuro Tanaka. u-tokyo-gps-tanaka-lab/othello_complexity_rs: [Errata for Estimation of the Number of Reachable Positions in Othello](https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs/blob/master/%E3%82%AA%E3%82%BB%E3%83%AD%E3%81%AE%E5%AE%9F%E7%8F%BE%E5%8F%AF%E8%83%BD%E5%B1%80%E9%9D%A2%E6%95%B0%E3%81%AE%E6%8E%A8%E8%A8%88_%E6%AD%A3%E8%AA%A4%E8%A1%A8.pdf)
+- (Ishii, Tanaka 2025 GitHub): Sotaro Ishii, Tetsuro Tanaka. [u-tokyo-gps-tanaka-lab/othello_complexity_rs](https://github.com/u-tokyo-gps-tanaka-lab/othello_complexity_rs)
 
 Last updated: 2025/12/28 (added content from Ishii and Tanaka's errata)
 
 #### Game Tree Size - Result of Anonymous Discussion
 
-Between 2005 and 2006, a discussion was held to estimate the game tree size of Othello <a href="https://w.atwiki.jp/othello/pages/35.html" target="_blank" data-el="noopener noreferrer">(@WIKI 2005-2006)</a>. As a result, the game tree size was finally estimated to be \$6.449\times10^{54}\$. The basic approach was to obtain data on the number of legal moves at each turn through random games and then estimate based on that. At this time, the ingenuity seems to be to take the (arithmetic) mean of "the product of the number of legal moves at each position up to n moves" instead of taking the average of the number of legal moves for m positions at the nth move.
+Between 2005 and 2006, a discussion was held to estimate the game tree size of Othello [(@WIKI 2005-2006)](https://w.atwiki.jp/othello/pages/35.html). As a result, the game tree size was finally estimated to be \$6.449\times10^{54}\$. The basic approach was to obtain data on the number of legal moves at each turn through random games and then estimate based on that. At this time, the ingenuity seems to be to take the (arithmetic) mean of "the product of the number of legal moves at each position up to n moves" instead of taking the average of the number of legal moves for m positions at the nth move.
 
 Note that this number does not seem to consider the symmetry of playable moves. For example, there are four possible moves for the first move (d3, c4, f5, e6), but they are all essentially the same move. However, here these moves are all treated as distinct.
 
-<a href="https://w.atwiki.jp/othello/pages/32.html" target="_blank" data-el="noopener noreferrer">(@WIKI's Memo 2006)</a> describes the estimation of game tree size at each depth, and it can be seen that the values up to the 21st move are quite close to the strict values shown in <a href="https://oeis.org/A124004" target="_blank" data-el="noopener noreferrer">(Brobecker et al. 2006-2021)</a>.
+[(@WIKI's Memo 2006)](https://w.atwiki.jp/othello/pages/32.html) describes the estimation of game tree size at each depth, and it can be seen that the values up to the 21st move are quite close to the strict values shown in [(Brobecker et al. 2006-2021)](https://oeis.org/A124004).
 
 References:
 
-- (@WIKI 2005-2006): <a href="https://w.atwiki.jp/othello/pages/35.html" target="_blank" data-el="noopener noreferrer">How many Othello game outcomes are there? @Wiki</a> (2005-2006)
-- (@WIKI's Memo 2006): <a href="https://w.atwiki.jp/othello/pages/32.html" target="_blank" data-el="noopener noreferrer">Memo 05 Average of the Product of Moves</a>, How many Othello game outcomes are there? @Wiki (2006)
-- (Brobecker et al. 2006-2021): Alain Brobecker, Paul Byrne, Charles R Greathouse IV, and Dominic Hofer: <a href="https://oeis.org/A124004" target="_blank" data-el="noopener noreferrer">Number of possible Reversi games at the end of the n-th ply.</a> (2006-2021)
+- (@WIKI 2005-2006): [How many Othello game outcomes are there? @Wiki](https://w.atwiki.jp/othello/pages/35.html) (2005-2006)
+- (@WIKI's Memo 2006): [Memo 05 Average of the Product of Moves](https://w.atwiki.jp/othello/pages/32.html), How many Othello game outcomes are there? @Wiki (2006)
+- (Brobecker et al. 2006-2021): Alain Brobecker, Paul Byrne, Charles R Greathouse IV, and Dominic Hofer: [Number of possible Reversi games at the end of the n-th ply.](https://oeis.org/A124004) (2006-2021)
 
 Last updated: 2025/11/30
 
 #### Game Tree Size - A 2019 study by Alexander Yong and David Yong
 
-<a href="https://arxiv.org/abs/1901.11161" target="_blank" data-el="noopener noreferrer">(Yong et al. 2019)</a> estimates the game tree size of Othello to be \$6.47(\pm0.19)\times10^{54}\$. This study uses almost the same method as the anonymous discussion from 2005 to 2006 and obtains almost the same numerical value.
+[(Yong et al. 2019)](https://arxiv.org/abs/1901.11161) estimates the game tree size of Othello to be \$6.47(\pm0.19)\times10^{54}\$. This study uses almost the same method as the anonymous discussion from 2005 to 2006 and obtains almost the same numerical value.
 
 This study estimates the game tree size by taking the product of the total number of legal moves at each position that appears in Othello game records. In practice, they prepared \$2\times10^6\$ Othello game records from random play and obtained a game tree size of \$6.47(\pm0.19)\times10^{54}\$. Note that the \$(\pm0.19)\$ part is the standard deviation.
 
@@ -1170,7 +995,7 @@ This study also estimates the game tree sizes for Tic-Tac-Toe and Connect Four i
 
 References:
 
-- (Yong et al. 2019): Alexander Yong, David Yong: <a href="https://arxiv.org/abs/1901.11161" target="_blank" data-el="noopener noreferrer">An estimation method for game complexity</a>. arXiv preprint arXiv:1901.11161 (2019)
+- (Yong et al. 2019): Alexander Yong, David Yong: [An estimation method for game complexity](https://arxiv.org/abs/1901.11161). arXiv preprint arXiv:1901.11161 (2019)
 
 Last updated: 2025/12/28 (added content from Yong et al. 2019)
 
@@ -1184,15 +1009,9 @@ Also, let's consider how many positions there are for each move. The number of l
 
 The first term is the combination of the initially filled 4 squares, the second term is the number of ways to fill \$p\$ squares with discs out of the remaining 60 squares, and the third term is the combination of colors of the discs filled up to the \$p\$-th move. Calculating this for \$0 \leq p \leq 60\$ gives the graph below. The number of positions increases from the beginning to around the 40th move, and then decreases slightly as it approaches the end of the game. The blue line is the upper bound for reference. Also, for \$p \leq 12\$, the exact value is known because all opening expansions were calculated above. I also plotted that.
 
-<div class="centering_box">
-
-<img src="img/state_space_complexity_0.png" class="pic2" width="640" height="480" />
-
-</div>
-
 This upper bound is known to be not very accurate, but I will accept it for now.
 
-Another method for estimating the size of the state space that might be useful is to investigate the relationship between the size of the evaluation function and generalization performance. For example, <a href="#評価関数の最適化_最急降下法" data-font-size="1.5em">Egaroucid's evaluation function training results</a> showed that \`test_mse\` was maximized around the 45th move. Therefore, it might be possible to imagine that the peak in the graph above, which is around the 40th move, is actually around the 45th move.
+Another method for estimating the size of the state space that might be useful is to investigate the relationship between the size of the evaluation function and generalization performance. For example, Egaroucid's evaluation function training results showed that \`test_mse\` was maximized around the 45th move. Therefore, it might be possible to imagine that the peak in the graph above, which is around the 40th move, is actually around the 45th move.
 
 ### Shortest Game Over
 
@@ -1202,23 +1021,11 @@ The most famous shortest game over (wipeout) is probably the one shown below. It
 
 `f5d6c5f4e3f6g5e6e7 `
 
-<div class="centering_box">
-
-<img src="img/fastest_wipeout.png" class="pic2" width="600" height="600" />
-
-</div>
-
 Last updated: 2026/10/24
 
 ### Shortest Game Over Without Wipeout
 
-The quickest way to end an Othello game is for one player to wipe out the other, but <a href="https://hasera.net/othello/mame005.html" target="_blank" data-el="noopener noreferrer">according to hasera</a>, there is exactly one shortest non-wipeout game over, at 11 moves. Remarkably, this game over was discovered by hand by chance. According to hasera's computer search, there is also only one non-wipeout game over at 12 moves. I quote the final positions from <a href="https://hasera.net/othello/mame005.html" target="_blank" data-el="noopener noreferrer">hasera's article</a>. Please also see the original article.
-
-<div class="centering_box">
-
-<img src="img/fastest_non_wipeout_gameover.png" class="pic2" width="600" height="600" /><img src="img/fastest_non_wipeout_gameover_2.png" class="pic2" width="600" height="600" />
-
-</div>
+The quickest way to end an Othello game is for one player to wipe out the other, but [according to hasera](https://hasera.net/othello/mame005.html), there is exactly one shortest non-wipeout game over, at 11 moves. Remarkably, this game over was discovered by hand by chance. According to hasera's computer search, there is also only one non-wipeout game over at 12 moves. I quote the final positions from [hasera's article](https://hasera.net/othello/mame005.html). Please also see the original article.
 
 Last updated: 2026/10/24
 
@@ -1232,15 +1039,9 @@ The shortest draw was 20 moves, with 185 game records (standardized to start wit
 
 There were 10 types of game endings, considering line symmetry, point symmetry, and rotational symmetry as identical.
 
-<div class="centering_box">
+I wrote a [detailed explanation article](https://qiita.com/Nyanyan_Cube/items/ccab30af5c6a2b9d1e06) on the shortest draw on Qiita. Also, the [code used to find this result](https://github.com/Nyanyan/Shortest_Draw_Othello) is publicly available on GitHub.
 
-<img src="img/shortest_draw.png" class="pic" width="1373" height="600" />
-
-</div>
-
-I wrote a <a href="https://qiita.com/Nyanyan_Cube/items/ccab30af5c6a2b9d1e06" target="_blank" data-el="noopener noreferrer">detailed explanation article</a> on the shortest draw on Qiita. Also, the <a href="https://github.com/Nyanyan/Shortest_Draw_Othello" target="_blank" data-el="noopener noreferrer">code used to find this result</a> is publicly available on GitHub.
-
-One of the shortest draws was found manually before my efforts. A <a href="https://note.com/berlin9/n/nc0e02c83b636" target="_blank" data-el="noopener noreferrer">manual search explanation article</a> is available on note.
+One of the shortest draws was found manually before my efforts. A [manual search explanation article](https://note.com/berlin9/n/nc0e02c83b636) is available on note.
 
 Last updated: 2026/10/24 (appearance fix)
 
@@ -1250,27 +1051,15 @@ In Othello, there is a tactic called Stoner. Stoner activates in a minimum of 13
 
 \`e6d6c6d7c8b6c7f7f6e8f8g8b7\`
 
-<div class="centering_box">
-
-<img src="img/shortest_stoner.png" class="pic2" width="600" height="600" />
-
-</div>
-
-I wrote a <a href="https://qiita.com/Nyanyan_Cube/items/bd0f808dbece005256e6" target="_blank" data-el="noopener noreferrer">detailed explanation article</a> on finding the shortest Stoner on Qiita. Also, the <a href="https://github.com/Nyanyan/Shortest_Stoner" target="_blank" data-el="noopener noreferrer">code used to find this result</a> is publicly available on GitHub.
+I wrote a [detailed explanation article](https://qiita.com/Nyanyan_Cube/items/bd0f808dbece005256e6) on finding the shortest Stoner on Qiita. Also, the [code used to find this result](https://github.com/Nyanyan/Shortest_Stoner) is publicly available on GitHub.
 
 ### Average Number of Flipped Discs
 
-In Othello, what is the average number of flipped discs? I tried to estimate this. As a result, it was found that the average number of discs flipped per legal move, from the 1st move to the 60th move, is approximately 2.244. The code used for this experiment is publicly available <a href="https://github.com/Nyanyan/Count_Flipped_Othello" target="_blank" data-el="noopener noreferrer">here</a>.
+In Othello, what is the average number of flipped discs? I tried to estimate this. As a result, it was found that the average number of discs flipped per legal move, from the 1st move to the 60th move, is approximately 2.244. The code used for this experiment is publicly available [here](https://github.com/Nyanyan/Count_Flipped_Othello).
 
 Plotting this result for each move is as follows. The blue line shows the average, and the yellow shaded area represents the range of average ± standard deviation. This means that if a random board is set up and a random move is made, the number of flipped discs (assuming the distribution of flipped discs is a binomial distribution) will fall within the yellow area with approximately 68% probability. It does not mean that the average value itself will fluctuate within the yellow range.
 
 Note that the results up to the 14th move (green vertical line) are exact, calculated by enumerating all possible states. The results from the 15th move onwards are estimates based on \$10^7\$ games (by random moves).
-
-<div class="centering_box">
-
-<img src="img/n_flipped_graph.png" class="pic2" width="640" height="480" />
-
-</div>
 
 ## Reference Materials
 
@@ -1284,7 +1073,7 @@ I will introduce Othello AIs that publish code, Othello AIs that provide unique 
 
 Something I wrote before. Unlike this site, it covers the basics carefully with sample code, making it easy to learn. However, some of the content is a bit old... I will update it someday.
 
-- <a href="https://note.com/nyanyan_cubetech/m/m54104c8d2f12" target="_blank" data-el="noopener noreferrer">Othello AI Textbook</a>
+- [Othello AI Textbook](https://note.com/nyanyan_cubetech/m/m54104c8d2f12)
 
 #### Practical Introduction to Search Algorithms Learned from Games
 
@@ -1292,20 +1081,20 @@ This is a book by thunder, who is active in game AI contests, and the articles t
 
 Actually, about a month before I started developing Othello AI, I had the opportunity to be taught about the minimax method by thunder by chance.
 
-- <a href="https://gihyo.jp/book/2023/978-4-297-13360-3" target="_blank" data-el="noopener noreferrer">Practical Introduction to Search Algorithms Learned from Games ~ Tree Search and Metaheuristics (Gihyo)</a>
-- <a href="https://qiita.com/thun-c/items/058743a25c37c87b8aa4" target="_blank" data-el="noopener noreferrer">Introduction to Game Tree Search Taught from Scratch by a Four-Time World Champion AI Engineer</a>
+- [Practical Introduction to Search Algorithms Learned from Games ~ Tree Search and Metaheuristics (Gihyo)](https://gihyo.jp/book/2023/978-4-297-13360-3)
+- [Introduction to Game Tree Search Taught from Scratch by a Four-Time World Champion AI Engineer](https://qiita.com/thun-c/items/058743a25c37c87b8aa4)
 
 #### How to Create a Reversi Program
 
 This is a collection of articles that carefully explain Othello AI creation from the basics. I personally found the explanation of MPC (Multi-ProbCut) particularly helpful. It also comes with sample programs. Although it seems to be a somewhat old article, it still contains a lot of useful information.
 
-- <a href="http://www.es-cube.net/es-cube/reversi/sample/index.html" target="_blank" data-el="noopener noreferrer">How to Create a Reversi Program</a>
+- [How to Create a Reversi Program](http://www.es-cube.net/es-cube/reversi/sample/index.html)
 
 #### Chess Programming Wiki
 
 Considering Chess AI, it contains various information related to game AI. There are many items with little description, but it can also be used to trace cited literature, which is useful.
 
-- <a href="https://www.chessprogramming.org/Main_Page" target="_blank" data-el="noopener noreferrer">Chess Programming Wiki</a>
+- [Chess Programming Wiki](https://www.chessprogramming.org/Main_Page)
 
 ### Othello AI
 
@@ -1313,23 +1102,23 @@ Considering Chess AI, it contains various information related to game AI. There 
 
 Edax is a widely used strong Othello AI. It is very well-balanced in all aspects, and reading its code is very educational. All its code, in addition to binaries, is publicly available on GitHub, and I print it all out and read it occasionally.
 
-- <a href="https://github.com/abulmo/edax-reversi" target="_blank" data-el="noopener noreferrer">edax-reversi (GitHub)</a>
+- [edax-reversi (GitHub)](https://github.com/abulmo/edax-reversi)
 
 #### Edax-AVX
 
-This is a SIMDized and sped-up version of Edax. Edax does not use CPU-level instructions, but this version speeds up Edax by a constant factor through various SIMD optimizations. It is the fastest Othello AI I know of. By the way, the <a href="https://doi.org/10.48550/arXiv.2310.19387" target="_blank" data-el="noopener noreferrer">paper that weakly solved Othello</a> states that this Othello AI was used for searching. Also, Mr. Okuhara, who performed the SIMDization, provides very helpful (Japanese!) explanations of various SIMDization techniques for Othello AI. The code for Edax-AVX is also publicly available, and I also print it out and read it occasionally.
+This is a SIMDized and sped-up version of Edax. Edax does not use CPU-level instructions, but this version speeds up Edax by a constant factor through various SIMD optimizations. It is the fastest Othello AI I know of. By the way, the [paper that weakly solved Othello](https://doi.org/10.48550/arXiv.2310.19387) states that this Othello AI was used for searching. Also, Mr. Okuhara, who performed the SIMDization, provides very helpful (Japanese!) explanations of various SIMDization techniques for Othello AI. The code for Edax-AVX is also publicly available, and I also print it out and read it occasionally.
 
-- <a href="https://github.com/okuhara/edax-reversi-AVX" target="_blank" data-el="noopener noreferrer">edax-reversi-AVX (GitHub)</a>
-- <a href="http://www.amy.hi-ho.ne.jp/okuhara/bitboard.htm" target="_blank" data-el="noopener noreferrer">Reversi Bitboard Techniques</a>
-- <a href="http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm" target="_blank" data-el="noopener noreferrer">Edax AVX - Optimizations other than bitboard</a>
+- [edax-reversi-AVX (GitHub)](https://github.com/okuhara/edax-reversi-AVX)
+- [Reversi Bitboard Techniques](http://www.amy.hi-ho.ne.jp/okuhara/bitboard.htm)
+- [Edax AVX - Optimizations other than bitboard](http://www.amy.hi-ho.ne.jp/okuhara/edaxopt.htm)
 
 #### Thell
 
 An Othello AI developed until around 2005. It uniquely publishes technical information (in Japanese!). Especially, the materials on evaluation functions are very useful. Note that Thell's board implementation method is unique, and I tried it myself, but I eventually concluded that bitboards are faster than Thell's method.
 
-- <a href="https://sealsoft.jp/thell/index.html" target="_blank" data-el="noopener noreferrer">Thell</a>
-- <a href="https://sealsoft.jp/thell/algorithm.html" target="_blank" data-el="noopener noreferrer">Thell Algorithm Explanation</a>
-- <a href="https://sealsoft.jp/thell/learning.pdf" target="_blank" data-el="noopener noreferrer">Optimization of Reversi Evaluation Function</a>
+- [Thell](https://sealsoft.jp/thell/index.html)
+- [Thell Algorithm Explanation](https://sealsoft.jp/thell/algorithm.html)
+- [Optimization of Reversi Evaluation Function](https://sealsoft.jp/thell/learning.pdf)
 
 #### Zebra
 
@@ -1337,33 +1126,29 @@ Although a somewhat old Othello AI, before Edax, it was used by Othello players 
 
 Also, since someone has translated the technical explanation into Japanese, I will also provide that link.
 
-- <a href="http://radagast.se/Othello/" target="_blank" data-el="noopener noreferrer">Zebra</a>
-- <a href="http://radagast.se/Othello/howto.html" target="_blank" data-el="noopener noreferrer">Writing an Othello Program</a>
-- <a href="http://www.amy.hi-ho.ne.jp/okuhara/howtoj.htm" target="_blank" data-el="noopener noreferrer">Internal workings of a strong Othello program</a>
+- [Zebra](http://radagast.se/Othello/)
+- [Writing an Othello Program](http://radagast.se/Othello/howto.html)
+- [Internal workings of a strong Othello program](http://www.amy.hi-ho.ne.jp/okuhara/howtoj.htm)
 
 #### Logistello
 
 An Othello AI that fought and defeated the human world champion (Takeshi Murakami, then 7-dan) in 1997. Although a very old Othello AI, the author's papers are very useful for Othello AI development and understanding the history of Othello AI.
 
-- <a href="https://skatgame.net/mburo/log.html" target="_blank" data-el="noopener noreferrer">LOGISTELLO</a>
-- <a href="https://skatgame.net/mburo/ps/improve.pdf" target="_blank" data-el="noopener noreferrer">Experiments with Multi-ProbCut and a New High-Quality Evaluation Function for Othello</a>
-- <a href="https://skatgame.net/mburo/ps/pattern.pdf" target="_blank" data-el="noopener noreferrer">From Simple Features to Sophisticated Evaluation Functions</a>
-- <a href="https://skatgame.net/mburo/ps/match-report.pdf" target="_blank" data-el="noopener noreferrer">Takeshi Murakami vs. Logistello</a>
+- [LOGISTELLO](https://skatgame.net/mburo/log.html)
+- [Experiments with Multi-ProbCut and a New High-Quality Evaluation Function for Othello](https://skatgame.net/mburo/ps/improve.pdf)
+- [From Simple Features to Sophisticated Evaluation Functions](https://skatgame.net/mburo/ps/pattern.pdf)
+- [Takeshi Murakami vs. Logistello](https://skatgame.net/mburo/ps/match-report.pdf)
 
 #### FOREST
 
 FOREST is an Othello AI with a slightly different flavor from the Othello AIs mentioned so far. It incorporates deep learning into the αβ method, and its characteristic is that it performs inference during search. It seems to be designed to prioritize the accuracy of the evaluation function. Also, FOREST has been continuously developed from 1994 to the present (2023), so it has a history. There are English technical documents and Japanese translations of them.
 
-- <a href="https://lapagedolivier.fr/forest.htm" target="_blank" data-el="noopener noreferrer">FOREST, my Othello™ AI program</a>
-- <a href="https://lapagedolivier.fr/neurone.htm" target="_blank" data-el="noopener noreferrer">Developing an Artificial Intelligence for Othello/Reversi</a>
-- <a href="https://qiita.com/sensuikan1973/items/2fda85acc0411698ee8c" target="_blank" data-el="noopener noreferrer">[Translation] Developing an Artificial Intelligence for Othello/Reversi</a>
-
-<div class="footer">
+- [FOREST, my Othello™ AI program](https://lapagedolivier.fr/forest.htm)
+- [Developing an Artificial Intelligence for Othello/Reversi](https://lapagedolivier.fr/neurone.htm)
+- [[Translation] Developing an Artificial Intelligence for Othello/Reversi](https://qiita.com/sensuikan1973/items/2fda85acc0411698ee8c)
 
 オセロ・Othelloは株式会社メガハウスの登録商標です。
 
-TM&© Othello,Co. and MegaHouse
+TM&amp;© Othello,Co. and MegaHouse
 
 © 2021-2024 Takuto Yamana
-
-</div>

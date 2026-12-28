@@ -2,7 +2,7 @@
 source_url: https://www.egaroucid.nyanyan.dev/en/
 ingested: 2026-12-28
 kind: web-capture
-sha256: d0c6c8cf617fdcd3e3bf72a214eb41574109739b2cd796c7f89e2960926dd220
+sha256: 04ebc5de819531eead938abcd9b6a3edc29995fc20249ddea038966db63051da
 ---
 Post Button
 
@@ -213,7 +213,7 @@ These are works developed by third parties using Egaroucid or Egaroucid's traini
 
 - [Deft Reversi](https://github.com/ikepggthb/deft-reversi). This Reversi AI is written in Rust. The developer used Egaroucid's code as a reference for parts of the implementation. The evaluation function was trained on Egaroucid's [training data](https://www.egaroucid.nyanyan.dev/en/technology/train-data/).
 - [OTHELLO KING](https://apps.apple.com/us/app/othello-king/id6804113010). This iPhone app from Taiwan lets you play Othello against AI opponents and analyze games. To evaluate opening positions, the app uses scores from the [default opening book](https://www.egaroucid.nyanyan.dev/en/usage/book/) bundled with Egaroucid. The app's developer also provided the Traditional Chinese opening names used in Egaroucid.
-- Reversi Ultimate: AI & Friends ( [Google Play](https://play.google.com/store/apps/details?id=com.tools1224.reversi&hl=en) · [App Store](https://apps.apple.com/us/app/reversi-ultimate-ai-friends/id6837666962)). Play Reversi against AI or other players on your phone. The app's developers appear to have used Egaroucid's [training data](https://www.egaroucid.nyanyan.dev/en/technology/train-data/) to build their own AI.
+- Reversi Ultimate: AI &amp; Friends ( [Google Play](https://play.google.com/store/apps/details?id=com.tools1224.reversi&amp;hl=en) · [App Store](https://apps.apple.com/us/app/reversi-ultimate-ai-friends/id6837666962)). Play Reversi against AI or other players on your phone. The app's developers appear to have used Egaroucid's [training data](https://www.egaroucid.nyanyan.dev/en/technology/train-data/) to build their own AI.
 - [edax-fm-reversi](https://github.com/Yoka0014/edax-fm-reversi): This Othello AI incorporates Factorization Machines into Edax's evaluation function and is very robust. The evaluation function is trained using Egaroucid's [training data](https://www.egaroucid.nyanyan.dev/en/technology/train-data/). Related papers have also been published in Japanese:
 
   - 岡下, 雄市朗，首藤, 裕一：リバーシにおけるFactorization Machineを用いた新たな評価関数の提案，研究報告ゲーム情報学（GI），Vol.2026-GI-57，pp.1-8（2026）． [https://ipsj.ixsq.nii.ac.jp/records/2007474](https://ipsj.ixsq.nii.ac.jp/records/2007474)

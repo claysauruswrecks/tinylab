@@ -2,7 +2,7 @@
 source_url: https://www.marktechpost.com/2024/12/20/hugging-face-releases-finemath-the-ultimate-open-math-pre-training-dataset-with-50b-tokens/
 ingested: 2026-12-28
 kind: web-capture
-sha256: 6f77781fbfee20a7e5167828f6dddc2f10e13d050cfc23be39c55a7cb9a1dc6d
+sha256: f6531f291e752a59f41832f2f713b20351391701fcca9296ae8daae0c83b431b
 ---
 - [Technology](https://www.marktechpost.com/category/technology/)
 - [AI Shorts](https://www.marktechpost.com/category/technology/ai-shorts/)
@@ -31,11 +31,11 @@ For education research, access to high-quality educational resources is critical
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x250-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x250-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)
 
 Recognizing the above issues, **_Hugging Face has introduced_** [**_FineMath_**](https://huggingface.co/datasets/HuggingFaceTB/finemath), a groundbreaking initiative aimed at democratizing access to high-quality mathematical content for both learners and researchers. **_FineMath represents a comprehensive and open dataset tailored for mathematical education and reasoning._** FineMath addresses the core challenges of sourcing, curating, and refining mathematical content from diverse online repositories. This dataset is meticulously constructed to meet the needs of machine learning models aiming to excel in mathematical problem-solving and reasoning tasks.
 
-[![](https://www.marktechpost.com/wp-content/uploads/2026/11/plurai_hero_2700x900-scaled.png)](https://simulation.plurai.ai/connect?utm_source=marktechpost&utm_medium=display&utm_campaign=simulation_pilot_nov2026&utm_content=desktop_900x300)
+[![](https://www.marktechpost.com/wp-content/uploads/2026/11/plurai_hero_2700x900-scaled.png)](https://simulation.plurai.ai/connect?utm_source=marktechpost&amp;utm_medium=display&amp;utm_campaign=simulation_pilot_nov2026&amp;utm_content=desktop_900x300)
 
 The dataset is divided into two primary versions:
 
@@ -64,7 +64,7 @@ These curated subsets ensure that both general learners and advanced models bene
 
 nexos.ai 900x300
 
-![nexos.ai](<Base64-Image-Removed>)
+![nexos.ai](<base64-image-removed>)
 
 AI platform
 
@@ -82,7 +82,7 @@ Visibility and control
 
 for leaders
 
-[Book a demo](https://go.getnexos.ai/aff_c?offer_id=7&aff_id=1160&url_id=63)
+[Book a demo](https://go.getnexos.ai/aff_c?offer_id=7&amp;aff_id=1160&amp;url_id=63)
 
 Creating FineMath required a multi-phase approach to extract and refine content effectively. **_It started with extracting raw data from CommonCrawl_**, leveraging advanced tools such as Resiliparse to capture text and formatting precisely. **_The initial dataset was evaluated using a custom classifier based on Llama-3.1-70B-Instruct. This classifier scored pages based on logical reasoning and the clarity of step-by-step solutions._** Subsequent phases focused on expanding the dataset’s breadth while maintaining its quality. Challenges like the improper filtering of LaTeX notation in earlier datasets were addressed, ensuring better preservation of mathematical expressions. Deduplication and multilingual evaluation further enhanced the dataset’s relevance and usability.
 
@@ -92,7 +92,7 @@ Creating FineMath required a multi-phase approach to extract and refine content 
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-900x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-900x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)
 
 ![](https://lh7-rt.googleusercontent.com/docsz/AD_4nXcK7HYC8S2Ayh4UaTc_5NLaYT_rxdO0iGkmWBr9uX0A9Bizv70F58UDlydhKrw2J8WJWrN5LpqXJOcxv5JoVZjLnoJXY9VD2SUe0TcmrcdaB3PaeJTKSmTnqZGmkzszjQlLJEL73A?key=sbYt-jM_1E3Hlbslw0yYsMZX)[**Image Source**](https://huggingface.co/datasets/HuggingFaceTB/finemath)
 
@@ -104,7 +104,7 @@ Check out **the _[Collection](https://huggingface.co/collections/HuggingFaceTB/f
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)
 
 **[![🚨](https://s.w.org/images/core/emoji/17.0.2/svg/1f6a8.svg) Trending: LG AI Research Releases EXAONE 3.5: Three Open-Source Bilingual Frontier AI-level Models Delivering Unmatched Instruction Following and Long Context Understanding for Global Leadership in Generative AI Excellence….](https://www.marktechpost.com/2024/12/11/lg-ai-research-releases-exaone-3-5-three-open-source-bilingual-frontier-ai-level-models-delivering-unmatched-instruction-following-and-long-context-understanding-for-global-leadership-in-generative-a/)**
 
@@ -132,4 +132,4 @@ Asif Razzaq is the CEO of Marktechpost AI Media Inc.. As a visionary entrepreneu
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-1200x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-1200x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)</base64-image-removed>

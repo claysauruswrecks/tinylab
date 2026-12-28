@@ -2856,3 +2856,34 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   Prose has fused-word spacing defects (text-extraction artifact) - flagged; math intact.
 - Known limits (network-pending): 138 papers reference figures not vendored offline;
   35 blog captures reference remote images. Lint: 707 pages, 0 broken links.
+
+## [2026-12-28] clean | Blog capture cleanup — HTML residue removal (63 files)
+
+### Cleanup pipeline
+- **Tool**: bs4 cleanup + bs4 serialize (plan A, no pandoc re-conversion)
+- **Method**: Parse staged markdown+HTML with bs4/lxml, decompose junk tags (script/style/nav/footer/header/aside/form/iframe/button/svg/noscript/canvas/video/audio/picture/source/object/embed), strip base64 `<img>` (keep alt), remove hidden/skeleton/loading elements, unwrap pure-wrapper containers, convert real `<a>` to markdown links, strip markdown data-URI images
+- **Result**: Preserved existing markdown text nodes; removed all HTML residue
+
+### Files processed
+- **Total**: 73 blogs staged -> 63 after cleanup
+- **Deleted**: 8 empty captures (JS-heavy sites: alignmentforum ×2, alphaxiv ×3, lesswrong ×3 — no content extracted)
+- **Deleted**: 2 duplicates (mattmahoney text.html http/https pair, transformer_circuits induction-heads trailing-slash/index.html pair)
+- **Cleaned**: 63 files with HTML residue removed
+
+### Major size reductions
+- distill_pub_2020_circuits_zoom_in_.md: 20.4 MB -> 64 KB (99.7% reduction)
+- transformer_circuits_pub_2022_in_context_learning_and_induction_heads.md: 4.17 MB -> 129 KB (97% reduction)
+- distill_pub_2020_circuits_early_vision.md: 2.24 MB -> 55 KB (97.5% reduction)
+- sebastianraschka_com_llm_architecture_gallery_.md: 623 KB -> 177 KB (72% reduction)
+- alignment_openai_com_metagaming_.md: 142 KB -> 29 KB (79% reduction)
+
+### Verification
+- Lint: 697 pages (707 - 10 deleted), 0 broken links, 0 frontmatter issues
+- All cleaned files have updated sha256 in frontmatter
+- No markdown escaping or entity-mangling detected
+
+### Network-pending items (unchanged)
+- 138 papers reference figures not vendored offline
+- 9 tweet IDs in social_raw/failed.json
+- 35 profile-only URLs
+- PDFs: coherence.greenloom.org, paradigma.inc, mattmahoney.net/dc/enwik8.zip, beta.openai.com/docs

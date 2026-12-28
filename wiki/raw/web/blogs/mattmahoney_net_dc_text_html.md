@@ -2,7 +2,7 @@
 source_url: http://mattmahoney.net/dc/text.html
 ingested: 2026-12-28
 kind: web-capture
-sha256: 6ae9ee6d134411c3222bf152b2fb41021269672044aef869c1c8674dd0fb9012
+sha256: 85854a7b9efff4497ebb8feb91d25865e9ea2dc6f743f2a57231458155a6b9cd
 ---
 # Large Text Compression Benchmark
 
@@ -32,7 +32,7 @@ Compressors are ranked by the compressed size of enwik9 (10<sup>9</sup> bytes) p
 
   For testing, if no zip file is supplied I create archives using InfoZIP 2.32 -9. (Prior to July 1, 2008 I used 7zip 4.32 -tzip -mx=9).
 - **Total size:** total size of compressed enwik9 + decompresser size, ranked smallest to largest.
-- **Comp:** compression rate in nanoseconds per byte on the largest file tested (e.g. seconds for enwik9). Speed is approximate and has no effect on ranking. A ~ means "very approximate". Not all tests are done on the same computer. Times reported are the smaller of process time (summed over processors if multi-threaded) or real time as measured with [timer](http://sourceforge.net/project/showfiles.php?group_id=116710&release_id=647992&package_id=300349)). If there is no note then the program was tested on a Compaq Presario 5440, 2.188 GHz, Athlon-64 3500+ in 32 bit Windows XP. An underlined time means that no better compressor is faster.
+- **Comp:** compression rate in nanoseconds per byte on the largest file tested (e.g. seconds for enwik9). Speed is approximate and has no effect on ranking. A ~ means "very approximate". Not all tests are done on the same computer. Times reported are the smaller of process time (summed over processors if multi-threaded) or real time as measured with [timer](http://sourceforge.net/project/showfiles.php?group_id=116710&amp;release_id=647992&amp;package_id=300349)). If there is no note then the program was tested on a Compaq Presario 5440, 2.188 GHz, Athlon-64 3500+ in 32 bit Windows XP. An underlined time means that no better compressor is faster.
 - **Decomp:** decompression time as above. If blank, decompression was not tested yet and ranking is pending verification that the output is identical. An underlined time means that no better compressor is faster.
 - **Mem:** approximate memory used for compression in MB. Decompression uses the same or possibly less. There is some ambiguity whether a megabyte means 10<sup>6</sup> bytes or 2<sup>20</sup> bytes. The approximation is course enough that it doesn't matter. I use peak memory as measured with Windows Task Manager during compression (so if you really want to know, 1 MB = 1,024,000 bytes :) Memory does not include swap or temporary files. An underlined value means that no better compressor uses less memory.
 - **Alg:** compression algorithm, referring to the method of parsing the input into symbols (strings, bytes, or bits) and estimating their probabilities (modeling) for choosing code lengths. Symbols may be arithmetic coded (fractional bit length for best compression), Huffman coded (bit aligned for speed), or byte aligned as a preprocessing step.
@@ -58,13 +58,12 @@ Compressors are ranked by the compressed size of enwik9 (10<sup>9</sup> bytes) p
 
 <!-- -->
 
-
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp   Mem Alg Note
     -------           -------                     ----------  -----------  -----------  -----------  ----- -----   --- --- ----
     cmix-neif-flex                                             87,869,742          0 xd  87,869,742        185179  9689 Tr  139
     eternal-sunshine 1.0                                       87,959,096          0 xd  87,959,096 135180       744000 Tr  136
-    cmix-harbor 1.0                                            88,138,414          0 xd  88,138,414 125100        16490 Tr  138              
+    cmix-harbor 1.0                                            88,138,414          0 xd  88,138,414 125100        16490 Tr  138
     cmix-ma77e f3b                                             88,758,065          0 xd  88,758,065 151500 163320  9030 Tr  137
     cmix-neif-brainfreeze                                      88,866,386          0 xd  88,866,386 186480 187200  9690 Tr  135
     ex-girlfriend 2.0                                          88,983,124          0 xd  88,983,124 340598 342467 24290 Tr  124
@@ -194,7 +193,7 @@ Compressors are ranked by the compressed size of enwik9 (10<sup>9</sup> bytes) p
     yxz 0.11          -m9 -b7 -h6                 25,754,856  214,317,684    131,062 x  214,448,746    642    77 1590 LZ   26
     zstd 0.6.0        -22 --ultra                 25,405,601  215,674,670     69,687 s  215,744,357    701   2.2  792 LZ77 76
     tornado 0.6       -16                         25,768,105  217,749,028     83,694 s  217,832,722   1482     9 1290 LZ77 48
-    LZPXj 1.2h        9                           25,205,783  217,880,584      4,853 s  217,885,437    783   717 1316 PPM  
+    LZPXj 1.2h        9                           25,205,783  217,880,584      4,853 s  217,885,437    783   717 1316 PPM
     scmppm 0.93.3     -l 9                        25,198,832  217,867,392     37,043 s  217,904,435    708   644   20 PPM
     acb 2.00c         u                           25,063,656  218,473,968     38,976 x  218,512,944  10656 10883   16 LZ77 26
     crushm                                        25,013,576  218,656,416     30,097 x  218,686,513    617   649   39 CM   26
@@ -250,10 +249,10 @@ Compressors are ranked by the compressed size of enwik9 (10<sup>9</sup> bytes) p
     uc2 rev 3 pro     -tst                        35,384,822  312,767,652    123,031 x  312,890,683    360    63    4 LZ77
     qbp                                           35,434,557  313,013,756      3,232 xd 313,013,756     44    30    1 LZSS 104
     thor 0.95         e4                          35,795,184  314,092,324     49,925 x  314,142,249     64    34   16 LZP
-    aceapex 2.6.4     --level 3 --threads 1       35,525,349  314,309,338    268,759 sd 314,578,097      6   1.4 2590 LZ77 133                      
+    aceapex 2.6.4     --level 3 --threads 1       35,525,349  314,309,338    268,759 sd 314,578,097      6   1.4 2590 LZ77 133
     etincelle a3                                  35,776,971  314,801,710     44,103 x  314,845,813     29    18  976 ROLZ 26
     lz5 1.3.3         -18                         36,514,408  319,510,433    138,210 s  319,648,643  10578   3.7 1139 LZ77 48
-    gzip124hack 1.2.4 -9                          36,273,716  321,050,648     62,653 x  321,113,301    149    19    1 LZ77 
+    gzip124hack 1.2.4 -9                          36,273,716  321,050,648     62,653 x  321,113,301    149    19    1 LZ77
     doboz 0.1                                     36,367,430  322,415,409     83,591 x  322,499,000    533   3.4 1200 LZ77 48
     gzip 1.3.5        -9                          36,445,248  322,591,995     38,801 x  322,630,796    101    17  1.6 LZ77
     Info-ZIP 2.3.1    -9                          36,445,373  322,592,120     57,583 x  322,649,703    104    35  0.1 LZ77
@@ -284,7 +283,7 @@ Compressors are ranked by the compressed size of enwik9 (10<sup>9</sup> bytes) p
     fcm1                                          45,402,225  447,305,681      1,116 s  447,306,797    228   261    1 CM1
     runcoder1                                     46,883,939  458,125,932      5,488 s  458,131,420    140   156    4 o1   26
     data-shrinker 23Mar2012                       51,658,517  459,825,318      3,706 s  459,829,024     14     4    2 LZ77 26
-    lzwc_bitwise 0.7                              46,639,414  463,884,550      4,183 x  463,888,733    123   134   71 LZW  26 
+    lzwc_bitwise 0.7                              46,639,414  463,884,550      4,183 x  463,888,733    123   134   71 LZW  26
     exdupe 0.3.3                                  53,717,422  478,788,378  1,092,986 x  479,881,364     27     5 1000 LZ77 48
     lzv 0.1.0                                     54,950,847  488,436,027     10,385 x  488,446,412      4   2.6    3 LZ77 48
     FastLZ Jun 12 2007                            54,658,924  493,066,558      7,065 xd 493,073,623     18    13    1 LZ77
@@ -313,7 +312,6 @@ Compressors are ranked by the compressed size of enwik9 (10<sup>9</sup> bytes) p
 
 ### Fails on enwik9
 
-
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------                     ----------  -----------  -----------  -----------  ----- -----  --- --- ----
@@ -325,7 +323,6 @@ Compressors are ranked by the compressed size of enwik9 (10<sup>9</sup> bytes) p
 Programs that properly decompress enwik9 and don't use external dictionaries are still eligible for the Hutter Prize.
 
 ### Testing not yet completed
-
 
                            Compression               Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                  Options                enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -339,7 +336,7 @@ Pareto frontier: compressed size vs. compression time as of Aug. 18, 2008 from t
 
 ![](ltcbmemory.png)
 
-Pareto frontier: compressed size vs. memory as of Aug. 18, 2008 (options for maximum compression). <span id="notes"></span>
+Pareto frontier: compressed size vs. memory as of Aug. 18, 2008 (options for maximum compression).
 
 ### Notes about compressors
 
@@ -403,7 +400,7 @@ I only test the latest supported version of a program. I attempt to find the opt
 56. Reported by the author on a Athlon II X4 635 2.9 GHz, 4GB, Windows 8 Enterprise.\
 57. Reported by the author on a x86_64 Athlon 64 X2 5200+ with 8 GiB of RAM running GNU/Linux 2.6.38.6-libre.\
 58. Reported by the author on a 4 GHz i7-930 from ramdrive.\
-59. [Reported](http://encode.su/threads/1716-LZTURBO?p=33118&viewfull=1#post33118) by the author on a I7-2600, 4.6 GHz, 16 GB RAM, Ubuntu 13.04.\
+59. [Reported](http://encode.su/threads/1716-LZTURBO?p=33118&amp;viewfull=1#post33118) by the author on a I7-2600, 4.6 GHz, 16 GB RAM, Ubuntu 13.04.\
 60. Tested by Ilia Muravyov on an Intel Core i7-3770K, 4.8 GHz, 16 GB Corsair Vengeance LP 1800 MHz CL9, Corsair Force GS 240 GB SSD, Windows 7 SP1.\
 61. Tested by Matt Mahoney on a dual Xeon E-2620, 2.0 GHz, 12+12 hyperthreads, 64 GB RAM (20 GB usable), Fedora Linux.\
 62. Tested by Valéry Croizier on a 2.5 GHz Core i5-2520M, 4 GB memory, Windows 7 64 bit.\
@@ -483,68 +480,56 @@ I only test the latest supported version of a program. I attempt to find the opt
 138. Tested by Will Thompson on an Apple M5, 18 CPU cores, 64 GB, macOS 27.0.1.\
 139. Tested by James Bowery on a AMD EPYC Milan, 16 GB, Google Cloud c2d-highcpu-8, Ubuntu. Geekbench 5 = 1284.\
 
-I have not verified results submitted by others. Timing information, when available, may vary widely depending on the test machine used. <span id="about"></span>
+I have not verified results submitted by others. Timing information, when available, may vary widely depending on the test machine used.
 
 ## About the Compressors
 
-The numbers in the headings are the compression ratios on enwik9. <span id="0878"></span>
+The numbers in the headings are the compression ratios on enwik9.
 
 ### .0878 cmix-neif-flex
 
 [cmix-max-flex 1.2](https://storage.googleapis.com/hutter-prize-max/f292523a74b644557345de76/index.html) is a Hutter prize entry (pending) by Maximilian Kalcher, Dec. 22, 2026. It is derived from cmix-neif-2.0 with the following changes:
 
-1.  Self-Compressing QAT Weights & FX2TFP18 Container (~50%)
-    - Rate-distortion self-compressing QAT: inspired by Self-Compressing Neural Networks (Cséfalvay & Imber, 2023), the transformer was fine-tuned with a hinged rate-distortion objective (c1_hinge.py over c1_rate_v2.py) directly minimizing compressed weight size plus prediction loss.
+1.  Self-Compressing QAT Weights &amp; FX2TFP18 Container (~50%)
+    - Rate-distortion self-compressing QAT: inspired by Self-Compressing Neural Networks (Cséfalvay &amp; Imber, 2023), the transformer was fine-tuned with a hinged rate-distortion objective (c1_hinge.py over c1_rate_v2.py) directly minimizing compressed weight size plus prediction loss.
     - Compact FX2TFP18 weight container (weights.c11): combines the .c11+ container with causal peer-row/column Bayes-Gaussian and Gram/peer-sign coding concepts from cmix-neif-brainfreeze, evolving to FX2TFP18 (src/tf1/weights_io_compressed.cpp, Stream-A encoder pack_v19_fx2tfp16.cpp) and shrinking the embedded transformer weights from 3,744,629 B to 3,253,057 B (-491,572 B, counted twice in S via comp9 and archive9).
-2.  Targeted Training-Loop, Architecture & C++ Kernel Improvements with Gemini Neon (~50%)
-    - Longer attention & cross-article retrieval: extended sliding-window attention from 2048 to 8192 with YaRN, expanded the Zone-3 cross-article prompt budget to Z3=(2400, 144, 48), added norm-certified single-bin QK attention, and added an adaptive query-window schedule on upper layers.
-    - Dual semantic cache & stateful BITLSTM: added an RSS-safe layer-12 secondary semantic cache (sem2, adapted from cmix-neif-brainfreeze), refit BITLSTM with online Adam adaptation and cross-byte (h, c) carry, and added floor_stage meta_off gating.
+2.  Targeted Training-Loop, Architecture &amp; C++ Kernel Improvements with Gemini Neon (~50%)
+    - Longer attention &amp; cross-article retrieval: extended sliding-window attention from 2048 to 8192 with YaRN, expanded the Zone-3 cross-article prompt budget to Z3=(2400, 144, 48), added norm-certified single-bin QK attention, and added an adaptive query-window schedule on upper layers.
+    - Dual semantic cache &amp; stateful BITLSTM: added an RSS-safe layer-12 secondary semantic cache (sem2, adapted from cmix-neif-brainfreeze), refit BITLSTM with online Adam adaptation and cross-byte (h, c) carry, and added floor_stage meta_off gating.
     - Classical, memory, packer, and AVX2 kernel optimizations: static CM-Diet mode 5 (kMixerN0=305), NEIF2_FWK=3, 512 MiB sparse context memory refinements, swap-aware dyn_pruefe() RSS floor (9.688 GiB formal peak RSS, 9.687 GiB peak tree PSS), AVX2 PPMd and I/O speedups, x86-CM self-extractor packer upgrades (tools_src/packer/), updated PGO profile (pgo_data/default.profdata), and replacement of the upstream CUDA libdevice sin/cos port with IEEE-754 std::sin/std::cos.
 
 <!-- -->
 
-
     Version             archive9    C size     Total       C time  D time  C mem  D mem  Alg  Note
     cmix-max-flex 1.2   87,869,742  3,562,246  91,431,988          48:39          9689   Tr   139 (decompression passed)
-
-<span id="0879"></span>
 
 ### .0879 eternal-sunshine
 
 [eternal-sunshine](https://github.com/DeepakSingh98/eternal-sunshine/) [1.0](https://github.com/DeepakSingh98/eternal-sunshine/releases/tag/v1.0) is a self extracting archive (not eligible) by Deepak Singh, Dec. 13, 2026. Size is 87,959,096 bytes. It is derived from ex-girlfriend 2.0 modified to build the transformer network at compress and decompress time rather than precompute and save them to the compressor and archive. During decompression, the transformer is trained every 5 MB starting at 100 MB of output for 12 epochs. Two transformers are mixed, each with 453M parameters with FP8 training and FP32 ring reduction.
 
-The native CPU trace took 138 h 53 min 23 s with a peak RSS of 25,427,920 KiB (24.25 GiB). The native job ran on a two-socket Linux node with 208 logical CPUs and 1,850,000 MiB configured memory. A build node in the same cluster reported Intel Xeon Platinum 8481C at 2.70 GHz. The exact CPU model on the trace node was not captured. The GPU stages used up to 16 H100s across two clusters. Across 162 fits the recorded durations sum to 341.01 hours with four GPUs per fit, or about 1,364 GPU-hours. Summed forecast task time was 37.55 hours. CPU and GPU work overlapped. These are component timings, excluding previous work on the opening. Peak combined memory and end-to-end decode time remain unmeasured. <span id="0881"></span>
+The native CPU trace took 138 h 53 min 23 s with a peak RSS of 25,427,920 KiB (24.25 GiB). The native job ran on a two-socket Linux node with 208 logical CPUs and 1,850,000 MiB configured memory. A build node in the same cluster reported Intel Xeon Platinum 8481C at 2.70 GHz. The exact CPU model on the trace node was not captured. The GPU stages used up to 16 H100s across two clusters. Across 162 fits the recorded durations sum to 341.01 hours with four GPUs per fit, or about 1,364 GPU-hours. Summed forecast task time was 37.55 hours. CPU and GPU work overlapped. These are component timings, excluding previous work on the opening. Peak combined memory and end-to-end decode time remain unmeasured.
 
 ### .0881 cmix-harbor
 
 [cmix-harbor](https://github.com/wtho704/harbor/) [1.0](https://github.com/wtho704/harbor/releases/tag/v1.0) is a Hutter prize entry (pending) by Will Thompson, Dec. 22, 2026. It is based on cmix-neif-brainfreeze and earlier works. Results are pending further testing.
 
-
     Version          archive9    C size     Total        C time   D time   C mem   D mem   Note
     cmix-harbor 1.0  88,138,414  3,568,292  91,706,706   34:45             16490           138
-
-<span id="0887"></span>
 
 ### .0887 cmix-ma77e
 
 [cmix-ma77e](https://github.com/itsma77e/cmix-ma77e) [f3b](https://github.com/itsma77e/cmix-ma77e/releases/tag/F3b) is a Hutter prize submission (pending) by Matteo Lombari, Dec. 12, 2026. It is derived from cmix-neif 2.0. Most of the savings comes from retraining and reducing the transformer weights. Additional savings are from enlarging the semantic cache and better modeling of the dictionary, article order, and title prediction. Tested by the author on a AMD Ryzen Threadripper PRO 5995WX, Geekbench 5 = 1227 (note 137).
 
-
     Version          archive9    C size     Total       C time D time  C mem D mem  Note
     cmix-ma77e f3b   88,758,065  3,552,837  92,310,902  42:05  45:22   9024  9030   137
-
-<span id="0888"></span>
 
 ### .0888 cmix-neif-brainfreeze
 
 [cmix-neif-brainfreeze](https://github.com/RileyLeff/cmix-neif-brainfreeze) [1.0](https://github.com/RileyLeff/cmix-neif-brainfreeze/releases/tag/v1.0) is a Hutter prize submission (pending) by Riley Leff, Dec. 8, 2026. It is derived from cmix-neif 2.0 using a 100M parameter 24 layer transformer to teach the smaller 9.33M 16 layer parameter transformer used in the program, optimizing for both text prediction and reducing the compressed size of the weights.
 
-
     archive9    C size     Total       C time   D time  C mem  D mem   Note
     88,866,386  3,511,503  92,377,889  51.84h   52.0h   9690   9690    135
                                        52.03h   52.20h  9689   9687    122 (pass)
-
-<span id="0889"></span>
 
 ### .0889 ex-girlfriend
 
@@ -565,23 +550,19 @@ It is a self extracting archive of size 91,778,237. The compressor executable si
 
 <!-- -->
 
-
     Version             archive9    C size     Total       C time D time D mem     Note
     ex-girlfriend 1.0   91,778,237  3,995,122  95,773,359  220071 241636 10204 Tr  124
     ex-girlfriend 2.0   88,983,124  4,057,131  93,040,255  340598 342467 24290 Tr  124
 
-<span id="0893"></span>
-
 ### .0893 cmix-neif
 
-[cmix-neif 1.0](https://github.com/marwoelk/cmix-neif-1.0) [(discussion)](https://encode.su/threads/4539-Hutter-prize-backlog?p=89229&viewfull=1#post89229) is a [Hutter prize submission](https://marwoelk.de/cmix-neif-1.0/) (pending) by Marcus Wölk, Oct. 5, 2026. It is derived from cmix-lex, using a transformer derived from fx2-cmix-transformer, a small LSTM model from cmix-obias, models and mixer from zmix, article order modified from fx2-cmix, and PPMd from eariler versions as described in the first link.
+[cmix-neif 1.0](https://github.com/marwoelk/cmix-neif-1.0) [(discussion)](https://encode.su/threads/4539-Hutter-prize-backlog?p=89229&amp;viewfull=1#post89229) is a [Hutter prize submission](https://marwoelk.de/cmix-neif-1.0/) (pending) by Marcus Wölk, Oct. 5, 2026. It is derived from cmix-lex, using a transformer derived from fx2-cmix-transformer, a small LSTM model from cmix-obias, models and mixer from zmix, article order modified from fx2-cmix, and PPMd from eariler versions as described in the first link.
 
 [cmix-neif 2.0](https://github.com/marwoelk/cmix-neif-2.0) [(binaries)](https://marwoelk.de/cmix-neif-2.0/) was submitted on Oct. 30, 2026. Both 1.0 and 2.0 are valid Hutter prize submissions, but the earlier "pre" versions were withdrawn.
 
 Against cmix-neif-1.0 this version adds SEMCACHE, a semantic cache over the states of the transformer. Where the transformer is unsure of the next byte, SEMCACHE looks for earlier positions of the stream with a similar state and predicts from the bytes that followed there. It holds about 2.2 GB in RAM, and saves about 730 KB of S.
 
 Further (smaller) changes: The machine-written census pages are split into template, values and deviating text. Template choices and values are in a census metadata block behind the metadata block, and the census pages take 21.7 MB of the coder stream instead of 79.1 MB. The transformer has the architecture and the training recipe of Vladimir Malinovskii's cmix-neif-beehive; it starts from its weights and was trained further on the coder stream of this version at a window of 2048. Behind the two metadata blocks the text begins with three articles (the dictionary, the names of the contributors and a pseudo-article of the census pages), and three reversible rules shorten the page text (a/an, repetitions of the page title, and link texts that follow from the link target). BITLSTM has three weight sets trained offline on a graphics card (16 cells for the metadata blocks, 32 cells for each of two parts of the text) and no longer learns while coding, so the program has no backward pass. The small byte LSTM beside the transformer is removed, and its run time goes to the transformer and to SEMCACHE. There are also some smaller changes, such as precomputed values for the transformer (for example unit conversions in parentheses) and a further optimized packer for the executables.
-
 
     Version         Date              archive9    C size        Total       C time  D time   C mem  D mem  Note
     cmix-neif-pre   Sep 15 2026       96,021,006  3,104,729     99,125,735
@@ -594,8 +575,6 @@ Further (smaller) changes: The machine-written census pages are split into templ
     cmix-neif 2.0   Oct 30 2026       89,346,392  4,042,564     93,388,956  49.18h   49.30h  9750   9750   119
                                                                                      99.80h        10304   106
                                                                 93,388,972  39.20h           9755          108 (pass)
-
-<span id="0905"></span>
 
 ### .0905 cmix-views
 
@@ -612,91 +591,73 @@ These mechanisms are integrated with Beehive's model dimensions and coding path.
 
 The test system had an AMD Ryzen 9 9950X3D, NVIDIA GeForce RTX 5090 with 64 GB system RAM, running Ubuntu 22.04 under WSL2. Both runs used one logical CPU core; the codec does not use a GPU.
 
-
     Version          archive9    C time    D time    C mem  D mem  Note
     cmix-views 1.0   90,515,901  58:18:21  54:50:38  14005  13995  127
-
-<span id="0907"></span>
 
 ### .0907 cmix-wolf-p14
 
 [cmix-wolf-p14](https://github.com/m-philipp-gd/cmix-wolf-2) is a Hutter prize formatted entry (not eligible) by Philipp Müller, Oct 27, 2026. It is derived from cmix-neif-beehive with minor improvements.
 
-
     Version          archive9     C size     Args Total      C time D time  C mem D mem    Note
     cmix-wolf-p14    90,735,088   3,942,114  19  94,677,221  34.8h  34.77h  9.75  9.75 GB  129
-
-<span id="0907"></span>
 
 ### .0907 cmix-neif-beehive
 
 [cmix-neif-beehive](https://github.com/galqiwi/cmix-neif-beehive) [(binaries)](https://github.com/galqiwi/cmix-neif-beehive/releases/tag/cmix-neif-beehive) is a Hutter prize submission (pending) by Vladimir Malinovskii, Oct. 23, 2026. It is a derivative of Marcus Wölk’s cmix-neif-1.0, with a new transformer architecture, better quantisation, and small changes to the harness around the transformer.
 
-
     Program            Date         archive9    C size     Args  Total     C time   D time  C mem D mem     Note
     cmix-neif-beehive  Oct 23 2026  90,763,792  3,941,780  19  94,705,591  52.14h   50.96h  9.75  9.75 GiB  126
                                                                            47:10:06                         122 (pass)
-
-<span id="0957"></span>
 
 ### .0957 makimono
 
 [makimono](https://makimono.su/) [1.0](https://github.com/krapuchino83/makimono/releases/tag/v1.0) is formatted as a Hutter prize entry (not eligible) by Aleksandr Sklyarenko, Oct. 13, 2026. It is a modification of zmix with retrained transformer weights and precision increased from 4 bits to 5 or 7 bits. It adds 28 models that are turned off in zmix for speed, and adaptive depth is off.
 
-
     Version          archive9     C size     Total       C time  D time   C mem  D mem  Note
     makimono 1.0     95,793,872   3,984,978  99,788,850  63:29m  61:19m   9970   9573   123
-
-<span id="0958"></span>
 
 ### .0958 cmix-lex-transformer lexth11c
 
 [cmix-lex-transformer lexth11c](https://github.com/Neel49/cmix-lex-transformer/releases/tag/lexth11c) is a Hutter prize entry (pending) by Neel Patel, Sept. 27, 2026. It is based on cmix-lex-transformer with the transformer weights externally retrained and optimized for quantization to compress better. The entry consists of a self extracting archive and a compressor as Linux executables and source code. [Description](https://github.com/Neel49/cmix-lex-transformer/blob/main/README.md).
 
-
     Version                          archive9     compressor  Total       C time  D time  C mem  D mem    Note
     cmix-lex-transformer lexth11c    95,836,613   3,477,137   99,313,750  55.4h   59.4h   9765   9597 MB  117
                                                                                   49.3h          9596 MB  106
-
-<span id="0960"></span>
 
 ### .0960 zmix
 
 [zmix 1.0](https://zmix.frostbyrne.io/v1.0/zmix-src.tar.gz) is a Hutter prize entry (pending) by James Byrne, Sept. 14, 2026. It consists of a [Linux self extracting archive](https://zmix.frostbyrne.io/v1.0/archive9.exe), [compressor](https://zmix.frostbyrne.io/v1.0/comp9), [entry ENV for automated judging](https://zmix.frostbyrne.io/v1.0/entry.env), [README](https://zmix.frostbyrne.io/v1.0/README.md) and [writup](https://zmix.frostbyrne.io/v1.0/writeup.md). It is still undergoing testing by the Hutter prize committee. From the writeup:
 
-> zmix is a submission for the Hutter Prize, built on Vladimir Ivanov's fx2-cmix-transformer, which is built on Kaido Orav and Byron Knoll's fx2-cmix, which is built on Byron Knoll's cmix. The model stack is reimplemented in Zig, the transformer weights are retrained, and the decompressor is smaller.
->
-> Context
->
-> fx2-cmix predicts the next bit of a preprocessed enwik9 with a mix of statistical models and hand-written heuristics, combines their predictions with a learned mixer, and arithmetic-codes the result. fx2-cmix-transformer replaces its online-trained LSTM with a 6-million-parameter transformer trained offline on GPUs, quantized to 4-bit weights and 8-bit activations and appended to both binaries so they run on a single CPU core. zmix keeps that design and changes the rest.
->
-> Retrained transformer weights
->
-> The architecture is unchanged: the same layer pattern, the same sliding attention window, the same 205-value byte alphabet, and the same PPMD probability distribution fed in alongside each byte. The weights are not the ones fx2-cmix-transformer ships: they are retrained on enwik9 with the published training recipes and one change to the objective, which adds a term for the compressed size of the weights themselves. The score counts the weights twice, once in the compressor and once in the archive, so a model that is equally accurate and cheaper to describe is worth more.
->
-> The quantized weights also ship in a container that holds the same tensors with less per-tensor overhead and codes the 4-bit weight planes more tightly. It is decoded once at startup.
->
-> Zig port of the model stack
->
-> The cmix / fx2-cmix model bank, the PPMD byte model, the preprocessing chain and the arithmetic coder are reimplemented in [Zig](https://ziglang.org/) as one program with one build system, in place of a C++ tree driven by shell scripts. The transformer inference kernels are the upstream AVX2 C++, compiled into that program. The port is what makes the decompressor small: it is a single binary with no command line, so argument parsing and the general-purpose allocator are absent rather than unused, and every model path the shipped configuration does not take is removed at compile time.
->
-> Model bank
->
-> Table layouts, state representations and the quantization of the context-model bank are changed, and the mixer and the SSE readout stage are reworked. These change the size of the coded payload; they do not change what the models see.
->
-> Layout
->
-> The entry is in the standard self-extracting form. \`comp9\` reads \`enwik9\` and writes \`archive9.exe\`, which run with no arguments writes \`data9\`. Both files are the same program image, which selects its role from a trailing record, so the decompressor is carried inside the archive rather than submitted separately. \`comp9\` also carries the model assets: the transformer weights, the dictionary-derivation recipe and the article order. The dictionary is derived from enwik9 during compression rather than shipped.
+&gt; zmix is a submission for the Hutter Prize, built on Vladimir Ivanov's fx2-cmix-transformer, which is built on Kaido Orav and Byron Knoll's fx2-cmix, which is built on Byron Knoll's cmix. The model stack is reimplemented in Zig, the transformer weights are retrained, and the decompressor is smaller.
+&gt;
+&gt; Context
+&gt;
+&gt; fx2-cmix predicts the next bit of a preprocessed enwik9 with a mix of statistical models and hand-written heuristics, combines their predictions with a learned mixer, and arithmetic-codes the result. fx2-cmix-transformer replaces its online-trained LSTM with a 6-million-parameter transformer trained offline on GPUs, quantized to 4-bit weights and 8-bit activations and appended to both binaries so they run on a single CPU core. zmix keeps that design and changes the rest.
+&gt;
+&gt; Retrained transformer weights
+&gt;
+&gt; The architecture is unchanged: the same layer pattern, the same sliding attention window, the same 205-value byte alphabet, and the same PPMD probability distribution fed in alongside each byte. The weights are not the ones fx2-cmix-transformer ships: they are retrained on enwik9 with the published training recipes and one change to the objective, which adds a term for the compressed size of the weights themselves. The score counts the weights twice, once in the compressor and once in the archive, so a model that is equally accurate and cheaper to describe is worth more.
+&gt;
+&gt; The quantized weights also ship in a container that holds the same tensors with less per-tensor overhead and codes the 4-bit weight planes more tightly. It is decoded once at startup.
+&gt;
+&gt; Zig port of the model stack
+&gt;
+&gt; The cmix / fx2-cmix model bank, the PPMD byte model, the preprocessing chain and the arithmetic coder are reimplemented in [Zig](https://ziglang.org/) as one program with one build system, in place of a C++ tree driven by shell scripts. The transformer inference kernels are the upstream AVX2 C++, compiled into that program. The port is what makes the decompressor small: it is a single binary with no command line, so argument parsing and the general-purpose allocator are absent rather than unused, and every model path the shipped configuration does not take is removed at compile time.
+&gt;
+&gt; Model bank
+&gt;
+&gt; Table layouts, state representations and the quantization of the context-model bank are changed, and the mixer and the SSE readout stage are reworked. These change the size of the coded payload; they do not change what the models see.
+&gt;
+&gt; Layout
+&gt;
+&gt; The entry is in the standard self-extracting form. \`comp9\` reads \`enwik9\` and writes \`archive9.exe\`, which run with no arguments writes \`data9\`. Both files are the same program image, which selects its role from a trailing record, so the decompressor is carried inside the archive rather than submitted separately. \`comp9\` also carries the model assets: the transformer weights, the dictionary-derivation recipe and the article order. The dictionary is derived from enwik9 during compression rather than shipped.
 
 [zmix 1.0.1](https://zmix.frostbyrne.io/v1.0/zmix-public.tar.gz) is identical except that the self extracting archive name was corrected from archive9.exe to archive9.
-
 
     Version            enwik9       C size     Total       C time  C mem  D time  D mem  Note
     zmix 1.0           96,096,261   3,216,163  99,312,424  131364  9782   131184  9370   115
                                                                           318947  9208   106
                                                            150292  8979   149425  8682   108 (pass)
-
-<span id="0961"></span>
 
 ### .0961 fx2-cmix-t2
 
@@ -711,23 +672,19 @@ The training data is the same as fx2-cmix-T's (make_training_data.sh: PPMD outpu
 
 For coding, the int4 weights are stored as they are. The ~28K remaining fp32 parameters (conv weights, norm gates, decay rates and so on), which the original exporter rounds to bf16, are rounded to 5 mantissa bits instead of bf16's 7. That saves ~7 KB in the weights file at a cost of ~1 KB in the archive. The file is then converted to the FX2TFWC5 format with tools/tfw5/tfw5_convert.cpp, and the hidden neurons are put in sorted order with tools/tfw5a/tfw5_v5.cpp. The reordering does not change what the network computes.
 
-
     archive9    C size     Total       C time D time  C mem  D mem  Note
     96,174,571  3,090,411  99,264,982  24h    24h?    7900   7900?  134
-
-<span id="0968"></span>
 
 ### .0968 rata-cmix
 
 [rata-cmix](https://github.com/Dharmesh2015/RATA-CMIX/tree/main) 1.0.0 is an open source enwik9 submission (not a Hutter prize candidate, but otherwise following Hutter prize rules) by Dharmesh Patel and Naveen Bijalwan, Sept. 12, 2026. It is based on [fx4-cmix-transformer](https://github.com/naveenbijalwan/fx4-cmix-transformer) by the same authors on Sept. 9, 2026. fx4-cmix-transformer is based on fx2-cmix-transformer by Vladimir Ivanov, which is based on fx2-cmix by Kaido Orav and Byron Knoll. rata-cmix is submitted as a [self extracting archive](https://drive.google.com/file/d/1z907b6x6kMx5vbiwze_CaPGD0vz3-f7M/view?usp=drive_link) for linux and a [folder](https://drive.google.com/drive/folders/1LB8FIUOahzUuVkUKfotltCeVLROmRUiR) that also contains the compressor executable and source archive.
-
 
     version                 archive9    C size     C time    D time  C mem  D mem  Note
     RATA-CMIX 1.0.0         96,849,689  3,369,432  190,633  187,200  9537   9500   113
 
 fx4-cmix-transformer adds: a 2×200 online LSTM expert alongside the frozen transformer; v22++, an additive enhancement of Kaido Orav's fxcm_v22, with a stationary-map bank inspired by fxcm_v26 / fx-deepmix and additional signals already computed by v22 but previously discarded; disk-backed order-25 PPM using ppm.temp with MADV_DONTNEED / MADV_RANDOM, allowing its approximately 14 GB sub-allocator to operate within the target memory limit; lossless v5 recompression of the transformer weights, entropy-coding Q4 symbols using per-tensor histograms and a causal column-local count derived from tensor shape, with no stored side table, reducing the weights from 2,930,652 to 2,902,452 bytes, saving 28,200 bytes; Scr2Match, a derived-pattern table used as an additional probability expert; a zero-side-data morphology specialist for literal words not seen by the dictionary; a zero-side-data causal donor specialist, matching only already-decoded history without modifying another model's state.
 
-RATA-CMIX adds: MATCHTRUST — an 8-bit shift register of recent match-outcome history, preserving evidence normally lost when the match model discards a candidate after a misprediction and exposing that history as a fourth StateMap context; SPECIALIST — a compact context-gated corrector applied after the SSE chain and trained on its own error against the PPMd, byte-mixer and FXCM logits. The submitted configuration contains 575 mixed prediction models in a fixed deterministic configuration. <span id="0969"></span>
+RATA-CMIX adds: MATCHTRUST — an 8-bit shift register of recent match-outcome history, preserving evidence normally lost when the match model discards a candidate after a misprediction and exposing that history as a fourth StateMap context; SPECIALIST — a compact context-gated corrector applied after the SSE chain and trained on its own error against the PPMd, byte-mixer and FXCM logits. The submitted configuration contains 575 mixed prediction models in a fixed deterministic configuration.
 
 ### .0969 fx2-cmix-t-ft8
 
@@ -735,12 +692,9 @@ RATA-CMIX adds: MATCHTRUST — an 8-bit shift register of recent match-outcome h
 
 [enwik9-ft8-repack 0.2.0](https://github.com/Optimatech-Labs-LLC/enwik9-ft8-repack/releases/tag/v0.2.0) is a slightly smaller version by Optimatech Labs submitted Nov. 24, 2026. The weights are repackaged, producing an archive of size 96,896,020 and a zipped decompressor source of size 23,064.
 
-
     Version                  archive9     C size     Total         C time  D time  C mem  D mem  Note
     fx2-cmix-t-ft8           96,945,005   3,422,266  100,367,271   31.0h   36.1h   9681   8152   121
     enwik9-ft8-repack 0.2.0  96,919,084
-
-<span id="0969"></span>
 
 ### .0969 fx2-cmix-transformer
 
@@ -762,22 +716,18 @@ Moved to Github on Sept. 2, 2026:\
 [source code](https://github.com/astOwOlfo/fx2-cmix-transformer-v1/)\
 [documentation](https://github.com/astOwOlfo/fx2-cmix-transformer-v1/blob/main/writeup.md)\
 
-
     Version      archive9    C size     Total        C time  D time  C mem  D mem  Note
     24 Jul 2026  96,996,198  3,428,474  100,424,672  133766  131561   9663   9547  108 (AMD)
     21 Aug 2026  96,994,188  3,426,642  100,420,830          695558          8418  106 (Intel)
-
-<span id="0976"></span>
 
 ### .0976 fractal-zip
 
 [fractal-zip](https://github.com/freementls/fractal_zip/releases/tag/hutter-2026-09) [(project page)](https://freement.cloud/fractal_zip/hutter/) is a Hutter prize entry (not eligible) submitted by Scott Brooks on Sept. 16, 2026. It is a Linux self extracting archive and compressor derived from cmix-lex-transformer. Times shown are for a Intel Core i7-11850H (8C/16T, max 4.8 GHz), 38 GB RAM, Manjaro Linux x86_64, Geekbench5 single-core T ≈ 1603.
 
-
                  enwik8      archive9     compressor  total         C time  D time  C mem   D mem   Note
-    fractal-zip  12,303,845  97,617,144   3,836,817   101,453,961   42.12h  44.40h  <10000  <10000  118
+    fractal-zip  12,303,845  97,617,144   3,836,817   101,453,961   42.12h  44.40h  &lt;10000  &lt;10000  118
 
-enwik8 is not a self extracting archive. Including the compressor/decompressor as with archive9 would increase its size to about 16,140,662. <span id="1053"></span>
+enwik8 is not a self extracting archive. Including the compressor/decompressor as with archive9 would increase its size to about 16,140,662.
 
 ### .1053 tufazip
 
@@ -785,31 +735,24 @@ enwik8 is not a self extracting archive. Including the compressor/decompressor a
 
 tufazip v2, submitted Sept. 30, 2026, uses transformer weights trained offline through cycle 2 and quantized. Compression time does not include offline training time.
 
-
                    enwik9          D size    Total       C time D time Mem       Alg Note
     tufazip 0.1.0  105,924,360     54,709 sd 105,979,069 647595 630136 73748 MiB Tr  112
     tufazip v2     100,958,324  4,430,029 sd 105,388,353 631548 645748           Tr  112
 
-<span id="1055"></span>
-
 ### .1055 DNA-4
 
-[DNA-4](https://github.com/ziq-ao/DNA4-RWKV) is an enwik9 specific compressor (not a Hutter prize entry) by Ziqiao Ao, Zhaoyi Sun, and Jie Sun, Sept. 11, 2026. It is based on a RWKV-7 language model with preprocessing and tokenizing from NNCP. The input is first tokenized using a 16,384 word dictionary. Then the model is trained on a 5 layer neural network with embedding size 512, context length 2048, head size 64 on a NVIDIA RTX 4090 + Intel Xeon Platinum 8352Y in 17.41 hours using 21.25 GiB GPU memory for training and 17.30 GiB for inference during compression and decompression. The model weights are quantized to 4 bits and compressed to 12,388,765 bytes. The weights plus an auxiliary model and dictionary compressed to 507,023 bytes are used to compress to 92,589,760 bytes in 2.37 hours to a total size of 105,485,548 bytes. The decompressor size is 68,812 bytes for a total of 105,554,360 bytes. Decompression takes 2.64 hours (9517 s). <span id="1069"></span>
+[DNA-4](https://github.com/ziq-ao/DNA4-RWKV) is an enwik9 specific compressor (not a Hutter prize entry) by Ziqiao Ao, Zhaoyi Sun, and Jie Sun, Sept. 11, 2026. It is based on a RWKV-7 language model with preprocessing and tokenizing from NNCP. The input is first tokenized using a 16,384 word dictionary. Then the model is trained on a 5 layer neural network with embedding size 512, context length 2048, head size 64 on a NVIDIA RTX 4090 + Intel Xeon Platinum 8352Y in 17.41 hours using 21.25 GiB GPU memory for training and 17.30 GiB for inference during compression and decompression. The model weights are quantized to 4 bits and compressed to 12,388,765 bytes. The weights plus an auxiliary model and dictionary compressed to 507,023 bytes are used to compress to 92,589,760 bytes in 2.37 hours to a total size of 105,485,548 bytes. The decompressor size is 68,812 bytes for a total of 105,554,360 bytes. Decompression takes 2.64 hours (9517 s).
 
 ### .1069 altxs
 
 [altxs](https://github.com/altvectra/altxs) 1.0.0 is a free, open source (MIT+GPL) compressor tuned to enwik9 by Conrad Lippert-Zajaczkowski, Aug. 25, 2026. It is based on cmix-lex plus a transformer with externally supplied weights trained on enwik9. Compression and decompression require a CUDA compatible GPU. It was tested by the author on enwik9 (but not enwik8) on a 40 core AMD EPYC 9v84 with 320 GB and a GH100 GPU with 94 GB under Linux 24.04 taking 63 hours to compress and 330 hours to decompress using 8 GB of CPU memory and about 80 GB of GPU memory.
 
-
     Version                  enwik9     decompressor  total size  Comp   Decomp  Mem   Alg Note
     altxs 1.0.0 25 Aug 2026  93,434,410 13,490,401 xd 106,924,811 227372 1189976 88000 Tr 110
-
-<span id="1072"></span>
 
 ### .1072 nncp
 
 [nncp](https://bellard.org/nncp/) is a free, experimental file compressor by Fabrice Bellard, released May 8, 2019. It uses a neural network model with dictionary preprocessing described in the paper [Lossless Data Compression with Neural Networks](https://bellard.org/nncp/nncp.pdf). Compression of enwik9 uses the options:
-
 
     ./preprocess c out.words enwik9 out.pre 16384 512
     ./nncp -n_layer 7 -hidden_size 384 -n_embed_out 5 -n_symb 16388 -full_connect 1 -lr 6e-3 c out.pre out.bin
@@ -826,24 +769,20 @@ nncp v3.1 was released June 1, 2021.
 
 nncp v3.2 was released Oct. 23, 2023.
 
-
                 Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp   Decomp   Mem  Alg Notes
     -------       -------    ----------  -----------  -----------  -----------  ------ ------  ----- --- -----
     nncp 2019-05-08          16,791,077  125,623,896    161,133 xd 125,785,029  420168 602409   2040 LSTM 84
     nncp 2019-11-16          16,292,774  119,167,224    238,452 xd 119,405,676  826048 1156467  5360 LSTM 84
-    nncp v2                  15,600,675  114,317,255     99,671 xd 114,317,255  308645 313468  17000 Transformer 88     
+    nncp v2                  15,600,675  114,317,255     99,671 xd 114,317,255  308645 313468  17000 Transformer 88
     nncp v2.1                15,020,691  112,219,309    100,046 xd 112,319,355  508332 515401  23000 Transformer 88
     nncp v3                  15,206,966  110,034,293    197,491 xd 110,231,784  161812 158982   6000 Transformer 88
     nncp v3.1                14,969,569  108,378,032    201,620 xd 108,579,652  212766 210970   6000 Transformer 88
     nncp v3.2                14,915,298  106,632,363    628,955 xd 107,261,318  241871 238670   7600 Transformer 88
 
-<span id="1078"></span>
-
 ### .1078 fx-deepmix
 
 fx-deepmix is a Hutter prize entry (not eligible) by Halvor Yttredal, July 28, 2026, as a Linux [self extracting archive](https://drive.google.com/file/d/1L3rVThnNjmEb2K-dUrkt0NIwrgT9CxHM/view?usp=drive_link) and a [compressor](https://drive.google.com/file/d/1emi3ccFxRiZIPeGK2MHaoqomF4pX4HGu/view?usp=drive_link). [Source code](fx-deepmix-source.zip). To compress or decompress:
-
 
     ./cmix -e enwik9 archive9
     ./archive9
@@ -860,22 +799,16 @@ fx-deepmix is derived from cmix-lex with the following changes:
 
 <!-- -->
 
-
     Version                  archive9     C size   C time  D time  D mem  Note
     fx-deepmix 28 Jul 2026   107,828,411  458,116          301180  10233  106
-
-<span id="1080"></span>
 
 ### .1080 cmix-obias
 
 [cmix-obias](https://huggingface.co/dfreelan/cmix-obias) is a Hutter prize entry (awarded Sept. 30, 2026) by David Freelan derived from cmix-lex with some optimizations. Two builds were submitted from the same source code as Linux self extracting archives (archive9), one for AMD hardware on July 19 2026 and an update for Intel hardware on Aug. 11, 2026. Only enwik9 was tested. The compressor size is also shown because it is used in scoring for the Hutter prize, but not for this benchmark.
 
-
     Version                  archive9     C size  C time  D time  Mem (MB) Note
     cmix-obias 19 Jul 2026   108,009,834  459,989 121900  119920  9836     108 (AMD)
     cmix-obias 11 Aug 2026   108,010,938                  228793  9861     106 (Intel)
-
-<span id="1082"></span>
 
 ### .1082 cmix
 
@@ -921,7 +854,6 @@ cmix v20 was released Nov. 5, 2023.
 
 cmix v21 was released Sept. 17, 2024.
 
-
                 Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp   Decomp   Mem   Notes
     -------       -------    ----------  -----------  -----------  -----------  ------ ------  -----  -----
@@ -947,21 +879,16 @@ cmix v21 was released Sept. 17, 2024.
     cmix v20                 14,760,552  109,877,715    241,725 sd 110,119,440  621780 619024  31650  83
     cmix v21       -t        14,623,723  107,963,380    281,387 sd 108,244,767  622949 638442  30950  83
 
-<span id="1090"></span>
-
 ### .1090 forge-cmix
 
 [forge-cmix](https://github.com/dirknesner/forge-cmix) is a Hutter prize entry (not eligible) by Dirk Nesner, posted July 27, 2026. It is based on fx-cmix/fx3-cmix, fxcm_v26 by Kaido Orav, and cmix-lex integration by Ibrahim Marcouch, LLVM/Atem, emhash by Huang Yuanbing and bailuzhou, and the PAQ lineage. The Linux [self extracting archive](https://github.com/dirknesner/forge-cmix/releases/download/submission-2026-07-27/archive9) has size 109,079,791 and a [separate compressor](https://github.com/dirknesner/forge-cmix/releases/download/submission-2026-07-27/cmix) has size 462,290. [Source code download](https://github.com/dirknesner/forge-cmix/releases/download/submission-2026-07-27/forge-cmix-source-final.tgz) [Description](https://github.com/dirknesner/forge-cmix/blob/main/DESCRIPTION.md) [Usage and compilation instructions](https://github.com/dirknesner/forge-cmix/blob/main/BUILD.md).
 
 [forge-cmix-v2](https://github.com/dirknesner/forge-cmix/releases/tag/submission-s20-2026-08-29) was released Aug. 29, 2026.
 
-
     Version                     archive9     C size   C time C mem   D time  D mem  Note
     forge-cmix v1  27 Jul 2026  109,079,791  462,290                 269605  8356   106 (Core i7 1165G7, 2.80 GHz, Ubuntu 24.04, 12 GB under WSL2).
     forge-cmix v2  29 Aug 2026  109,079,343  461,842  155294  8945   156219  8812   111 (pinned to 1 core)
                                                                      182008  8505   111 (1 core, cgroup 12 GB limit)
-
-<span id="1091"></span>
 
 ### .1091 cmix-lex
 
@@ -971,7 +898,6 @@ In a separate test I used cmix-lex as compiled for the official submission to co
 
 The official size for the Hutter prize is 109,201,040 (archive9) + 470,599 (compressor) = 109,671,639.
 
-
                 Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp   Decomp   Mem   Notes
     -------       -------    ----------  -----------  -----------  -----------  ------ ------  -----  -----
@@ -979,16 +905,13 @@ The official size for the Hutter prize is 109,201,040 (archive9) + 470,599 (comp
     cmix   -c english.dic   14,952,093                 635437 x                 165441 165963  8998   106
     archive9                            109,190,109         0 xd   109,190,109         265512  9407   106
 
-<span id="1091"></span>
-
 ### .1091 fx3-cmix
 
-[fx-cmix](https://github.com/kaitz/fx-cmix) [(discussion)](https://encode.su/threads/4161-fx-cmix-(HP)?p=81533&viewfull=1#post81533) [(self extracting enwik9)](https://drive.google.com/drive/folders/1ZbnnOhsF5dL4IMKiGrPCqqDimC1SVN69) is an open source Hutter prize submission by Kaitz, Dec. 4, 2023. It is an optimization of the previous submissions cmix-hp, fast-cmix, and starlit. I only tested the supplied Linux self extracting archive. The extraction time of 60 hours was at 74% CPU (one thread) due to SSD disk thrashing on the second day. User time was 152496 s and system time was 9425 s (45 hours total).
+[fx-cmix](https://github.com/kaitz/fx-cmix) [(discussion)](https://encode.su/threads/4161-fx-cmix-(HP)?p=81533&amp;viewfull=1#post81533) [(self extracting enwik9)](https://drive.google.com/drive/folders/1ZbnnOhsF5dL4IMKiGrPCqqDimC1SVN69) is an open source Hutter prize submission by Kaitz, Dec. 4, 2023. It is an optimization of the previous submissions cmix-hp, fast-cmix, and starlit. I only tested the supplied Linux self extracting archive. The extraction time of 60 hours was at 74% CPU (one thread) due to SSD disk thrashing on the second day. User time was 152496 s and system time was 9425 s (45 hours total).
 
 [fx2-cmix](https://github.com/kaitz/fx2-cmix) ([discussion](https://encode.su/threads/4308-fx2-cmix-(HP))) is an update to fx-cmix and a [Hutter Prize winner](http://prize.hutter1.net/) by Byron Knoll and Kaido Orav (Kaitz), submitted Aug. 11, 2024 and accepted Oct. 8, 2024 with a total size of 110,351,665 (self extracting archive) + 441,468 (compressor) = 110,793,128. Changes from fx-cmix are described in the [readme](https://github.com/kaitz/fx2-cmix/blob/main/README.md) file.
 
 [fx3-cmix](https://github.com/kaitz/fx3-cmix) [(discussion)](https://encode.su/threads/4561-fx3-cmix?p=89215#post89215) is a [self extracting archive and compressor in Hutter prize format](https://drive.google.com/drive/folders/1zDQ2-4I3sB9Piv7UIxFQiakqR2THtqhy) (not eligible) for both Windows and Linux by Kaido Orav and Zoltán Gotthardt, Oct. 5, 2026. It has many optimizations of cmix and fxcm from fx2-cmix and a new article order.
-
 
                 Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp   Decomp   Mem  Alg Notes
@@ -998,11 +921,9 @@ The official size for the Hutter prize is 109,201,040 (archive9) + 470,599 (comp
                                          110,351,665          0 xd 110,351,665         289079   9522  CM   101
     fx3-cmix                             109,190,129          0 xd 109,190,129         272644   9686  LSTM 102
 
-<span id="1134"></span>
-
 ### .1134 jax-compress
 
-[jax-compress](https://github.com/byronknoll/jax-compress) is a free, open source experimental file compressor by Byron Knoll, Mar. 15, 2026. It uses a neural network architecture running on a TPU based on a port of tensorflow-compress with article reordering from fx2-cmix. It can be run on Google Colabs through a web interface. It was tested on an AMD EPYC 9B14 with 172.9 GB RAM and a v6e-1 TPU, taking 31 hours to compress or decompress using 41.9 GB memory. <span id="1135"></span>
+[jax-compress](https://github.com/byronknoll/jax-compress) is a free, open source experimental file compressor by Byron Knoll, Mar. 15, 2026. It uses a neural network architecture running on a TPU based on a port of tensorflow-compress with article reordering from fx2-cmix. It can be run on Google Colabs through a web interface. It was tested on an AMD EPYC 9B14 with 172.9 GB RAM and a v6e-1 TPU, taking 31 hours to compress or decompress using 41.9 GB memory.
 
 ### .1135 tensorflow-compress
 
@@ -1014,15 +935,12 @@ v3 was released Nov. 29, 2020. It uses 3252 MiB of CPU RAM on a 2.00 GHz Xeon an
 
 v4 was released Aug. 10, 2022. It uses 5696 MiB of CPU RAM and 39664 GPU RAM on an Intel Xeon 2.2 GHz, 83 GB RAM, A100 GPU.
 
-
     Program                   enwik8      enwik9       Prog      Total      Comp  Deco   Mem   Note
     ---------               ----------  -----------  --------  ---------    ----  ----   ----  ----
     tensorflow-compress v1  20,119,747  159,716,240  88,870sd  159,805,110  72260 82259  25663 86
     tensorflow-compress v2  16,828,585  127,146,379 175,047sd  127,321,426 157196 142820 18290 87
     tensorflow-compress v3  16,128,954  118,938,744  54,597sd  118,993,341 300104 300408 18873 87
     tensorflow-compress v4  15,905,037  113,542,413  55,283sd  113,597,696 291394 290803 45360 94
-
-<span id="1137"></span>
 
 ### .1137 cmix-hp
 
@@ -1032,7 +950,6 @@ cmix-hp v2 was released Aug. 1, 2021.
 
 cmix-hp v3 was released Aug. 9, 2021.
 
-
                 Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp   Decomp   Mem  Alg Notes
     -------       -------    ----------  -----------  -----------  -----------  ------ ------  ----- --- -----
@@ -1040,11 +957,9 @@ cmix-hp v3 was released Aug. 9, 2021.
     cmix-hp v2               15,221,487  113,816,319          0 xd 113,816,319  198900         6720  CM  89
     cmix-hp v3                           113,788,598          0 xd 113,788,598  188460 188040  6693  CM  89
 
-<span id="1137"></span>
-
 ### .1137 fast-cmix
 
-fast-cmix-hp [(source code)](https://drive.google.com/drive/folders/15ChUkq7RmmoShSn_xD9K2ZRLIHK7GfIP) [(Linux self extracting archive)](fastcmix.archive9) is a free, open source Hutter prize entry by Saurabh Kumar, Apr. 20, 2023. It is a speed optimization of cmix-hp and starlit. It is a self extracting archive (archive9) for 64 bit Linux, size 113,746,218 bytes, that creates enwik9. Compression was not tested. Extraction time was 190,507 s at 88% CPU on a Lenovo 82HT Core i7-1165G7, 2.80 GHz, 4 cores, 8 threads, 16 GB under Ubuntu in Windows 11/WSL. Extraction time was 121,971 s at 99% CPU on an AMD Ryzon 7-3700x, 3.6 GHZ, 8 cores, 16 threads, 64 GB. In both cases, it runs in 1 thread. <span id="1149"></span>
+fast-cmix-hp [(source code)](https://drive.google.com/drive/folders/15ChUkq7RmmoShSn_xD9K2ZRLIHK7GfIP) [(Linux self extracting archive)](fastcmix.archive9) is a free, open source Hutter prize entry by Saurabh Kumar, Apr. 20, 2023. It is a speed optimization of cmix-hp and starlit. It is a self extracting archive (archive9) for 64 bit Linux, size 113,746,218 bytes, that creates enwik9. Compression was not tested. Extraction time was 190,507 s at 88% CPU on a Lenovo 82HT Core i7-1165G7, 2.80 GHz, 4 cores, 8 threads, 16 GB under Ubuntu in Windows 11/WSL. Extraction time was 121,971 s at 99% CPU on an AMD Ryzon 7-3700x, 3.6 GHZ, 8 cores, 16 threads, 64 GB. In both cases, it runs in 1 thread.
 
 ### .1149 starlit
 
@@ -1073,35 +988,31 @@ Changes to HP-2017 (phda9) enwik8-specific transforms
 
 <!-- -->
 
-
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp   Mem Alg Note
     -------           -------                     ----------  -----------  -----------  -----------  ----- -----   --- --- ----
     starlit 10 May 2021                                       115,093,300          0 xd 115,093,300        273600  9910 CM  90
     starlit 31 May 2021                           15,215,107  114,951,433          0 xd 114,951,433 173953 171682 10233 CM  89
 
-<span id="1165"></span>
-
 ### .1165 phda9
 
-[phda](http://qlic.altervista.org/phda9.zip) 1.0 [(discussion)](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=55210&viewfull=1#post55210) is the public version of a winning Hutter prize submission dated Dec. 15, 2017 by Alexander Rhatushnyak. There are Windows and Linux executables, no source.
+[phda](http://qlic.altervista.org/phda9.zip) 1.0 [(discussion)](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=55210&amp;viewfull=1#post55210) is the public version of a winning Hutter prize submission dated Dec. 15, 2017 by Alexander Rhatushnyak. There are Windows and Linux executables, no source.
 
 The [original prize winning version](HP_2017_October.rar) is a 64 bit Linux decompressor (no source) and compressed enwik8 as a RAR archive, awarded Nov. 4, 2017, posted Aug. 12, 2019. Archive plus decompressor size is 15,284,944 bytes. It uses 1 GB memory and a 176 MB scratch file. There is a version that uses only RAM.
 
-[phda9 1.2](http://qlic.altervista.org/phda9.zip) [(discussion)](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=56332&viewfull=1#post56332) was released Mar. 13, 2018.
+[phda9 1.2](http://qlic.altervista.org/phda9.zip) [(discussion)](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=56332&amp;viewfull=1#post56332) was released Mar. 13, 2018.
 
-[phda9 1.3](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=56588&viewfull=1#post56588) was released Apr. 21, 2018. The decompressor size for enwik8 is different (557050 bytes) because the dictionary is loosely compressed in the decompressor instead of in the compressed file.
+[phda9 1.3](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=56588&amp;viewfull=1#post56588) was released Apr. 21, 2018. The decompressor size for enwik8 is different (557050 bytes) because the dictionary is loosely compressed in the decompressor instead of in the compressed file.
 
-[phda9 1.4](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=56819&viewfull=1#post56819) was released May 20, 2018. This is mainly a bug fix version.
+[phda9 1.4](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=56819&amp;viewfull=1#post56819) was released May 20, 2018. This is mainly a bug fix version.
 
-[phda9 1.5](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=57502&viewfull=1#post57502) was released Aug. 1, 2018. enwik8 uses a separate decompressor with a size of 557415 bytes.
+[phda9 1.5](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=57502&amp;viewfull=1#post57502) was released Aug. 1, 2018. enwik8 uses a separate decompressor with a size of 557415 bytes.
 
-[phda9 1.6](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=58505&viewfull=1#post58505) was released Oct. 20, 2018. enwik8 uses a separate decompressor with a size of 564616 bytes.
+[phda9 1.6](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=58505&amp;viewfull=1#post58505) was released Oct. 20, 2018. enwik8 uses a separate decompressor with a size of 564616 bytes.
 
-[phda9 1.7](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=59310&viewfull=1#post59310) was released Feb. 18, 2019. enwik8 uses a separate decompressor with a size of 565,352 bytes.
+[phda9 1.7](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=59310&amp;viewfull=1#post59310) was released Feb. 18, 2019. enwik8 uses a separate decompressor with a size of 565,352 bytes.
 
-[phda9 1.8](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=60777&viewfull=1#post60777) was released July 4, 2019. enwik8 uses a separate decompressor with a size of 558,298 bytes.
-
+[phda9 1.8](https://encode.su/threads/2858-Hutter-Prize-4-17-improvement-is-here?p=60777&amp;viewfull=1#post60777) was released July 4, 2019. enwik8 uses a separate decompressor with a size of 558,298 bytes.
 
                 Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp   Decomp   Mem   Notes
@@ -1115,19 +1026,14 @@ The [original prize winning version](HP_2017_October.rar) is a 64 bit Linux deco
     phda9  1.7               15,023,870  116,940,874     43,274 xd 116,984,148   83712  87596   4996  83
     phda9  1.8               15,010,414  116,544,849     42,944 xd 116,587,793   86182  86305   6319  83
 
-<span id="1225"></span>
-
 ### .1225 gmix
 
 [gmix](https://github.com/byronknoll/gmix) is a free, open source, experimental file compressor released Nov 18 2024 intended to serve as an experimental base for large language models. It is a successor to cmix with modifications to allow text generation with learning turned off to prevent the output from degrading to repetitive loops. The program runs in Linux or Windows as a single thread without GPU. The program size is the zipped source code for decompression only.
-
 
                 Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp   Decomp   Mem   Notes
     -------       -------    ----------  -----------  -----------  -----------  ------ ------  -----  -----
     gmix v1                  16,246,629  122,336,013    182,085 sd 122,518,098  73986   70552  3751 CM  83
-
-<span id="1250"></span>
 
 ### .1250 paq8px_v206fix1
 
@@ -1139,7 +1045,7 @@ paq1 (Matt Mahoney, Jan. 6, 2001) replaces the neural network in p5, p6, p12 wit
 
 paq6 (Matt Mahoney and Serge Osnach, Dec. 30, 2003) evolved as a series of improvements to paq1. It is described in M. Mahoney, [*Adaptive Weighing of Context Models for Lossless Data Compression*](cs200516.pdf), Florida Tech. Technical Report CS-2005-16, 2005. The most significant improvements are replacing the fixed model weights with adaptive linear mixing (Matt Mahoney), and SSE (secondary symbol estimation) postprocessing on the output probability, and modeling of sparse contexts (Serge Osnach). Other models were added for x86 executable code, and automatic detection of fixed length records in binary data. Intermediate versions can be found [here](paq.html).
 
-paqar 4.5 (Alexander Rhatushnyak, Feb. 13, 2006) is the last of a long series of improvements to paq6 by Alexander Rhatushnyak (paqar: multimixer model, .exe preprocessor, other model improvements), Przemyslaw Skibinski (WRT text preprocessing), Berto Destasio (model tuning), Fabio Buffoni (speed optimizations), David. A Scott (arithmetic coder optimizations), Jason Schmidt (model improvements), and Johan de Bock (compiler optimizations). For text, the biggest improvement was from WRT (Word Reducing Transform), which replaces words with shorter codes from an external English dictionary to PAsQDa 1.0 on Jan. 18, 2005. WRT is described in P. Skibiński, Sz. Grabowski, and S. Deorowicz, [*Revisiting dictionary-based compression*](http://www.ii.uni.wroc.pl/~inikep/papers/05-RevisitingDictCompr.pdf), Software - Practice & Experience, 35 (15), pp. 1455-1476, December 2005. There were a great number of versions by many contributors, mostly in 2004 when the PAQ series moved to the top of most compression benchmarks and attracted interest. Prior to PAQ, the top ranked programs were generally closed source.
+paqar 4.5 (Alexander Rhatushnyak, Feb. 13, 2006) is the last of a long series of improvements to paq6 by Alexander Rhatushnyak (paqar: multimixer model, .exe preprocessor, other model improvements), Przemyslaw Skibinski (WRT text preprocessing), Berto Destasio (model tuning), Fabio Buffoni (speed optimizations), David. A Scott (arithmetic coder optimizations), Jason Schmidt (model improvements), and Johan de Bock (compiler optimizations). For text, the biggest improvement was from WRT (Word Reducing Transform), which replaces words with shorter codes from an external English dictionary to PAsQDa 1.0 on Jan. 18, 2005. WRT is described in P. Skibiński, Sz. Grabowski, and S. Deorowicz, [*Revisiting dictionary-based compression*](http://www.ii.uni.wroc.pl/~inikep/papers/05-RevisitingDictCompr.pdf), Software - Practice &amp; Experience, 35 (15), pp. 1455-1476, December 2005. There were a great number of versions by many contributors, mostly in 2004 when the PAQ series moved to the top of most compression benchmarks and attracted interest. Prior to PAQ, the top ranked programs were generally closed source.
 
 [paq8f](paq8f.zip) (Matt Mahoney, Feb. 28, 2006) evolved from paq7 (Dec. 24, 2005) as a complete rewrite of paq6/paqar. The important improvements were replacing the adaptive linear mixing of models with a neural network (coded in MMX assembler), a more memory-efficient mapping of contexts to bit histories using a cache-aligned hash table, adaptive mapping of bit histories to probabilities, and models for bmp, tiff, and jpeg images. It models text using whole-word contexts and case folding, like all versions back to p12, but lacks WRT text preprocessing. It served as a baseline for the Hutter prize. Details are in the source code comments.
 
@@ -1187,7 +1093,7 @@ paq8h (Alexander Rhatushnyak, Mar. 24, 2006) added additional contexts to the ne
 
 [paq8p3 v2](http://www.encode.su/forum/showthread.php?p=6440) is by KZ, Apr. 21, 2009.
 
-[paq8px_v60_turbo](http://www.encode.su/forum/attachment.php?attachmentid=909&d=1247346512) [(source code and discussion)](http://www.encode.su/forum/showthread.php?t=342) was by Jan Ondrus (with contributions from many others), June 20, 2009, and speed optimized by LovePimple on July 11, 2009. By default the turbo version runs in high priority under Windows, but was tested at normal priority. The v60 version was released after a long period of development beginning with v1 on Apr. 25, 2009. Development was aimed mostly at improving x86, image and wav compression. Decompression was not verified.
+[paq8px_v60_turbo](http://www.encode.su/forum/attachment.php?attachmentid=909&amp;d=1247346512) [(source code and discussion)](http://www.encode.su/forum/showthread.php?t=342) was by Jan Ondrus (with contributions from many others), June 20, 2009, and speed optimized by LovePimple on July 11, 2009. By default the turbo version runs in high priority under Windows, but was tested at normal priority. The v60 version was released after a long period of development beginning with v1 on Apr. 25, 2009. Development was aimed mostly at improving x86, image and wav compression. Decompression was not verified.
 
 [paq8px_v69](http://dhost.info/paq8/) was released Apr. 26, 2010.
 
@@ -1195,42 +1101,41 @@ paq8h (Alexander Rhatushnyak, Mar. 24, 2006) added additional contexts to the ne
 
 [paq8pxd_v2](http://encode.su/threads/1464-Paq8pxd-dict?p=28321#post28321) by kaitz (KZo) was released Feb. 11, 2012.
 
-[paq8pxd_v3](http://encode.su/attachment.php?attachmentid=1855&d=1330038239) by kaitz (KZo) was released Feb. 23, 2012. Modified im8model, base64 in email model, and fixes false image detection in enwik9.
+[paq8pxd_v3](http://encode.su/attachment.php?attachmentid=1855&amp;d=1330038239) by kaitz (KZo) was released Feb. 23, 2012. Modified im8model, base64 in email model, and fixes false image detection in enwik9.
 
-[paq8pxd_v4](http://encode.su/attachment.php?attachmentid=1930&d=1334855042) by kaitz was released Apr. 19, 2012. Adds 4 bit bmp model, base64 fixes, combines WRT source code and has other fixes.
+[paq8pxd_v4](http://encode.su/attachment.php?attachmentid=1930&amp;d=1334855042) by kaitz was released Apr. 19, 2012. Adds 4 bit bmp model, base64 fixes, combines WRT source code and has other fixes.
 
-[paq8pxd_v5](http://encode.su/attachment.php?attachmentid=2281&d=1366302563) by kaitz was released Apr. 18, 2013.
+[paq8pxd_v5](http://encode.su/attachment.php?attachmentid=2281&amp;d=1366302563) by kaitz was released Apr. 18, 2013.
 
 [paq8pxd_v7](http://encode.su/threads/1464-Paq8pxd-dict) by kaitz was released Aug. 14, 2013.
 
-[paq8pxd_v8](http://encode.su/threads/1464-Paq8pxd-dict?p=38824&viewfull=1#post38824) by kaitz was a temporary release on June 16, 2014. It was still under development to fix bugs causing it to fail on JPEG and WAV input, but there were no errors for enwik8 or enwik9. To test, it was compiled from source under 64 bit Ubuntu using g++ 4.8.1 -O3.
+[paq8pxd_v8](http://encode.su/threads/1464-Paq8pxd-dict?p=38824&amp;viewfull=1#post38824) by kaitz was a temporary release on June 16, 2014. It was still under development to fix bugs causing it to fail on JPEG and WAV input, but there were no errors for enwik8 or enwik9. To test, it was compiled from source under 64 bit Ubuntu using g++ 4.8.1 -O3.
 
-[paq8pxd_v10fix](http://encode.su/threads/1464-Paq8pxd-dict?p=38948&viewfull=1#post38948) by kaitz was released June 21, 2014. It was compiled from source under 64 bit Ubuntu, g++ 4.8.1 -O3.
+[paq8pxd_v10fix](http://encode.su/threads/1464-Paq8pxd-dict?p=38948&amp;viewfull=1#post38948) by kaitz was released June 21, 2014. It was compiled from source under 64 bit Ubuntu, g++ 4.8.1 -O3.
 
 [paq8pxd_v12](http://encode.su/threads/1464-Paq8pxd-dict?p=39668#post39668) by kaitz was released July 28, 2014. It was compiled from source under 64 bit Ubuntu, g++ 4.8.1 -O3.
 
-[paq8pxd_v12-skbuild](http://encode.su/threads/1464-Paq8pxd-dict?p=39814&viewfull=1#post39814), Aug. 9, 2014, is a 64 bit port of paq8pxd_v12 by Skymmer with work by AlexDoro adding options -9 and -10, each of which doubles memory usage from the previous level.
+[paq8pxd_v12-skbuild](http://encode.su/threads/1464-Paq8pxd-dict?p=39814&amp;viewfull=1#post39814), Aug. 9, 2014, is a 64 bit port of paq8pxd_v12 by Skymmer with work by AlexDoro adding options -9 and -10, each of which doubles memory usage from the previous level.
 
-[paq8pxd_v13_x64](http://encode.su/threads/1464-Paq8pxd-dict?p=40113&viewfull=1#post40113) is the 64 bit compile by Skymmer of [paq8pxd_v13fix3](http://encode.su/threads/1464-Paq8pxd-dict?p=40109&viewfull=1#post40109) by kaitz on Aug. 26, 2014. It supports levels up to 15 using 25955 MB memory.
+[paq8pxd_v13_x64](http://encode.su/threads/1464-Paq8pxd-dict?p=40113&amp;viewfull=1#post40113) is the 64 bit compile by Skymmer of [paq8pxd_v13fix3](http://encode.su/threads/1464-Paq8pxd-dict?p=40109&amp;viewfull=1#post40109) by kaitz on Aug. 26, 2014. It supports levels up to 15 using 25955 MB memory.
 
-[paq8pxd_v15](http://encode.su/threads/1464-Paq8pxd-dict?p=40523&viewfull=1#post40523) was released Sept. 17, 2014. It has options -s1...-s15 and -f1...-f15 which mean slow or fast respectively. Higher levels use more memory. Faster methods use fewer models. Levels 9 and higher require a 64 bit compile. To test, the program was compiled with g++ 4.8.2 for 64 bit Ubuntu with option -O3.
+[paq8pxd_v15](http://encode.su/threads/1464-Paq8pxd-dict?p=40523&amp;viewfull=1#post40523) was released Sept. 17, 2014. It has options -s1...-s15 and -f1...-f15 which mean slow or fast respectively. Higher levels use more memory. Faster methods use fewer models. Levels 9 and higher require a 64 bit compile. To test, the program was compiled with g++ 4.8.2 for 64 bit Ubuntu with option -O3.
 
-[paq8pxd_v12_biondivers1_x64](http://encode.su/threads/1464-Paq8pxd-dict?p=40972&viewfull=1#post40972) is a 64 bit build of v12 by Luca Biondi, Oct. 27, 2014.
+[paq8pxd_v12_biondivers1_x64](http://encode.su/threads/1464-Paq8pxd-dict?p=40972&amp;viewfull=1#post40972) is a 64 bit build of v12 by Luca Biondi, Oct. 27, 2014.
 
-[paq8pxd_v18](http://encode.su/threads/1464-Paq8pxd-dict?p=49033&viewfull=1#post49033) by kaitz was released July 18, 2016. Options -{qfs} select quick, fast, slow, followed by a number selecting memory usage.
+[paq8pxd_v18](http://encode.su/threads/1464-Paq8pxd-dict?p=49033&amp;viewfull=1#post49033) by kaitz was released July 18, 2016. Options -{qfs} select quick, fast, slow, followed by a number selecting memory usage.
 
-[paq8px_v77](https://encode.su/threads/342-paq8px?p=53244&viewfull=1#post53244) was released July 10, 2017.
+[paq8px_v77](https://encode.su/threads/342-paq8px?p=53244&amp;viewfull=1#post53244) was released July 10, 2017.
 
-[paq8px_v32 and pax8pxd_v96](https://encode.su/threads/1464-Paq8pxd-dict?p=53999&viewfull=1#post53999) with DRT and split preprocessing of enwik9 were released Aug. 29, 2017.
+[paq8px_v32 and pax8pxd_v96](https://encode.su/threads/1464-Paq8pxd-dict?p=53999&amp;viewfull=1#post53999) with DRT and split preprocessing of enwik9 were released Aug. 29, 2017.
 
-[paq8pxd_v47](https://encode.su/threads/1464-Paq8pxd-dict?p=56327&viewfull=1#post56327) was released Mar. 18, 2018.
+[paq8pxd_v47](https://encode.su/threads/1464-Paq8pxd-dict?p=56327&amp;viewfull=1#post56327) was released Mar. 18, 2018.
 
-[paq8pxd_v48_bwt1](https://encode.su/threads/1464-Paq8pxd-dict?p=57634&viewfull=1#post57634) was released Aug. 9, 2018.
+[paq8pxd_v48_bwt1](https://encode.su/threads/1464-Paq8pxd-dict?p=57634&amp;viewfull=1#post57634) was released Aug. 9, 2018.
 
 paq8pxd_v61 was released Feb. 23, 2019. [Resplit package](https://www.datafilehost.com/d/010c3d90).
 
-[paq8px_v206fix1](https://encode.su/threads/342-paq8px?p=74585&viewfull=1#post74585) was released on June 6, 2022 by Zoltán Gotthardt. As most paq8px versions it doesn't specifically target enwik9. That is, it doesn't have enwik-specific models, it doesn't preprocess enwik8/enwik9 and it doesn't reorder articles either. Memory options range from -1 (146 MB) to -12 (28 GB), optional parameters may be added to use an LSTM model (L), to use adaptive learning rate (A, which hurts enwik results), to load dictionary files to pre-train the Normal, Word and Text models before compression (T), to load a pre-trained LSTM repository to pre-train the LSTM model before compression (E) or to use the paq8px executable itself to pre-train the Normal model. All these optional switches (and some of their combinations) were tested at memory level 12. About the results:
-
+[paq8px_v206fix1](https://encode.su/threads/342-paq8px?p=74585&amp;viewfull=1#post74585) was released on June 6, 2022 by Zoltán Gotthardt. As most paq8px versions it doesn't specifically target enwik9. That is, it doesn't have enwik-specific models, it doesn't preprocess enwik8/enwik9 and it doesn't reorder articles either. Memory options range from -1 (146 MB) to -12 (28 GB), optional parameters may be added to use an LSTM model (L), to use adaptive learning rate (A, which hurts enwik results), to load dictionary files to pre-train the Normal, Word and Text models before compression (T), to load a pre-trained LSTM repository to pre-train the LSTM model before compression (E) or to use the paq8px executable itself to pre-train the Normal model. All these optional switches (and some of their combinations) were tested at memory level 12. About the results:
 
     s  = zipped source
     sd = zipped source + paq8px-compressed dictionary and repository files
@@ -1245,7 +1150,6 @@ paq8pxd_v61 was released Feb. 23, 2019. [Resplit package](https://www.datafileho
     221,311 = paq8px -12 english.rnn
 
 Options select memory usage as shown in the table. Early versions took no options. Most versions were not tested on enwik9 due to their slow speed.
-
 
                Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program      Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp  Decomp  Mem Note
@@ -1302,7 +1206,7 @@ Options select memory usage as shown in the table. Early versions took no option
                     -8      16,847,903  136,777,893     72,976 s  136,850,869  82822        1658  29
     paq8pxd_v4      -8      16,642,941  135,027,170     67,766 s  135,094,936  88409        1633  29
     paq8pxd_v5      -8      16,699,597                  67,745 s              114960 116450 1633  26
-    paq8pxd_v7      -8      16,606,773  134,791,909     70,210 s  134,862,119  93751        1633  29        
+    paq8pxd_v7      -8      16,606,773  134,791,909     70,210 s  134,862,119  93751        1633  29
     paq8pxd_v8      -8      16,607,759  134,781,085     72,059 s  134,853,144  59387  54611 1521  48
     paq8pxd_v10fix  -8      16,607,760  134,780,308     72,382 s  134,852,690  37177  54433 1633  48
     paq8pxd_v12     -8      16,577,460  134,452,453     81,196 s  134,533,649  54812  54506 1586  48
@@ -1335,8 +1239,6 @@ Options select memory usage as shown in the table. Early versions took no option
     paq8px_v206fix1 -12LT   15,799,749  124,619,348    512,427 sd 125,131,775  507007 514197  28151  92
     paq8px_v206fix1 -12L    15,849,084  124,696,410    402,949 s  125,099,359  291916 294847  28151  93
 
-<span id="1277"></span>
-
 ### .1277 durilca
 
 [durilca](http://www.compression.ru/ds/) and durilca'light 0.5 by Dmitry Shkarin (Apr. 1, 2006) are closed source, experimental command line file compressors based on ppmd/ppmonstr with filters for text, exe, and data with fixed length records (wav, bmp, etc). durilca'light is a faster version with less compression. Unfortunately both crash on enwik9. Decompression is verified on enwik8.
@@ -1349,12 +1251,10 @@ The -m700 option selects 700 MB of memory. (It appears to use substantially more
 
 [durilca4linux_2](DURILCA4Linux_2.rar) (Oct. 16, 2006) is a closed source Linux version specialized for this benchmark. It includes a warning that use on other files may cause data loss. It requires AMD64 Linux and 3 GB of memory (2 GB for enwik8). The decompresser files (EnWiki.dur and UnDur) are contained within a 241,322 byte zip file in the rar distribution. To compress:
 
-
       ./DURILCA d EnWiki.dur
       ./DURILCA e -m1800 -o10 -t2 enwik9
 
 To decompress:
-
 
       ./UnDur EnWiki.dur
       ./UnDur enwik9.dur
@@ -1371,11 +1271,10 @@ The first step extracts a compressed dictionary. It is organized in a similar ma
 
 [durilca4_decoder](durilca4_decoder.zip) is a new dictionary for durilca'kingsize (above), Nov. 12, 2009. It is reported as "durilca'kingsize_4" below. Decompression time is reported to be 1411.88 sec with "durilca d" and 1796.98 sec with "UnDur". enwik8 compresses with 1200 MB (-m1200) in 157.38 sec.
 
-
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp   Notes
-    -------           -------                     ----------  -----------  -----------  -----------  ----- -----   -----  
-    durilca'light 0.5   -m650  -o12               21,089,993  178,562,475  1,495,422 x  180,057,897   1227 (fails)  
+    -------           -------                     ----------  -----------  -----------  -----------  ----- -----   -----
+    durilca'light 0.5   -m650  -o12               21,089,993  178,562,475  1,495,422 x  180,057,897   1227 (fails)
     durilca 0.5         -m700  -o12 -t0           19,227,202  162,117,578     74,292 x  162,191,870   4140 (fails)
                         -m800  -o128              19,321,003  164,298,178     74,292 x  165,372,470   7718 (fails)
                         -m700  -o12 -t2(3)        18,520,589    (fails)    1,507,312 x                3330  3940
@@ -1408,12 +1307,9 @@ The first step extracts a compressed dictionary. It is organized in a similar ma
                                                   16,209,167  127,377,411                             1788 1802     34
                         -m13000 -o41 -t2          16,209,219  127,376,595    406,700 xd 127,783,295   1341 1466     109
 
-<span id="1292"></span>
-
 ### .1292 fxv
 
 [fxv](https://github.com/kaitz/fxv) [(discussion)](https://encode.su/threads/4339-fxv) is a free, open source (GPL v2) experimental archiver by kaitz, Nov. 26, 2024. It is based on paq8pxv with configurable models described in a .pxv file (selected by -c) and just in time model compilation for x86 (selected by -j). -t1 says to run in 1 thread. -w says not to store the models in the archive, making it necessary to specify the .cfg file during decompression. There can be multiple streams with different models. The dictionary (included in the zipped compressor size) must be present at decompression with the fxcm1 model. -1 is the command to compress. The first two rows of the table are results for config files simulating lpaq1 and fpaq0, and give similar compression ratios.
-
 
     Program         Options              enwik8      enwik9     zip size      Total      Comp   Deco  Cmem Dmem  Alg  Note
     --------        -----------        ----------  -----------  ---------  -----------   ----   ----  ---- ---- ----  ----
@@ -1421,16 +1317,13 @@ The first step extracts a compressed dictionary. It is organized in a similar ma
     fxv v1   -1 -t1 -w -j -cfpaq0.pxv  63,376,137  641,256,112    494,797  641,256,112    555            7      CM    102
     fxv v1   -1 -j -w -cfxcm1.pxv      15,946,608  128,804,372    494,797  129,299,169  20763         1628      CM    102
 
-<span id="1301"></span>
-
 ### .1301 cmve
 
 [cmv](http://encode.su/threads/2284-CMV) 00.01.00 is a free, closed source, experimental file compressor for 32 bit Windows by Mauro Vezzosi, Sept. 6, 2015. It uses context mixing. Option "2,3,+" selects max compression (2), max memory (3), and a large set of models (+). A hex bitmap for this argument turns individual models on or off. Note 48 timings are for enwik8 only.
 
 cmv 00.01.01 was released Jan. 10, 2016. It is compatible with 00.01.00 and does not change the compression ratio.
 
-[cmve 0.2.0](https://encode.su/threads/2284-CMV?p=55104&viewfull=1#post55104) was released Nov. 28, 2017.
-
+[cmve 0.2.0](https://encode.su/threads/2284-CMV?p=55104&amp;viewfull=1#post55104) was released Nov. 28, 2017.
 
     Program         Options              enwik8      enwik9     zip size      Total      Comp   Deco  Cmem Dmem  Alg  Note
     --------        -----------        ----------  -----------  ---------  -----------   ----   ----  ---- ---- ----  ----
@@ -1439,8 +1332,6 @@ cmv 00.01.01 was released Jan. 10, 2016. It is compatible with 00.01.00 and does
                     -m2,3,0x03ededff   18,153,319                                      720000        ~3900        CM   75
     cmv 00.01.01    -m2,3,0x03ed7dfb   18,122,372  149,357,765   77,404 x  149,435,169 426162 394855  3335 3335   CM   75
     cmve 0.2.0      -m2,3,0x7fed7dfd   16,424,248  129,876,858  307,787 x  130,184,645 1140801       19963        CM   81
-
-<span id="1323"></span>
 
 ### .1323 paq8hp12any
 
@@ -1476,7 +1367,6 @@ paq8hp10any [(source code)](paq8hp10s.rar), Mar. 31, 2007, by Alexander Rhatushn
 
 paq8hp11 [(mirror)](http://artst.narod.ru/b/paq8hp11.zip) by Alexander Rhatushnyak, Apr. 30, 2007, is a Hutter prize entry. paq8hp11.exe is 99,816 bytes. Like paq8hp10, it works only with the -7 option.
 
-
       To compress:   paq8hp11 -7 enwik8.paq8hp11 enwik8
       To decompress: paq8hp11 enwik8.paq8hp11
 
@@ -1489,7 +1379,6 @@ paq8hp12any ([source code](paq8hp12any_src.rar)) by Alexander Rhatushnyak, May 2
 [paq8hp12any](paq8hp12any_src.zip) was updated on Jan. 9, 2009 to fix a compiler issue and add a 64 bit Linux version. Compressed file format was not changed. It was not retested.
 
 Options select memory usage as shown in the table.
-
 
                Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program      Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp  Decomp  Mem Note
@@ -1528,7 +1417,6 @@ xml-wrt prepends the dictionary to its output. To make the comparison fair, the 
 
 The uncompressed size of each dictionary for paq8hp1 through paq8hp4 is 398,210 bytes. They contain identical words, but in different order. The first two dictionaries are identical. They compress smaller because they are sorted alphabetically. The dictionary for paq8hp5 is 411,681 bytes. It contains all of the words in the first 4 dictionaries plus 1280 new words (44,880 total).
 
-
     Preprocessor    Compressor                 enwik8     dict      total    dict+enwik8
     ------------    ----------               ----------  -------  ----------  ---------
     paq8hp1 -0    | ppmonstr J -m1650 -o64   18,322,077   81,190  18,403,267  18,403,991
@@ -1546,7 +1434,7 @@ The transform done by paq8hp1 through paq8hp5 is based on WRT by Przemyslaw Skib
 
 - The input is parsed into seqences of all uppercase letters or all lowercase letters, or one uppercase letter followed by lowercase letters, e.g. "THE", "the", or "The".
 - All uppercase words are prefixed by a special symbol (0E hex in paq8hp3, paq8hp4, paq8hp5). If a lowercase letter follows with no intervening characters (e.g. "THEre", then a special symbol (0C hex) marks the end. (e.g. 0E "the" 0C "re").
-- Capitalized words are prefixed with 7F hex (paq8hp3) or 40 hex (paq8hp4, paq8hp5) (e.g. "The" -\> 40 "the").
+- Capitalized words are prefixed with 7F hex (paq8hp3) or 40 hex (paq8hp4, paq8hp5) (e.g. "The" -\&gt; 40 "the").
 - All letters are converted to lower case.
 - Words are looked up in the dictionary. The first 80 words in the dictionary are coded with 1 byte: 80, 81, ... CF (hex).
 - The next 2560 words (paq8hp1-4) or 3840 words (paq8hp5) are coded with 2 bytes: D080, D081, ... EFCF (paq8hp1-4), or D080, ... FFCF (paq8hp5).
@@ -1556,7 +1444,7 @@ The transform done by paq8hp1 through paq8hp5 is based on WRT by Przemyslaw Skib
 - If no matching word, prefix, or suffix is found, the word is spelled. Capitalization coding occurs regardless.
 - Any input bytes with special meaning are escaped by prefixing with 06: 06, 0C, 0E, 40 or 7F, 80-FF.
 
-WRT has additional capabilities depending on input, such as skipping encoding if little or no text is detected. The dictionary format is one word per line (linefeed only) with a 13 line header. <span id="1355"></span>
+WRT has additional capabilities depending on input, such as skipping encoding if little or no text is detected. The dictionary format is one word per line (linefeed only) with a 13 line header.
 
 ### .1355 emma
 
@@ -1564,8 +1452,7 @@ WRT has additional capabilities depending on input, such as skipping encoding if
 
 emma v0.1.4 was released Mar. 13, 2016. For testing, the text model was increased to 256 MB. A DMC model (8 MB) was added. The non-text related models were turned off: x86, image, audio, JPEG, GIF. All transforms (x86, RGB, delta) were turned off.
 
-emma 0.1.6 ( [discussion](http://encode.su/threads/2459-EMMA-Context-Mixing-Compressor?p=47301&viewfull=1#post47301)) was released Mar. 27, 2016. It was tested by splitting enwik9 into parts using hsplit to move the highly compressible middle part to the end. Then the reordered file was then processed using drt dictionary processing (see [lpaq9m](#1440%3Ch3)) instead of emma's built in dictionary and then compressed with emma with maximum compression and memory options (like below) except that dictionary processing was turned off. The decompressor size includes drt.exe, lpqdict0.dic, hsplit.exe and a BAT file to restore the original order, all compressed with emma, then those files plus emma.exe (without dictionaries) compressed into a zip archive. Specifically, enwik9 was prepared:
-
+emma 0.1.6 ( [discussion](http://encode.su/threads/2459-EMMA-Context-Mixing-Compressor?p=47301&amp;viewfull=1#post47301)) was released Mar. 27, 2016. It was tested by splitting enwik9 into parts using hsplit to move the highly compressible middle part to the end. Then the reordered file was then processed using drt dictionary processing (see [lpaq9m](#1440%3Ch3)) instead of emma's built in dictionary and then compressed with emma with maximum compression and memory options (like below) except that dictionary processing was turned off. The decompressor size includes drt.exe, lpqdict0.dic, hsplit.exe and a BAT file to restore the original order, all compressed with emma, then those files plus emma.exe (without dictionaries) compressed into a zip archive. Specifically, enwik9 was prepared:
 
     fsplit32 enwik9 en1 586000000
     fsplit32 en1.1 en2 480000000
@@ -1581,7 +1468,6 @@ emma 0.1.6 ( [discussion](http://encode.su/threads/2459-EMMA-Context-Mixing-Comp
     del enwik9o
 
 before compression with emma, then restored after decompression:
-
 
     drt enwik9o.drt enwik9o d
     fsplit32 enwik9o en1o 894000000
@@ -1599,7 +1485,6 @@ before compression with emma, then restored after decompression:
 The command `hsplit input output N` means produce output.1, output.2, etc. each of size N bytes.
 
 emma 0.1.12 was released July 10, 2016. There are 32 and 64 bit versions. The 64 bit version can use more memory. Settings were as follows:
-
 
                 x64     x86
     Memory          2048 MB     512 MB
@@ -1629,10 +1514,9 @@ emma 0.1.12 was released July 10, 2016. There are 32 and 64 bit versions. The 64
     Delta coding        off     off
     Dictionaries        English     English
 
-[emma 0.1.22](https://encode.su/threads/2459-EMMA-Context-Mixing-Compressor?p=51783&viewfull=1#post51783) was released Feb. 12, 2017. Settings: all settings = MAX, eceept: image and audio models = off, use fast mode on long matches = off, xml=on, x86model=off, x86 exe code = off, delta coding = off, dictionary = off, ppmd memory = 1024, ppmd order = 14
+[emma 0.1.22](https://encode.su/threads/2459-EMMA-Context-Mixing-Compressor?p=51783&amp;viewfull=1#post51783) was released Feb. 12, 2017. Settings: all settings = MAX, eceept: image and audio models = off, use fast mode on long matches = off, xml=on, x86model=off, x86 exe code = off, delta coding = off, dictionary = off, ppmd memory = 1024, ppmd order = 14
 
-[emma 1.23](https://encode.su/threads/1464-Paq8pxd-dict?p=53999&viewfull=1#post53999) was released Aug. 29, 2017. It uses ppmd_mod v3a by Shelwein and is preprocessed with DRT. EMMA 1.23 settings: all settings = MAX, eceept: image and audio models = off, use fast mode on long matches = off, xml=on, x86model=off, x86 exe code = off, delta coding = off, dictionary = off, ppmd memory = 1024, ppmd order = 14
-
+[emma 1.23](https://encode.su/threads/1464-Paq8pxd-dict?p=53999&amp;viewfull=1#post53999) was released Aug. 29, 2017. It uses ppmd_mod v3a by Shelwein and is preprocessed with DRT. EMMA 1.23 settings: all settings = MAX, eceept: image and audio models = off, use fast mode on long matches = off, xml=on, x86model=off, x86 exe code = off, delta coding = off, dictionary = off, ppmd memory = 1024, ppmd order = 14
 
     Program               enwik8      enwik9    program size      total     Comp  Decomp Mem  Alg Note
     -------             ----------  ----------  ------------  -----------   ----- ------ ---- --- ----
@@ -1644,20 +1528,15 @@ emma 0.1.12 was released July 10, 2016. There are 32 and 64 bit versions. The 64
     emma 0.1.22         16,679,420  135,169,967  1,302,363 xd 136,472,330   86187        3824 CM  81
     drt|emma 1.23       16,523,517  134,164,521  1,358,251 xd 135,522,772   73006 67097  3800 CM  81
 
-<span id="1414"></span>
-
 ### .1414 gleipnir
 
 [gleipnir](https://github.com/ValisSowilo/Gleipnir) [1.0.2](https://github.com/ValisSowilo/Gleipnir/releases/tag/v1.0.2) is a free, open source (GPL) file compressor by Valis Sowilo, Sept. 24, 2026. It is a context mixing compressor with 27 models written in C. The options -9 -s1000 -t1 selects maximum compression level 9, segment size 1000 MB and 1 thread.
 
 [gleipnir 1.2.0](https://github.com/ValisSowilo/Gleipnir/releases/tag/v1.2.0) was released Oct. 9, 2026.
 
-
     Version            Options                     enwik8      enwik9         D size    Total       C time D time D mem    Note
     gleipnir 1.0.2    -9 -s1000 -t1               18,810,680  157,073,381     66,527 sd 157,139,908   3170  3150 3836 CM   116
     gleipnir 1.2.0    -9 -s1000 -t1 -m1           17,490,520  141,380,893     82,605 sd 141,463,498   5891  5403 5006 CM   116
-
-<span id="1422"></span>
 
 ### .1422 zpaq
 
@@ -1732,7 +1611,6 @@ The c command followed by the name of a configuration file creates a new archive
 
 [zp 1.00](zp100.zip) is a ZPAQ compatible archiver by Matt Mahoney, May 7, 2010. It is designed to have fewer options so it is easier to use. It has 3 compression levels: 1=fast, 2=mid, 3=max. It uses compiled ZPAQL code (like zpaq oc/ox) but without requiring an external C++ compiler to be installed. It automatically detects when an archive is compressed with one of these three models and decompresses with compiled code. Otherwise, it will decompress all other ZPAQ compatible archives with slower, interpreted code. Levels 2 and 3 are the same as zpaq mid.cfg and max.cfg. Only level 1 (fast) was tested because it uses a new model, [fast.cfg](fast.cfg), an ICM chain of length 2 with order 2 and 4 contexts. It is equivalent to compressing with zpaq ocfast.cfg.
 
-
                       Compression                          Compressed size      Decompresser  Total size   Time (ns/byte)
     Program            Options                           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------            -------                         ----------  -----------  -----------  -----------  ----- -----  --- --- ----
@@ -1766,7 +1644,6 @@ The version 0.01 distribution includes a 32 bit Windows executable and source co
 The test results shown below are for 2 machines, a 2.67 GHz Intel Core i7 M620 with 2 cores and 2 hyperthreads per core, running 64 bit Linux (note 48), and a 2.0 GHz Intel T3200 with 2 cores without hyperthreading running 32 bit Windows (note 26). The Linux version was compiled with g++ 4.4.4 -O3 -s -march=native -DNDEBUG. The Windows version used the distributed pzpaq.exe and pthreadGC2.dll. It was compiled with g++ 4.5.0 -O2 -s -march=pentiumpro -fomit-frame-pointer. Times shown are wall (real) times, not process times, in nanoseconds per byte.
 
 We observe the normal 3 way tradeoff between speed, memory, and compression. Compression levels -1, -2, and -3 require 38 MB, 112 MB, and 247 MB per thread respectively. The default is -2. -t selects the number of threads. The default is -t2. -b selects the block size. The default is the input size divided by the number of threads. The -m option limits memory usage in MB by reducing -t. The default is -m500. Selecting larger -m than required has no effect on compression, speed, or actual memory used. -m is only required with -3 -t3 or higher.
-
 
                                                 C/D time     C/D time
     Lev Thr Block      Memory      enwik8       Note 48      Note 26
@@ -1842,7 +1719,6 @@ Other changes: there is no longer an option to limit memory. The default number 
 
 Results are shown below for a 4 GB 2.66 GHz Core I7 M620 (note 40), which has 2 cores with 2 hyperthreads each. Run under Ubuntu 64 bit Linux. Compression and decompression times (wall times, ns/byte) are shown for 1 through 4 threads (-t1 through -t4) as the compression method (-m) and block size (-b) are varied. max_enwik9 runs in one thread in a single block.
 
-
     Compressor  Options        enwik8       enwik9       -t1        -t2        -t3        -t4     MB/thread
     ----------  --------     ----------  -----------  ---------  ---------  ---------  ---------  ----------
     zp 1.02     -m1 -b32     24,091,153  210,224,876   264  313   144  184   131  170   120  165   160
@@ -1857,7 +1733,6 @@ Results are shown below for a 4 GB 2.66 GHz Core I7 M620 (note 40), which has 2 
                 -m4 -b32     19,912,920  172,989,918  3567 3695  2075 2145  1966 2011  1868 1906   246
                 -m4 -b128    19,448,663  168,312,889  3578 3706  2156 2234  1984 2043  1875 1925   246
                 -m4 -b1024   19,448,663  165,887,518  3597 3732                                    246
-
 
                  Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -1888,7 +1763,6 @@ The codes are not compressed further. They are stored in the ZPAQ level 2 format
 
 Method 2 is also LZ77, but the codes are byte aligned and context modeled rather than coded directly. It also searches 4 order-7 context hashes and 4 order-4 hashes, rather than 8 order-4 hashes like method 1. Method 2 first codes as follows, according to the high 2 bits of the first byte:
 
-
       00 = literal of length 1..64, followed by uncompressed bytes.
       01 = match of length 4..11 and offset 1..2048.
       10 = match of length 1..64 and offset of 1..65536.
@@ -1898,11 +1772,9 @@ These codes are arithmetic coded using an indirect context model. The context de
 
 Method 3 uses a Burrows-Wheeler transform (BWT) using libdivsufsort-lite v2.0. This is equivalent to -m2 in older zpaq versions. The input bytes are sorted by their right contexts and compressed using an order 0-1 ICM-ISSE chain. The order 0 ICM (indirect context model) works as in method 2, taking only the previous bits of the current byte (MSB first) as context. The prediction is adjusted by an order-1 indirect secondary symbol estimator (ISSE). An ISSE maps its context (the previous byte and the leading bits of the current byte) to a bit history, and the history selects a pair of mixing weights to compute the weighted average of the constant 1 and the ICM output in the logistic domain, log(p/(1-p)). The output is converted back to linear, and the two weights are updated to reduce the prediction error in favor of the better model. In other words, the output is:
 
-
       p' := 1/(1 + exp(-w1*1 - w2*log(p/(1-p))))
 
 and after the bit is arithmetic coded, the weights w1 and w2 are updated:
-
 
       w1 := w1 + 1            * 0.001 * (bit - p')
       w2 := w2 + log(p/(1-p)) * 0.001 * (bit - p')
@@ -1914,7 +1786,6 @@ With method 4 you can give an argument like "-method 4 1" to double the memory a
 Methods 1, 2, and 3 only work in journaling and streaming mode, since they have a 16 MB block size limit. Method 4 and configuration files work in all modes.
 
 The following tests are on a 2.0 GHz T3200 with 2 cores. zpaq will automatically detect the number of cores and use the same number of compression or decompression threads, although this can be overridden.
-
 
                  Compression                 Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -1933,7 +1804,6 @@ The following tests are on a 2.0 GHz T3200 with 2 cores. zpaq will automatically
                 -method 4 4 -tiny        20,581,208  173,028,477    104,067 s  173,132,544   2107  2230 1654 CM    26
 
 [zpaq](http://mattmahoney.net/dc/zpaq.html) [v6.19](http://mattmahoney.net/dc/zpaq619.zip), Jan. 23, 2013, moves the -solid and -tiny modes into a separate program, zpaqd, and eliminates -streaming. It adds 5 more compression levels (0 through 9). -method 5 is max.cfg, a 22 component CM with some of the component sizes reduced to use about 225 MB per thread. -methods 6 through 9 each double the memory size (450 MB to 1.8 GB) and block size (32 MB to 256 MB). All levels except 0 (store uncompressed) have an E8E9 pre/post-processor. -methods 0 through 4 are unchanged.
-
 
                  Compression                 Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -1981,7 +1851,6 @@ BWT removes the block size limitation by removing the IBWT optimization of packi
 
 zpaq versions since v6.22 support custom context models through the command line. When compressing enwik8 and enwik9 the following models are automatically generated:
 
-
     Option    Equivalent
     ------    ----------
       -m 0    -m x4,0
@@ -2024,7 +1893,6 @@ The sequence of strings starting with letters followed by a comma-separated list
 
 -m is short for -method. -th 1 (-threads 1) selects 1 thread. The default on the test machine is 4 (2 cores + 2 hyperthreads). It is also used in decompression to reduce memory.
 
-
                  Compression                 Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
     -------     ------------             ----------  -----------  -----------  -----------  ----- -----  --- ---  ----
@@ -2045,7 +1913,6 @@ The following table shows compression with the config file [max5.cfg](max5.cfg) 
 
 [max6.cfg](max6.cfg) (Oct. 15, 2013) modifies max5 by rewriting the word model and adding models that count brackets ("\[" minus "\]" in range 0..2) and a column model (counts bytes after the last linefeed in range 0..64). It also changes the memory parameter from \$1 to \$3 so it can be passed to zpaq like "-m s10.0.5fmax6". This means to choose streaming mode (s), a block size of 2^10 MB (10), no preprocessing (0), pass 5 as \$3 selecting 14 GB (or 1 selecting 1.4 GB) using max6.cfg. For this test, tiny_unzpaq is used to extract when the decompresser is given as "sd" although either program could be used.
 
-
                  Compression                 Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
     -------     ------------             ----------  -----------  -----------  -----------  ----- -----  --- ---  ----
@@ -2059,7 +1926,6 @@ The following table shows compression with the config file [max5.cfg](max5.cfg) 
 
 [zpaq 6.50](zpaq650.zip), Mar. 21, 2014, uses 5 compression levels instead of 6. LZ77 when used in methods 2 and higher uses a suffix array to find matches. There are also other improvements in sorting files, grouping into blocks, detecting file type, detecting random data, and selecting compression algorithm based on type. Tests below used 4 threads.
 
-
                  Compression                 Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
     -------     ------------             ----------  -----------  -----------  -----------  ----- -----  --- ---  ----
@@ -2069,11 +1935,9 @@ The following table shows compression with the config file [max5.cfg](max5.cfg) 
                 -method 4                20,740,505  179,455,249     137,993 s 179,593,245    665   670 2200 CM    48
                 -method 5                19,625,015  168,590,741     137,993 s 168,728,730   2410  2419 3400 CM    48
 
-<span id="1436"></span>
-
 ### .1436 enwik9-mcm-reading-order
 
-[enwik9-mcm-reading-order 0.1.0](https://github.com/Optimatech-Labs-LLC/enwik9-mcm-reading-order/releases/tag/v0.1.0) is an open source compressor by Optimatech Labs, Nov. 24, 2026. We predict revision fields, repeated titles and link labels before running Mathieu Chartier's MCM 0.83 with -x11 and one text segment. The articles stay in their original order. The archive is 143,517,939 bytes plus a 106,866-byte decoder ZIP, totaling 143,624,805. Compression was 10:30 and decompression 10:28 on Linux with an Intel Xeon Gold 6548N, 32 vCPUs and 256 GiB of RAM. <span id="1440"></span>
+[enwik9-mcm-reading-order 0.1.0](https://github.com/Optimatech-Labs-LLC/enwik9-mcm-reading-order/releases/tag/v0.1.0) is an open source compressor by Optimatech Labs, Nov. 24, 2026. We predict revision fields, repeated titles and link labels before running Mathieu Chartier's MCM 0.83 with -x11 and one text segment. The articles stay in their original order. The archive is 143,517,939 bytes plus a 106,866-byte decoder ZIP, totaling 143,624,805. Compression was 10:30 and decompression 10:28 on Linux with an Intel Xeon Gold 6548N, 32 vCPUs and 256 GiB of RAM.
 
 ### .1440 drt\|lpaq9m
 
@@ -2131,7 +1995,6 @@ lpaq9i by Alexander Rasushnyak, June 13, 2008, works like lpaq9e. Run times are 
 
 [decmprs8](decmprs8.zpaq) is an update to the Hutter prize entry decomp8b by Alexander Ratushyak, May 23, 2009. Total size (not zipped) is 15,949,688 bytes. To decompress: decmprs8.exe archive8.dat enwik8
 
-
     Prog       Opt     enwik8      enwik9         prog       Total       Comp  Deco Mem  Alg Note
     ----       ---   ----------  -----------      ----     -----------   ----  ---- ---- --- ----
     lpaq1       9    19,755,948  164,508,919      6,676 x  164,515,595   3646  3594 1539 CM
@@ -2172,7 +2035,6 @@ drt may be combined with other compressors to improve compression. The following
 
 For drt 9j, the decompresser size is 149,468 and total size is 147,196,757.
 
-
         Compressors          options         enwik8    enwik9       Comp Mem8
     -------------------  ----------------  ----------  -----------  ---- ----
     drt 9i | ppmonstr J  -m1650 -r1 -o10   18,185,633  147,936,682  2509  825
@@ -2186,7 +2048,6 @@ For drt 9j, the decompresser size is 149,468 and total size is 147,196,757.
                          -m1650 -r1 -o64   18,120,770               2603
 
 The following shows the effects of drt from lpaq9m on enwik8. The first numeric column is the compressed size of enwik8. The second is the compressed size of the uncompressed dictionary (lpqdict0.dic, 465,210 bytes) concatentated with enwik8.drt (61,289,634 bytes) using compressor versions that were current as of June 26, 2010 unless indicated. The ratio shows the improvement due to preprocessing. The dictionary contains 44880 lowercase words. DRT replaces word occurrences with codes of 1 to 3 bytes and uses codes to indicate capitalized words or letters.
-
 
     Compressor    enwik8   dic+drt   ratio   Options (version)
     ----------   -------   --------  ------  -----------------
@@ -2242,24 +2103,21 @@ The following shows the effects of drt from lpaq9m on enwik8. The first numeric 
                 100000000  61289634  0.6129  (uncompressed)
     bwt         100000004  61289638  0.6129  (msufsort 3.1b)
 
-<span id="1449"></span>
-
 ### .1449 mcm
 
-[mcm v0.0](http://encode.su/threads/1732-New-CM-compressor-in-development?p=33358&viewfull=1#post33358) is a free, experimental, closed source file compressor by Mathieu Chartier, June 4, 2013. It uses CM. Options -1 ... -9 select 8 MB to about 1500 MB memory.
+[mcm v0.0](http://encode.su/threads/1732-New-CM-compressor-in-development?p=33358&amp;viewfull=1#post33358) is a free, experimental, closed source file compressor by Mathieu Chartier, June 4, 2013. It uses CM. Options -1 ... -9 select 8 MB to about 1500 MB memory.
 
-[mcm v0.2](http://encode.su/threads/1732-New-CM-compressor-in-development?p=33480&viewfull=1#post33480), June 11, 2013, has automatic detection of text and binary files with UTF modeling in text mode and sparse models in binary mode, an improved match model, and cache optimizations.
+[mcm v0.2](http://encode.su/threads/1732-New-CM-compressor-in-development?p=33480&amp;viewfull=1#post33480), June 11, 2013, has automatic detection of text and binary files with UTF modeling in text mode and sparse models in binary mode, an improved match model, and cache optimizations.
 
-[mcm v0.3](http://encode.su/threads/1732-New-CM-compressor-in-development?p=33536&viewfull=1#post33536) was released June 17, 2013.
+[mcm v0.3](http://encode.su/threads/1732-New-CM-compressor-in-development?p=33536&amp;viewfull=1#post33536) was released June 17, 2013.
 
 [mcm 0.4](https://github.com/mathieuchartier/mcm) was released as open source on July 17, 2013. To test, it was compiled with g++ 4.8.0 using the supplied make.bat file.
 
-[mcm 0.8](https://github.com/mathieuchartier/mcm) [(discussion)](http://encode.su/threads/2127-MCM-LZP?p=42513&viewfull=1#post42513), was released Feb. 5, 2015. It uses LZP preprocessing with fast and high modes. The high mode (default, as tested) uses 8 context models and the fast uses 6. It was compiled in Linux/g++ 4.8.2 using the supplied make.bat file. Option -10 uses 2.9 GB memory. Option -11 (5.5 GB) was not tested.
+[mcm 0.8](https://github.com/mathieuchartier/mcm) [(discussion)](http://encode.su/threads/2127-MCM-LZP?p=42513&amp;viewfull=1#post42513), was released Feb. 5, 2015. It uses LZP preprocessing with fast and high modes. The high mode (default, as tested) uses 8 context models and the fast uses 6. It was compiled in Linux/g++ 4.8.2 using the supplied make.bat file. Option -10 uses 2.9 GB memory. Option -11 (5.5 GB) was not tested.
 
-[mcm 0.82](http://encode.su/threads/2127-MCM-LZP?p=42648&viewfull=1#post42648) was released Feb. 16, 2015. -max selects best compression (default is -high).
+[mcm 0.82](http://encode.su/threads/2127-MCM-LZP?p=42648&amp;viewfull=1#post42648) was released Feb. 16, 2015. -max selects best compression (default is -high).
 
-[mcm 0.83](http://encode.su/threads/2127-MCM-LZP?p=43220&viewfull=1#post43220) was released Apr. 5, 2015. -x10 and -x11 select the memory used for max compression. To test -x10, I compiled from source using the supplied make.sh in Ubuntu, g++ 4.8.2. -x11 was tested using [optimized source](http://encode.su/threads/2127-MCM-LZP?p=43403&viewfull=1#post43403) with comments removed.
-
+[mcm 0.83](http://encode.su/threads/2127-MCM-LZP?p=43220&amp;viewfull=1#post43220) was released Apr. 5, 2015. -x10 and -x11 select the memory used for max compression. To test -x10, I compiled from source using the supplied make.sh in Ubuntu, g++ 4.8.2. -x11 was tested using [optimized source](http://encode.su/threads/2127-MCM-LZP?p=43403&amp;viewfull=1#post43403) with comments removed.
 
             Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program  Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -2275,13 +2133,11 @@ The following shows the effects of drt from lpaq9m on enwik8. The first numeric 
     mcm v0.83  -x10     18,286,400  146,525,446    127,052 s  146,652,498    706   569 3056 CM   48
                -x11     18,233,295  144,854,575     79,574 s  144,934,149    394   281 5961 CM   72
 
-<span id="1467"></span>
-
 ### .1467 enwik9-word-ppmd
 
 [enwik9-word-ppmd](https://github.com/Optimatech-Labs-LLC/enwik9-word-ppmd/releases/tag/v0.1.0) is an open source modification to ppmd by OptimaTech Labs, Nov. 24, 2026. It groups related Wikipedia articles and combine word and phrase predictions with PPMd and a small neural model that learns as it reads. The decoder credits Dmitry Shkarin for PPMd variant I, Dmitry Subbotin for the range coder, and Igor Pavlov for the 7-Zip C implementation.
 
-The archive is 146,587,079 bytes plus a 156,558-byte decoder ZIP. On a 48 GB Apple M4 Pro, compression took 34 min 33 s and decompression took 34 min 27 s. <span id="1493"></span>
+The archive is 146,587,079 bytes plus a 156,558-byte decoder ZIP. On a 48 GB Apple M4 Pro, compression took 34 min 33 s and decompression took 34 min 27 s.
 
 ### .1493 nanozip
 
@@ -2296,7 +2152,6 @@ nanozip 0.06a was released Feb. 13, 2009. Options are as in 0.01a and include -n
 nanozip 0.08a was released June 3, 2010. \_64 refers to the Windows 64 bit version. w32c means to produce a self extracting archive. -nm means do not store metadata or redundancy information. -cc selects a context mixing model. -m2.6g means use 2.6 GB memory. enwik8 was tested with -m2g (uses 1670 MB).
 
 [nanozip 0.09a](nz.exe) was released Nov. 4, 2011. Option w32c selects a self extracting archive, so the decompresser size is 0. Option -p4 runs multithreaded compression on 4 processors. Tested under 64 bit Linux.
-
 
     Program       Options                enwik8      enwik9     zip size      Total     Comp  Deco  Cmem Dmem (reported) Alg  Note
     --------    -----------            ----------  -----------  ---------  -----------  ----  ----  ---- ---- ---- ----  ---  ----
@@ -2335,16 +2190,13 @@ nanozip 0.08a was released June 3, 2010. \_64 refers to the Windows 64 bit versi
                 w32c -cc -m3g -nm -p4              158,107,738        0 xd 158,107,738   299        3124                 CM    40
                 -cc -m32g -p1 -t1 -nm  18,594,163  148,545,179  783,642 x  149,328,821  1149  1141 32000     13285 13282 CM    74
 
-<span id="1494"></span>
-
 ### .1494 cmv
 
 [cmv](http://encode.su/threads/2284-CMV) 00.01.00 is a free, closed source, experimental file compressor for 32 bit Windows by Mauro Vezzosi, Sept. 6, 2015. It uses context mixing. Option "2,3,+" selects max compression (2), max memory (3), and a large set of models (+). A hex bitmap for this argument turns individual models on or off. Note 48 timings are for enwik8 only.
 
 cmv 00.01.01 was released Jan. 10, 2016. It is compatible with 00.01.00 and does not change the compression ratio.
 
-[cmve 0.2.0](https://encode.su/threads/2284-CMV?p=55104&viewfull=1#post55104) was released Nov. 28, 2017.
-
+[cmve 0.2.0](https://encode.su/threads/2284-CMV?p=55104&amp;viewfull=1#post55104) was released Nov. 28, 2017.
 
     Program         Options              enwik8      enwik9     zip size      Total      Comp   Deco  Cmem Dmem  Alg  Note
     --------        -----------        ----------  -----------  ---------  -----------   ----   ----  ---- ---- ----  ----
@@ -2354,11 +2206,9 @@ cmv 00.01.01 was released Jan. 10, 2016. It is compatible with 00.01.00 and does
     cmv 00.01.01    -m2,3,0x03ed7dfb   18,122,372  149,357,765   77,404 x  149,435,169 426162 394855  3335 3335   CM   75
     cmve 0.2.0      -m2,3,0x7fed7dfd   16,424,248  129,876,858  307,787 x  130,301,106 1140801       19963        CM   81
 
-<span id="1502"></span>
-
 ### .1502 cadapt
 
-[cadapt 0.12.0](https://drive.google.com/uc?export=download&id=1sGfZ7ejk1P6rUQUqwXnZoXjthCSy_K_v) is a free, closed source file compressor for Linux by Pedro Anisio Silva, Sept. 15, 2026. It uses a a context-mixing model (hashed contexts of orders 1–8, word and record contexts, run and recall memories, four first-layer mixers and a final mixer, two SSE stages) with a binary arithmetic coder, behind a word transform whose book both sides build as they code (nothing is transmitted or built in). <span id="1512"></span>
+[cadapt 0.12.0](https://drive.google.com/uc?export=download&amp;id=1sGfZ7ejk1P6rUQUqwXnZoXjthCSy_K_v) is a free, closed source file compressor for Linux by Pedro Anisio Silva, Sept. 15, 2026. It uses a a context-mixing model (hashed contexts of orders 1–8, word and record contexts, run and recall memories, four first-layer mixers and a final mixer, two SSE stages) with a binary arithmetic coder, behind a word transform whose book both sides build as they code (nothing is transmitted or built in).
 
 ### .1512 xwrt
 
@@ -2370,7 +2220,6 @@ The -l6 option selects maximum LZMA compression. -b255 selects maximum buffer si
 
 [xwrt 3.2](http://sourceforge.net/project/showfiles.php?group_id=176333) (Oct. 29, 2007) is a dictionary preprocessor frontend to LZMA, PPMVC and lpaq6 as well as a standalone preprocessor. Option -l14 selects lpaq6 option 9 (1542 MB). -b255 selects 255 MB memory (maximum) for building the dictionary. -m96 selects 96 MB buffer during compression. (Higher values cause out of memory error). -s turns of space modeling. -e40000 limits the dictionary size to 40000 words. -f200 limits the dictionary to words that occur at least 200 times.
 
-
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------                     ----------  -----------  -----------  -----------  ----- -----  --- --- ----
@@ -2379,8 +2228,6 @@ The -l6 option selects maximum LZMA compression. -b255 selects maximum buffer si
     xwrt 3.2     -l14 -b255 -m96 -s -e40000 -f200 18,679,742  151,171,364     52,569 s  151,223,933   2537  2328 1691 CM
 
 xml-wrt 2.0 and higher and xwrt 3.2 can be used as either a standalone compressor or as a preprocessor to other compressors. The table below shows the best known settings for enwik9 and enwik8 for xml-wrt 3.0 and 2.0 as a preprocessor to ppmonstr var. J, the best known combination for which xml-wrt improves compression. xml-wrt 1.0 is a preprocessor only. See also [xml-wrt and xwrt as a standalone compressor](#1512).
-
-
 
                                                                              Compressed size      Decompresser  Total size   Time (ns/byte)
     Program/options                                                         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
@@ -2394,7 +2241,6 @@ xml-wrt 2.0 and higher and xwrt 3.2 can be used as either a standalone compresso
 
 [xml-wrt 1.0](http://www.ii.uni.wroc.pl/~inikep/research/XML/XML-WRT10.zip) (XML Word Reducing Transform) is a free command line single file preprocessor with source code by Przemyslaw Skibinski, May 10, 2006. It is not intended to compress files by itself (although it does somewhat). Rather, it is intended to improve the compressibility of text and XML files by replacing common words and XML substrings with shorter symbols. (So it is actually LZW with a static dictionary prepended to the output). It improves compression for most programs except for those that already have English text models such as paq8h. Some additional results are shown below for combinations with some other compressors.
 
-
                          Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Notes
     -------                -------                     ----------  -----------  -----------  -----------  ----- -----  -----
@@ -2403,8 +2249,6 @@ xml-wrt 2.0 and higher and xwrt 3.2 can be used as either a standalone compresso
     xml-wrt 1.0|ppmd J1    -f1800 | -m256 -o8 -r1      21,128,019  178,154,529     25,917 s  178,180,446    717   722
 
 The following table shows the compressed size (without decompresser except SFX) of enwik8 before and after the XML-WRT transform with option -f180 for several compressors. A ratio less than 1 means that XML-WRT improves compression.
-
-
 
     Program           Options                       enwik8   enwik8.xwrt  Ratio   Alg
     -------           -------                    -----------  ----------  ------  ---
@@ -2431,7 +2275,6 @@ The following table shows the compressed size (without decompresser except SFX) 
 
 The -f option (default -f6) selects the minimum word frequency required to have it added to the dictionary. The optimal setting depends on the input size. When used with ppmd or ppmonstr (the best compressors improved by XML-WRT), the optimal settings are about -f180 for enwik8 and -f1800 for enwik9, which results in a dictionary of 7697 words for enwik8 and 6657 words for enwik9. The following table shows the effect of the -f and -o options for ppmonstr -m800 enwik9. The best combination found is -f1800 -o8.
 
-
      -f       -o7          -o8          -o9          -o10        -o11         -o12         -o16         -o32
      ---  -----------  -----------  -----------  -----------  -----------  -----------  -----------  -----------
      100                                                                   155,908,621
@@ -2448,10 +2291,9 @@ The -f option (default -f6) selects the minimum word frequency required to have 
 
 The following table shows that the optimal setting for -f is lower for smaller files (with ppmd):
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
-    Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  
-    -------         -------         ----------  -----------  -----------  -----------  ----- -----  
+    Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp
+    -------         -------         ----------  -----------  -----------  -----------  ----- -----
       xml-wrt 1.0   -f1800         (70,826,140)(532,089,443)   (14,818 s)(532,104,261)  (115) (103)
     + ppmd J        -m256 -o8 -r1   21,128,019  178,154,529     41,653 sx 178,196,182    712   723
       xml-wrt 1.0   -f180          (52,174,989)(468,964,104)   (14,818 s)(468,978,922)  (113) (103)
@@ -2459,7 +2301,6 @@ The following table shows that the optimal setting for -f is lower for smaller f
     ppmd J          -m256 -o10 -r1  21,388,296  183,964,915     26,835 x  183,991,750    880   895
 
 The default values of -s (disable spaces model) and -t (disable try smaller word) appear to work best on this data.
-
 
     xml-wrt -f1800 enwik9 | ppmonstr -m800 -o12
     -------------------------------------------
@@ -2470,12 +2311,10 @@ The default values of -s (disable spaces model) and -t (disable try smaller word
 
 [xml-wrt 2.0](http://www.ii.uni.wroc.pl/~inikep/research/XML/XML-WRT20.zip) released June 14, 2006 (updated June 19, 2006) has additional transform options, and also includes LZ77 (zlib) and LZMA (LZ with arithmetic coding) compression. When used as a preprocessor, this compression is turned off. enwik9 was compressed using the options:
 
-
       xml-wrt -l0 -w -s -c -b255 -m100 -e10000 enwik9
       ppmonstr e -o8 -m800 enwik9.xwrt
 
 The option -l0 turns off compression. -w turns off word containers. -s turns off space modeling (this hurts compression in version 1.0 but helps in 2.0). -c turns off word and number containers (independent of -w and -n. -n hurts compression). -b255 sets memory for the dictionary to 255 MB, the maximum. -m100 sets the memory buffer to 100 MB, which is not maximum (255 MB), but larger values hurt compression. -e10000 sets the dictionary size to 10000 words. (The dictionary size can also be controlled with -f as in version 1.0, but using -e is less dependent on input size so it helps with enwik8). Additional tests showing the effects of -e, -m, and -o:
-
 
     xml-wrt 2.0 options                ppmonstr J     enwik9
     --------------------------------   ----------   -----------
@@ -2495,30 +2334,28 @@ A bug fix for LZMA compression, released June 19, 2006, does not change any valu
 
 xwrt 3.2 (see below) with ppmonstr J has the following results.
 
-
     xwrt 3.2 options        ppmonstr J opt    enwik8      enwik9        program size      total        Comp    Decomp   Mem
     ----------------------  --------------  ----------  -----------  -----------------  -----------  --------  ------- ----
     -2 -b255 -m255 -s -f64   -o10 -m1650    18,456,706  148,915,761  52,569s + 26,835x  148,995,165  475+2512  43+2503 1650
     -2 -b255 -m255 -s -f64   -o64 -m1650    18,397,126                                               210+2810  50+2884 1527
 
-ppmonstr option -o64 is optimal for enwik8, but -o10 is optimal for enwik9. -m1650 selects 1650 MB memory. xwrt option -2 optimizes for PPM. -b255 selects buffer size 255 MB for building the dictionary. -m255 selects 255 MB memory buffer. -s turns off space modeling. -f64 sets minimum word frequency for the dictionary to 64. Program size and times are xwrt + ppmonstr. Memory usage is 512 MB for xwrt, 1650 MB for ppmonstr. <span id="1532"></span>
+ppmonstr option -o64 is optimal for enwik8, but -o10 is optimal for enwik9. -m1650 selects 1650 MB memory. xwrt option -2 optimizes for PPM. -b255 selects buffer size 255 MB for building the dictionary. -m255 selects 255 MB memory buffer. -s turns off space modeling. -f64 sets minimum word frequency for the dictionary to 64. Program size and times are xwrt + ppmonstr. Memory usage is 512 MB for xwrt, 1650 MB for ppmonstr.
 
 ### .1532 fp8_v3
 
 [fp8](http://encode.dreamhosters.com/showthread.php?t=613) v1 (fast paq) is a free, open source archiver by Jan Ondrus, May 2, 2010. It is derived from pax8px_v68. It has fewer models than paq8px for better speed but retains the models for wav, bmp, and jpg. The option -8 selects maximum memory.
 
-[fp8 v2](http://encode.su/attachment.php?attachmentid=1919&d=1334082590), Apr. 10, 2012, has some modeling improvements.
+[fp8 v2](http://encode.su/attachment.php?attachmentid=1919&amp;d=1334082590), Apr. 10, 2012, has some modeling improvements.
 
-[fp8 v3](http://encode.su/attachment.php?attachmentid=1946&d=1336895016), May 13, 2012, has some more compression improvements (at a slight cost in speed) and a JPEG bug fix.
+[fp8 v3](http://encode.su/attachment.php?attachmentid=1946&amp;d=1336895016), May 13, 2012, has some more compression improvements (at a slight cost in speed) and a JPEG bug fix.
 
 [tangelo 1.0](http://encode.su/threads/1738-TANGELO-new-compressor-(derived-from-PAQ8-FP8)), June 17, 2013, is a single-file compressor based on fp8. It removes specialied models and preprocessors for exe, bmp, wav and jpeg types. It takes no options. It uses fixed memory of 567 MB, equivalent to fp8 -7.
 
-[tangelo 2.0](http://encode.su/threads/1738-TANGELO-new-compressor-(derived-from-PAQ8-FP8)?p=33735&viewfull=1#post33735), July 6, 2013, removed some models and made other simplifications for better speed and less memory but worse compression.
+[tangelo 2.0](http://encode.su/threads/1738-TANGELO-new-compressor-(derived-from-PAQ8-FP8)?p=33735&amp;viewfull=1#post33735), July 6, 2013, removed some models and made other simplifications for better speed and less memory but worse compression.
 
-[tangelo 2.1](http://encode.su/threads/1738-TANGELO-new-compressor-(derived-from-PAQ8-FP8)?p=33933&viewfull=1#post33933), July 20, 2013, faster with less compression.
+[tangelo 2.1](http://encode.su/threads/1738-TANGELO-new-compressor-(derived-from-PAQ8-FP8)?p=33933&amp;viewfull=1#post33933), July 20, 2013, faster with less compression.
 
 [tangelo 2.3](http://encode.su/threads/1738-TANGELO-new-compressor-(derived-from-PAQ8-FP8)?p=33955#post33955), July 22, 2013, re-added APM for better compression, and minor changes for better speed.
-
 
     Program   options    enwik8      enwik9    program size      total    Comp  Decomp Mem  Alg Note
     -------   -------  ----------  ----------  ------------  -----------  ----- ------ ---- --- ----
@@ -2530,12 +2367,9 @@ ppmonstr option -o64 is optimal for enwik8, but -o10 is optimal for enwik9. -m16
     tangelo 2.1        21,021,150  179,879,607     11,320 s  179,890,927   2275   2262  361 CM   26
     tangelo 2.3        20,921,619  178,497,116     11,687 s  178,508,803   2172   2194  361 CM   26
 
-<span id="1563"></span>
-
 ### .1563 WinRK
 
 [WinRK](http://www.msoftware.co.nz/) 3.0.3 is a commercial GUI archiver by Malcolm Taylor (Mar. 6, 2006). It is top ranked on some benchmarks. Unfortunately it is not available for free download (as of May 16, 2006). The "free trial" expires as soon as you install it. (Update, Sept. 11, 2006: versions 3.0.2 and 3.0.3 are no longer available for download. They appear to have been withdrawn last month). WinRK in PWCM mode (Paq Weighted Context Modeling) is based on the paq7/8 algorithm with text dictionary preprocessing and specialized models for wav, bmp, and exe files. Version 3.0.2 was based on the earlier paq6 algorithm which uses adaptive linear model mixing rather than a neural network which mixes bitwise predictions from models in the logistic (log p/(1-p)) domain. The +td and -td options turns English dictionary preprocessing on or off respectively. 800MB selects the memory limit. When not specified, PWCM appears to allocate all available memory except leaving 8 MB.
-
 
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp Mem   Alg  Notes
@@ -2549,7 +2383,7 @@ ppmonstr option -o64 is optimal for enwik8, but -o10 is optimal for enwik9. -m16
     WinRK 3.03        PWCM (800MB +td)            18,612,453  156,291,924     99,665 xd 156,391,589  68555        800  CM   10
     WinRK 3.03 x64    PWCM (2047MB +td o28)       18,101,637  150,481,300                                        3053  CM   42
 
-RK and RKC are predecessors of WinRK so I don't plan to test them. <span id="1570"></span> <span id="1839"></span> <span id="2334"></span>
+RK and RKC are predecessors of WinRK so I don't plan to test them.
 
 ### .1570 ppmonstr, ppmd, ppms
 
@@ -2557,10 +2391,9 @@ RK and RKC are predecessors of WinRK so I don't plan to test them. <span id="157
 
 ppms accepts only options -o2 through -o8. The default is -o5. This also gives the best compression on enwik8. Task Manager shows 1.8 MB memory used.
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
     Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Note
-    -------         -------         ----------  -----------  -----------  -----------  ----- -----  ----  
+    -------         -------         ----------  -----------  -----------  -----------  ----- -----  ----
     ppmonstr J      -m1700 -o16     19,055,092  157,007,383     42,019 x  157,049,402   3574 ~3600
     ppmonstr J      -m800 -o16      19,230,657  161,496,685     42,019 x  161,538,704   3783 ~3800
     ppmonstr J      -m1863 -o16     19,040,451  156,578,769     42,019 x  156,620,788               42
@@ -2574,15 +2407,15 @@ ppms accepts only options -o2 through -o8. The default is -o5. This also gives t
                     -o7             27,028,318                                           492
                     -o8             27,343,283                                           532
 
-ppmd was updated to J1 on May 10, 2006 to fix a bug. Compression benchmarks are unchanged except the size of the compressor (11,099 bytes as zipped source code). ppmonstr is unchanged. <span id="1573"></span>
+ppmd was updated to J1 on May 10, 2006 to fix a bug. Compression benchmarks are unchanged except the size of the compressor (11,099 bytes as zipped source code). ppmonstr is unchanged.
 
 ### .1573 STC
 
-[STC](https://github.com/thu-nmrc/STC-for-BWT-FamilyText-Compression) is a free, open source (GPL, Apache) file compressor by 杜靖洋 , May 23, 2026, and updated June 8, 2026. It uses BWT, derived from BSC-M03 by Ilia Grebnov. I tested it under Ubuntu Linux under WSL2 compiling with g++ as directed on the website. The updated version reduces memory usage to 11.8 GB for enwik9 but does not change compression. <span id="1593"></span>
+[STC](https://github.com/thu-nmrc/STC-for-BWT-FamilyText-Compression) is a free, open source (GPL, Apache) file compressor by 杜靖洋 , May 23, 2026, and updated June 8, 2026. It uses BWT, derived from BSC-M03 by Ilia Grebnov. I tested it under Ubuntu Linux under WSL2 compiling with g++ as directed on the website. The updated version reduces memory usage to 11.8 GB for enwik9 but does not change compression.
 
 ### .1593 zcm
 
-[zcm v0.01](http://encode.su/attachment.php?attachmentid=1771&d=1324079623) [(discussion)](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!) is a free, experimental, closed source compressor for 32 bit Windows by Nania Francesco Antonio, Dec. 16, 2011. It uses context mixing. Commands c1 through c7 select memory usage for compression. Decompression uses the same memory. c7 uses the most memory and gets the best compression.
+[zcm v0.01](http://encode.su/attachment.php?attachmentid=1771&amp;d=1324079623) [(discussion)](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!) is a free, experimental, closed source compressor for 32 bit Windows by Nania Francesco Antonio, Dec. 16, 2011. It uses context mixing. Commands c1 through c7 select memory usage for compression. Decompression uses the same memory. c7 uses the most memory and gets the best compression.
 
 zcm v0.02 was released Dec. 23, 2011.
 
@@ -2606,14 +2439,13 @@ zcm 0.40 was released May 16, 2012. It is described as using CM with 6 contexts,
 
 [zcm 0.80](http://heartofcomp.altervista.org/ZCM/home.htm) was released May 15, 2013. It was tested in Linux under Wine. When -t2 was used to compress in 2 threads, it was also used to extract.
 
-[zcm 0.88](http://heartofcomp.altervista.org/ZCM/home.htm) [(discussion)](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=33572&viewfull=1#post33572) was released June 21, 2013. It was tested both in Windows and in Linux under wine.
+[zcm 0.88](http://heartofcomp.altervista.org/ZCM/home.htm) [(discussion)](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=33572&amp;viewfull=1#post33572) was released June 21, 2013. It was tested both in Windows and in Linux under wine.
 
-[zcm 0.90](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=37835&viewfull=1#post37835) was released May 3, 2014.
+[zcm 0.90](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=37835&amp;viewfull=1#post37835) was released May 3, 2014.
 
-[zcm 0.92](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=38117&viewfull=1#post38117) was released May 16, 2014. A [64 bit Windows version](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=39271&viewfull=1#post39271) was released July 3, 2014. It supports the undocumented -m8 option using up to 3 GB memory.
+[zcm 0.92](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=38117&amp;viewfull=1#post38117) was released May 16, 2014. A [64 bit Windows version](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=39271&amp;viewfull=1#post39271) was released July 3, 2014. It supports the undocumented -m8 option using up to 3 GB memory.
 
-[zcm 0.93](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=43665&viewfull=1#post43665) was released May 12, 2015.
-
+[zcm 0.93](http://encode.su/threads/1432-Experimental-new-ZCM-file-compressor!?p=43665&amp;viewfull=1#post43665) was released May 12, 2015.
 
     Program      Option     enwik8      enwik9       Prog      Total      Comp  Deco  Mem   Note
     ---------    ------   ----------  -----------  --------  ---------    ----  ----  ----  ----
@@ -2656,35 +2488,27 @@ zcm 0.40 was released May 16, 2012. It is described as using CM with 6 contexts,
                  -m8 -t1  19,700,970  160,848,578 225,205 x  161,073,783   489   474  2400   48
     zcm 0.93     -m8 -t1  19,572,089  159,135,549 227,659 x  159,363,208   421   411  3100   48
 
-<span id="1598"></span>
-
 ### .1598 slim
 
 [slim](http://www.bars-trade.com/slim/) 23d is a free, closed source command line archiver by Serge Voskoboynikov, Sept 21, 2004. It uses a PPMII core (ppmd/ppmonstr) by Dmitry Shkarin with filters for special file types including text. The -m700 option selects 700 MB of memory. (I found -m800 causes disk thrashing at 1 GB). The -o10 option selects order 10 PPM. (-o12 and -o16 caused slim to fail on enwik9, creating an empty archive and exiting after about 60% completion with 1 GB. Smaller files were OK. There was no error with 2 GB).
 
 As with other PPM compressors (ppmd, ppmonstr), using a higher order improves compression but consumes memory faster. For enwik8, -o32 is optimal with 700MB available, but lower orders are better for enwik9.
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
-    Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  
-    -------         -------         ----------  -----------  -----------  -----------  ----- -----  
+    Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp
+    -------         -------         ----------  -----------  -----------  -----------  ----- -----
     slim23d         -m1700 -o12     19,077,276  159,772,839     69,453 x  159,842,292   5232 ~5400
     slim23d         -m700 -o32      19,226,339  (failed)        69,453 x                6530  6770
     slim23d         -m700 -o10      19,264,094  162,529,098     69,453 x  162,598,551   5175  5360
-
-<span id="1603"></span>
 
 ### .1603 bsc-m03
 
 [bsc-m03](https://github.com/IlyaGrebnov/bsc-m03) [(discussion)](https://encode.su/threads/3763-bsc-m03-(experimental-M03-sorting-compressor)) is a free, experimental, open source (GPL v3) file compressor by Ilya Grebnov, November 20, 2022. It is a practical implementation of Compression via Substring Enumeration using Burrows-Wheeler transform and M03 context aware compression algorithm. Its purpose is to have the highest compression ratio among BWT based compressors without using preprocessing. The compressor only uses a single thread.
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
     Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem  Alg Note
-    -------         -------         ----------  -----------  -----------  -----------  ----- ----- ----- --- --- 
+    -------         -------         ----------  -----------  -----------  -----------  ----- ----- ----- --- ---
     bsc-m03 v0.4.0  -b1000000000    20,293,393  160,258,936  105,456 xd   160,364,392   160   135  13000 BWT 96
-
-<span id="1605"></span>
 
 ### .1605 bwmonstr
 
@@ -2694,66 +2518,62 @@ bwmonstr 0.01 was released Mar. 18, 2009.
 
 bwmonstr 0.02 was released July 8, 2009. It uses a compressed representation internally, thus memory usage is less than the 1 GB block size. It compresses the entire input file in a single block and requires enough memory to hold the file. The program is multi-threaded even on a single block. Times shown are for a single core processor, but would be faster on a multi-core processor. reorder2 is an alphabet reordering program by Eugene Shelwien. drt is the dictionary preprocessor from lpaq9m by Alexander Rhatushnyak
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
     Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp  Decomp  Mem Alg Note
-    -------         -------         ----------  -----------  -----------  -----------  -----  ----- ---- --- ---- 
+    -------         -------         ----------  -----------  -----------  -----------  -----  ----- ---- --- ----
     bwmonstr 0.00                   20,401,888  161,249,951     27,772 x  161,277,723  15638  13028 1224 BWT  26
     bwmonstr 0.01                   20,379,365  161,026,258     32,163 x  161,058,420  15695  14135 1224 BWT  26
     bwmonstr 0.02                   20,307,295  160,468,597     69,401 x  160,537,998 331801 156147  590 BWT  30
     reorder2|bwmonstr 0.02          20,229,555                                                       590 BWT  30
     drt|bwmonstr 0.02               19,750,461                                                       450 BWT  30
 
-<span id="1616"></span>
-
 ### .1616 glza
 
 [tree 0.1](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=37386#post37386) is a free, experimental, open source compressor by Kennon Conrad, Mar. 31, 2014. It is a general purpose compressor optimized to compress text. The compressor is 3 separate programs. The first, TreeCapEncode.c, converts upper case letters to lower case plus special symbols. It takes 4 minutes. The second, TreeCompress.c, uses a suffix tree to parse the input into tokens. It takes 3 days, 21 hours, 37 minutes and uses 1850 MB memory. The third, TreeBitEncode.c encodes the tokens using variable length codes. This takes 27 seconds. The decoder, TreeDecode.c, takes 22 seconds using 400 MB memory. Compressed size depends on available memory; thus results below are machine dependent.
 
-[tree 0.3](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=37735&viewfull=1#post37735) was released Apr. 27, 2014. It uses a model that only parses whole words with a leading space.
+[tree 0.3](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=37735&amp;viewfull=1#post37735) was released Apr. 27, 2014. It uses a model that only parses whole words with a leading space.
 
-[tree 0.4](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=38235&viewfull=1#post38235) was release May 21, 2014.
+[tree 0.4](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=38235&amp;viewfull=1#post38235) was release May 21, 2014.
 
-[tree 0.5](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=38336&viewfull=1#post38336) was released May 25, 2014.
+[tree 0.5](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=38336&amp;viewfull=1#post38336) was released May 25, 2014.
 
-[tree 0.9](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=39327&viewfull=1#post39327) was released July 5, 2014. It includes a multi-threaded decompression program for better speed. TreeCapEncode.c is now TreePreEncode.c and run in 11 seconds.
+[tree 0.9](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=39327&amp;viewfull=1#post39327) was released July 5, 2014. It includes a multi-threaded decompression program for better speed. TreeCapEncode.c is now TreePreEncode.c and run in 11 seconds.
 
-[tree 0.10](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=39868&viewfull=1#post39868) was released Aug. 15, 2014. Timings for each step are: TreePreEncode 20 s, TreeParagraphs 1485 s, TreeWords 393 s, TreeCompress 70732 s, TreeBitEncode 33 s, total 72663 s.
+[tree 0.10](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=39868&amp;viewfull=1#post39868) was released Aug. 15, 2014. Timings for each step are: TreePreEncode 20 s, TreeParagraphs 1485 s, TreeWords 393 s, TreeCompress 70732 s, TreeBitEncode 33 s, total 72663 s.
 
-[tree 0.11](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=40204&viewfull=1#post40204) was released Sept. 2, 2014. It uses extra symbol tables to improve compression ratio and decompression speed.
+[tree 0.11](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=40204&amp;viewfull=1#post40204) was released Sept. 2, 2014. It uses extra symbol tables to improve compression ratio and decompression speed.
 
-[tree 0.12](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=40699&viewfull=1#post40699) was released Sept. 29, 2014 with a bug fix on Oct. 1, 2014. For note 48, the program was compiled with gcc 4.8.2 -O3.
+[tree 0.12](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=40699&amp;viewfull=1#post40699) was released Sept. 29, 2014 with a bug fix on Oct. 1, 2014. For note 48, the program was compiled with gcc 4.8.2 -O3.
 
-[tree 0.13](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=40829&viewfull=1#post40829) was released on Oct. 12, 2014. There is a 32 bit version that uses 1700 MB memory and a 64 bit version of TreeCompress.exe that uses 6x the input size in memory. The option (P+W+C) means that the two preprocessing stages TreeParagraph.exe and TreeWords.exe (same for 32 and 64 bit) were run on the input prior to TreeCompress.exe or TreeCompress64.exe. Otherwise only the last stage is run. The preprocessing stages make compression worse but faster.
+[tree 0.13](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=40829&amp;viewfull=1#post40829) was released on Oct. 12, 2014. There is a 32 bit version that uses 1700 MB memory and a 64 bit version of TreeCompress.exe that uses 6x the input size in memory. The option (P+W+C) means that the two preprocessing stages TreeParagraph.exe and TreeWords.exe (same for 32 and 64 bit) were run on the input prior to TreeCompress.exe or TreeCompress64.exe. Otherwise only the last stage is run. The preprocessing stages make compression worse but faster.
 
-[tree 0.14](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41016&viewfull=1#post41016) was released Oct. 29, 2014. The 64 bit version was tested.
+[tree 0.14](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41016&amp;viewfull=1#post41016) was released Oct. 29, 2014. The 64 bit version was tested.
 
-[tree 0.15](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41481&viewfull=1#post41481) was released Nov. 21, 2014. 0.15a, Nov. 22, 2014, has a faster decompressor.
+[tree 0.15](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41481&amp;viewfull=1#post41481) was released Nov. 21, 2014. 0.15a, Nov. 22, 2014, has a faster decompressor.
 
-[tree 0.16b](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41699&viewfull=1#post41699) was released Dec. 9, 2014.
+[tree 0.16b](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41699&amp;viewfull=1#post41699) was released Dec. 9, 2014.
 
-[tree 0.17](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41799&viewfull=1#post41799) was released Dec. 16, 2014. Compression times an memory usage are approximate (unchanged since last version).
+[tree 0.17](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=41799&amp;viewfull=1#post41799) was released Dec. 16, 2014. Compression times an memory usage are approximate (unchanged since last version).
 
-[tree 0.18](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=42134&viewfull=1#post42134) was released Jan. 17, 2005 with improvements to the 64 bit version. The -r option controls memory usage.
+[tree 0.18](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=42134&amp;viewfull=1#post42134) was released Jan. 17, 2005 with improvements to the 64 bit version. The -r option controls memory usage.
 
-[tree 0.19](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=42494&viewfull=1#post42494) was released Feb. 4, 2015.
+[tree 0.19](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=42494&amp;viewfull=1#post42494) was released Feb. 4, 2015.
 
-[glza 0.1](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=43464&viewfull=1#post43464) is the new name of the tree program, released Apr. 27, 2015. It uses adaptive order 0 arithmetic coding of dictionary symbols and other changes.
+[glza 0.1](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=43464&amp;viewfull=1#post43464) is the new name of the tree program, released Apr. 27, 2015. It uses adaptive order 0 arithmetic coding of dictionary symbols and other changes.
 
-[glza 0.2](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=43851&viewfull=1#post43851) was released May 24, 2015.
+[glza 0.2](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=43851&amp;viewfull=1#post43851) was released May 24, 2015.
 
 [glza 0.3](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=44410#post44410) was released July 13, 2015. Decompression requires 330 MB memory.
 
-[glza 0.3b](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=45627&viewfull=1#post45627) was released Nov. 16, 2015. It contains the same files as v0.3a (a bug fix for v0.3) except that it also contains GLZAcompressFast (.c and .exe), which was tested below.
+[glza 0.3b](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=45627&amp;viewfull=1#post45627) was released Nov. 16, 2015. It contains the same files as v0.3a (a bug fix for v0.3) except that it also contains GLZAcompressFast (.c and .exe), which was tested below.
 
-[glza 0.4](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=47019&viewfull=1#post47019) was released Mar. 11, 2016.
+[glza 0.4](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=47019&amp;viewfull=1#post47019) was released Mar. 11, 2016.
 
-[glza 0.8](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=50293&viewfull=1#post50293) was released Sept. 27, 2016. The option -p3 selects a factor to favor longer strings over more compressive.
+[glza 0.8](http://encode.su/threads/1909-Tree-alpha-v0-1-download?p=50293&amp;viewfull=1#post50293) was released Sept. 27, 2016. The option -p3 selects a factor to favor longer strings over more compressive.
 
 [glza 0.10.1](https://encode.su/threads/1909-Tree-alpha-v0-1-download?p=55433#post55433) was released Jan. 6, 2018.
 
-[glza 0.12](https://encode.su/threads/1909-Tree-alpha-v0-1-download?p=87384&viewfull=1#post87384) was released Mar. 23, 2026. The program learns grammar production rules and encodes them at their first occurrence.
-
+[glza 0.12](https://encode.su/threads/1909-Tree-alpha-v0-1-download?p=87384&amp;viewfull=1#post87384) was released Mar. 23, 2026. The program learns grammar production rules and encodes them at their first occurrence.
 
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -2800,8 +2620,6 @@ bwmonstr 0.02 was released July 8, 2009. It uses a compressed representation int
     glza 0.12 -x -o0.6 -p4 -r16000  20,068,917  161,678,356     56,526 s  161,678,356  11771   9.4 15331 Gram 67
               c                     20,382,236  164,700.487     56,526 s  164,757,487    563   9.3  7777 Gram 67
 
-<span id="1617"></span>
-
 ### .1617 nanozipltcb
 
 [nanozipltcb](http://nanozip.net/nanozipltcb.zip) is a free file compressor by Sami Runsas, July 25, 2008. It uses BWT. It takes no options. It is a customized version of [nanozip](http://nanozip.net/), similar to -cO -txt -m1700m, but tuned to this benchmark. Files compressed with nanozipltcb are not compatible with nanozip.
@@ -2809,7 +2627,6 @@ bwmonstr 0.02 was released July 8, 2009. It uses a compressed representation int
 [nanozipltcb 0.08](http://nanozip.net/nanozipltcb-0.08_64.zip), Mar. 3, 2010. is multithreaded and has other optimizations. Size is based on a self extracting archive. Only a 64 bit Windows version exists. Tested by the author on a quad core Q6600 at 3.0 GHz. The older version is withdrawn.
 
 [nanozipltcb 0.09](http://nanozip.net/nanozipltcb-0.09.linux64.zip), was relased May 10, 2010. It has only a 64 bit Linux executable version.
-
 
                  Compression            Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options             enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -2819,27 +2636,23 @@ bwmonstr 0.02 was released July 8, 2009. It uses a compressed representation int
     nanozipltcb 0.08                 20,626,962  166,571,051          0 xd  166,571,051    93    53 1729 BWT 37
     nanozipltcb 0.09                 20,537,902  161,581,290    133,784 x   161,715,074    64    30 3350 BWT 40
 
-<span id="1620"></span>
-
 ### .1620 kanzi
 
 [kanzi](https://github.com/flanglet/kanzi-cpp) is a free, open source (Apache) file compressor by Frederic Langlet. The version released Apr. 23, 2025 was reported. It uses a variety of compression options: LZ, BWT, and CM with preprocessors for text, exe, and others. The reported results:
 
-
     $ kanzi -c -f -b 1024M -i enwik8 -t RLT+TEXT+UTF -e TPAQX
-    Compressed enwik8:  100000000 => 19098186 (19.10%) in 50414 ms
+    Compressed enwik8:  100000000 =&gt; 19098186 (19.10%) in 50414 ms
 
     $ kanzi -c -f -b 1024M -i enwik9 -t RLT+TEXT+UTF -e TPAQX
-    Compressed enwik9:  1000000000 => 161690495 (16.17%) in 490.6 s
+    Compressed enwik9:  1000000000 =&gt; 161690495 (16.17%) in 490.6 s
 
-The program itself when statically compiled off the master branch with -Oz and zipped with \`ect -9 -zip (https://github.com/fhanau/Efficient-Compression-Tool) is 235259 bytes compressed, 636296 uncompressed. The compile used for the tests above (-Ofast) is 397855 bytes compressed, 1015688 uncompressed. Tested on an AMD FX 4300 CPU with 6 (4+2) GB of DDR3 RAM, zram + zswap configured. OS is Arch Linux with kernel 6.15.0-rc3 The option -c means compress, -f means force overwrite, -b 1024M means divide the input into 1024 MB blocks to compress in parallel. -i specifies the input, -t RLT-TEXT-UTF selects transforms (run length, text, UTF). -e selects the TPAQX encoding, a modified PAQ based encoder with arithmetic coding. <span id="1637"></span>
+The program itself when statically compiled off the master branch with -Oz and zipped with \`ect -9 -zip (https://github.com/fhanau/Efficient-Compression-Tool) is 235259 bytes compressed, 636296 uncompressed. The compile used for the tests above (-Ofast) is 397855 bytes compressed, 1015688 uncompressed. Tested on an AMD FX 4300 CPU with 6 (4+2) GB of DDR3 RAM, zram + zswap configured. OS is Arch Linux with kernel 6.15.0-rc3 The option -c means compress, -f means force overwrite, -b 1024M means divide the input into 1024 MB blocks to compress in parallel. -i specifies the input, -t RLT-TEXT-UTF selects transforms (run length, text, UTF). -e selects the TPAQX encoding, a modified PAQ based encoder with arithmetic coding.
 
 ### .1637 M03
 
 [M99](http://www.michael-maniscalco.com/compression.htm) ([mirror](m99.zip)) is a free file compressor by Michael Maniscalco, originally written in 1999 and ported to Windows on Mar. 27, 2007. It uses BWT, based on MSufSort 3.1. M99 is a predecessor to M03. Command line is:
 
-
-    M99.exe e|d -switches blocksize input output 
+    M99.exe e|d -switches blocksize input output
 
     switches are:
     -r = post BWT run length encoding
@@ -2857,7 +2670,6 @@ Version 2.1 was released Apr. 19, 2007.
 
 [M03 v1.1 beta](http://michael-maniscalco.com/downloads/M03.64.rar) was released Oct. 24, 2011 for 64 bit Windows. It includes some new, fully parallel suffix sorting and BWT construction algorithms. The option 1000000000 specifies a single block requiring 5 GB memory to compress or decompress.
 
-
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options        enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------      ----------  -----------  -----------  -----------  ----- -----  --- --- ----
@@ -2867,34 +2679,31 @@ Version 2.1 was released Apr. 19, 2007.
     M03 0.2a          e 250000000  20,713,383  173,944,553     95,699 x  174,040,252    868   624 1470 BWT  26
     M03 1.1b          e 1000000000 20,710,197  163,667,431     50,468 x  163,717,899    457   406 5735 BWT  52
 
-<span id="1637"></span>
-
 ### .1637 bcm
 
-[bcm](http://encode.narod.ru/) [0.03](http://encode.su/forum/attachment.php?attachmentid=359&d=1234186006) ([discussion](http://encode.su/forum/showthread.php?t=273)) is a free command line compressor by Ilia Muraviev, Feb. 9, 2009. It uses BWT with a fixed block size of 32 MB and an order 0 CM back end. It takes no command line options.
+[bcm](http://encode.narod.ru/) [0.03](http://encode.su/forum/attachment.php?attachmentid=359&amp;d=1234186006) ([discussion](http://encode.su/forum/showthread.php?t=273)) is a free command line compressor by Ilia Muraviev, Feb. 9, 2009. It uses BWT with a fixed block size of 32 MB and an order 0 CM back end. It takes no command line options.
 
-[bcm 0.04](http://www.encode.su/forum/attachment.php?attachmentid=362&d=1234361923) ([discusion](http://www.encode.su/forum/showthread.php?t=279)) was released Feb. 11, 2009. It increases the block size to 64 MB and has modeling improvements including interpolated SSE.
+[bcm 0.04](http://www.encode.su/forum/attachment.php?attachmentid=362&amp;d=1234361923) ([discusion](http://www.encode.su/forum/showthread.php?t=279)) was released Feb. 11, 2009. It increases the block size to 64 MB and has modeling improvements including interpolated SSE.
 
-[bcm 0.05](http://www.encode.su/forum/attachment.php?attachmentid=379&d=1236285486) ([discussion](http://www.encode.su/forum/showthread.php?p=5364#post5364)) was released Mar. 5, 2009. The option -b327680 selects 327680 KB block size. It uses 5x block size memory.
+[bcm 0.05](http://www.encode.su/forum/attachment.php?attachmentid=379&amp;d=1236285486) ([discussion](http://www.encode.su/forum/showthread.php?p=5364#post5364)) was released Mar. 5, 2009. The option -b327680 selects 327680 KB block size. It uses 5x block size memory.
 
-[bcm 0.07](http://www.encode.su/forum/attachment.php?attachmentid=392&d=1237134593) [(discussion)](http://www.encode.su/forum/showthread.php?t=304) was released Mar. 15, 2009.
+[bcm 0.07](http://www.encode.su/forum/attachment.php?attachmentid=392&amp;d=1237134593) [(discussion)](http://www.encode.su/forum/showthread.php?t=304) was released Mar. 15, 2009.
 
-[bcm 0.08](http://encode.su/forum/attachment.php?attachmentid=752&d=1243801483) [(discussion)](http://encode.su/forum/showthread.php?t=382) was released May 31, 2009. The command e370 means to use a block size of 370 MB. Memory usage is 5 times block size. Larger values gave an "out of memory" error under 32 bit Windows Vista with 3 GB memory. [reorder v2](http://ctxmodel.net/files/BWT_reorder_v2.rar) [(discussion)](http://www.encode.su/forum/showthread.php?t=375) is an alphabet reordering preprocessor for BWT compressors by Eugene Shelwien, May 26, 2009. [xlt](http://www.encode.su/forum/attachment.php?attachmentid=793&d=1244103104) is a pair of 256 byte files that defines the alphabet permutation used by reorder, released June 4, 2009 by Eugene Shelwien.
+[bcm 0.08](http://encode.su/forum/attachment.php?attachmentid=752&amp;d=1243801483) [(discussion)](http://encode.su/forum/showthread.php?t=382) was released May 31, 2009. The command e370 means to use a block size of 370 MB. Memory usage is 5 times block size. Larger values gave an "out of memory" error under 32 bit Windows Vista with 3 GB memory. [reorder v2](http://ctxmodel.net/files/BWT_reorder_v2.rar) [(discussion)](http://www.encode.su/forum/showthread.php?t=375) is an alphabet reordering preprocessor for BWT compressors by Eugene Shelwien, May 26, 2009. [xlt](http://www.encode.su/forum/attachment.php?attachmentid=793&amp;d=1244103104) is a pair of 256 byte files that defines the alphabet permutation used by reorder, released June 4, 2009 by Eugene Shelwien.
 
-[bcm 0.09](http://encode.su/forum/attachment.php?attachmentid=997&d=1250710056) [(discussion)](http://encode.su/forum/showthread.php?p=9679#post9679) was released Aug. 19, 2009. Option -b328 selects a block size of 328 MB. Memory usage is 5 times block size for both compression and decompression.
+[bcm 0.09](http://encode.su/forum/attachment.php?attachmentid=997&amp;d=1250710056) [(discussion)](http://encode.su/forum/showthread.php?p=9679#post9679) was released Aug. 19, 2009. Option -b328 selects a block size of 328 MB. Memory usage is 5 times block size for both compression and decompression.
 
-bcm 0.10 [x64](http://encode.dreamhosters.com/attachment.php?attachmentid=1166&d=1260562113) [x86](http://encode.dreamhosters.com/attachment.php?attachmentid=1167&d=1260562119) was released Dec. 11, 2009. [Discussion](http://encode.dreamhosters.com/showthread.php?t=519) The x64 version is for 64 bit Windows. The x86 version is for 32 bit Windows. The -b option gives the block size in MB. Memory usage is 5x block size.
+bcm 0.10 [x64](http://encode.dreamhosters.com/attachment.php?attachmentid=1166&amp;d=1260562113) [x86](http://encode.dreamhosters.com/attachment.php?attachmentid=1167&amp;d=1260562119) was released Dec. 11, 2009. [Discussion](http://encode.dreamhosters.com/showthread.php?t=519) The x64 version is for 64 bit Windows. The x86 version is for 32 bit Windows. The -b option gives the block size in MB. Memory usage is 5x block size.
 
-[bcm 0.11](http://encode.su/attachment.php?attachmentid=1332&d=1277207844) [(discussion)](http://encode.su/threads/1087-BCM-0.11-A-high-performance-BWT-compressor) was released June 22, 2010. It is described as a complete rewrite.
+[bcm 0.11](http://encode.su/attachment.php?attachmentid=1332&amp;d=1277207844) [(discussion)](http://encode.su/threads/1087-BCM-0.11-A-high-performance-BWT-compressor) was released June 22, 2010. It is described as a complete rewrite.
 
-[bcm 0.12](http://encode.su/attachment.php?attachmentid=1400&d=1288545534) [(discussion)](http://encode.su/threads/1149-BCM-0.12-is-here!) was released Oct. 31, 2010. A 64 bit version was tested by the author with -b1000 on June 1, 2011.
+[bcm 0.12](http://encode.su/attachment.php?attachmentid=1400&amp;d=1288545534) [(discussion)](http://encode.su/threads/1149-BCM-0.12-is-here!) was released Oct. 31, 2010. A 64 bit version was tested by the author with -b1000 on June 1, 2011.
 
-[bcm 0.14](http://encode.narod.ru/) [(discussion)](http://encode.su/threads/1739-BCM-The-ultimate-BWT-based-file-compressor?p=33579&viewfull=1#post33579) was released June 22, 2013. Only a 64 bit Windows version was released. Command c1000 means to compress in 1000 MB blocks.
+[bcm 0.14](http://encode.narod.ru/) [(discussion)](http://encode.su/threads/1739-BCM-The-ultimate-BWT-based-file-compressor?p=33579&amp;viewfull=1#post33579) was released June 22, 2013. Only a 64 bit Windows version was released. Command c1000 means to compress in 1000 MB blocks.
 
-[bcm 1.00](http://sourceforge.net/projects/bcm/) [(discussion)](http://encode.su/threads/1739-BCM-The-ultimate-BWT-based-file-compressor?p=42828&viewfull=1#post42828) was released as open source (public domain), Mar. 2, 2015. It was tested by compiling with g++ 4.8.2 -O3 in Linux.
+[bcm 1.00](http://sourceforge.net/projects/bcm/) [(discussion)](http://encode.su/threads/1739-BCM-The-ultimate-BWT-based-file-compressor?p=42828&amp;viewfull=1#post42828) was released as open source (public domain), Mar. 2, 2015. It was tested by compiling with g++ 4.8.2 -O3 in Linux.
 
 [bcm 2.03](http://compressme.net/bcm203.zip) was released Feb. 27, 2023 as a Windows .exe only. Option -b1000x- selects 1000 MB block size and no x86 preprocessing. Timing on my system (97) uses 1 of 8 threads.
-
 
                       Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program             Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -2923,15 +2732,13 @@ bcm 0.10 [x64](http://encode.dreamhosters.com/attachment.php?attachmentid=1166&d
     bcm 2.03            -b1000x-      20,738,630  163,646,387    125,866 x  163,772,253    106    67 4096 BWT  97
                                                   163,646,387                               62    34           98
 
-<span id="1639"></span>
-
 ### .1639 bsc
 
-[bsc](http://encode.dreamhosters.com/showthread.php?p=11633) [1.00 x86](http://encode.dreamhosters.com/attachment.php?attachmentid=1248&d=1270631017) [x64](http://encode.dreamhosters.com/attachment.php?attachmentid=1249&d=1270631025) is a free, experimental file compressor by Ilya Grebnov, Apr. 7, 2010. It uses BWT with LZP preprocessing. The option -b1000t selects a block size of 1000 MB and turns off multithreading (parallel compression on multiple cores). Memory requirements is 6x block size times number of threads. Multithreading was turned off (-t) for both compression and decompression in order to maximize compression. Nevertheless, compression shows CPU utilization of 109% on 2 cores even with -t set. -p turns off LZP preprocessing. -m2 selects a sort (Schindler) transform of order 5.
+[bsc](http://encode.dreamhosters.com/showthread.php?p=11633) [1.00 x86](http://encode.dreamhosters.com/attachment.php?attachmentid=1248&amp;d=1270631017) [x64](http://encode.dreamhosters.com/attachment.php?attachmentid=1249&amp;d=1270631025) is a free, experimental file compressor by Ilya Grebnov, Apr. 7, 2010. It uses BWT with LZP preprocessing. The option -b1000t selects a block size of 1000 MB and turns off multithreading (parallel compression on multiple cores). Memory requirements is 6x block size times number of threads. Multithreading was turned off (-t) for both compression and decompression in order to maximize compression. Nevertheless, compression shows CPU utilization of 109% on 2 cores even with -t set. -p turns off LZP preprocessing. -m2 selects a sort (Schindler) transform of order 5.
 
 Other options select LZP table size (default 2<sup>18</sup> bytes, range 10..28), LZP match length (default 128, range 4..255), block sorting algorithm (default BWT, possible order 4 or 5 sort (Schindler) transform), and preceding or following context for sorting (default following). Only the defaults were tested, which may not be optimal. There are two versions: x86 for 32 bit Windows with a 2 GB memory limit, and x64 for 64 bit Windows with no memory limit. Notes apply to enwik9. enwik8 size is tested as in note 26.
 
-bsc 1.03 [x86](http://encode.dreamhosters.com/attachment.php?attachmentid=1257&d=1271017191) and [x64](http://encode.dreamhosters.com/attachment.php?attachmentid=1258&d=1271017197) [(discussion)](http://encode.dreamhosters.com/showthread.php?p=11701#post11701), Apr. 11, 2010, are bug fixes that do not change results except for the size of the program. The x64 version is 276,292 bytes.
+bsc 1.03 [x86](http://encode.dreamhosters.com/attachment.php?attachmentid=1257&amp;d=1271017191) and [x64](http://encode.dreamhosters.com/attachment.php?attachmentid=1258&amp;d=1271017197) [(discussion)](http://encode.dreamhosters.com/showthread.php?p=11701#post11701), Apr. 11, 2010, are bug fixes that do not change results except for the size of the program. The x64 version is 276,292 bytes.
 
 [bsc](http://libbsc.com/default.aspx) 2.00, May 3, 2010, is available with source code licensed under LGPL.
 
@@ -2945,10 +2752,9 @@ bsc 2.5.0, Mar. 20, 2011, had no significant changes for the tests performed. Mi
 
 bsc 3.0.0, Aug. 27, 2011 adds experimental NVIDEA (CUDA) GPU acceleration for forward sort transforms ST5 through ST8. ST7 and ST8 are GPU only. There are 32 and 64 bit versions. For the test shown, the 64 bit version was used. -b32 means to select 32 MB block size, -p disables preprocessing, -m8 selects order 8 sort transform, and -f selects fast compression. The test machine is a Core-i7 2600K (4 cores, 8 threads, 8 MB cache) overclocked from 3.4 GHz to 4.6 GHz, with a 384 CUDA processor GeForce 560Ti GPU, overclocked from 822 MHz to 900 MHZ, with 2000 MHz memory speed. Compression takes 8.705 seconds using 1129 MB CPU memory and about 1 GB GPU memory. Decompression uses only the CPU, taking 18.595 seconds using 1395 MB memory.
 
-[bsc 3.1.0](http://encode.su/threads/586-bsc-new-block-sorting-compressor?p=29904&viewfull=1#post29904) was released July 8, 2012.
+[bsc 3.1.0](http://encode.su/threads/586-bsc-new-block-sorting-compressor?p=29904&amp;viewfull=1#post29904) was released July 8, 2012.
 
 [bsc 3.25](https://github.com/IlyaGrebnov/libbsc) [discussion](https://encode.su/threads/586-bsc-new-block-sorting-compressor) was released Nov. 28, 2022. It has the same compression but improved performance. Main contribution is new fast linear time suffix array and Burrows-Wheeler transform construction [library](https://github.com/IlyaGrebnov/libsais).
-
 
                   Compression       Compressed size      Decompresser  Total size   Time (ns/byte)
     Program        Options        enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -2968,10 +2774,8 @@ bsc 3.0.0, Aug. 27, 2011 adds experimental NVIDEA (CUDA) GPU acceleration for fo
     bsc-x86 2.50   -b328 -t     20,774,446  171,826,969    129,593 s  171,956,562    398   139 1670 BWT  28
                    -b328 -T     20,772,543  171,820,075    129,593 s  171,949,668    444   195 1670 BWT  28
     bsc-x64 3.00   -b32p -m8f   22,461,680  196,398,933    934,176 x  197,333,109      8    18 3129 ST8  51
-    bsc-x86 3.10   -b328 -T     20,920,018  173,026,090    241,476 s  173,267,566    390   149 1712 BWT  28                
+    bsc-x86 3.10   -b328 -T     20,920,018  173,026,090    241,476 s  173,267,566    390   149 1712 BWT  28
     bsc 3.25       -b1000 -e2   20,786,794  163,884,462     74,297 xd 163,958,759     23     8 5000 BWT  96
-
-<span id="1640"></span>
 
 ### .1640 bbb
 
@@ -2980,7 +2784,6 @@ bsc 3.0.0, Aug. 27, 2011 adds experimental NVIDEA (CUDA) GPU acceleration for fo
 The m1000 command selects 1000 MB block size. Thus, enwik9 is suffix sorted in one block. This is accomplished by sorting 16 smaller blocks, writing the pointers to 4 GB of temporary files, and merging them. The inverse transform is done in memory without building a linked list. Rather, the next position is found by looking up the approximate location in an index of size n/16 and finding the exact location by linear search.
 
 [bbb.exe](bbb.exe) Win32 executable compiled with MinGW g++ 3.4.2 and UPX 1.24w.
-
 
       g++ -Wall -O2 -Os -march=pentiumpro -fomit-frame-pointer -s -o bbb.exe
       upx bbb.exe
@@ -2991,18 +2794,15 @@ bbb has a faster mode for both compression and decompression that does a "normal
 
 Recommended usage for best compression: For files smaller than 20% of available memory, use fast mode and one block. For example, if you have 1 GB memory (800 MB available under Windows) and `foo` is 100 MB:
 
-
       bbb cfm100 foo foo.bbb  (c = compress, f = fast, m100 = 100 MB blocks)
       bbb df foo.bbb foo.out  (d = decompress, f = fast)
 
 If the file is 20% to 80% of available memory, use one block in slow mode. If `foo` is 500 MB:
 
-
       bbb cm500 foo foo.bbb
       bbb d foo.bbb foo.out
 
 If the file is over 80% of memory, use 80% of memory as the block size in slow mode. If `foo` is 1 GB:
-
 
       bbb cm640 foo foo.bbb
       bbb d foo.bbb foo.out
@@ -3010,7 +2810,6 @@ If the file is over 80% of memory, use 80% of memory as the block size in slow m
 The model requires about an additional 6 MB that should be subtracted from available memory.
 
 bbb results by block size are shown below. Gain is the compression improvement obtained by using a larger block size. Gain(blocksize) is defined as C(blocksize/10)/C(blocksize) - 1 where C(x) means the compressed size of enwik9 with block size x. Compression times are fast modes for block sizes 10 through 10<sup>8</sup> and slow mode for 10<sup>9</sup> on a 2.2 GHz Athlon-64 with 2 GB memory under WinXP Home SP2.
-
 
     Block   enwik8      enwik9     Gain  Comp ns/b
     ----  ----------  -----------  ----  ----
@@ -3024,19 +2823,17 @@ bbb results by block size are shown below. Gain is the compression improvement o
     108   20,847,290  182,162,626  .122  3106
     109   20,847,290  164,032,650  .110  4524
 
-<span id="1643"></span>
-
 ### .1643 ppmx
 
-[ppmx 0.01](http://www.encode.su/forum/attachment.php?attachmentid=241&d=1227642517) is a free, experimental, closed source file compressor by Ilia Muraviev, released Nov. 25, 2008. It uses PPM with no filters. It takes no options.
+[ppmx 0.01](http://www.encode.su/forum/attachment.php?attachmentid=241&amp;d=1227642517) is a free, experimental, closed source file compressor by Ilia Muraviev, released Nov. 25, 2008. It uses PPM with no filters. It takes no options.
 
-[ppmx 0.02](http://www.encode.su/forum/attachment.php?attachmentid=242&d=1228240119) was released Dec. 2, 2008. It uses order 9 PPM with hashed context tables, as discussed [here](http://www.encode.su/forum/showthread.php?t=225). There is also a [core 2 duo version](http://www.encode.su/forum/attachment.php?attachmentid=243&d=1228240123) which is faster, although it runs on only one core, and has a slightly larger executable. Note that the table below is misleading because on enwik8 the regular version compressed at 976 ns/byte (12% longer) and decompressed at 992 ns/byte (4.5% longer) than the core 2 duo version.
+[ppmx 0.02](http://www.encode.su/forum/attachment.php?attachmentid=242&amp;d=1228240119) was released Dec. 2, 2008. It uses order 9 PPM with hashed context tables, as discussed [here](http://www.encode.su/forum/showthread.php?t=225). There is also a [core 2 duo version](http://www.encode.su/forum/attachment.php?attachmentid=243&amp;d=1228240123) which is faster, although it runs on only one core, and has a slightly larger executable. Note that the table below is misleading because on enwik8 the regular version compressed at 976 ns/byte (12% longer) and decompressed at 992 ns/byte (4.5% longer) than the core 2 duo version.
 
-[ppmx 0.03](http://encode.su/forum/attachment.php?attachmentid=257&d=1229960531) (discussed [here](http://encode.su/forum/showthread.php?t=235)) was released Dec. 22, 2008.
+[ppmx 0.03](http://encode.su/forum/attachment.php?attachmentid=257&amp;d=1229960531) (discussed [here](http://encode.su/forum/showthread.php?t=235)) was released Dec. 22, 2008.
 
-[ppmx 0.04](http://www.encode.su/forum/attachment.php?attachmentid=285&d=1231172607) (discussed [here](http://www.encode.su/forum/showthread.php?t=248)) was released Jan. 5, 2008. It uses order 12-5-3-2-1-0 PPM and 280 MB.
+[ppmx 0.04](http://www.encode.su/forum/attachment.php?attachmentid=285&amp;d=1231172607) (discussed [here](http://www.encode.su/forum/showthread.php?t=248)) was released Jan. 5, 2008. It uses order 12-5-3-2-1-0 PPM and 280 MB.
 
-[ppmx 0.05](http://encode.dreamhosters.com/attachment.php?attachmentid=311&d=1232383290) [(discussion)](http://encode.dreamhosters.com/showthread.php?t=257), Jan 19, 2010, adds SEE (secondary escape estimation), more memory, and some optimizations.
+[ppmx 0.05](http://encode.dreamhosters.com/attachment.php?attachmentid=311&amp;d=1232383290) [(discussion)](http://encode.dreamhosters.com/showthread.php?t=257), Jan 19, 2010, adds SEE (secondary escape estimation), more memory, and some optimizations.
 
 [ppmx 0.06](http://encode.su/threads/1103-PPMX-0.06-has-been-released!), released July 27, 2010, is designed for improved speed and less memory usage rather than compression ratio. It removes SEE and uses only a fixed order 4-2-1-0 model with hash tables. It has a P4 version for Pentium-4 and higher that is about 12% faster. This is the version tested. It has a larger executable (54,496 vs. 45,216).
 
@@ -3047,7 +2844,6 @@ bbb results by block size are shown below. Gain is the compression improvement o
 [ppmx](http://compressme.net/) [0.09](http://compressme.net/ppmx009.zip) [(discussion)](http://encode.su/threads/1448-PPMX-0-08-is-here!?p=37265#post37265) was released Mar. 24, 2014.
 
 [ppmx](https://compressme.net/) [0.10](https://compressme.net/ppmx010.zip) was released June 20, 2026. Option c16 selects order 16, requiring 40 GB memory for enwik9. Default is order 5.
-
 
                               Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                  enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -3067,47 +2863,36 @@ bbb results by block size are shown below. Gain is the compression improvement o
     ppmx 0.10 c16          20,705,277                  93,482 x                 479   486 6382 PPM 106
                            20,705,277  164,250,527     93,482 x  164,344,009    251   252 39727 PPM 107
 
-<span id="1647"></span>
-
 ### .1647 pcompress
 
-[pcompress](https://github.com/moinakg/pcompress) 3.1 is a free, open source (LGPLv3 and MPLv2) deduplicating archiver and file compressor by Moinak Ghosh. A [Ubuntu build](http://encode.su/threads/1639-pcompress-a-deduplication-compression-utility?p=42457&viewfull=1#post42457) released Feb. 2, 2015 and [updated](http://encode.su/threads/1639-pcompress-a-deduplication-compression-utility?p=42539&viewfull=1#post42539) Feb 6, 2015 was tested. The option "-c libbsc" means to compress a single file using libbsc (BWT). -l14 selects maximum compression (default -l6). -s1000m selects 1000 MB block size (default -s60m). The compression algorithm is deduplication followed by dictionary preprocessing and BWT.
-
+[pcompress](https://github.com/moinakg/pcompress) 3.1 is a free, open source (LGPLv3 and MPLv2) deduplicating archiver and file compressor by Moinak Ghosh. A [Ubuntu build](http://encode.su/threads/1639-pcompress-a-deduplication-compression-utility?p=42457&amp;viewfull=1#post42457) released Feb. 2, 2015 and [updated](http://encode.su/threads/1639-pcompress-a-deduplication-compression-utility?p=42539&amp;viewfull=1#post42539) Feb 6, 2015 was tested. The option "-c libbsc" means to compress a single file using libbsc (BWT). -l14 selects maximum compression (default -l6). -s1000m selects 1000 MB block size (default -s60m). The compression algorithm is deduplication followed by dictionary preprocessing and BWT.
 
                     Compression                Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                  enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------                ----------  -----------  -----------  -----------  ----- -----  --- --- ----
     pcompress 3.1  -c libbsc -l14 -s1000m    20,769,968  163,391,884   1,370,611 x 164,762,495    359    74 3300 BWT  48
 
-<span id="1652"></span>
-
 ### .1652 paq9a
 
 [paq9a](paq9a.zip) is a free, open source, command line archiver by Matt Mahoney, Dec. 31, 2007. It is a context mixing compressor with an LZP preprocessor to improve speed for highly redundant files. Matches to a context length of 12 or more are coded as 1 bit, and literals as 9 bits. Context mixing differs from paq8 in that it uses a chain of 2-input mixers rather than one mixer with many inputs. It mixes sparse order-1 contexts with gaps of 3, 2, 1, 0, then orders 2 through 6, then text word orders 0 and 1. Option -9 selects maximum memory.
-
 
             Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program  Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------  -------    ----------  -----------  -----------  -----------  ----- -----  --- ---
     paq9a    -9         19,974,112  165,193,368     13,749 s  165,207,117   3997  4021 1585 CM
 
-<span id="1662"></span>
-
 ### .1662 uda
 
-[uda 0.300](http://www.wex.cn/dwing/download/uda0300.zip) is a free, experimental file compressor by dwing, July 16, 2006. It is a modification of PAQ8H with optimizations for speed. It takes no options. The decompresser size is for uda.exe, since this is smaller than the corresponding zip file. <span id="1678"></span>
+[uda 0.300](http://www.wex.cn/dwing/download/uda0300.zip) is a free, experimental file compressor by dwing, July 16, 2006. It is a modification of PAQ8H with optimizations for speed. It takes no options. The decompresser size is for uda.exe, since this is smaller than the corresponding zip file.
 
 ### .1678 BWTmix
 
 [BWTmix v1](http://ctxmodel.net/files/mix_test/BWTmix_v1.rar) (from [here](http://ctxmodel.net/)) is a free, open source, experimental file compressor by Eugene Shelwien, June 28, 2009. It uses BWT (implemented using quicksort) followed by an 8 model CM mixed using a tree of 2-input mixers. The option c10000 selects a block size of 10000 \* 100KB. The default block size is 100 MiB. Memory usage is 5x block size.
 
-
     Program      Option     enwik8      enwik9     Comp  Deco  Mem   Note
     ---------    ------   ----------  -----------  ----  ----  ----  ----
     bwtmix v1    c3334    20,608,793  170,596,616  3413  1253  1670   26
                  c10000   20,608,793  167,978,527  1793   690  5000   49
-
-<span id="1694"></span>
 
 ### .1694 lrzip
 
@@ -3117,25 +2902,21 @@ bbb results by block size are shown below. Gain is the compression improvement o
 
 [lrzip](http://lrzip.kolivas.org) 0.612 [(discussion)](http://ck-hack.blogspot.com.au/2012/03/lrzip-0612.html), Mar. 17, 2012, uses the current version of libzpaq (v5.01) for faster execution. The options select built in level 3 (max.cfg) compression.
 
-
     Program     Options            enwik8      enwik9         prog       total       Comp  Deco Mem  alg  note
     ----------  ------------     ----------  -----------     --------  -----------   ----  ---- ---- ---- ----
     lrzip 0.40                   25,190,577  214,903,304     38,173 x  214,941,477    843    31 1700 LZ77 33
     lrzip 0.42  -z               21,327,441  183,609,156     49,881 x  183,659,037   2173  2230 1800 CM   33
     lrzip 0.612 -z -L 9 -p 1     19,847,690  169,318,794     99,363 x  169,418,157   2987  2929 2700 CM   33
 
-<span id="1703"></span>
-
 ### .1703 bzip3
 
-[bzip3](https://github.com/kspalaiologos/bzip3) is a free, open source file compressor by Kamila Szewczyk. The tested version is as of Apr. 27, 2025. It uses BWT. The option -b 511 selects the maximum block size of 511 MB. The program size was after removing the large text files shakespeare.txt and shakespeare.txt.bz3 from the zipped download. <span id="1707"></span>
+[bzip3](https://github.com/kspalaiologos/bzip3) is a free, open source file compressor by Kamila Szewczyk. The tested version is as of Apr. 27, 2025. It uses BWT. The option -b 511 selects the maximum block size of 511 MB. The program size was after removing the large text files shakespeare.txt and shakespeare.txt.bz3 from the zipped download.
 
 ### .1707 cm4_ext
 
-[cm0](http://encode.su/attachment.php?attachmentid=2582&d=1386201812), [cm0_ext](http://encode.su/attachment.php?attachmentid=2583&d=1386201812), [cm1](http://encode.su/attachment.php?attachmentid=2622&d=1386604070) [(discussion)](http://encode.su/threads/1835-CM0), and [bwcm](http://encode.su/attachment.php?attachmentid=2601&d=1386380149) [(discussion)](http://encode.su/threads/1834-BWCM) are a series of free file compressors for Windows by Nauful. cm0 is a context mixing compressor released Dec. 4, 2013. cm0_ext is a slower version of the same program with better compression released Dec. 4, 2013. cm1 uses ROLZ and was released Dec. 5, 2013. bwcm used BWT and was released Dec. 6, 2013. Only bwcm takes any options. The command c128 uses a 128 MB block size. The default is c16. It requires 12x block size in memory for compression and 5x for decompression. All programs are single-threaded.
+[cm0](http://encode.su/attachment.php?attachmentid=2582&amp;d=1386201812), [cm0_ext](http://encode.su/attachment.php?attachmentid=2583&amp;d=1386201812), [cm1](http://encode.su/attachment.php?attachmentid=2622&amp;d=1386604070) [(discussion)](http://encode.su/threads/1835-CM0), and [bwcm](http://encode.su/attachment.php?attachmentid=2601&amp;d=1386380149) [(discussion)](http://encode.su/threads/1834-BWCM) are a series of free file compressors for Windows by Nauful. cm0 is a context mixing compressor released Dec. 4, 2013. cm0_ext is a slower version of the same program with better compression released Dec. 4, 2013. cm1 uses ROLZ and was released Dec. 5, 2013. bwcm used BWT and was released Dec. 6, 2013. Only bwcm takes any options. The command c128 uses a 128 MB block size. The default is c16. It requires 12x block size in memory for compression and 5x for decompression. All programs are single-threaded.
 
 [cm4_ext](http://encode.su/threads/1866-CM4?p=36346#post36346) was released Jan. 21, 2014. It is an order 10 CM with a match model and SSE.
-
 
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -3147,8 +2928,6 @@ bbb results by block size are shown below. Gain is the compression improvement o
     bwcm              c128           21,278,364  185,473,048     202,803 x 185,675,851   1525   407 1469  CM  26
     cm4_ext                          20,188,048  170,566,799     204,782 x 170,771,581   4123  4130 1906  CM  26
 
-<span id="1722"></span>
-
 ### .1722 M1x2
 
 [M1 0.2a](http://freenet-homepage.de/toffer_86/m1_0.2a_081002.7z) is a free, open source (GPL) file compressor by Christopher Mattern, released Oct. 3, 2008. It uses context mixing with only two contexts. The contexts are 64 bits with some bits masked out. The masks and several other parameters were selected by a combination of a genetic and hill climbing algorithms running for several hours to 3 days to optimize compression on this benchmark as discussed [here](http://encode.su/forum/showthread.php?t=159).
@@ -3157,16 +2936,15 @@ bbb results by block size are shown below. Gain is the compression improvement o
 
 [M1 0.3b](http://freenet-homepage.de/toffer_86/m1_0.3b_090412.7z) was released Apr. 12, 2009. This version takes a configuration file created by an optimization version of the program. The configuration file is required by the decompresser (and is included in the program size).
 
-[e8-m103b1-mh](http://www.encode.su/forum/attachment.php?attachmentid=476&d=1239907880) is a parameter file for M1 0.3b obtained by mhajicek after about 3 days of CPU time running M1's genetic optimization program on enwik8.
+[e8-m103b1-mh](http://www.encode.su/forum/attachment.php?attachmentid=476&amp;d=1239907880) is a parameter file for M1 0.3b obtained by mhajicek after about 3 days of CPU time running M1's genetic optimization program on enwik8.
 
 [M1x2 v0.5-1](http://freenet-homepage.de/toffer_86/m1x2_0.5_091208.7z) was released Dec. 8, 2009. The option 6 means to use 48 x 2<sup>6</sup> MB memory. The option enwik7.txt is an optimization file which resulted from tuning parameters on the first 10 MB of the benchmark by a separate optimization process. It must be specified during decompression. The file size (242 bytes) is included in the decompresser size. The program includes source code and compiled Windows and Linux versions. The Windows version was tested. The program is described as follows by the author:
 
-> M1x2 mixes two ordinary M1 models in the logistic domain (thus four models in total). Data is processed bitwise with a flat decomposition. Contexts are mapped to states, which represent bit histories encountered under the corresponding context. In this implementation contexts are restricted to byte masks with some tweaks for text; the context mapping is implemented using hash tables. Two bit history states s1, s2 are quantised Q(.,.) and mapped to a linear counter to produce a prediction p = P(y=1\|Q(s1, s2)), where y is the next bit. Afterwards two predictions are transformed into the logistic domain and mixed linearily. The final prediction is: p = Sq\[ (St(p2)-St(p1))\*w + St(p1) \]; St(.) and Sq(.) name stretch and squash (see PAQ) There is just a single weight w in \[0, 1\]. The Predictions and the weight are updated to minimize coding cost. As in previous versions a genetic optimzier can tune all degrees of freedom to a training data set. Parameters include: contexts, state machine structure, counter and mixer settings.
+&gt; M1x2 mixes two ordinary M1 models in the logistic domain (thus four models in total). Data is processed bitwise with a flat decomposition. Contexts are mapped to states, which represent bit histories encountered under the corresponding context. In this implementation contexts are restricted to byte masks with some tweaks for text; the context mapping is implemented using hash tables. Two bit history states s1, s2 are quantised Q(.,.) and mapped to a linear counter to produce a prediction p = P(y=1\|Q(s1, s2)), where y is the next bit. Afterwards two predictions are transformed into the logistic domain and mixed linearily. The final prediction is: p = Sq\[ (St(p2)-St(p1))\*w + St(p1) \]; St(.) and Sq(.) name stretch and squash (see PAQ) There is just a single weight w in \[0, 1\]. The Predictions and the weight are updated to minimize coding cost. As in previous versions a genetic optimzier can tune all degrees of freedom to a training data set. Parameters include: contexts, state machine structure, counter and mixer settings.
 
 [m1x2 v0.6](http://freenet-homepage.de/toffer_86/m1x2_0.6_100206.7z) [(discussion)](http://encode.dreamhosters.com/showthread.php?p=11055#post11055), Feb. 8, 2010, preprocesses the input by pre-compressing it with an order-1 12 bit length limited Huffman code prior to compression with the context mixing model of v0.5-1. This improves speed by reducing the size of the input and improves compression because the context hash tables are not filled as quickly. The 7 option says to use 8 x 2<sup>7</sup> MB memory. The decompresser size includes the 242 byte configuration file enwik7.txt. The length limited Huffman codes are generated using an algorithm described by A. Turpin and A. Moffat in [Practical Length-Limited Coding for Large Alphabets](http://citeseer.ist.psu.edu/old/turpin95practical.html), The Computer Journal, 38, (5), 339-347, 1995.
 
 [Updated link](https://sites.google.com/site/toffer86/m1-project).
-
 
                     Compression     Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Notes
@@ -3178,8 +2956,6 @@ bbb results by block size are shown below. Gain is the compression improvement o
     M1 0.3b       e8-m103b1-mh   23,456,037  207,931,967     23,150 s  207,955,117    383   412   33 CM    26
     M1x2 v0.5-1   6 enwik7.txt   20,812,625  172,771,031     47,608 x  172,818,639   1019  1091 1576 CM    26
     M1x2 v0.6     7 enwik7.txt   20,723,056  172,212,773     38,467 s  172,251,240    711   715 1051 CM    26
-
-<span id="1727"></span>
 
 ### .1727 cmm4
 
@@ -3197,7 +2973,6 @@ bbb results by block size are shown below. Gain is the compression improvement o
 
 Description by the author: CMM4 0.1e Is a variable order context mixing coder, it predicts using the four "highest" (ranking: 643210) models in each bit coding step and, in addition, the match model input. Orders 0 and 1 are implemented using a table lookup, all higher orders use nibble based hashing. Matches are found using order 4 and 6 LZP, the pointers and a quick exclusion hash are stored within the model's hashing tables. The mixer joins the 4 (or 5 in presence of a match model) predictions and outputs them to a SSE stage. A mixer (similar to (L)PAQ) is selected based on the last byte's 4 MSBs and on the coding order. The SSE context is made of an order 0 context and qunatized combination of the previous symbol rank, the match length and partially matched symbol. This results in a notable compression increase on redundant data. The model's counters are quantized using the PAQ's state machine since CMM4 (will be replaced). Despite the use of hashing most data structures are tuned to never cross a cache line per nibble (the models) or octet (the mixer) (only SSE does). The core compression performance is equivalent to LPAQ1/2, while being faster. In addition there's a filter framework, which currently implements an x86 transform and will be extended.
 
-
     Compression           Compressed size      Decompresser  Total size   Time (ns/byte)
     Program      Opt     enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------      ---   ----------  -----------  -----------  -----------  ----- -----  --- ---
@@ -3209,8 +2984,6 @@ Description by the author: CMM4 0.1e Is a variable order context mixing coder, i
     cmm4 v0.1e   96    20,569,034  172,669,955     31,314 x  172,701,269   2052  2056 1321 CM
     cmm4 v0.2b   87    20,550,129  171,969,035                                        1803 CM  42
 
-<span id="1740"></span>
-
 ### .1740 lstm-compress
 
 [lstm-compress](https://github.com/byronknoll/lstm-compress) is a free, experimental open source file compressor by Byron Knoll, June 15, 2017. It takes no options. It uses the LSTM neural network model and dictionary preprocessor from CMIX but omits the other models.
@@ -3219,15 +2992,12 @@ A new version v2 of lstm-compress was released Dec. 12, 2017.
 
 v3 was released Mar. 30, 2019.
 
-
                                  Compression      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                        Options       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------                        -------     ----------  -----------  -----------  -----------  ----- -----  --- --- ----
-    lstm-compress v1                           20,488,816  175,708,405    154,379 s  175,862,784 433968 433783  10 LSTM 66   
+    lstm-compress v1                           20,488,816  175,708,405    154,379 s  175,862,784 433968 433783  10 LSTM 66
     lstm-compress v2                           20,494,577  174,868,709    157,238 s  175,025,947 114764 114908   9 LSTM 83
     lstm-compress v3                           20,318,653  173,874,407    144,567 s  174,018,974  92342  91876   9 LSTM 83
-
-<span id="1741"></span>
 
 ### .1741 ccm
 
@@ -3245,7 +3015,6 @@ v3 was released Mar. 30, 2019.
 
 [ccm 1.30](http://rapidshare.com/files/81969962/ccm130.zip.html) [(mirror)](http://www.geocities.com/lovepimple_mail/) was released Jan. 7, 2008. Only ccmx 7 (high compression version, maximum memory) was tested.
 
-
     Compression           Compressed size      Decompresser  Total size   Time (ns/byte)
     Program              enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------            ----------  -----------  -----------  -----------  ----- -----  --- ---
@@ -3259,20 +3028,17 @@ v3 was released Mar. 30, 2019.
     ccmx 7    1.21     20,819,656  174,161,536     21,139 x  174,182,675   1521  1493 1324 CM
     ccmx 7    1.30     20,857,925  174,142,092     15,014 x  174,157,106   1313  1338 1332 CM
 
-<span id="1744"></span>
-
 ### .1744 bit
 
 [bit 0.1](http://www.osmanturan.com/bit.zip)is a free, closed source file compressor by Osman Turan, Dec. 19, 2007. It uses ROLZ optimized for binary files. It takes no options.
 
 [bit 0.2b](http://www.osmanturan.com/bit02.zip) is an archiver, released June 14, 2008. Option -m lwcm selects the compression type (lightweight context mixint). This is the only type supported. Option -mem 9 selects maximum memory. This option ranges from 0 to 9 and uses 3 + 2<sup>opt</sup> MB memory. The program uses order 1, 2, 3, 4, and 6 context mixing with 2 SSE stages as discussed [here](http://www.encode.su/forum/showthread.php?p=1052#post1052). Comments by author:
 
-> LWCX (Light-Weight Context Mixing) is a codec of BIT Archiver. It's designed for getting high compression ratio with acceptable speed (Not enough fast currently). LWCX is a bit-wise context mixing schema which tries to mix order-n models (order 012346). The statistics are gathered by the counters which predict next bit by semi-stationary update rule. After gathering the predictions from all models, a neural network (similar to PAQ's neural network) tries to output a new mixed prediction. The mixed prediction is processed by a 2D SSE stage which have 32 vertices. Finally, a carryless arithmetic coder codes the given bit with final prediction.
->
-> Most of data structures are designed for avoiding cache misses. Order-0 and order-1 models' statistics stored in a direct lookup table. Higher orders (order 2346) models' statistics stored in a large hash table. Hash table size can be selected by "-mem N" option (memory usage is 3+2^(N+1) MB, N ranges 0 to 9). The codec locates a hash entry per only coding nibble.
+&gt; LWCX (Light-Weight Context Mixing) is a codec of BIT Archiver. It's designed for getting high compression ratio with acceptable speed (Not enough fast currently). LWCX is a bit-wise context mixing schema which tries to mix order-n models (order 012346). The statistics are gathered by the counters which predict next bit by semi-stationary update rule. After gathering the predictions from all models, a neural network (similar to PAQ's neural network) tries to output a new mixed prediction. The mixed prediction is processed by a 2D SSE stage which have 32 vertices. Finally, a carryless arithmetic coder codes the given bit with final prediction.
+&gt;
+&gt; Most of data structures are designed for avoiding cache misses. Order-0 and order-1 models' statistics stored in a direct lookup table. Higher orders (order 2346) models' statistics stored in a large hash table. Hash table size can be selected by "-mem N" option (memory usage is 3+2^(N+1) MB, N ranges 0 to 9). The codec locates a hash entry per only coding nibble.
 
 [bit 0.7](http://www.osmanturan.com/bit07.zip) has options -p=1 through -p=5 to select memory usage of 10 + 20\*2<sup>p</sup> MB.
-
 
     Compressor       Opt      enwik8      enwik9         Prog      Total       Comp Decomp  Mem Alg  Note
     ---------        ---    ---------   -----------     -------  -----------   ----  ----   --- ---- ----
@@ -3280,12 +3046,9 @@ v3 was released Mar. 30, 2019.
     bit 0.2b -m lwcm -mem 9 21,971,587  189,881,180    63,665 x  189,944,845   2708  2747  1052 CM
     bit 0.7  -p=5           20,823,204  174,425,039    62,493 x  174,487,532   2050  2100   663 CM   26
 
-<span id="1745"></span>
-
 ### .1745 mcomp
 
 [mcomp](http://www.msoftware.biz/blog/2008/08/winrk-progress-and-new-codecs) [x32 v2.00](http://www.msoftware.biz/webfm_send/16) is a free, closed source, command line file compressor by Malcolm Taylor (author of WinRK), released Aug. 23, 2008. It uses a large number of algorithms, although not the same ones as WinRK. There is a 32 bit version (mcomp_x32.exe) and a 64 bit version (mcomp_x64.exe) for Windows. Only the 32 bit version was tested (in 32-bit Vista). It displays the following help message:
-
 
     LibMComp Demo Compressor (v2.00).
     Copyright (c) 2008 M Software Ltd.
@@ -3310,7 +3073,6 @@ v3 was released Mar. 30, 2019.
         -np       Display no progress information.
 
 pofile(s) means input file and output file. When run with no compression options, the program decompresses. Test results are as follows on a dual core 2 GHz Pentium T3200 with 3 GB as in note 26.
-
 
     Compressor Opt                 enwik8      enwik9         Prog      Total       Comp Decomp  Mem Alg  Note
     ---------  ---               ---------   -----------     -------  -----------   ----  ----   --- ---- ----
@@ -3346,12 +3108,11 @@ pofile(s) means input file and output file. When run with no compression options
 
 -msl and -msm ignore the -M option and use 1 MB memory, resulting in poor compression.
 
--mw (experimental BWT) is the only option that uses both cores. All others result in 50% CPU usage on a 2 core processor. The -M option actually selects the block size, not total memory usage. Memory usage is 5x block size if one core is used, or 10x if both are used. Both are used only if enough memory is available. The default is to split the file in half and compress the two halves in parallel. However, better but slower compression can be obtained by using -M to select one block for the whole file. Maximum memory is 2 GB, even if more is available. For enwik9, -M320 selects 3 blocks, which are compressed in series on one core. For two cores, time reported is wall time. Process time for -mw -M320m is 187% of wall time for compression and 139% for decompression. <span id="1749"></span>
+-mw (experimental BWT) is the only option that uses both cores. All others result in 50% CPU usage on a 2 core processor. The -M option actually selects the block size, not total memory usage. Memory usage is 5x block size if one core is used, or 10x if both are used. Both are used only if enough memory is available. The default is to split the file in half and compress the two halves in parallel. However, better but slower compression can be obtained by using -M to select one block for the whole file. Maximum memory is 2 GB, even if more is available. For enwik9, -M320 selects 3 blocks, which are compressed in series on one core. For two cores, time reported is wall time. Process time for -mw -M320m is 187% of wall time for compression and 139% for decompression.
 
 ### .1749 epmopt \| epm
 
 [epmopt + epm](http://www.compression.ru/so/) r9 is an experimental, closed source command line optimizer and file compressor by Serge Osnach, Oct. 16, 2003. It was intended for enc r16, but development on that project has stopped at enc r15, according to the web page (in Russian). The program has two parts: epm, a PPM compressor with text preprocessing, and epmopt, which attempts to optimize the parameters to epm by compressing repeatedly and varying the options one at a time until there is no more improvement. The input to epmopt may be different than epm, and supports optimization on sets of files matching patterns in specified sets of directories. The options to epm are memory limit, PPM order, and 20 undocumented options each specified by a single digit. The exact same options must be passed to the decompresser. In the results, I added 27 bytes to the compressed file sizes to account for this information. enwik9 was compressed and decompressed as follows:
-
 
       epmopt -m800 -n20 --fixedorder:12 enwik6 .
       epm c01286014321245957352513 enwik9 enwik9.epm -m800
@@ -3363,14 +3124,13 @@ Warning: epm failed to decompress correctly on enwik7 (first 10<sup>7</sup> byte
 
 ### .1749 WinUDA
 
-[WinUDA](http://dwing.51.net/download.htm) 0.291 is a free, closed source GUI archiver by dwing, July 4, 2005. It uses context mixing and is derived from paq6. Mode 3 is the slowest (about 3x slower than mode 0) and uses the most memory, 194 MB. <span id="1755"></span>
+[WinUDA](http://dwing.51.net/download.htm) 0.291 is a free, closed source GUI archiver by dwing, July 4, 2005. It uses context mixing and is derived from paq6. Mode 3 is the slowest (about 3x slower than mode 0) and uses the most memory, 194 MB.
 
 ### .1755 dark
 
 [dark](http://darchiver.narod.ru/) v0.51 is a free, closed source archiver by Malyshev Dmitry Alexandrovich, Jan. 2, 2007. It uses BWT + distance coding without preprocessors. The -b333m option selects 333 MB blocks. -f (-f0 in 0.40 and 0.46, not supported in 0.32) forces no segmentation. Memory usage is 5 times the block size for compression (6x prior to v0.46).
 
 [opendark ver. A](http://code.google.com/p/adark/) is an open source version of dark. The supplied Windows dark.exe crashed when decompressing enwik9 (size is 177,675,818). Decompression works up to -b127m. opendark does not support the -f option.
-
 
                                  Compression      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                        Options       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -3382,8 +3142,6 @@ Warning: epm failed to decompress correctly on enwik7 (first 10<sup>7</sup> byte
     opendark A  Nov. 14, 2006      -b333m      21,432,727    (fails)       10,089 s                 450   390 1692 BWT
                                    -b127m      21,432,727  185,985,101     10,089 s  185,995,190    389   331  652 BWT  26
     dark 0.51   Jan.  2, 2007      -b333mf     21,169,819  175,471,417     34,797 x  175,506,214    533   453 1692 BWT
-
-<span id="1760"></span>
 
 ### .1760 FreeArc
 
@@ -3399,7 +3157,6 @@ For this test, the Windows command line version was tested. The option -mppmd:10
 
 [freearc 0.67a](http://freearc.org/download/testing/FreeArc-console-0.67-alpha-win32.exe) was released Mar. 15, 2014. Options -m1 to -m9 select the compression level from fastest to best. -m1x to -m9x select levels with fast decompression. Decompression was tested with the separate unarc.exe program.
 
-
                                  Compression      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                        Options       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------                        -------     ----------  -----------  -----------  -----------  ----- -----  --- --- ----
@@ -3412,7 +3169,7 @@ For this test, the Windows command line version was tested. The option -mppmd:10
                         -m4                    24,285,483                                           174   132  155      26
                         -m5                    23,020,671                                           410   443  311      26
                         -m6                    21,659,587                                           570   471  463      26
-                        -m7                    21,659,587                                           592   477  463      26                     
+                        -m7                    21,659,587                                           592   477  463      26
                         -m8                    21,659,587                                           604   495  448      26
                         -m9                    21,659,587  189,696,374    148,665 xd 189,845,039    519   420  813      26
                         -m1x                   39,485,049                                            27    25  194      26
@@ -3425,24 +3182,21 @@ For this test, the Windows command line version was tested. The option -mppmd:10
                         -m8x                   23,788,633                                           565    41  584      26
                         -m9x                   23,788,633                                           567    41  584      26
 
-<span id="1766"></span>
-
 ### .1766 hook
 
 [hook](hook.zip) v0.2 is a free, open source (GPL) command line file compressor by Nania Francesco Antonio, Jan. 8, 2007. It uses DMC: a state machine in which each state represents a bitwise context. Each state has 2 outgoing transitions corresponding to next bits 0 and 1, and a count n0 or n1 associated with each transition. Bit y (0 or 1) is compressed by arithmetic coding with probability ny/(n0+n1) (where ny is n0 or n1 according to y), and then ny is incremented.
 
 After each input bit, the next state represents a context obtained by appending that bit on the right and possibly dropping bits on the left. States are cloned (copied) whenever the incoming and outgoing counts exceed certain limits. This has the effect of creating a new context in which no bits are dropped. In the example below, the state representing context 110 (dropping 2 bits from the previous context) is cloned by creating a new state 11110 because the incoming 0 transition count (ny for y=0) from state 1111 exceeded a limit. The new context is longer because it does not drop any bits. This transition is moved to point to the new state. Other incoming transitions (not shown) remain pointing to the original state. The outgoing transitions are copied. The counts of the original state are distributed to the new state in proportion to the moved transition's contribution to those counts, which is w = ny/(n0+n1).
 
-
-                    n0 ----> 1100           n0*(1-w) ----> 1100
+                    n0 ----&gt; 1100           n0*(1-w) ----&gt; 1100
              ny       /                             /     /
-       1111 -----> 110               1111        110     /
+       1111 -----&gt; 110               1111        110     /
             (y=0)     \                 |           \   /
-                    n1 ----> 1101       |   n1*(1-w) ----> 1101
+                    n1 ----&gt; 1101       |   n1*(1-w) ----&gt; 1101
                                         |             /    /
                                         |     n0*w   /    /
                                         | ny        /    /
-                                        +----> 11110    /
+                                        +----&gt; 11110    /
                                                     \  /
                                               n1*w   --
 
@@ -3450,7 +3204,7 @@ After each input bit, the next state represents a context obtained by appending 
 
 Normally, the initial set of contexts begin on byte boundaries. The cloning mechanism ensures that new contexts also have this property.
 
-In hook v0.2, the counts are 32 bit floating point numbers initialized to 0.1. The initial state machine has 256\*255 states representing bytewise order 1 contexts with uniform statistics. When memory is exhausted, the model is discarded and the state machine is reinitialized. A new state is cloned when ny \> limit and n0+n1-ny \> length, where limit and length are parameters. The optimal parameters for enwik8 and enwik9 are "c 7 2 6", c means compress, 7 selects the maximum of 1 GB memory (64M states at 16 bytes each, minimum is 8 MB memory), 2 is the limit (range 1 to 7), and 6 selects a length of 32 (possible values are 1, 2, 3, 4, 8, 16, 32, 64). Larger lengths are better for large files because they conserve memory at the expense of compression.
+In hook v0.2, the counts are 32 bit floating point numbers initialized to 0.1. The initial state machine has 256\*255 states representing bytewise order 1 contexts with uniform statistics. When memory is exhausted, the model is discarded and the state machine is reinitialized. A new state is cloned when ny \&gt; limit and n0+n1-ny \&gt; length, where limit and length are parameters. The optimal parameters for enwik8 and enwik9 are "c 7 2 6", c means compress, 7 selects the maximum of 1 GB memory (64M states at 16 bytes each, minimum is 8 MB memory), 2 is the limit (range 1 to 7), and 6 selects a length of 32 (possible values are 1, 2, 3, 4, 8, 16, 32, 64). Larger lengths are better for large files because they conserve memory at the expense of compression.
 
 hook v0.3 (Jan. 11, 2007) allows up to 1.8 GB memory (first option = 9) and uses double precision predictions in the 32 bit arithmetic coder.
 
@@ -3471,7 +3225,6 @@ hook v0.7 (Mar. 10, 2007) uses 325 MB more memory than advertised so it was test
 hook v0.7b (Mar. 12, 2007) reduces the excess memory to 94 MB.
 
 hook v0.8 was released Mar. 17, 2007. Some additional results on enwik9 decreasing the rate at which the state machine fills up and is flushed:
-
 
     hook08 params    enwik9
     ------------  -----------
@@ -3512,7 +3265,6 @@ hook 1.3 was released Dec. 14, 2007, modified Dec. 15, 2007.
 
 [hook 1.4](http://heartofcomp.altervista.org/) was released Apr. 29, 2009.
 
-
     Compression                             Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options                  enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------       -------                ----------  -----------  -----------  -----------  ----- -----  --- ---
@@ -3543,8 +3295,6 @@ hook 1.3 was released Dec. 14, 2007, modified Dec. 15, 2007.
     hook v1.3     c 1700                 22,030,108  178,216,980     13,870 x  178,230,850    825   835 1736 LZP+DMC
     hook v1.4     c 1700                 21,990,502  176,648,663     37,004 x  176,685,667    741   695 1777 LZP+DMC
 
-<span id="1789"></span>
-
 ### .1789 7zip
 
 [7zip](http://www.7-zip.org/) 4.42 is an open source GUI and command line archiver by Igor Pavlov, May 14, 2006. It compresses to 7z, zip, gzip, ppmd.H and tar format, optionally encrypts with AES, and will uncompress several other formats.
@@ -3556,7 +3306,6 @@ hook 1.3 was released Dec. 14, 2007, modified Dec. 15, 2007.
 7zip 9.20 was released Nov. 18, 2010. Default (LZMA) mode was tested. It uses 196 MB for compression using 75% of 2 cores, and 18 MB for decompression on a 2.0 GHz T3200 under Windows.
 
 The following include the best known option combinations for 7zip on enwik8 in ppmd (PPM), 7z (LZMA), bzip2 (BWT) and zip (LZ77) formats.
-
 
                     Compression                         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Alg  Notes
@@ -3573,8 +3322,6 @@ The following include the best known option combinations for 7zip on enwik8 in p
     7zip 9.04a -m0=ppmd:mem=1500m:o=10 -sfx7zCon.sfx 21,211,895  179,209,403          0 xd 179,209,403    506   520  PPM   26
     7zip 9.12b -m0=ppmd:mem=2048m:o=10               21,060,863  177,187,967                                         PPM   42
     7zip 9.20                                        25,895,909  227,905,645    518,536 x  228,424,181   1031     42 LZMA  26
-
-<span id="1789"></span>
 
 ### .1789 rings
 
@@ -3600,12 +3347,11 @@ rings 1.6 was released Aug. 16, 2009. The option ranges from 1 to 10, where 10 u
 
 [rings 2.0](http://heartofcomp.altervista.org/RINGS/home.htm) [(discussion)](http://encode.su/threads/1749-Rings-BWT-Archiver-Now!) is a multi-threaded archiver rather than a file compressor. It uses BWT. It has an interface similar to zcm. Option -m7 selects maximum block size of 100 MB using 500 MB memory per thread. Option -t1 or -t2 selects 1 or 2 threads. On a 2 core machine, selecting 2 threads shows 3 processes in Windows Task Manager, two of which use 500 MB memory and I/O dividing the input and output files, and one process using 7 MB with several GB of input and a lot of kernel CPU time. These 3 processes must share 2 cores. As a result, it runs slower than 1 thread.
 
-[rings](http://heartofcomp.altervista.org/) [2.1](http://heartofcomp.altervista.org/rings2.1.zip) [(discussion)](http://encode.su/threads/1749-Rings-BWT-Archiver-Now!?p=43840&viewfull=1#post43840) was released May 23, 2015.
+[rings](http://heartofcomp.altervista.org/) [2.1](http://heartofcomp.altervista.org/rings2.1.zip) [(discussion)](http://encode.su/threads/1749-Rings-BWT-Archiver-Now!?p=43840&amp;viewfull=1#post43840) was released May 23, 2015.
 
 [rings 2.2](http://heartofcomp.altervista.org/rings2.2.zip) was released May 28, 2015. -o option enables multi-threaded compression.
 
 [rings 2.5](http://heartofcomp.altervista.org/rings2.5.zip) was released June 6, 2015. Option -o was removed. The 64 bit version was tested.
-
 
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -3627,27 +3373,21 @@ rings 1.6 was released Aug. 16, 2009. The option ranges from 1 to 10, where 10 u
     rings 2.2         -m7 -o        20,938,029  183,531,002    341,445 x  183,872,447    202   179 1859 BWT  48
     rings 2.5         -m8 -t1       20,873,959  178,747,360    240,523 x  178,987,883    280   163 2518 BWT  48
 
-<span id="1803"></span>
-
 ### .1803 pimple2
 
 [pimple](http://lovepimple.110mb.com/) 1.43 beta is a free, closed source GUI archiver by Ilia Muraviev, Apr. 24, 2006. It uses context mixing.
 
 [pimple2](http://www.encode.su/downloads/pimple2.zip) is a command line file compressor, June 11, 2007.
 
-
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------                     ----------  -----------  -----------  -----------  ----- -----  --- --- ----
     pimple 1.43 beta  512MB, order 8, match 32    20,992,830  181,998,817    353,472 x  182,352,259   9638 10112  512 CM    3
-    pimple2           (none)                      20,871,457  180,251,530     78,642 x  180,330,172  18474 17992  128 CM          
-
-<span id="1807"></span>
+    pimple2           (none)                      20,871,457  180,251,530     78,642 x  180,330,172  18474 17992  128 CM
 
 ### .1807 ash
 
 [ash 04a](http://compression.ru/sh/ash04a.rar) is a free, experimental command line file compressor by Eugene D. Shelwien, Dec. 5, 2003. The /m700 option selects 700 MB memory limit. (/m800 causes disk thrashing with 1 GB). /o10 selects model order 9. This gives good results on smaller files when memory is constrained, but I did not try to optimize it. There is a /s option to select SSE depth that gives good results for the default value of /s5 so I did not try to optimize it either. Other results:
-
 
     ash04a options           enwik9    Comp (ns/byte)
     ----------            -----------  ----
@@ -3656,20 +3396,17 @@ rings 1.6 was released Aug. 16, 2009. The option ranges from 1 to 10, where 10 u
 
 Note: the acutal memory usage (commit charge) for enwik9 /m700 /o8 was 1910 MB at the end of compression, minus 257 MB for other programs, according to Windows task manager. This is generally not a problem if your swap file is large enough. It appears to be a slow memory leak (recovered when program exits) and does not cause thrashing.
 
-ash /m1700 /o10 and /o12 failed to compress enwik9 with 2 GB memory (error: could not allocate a block). enwik8 compressed to 19,713,239 using /o10 and 19,446,859 using /o12. <span id="1807"></span>
+ash /m1700 /o10 and /o12 failed to compress enwik9 with 2 GB memory (error: could not allocate a block). enwik8 compressed to 19,713,239 using /o10 and 19,446,859 using /o12.
 
 ### .1807 bce3
 
 [bce3](http://encode.su/threads/2150-A-new-algorithm-for-compression-using-order-n-models) is a free, open source (Apache), experimental file compressor by Christoph Diegelmann, Mar. 16, 2015. It uses an order-n bitwise context model where the model is computed using BWT and encoded and transmitted to the decoder. Memory usage is 5 times the file size. The program takes no options. I tested by compiling with g++ 4.8.3 in Ubuntu Linux.
-
 
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------        ----------  -----------  -----------  -----------  ----- -----  --- --- ----
     bce3                             22,729,148  180,732,702     19,889 s  180,752,591   1151  2444  5000 CM  71
                                      22,729,148                                          1230  2020   500 CM  48
-
-<span id="1823"></span>
 
 ### .1823 ocamyd
 
@@ -3679,7 +3416,6 @@ ocamyd LTCB 1.0 is a modification by Mauro Vezzosi on June 20, 2006 of Frank Sch
 
 ocamyd 1.66.final, by Frank Schwellinger, Feb. 1, 2007, includes the -f option to prevent flushing and rebuilding the DMC model when memory is exhausted.
 
-
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------        ----------  -----------  -----------  -----------  ----- -----  --- --- ----
@@ -3688,7 +3424,6 @@ ocamyd 1.66.final, by Frank Schwellinger, Feb. 1, 2007, includes the -f option t
     ocamyd 1.66.final -s0 -m3 -f     21,123,280  182,410,035     20,636 x  182,430,561  59130 59637  300 DMC   6
 
 The following table shows the effect of the -s and -m options on ocamyd 1.65.final on enwik8. Times are in ns/byte, process (kernel+user) time by timer 3.01, ~ indicates global (wall) time.
-
 
     Options    enwik8    Comp  Decomp  Notes
     -------  ----------  -----  -----  -----
@@ -3719,20 +3454,17 @@ The following table shows the effect of the -s and -m options on ocamyd 1.65.fin
     -s2 -m0  30,591,255  ~1481         6
     -s3 -m0  31,276,535  ~1377         6
 
-<span id="1824"></span>
-
 ### .1824 bee
 
 [bee](http://www.compression.ru/fa/) 0.78 build 0154 is an open source (Delphi Object Pascal) command line archiver (with optional GUI) by Andrew Filinsky and Melchiorre Caruso, Sept. 23, 2005. It uses PPM. The -m3 option select maximum compression (default is -m1). The -d8 option selects 512 MB memory, the maximum that does not cause disk thrashing (default is -d2 = 10 MB).
 
-bee includes beeopt, a parameter optimizer similar to epmopt. This was not tested. bee comes preconfigured with parameters trained on .txt and .xml files (and other types) in file bee.ini. This was tested by renaming enwik7 (first 10<sup>7</sup> bytes) to enwik7.txt and enwik7.xml but compression was worse. The executable size is a zip archive containing bee.exe and bee.ini. This is much smaller than the zipped source code download. <span id="1829"></span>
+bee includes beeopt, a parameter optimizer similar to epmopt. This was not tested. bee comes preconfigured with parameters trained on .txt and .xml files (and other types) in file bee.ini. This was tested by renaming enwik7 (first 10<sup>7</sup> bytes) to enwik7.txt and enwik7.xml but compression was worse. The executable size is a zip archive containing bee.exe and bee.ini. This is much smaller than the zipped source code download.
 
 ### .1829 uhbc
 
 [uhbc 1.0](ftp://ftp.elf.stuba.sk/pub/pc/pack/uhbc10.zip) is an experimental, closed source command line file compressor by Uwe Herklotz, June 30, 2003. It uses BWT. The -b100m option selects 100 MB block size, which requires 800 MB for compression and 500 MB for decompression. -m3 selects maximum compression for the entropy coding stage, which consists of run length coding (RLE) + DWFC (double weighted frequency counting) + entropy coding. WFC is described in [Deorowicz, S., *Improvements to Burrows–Wheeler compression algorithm*, Software–Practice and Experience, 2000; 30(13):1465–1483](http://www-zo.iinf.polsl.gliwice.pl/~sdeor/pub.htm).
 
 Additional results on enwik8:
-
 
     Options                                     enwik8 size  Comp  Decomp (ns/byte)
     -----------------------------------------   -----------  ----  ------
@@ -3743,38 +3475,35 @@ Additional results on enwik8:
     -m1 (RLE + MTF (move to front) + entropy)    25,021,683   680   547
     -m0 (RLE + direct entropy coding)            25,341,274   603   500
 
-<span id="1831"></span>
-
 ### .1831 smac
 
-[smac v1.8](http://encode.su/attachment.php?attachmentid=2175&d=1358903568) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding) is a free, experimental file compressor for Windows by Jean-Marie Barone, Jan. 22, 2013. It uses an order-4 bitwise context model and arithmetic coding. It takes no options. Source code is in x86 assembler.
+[smac v1.8](http://encode.su/attachment.php?attachmentid=2175&amp;d=1358903568) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding) is a free, experimental file compressor for Windows by Jean-Marie Barone, Jan. 22, 2013. It uses an order-4 bitwise context model and arithmetic coding. It takes no options. Source code is in x86 assembler.
 
-[smac v1.9](http://encode.su/attachment.php?attachmentid=2179&d=1359609467), Jan. 31, 2013, uses an order 4 and order 6 context model and chooses at each bit the model whose prediction is further away from 1/2.
+[smac v1.9](http://encode.su/attachment.php?attachmentid=2179&amp;d=1359609467), Jan. 31, 2013, uses an order 4 and order 6 context model and chooses at each bit the model whose prediction is further away from 1/2.
 
-[smac v1.10](http://encode.su/attachment.php?attachmentid=2185&d=1360213568), Feb. 7, 2013, uses a nonstationary model like PAQ6. When a bit count is incremented, half of the count over 2 of the other bit value is discarded.
+[smac v1.10](http://encode.su/attachment.php?attachmentid=2185&amp;d=1360213568), Feb. 7, 2013, uses a nonstationary model like PAQ6. When a bit count is incremented, half of the count over 2 of the other bit value is discarded.
 
-[smac v1.11](http://encode.su/attachment.php?attachmentid=2198&d=1361242474), Feb. 18, 2013, switches between order 6, 4, and 3 context models depending on which prediction is furthest away from 1/2. For files smaller than 5 MB, it switches between lower order contexts.
+[smac v1.11](http://encode.su/attachment.php?attachmentid=2198&amp;d=1361242474), Feb. 18, 2013, switches between order 6, 4, and 3 context models depending on which prediction is furthest away from 1/2. For files smaller than 5 MB, it switches between lower order contexts.
 
-[smac v1.12a](http://encode.su/attachment.php?attachmentid=2224&d=1363004347), Mar. 11, 2013, uses indirect context models. The context is mapped to a 16 bit state representing the number of 0 and 1 bits as 7 bit counters, plus the last 2 bits. When the counters reach the maximum value of 127, they are both halved and incremented. v1.12a is a speed improvement over v1.12 (released the day before) using prefetch instructions.
+[smac v1.12a](http://encode.su/attachment.php?attachmentid=2224&amp;d=1363004347), Mar. 11, 2013, uses indirect context models. The context is mapped to a 16 bit state representing the number of 0 and 1 bits as 7 bit counters, plus the last 2 bits. When the counters reach the maximum value of 127, they are both halved and incremented. v1.12a is a speed improvement over v1.12 (released the day before) using prefetch instructions.
 
-[smac v1.13](http://encode.su/attachment.php?attachmentid=2238&d=1363926894), Mar. 22, 2013, mixes the order 6, 4, and 3 indirect context models in the logistic domain, log(p(1)/p(0)). Each prediction has a fixed weight of 1/3.
+[smac v1.13](http://encode.su/attachment.php?attachmentid=2238&amp;d=1363926894), Mar. 22, 2013, mixes the order 6, 4, and 3 indirect context models in the logistic domain, log(p(1)/p(0)). Each prediction has a fixed weight of 1/3.
 
-[smac v1.14](http://encode.su/attachment.php?attachmentid=2283&d=1366465608), Apr. 20, 2013, uses adaptive mixer weight update with a learning rate of 0.002.
+[smac v1.14](http://encode.su/attachment.php?attachmentid=2283&amp;d=1366465608), Apr. 20, 2013, uses adaptive mixer weight update with a learning rate of 0.002.
 
 [smac v1.15](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=33183#post33183), May 19, 2013, uses an order 6-4-3-2-1 context mixing algorithm.
 
 [smac v1.16](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=34049#post34049), July 30, 2013, has improvements to the context bit history model and match model.
 
-[smac 1.17](http://encode.su/attachment.php?attachmentid=2539&d=1383358731) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35051&viewfull=1#post35051), Nov. 1, 2013, has some speed optimizations and small changes in the bit history counter rounding and use of floating point lookup tables.
+[smac 1.17](http://encode.su/attachment.php?attachmentid=2539&amp;d=1383358731) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35051&amp;viewfull=1#post35051), Nov. 1, 2013, has some speed optimizations and small changes in the bit history counter rounding and use of floating point lookup tables.
 
-[smac 1.17a](http://encode.su/attachment.php?attachmentid=2554&d=1384743548) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35271#post35271), Nov. 17, 2013, has some speed improvements with no change in compression.
+[smac 1.17a](http://encode.su/attachment.php?attachmentid=2554&amp;d=1384743548) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35271#post35271), Nov. 17, 2013, has some speed improvements with no change in compression.
 
-[smac 1.18](http://encode.su/attachment.php?attachmentid=2619&d=1386558145) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35674#post35674), Dec. 8, 2013, uses a polynomial function to compute squash() to improve speed.
+[smac 1.18](http://encode.su/attachment.php?attachmentid=2619&amp;d=1386558145) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35674#post35674), Dec. 8, 2013, uses a polynomial function to compute squash() to improve speed.
 
-[smac 1.19](http://encode.su/attachment.php?attachmentid=2649&d=1387326373) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35845#post35845), Dec. 17, 2013, has a speed optimization of the squash function.
+[smac 1.19](http://encode.su/attachment.php?attachmentid=2649&amp;d=1387326373) [(discussion)](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=35845#post35845), Dec. 17, 2013, has a speed optimization of the squash function.
 
-[smac 1.20](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=36196&viewfull=1#post36196), Jan. 16, 2014, improves modeling of 0 frequency counts using a Laplace estimator, p=(n0+1)/(n0+n1+2).
-
+[smac 1.20](http://encode.su/threads/1633-SMAC-SMall-Arithmetic-Coding?p=36196&amp;viewfull=1#post36196), Jan. 16, 2014, improves modeling of 0 frequency counts using a Laplace estimator, p=(n0+1)/(n0+n1+2).
 
     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
       Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem  Alg Note
@@ -3796,12 +3525,11 @@ Additional results on enwik8:
 
 ### .1839 ppmd
 
-See [ppmonstr](#1570) (above). <span id="1849"></span>
+See [ppmonstr](#1570) (above).
 
 ### .1849 tc
 
 [TC](http://www.encode.su/forums/index.php) 5.2 dev 2 is an experimental command line file compressor, currently under development by Ilia Muraviev. It takes no options.
-
 
                                        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -3834,11 +3562,11 @@ See [ppmonstr](#1570) (above). <span id="1849"></span>
 
 [tc 5.1 dev 7x](http://www.encode.su/downloads/tc-5.1dev7x.zip) uses a larger dictionary.
 
-[tc 5.2 dev 2](http://www.encode.su/downloads/tc52dev2.zip) uses FPW (fast PAQ weighting). <span id="1857"></span>
+[tc 5.2 dev 2](http://www.encode.su/downloads/tc52dev2.zip) uses FPW (fast PAQ weighting).
 
 ### .1857 bwtsdc
 
-[bwtsdc v1](http://bijective.dogma.net/bwtsdcV1.7z) ([discussion](http://encode.su/threads/1179-BIJECTIVE-BWTS-DC-FIB)) is a free, experimental file compressor with source code by David A. Scott and Yuta Mori. It takes no options. Memory usage is 5 times the file size. The program is bijective, meaning that any file is valid input to the decompresser, and no two inputs will decompress to the same file. In other words, there is an exact 1 to 1 mapping between uncompressed files and compressed files. The compressor uses multiple stages, each of which is bijective. The first stage is a BWT variant called [BWTS](dce.html#Section_559) (BWT Scottified) developed by Scott. In this variation, it is not necessary to store the starting point for the inverse BWT. This is achieved by dividing the input into a lexicographically nonincreasing sequence of Lyndon words. A Lyndon word is any subsequence that lexicographically precedes any of its rotations. The block is then sorted using contexts that wrap within Lyndon words rather than the whole block. The BWTS is followed by distance coding (DC, developed in part by Mori), and Fibonacci coding, where each stage is also bijective. The compressor is implemented as 3 programs called from a .bat file. <span id="1859"></span>
+[bwtsdc v1](http://bijective.dogma.net/bwtsdcV1.7z) ([discussion](http://encode.su/threads/1179-BIJECTIVE-BWTS-DC-FIB)) is a free, experimental file compressor with source code by David A. Scott and Yuta Mori. It takes no options. Memory usage is 5 times the file size. The program is bijective, meaning that any file is valid input to the decompresser, and no two inputs will decompress to the same file. In other words, there is an exact 1 to 1 mapping between uncompressed files and compressed files. The compressor uses multiple stages, each of which is bijective. The first stage is a BWT variant called [BWTS](dce.html#Section_559) (BWT Scottified) developed by Scott. In this variation, it is not necessary to store the starting point for the inverse BWT. This is achieved by dividing the input into a lexicographically nonincreasing sequence of Lyndon words. A Lyndon word is any subsequence that lexicographically precedes any of its rotations. The block is then sorted using contexts that wrap within Lyndon words rather than the whole block. The BWTS is followed by distance coding (DC, developed in part by Mori), and Fibonacci coding, where each stage is also bijective. The compressor is implemented as 3 programs called from a .bat file.
 
 ### .1859 fbc
 
@@ -3846,20 +3574,17 @@ See [ppmonstr](#1570) (above). <span id="1849"></span>
 
 fbc v1.1, Mar. 2, 2012, fixes a memory allocation bug that caused decompression to fail for a block size of 333 MB. It automatically selects between 32 and 64 bit versions of divsufsort. Results are shown for the 64 bit version.
 
-
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------           -------       ----------  -----------  -----------  -----------  ----- -----  --- --- ----
     fbc v1.0        250000000       22,554,133  188,976,445     21,244 x  188,997,689    541   480 1225 BWT  26
     fbc v1.1        333333334       22,554,133  185,975,548     23,576 x  185,999,124    451   415 1647 BWT  55
 
-<span id="1862"></span>
-
 ### .1862 ppmvc
 
-[ppmvc v1.1](http://www.ii.uni.wroc.pl/~inikep/research/PPMVC/PPMVC11.zip) is a free, command line file compressor by Przemysław Skibiński, May 12, 2006, based on PPMd var. J by Dmitry Shkarin. It uses variable length contexts as described in the paper, P. Skibinski and Sz. Grabowski. [Variable-length contexts for PPM](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.97.5623&rep=rep1&type=pdf). Proceedings of the IEEE Data Compression Conference (DCC04), pp. 409-418, 2004. Long matching strings are encoded as in high order ROLZ, encoded as an index to a matching context and a length.
+[ppmvc v1.1](http://www.ii.uni.wroc.pl/~inikep/research/PPMVC/PPMVC11.zip) is a free, command line file compressor by Przemysław Skibiński, May 12, 2006, based on PPMd var. J by Dmitry Shkarin. It uses variable length contexts as described in the paper, P. Skibinski and Sz. Grabowski. [Variable-length contexts for PPM](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.97.5623&amp;rep=rep1&amp;type=pdf). Proceedings of the IEEE Data Compression Conference (DCC04), pp. 409-418, 2004. Long matching strings are encoded as in high order ROLZ, encoded as an index to a matching context and a length.
 
-The command line options are the same as in PPMd: -o8 selects order 8, -m256 selects 256 MB memory, -r1 partially rebuilds the model when memory is exhausted. I tuned the compressor to -o8 on enwik8. There are additional options related to VC compression (which must be specified during decompression), but I used the defaults since there is no guidance on how to set them in the program documentation. The paper suggests that the best values (and defaults) are to encode matches of context length order+1 with a minimum match length of 2\*order, searching the last 8 to 16 contexts for the longest match. The effect is usually greatest for low order PPM. <span id="1869"></span>
+The command line options are the same as in PPMd: -o8 selects order 8, -m256 selects 256 MB memory, -r1 partially rebuilds the model when memory is exhausted. I tuned the compressor to -o8 on enwik8. There are additional options related to VC compression (which must be specified during decompression), but I used the defaults since there is no guidance on how to set them in the program documentation. The paper suggests that the best values (and defaults) are to encode matches of context length order+1 with a minimum match length of 2\*order, searching the last 8 to 16 contexts for the longest match. The effect is usually greatest for low order PPM.
 
 ### .1869 chile
 
@@ -3867,19 +3592,15 @@ The command line options are the same as in PPMd: -o8 selects order 8, -m256 sel
 
 [chile 0.4](http://alexandru.mosoi.googlepages.com/chile-0.4.tar.gz) (Jan. 27, 2007) introduces a faster algorithm for building suffix arrays that uses less memory (7N). The option -b=244141 selects the block size in Kb (to split enwik9 in 4 equal parts). It was compiled using MinGW gcc 3.4.5 with options -W -Wall -fomit-frame-pointer -g -O3 and tested in WinXP Home with 2 GB memory.
 
-
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------           -------       ----------  -----------  -----------  -----------  ----- -----  --- ---
     chile 0.3d-1      -b40000       23,408,335  203,451,387     11,298 s  203,462,685   4957   435  785 BWT
     chile 0.4         -b=244141     22,218,917  186,979,614     11,530 s  186,991,144   2513   512 1426 BWT
 
-<span id="1900"></span>
-
 ### .1900 fot \| xz
 
 [fot](https://github.com/avocardio/fot) 1.0 is a free, open source (MIT) preprocessor to improve downstream compression by Maximilian Kalcher, Nov. 20, 2026. The algorithm is described in this [paper](https://arxiv.org/abs/2602.22958) submitted to DCC 2027. It tokenizes the input from a static table trained on 100-200 MB of enwik9 and replaces each token with a 1 or 2 byte code sorted by rank. The 128 most frequent tokens are coded in 1 byte. When paired with xz:
-
 
     Compression:
       fot enc -c none enwik9 enwik9.fot
@@ -3890,21 +3611,16 @@ The command line options are the same as in PPMd: -o8 selects order 8, -m256 sel
 
 Time (one core): compression ~630 s (35 s fot + 597 s xz), decompression ~20 s (16 s xz + 4 s fot). Memory: compression 4.2 GB (xz), decompression 1.8 GB (fot). Test machine: Intel Core i5-12600K, Ubuntu 24.04 under WSL2, gcc.
 
-
-
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------           -------       ----------  -----------  -----------  -----------  ----- -----  --- ---
     fot | xz                        23,423,644  189,382,412  673,154  sd  190,055,566   632    20  1800 Dict|LZ77
-
-<span id="1901"></span>
 
 ### .1901 bwtdisk
 
 [bwtdisk](http://people.unipmn.it/manzini/bwtdisk/) 0.9.0, is a free, experimental, open source (GPL v3) file compressor by Giovanni Manzini, July 7, 2010. It uses BWT. Its purpose is to test the techniques for low memory BWT described in the paper [Lightweight Data Indexing and Compression in External Memory](http://people.unipmn.it/manzini/bwtdisk/bwte.pdf) by Ferrangina, Gagie, and Manzini, Proc. LATIN 2010. The forward BWT computes the suffix array in small segments, then makes multiple passes over the BWT output to merge the result. The external disk usage can be further reduced by compressing the input first with zlib or lzma and decompressing the input on each pass. The program is single threaded.
 
 The program is supplied as source code only. It was compiled with g++ 4.6.3 using the supplied Makefile in Ubuntu on a Core i7 M620, 4 GB. There are two programs, the compressor "bwte" and decompresser "unbwti". The compressor computes a low memory BWT using at most the memory specified by the -m option (in MB). The -b option specifies how the BWT transformed input is to be compressed. -b 1 specifies zlib, -b 4 specifies lzma, and -b 2 specifies run length coding and range coding. There is no block size parameter. The input is compressed in a single block. Decompression requires 4 times the file size in memory, which used all of the test machine for enwik9 so was tested for enwik8 only. Compression of enwik9 with -b 4 failed (cannot create pipe).
-
 
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -3915,23 +3631,18 @@ The program is supplied as source code only. It was compiled with g++ 4.6.3 usin
                     -b 2 -m 3500    24,725,277  190,004,306    169,579 s  190,173,885   1124       3500 BWT  48
                     -b 4 -m 3500    26,975,980                                           270   247  500 BWT  48
 
-<span id="1910"></span>
-
 ### .1910 CTXf
 
-[CTXf](http://www.nlo-one.narod.ru/ctx/download.html) 0.75 pre-beta 1 is a free, closed source command line archiver by Nikita Lesnikov, Sept. 20, 2003. It uses PPM with preprocessing for text, exe and multimedia files. The option -me selects extreme (best) compression. It uses about 78 MB memory in Windows task manager. <span id="1912"></span>
+[CTXf](http://www.nlo-one.narod.ru/ctx/download.html) 0.75 pre-beta 1 is a free, closed source command line archiver by Nikita Lesnikov, Sept. 20, 2003. It uses PPM with preprocessing for text, exe and multimedia files. The option -me selects extreme (best) compression. It uses about 78 MB memory in Windows task manager.
 
 ### .1912 M03exp
 
 [m03exp-2005-01-27](http://mij4x.datacompression.jp/?date=20040720) is an experimental, closed source GUI file compressor by mij4x, Jan. 27, 2005. It uses BWT implementing the M03 algorithm by Michael A Maniscalco. with a maximum block size of 8MB. (Note on the GUI: to compress or decompress, drop a file on the program window. Right click to select options). [m03exp-2005-02-15](http://mij4x.datacompression.jp/junk/m03exp-2005-02-15.zip) (Feb. 15, 2005) supports blocks up to 32MB but is otherwise identical.
 
-
     Block size    enwik8    Comp  Decomp (ns/byte approx)
     ----------  ----------  ----  ------
     8 MB        23,461,984  3860   1840
     32 MB       21,948,192  4800   2100
-
-<span id="1930"></span>
 
 ### .1930 Stuffit
 
@@ -3945,7 +3656,6 @@ Stuffit 12.0.0.17 (compression technology version 12.0.0.21) was released Jan. 3
 
 Stuffit 2009 13.0.0.19 (compression technology 13.0.0.24) was released Dec. 19, 2008. I tested as with Stuffit 12, however the technique of finding the minimal set of .dll files that I used in Stuffit 12 did not work (internal error) so I had to include the zipped distribution size (StuffIt2009.exe), which includes many other compression formats and a GUI. The tested version was a complimentary copy provided by the company.
 
-
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Notes
     -------           -------                     ----------  -----------  -----------  -----------  ----- -----  --- ---  -----
@@ -3958,8 +3668,6 @@ Stuffit 2009 13.0.0.19 (compression technology 13.0.0.24) was released Dec. 19, 
                       -m=4 -l=16 -x=29            22,744,155                                           770   720  537 PPM
                       -m=4 -l=16 -x=30            22,105,654  190,372,707  2,658,122 xd 193,030,829    628   658 1062 PPM
     Stuffit 13.0.0.19 -m=4 -l=16 -x=30            22,105,658  190,372,711 21,611,401 x  211,984,112    567   604 1060 PPM  26
-
-<span id="1933"></span>
 
 ### .1933 plzma
 
@@ -3982,7 +3690,6 @@ Stuffit 2009 13.0.0.19 (compression technology 13.0.0.24) was released Dec. 19, 
 
 <!-- -->
 
-
                                                                  Compressed size      Decompresser  Total size   Time (ns/byte)
     Program       Options                                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  CMem Dmem Alg  Notes
     -------   ---------------                                 ----------  -----------  -----------  -----------  ----- -----   --- ---- ---  -----
@@ -3991,8 +3698,6 @@ Stuffit 2009 13.0.0.19 (compression technology 13.0.0.24) was released Dec. 19, 
     plzma_v3c e                                               25,182,314                                          2050    39   394   54 LZMA 26
               c                                               24,866,192                                          2060   164   394   54 LZMA 26
               c2                                              24,778,037  213,154,428     55,974 x  213,210,402   2086   149   394   54 LZMA 26
-
-<span id="1933"></span>
 
 ### .1933 crook
 
@@ -4003,7 +3708,6 @@ Bits are modeled MSB first. Contexts are stored in a binary tree where the two c
 The option -m1600 limits memory usage to 1600 MiB. When memory is exhausted, no new nodes are added to the tree, but predictions and counts of existing nodes continue to be updated. The current context then becomes the suffix node if needed. The option -O8 limits the tree depth to bytewise order 8 (found to be optimal for both enwik8 and enwik9). When the current node reaches this depth, no child nodes are added, but existing nodes and their suffixes continue to be updated, just as if the memory limit were reached. Increasing the model order improves compression but also causes the tree to grow faster, which sometimes makes compression worse if the memory limit is reached sooner. The defaults are -m128 -O4.
 
 Compression and decompression require the same time and memory. Also, the same compression options must be given again during decompression. (I added 10 bytes to the decompresser size to account for this). The compressed file is arithmetic coded with the original file size saved in the first 4 bytes. File sizes are limited to less than 2 GiB. The program is distributed as source code only. To test, I compiled with g++ 4.6.1 in 32 bit Windows using the options recommended in the source comments.
-
 
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Note
@@ -4018,8 +3722,6 @@ Compression and decompression require the same time and memory. Also, the same c
                      -m1600 -O12    22,957,581  196,397,188                              492   505 1641  26
                      -m1600 -O16    23,105,056  197,631,364                              477   503 1641  26
 
-<span id="1947"></span>
-
 ### .1947 lzturbo
 
 [lzturbo 0.01](http://www.consultant-berater.de/lzturbo-0.0.1.tar.gz) is a free, experimental, closed source file compressor by Hamid Bouzidi, Aug. 15, 2007. There is some controversy over the origin of the source code. [Discussion](http://encode.su/threads/1695-LZTURBO). [Discussion](http://encode.su/threads/1722-lzturbo-is-an-ILLEGAL-tornado-clone).
@@ -4031,7 +3733,6 @@ lzturbo 0.1 (Oct. 5, 2007) is threaded for parallel execution on multicore machi
 [lzturbo 0.9](http://consultant-berater.de/lzturbo/) was released Feb. 25, 2008. Decompression memory peaks at 79 MB.
 
 [lzturbo 0.94](http://lzturbo.web.officelive.com/documents/lzturbo.zip) was released Apr. 11, 2009. The option -b59 selects method 5, compression level 9 for maximum compression. -b100 selects a block size of 100 MB for independent compression in separate threads. The default is 32 MB. -p0 forces the compressor to run on one core. By default the program runs on on all cores, but this causes the program to run out of memory with -59 because each thread uses 1450 MB. Decompression ran on 2 cores with a process time of 20 seconds per core and wall time of 28 seconds using about 300 MB memory. Faster modes tested below are run on 2 cores with average process time per core shown.
-
 
     Prog           Opt              enwik8      enwik9         prog       Total       Comp  Deco  Mem Alg  Note
     ------------   ---            ----------  -----------     ------    -----------   ----  ----  --- ---- ----
@@ -4049,7 +3750,6 @@ lzturbo 0.1 (Oct. 5, 2007) is threaded for parallel execution on multicore machi
 Option -b1000 selects a block size of 1000 MB. The default is -b24. Separate blocks can be compressed and decompressed in parallel. The test machine automatically selects 4 threads. Larger blocks improve compression but use more memory and allow fewer threads to be allocated. -b1000 causes it to use 1 thread since there is a single block. At level 9 (-19, -29, -39, -49), it is not possible to compress enwik9 with -b1000 on the 4 GB test machine because it will use over 6 GB memory and start disk thrashing. -p1 selects 1 thread. -p0 disables multi-threading.
 
 [lzturbo 1.2](https://sites.google.com/site/powturbo/) was released Aug. 7, 2014 with updates on Aug. 10 and 11, 2014, with compression ratio and decompression speed improvements. Methods -30, -31, -32, -39 use ANS (Asymmetric numeric system) encoding instead of arithmetic coding with SSE/AVX code selected at run tim. The updates fixed an "illegal instruction" error during compression in these modes on the test machine and some other processors. The other modes were tested on the Aug. 7 release. Options are like v1.1.
-
 
                  Compression       Compressed size      Decompresser  Total size  Time (ns/byte)
     Program        Options        enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Note
@@ -4116,8 +3816,6 @@ Option -b1000 selects a block size of 1000 MB. The default is -b24. Separate blo
                    -49 -b24     25,812,200                                           656     8       48
                -p1 -49 -b200    24,416,777  206,359,193     125,174 x  206,484,367  2319    14 3200  48
 
-<span id="1956"></span>
-
 ### .1956 enc
 
 [enc](http://www.compression.ru/so/) 0.15 is an experimental, closed source command line archiver by Serge Osnach, Feb. 14, 2003. It uses PPM and CM (in PaQ mode). It tries up to 5 different compression methods (depending on options) and chooses the best one. The methods are ("a" means "add to archive"):
@@ -4129,7 +3827,7 @@ Option -b1000 selects a block size of 1000 MB. The default is -b24. Separate blo
 - ao = PPMEnch with fixed settings. -o and -d have no effect but using -d crashes decompresser. Uses 31 MB.
 - ag = try all 5 methods and select the best compression. Subsets (e.g. "aeqo" = ae, aq, ao) are allowed.
 
-Methods ae and ab with options -o8 -d256 were found to give the best compression on enwik7 (first 10<sup>7</sup> bytes). These methods discard the model when the memory limit is reached, and this was observed to happen (in task manager), so these options should hold for larger files. However with -d127 (necessary to decompress), method aq gives the best compression. <span id="1966"></span>
+Methods ae and ab with options -o8 -d256 were found to give the best compression on enwik7 (first 10<sup>7</sup> bytes). These methods discard the model when the memory limit is reached, and this was observed to happen (in task manager), so these options should hold for larger files. However with -d127 (necessary to decompress), method aq gives the best compression.
 
 ### .1966 comprolz
 
@@ -4139,12 +3837,11 @@ Only source code was provided. It was compiled for 32 bit Windows Vista using Mi
 
 [comprolz 0.2.0](http://comprox.googlecode.com/files/comprolz-0.2.0.tar.gz) was released Oct. 16, 2012. It includes the -f option to select flexible parsing. It is slower but compresses better.
 
-[comprolz 0.10.0](http://comprox.googlecode.com/files/comprox-0.10.0.tar.gz) [(discussion)](http://encode.su/threads/1623-comprox-comprolz-updates?p=31518&viewfull=1#post31518) was released Nov. 25, 2012. It includes a dictionary derived from the first 10 MB of enwik8. To test, it was compiled as suggested in the documents using gcc 4.7.0 with options "-O3 -fomit-frame-pointer -mno-ms-bitfields". Source code is shared with comprox 0.10.0. The executable, packed with UPX, is smaller.
+[comprolz 0.10.0](http://comprox.googlecode.com/files/comprox-0.10.0.tar.gz) [(discussion)](http://encode.su/threads/1623-comprox-comprolz-updates?p=31518&amp;viewfull=1#post31518) was released Nov. 25, 2012. It includes a dictionary derived from the first 10 MB of enwik8. To test, it was compiled as suggested in the documents using gcc 4.7.0 with options "-O3 -fomit-frame-pointer -mno-ms-bitfields". Source code is shared with comprox 0.10.0. The executable, packed with UPX, is smaller.
 
 [comprolz 0.11.0](http://comprox.googlecode.com/files/comprox-0.11.0.tar.gz) was released Dec. 17, 2012. The program builds a dictionary from the input instead of using a static dictionary. 32 bit executables are included for Windows and Linux. The Windows version was tested.
 
 [comprolz 0.11.0-bugfix1](http://comprox.googlecode.com/files/comprox-0.11.0-bugfix1.tar.gz), Dec. 18, 2012, fixes a bug that caused poor compression.
-
 
     Compressor         Opt            enwik8      enwik9         Prog      Total        Comp Decomp  Mem Alg  Note
     ---------          ---          ---------   -----------     -------  -----------    ----  ----   --- ---- ----
@@ -4154,21 +3851,16 @@ Only source code was provided. It was compiled for 32 bit Windows Vista using Mi
     comprolz 0.11.0    -b250 -f     23,687,477  213,585,466     29,509 x 213,614,975    1608   324   866 ROLZ 26
     comprolz 0.11.0b1  -b250 -f     22,813,215  196,651,379     29,453 x 196,680,832     984   308   688 ROLZ 26
 
-<span id="1971"></span>
-
 ### .1971 sbc
 
 [sbc](http://sbcarchiver.netfirms.com/) 0.970r2 is a free, closed source command line archiver and file encryptor by Sami, June 27 2005. Compression options suggest it uses BWT. The -m3 option selects maximum compression, requiring 32 MB memory (-m1 is minimum). The -b63 option selects maximum block size (32 MB, requiring 192 MB additional memory). -ad disables adaptive block size reduction for homogeneous data. SBC runs faster with smaller block sizes and minimum compression as shown:
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
-    Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  
-    -------         -------         ----------  -----------  -----------  -----------  ----- -----  
+    Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp
+    -------         -------         ----------  -----------  -----------  -----------  ----- -----
     sbc 0.970r2     -ad -m3 -b63    22,470,539  197,066,203     99,094 xd 197,165,297   1733   313
     sbc 0.970r2     -ad -m1 -b31    23,288,217                  99,094 xd                620   230
     sbc 0.970r2     -ad -m1 -b1     27,087,118                  99,094 xd                300   180
-
-<span id="1973"></span>
 
 ### .1973 xz
 
@@ -4178,15 +3870,12 @@ Program size is based on xz.exe. There is a separate decompressor (xzdec.exe) wh
 
 [xz 5.2.1](http://tukaani.org/xz/xz-5.2.1-windows.zip) was released Feb. 26, 2015.
 
-
     Version     Options                                  enwik8      enwik9     size (zip) enwik9+prog Ctime Dtime Cmem Dmem Note
     --------    -------                                ----------  -----------  ---------  -----------  ----- ---- ---- ---- ----
     xz 5.0.1    -9 -e                                  24,831,648                                       2310   40   690   66   26
                 -9                                     24,865,244                                       2600   40   690   66   26
                                                        26,375,764                                       2020   45    95    8   26
     xz 5.2.1    --lzma2=preset=9e,dict=1GiB,lc=4,pb=0  24,703,772  197,331,816  36,752 xd  197,368,568  5876   20  6000 1025   73
-
-<span id="1984"></span>
 
 ### .1984 WinRAR
 
@@ -4197,7 +3886,6 @@ The model order was tuned on enwik8. Additional results are shown for order 10, 
 WinRAR 4.20 was released June 9, 2012. It costs \$29 with a 40 day free trial as of Feb. 1, 2013. Options are the same. -m1 through -m5 select compression level. The default is -m3. The algorithm is LZ77 with a 4 MB window. -mc7:128t+ selects PPM, order 7, with maximum 128 MB memory. Time and memory to decompress with PPM is about the same as compression.
 
 WinRAR 5.00b2 was released Apr. 29, 2013. It includes a larger dictionary, up to 1 GB for the 64 bit version and 256 MB for the 32 bit version. Option -ma5 selects the new archive format, which is not compatible with v4.20 or earlier. The default is the older format. In the newer format, option -mc is silently ignored. Option -m3 is the default compression level.
-
 
                           Compression              Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                 Options               enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -4225,11 +3913,9 @@ WinRAR 5.00b2 was released Apr. 29, 2013. It includes a larger dictionary, up to
                     -ma5 -m4                    28,072,832                                           751    31  435 LZ77  26
                     -ma5 -m5                    27,835,431                                          1004    31  435 LZ77  26
 
-<span id="1986"></span>
-
 ### .1986 quark
 
-[quark v0.95r beta](http://www.maximumcompression.com/quark095r.rar) is a free, closed source command line file compressor by Frederic Bautista, Mar. 10, 2006. It uses LZ. It is characterized by high compression and fast decompression. The -m1 option selects relative mode compression, which is normally best, but slowest. The -d25 option selects a dictionary size of 2<sup>25</sup> which is the largest that will run without thrashing with 1 GB RAM. The -l8 option selects the search depth. Higher values normally improve compression (up to -l13, default -l4), but -l8 was the highest practical value for reasonable compression speed (7.5 hours). Also, larger values were found to hurt compression on enwik5. Compression time increases approximately exponentially with the -l value. The compression speed with -l13 is 6,100,000 ns/byte. <span id="1994"></span>
+[quark v0.95r beta](http://www.maximumcompression.com/quark095r.rar) is a free, closed source command line file compressor by Frederic Bautista, Mar. 10, 2006. It uses LZ. It is characterized by high compression and fast decompression. The -m1 option selects relative mode compression, which is normally best, but slowest. The -d25 option selects a dictionary size of 2<sup>25</sup> which is the largest that will run without thrashing with 1 GB RAM. The -l8 option selects the search depth. Higher values normally improve compression (up to -l13, default -l4), but -l8 was the highest practical value for reasonable compression speed (7.5 hours). Also, larger values were found to hurt compression on enwik5. Compression time increases approximately exponentially with the -l value. The compression speed with -l13 is 6,100,000 ns/byte.
 
 ### .1994 lzip
 
@@ -4239,16 +3925,13 @@ lzip and plzip are written for Linux. A [Windows port](http://encode.dreamhoster
 
 lzip 1.14-rc3 was released Jan. 15, 2013.
 
-[plzip 1.5](http://encode.su/threads/570-NEW-plzip-a-massively-parallel-OPEN-SOURCE-compressor-based-on-LZMA?p=48278&viewfull=1#post48278) was released June 2, 2016. I tested the 64 bit Windows compile in Linux.
-
+[plzip 1.5](http://encode.su/threads/570-NEW-plzip-a-massively-parallel-OPEN-SOURCE-compressor-based-on-LZMA?p=48278&amp;viewfull=1#post48278) was released June 2, 2016. I tested the 64 bit Windows compile in Linux.
 
     Compressor     Opt            enwik8      enwik9         Prog       Total       Comp Decomp  Mem  Alg  Note
     ---------      ---          ---------   -----------     -------   -----------   ----  ----   ---  ---- ----
     plzip          -9           25,578,352  221,845,216     56,614 x  221,901,830   1308    37   1028 LZ77  26
     lzip 1.14-rc3  -9 -s512MiB  24,756,063  199,410,543     21,682 s  199,432,225   2409    21   5632 LZ77  57
     plzip 1.5      -9           25,518,871  221,179,984    336,294 x  221,213,608    425    13   2048 LZ77  48
-
-<span id="1995"></span>
 
 ### .1995 comprox
 
@@ -4262,7 +3945,7 @@ comprox version 0.1.1, Oct. 10, 2011, replaces comprox_sa. It is a rewrite using
 
 [comprox 0.6.0](https://comprox.googlecode.com/files/comprox-0.6.0.tar.gz) was released Aug. 24, 2012. It uses static 4K dictionary encoding followed by LZ77 and arithmetic coding. It was released as open source (3 clause BSD) C code only. For testing, it was compiled using g++ 4.6.1 as "gcc -O3 \*.c" under 32 bit Windows. The option e200 means to use a 200 MiB block size. The default is e16. Larger blocks improve compression but use more memory. The program crashed with e250 or larger.
 
-[comprox 0.7.0](https://comprox.googlecode.com/files/comprox-0.7.0.tar.gz) [(discussion)](http://encode.su/threads/1378-comprox-0-1?p=30333&viewfull=1#post30333) was released Sept. 10, 2012. It includes multi-threaded compression and other improvements. It includes a static English dictionary with about 3000 common words. It was tested in 64 bit Linux compiled with "gcc -O3 \*.c -lpthread" and in 32 bit Windows compiled with "gcc -O3 \*.c -lpthread -Wl,--stack,8000000".
+[comprox 0.7.0](https://comprox.googlecode.com/files/comprox-0.7.0.tar.gz) [(discussion)](http://encode.su/threads/1378-comprox-0-1?p=30333&amp;viewfull=1#post30333) was released Sept. 10, 2012. It includes multi-threaded compression and other improvements. It includes a static English dictionary with about 3000 common words. It was tested in 64 bit Linux compiled with "gcc -O3 \*.c -lpthread" and in 32 bit Windows compiled with "gcc -O3 \*.c -lpthread -Wl,--stack,8000000".
 
 [comprox](http://code.google.com/p/comprox/) v0.8.0 was released Sept. 26, 2012 with better compression. The Linux version was compiled with "gcc -O3 -march=native \*.c -lpthread". The Windows version was compiled as before.
 
@@ -4270,12 +3953,11 @@ comprox 0.8.0-bugfix1, Sept. 27, 2012, fixed a bug that caused compression to cr
 
 [comprox 0.9.0](http://comprox.googlecode.com/files/comprox-0.9.0.tar.gz) was released Oct. 16, 2012. The -b option sets the block size in MB. Default is -b16. -m sets number of matches to check. Default is -m40. -f selects flexible parsing. To test, the program was compiled "gcc -O3 -march=native -s \*.c" as above.
 
-[comprox 0.10.0](http://comprox.googlecode.com/files/comprox-0.10.0.tar.gz) [(discussion)](http://encode.su/threads/1623-comprox-comprolz-updates?p=31518&viewfull=1#post31518) was released Nov. 25, 2012. It includes a dictionary derived from the first 10 MB of enwik8. To test, it was compiled as suggested in the documents using gcc 4.7.0 with options "-O3 -fomit-frame-pointer -mno-ms-bitfields". Source code is shared with comprolz 0.10.0. The executable, packed with UPX, is smaller.
+[comprox 0.10.0](http://comprox.googlecode.com/files/comprox-0.10.0.tar.gz) [(discussion)](http://encode.su/threads/1623-comprox-comprolz-updates?p=31518&amp;viewfull=1#post31518) was released Nov. 25, 2012. It includes a dictionary derived from the first 10 MB of enwik8. To test, it was compiled as suggested in the documents using gcc 4.7.0 with options "-O3 -fomit-frame-pointer -mno-ms-bitfields". Source code is shared with comprolz 0.10.0. The executable, packed with UPX, is smaller.
 
 [comprox 0.11.0](http://comprox.googlecode.com/files/comprox-0.11.0.tar.gz) was released Dec. 17, 2012. It builds a dictionary from the input rather than use a static dictionary. Executables are included for 32 bit Windows and Linux. These compressed smaller than the source code. The compressor crashed with -b250 (250 MB block size) on enwik9, but -b200 worked. -m100 selects the match search limit (default -m40). -f selects flexible parsing. Using large -m makes compression time nonlinear, i.e. increasing from 75s to 2115s from enwik8 to enwik9.
 
 [comprox 0.11.0-bugfix1](http://comprox.googlecode.com/files/comprox-0.11.0-bugfix1.tar.gz), Dec. 18, 2012, fixes a bug that caused poor compression.
-
 
     Compression                                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program    Version          Opt                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  CMem Dmem Alg Note
@@ -4308,11 +3990,9 @@ comprox 0.8.0-bugfix1, Sept. 27, 2012, fixed a bug that caused compression to cr
     comprox 0.11.0-bugfix1(Win) -b250 -f -m100    23,064,386  199,515,912     34,176 x  199,550,088    917   153   688      LZ77 26
                                                   23,861,257  209,481,309     34,176 x  209,515,485    307   162   196      LZ77 26
 
-<span id="2018"></span>
-
 ### .2018 bssc
 
-[bssc](http://ssergeo.narod.ru/bssc.htm) 0.95a is a free command line file compressor by Sergeo Sizikov, 2005. It uses BWT. The -m16383 option selects the maximum block size of 16383 KB (uses 140 MB memory). <span id="2024"></span>
+[bssc](http://ssergeo.narod.ru/bssc.htm) 0.95a is a free command line file compressor by Sergeo Sizikov, 2005. It uses BWT. The -m16383 option selects the maximum block size of 16383 KB (uses 140 MB memory).
 
 ### .2024 lzham
 
@@ -4333,23 +4013,20 @@ Version alpha 3, Aug. 30, 2010, supports all of the options suppored by the libr
 
 The x64 version was [tested](https://code.google.com/p/lzham/wiki/statistics) by the author. I guessed at memory usage. Each increment of the -d option approximately doubles memory usage.
 
-[lzhamtest v1.0](https://github.com/richgel999/lzham_codec) [(discussion)](http://encode.su/threads/1117-LZHAM?p=42277&viewfull=1#post42277) is the test code for the source code release on Jan. 25, 2015. To test on note 48, it was compiled using "cmake . ; make" in Ubuntu. Option -d29 selects a 512 MB dictionary. -d26 selects 64 MB. Default is -d28 (256 MB). Option -x selects extreme parsing.
-
+[lzhamtest v1.0](https://github.com/richgel999/lzham_codec) [(discussion)](http://encode.su/threads/1117-LZHAM?p=42277&amp;viewfull=1#post42277) is the test code for the source code release on Jan. 25, 2015. To test on note 48, it was compiled using "cmake . ; make" in Ubuntu. Option -d29 selects a 512 MB dictionary. -d26 selects 64 MB. Default is -d28 (256 MB). Option -x selects extreme parsing.
 
                            Compression               Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                  Options                enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------                  -------             ----------  -----------  -----------  -----------  ----- -----  --- --- ----
     lzham alpha 2 x86                             25,907,665  224,554,163     95,922 x  224,650,085   2485    21  609 LZ77 26
     lzham alpha 3 x86     -m4 -d26 -t2            24,991,681  213,868,601    139,694 x  214,008,295   2970    22  611 LZ77 26
-    lzham alpha 3 x64     -m4 -d29                24,954,329  206,393,809    155,282 x  206,549,091    595     9 4800 LZ77 45 
+    lzham alpha 3 x64     -m4 -d29                24,954,329  206,393,809    155,282 x  206,549,091    595     9 4800 LZ77 45
     lzhamtest v1.0                                25,064,179  207,094,787    191,600 s  207,286,387    553     9 2392 LZ77 48
                           -d26                    25,091,033                                           279   7.3      LZ77 70
                           -d26 -x                 24,990,739                                           722   7.2      LZ77 70
                           -d29                                204,325,043    191,600 s  204,516,643    339   6.6      LZ77 70
                           -d29 -x                             202,237,199    191,600 s  202,428,799   1096   6.6      LZ77 70
                           -d29 -x                 25,002,070                                          1761   9.5  911 LZ77 48
-
-<span id="2024"></span>
 
 ### .2024 flashzip
 
@@ -4363,7 +4040,7 @@ flashzip 0.9 was released June 28, 2008. Option -m2 selects method 2 (default is
 
 flashzip 0.91 was released Aug. 17, 2008. Options are like version 0.9. Memory usage was increased to 198 MB for compression and 138 MB for decompression using settings for best compression. Minimum requirement is 10 MB and 6 MB.
 
-[flashzip 0.93a](http://www.encode.su/forum/attachment.php?attachmentid=385&d=1236636165) was released Mar. 9, 2009.
+[flashzip 0.93a](http://www.encode.su/forum/attachment.php?attachmentid=385&amp;d=1236636165) was released Mar. 9, 2009.
 
 flashzip 0.94 was released Mar. 25, 2009.
 
@@ -4382,7 +4059,6 @@ flashzip 0.99d1 was released Oct. 31, 2011. It has only two options, -m0...-m9 (
 flashzip 1.0.0 was released Oct. 3, 2012. Options -m1 to -m7 select compression -mx7 compresses best. Higher levels compress slower and use more memory but have little effect on decompression speed, which is generally faster. Decompression uses the same memory as compression, up to 1.1 GB depending on the file size. Options -b1 to -b7 select buffer size. Larger values use more memory but don't affect speed. The default is -b4. The program can use up to 8 threads and auto-detects the number of available cores. In the high compression modes tested, only 1 of 2 available cores was used. -e creates a self extracting archive. It extracts to the saved name using both cores.
 
 [flashzip](http://heartofcomp.altervista.org/FLASHZIP/home.htm) 1.1.2 was released Dec. 12, 2012. It includes a GUI that calls the command line version. The command line version was tested. The compression options were changed to -m0..-m3 and -mx0..-mx3, with -mx3 selecting maximum compression. Option -k0..-k7 select ROLZ dictionary size with -k7 using 256 MB for best compression using the most memory. -b1024 selects a buffer size of 1024 MB for best compression but using the most memory. There is a -t option for multi-threaading which defaults to -t1 to select a single thread. Using more threads makes compression worse. The -e option creates a self extracting archive by appending the compressed file to a copy of flashzip.exe, and therefore does not compress any smaller when the decompresser is included.
-
 
                     Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -4426,12 +4102,9 @@ flashzip 1.0.0 was released Oct. 3, 2012. Options -m1 to -m7 select compression 
                       -mx7 -e -b7     23,995,498  202,489,909          0 x  202,489,909   1123   123  840 ROLZ 26
     flashzip 1.12     -mx3 -k7 -b1024 24,726,693  211,104,283    151,961 x  211,256,255    581    94 1152 ROLZ 26
 
-<span id="2081"></span>
-
 ### .2081 uharc
 
 [uharc 0.6b](ftp://ftp.elf.stuba.sk/pub/pc/pack/uharc06b.zip) is a free (for noncommercial use) closed source command line archiver by Uwe Herklotz, Oct. 1, 2005. In maximum compression mode (-mx) it uses PPM. In modes -m1 (fastest) to -m3 (best) it uses ALZ: LZ77 with arithmetic coding. -mz uses LZP. -md32768 selects maximum dictionary size (uses 50 MB memory, default is -m4096). Additional results for enwik8:
-
 
     Options         enwik8    Comp  Decomp (ns/byte)
     -------       ----------  ----  ------
@@ -4442,22 +4115,19 @@ flashzip 1.0.0 was released Oct. 3, 2012. Options -m1 to -m7 select compression 
     -m1           29,660,279  1242   121
     -mz           30,429,795   191   236
 
-<span id="2040"></span>
-
 ### .2040 csarc
 
 [csc2](http://www.encode.su/forum/showthread.php?t=337) is a free, experimental, closed source file compressor by Fu Siyuan, Apr. 18, 2009. It uses LZP with order 1 modeling of literals and range coding over a 270 size alphabet. The program takes no options. It recognizes whether the input file is compressed, and if so, decompresses it.
 
 [csc3](http://www.encode.su/forum/showthread.php?t=425) v.2009.08.12 is a free file compressor with source code in C by Fu Siyuan, Aug. 11, 2009. It uses LZ77. The option -m3 selects best and slowest compression (range -m1 to -m3, default -m2). -d7 selects the maximum dictionary size (range -d1 to -d7, default -d4). -fo turns off EXE and delta filtering (default unless detected by file name extension). The decompresser size is based on csc3.exe, which is smaller than csc3compile2.exe, but does not work on some machines. It is smaller than the zipped source code (17,247 bytes). Timing is similar for both versions and a version compiled with gcc 4.4 with -O2 -s -march=pentium4 -fomit-frame-pointer.
 
-[csc31](http://www.encode.su/forum/attachment.php?attachmentid=1070&d=1253748905) was released Sept. 23, 2009 without source code. [Discussion](http://www.encode.su/forum/showthread.php?p=9475#post9475).
+[csc31](http://www.encode.su/forum/attachment.php?attachmentid=1070&amp;d=1253748905) was released Sept. 23, 2009 without source code. [Discussion](http://www.encode.su/forum/showthread.php?p=9475#post9475).
 
-[csc32 a2](http://encode.dreamhosters.com/attachment.php?attachmentid=1293&d=1273375938) [(discussion)](http://encode.dreamhosters.com/showthread.php?t=615), May 9, 2010, is a rewrite of csc31. The option -m3 selects maximum compression. -d9 selects maximum dictionary size. Memory usage is 528 MB for compression and 330 MB for decompression.
+[csc32 a2](http://encode.dreamhosters.com/attachment.php?attachmentid=1293&amp;d=1273375938) [(discussion)](http://encode.dreamhosters.com/showthread.php?t=615), May 9, 2010, is a rewrite of csc31. The option -m3 selects maximum compression. -d9 selects maximum dictionary size. Memory usage is 528 MB for compression and 330 MB for decompression.
 
 [csc32 final](http://encode.su/threads/615-CSC3.2-is-on-developing?p=12067#post12067), Mar. 1, 2011, has 3 compression settings from -m1 (fastest) to -m3 (best) and dictionary sizes up to -d512 (512 MB) which get the best compression but use the most memory. Compression requires memory in addition to the dictionary, but decompression does not. Source code is now available.
 
 [csarc 3.3](https://github.com/fusiyuan2010/CSC) [(discussion)](http://encode.su/threads/2153-CSArc-(CSC)-3-3-A-LZ77-compressor-again) is a free, open source (public domain) archiver with a LZMA like algorithm with dedupe and dictionary preprocessing of text. It was released Mar. 21, 2015. Option are compression level -m1 to -m5, dictionary size up to -d1024m (1 GB), -t1 to -t8 (number of threads, default 1) and -p1 to -p4 to split large files into 1 to 4 parts to compress in parallel (default 1). To test, I compiled from source with g++ 4.8.2.
-
 
                     Compression              Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options               enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -4479,8 +4149,6 @@ flashzip 1.0.0 was released Oct. 3, 2012. Options -m1 to -m7 select compression 
                       -m3 -p4 -t4 -d256m  27,130,418  232,020,894     69,848 s  232,090,742     95    12 1581 LZ77 48
                       -m5 -d1024m         24,516,202  203,995,005     69,848 s  204,064,853    621    22 2463 LZ77 48
 
-<span id="2044"></span>
-
 ### .2044 packet
 
 [packet](http://heartofcomp.altervista.org/) 0.01 is a free, experimental file compressor by Nania Francesco Antonio, May 11, 2008. It uses LZP. It takes no options.
@@ -4495,12 +4163,11 @@ packet 0.91b, Aug. 6, 2009 has methods -m1 through -m6, where -m6 is maximum com
 
 [packet](http://heartofcomp.altervista.org/PACKET/home.htm) 1.0 [(discussion)](http://encode.su/threads/1769-Packet-archiver-1-0-released) was released Aug. 4, 2013. Options -m0..-mx9 select compression level (default -m4). Option -t2 selects 2 threads (default -t1).
 
-[packet 1.1](http://heartofcomp.altervista.org/PACKET/home.htm) [(discussion)](http://encode.su/threads/1769-Packet-archiver-1-0-released?p=35632&viewfull=1#post35632) was released Dec. 7, 2013 for 64 bit Windows. It was tested in Ubuntu under wine. Option -m9 (or -mx) selects maximum compression. Default if -m4. -b512 selects maximum buffer size of 512 MB. Default is -b64. -h4 selects maximum number of buffers. Default is -h2.
+[packet 1.1](http://heartofcomp.altervista.org/PACKET/home.htm) [(discussion)](http://encode.su/threads/1769-Packet-archiver-1-0-released?p=35632&amp;viewfull=1#post35632) was released Dec. 7, 2013 for 64 bit Windows. It was tested in Ubuntu under wine. Option -m9 (or -mx) selects maximum compression. Default if -m4. -b512 selects maximum buffer size of 512 MB. Default is -b64. -h4 selects maximum number of buffers. Default is -h2.
 
 [packet 1.2](http://heartofcomp.altervista.org/packet1.2.zip) was released July 19, 2015.
 
-[packet 1.9](http://heartofcomp.altervista.org/packet1.9.zip) [(discussion)](http://encode.su/threads/1769-Packet-archiver-1-0-released?p=49552&viewfull=1#post49552) was released Aug. 19, 2016. Option -mx selects maximum compression time. -h8 selects 2 GB hash table memory for compression (max is -h7 = 1 GB in 32 bit .exe and -h9 = 4 GB in 64 bit .exe). -b5 selects maximum buffer size 512 MB for both compression and decompression. -r (recursive) and -s (solid) have no effect for single file compression. The 64 bit version was tested under Ubuntu/Wine.
-
+[packet 1.9](http://heartofcomp.altervista.org/packet1.9.zip) [(discussion)](http://encode.su/threads/1769-Packet-archiver-1-0-released?p=49552&amp;viewfull=1#post49552) was released Aug. 19, 2016. Option -mx selects maximum compression time. -h8 selects 2 GB hash table memory for compression (max is -h7 = 1 GB in 32 bit .exe and -h9 = 4 GB in 64 bit .exe). -b5 selects maximum buffer size 512 MB for both compression and decompression. -r (recursive) and -s (solid) have no effect for single file compression. The 64 bit version was tested under Ubuntu/Wine.
 
                    Compression           Compressed size      Decompresser  Total size  Time (ns/byte)
     Program          Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -4529,10 +4196,8 @@ packet 0.91b, Aug. 6, 2009 has methods -m1 through -m6, where -m6 is maximum com
     packet 1.1                       26,848,041  233,803,751    265,102 x  234,068,853    295    26  335 LZ77 48
                      -m9 -b512 -h4   25,624,659  216,849,389    265,102 x  217,114,491    647    26 1500 LZ77 48
                      -mx -b512 -h4   25,348,872  213,722,850    265,102 x  213,987,952    767    26 1500 LZ77 48
-    packetx64 1.2    -mx -b512 -h4   24,664,592  204,646,570    314,885 x  204,961,455    601    21 1619 LZ77 48   
+    packetx64 1.2    -mx -b512 -h4   24,664,592  204,646,570    314,885 x  204,961,455    601    21 1619 LZ77 48
     packet_x64 1.9   -mx -b512 -h8   24,968,492  204,195,438    261,967 x  204,457,405    974    14 2824 LZ77 48
-
-<span id="2088"></span>
 
 ### .2088 TarsaLZP
 
@@ -4548,8 +4213,7 @@ The interim [Aug 10 2007](http://www.zippyshare.com/v/37878366/TarsaLZPInterim.z
 
 [TarsaLZP 29 Jan 2012](http://encode.su/threads/1478-TarsaLZP?p=28145#post28145) is distributed as Java source and class files. It has a GUI interface.
 
-[TarsaLZP 18 Nov 2012](http://encode.su/threads/1603-TarsaLZP-yet-again?p=31446&viewfull=1#post31446) takes several options, but defaults were used for testing. It is available as source code in Python, Java, Javascript, and C. The C version was tested by compiling with MinGW gcc 4.7.0 with options "-O3 -std=c99" in 32 bit Vista.
-
+[TarsaLZP 18 Nov 2012](http://encode.su/threads/1603-TarsaLZP-yet-again?p=31446&amp;viewfull=1#post31446) takes several options, but defaults were used for testing. It is available as source code in Python, Java, Javascript, and C. The C version was tested by compiling with MinGW gcc 4.7.0 with options "-O3 -std=c99" in 32 bit Vista.
 
                               Compressed size      Decompresser  Total size   Time (ns/byte)
     Program                  enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -4566,16 +4230,13 @@ The interim [Aug 10 2007](http://www.zippyshare.com/v/37878366/TarsaLZPInterim.z
     TarsaLZP Jan 29 2012   24,751,389  208,867,187     13,081 s  208,880,268    203      ~2000 LZP 54
     TarsaLZP Nov 18 2012   24,860,676  211,990,481     20,303 s  212,010,784    244   277  330 LZP 26
 
-<span id="2090"></span>
-
 ### .2090 GRZipII
 
-[GRZipII](http://magicssoft.ru/?folder=projects&page=GRZipII) 0.2.4 is a free, open source (LGPL) command line file compressor by Grebnov Ilya, Feb. 12, 2004. It uses BWT. The -b8m option selects the maximum block size of 8 MB. <span id="2091"></span>
+[GRZipII](http://magicssoft.ru/?folder=projects&amp;page=GRZipII) 0.2.4 is a free, open source (LGPL) command line file compressor by Grebnov Ilya, Feb. 12, 2004. It uses BWT. The -b8m option selects the maximum block size of 8 MB.
 
 ### .2091 4x4
 
 [4x4](http://haskell.org/bz/) [0.2a](http://haskell.org/bz/4x4ver02a.zip) is a free, open source file compressor by Bulat Ziganshin, June 2, 2008. It is a wrapper around GRZipII, tornado, and LZMA (7zip), and a subset of the FreeARC archiver. Source code is included in the FreeARC distribution. The program allows arguments to be passed to each compressor, plus 16 preset options. Only the fastest and slowest preset option for each compressor was tested. Options 1-7 are tornado, 8-12 are LZMA, and 1t-4t are GRZipII.
-
 
                     Compression               Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
@@ -4587,14 +4248,11 @@ The interim [Aug 10 2007](http://www.zippyshare.com/v/37878366/TarsaLZPInterim.z
                1t (grzip:m4)               26,576,294                                           167   232  128 BWT
                4t (grzip:m1:h18)           23,833,244  208,787,642     317,097 x 209,104,739    386   240  269 BWT
 
-<span id="2101"></span>
-
 ### .2101 rzm
 
-[rzm 0.06c](http://rapidshare.com/files/96984949/rzm006c.zip.html) [(mirror)](http://www.geocities.com/lovepimple_mail/) is a free file compressor by Christian Martelock, Mar. 4, 2008. It uses order-1 ROLZ as discussed [here](http://www.encode.su/forums/index.php?action=vthread&forum=1&topic=647&page=0). It takes no options. Memory usage is advertised as 258 MB for compression and 130 MB for decompression. Measured values (shown) are 180 MB for compression and 104 MB for decompression.
+[rzm 0.06c](http://rapidshare.com/files/96984949/rzm006c.zip.html) [(mirror)](http://www.geocities.com/lovepimple_mail/) is a free file compressor by Christian Martelock, Mar. 4, 2008. It uses order-1 ROLZ as discussed [here](http://www.encode.su/forums/index.php?action=vthread&amp;forum=1&amp;topic=647&amp;page=0). It takes no options. Memory usage is advertised as 258 MB for compression and 130 MB for decompression. Measured values (shown) are 180 MB for compression and 104 MB for decompression.
 
 [rzm 0.07h](http://christian.martelock.googlepages.com/index.htm) was released Apr. 24, 2008. Advertised memory usage is unchanged.
-
 
                     Compression            Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options             enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
@@ -4602,12 +4260,9 @@ The interim [Aug 10 2007](http://www.zippyshare.com/v/37878366/TarsaLZPInterim.z
     rzm 0.06c                           24,429,597  210,719,085     12,903 x  210,731,988   2216    92   180 ROLZ
     rzm 0.07h                           24,361,070  210,126,103     17,667 x  210,143,770   2336    81   160 ROLZ
 
-<span id="2102"></span>
-
 ### .2102 wzip
 
 [wzip](https://github.com/icodywu/WZIP) is a free, open source compressor by Cody Wu, Oct. 8, 2026. wzip is an LZ77 compressor whose match window depends on the match length (short matches reach only nearby text, long ones up to 128 MiB at -13), with optimal parsing at levels 7-13. A Huffman code covers one joint symbol per match (literal-run class, match length, and which of four recent offsets is reused, if any). New offsets have one Huffman code per match-length group, and literals have their own Huffman code. -T8 selects 8 threads.
-
 
     Version  Options    enwik8       enwik9       C size     Total        C time  D time  C mem  D mem  Note
     wzip 1.0 -13        25,105,794   210,116,385  157,260 s  210,273,645  2119    2.6     3,263  1,173  120
@@ -4616,8 +4271,6 @@ The interim [Aug 10 2007](http://www.zippyshare.com/v/37878366/TarsaLZPInterim.z
     wzip 1.0 -5         28,237,869   244,337,601             244,494,861   121    2.5     2,165
 
 Test machine: AMD EPYC 9334 (Zen 4, 2.7 GHz), one core, Ubuntu 22.04, built with GCC 14.2 -O2 ("make", which builds build/wzip). Times are the smaller of real and user+sys time, best of two runs
-
-<span id="2104"></span>
 
 ### .2104 pim
 
@@ -4629,7 +4282,6 @@ pim 2.10 was released July 31, 2007. Older versions are no longer supported.
 
 pim 2.50 was released July 22, 2008. It supports 3 compression modes: store, normal, and best. Only best was tested. It compresses in PPMd, bzip2 and DCL formats and extracts BALZ, QUAD, ZIP, JAR, PK3, PK4 and QUAKE PAK archives.
 
-
                     Compression            Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options             enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------           -------           ----------  -----------  -----------  -----------  ----- -----  --- ---
@@ -4638,14 +4290,11 @@ pim 2.50 was released July 22, 2008. It supports 3 compression modes: store, nor
     pim 2.10   PPMd                     24,303,638  210,124,895    335,374 x  210,460,269    895  ~900   84 PPM
     pim 2.50   best                     24,303,638  210,124,895    330,901 x  210,455,796    764  ~764   88 PPM
 
-<span id="2120"></span>
-
 ### .2120 CTW
 
 [CTW](http://www.ele.tue.nl/ctw/) 0.1 is a free, command line file compressor with source code by Erik Franken and Marcel Peeters, Nov. 13, 2002. It uses CTW (context tree weighting), a type of context-mixing algorithm (with single bit prediction and arithmetic coding) combining the predictions of different order contexts. Statistics are stored in a suffix tree.
 
 The -d6 option selects order 6 (depth of context tree). -n16M selects the maximum of 16M nodes for the tree (using 128 MB memory). -f16M selects the maximum 16 MB file buffer (for rebuilding pruned contexts). The default values of all other options were tested on enwik6 and found optimal. For -d, there is a tradeoff between compression and memory usage as with PPM compressors. -d6 was found optimal on both enwik7 and enwik8.
-
 
     Option    enwik7     enwik8      enwik9     Comp (ns/byte)
     ------  ---------  ----------  -----------  -----
@@ -4655,24 +4304,21 @@ The -d6 option selects order 6 (depth of context tree). -n16M selects the maximu
     -d9     2,494,767
     -d12    2,531,284
 
-<span id="2139"></span>
-
 ### .2139 boa
 
-[boa 0.58b](ftp://ftp.elf.stuba.sk/pub/pc/pack/boa058.zip) is a free, closed source command line archiver by Ian Sutton, Apr. 2, 1998. It uses PPM. The -m15 option selects maximum memory, 15 MB. <span id="2144"></span>
+[boa 0.58b](ftp://ftp.elf.stuba.sk/pub/pc/pack/boa058.zip) is a free, closed source command line archiver by Ian Sutton, Apr. 2, 1998. It uses PPM. The -m15 option selects maximum memory, 15 MB.
 
 ### .2144 yzx
 
-[yzx 0.01](http://encode.dreamhosters.com/attachment.php?attachmentid=1281&d=1272928898) [(discussion)](http://encode.dreamhosters.com/showthread.php?t=614) is a free, experimental command line archiver by Nania Francesco Antonio, May 3, 2010. It uses "LZKS" decribed as an LZ type algorithm. Option -b5 selects maximum memory. Option -m2 selects method 2 (default is -m1). -c8 selects number of match keys (range -c1 to -c8, default -c3). Memory usage is 732 MB for compression and 137 MB for decompression.
+[yzx 0.01](http://encode.dreamhosters.com/attachment.php?attachmentid=1281&amp;d=1272928898) [(discussion)](http://encode.dreamhosters.com/showthread.php?t=614) is a free, experimental command line archiver by Nania Francesco Antonio, May 3, 2010. It uses "LZKS" decribed as an LZ type algorithm. Option -b5 selects maximum memory. Option -m2 selects method 2 (default is -m1). -c8 selects number of match keys (range -c1 to -c8, default -c3). Memory usage is 732 MB for compression and 137 MB for decompression.
 
-[yzx 0.02](http://encode.dreamhosters.com/attachment.php?attachmentid=1292&d=1273221155), May 7, 2010, corrects a bug in compression.
+[yzx 0.02](http://encode.dreamhosters.com/attachment.php?attachmentid=1292&amp;d=1273221155), May 7, 2010, corrects a bug in compression.
 
-[yzx 0.03](http://encode.dreamhosters.com/attachment.php?attachmentid=1305&d=1274441591) was released May 21, 2010. The range of options is -m1..m2, -c1..c5, -b1..b6. Memory usage with -m2 -c5 -b6 is 404 MB for compression and 268 MB for decompression.
+[yzx 0.03](http://encode.dreamhosters.com/attachment.php?attachmentid=1305&amp;d=1274441591) was released May 21, 2010. The range of options is -m1..m2, -c1..c5, -b1..b6. Memory usage with -m2 -c5 -b6 is 404 MB for compression and 268 MB for decompression.
 
 yzx 0.04 was released May 27, 2010. Decompression memory remains at 268 MB.
 
 [yzx](http://heartofcomp.altervista.org/YZX/home.htm) 0.11 was released Jan. 4, 2012. Options -m0..-m9 select compression method (fast..slow). Options -b1..-b8 select ring buffer size (small..large). Options -h1..-h6 select search buffer size (small..large). Default is -m2 -b2 -h4. There was not enough memory to test maximum compression (-m9 -b8 -h6) without reducing either -b or -h.
-
 
     Compressor   Opt            enwik8      enwik9         Prog      Total        Comp Decomp  Mem Alg  Note
     ---------    ---          ---------   -----------     -------  -----------    ----  ----   --- ---- ----
@@ -4683,8 +4329,6 @@ yzx 0.04 was released May 27, 2010. Decompression memory remains at 268 MB.
     yzx 0.11                  27,694,742                                           258    85   293 LZ   26
                  -m9 -b8 -h5  25,768,724                                           518    81   636 LZ   26
                  -m9 -b7 -h6  25,754,856  214,317,684    131,062 x  214,448,746    642    77  1590 LZ   26
-
-<span id="2157"></span>
 
 ### .2157 zstd
 
@@ -4699,7 +4343,6 @@ zstd 0.4.2_no_legacy (NL) was released Dec. 6, 2015. It is the same program with
 [zstd 0.5.1](https://github.com/Cyan4973/zstd/releases/tag/v0.5.1) was released Feb. 17, 2016. The decompressor size is the source for zstd_little-0.5.1.tar.gz converted to a zip -9 archive.
 
 [zstd 0.6.0](https://github.com/Cyan4973/zstd/releases/tag/v0.6.0) was released Apr. 12, 2016. It adds level -22 option and adds --ultra to allow more memory usage.
-
 
              Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program   Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -4717,8 +4360,6 @@ zstd 0.4.2_no_legacy (NL) was released Dec. 6, 2015. It is the same program with
     zstd 0.6.0  -22                     236,376,273     69,687 s  236,445,960  473     1.6      LZ77  76
                 -22 --ultra 25,405,601  215,674,670     69,687 s  215,744,357  701     2.2  792 LZ77  76
 
-<span id="2178"></span>
-
 ### .2178 tornado
 
 [tornado 0.1](http://www.haskell.org/bz/tor.rar) is a free, open source file compressor by Bulat Ziganshin, Apr. 16, 2007. It uses LZ77 with arithmetic coding. The -9 option selects a predefined compression profile for maximum compression. There are custom options for hash table size, hash chain length, block size, type of coder, and an option to force or prohibit cache matching. Some of these options might give better compression, but were not tested.
@@ -4728,7 +4369,6 @@ zstd 0.4.2_no_legacy (NL) was released Dec. 6, 2015. It is the same program with
 [tornado](http://haskell.org/bz/) [0.4a](http://haskell.org/bz/tornado04a.zip) was released June 1, 2008. It includes Windows and Linux versions. There is a small version (tor-small.exe) which does not include some of the advanced options. The advanced options were not tested. Option -12 caused disk thrashing (2 GB memory) when enwik9 reached 80% compression, so -11 was used instead.
 
 [tornado 0.6](http://freearc.org/download/research/tornado06.zip), Mar. 8, 2014, adds optimal parsing. It has 16 compression levels. The default is -5. For testing (note 48) it was compiled from source in Linux with g++ 4.8.1 using the provided build.sh script. Windows and Linux 32 and 64 bit executables are also provided.
-
 
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp   Mem Alg  Note
@@ -4747,13 +4387,13 @@ zstd 0.4.2_no_legacy (NL) was released Dec. 6, 2015. It is the same program with
                         -11          30,274,896  259,412,590     45,833 s  259,458,423   1646    25  1510 LZ77
                         -12          30,057,549                                          3700    28  1768 LZ77
     tornado     0.4a    -11          30,157,610  258,761,459     42,516 s  258,803,975    783    25  1513 LZ77
-                        -12          30,026,843                                          3200    29 >1800 LZ77
+                        -12          30,026,843                                          3200    29 &gt;1800 LZ77
     tornado     0.6     -1           59,790,838  531,349,003                                8     5     2 LZ77  48
                         -2           49,093,116                                             8     6     3 LZ77  48
                         -3           39,510,585                                            14     9     5 LZ77  48
                         -4           38,018,770                                            18     9    11 LZ77  48
                         -5           34,175,257  300,482,758                               41     9    25 LZ77  48
-                                     34,175,257  300,482,758                               93    24    29 LZ77  26       
+                                     34,175,257  300,482,758                               93    24    29 LZ77  26
                         -6           32,921,124                                            57    10    97 LZ77  48
                         -7           30,131,376                                           134    10   229 LZ77  48
                         -8           29,507,281                                           290    11   613 LZ77  48
@@ -4766,14 +4406,11 @@ zstd 0.4.2_no_legacy (NL) was released Dec. 6, 2015. It is the same program with
                         -15          26,762,749                                           985    10   614 LZ77  48
                         -16          25,768,105  217,749,028     83,694 s  217,832,722   1482     9  1290 LZ77  48
 
-<span id="2178"></span>
-
 ### .2178 LZPXj
 
 [LZPXj](http://sourceforge.net/projects/lzpx/) 1.1d is an experimental open source (GPL) command line file compressor by Ilia Muraviev and Jan Ondrus, May 21, 2006. The -m3 option selects maximum compression. The -e0 option turns off the exe filter (has no effect on text). The -r3 and -a0 options were tuned experimentally on enwik7. -r sets the rescale rate (range 1-5, default 3). -a0 turns off the alternate one byte matcher (default -a1 = on).
 
 LZPXj 1.2h, Mar. 6, 2007, uses LZP + PPM with a preprocessor for x86 executables. It has just one option (1-9) which select memory usage. The default is 6. The maximum is 9. Each increment doubles usage.
-
 
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Notes
@@ -4781,15 +4418,13 @@ LZPXj 1.2h, Mar. 6, 2007, uses LZP + PPM with a preprocessor for x86 executables
     LZPXj 1.1b        -s (best, = -r4 in 1.1d)    28,387,611                                           674            LZP
     LZPXj 1.1b           (default)                28,440,958                                           677            LZP
     LZPXj 1.1d        -m3 -r4 -a0 -e0             28,386,512  246,468,866      6,534 s  246,475,400    362   402  216 LZP
-    LZPXj 1.2h        9                           25,205,783  217,880,584      4,853 s  217,885,437    783   717 1316 PPM  
-
-<span id="2179"></span>
+    LZPXj 1.2h        9                           25,205,783  217,880,584      4,853 s  217,885,437    783   717 1316 PPM
 
 ### .2179 scmppm
 
 [scmppm](http://www.infor.uva.es/~jadiego/download.html) 0.93.3 is a GPL open source command line compressor for XML files by James Cheney and Joaquín Adiego, Oct. 3, 2005, and using PPMd var. I code by Dmitry Shkarin. It works by grouping XML data by tag, then compressing with ppmd (similar to XMill). scmppm is distributed as UNIX source code only. For this test it was compiled and run under WinXP using the latest version of Cygwin, g++, flex, and make as of May 24, 2006. To compile I had to add the line `extern "C" int fileno(FILE*);` to lex.yy.c.
 
-The -l 9 option selects maximum compression. <span id="2185"></span>
+The -l 9 option selects maximum compression.
 
 ### .2185 acb
 
@@ -4800,23 +4435,23 @@ The -l 9 option selects maximum compression. <span id="2185"></span>
 - acb 1.23c was released June 23, 1996.
 - acb 2.00a was released Apr. 25, 1997. This is the version tested with option "u" for maximum compression.
 
-All versions limit file size to 64 MB but do not limit archive size. To test enwik8, it was divided into 2 equal parts of 50 MB and compressed into one archive. Archives are compressed in "solid" mode. enwik9 was divided into 16 equal parts of 62.5 MB each (named 01 through 16) and compressed to 16 separate archives. The compressor crashed (after 12 hours and producing 1474 MB output in 3 files) with an illegal interrupt when attempting to compress enwik9 into a single archive. <span id="2186"></span>
+All versions limit file size to 64 MB but do not limit archive size. To test enwik8, it was divided into 2 equal parts of 50 MB and compressed into one archive. Archives are compressed in "solid" mode. enwik9 was divided into 16 equal parts of 62.5 MB each (named 01 through 16) and compressed to 16 separate archives. The compressor crashed (after 12 hours and producing 1474 MB output in 3 files) with an illegal interrupt when attempting to compress enwik9 into a single archive.
 
 ### .2186 crushm
 
-[crushm](https://sites.google.com/site/ctxtree/crush-codec) is a free file compressor for Windows by Abhilash, July 12, 2013. It uses CM. It takes no options. <span id="2190"></span>
+[crushm](https://sites.google.com/site/ctxtree/crush-codec) is a free file compressor for Windows by Abhilash, July 12, 2013. It uses CM. It takes no options.
 
 ### .2190 PX
 
-[PX](http://www.geocities.com/netstore101/) v1.0 is a free command line file compressor by Ilia Muraviev, Feb. 17, 2006. It is a context mixing compressor based on PAQ1 with fixed weight models. <span id="2196"></span>
+[PX](http://www.geocities.com/netstore101/) v1.0 is a free command line file compressor by Ilia Muraviev, Feb. 17, 2006. It is a context mixing compressor based on PAQ1 with fixed weight models.
 
 ### .2196 DGCA
 
-[DGCA](http://www.emit.jp/dgca/dgca.html) v1.10 is a free, closed source GUI archiver, Aug. 8, 2006. The installer is in Japanese but the program runs in several languages including English. It was tested with default settings except for producting a self extracting archive. This adds 189,936 bytes to enwik8. <span id="2200"></span>
+[DGCA](http://www.emit.jp/dgca/dgca.html) v1.10 is a free, closed source GUI archiver, Aug. 8, 2006. The installer is in Japanese but the program runs in several languages including English. It was tested with default settings except for producting a self extracting archive. This adds 189,936 bytes to enwik8.
 
 ### .2200 Squeez
 
-[Squeez](http://www.speedproject.de/enu/squeez/index.html) 5.20.4600 is a commercial (60 day trial) GUI archiver by SpeedProject, Apr. 11, 2006. It supports 13 different formats, but only the native .sqx (possibly LZ77) format was tested. The options used were 2.0 format (newest), 32 MB dictionary (largest, actually uses 365 MB memory), Ultra compression (best), and all checkboxes off (including no exe or multimedia compression). There is a SFX option but using UnSqueez to decompress instead gives a smaller size. <span id="2212"></span>
+[Squeez](http://www.speedproject.de/enu/squeez/index.html) 5.20.4600 is a commercial (60 day trial) GUI archiver by SpeedProject, Apr. 11, 2006. It supports 13 different formats, but only the native .sqx (possibly LZ77) format was tested. The options used were 2.0 format (newest), 32 MB dictionary (largest, actually uses 365 MB memory), Ultra compression (best), and all checkboxes off (including no exe or multimedia compression). There is a SFX option but using UnSqueez to decompress instead gives a smaller size.
 
 ### .2212 fpaq2
 
@@ -4848,7 +4483,6 @@ fpaq3d (Dec. 28, 2006) adds an option to fpaq3c to select memory usage from 16 M
 
 All programs are [here](fpaq0x.zip).
 
-
     Program Opt   enwik8      enwik9     prog (zip)   enwik9+prog  Comp Decomp  Mem Alg
     ------- --- ----------  -----------  -----------  -----------  ----- -----  --- --
     fpaq2       25,287,775  221,242,386      3,429 s  221,245,815  20183 20186  131 CM
@@ -4867,46 +4501,39 @@ All programs are [here](fpaq0x.zip).
     fpaq0x      38,845,305  375,276,899      2,482 s  375,279,381    631   631  263 o2
     fpaq0s3     49,728,923  490,781,136      3,000 s  490,784,136    525   475   32 o2
 
-<span id="2217"></span>
-
 ### .2217 TinyCM
 
 [TinyCM 0.1](http://encode.su/threads/1620-TinyCM-A-simple-CM-compressor?p=30824#post30824) is a free, open source (GPL v3) file compressor by David Werecat, Oct. 12, 2012. It uses an order 1-2-3-6 context mixing model. It takes one option, a single digit "level" which apparently has no effect except to store the value in the first byte of the archive. (I used "9"). Memory is the same for compression and decompression. The supplied executables require MSVCR110.dll, which I did not have, so I recompiled the source code with g++ 4.6.1 using "gcc -O3 -march=native -s \*.c -I." on a 2.0 GHz T3200 under 32 bit Vista.
-
 
     Compressor   Opt         enwik8      enwik9         Prog       Total       Comp Decomp  Mem Note
     ---------    ---       ---------   -----------     -------   -----------   ----  ----   --- ----
     TinyCM 0.1     9      25,913,605   221,773,542      12,553 x 221,786,095   1342  1330  1083 26
 
-<span id="2226"></span>
-
 ### .2226 dmc
 
 [dmc](http://www.jjj.de/crs4/dmc.c) is the original DMC compressor written by Gordon V. Cormack in 1987 and described in "Data Compression using Dynamic Markov Modelling", by Gordon Cormack and Nigel Horspool in Computer Journal 30:6 (December 1987). The algorithm is the same as described in [hook](#1998) with the last 2 arguments fixed at "2 2". The dmc argument "c 1800000000" means to compress with 1.8 GB memory. The memory size must also be given for decompression. Thus, 10 bytes (the size of the argument) was added to the decompresser size (source zipped with Info-Zip 2.31 -9). Because dmc compresses and decompresses from stdin to stdout, it was tested in Linux (Ubuntu 2.6.15.27-amd64-generic), compiled in gcc 4.0.3 x86-64 as follows:
 
-
       gcc -O -s -Dexp=expand dmc.c
 
-and tested on a 2.2 GHz Athlon-64 with 2 GB memory. The compiler argument "-Dexp=expand" removes a compiler error due to a K&R style redefinition of exp(). <span id="2230"></span>
+and tested on a 2.2 GHz Athlon-64 with 2 GB memory. The compiler argument "-Dexp=expand" removes a compiler error due to a K&amp;R style redefinition of exp().
 
 ### .2230 lza
 
 [lza](http://heartofcomp.altervista.org/) 0.01 is a free archiver for 32 bit Windows by Nania Francesco Antonio, May 29, 2014. It uses LZ77 (based apparently on zcm). Option -t selects number of threads. Default is -t1. Using a greater number of threads makes compression worse by splitting the input among threads. -h0..-h7 selects hash buffer memory 8 MB to 1 GB. Default is -h2 (32 MB). -b0..-b7 selects LZ buffer memory 8 MB to 1 GB. Default is -b3 (64 MB). Option combinations -b6 -h7 or -b7 -h6 or higher run out of memory. -m1..-m5 selects compression level (faster..better). Default is -m3.
 
-[lza 0.10](http://encode.su/threads/1969-LZA-archiver?p=39178&viewfull=1#post39178) was released June 29, 2014. It improves compression and speed and adds compression levels -mx1..-mx5 for higher compression. A [64 bit version](http://encode.su/threads/1969-LZA-archiver?p=39262#post39262) was released July 3, 2014 to support larger memory options.
+[lza 0.10](http://encode.su/threads/1969-LZA-archiver?p=39178&amp;viewfull=1#post39178) was released June 29, 2014. It improves compression and speed and adds compression levels -mx1..-mx5 for higher compression. A [64 bit version](http://encode.su/threads/1969-LZA-archiver?p=39262#post39262) was released July 3, 2014 to support larger memory options.
 
-lza 0.51 was released Sept. 8, 2014. A [64 bit Windows version](http://encode.su/threads/1969-LZA-archiver?p=40395&viewfull=1#post40395) was released Sept. 9, 2014. The 64 bit version allows the hash table option up to -h9 using 4 GB memory. It was tested using -h8 (2 GB) and -b7 (1 GB buffer). -t1 selects 1 thread (default). -mx5 selects maximum compression.
+lza 0.51 was released Sept. 8, 2014. A [64 bit Windows version](http://encode.su/threads/1969-LZA-archiver?p=40395&amp;viewfull=1#post40395) was released Sept. 9, 2014. The 64 bit version allows the hash table option up to -h9 using 4 GB memory. It was tested using -h8 (2 GB) and -b7 (1 GB buffer). -t1 selects 1 thread (default). -mx5 selects maximum compression.
 
-[lza 0.61](http://encode.su/threads/1969-LZA-archiver?p=40877&viewfull=1#post40877) was released Oct. 18, 2014. It is an update to store file dates and empty directories. The -t option is removed so it is single threaded only. -h and -b have a documented max value of 7 (1 GB memory each).
+[lza 0.61](http://encode.su/threads/1969-LZA-archiver?p=40877&amp;viewfull=1#post40877) was released Oct. 18, 2014. It is an update to store file dates and empty directories. The -t option is removed so it is single threaded only. -h and -b have a documented max value of 7 (1 GB memory each).
 
 [lza 0.62](http://heartofcomp.altervista.org/lza062.zip) is a bug fix release, Oct. 20, 2014. Additional options -r (recurse directories), -s (solid mode), -v (verbose) used in testing have no effect on compression.
 
-[lza](http://heartofcomp.altervista.org/) [0.70b](http://heartofcomp.altervista.org/lza070b.zip) [(discussion)](http://encode.su/threads/1969-LZA-archiver?p=41431&viewfull=1#post41431) was released Nov. 19, 2014. It uses ANS coding rather than arithmetic coding, based on the public domain [ryg_rans](https://github.com/rygorous/ryg_rans) coder by Fabian Giesen. ANS extends ABC (asymmetric binary coding) to larger alphabets. ANS coding theory was developed by Jarek Duda. Max compression level is increased to -mx9.
+[lza](http://heartofcomp.altervista.org/) [0.70b](http://heartofcomp.altervista.org/lza070b.zip) [(discussion)](http://encode.su/threads/1969-LZA-archiver?p=41431&amp;viewfull=1#post41431) was released Nov. 19, 2014. It uses ANS coding rather than arithmetic coding, based on the public domain [ryg_rans](https://github.com/rygorous/ryg_rans) coder by Fabian Giesen. ANS extends ABC (asymmetric binary coding) to larger alphabets. ANS coding theory was developed by Jarek Duda. Max compression level is increased to -mx9.
 
-[LZAwin080test](http://encode.su/threads/1969-LZA-archiver?p=42043&viewfull=1#post42043) was released Jan. 10, 2015.
+[LZAwin080test](http://encode.su/threads/1969-LZA-archiver?p=42043&amp;viewfull=1#post42043) was released Jan. 10, 2015.
 
-[lza 0.82b](http://heartofcomp.altervista.org/) [(discussion)](http://encode.su/threads/1969-LZA-archiver?p=42913&viewfull=1#post42913) was released Mar. 9, 2015. It is not compatible with v0.80. The 64 bit version was tested in Wine.
-
+[lza 0.82b](http://heartofcomp.altervista.org/) [(discussion)](http://encode.su/threads/1969-LZA-archiver?p=42913&amp;viewfull=1#post42913) was released Mar. 9, 2015. It is not compatible with v0.80. The 64 bit version was tested in Wine.
 
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -4924,14 +4551,11 @@ lza 0.51 was released Sept. 8, 2014. A [64 bit Windows version](http://encode.su
     lza 0.80      -mx9 -b7 -h7       27,148,092  229,483,126    284,285 x  229,764,411    456    12 2152 LZ77 48
     lza 0.82b     -mx9 -b7 -h7       26,396,613  222,808,457    285,766 x  223,094,223    449   9.7 2000 LZ77 48
 
-<span id="2241"></span>
-
 ### .2241 brotli
 
 [brotli](https://github.com/google/brotli) is a free, open source (Apache license) file compressor by Google. It uses LZ77. It was tested by compiling from the Sept. 21, 2015 GitHub commit in the tools subdirectory using the supplied Makefile in Ubuntu Linux with g++ 4.8.4. The -q option selects the compression level. The default is -q 11.
 
 The test was repeated on the release as of Feb. 18, 2016. -w 24 selects the window size. Default is -w 22.
-
 
     Compression                         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  CMem Dmem Alg Note
@@ -4946,14 +4570,11 @@ The test was repeated on the release as of Feb. 18, 2016. -w 24 selects the wind
                       -q 11          27,076,871  235,560,131    542,345 s  236,102,476   3171   5.1   292    6 LZ77 48
                       -q 11 -w 24    25,764,698  223,597,884    542,385 s  224,140,269   3400   5.9   437   18 LZ77 48
 
-<span id="2276"></span>
-
 ### .2276 szip
 
 [szip](http://www.compressconsult.com/szip/) 1.12a is a free, open source file compressor by Michael Schindler, Mar. 3, 2000. It uses a modified BWT (a Schindler transform) which sorts using a truncated string comparison to speed the transform on highly redundant data. The algorithm is protected by [patent 6,199,064](http://www.patentstorm.us/patents/6199064/claims.html) in the U.S. until Nov. 19, 2017. The first version of szip was released on June 2, 1997.
 
 The option -b41o16 selects a block size of 4.1 MB (the maximum) and order 16, the maximum length of string comparisons. Memory usage is 17 MB (4x block size) for compression and 21 MB (5x block size) for decompression. o0 means unbounded order, which is the same as a normal BWT. The default is -b16o6.
-
 
     Compressor   Opt         enwik8      enwik9         Prog       Total       Comp Decomp  Mem Note
     ---------    ---       ---------   -----------     -------   -----------   ----  ----   --- ----
@@ -4965,8 +4586,6 @@ The option -b41o16 selects a block size of 4.1 MB (the maximum) and order 16, th
                  -b41o32   26,128,020                                          2550   400    21  26
                  -b41o64   26,130,850                                          5210   600    21  26
                  -b41o0    26,130,985                                           750   200    21  26
-
-<span id="2282"></span>
 
 ### .2282 balz
 
@@ -4986,8 +4605,7 @@ balz [1.13](http://encode.su/balz/balz113.zip) was released June 11, 2008. It us
 
 [balz](http://balz.sourceforge.net/) 1.15 was released as open source on July 8, 2008. It uses 67 MB for compression and 49 MB for decompression.
 
-[balz 1.20](http://sourceforge.net/projects/balz/) [(discussion)](http://encode.su/threads/109-BALZ-An-Open-Source-ROLZ-based-compressor?p=42878&viewfull=1#post42878) was released Mar. 5, 2015. It is compatible with 1.15 but faster with less compression.
-
+[balz 1.20](http://sourceforge.net/projects/balz/) [(discussion)](http://encode.su/threads/109-BALZ-An-Open-Source-ROLZ-based-compressor?p=42878&amp;viewfull=1#post42878) was released Mar. 5, 2015. It is compatible with 1.15 but faster with less compression.
 
     Compressor   Opt     enwik8      enwik9         Prog      Total       Comp Decomp  Mem Alg  Note
     ---------    ---   ---------   -----------     -------  -----------   ----  ----   --- ---- ----
@@ -5005,8 +4623,6 @@ balz [1.13](http://encode.su/balz/balz113.zip) was released June 11, 2008. It us
     balz 1.15    ex    28,232,824  245,218,274      4,045 s  245,222,319   1064    95   67 ROLZ
     balz 1.20    c     30,056,097  261,416,611      3,499 s  261,420,110     53            ROLZ  68
     balz 1.20    cx    28,232,824  245,218,274      3,499 s  245,221,773    193    22      ROLZ  68
-
-<span id="2291"></span>
 
 ### .2291 lzpm
 
@@ -5036,7 +4652,6 @@ balz [1.13](http://encode.su/balz/balz113.zip) was released June 11, 2008. It us
 
 [lzpm 0.15](http://lzpm.encode.su/lzpm015.zip) was released Jan. 16, 2008. It uses 40 MB for decompression.
 
-
     Compression            Compressed size      Decompresser  Total size   Time (ns/byte)
     Program      Opt      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------      ---    ----------  -----------  -----------  -----------  ----- -----  --- ----
@@ -5065,25 +4680,20 @@ balz [1.13](http://encode.su/balz/balz113.zip) was released June 11, 2008. It us
     lzpm 0.14     9     27,091,358  235,074,141     48,790 x  235,122,931   6467    73  428 ROLZ
     lzpm 0.15     9     27,145,224  235,567,823     48,401 x  235,616,224   6557    62  427 ROLZ
 
-<span id="2299"></span>
-
 ### .2299 qazar
 
 [qazar](http://qarc.narod.ru/) 0.0pre5 is a free, closed source command line file compressor by Denis Kyznetsov, Jan. 31, 2006. It uses LZP, an LZ77 variant where the decompresser dynamically computes the same sequence of context matches as the compressor. The compressor uses a single bit flag to indicate if the pointer computed by the decompresser should be followed. In qazar, the output symbols are arithmetic coded.
 
-The -d9 option selects maximum dictionary size. -x7 selects maximum hash level (most memory). -l7 selects maximim search level (slowest). <span id="2317"></span>
+The -d9 option selects maximum dictionary size. -x7 selects maximum hash level (most memory). -l7 selects maximim search level (slowest).
 
 ### .2317 KuaiZip
 
 [KuaiZip](http://www.kuaizip.com/en/) 2.3.2 is a free GUI archiver for Windows, Sept. 9, 2011. It uses a proprietary compression algorithm, probably LZMA. It takes no compression options. On the test machine (dual core T3200), compression uses 1.5 threads (75% CPU). Decompression uses one thread. Times are reported by the application.
 
-
     Compression                         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program    Version                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  CMem Dmem Alg Note
     -------    --------              ----------  -----------  -----------  -----------  ----- -----  ---- ---- --- ----
     KuaiZip    2.3.2 x86             25,895,915  227,905,650  3,857,649 x  231,763,299   1061    47   197   19 LZMA  26
-
-<span id="2328"></span>
 
 ### .2328 qc
 
@@ -5091,11 +4701,11 @@ The -d9 option selects maximum dictionary size. -x7 selects maximum hash level (
 
 ### .2334 ppms
 
-See [ppmonstr](#1570) above. <span id="2356"></span>
+See [ppmonstr](#1570) above.
 
 ### .2356 dzo
 
-[dzo](http://essensolabs.com/) is a commercial GUI deduplicator and archiver for Windows by Essenso Labs. A beta version (32 day free trial) dated Sept. 15, 2011 was tested. The trial version will compress either a single file or a folder. It first finds duplicate files or regions within files and produces an intermediate temporary file (*file.dp*) that removes the duplicates. Then it compresses the temporary file using LZMA (7zip) to *file.dzo* and removes it. The original files are not removed. Decompression restores a single file to *(dzo)file* or *folder(dzo)*, again through a temporary .dp file. Both commands are activated by right-clicking on the file or folder to compress or the .dzo file to decompress and selecting the command from the context menu. Times are as reported by the appliation. LZMA compression is multi-threaded. <span id="2428"></span>
+[dzo](http://essensolabs.com/) is a commercial GUI deduplicator and archiver for Windows by Essenso Labs. A beta version (32 day free trial) dated Sept. 15, 2011 was tested. The trial version will compress either a single file or a folder. It first finds duplicate files or regions within files and produces an intermediate temporary file (*file.dp*) that removes the duplicates. Then it compresses the temporary file using LZMA (7zip) to *file.dzo* and removes it. The original files are not removed. Decompression restores a single file to *(dzo)file* or *folder(dzo)*, again through a temporary .dp file. Both commands are activated by right-clicking on the file or folder to compress or the .dzo file to decompress and selecting the command from the context menu. Times are as reported by the appliation. LZMA compression is multi-threaded.
 
 ### .2428 comprox_ba
 
@@ -5107,7 +4717,6 @@ comprox_ba 20110928 was released Sept. 28, 2011. Compression runs in 2 threads. 
 
 comprox_ba 20110929 was released Sept. 29, 2011. Compression is slightly improved. Both compression and decompression are now multi-threaded.
 
-
     Compression                         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program    Version                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  CMem Dmem Alg Note
     -------    --------              ----------  -----------  -----------  -----------  ----- -----  ---- ---- --- ----
@@ -5116,8 +4725,6 @@ comprox_ba 20110929 was released Sept. 29, 2011. Compression is slightly improve
     comprox_ba 20110928 (Linux)      27,831,722  242,858,769      4,151 s  242,862,920    363   168   226   30 BWTS 48
     comprox_ba 20110929 (Win32)      27,828,189  242,846,243      4,134 s  242,850,377    984   152   206   50 BWTS 26
     comprox_ba 20110929 (Linux)      27,828,189  242,846,243      4,134 s  242,850,377    397   101   226   76 BWTS 48
-
-<span id="2453"></span>
 
 ### .2453 turtle
 
@@ -5141,7 +4748,6 @@ WinTurtle 1.30 was released Aug. 30, 2007.
 
 [WinTurtle](http://heartofcomp.altervista.org/) 1.60 was released Jan. 1, 2008.
 
-
     Compressor   Opt       enwik8      enwik9         Prog      Total       Comp Decomp  Mem Alg
     ---------    ---     ---------   -----------     -------  -----------   ----  ----   --- ----
     turtle v0.01         31,314,961  274,696,820     5,079 x  274,701,899    187   178   122 PPM
@@ -5156,15 +4762,13 @@ WinTurtle 1.30 was released Aug. 30, 2007.
     WinTurtle 1.30 512MB 28,814,478  250,364,647   239,247 x  250,603,594    243   240   597 PPM
     WinTurtle 1.60 512MB 28,379,612  245,217,944   160,090 x  245,378,034    273   237   583 PPM
 
-<span id="2466"></span>
-
 ### .2466 diz
 
-[diz](http://encode.su/threads/1583-diz-py-release?p=30027&viewfull=1#post30027) is a free, experimental, open source (GPL) file compressor by Roger Flores, Aug. 3, 2012. It is a PPMC based compressor written in Python. It is distributed as source code only. The program was tested as recommended by running in [pypy](http://pypy.org/) version 1.9. <span id="2508"></span>
+[diz](http://encode.su/threads/1583-diz-py-release?p=30027&amp;viewfull=1#post30027) is a free, experimental, open source (GPL) file compressor by Roger Flores, Aug. 3, 2012. It is a PPMC based compressor written in Python. It is distributed as source code only. The program was tested as recommended by running in [pypy](http://pypy.org/) version 1.9.
 
 ### .2508 cabarc
 
-[cabarc](http://support.microsoft.com/default.aspx?scid=KB;en-us;310618) 1.00.0601 is a command line archiver available for free download by Microsoft, Mar. 18, 1997 (SDK released Jan. 8, 2002). It produces .cab files, which are often used to distribute Microsoft software. It is designed for very fast decompression. It uses LZX, a variant of LZ77 with fixed Huffman coding, but with shorter symbols reserved for the three most recent matches. The option -m lzx:21 selects a window size of 2<sup>21</sup> (2 MB) for maximum compression. There is a separate extraction program, "extract". The actual (global) decompression time of 32 sec. includes 15 sec. of CPU (process) time and the rest for disk I/O. <span id="2530"></span>
+[cabarc](http://support.microsoft.com/default.aspx?scid=KB;en-us;310618) 1.00.0601 is a command line archiver available for free download by Microsoft, Mar. 18, 1997 (SDK released Jan. 8, 2002). It produces .cab files, which are often used to distribute Microsoft software. It is designed for very fast decompression. It uses LZX, a variant of LZ77 with fixed Huffman coding, but with shorter symbols reserved for the three most recent matches. The option -m lzx:21 selects a window size of 2<sup>21</sup> (2 MB) for maximum compression. There is a separate extraction program, "extract". The actual (global) decompression time of 32 sec. includes 15 sec. of CPU (process) time and the rest for disk I/O.
 
 ### .2530 sr3
 
@@ -5176,14 +4780,11 @@ Compression is as follows. A 20-bit hashed order-4 context is mapped into the la
 
 sr3.exe was recompiled on July 23, 2009 without upack to remove antivirus false alarms, resulting in a larger executable. The new size is shown using source code.
 
-
     Program    enwik8      enwik9         prog       Total      Comp  Deco Mem Alg
-    -------  ----------  -----------      ----   ------------   ----  ---- --- --- 
+    -------  ----------  -----------      ----   ------------   ----  ---- --- ---
     sr2      30,432,506  273,906,319     2,831 sd 273,909,150     99   111   6 SR
     sr3      28,926,691  253,031,980     5,611 x  253,037,591    130   146  68 SR
     sr3      28,926,691  253,031,980     9,399 s  253,054,625    148   160  68 SR  26
-
-<span id="2540"></span>
 
 ### .2540 bzip2
 
@@ -5191,14 +4792,11 @@ sr3.exe was recompiled on July 23, 2009 without upack to remove antivirus false 
 
 [bzip2 1.0.3](http://gnuwin32.sourceforge.net/packages/bzip2.htm) (May 22, 2005) compresses very slightly larger but is faster, as shown by the following table. The decompresser size is based on zipped bunzip2.exe. This is smaller than the source (724,919 bytes as a zip download).
 
-
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp
     -------           -------       ----------  -----------  -----------  -----------  ----- -----
     bzip2 1.0.2       -9            29,008,736  253,977,839     30,036 x  254,007,875    379   129
     bzip2 1.0.3       -9            29,008,758  253,977,891     56,082 xd 254,033,973    334   120
-
-<span id="2542"></span>
 
 ### .2542 RH5
 
@@ -5206,14 +4804,13 @@ sr3.exe was recompiled on July 23, 2009 without upack to remove antivirus false 
 
 The 32 and 64 bit Windows .exe versions produce incompatible archives. The 32 bit version was tested in Windows. The 64 bit version was tested in Ubuntu under Wine 1.6.
 
-[RH2 20Feb2014](http://encode.su/threads/1880-RH?p=36891&viewfull=1#post36891), released Feb. 27, 2014, has 5 compression levels c1..c5.
+[RH2 20Feb2014](http://encode.su/threads/1880-RH?p=36891&amp;viewfull=1#post36891), released Feb. 27, 2014, has 5 compression levels c1..c5.
 
-[RH4_x64](http://encode.su/threads/1891-RH4-Solid-multifile-compressor?p=37239&viewfull=1#post37239), Mar. 22, 2014 is an archiver with file-level deduplication and compression improvements. It has 6 compression levels. There are several earlier versions without version numbers that were not tested.
+[RH4_x64](http://encode.su/threads/1891-RH4-Solid-multifile-compressor?p=37239&amp;viewfull=1#post37239), Mar. 22, 2014 is an archiver with file-level deduplication and compression improvements. It has 6 compression levels. There are several earlier versions without version numbers that were not tested.
 
-[RH4 Apr 24 2014 version](http://encode.su/threads/1891-RH4-Solid-multifile-compressor?p=37743&viewfull=1#post37743).
+[RH4 Apr 24 2014 version](http://encode.su/threads/1891-RH4-Solid-multifile-compressor?p=37743&amp;viewfull=1#post37743).
 
 [RH5](http://encode.su/threads/1891-RH4-Solid-multifile-compressor?p=41262#post41262) was released Nov. 11, 2014. The 64 bit Windows version was tested in Ubuntu/Wine. It has options c1..c6 to select the compression level (default c2), default -window:23 to select 2^23 byte window size. Larger windows compress better with more memory up to 27, but above that has no effect. Options -hash:13 and -table:12 select the default hash table sizes and index table sizes. Higher or lower values compress worse. -skip-checksums is not used because it has no effect on compression. However it skips a check for duplicate files when creating an archive from a directory. It would make compression worse in that case.
-
 
                    Compression     Compressed size      Decompresser  Total size  Time (ns/byte)
     Program          Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -5240,20 +4837,17 @@ The 32 and 64 bit Windows .exe versions produce incompatible archives. The 32 bi
                        c6       29,878,256  261,791,548     36,744 x  261,828,292    153    11   22 ROLZ  48
             -window:27 c6       29,078,552  254,220,469     36,744 x  254,257,213    196   9.4  145 ROLZ  48
 
-<span id="2545"></span>
-
 ### .2545 RangeCoderC
 
-[RangeCoderC v1.2](http://encode.su/attachment.php?attachmentid=1733&d=1322071572) [(discussion)](http://encode.su/threads/1411-Simple-Variable-Order-Rangecoder?p=27267#post27267) is a free, experimental open source file compressor by David Catt, Nov. 23, 2011. The option 26 selects a simple bitwise order 26 model. An order n model requires 16\*2<sup>n</sup> bytes of memory.
+[RangeCoderC v1.2](http://encode.su/attachment.php?attachmentid=1733&amp;d=1322071572) [(discussion)](http://encode.su/threads/1411-Simple-Variable-Order-Rangecoder?p=27267#post27267) is a free, experimental open source file compressor by David Catt, Nov. 23, 2011. The option 26 selects a simple bitwise order 26 model. An order n model requires 16\*2<sup>n</sup> bytes of memory.
 
-[RangeCoderC v1.3](http://encode.su/attachment.php?attachmentid=1734&d=1322237740), Nov. 25, 2011, has 3 versions. The standard version is compatible with v1.2 but uses half as much memory. The "double" version uses a main model to select among several sub-models to improve compression at a cost in speed and memory. There is also an "indirect" version that was not tested because there was no 32 bit Windows version.
+[RangeCoderC v1.3](http://encode.su/attachment.php?attachmentid=1734&amp;d=1322237740), Nov. 25, 2011, has 3 versions. The standard version is compatible with v1.2 but uses half as much memory. The "double" version uses a main model to select among several sub-models to improve compression at a cost in speed and memory. There is also an "indirect" version that was not tested because there was no 32 bit Windows version.
 
-[RangeCoderC v1.4](http://encode.su/attachment.php?attachmentid=1739&d=1322498413) was released Nov. 28, 2011. It has 4 versions: standard, double, indirect, and a new version, hashed, which computes a hashed context and gives the best compression.
+[RangeCoderC v1.4](http://encode.su/attachment.php?attachmentid=1739&amp;d=1322498413) was released Nov. 28, 2011. It has 4 versions: standard, double, indirect, and a new version, hashed, which computes a hashed context and gives the best compression.
 
-[RangeCoderC v1.5](http://encode.su/attachment.php?attachmentid=1741&d=1322594561) was released Nov. 29, 2011. It combines the 4 models from v1.4 into one program and includes the model type in the archive header. Option c3 selects the hashed model. It gives the same size as v1.4. The other models were not tested.
+[RangeCoderC v1.5](http://encode.su/attachment.php?attachmentid=1741&amp;d=1322594561) was released Nov. 29, 2011. It combines the 4 models from v1.4 into one program and includes the model type in the archive header. Option c3 selects the hashed model. It gives the same size as v1.4. The other models were not tested.
 
-[RangeCoderC v1.6](http://encode.su/attachment.php?attachmentid=1746&d=1322766090) was released Dec. 1, 2011. It has 6 compression modes selected by options c0 through c5 as follows:
-
+[RangeCoderC v1.6](http://encode.su/attachment.php?attachmentid=1746&amp;d=1322766090) was released Dec. 1, 2011. It has 6 compression modes selected by options c0 through c5 as follows:
 
     0 - Simple Bitwise Model (default)
     1 - Indirect Bitwise Model
@@ -5264,18 +4858,16 @@ The 32 and 64 bit Windows .exe versions produce incompatible archives. The 32 bi
 
 c1 failed on enwik8. It produced a "compressed" file about 2.5 GB which decompressed incorrectly. The other modes were tested at the highest order allowed by the 2 GB memory space available in the 32 bit version.
 
-[RangeCoderC v1.7 alpha](http://encode.su/attachment.php?attachmentid=1754&d=1323090055), Dec. 5, 2011, fixes the bug in c1 mode in v1.6. The other 5 modes are presumably the same and were not tested. It is a pre-release of version 1.7, released without source code.
+[RangeCoderC v1.7 alpha](http://encode.su/attachment.php?attachmentid=1754&amp;d=1323090055), Dec. 5, 2011, fixes the bug in c1 mode in v1.6. The other 5 modes are presumably the same and were not tested. It is a pre-release of version 1.7, released without source code.
 
-[RangeCoderC v1.7](http://encode.su/attachment.php?attachmentid=1759&d=1323436295), Dec. 9, 2011, adds two new compression modes:
-
+[RangeCoderC v1.7](http://encode.su/attachment.php?attachmentid=1759&amp;d=1323436295), Dec. 9, 2011, adds two new compression modes:
 
     6 - Bytewise Hashed Model
     7 - Combined Model
 
 The Bytewise Hashed model uses the hash and cache structure from ZPAQ to achieve high speeds, even at higher orders. The Combined Model uses the same structure as the Double Model but has a hashed context and outputs its predictions into a SSE model for better compression.
 
-[RangeCoderC v1.8](http://encode.su/attachment.php?attachmentid=1767&d=1323796993), Dec. 13, 2011, removes two obsolete modes and adds one mode: "The Bitwise Adaptive Model uses probabilities instead of counts, which are adjusted nonlinearly for better compression on changing data. The learning speed of the model is derived from the model order." The modes are:
-
+[RangeCoderC v1.8](http://encode.su/attachment.php?attachmentid=1767&amp;d=1323796993), Dec. 13, 2011, removes two obsolete modes and adds one mode: "The Bitwise Adaptive Model uses probabilities instead of counts, which are adjusted nonlinearly for better compression on changing data. The learning speed of the model is derived from the model order." The modes are:
 
     0 - Bytewise Hashed Model
     1 - Simple Bitwise Model (default)
@@ -5285,7 +4877,6 @@ The Bytewise Hashed model uses the hash and cache structure from ZPAQ to achieve
     5 - Combined Model
 
 Only the new mode (c2) was tested.
-
 
                       Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program             Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp Mem  Note
@@ -5328,21 +4919,16 @@ Only the new mode (c2) was tested.
                         c7 26         28,788,013  254,527,369      7,858 x  254,535,227   2460  2436 1116  26
     RangeCoderC v1.8    c2 28         32,432,825  285,488,437      6,537 x  285,494,974   1338  1363 1050  26
 
-<span id="2551"></span>
-
 ### .2551 nakamichi
 
 [Nakamichi 2019-Jul-01](https://gist.githubusercontent.com/Sanmayce/33e5047d45cdcb8e7711cd7d3ed52c7f/raw/d72e7126c8fbfde07c0d727dcb353b0267b8196c/Nakamichi_Ryuugan-ditto-1TB.c) is a free, open source file compressor by Georgi Marinov, July 1, 2019. It uses LZSS. On the test machine it takes 95 days and 302 GB of memory to compress and 1.3 seconds and 2 GB to decompress (memory to memory).
 
 [nakamichi washingan+++](https://github.com/Sanmayce/Nakamichi/releases/download/v2/Nakamichi_Washigan+++.tar.gz) was released Nov. 11, 2026. Decompression speed is measured memory to memory taking the best of multiple passes.
 
-
     Compressor             Opt     enwik8      enwik9       Prog       Total       Comp Decomp     Mem Alg Note
     ---------              ---   ---------   -----------   -------   -----------   ----  ----     --- ---- ----
     nakamichi 2019-Jul-01        32,917,888  277,293,058   112,899 s 277,405,957 8200000  1.3  302000 LZSS 85
     nakamichi washigan+++        31,138,988  255,023,975    97,569 s 255,121,544    3720  .746   9315 LZ77 125
-
-<span id="2561"></span>
 
 ### .2561 quad
 
@@ -5366,7 +4952,6 @@ quad 1.11 (Apr. 4, 2007) uses ROLZ.
 
 quad 1.12 was released Apr. 7, 2007.
 
-
     Compression            Compressed size      Decompresser  Total size   Time (ns/byte)
     Program              enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------            ----------  -----------  -----------  -----------  ----- -----  --- ----
@@ -5379,12 +4964,9 @@ quad 1.12 was released Apr. 7, 2007.
     quad v1.11HASH2 -x 29,110,519  256,145,858     30,129 x  256,175,987    705   117   42 ROLZ
     quad v1.12      -x 29,110,519  256,145,858     13,516 s  256,159,334    527   120   34 ROLZ
 
-<span id="2572"></span>
-
 ### .2572 WinACE
 
 [WinACE](http://www.winace.com/) 2.61 is a shareware GUI/command line archiver, Mar. 8, 2006. It compresses in ACE and ZIP formats and decompresses many others. ACE decompresses much faster than it compresses, suggesting it is based on LZ77. The option -m5 selects maximum compression. -d4096 select maximum dictionary size of 4MB (default is -1024 = 1MB). -sfx creates a self extracting archive, which adds less space than the program itself.
-
 
     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
       Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp
@@ -5393,19 +4975,17 @@ quad 1.12 was released Apr. 7, 2007.
     -sfx -m5         30,919,182  270,578,538          0 xd 270,578,538    738    79
     -sfx             30,937,342                                          ~770   ~40
 
-<span id="2589"></span>
-
 ### .2589 lzsr
 
-[lzsr](http://heartofcomp.altervista.org/) 0.01 is a free file compressor for Windows by Nania Francesco Antonio, Oct. 1, 2011. It is described as using a "fusion of LZ77-LZP and SR" and arithmetic coding. It takes no options. <span id="2595"></span>
+[lzsr](http://heartofcomp.altervista.org/) 0.01 is a free file compressor for Windows by Nania Francesco Antonio, Oct. 1, 2011. It is described as using a "fusion of LZ77-LZP and SR" and arithmetic coding. It takes no options.
 
 ### .2595 zling
 
-[zling](https://github.com/richox/zling) [(discussion)](http://encode.su/threads/1776-lightweight-ROLZ-compression-utility?p=35041&viewfull=1#post35041) is a free, open source (BSD license) file compressor by Zhang Li, Nov. 1, 2013. It uses order 1 ROLZ, based on the order 3 ROLZ compressor zlite. It takes no options. The compressor is C source code only. To test, it was compiled with gcc 4.8.0 -O3 for 32 bit Windows.
+[zling](https://github.com/richox/zling) [(discussion)](http://encode.su/threads/1776-lightweight-ROLZ-compression-utility?p=35041&amp;viewfull=1#post35041) is a free, open source (BSD license) file compressor by Zhang Li, Nov. 1, 2013. It uses order 1 ROLZ, based on the order 3 ROLZ compressor zlite. It takes no options. The compressor is C source code only. To test, it was compiled with gcc 4.8.0 -O3 for 32 bit Windows.
 
-[zling](https://github.com/richox/zling/archive/cristmas.zip) [(discussion)](http://encode.su/threads/1848-zling-updates?p=35918&viewfull=1#post35918) was updated Dec. 25, 2013. It was tested in Ubuntu with gcc 4.8.1 and Boost_1_55_0 using the supplied Makefile.
+[zling](https://github.com/richox/zling/archive/cristmas.zip) [(discussion)](http://encode.su/threads/1848-zling-updates?p=35918&amp;viewfull=1#post35918) was updated Dec. 25, 2013. It was tested in Ubuntu with gcc 4.8.1 and Boost_1_55_0 using the supplied Makefile.
 
-[zling 20140121](https://github.com/richox/zling/tree/20140121) [(discussion)](http://encode.su/threads/1848-zling-updates?p=36279&viewfull=1#post36279), Jan. 21, 2014, has some optimizations, and removes Boost. It was tested by compiling with g++ 4.8.1 -O3 in Windows and with the supplied Makefile in Linux.
+[zling 20140121](https://github.com/richox/zling/tree/20140121) [(discussion)](http://encode.su/threads/1848-zling-updates?p=36279&amp;viewfull=1#post36279), Jan. 21, 2014, has some optimizations, and removes Boost. It was tested by compiling with g++ 4.8.1 -O3 in Windows and with the supplied Makefile in Linux.
 
 [libzling](https://github.com/richox/libzling/tree/20140219) 20140219, Feb. 19, 2014, separates the program into compression API and a simple demo program. It was tested by building the demo using cmake under Linux as recommended in the readme file.
 
@@ -5413,10 +4993,9 @@ quad 1.12 was released Apr. 7, 2007.
 
 [libzling 20140414](https://github.com/richox/libzling/tree/20140414) was released Apr. 14, 2014. It is faster with better compression.
 
-[libzling 20140430-bugfix](https://github.com/richox/libzling/tree/20140430-bugfix) [(discussion)](http://encode.su/threads/1938-libzling-updates-20140430?p=37839&viewfull=1#post37839) was released May 4, 2014.
+[libzling 20140430-bugfix](https://github.com/richox/libzling/tree/20140430-bugfix) [(discussion)](http://encode.su/threads/1938-libzling-updates-20140430?p=37839&amp;viewfull=1#post37839) was released May 4, 2014.
 
 [libzling 20160107](https://github.com/richox/libzling/tree/20160105) was released Jan. 5, 2016 and updated Jan. 7, 2016.
-
 
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -5444,12 +5023,9 @@ quad 1.12 was released Apr. 7, 2007.
     zling_demo 20160107      e0      31,455,205                                            93    29   22 ROLZ 48
                              e4      29,721,114  259,475,639     35,582 s  259,511,221     83    27   28 ROLZ 48
 
-<span id="2625"></span>
-
 ### .2625 xpv5
 
 [xpv5](https://sites.google.com/site/ctxtree/xpv5) is a free Windows command line file compressor by Abhilash Anand, Oct. 20, 2011. It is described as using ROLZ with an order 1 back end. It has 3 compression levels: c0, c1, c2. All levels use 9 MB memory for compression or decompression. It is single threaded.
-
 
     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
       Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem  Alg Note
@@ -5458,11 +5034,9 @@ quad 1.12 was released Apr. 7, 2007.
          c1          30,297,863  265,643,665     14,371 x  265,658,036  1236    515    9 ROLZ  26
          c2          29,963,217  262,525,246     14,371 x  262,539,617  2359    516    9 ROLZ  26
 
-<span id="2660"></span>
-
 ### .2660 sr3c
 
-[sr3c 1.0](sr3c-1.0.zip) is a free, open source (MIT license) file compressor and library by Kenneth Oksanen, released Nov. 27, 2008. It uses symbol ranking, based on ideas from SR3, but completely rewritten in C. The distribution contains a portable compression engine and source code for drivers for UNIX/Linux. To test, I wrote a simple driver for Windows (sr3cw) and compiled it using gcc 3.4.5 -O3 -fomit-frame-pointer -march=pentiumpro -s and included sr3cw.exe in the distribution. The driver takes no options. <span id="2665"></span>
+[sr3c 1.0](sr3c-1.0.zip) is a free, open source (MIT license) file compressor and library by Kenneth Oksanen, released Nov. 27, 2008. It uses symbol ranking, based on ideas from SR3, but completely rewritten in C. The distribution contains a portable compression engine and source code for drivers for UNIX/Linux. To test, I wrote a simple driver for Windows (sr3cw) and compiled it using gcc 3.4.5 -O3 -fomit-frame-pointer -march=pentiumpro -s and included sr3cw.exe in the distribution. The driver takes no options.
 
 ### .2665 lzc
 
@@ -5482,7 +5056,6 @@ lzc 0.07 was released Oct. 24, 2007. Options range from 1 (fastest) to 10 (slowe
 
 [lzc 0.08](http://www.winturtle.netsons.org/) was released Nov. 15, 2007. It improves BMP and WAV compression.
 
-
     Compressor   Opt     enwik8      enwik9         Prog      Total       Comp Decomp  Mem Alg
     ---------    ---   ---------   -----------     -------  -----------   ----  ----   --- ----
     lzc v0.01     4    40,312,925  363,504,638     7,656 x  363,512,294    238    61   360 LZ77
@@ -5495,14 +5068,11 @@ lzc 0.07 was released Oct. 24, 2007. Options range from 1 (fastest) to 10 (slowe
     lzc v0.07    10    30,611,315  266,565,255    28,997 x  266,594,252    309    67   584 LZ77
     lzc v0.08    10    30,611,315  266,565,255    11,364 x  266,576,619    302    63   550 LZ77
 
-<span id="2794"></span>
-
 ### .2794 crush
 
 [crush 0.01](http://encode.su/threads/1289-CRUSH-0.01-is-here!?p=25143#post25143) is a free, experimental file compressor by Ilia Muraviev, May 17, 2011. It uses LZ77. It has 3 compression modes: cf (fast), c (medium), and cx (best). Compression in all modes use 143 MB memory, and decompression uses 65 MB.
 
 [Source code](http://sourceforge.net/projects/crush/) (public domain) was released on June 26, 2013. The file format consists of 64 MiB blocks with a 4 byte header in machine dependent (LSB first for x86) order giving the block size. Literal and match codes are packed LSB first and padded with trailing 0 bits in the last byte. Codes are as follows:
-
 
       0,xxxxxxxx              - literal byte x
       1,1,xx                  - match length x+3   (3..6)
@@ -5518,8 +5088,7 @@ The compressor maintains an index for finding matches consisting of two hash tab
 
 To save memory, only the last 2<sup>20</sup> linked list pointers are saved in a rotating queue. As a speed optimization for testing matches, the first and last byte at the current best match length are tested first, then the rest of the string.
 
-[crush 1.00](http://sourceforge.net/projects/crush/files/?source=navbar) [(discussion)](http://encode.su/threads/1289-CRUSH-0-01-is-here!?p=33701&viewfull=1#post33701) was released July 1, 2013. It increases the window size from 2<sup>20</sup> to 2<sup>21</sup>, thus increasing the minimum and maximum length of an offset code by 1 bit, i.e. if L is 0 the P is 6 bits (1..64) and if L is in 1..15 then P is L + 5 bits (65..2<sup>21</sup>). Also, the penalty for coding a match offset is changed to log<sub>8</sub>(offset/16).
-
+[crush 1.00](http://sourceforge.net/projects/crush/files/?source=navbar) [(discussion)](http://encode.su/threads/1289-CRUSH-0-01-is-here!?p=33701&amp;viewfull=1#post33701) was released July 1, 2013. It increases the window size from 2<sup>20</sup> to 2<sup>21</sup>, thus increasing the minimum and maximum length of an offset code by 1 bit, i.e. if L is 0 the P is 6 bits (1..64) and if L is in 1..15 then P is L + 5 bits (65..2<sup>21</sup>). Also, the penalty for coding a match offset is changed to log<sub>8</sub>(offset/16).
 
                    Compression     Compressed size      Decompresser  Total size  Time (ns/byte)
     Program          Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -5537,11 +5106,9 @@ To save memory, only the last 2<sup>20</sup> linked list pointers are saved in a
     crush 1.00       cx         31,731,537                                          7916  15    148 LZ77 26
     crush 1.00       cx         31,731,711  279,491,430      2,489 s  279,493,919    948   2.9  148 LZ77 60
 
-<span id="2836"></span>
-
 ### .2836 xeloz
 
-[xeloz 0.3.5.3](http://encode.su/threads/1979-xeloz?p=40309&viewfull=1#post40309) is a free, open source (MIT license) file compressor by xezz, Sept. 7, 2014. It uses LZ77 with the following possible code lengths:
+[xeloz 0.3.5.3](http://encode.su/threads/1979-xeloz?p=40309&amp;viewfull=1#post40309) is a free, open source (MIT license) file compressor by xezz, Sept. 7, 2014. It uses LZ77 with the following possible code lengths:
 
 - 9 = literal, one byte uncompressed.
 - 18 = match: 12 bit offset (0..4095), 4 bit length.
@@ -5551,8 +5118,7 @@ To save memory, only the last 2<sup>20</sup> linked list pointers are saved in a
 
 Option c889 selects maximum compression. c indicates a sliding window. The first digit 8 selects 2<sup>16+8</sup> bytes = 16 MB block size (default is 4 = 1 MB). The second digit 8 selects the parsing method where 0..2 is greedy, 3..5 is lazy, and 6..8 is optimal and uses a suffix array (libdivsufsort) to find matches, and higher number compress slower but better. Default is 6. The third digit 0..9 (default 2) selects encoding level, where 9 is slowest with best compression.
 
-[xeloz 0.3.5.3a](http://encode.su/threads/1979-xeloz?p=40436&viewfull=1#post40436), Sept. 12, 2014, fixed a bug that caused version 0.3.5.3 to crash when decompressing files compressed with uppercase option C. The option selects a fixed rather than a sliding window for faster compression.
-
+[xeloz 0.3.5.3a](http://encode.su/threads/1979-xeloz?p=40436&amp;viewfull=1#post40436), Sept. 12, 2014, fixed a bug that caused version 0.3.5.3 to crash when decompressing files compressed with uppercase option C. The option selects a fixed rather than a sliding window for faster compression.
 
                    Compression     Compressed size      Decompresser  Total size  Time (ns/byte)
     Program          Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -5561,18 +5127,15 @@ Option c889 selects maximum compression. c indicates a sliding window. The first
                      c889       32,441,272  283,621,211     18,771 s  283,639,982   1079     8  230 LZ77 48
     xeloz 0.3.5.3a   C          37,343,227  329,469,433     18,849 s  329,488,282    134     7   24 LZ77 48
 
-<span id="2839"></span>
-
 ### .2839 bzp
 
-[bzp](http://heartofcomp.altervista.org/) 0.2 is a free file archiver by Nania Francesco Antonio, Sept. 16, 2008. It uses LZP and arithmetic coding. It takes no options. Earlier versions (0.0, 0.1) were not tested. <span id="2843"></span>
+[bzp](http://heartofcomp.altervista.org/) 0.2 is a free file archiver by Nania Francesco Antonio, Sept. 16, 2008. It uses LZP and arithmetic coding. It takes no options. Earlier versions (0.0, 0.1) were not tested.
 
 ### .2843 lzwg
 
 [lzwg](https://github.com/grtamayo/LZW-Algorithm) is a free, experimental file compressor by Gerald. R. Tamayo, Sept. 15, 2022. It uses LZW with a binary search tree. It resets the dictionary when TABLE_SIZE + 4K codes are transmitted. TABLE_SIZE depends on the option used. Option -27 uses 13 x 2^27 bytes (1.7 GB) memory.
 
 lzwhc is a single program that both compresses and decompresses. It was released Aug. 9, 2023. It uses a hash table for better speed but produces the same output as lzwg. The option -c28 selects 2^28 hash table entries of 9 bytes each for 2.4 GB.
-
 
                    Compression     Compressed size      Decompresser  Total size  Time (ns/byte)
     Program          Options      enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -5581,12 +5144,9 @@ lzwhc is a single program that both compresses and decompresses. It was released
     lzwg             -27                    284,356,322    19,828 xd  284,376,150   135     41 1744 LZW  95
     lzwhc            -c28       34,423,369  284,356,322    30,720 x   284,387,042    95     42 2400 LZW  95
 
-<span id="2857"></span>
-
 ### .2857 ha
 
 [ha 0.98](ftp://garbo.uwasa.fi/pc/arcers/ha098.zip) is a free command line archiver by Harry Hirvola, Jan. 7, 1993. A later version, 0.999b, is available for UNIX with source code and ports to DOS. It uses order-5 PPMC (PPM with fixed escape probabilities for dropping to a lower order context. Newer PPM compressors (PPMZ, PPMII) use adaptive escape probabilities given a small context.) The command a2 selects compression method HSC (default is a1 = ASC). a21 automatically chooses the best method. Time is ns/byte.
-
 
     Version     Options      enwik8    Comp  Decomp Notes
     --------    -----      ----------  ----  ----   -----
@@ -5598,18 +5158,15 @@ lzwhc is a single program that both compresses and decompresses. It was released
     lgha v1.1    a21       31,250,524  1110          16    ha v.0999c DOS compile by Lyapko George, 1999
     lgha v1.1              31,250,524  1068  1114    16
 
-<span id="2910"></span>
-
 ### .2910 ulz
 
-[ulz 0.01](http://encode.dreamhosters.com/attachment.php?attachmentid=1189&d=1265054281) [(discussion)](http://encode.dreamhosters.com/showthread.php?p=10967#post10967) is a free, experimental file compressor by Ilia Muraviev, Feb. 1, 2010. It uses LZ77 with bytewise encoding. The options c1 through c5 select the compression level from fastest to best. The option does not affect memory usage. All levels use 43 MB for compression and 33 MB for decompression.
+[ulz 0.01](http://encode.dreamhosters.com/attachment.php?attachmentid=1189&amp;d=1265054281) [(discussion)](http://encode.dreamhosters.com/showthread.php?p=10967#post10967) is a free, experimental file compressor by Ilia Muraviev, Feb. 1, 2010. It uses LZ77 with bytewise encoding. The options c1 through c5 select the compression level from fastest to best. The option does not affect memory usage. All levels use 43 MB for compression and 33 MB for decompression.
 
-[ulz 0.02](http://encode.dreamhosters.com/attachment.php?attachmentid=1190&d=1265157818) adds a new faster mode (c1). Options c2 through c6 are the same as c1 through c5 in ulz 0.01.
+[ulz 0.02](http://encode.dreamhosters.com/attachment.php?attachmentid=1190&amp;d=1265157818) adds a new faster mode (c1). Options c2 through c6 are the same as c1 through c5 in ulz 0.01.
 
-[ulz 0.03](http://encode.su/threads/550-Ultra-fast-LZ?p=48678&viewfull=1#post48678) was released June 26, 2016. It is byte aligned LZ77 similar to LZ4 but with 16 MB blocks and 256 KB window. It has 3 compression levels: cf, c, cu (fast, normal, ultra). Level cu uses optimal parsing.
+[ulz 0.03](http://encode.su/threads/550-Ultra-fast-LZ?p=48678&amp;viewfull=1#post48678) was released June 26, 2016. It is byte aligned LZ77 similar to LZ4 but with 16 MB blocks and 256 KB window. It has 3 compression levels: cf, c, cu (fast, normal, ultra). Level cu uses optimal parsing.
 
-[ulz 0.06](https://encode.su/threads/550-Ultra-fast-LZ?p=53288&viewfull=1#post53288) was released July 13, 2017. It has 9 compression levels, c1 to c9.
-
+[ulz 0.06](https://encode.su/threads/550-Ultra-fast-LZ?p=53288&amp;viewfull=1#post53288) was released July 13, 2017. It has 9 compression levels, c1 to c9.
 
     Program   Options    enwik8      enwik9      prog size     Total       Comp Decomp Mem Alg  Note
     -------   -------  ----------  -----------   ----------   -----------   ---- ----- --- ---- ----
@@ -5632,20 +5189,17 @@ lzwhc is a single program that both compresses and decompresses. It was released
               c        41,660,387  365,851,618     49,450 x   365,901,068     30   1.1  94 LZ77 82
               c9       32,945,292  291,028,084     49,450 x   291,077,534    325   1.1 490 LZ77 82
 
-<span id="2924"></span>
-
 ### .2924 irolz
 
 [irolz](http://ezcodesample.com/rolz/rolz_article.html) [source code](http://ezcodesample.com/rolz/irolz.txt) is a free, open source (GPL), experimental file compressor by Andrew Polar, Sept. 26, 2010. It uses ROLZ. The algorithm is like LZ77 except that match offsets are coded by counting previous occurrences of the current context in the history buffer rather than as pointers. In irolz, the context is order 2. Previous occurrences are stored in a linked list with a maximum length of 31 (5 bit offset). Matches less than 4 bytes are coded as literals. Symbols (match flags, 5 bit offsets, 8 bit lengths, and 8 bit literals) are binary arithmetic coded. Lengths and literals are coded in an order 2 context model. Match flags and offset counts are modeled without context. Each symbol and context to be predicted is mapped to 2 16-bit predictions, one fast adapting (learning rate 1/8) and one slow adapting (rate 1/64). The prediction is the average of the two.
 
-Only source code is available. For this test, the program irolz.cpp was compiled using g++ 4.5.0 on a 2 GHz T3200 under 32 bit Vista with options -O2 -march=pentiumpro -fomit-frame-pointer -s. <span id="2961"></span>
+Only source code is available. For this test, the program irolz.cpp was compiled using g++ 4.5.0 on a 2 GHz T3200 under 32 bit Vista with options -O2 -march=pentiumpro -fomit-frame-pointer -s.
 
 ### .2961 lcssr
 
 [symbra](http://de.geocities.com/ocamyd/) 0.2 is a free, open source (GPL) [(mirror with .exe)](symbra02.zip) file compressor by Frank Schwellinger, Nov. 29, 2007. It uses symbol ranking. Only source code (C++) is provided. For the test, the program was compiled as indicated in the source comments and tested in Windows XP (32 bit). The option -c4 or -c5 selects order 4 or 5 context. -m5 turns on suffix matching with maximum buffer size, which greatly slows compression. -p2 selects 2 passes, which reorders the alphabet by descending frequency. The defaults are -c4 -m0 -p1.
 
 lcssr 0.2 (Dec. 3, 2007, same website) [(mirror with .exe)](lcssr02.zip) is derived from symbra. It drops the secondary symbol queue and instead uses a variable length context based on the length of the longest match as with LZ77/LZP. The option -b7 selects a 1152 MB buffer for finding context matches.
-
 
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -5655,11 +5209,9 @@ lcssr 0.2 (Dec. 3, 2007, same website) [(mirror with .exe)](lcssr02.zip) is deri
     symbra 0.2        -c5 -m5 -p2    34,683,661  302,656,095     11,299 s  302,667,394   4700  4622  112 SR  26
     lcssr 0.2         -b7 -l9        34,549,048  296,160,661      8,802 x  296,169,463   8186  8281 1184 SR  26
 
-<span id="2984"></span>
-
 ### .2984 zlite
 
-[zlite](https://github.com/richox/zlite) is an open source file compressor by Zhang Li, Aug. 20, 2013. It uses ROLZ. It was released as C source code only. To test, it was compiled with MinGW gcc 4.8.0. with option -O3. zlite takes no options. <span id="3062"></span>
+[zlite](https://github.com/richox/zlite) is an open source file compressor by Zhang Li, Aug. 20, 2013. It uses ROLZ. It was released as C source code only. To test, it was compiled with MinGW gcc 4.8.0. with option -O3. zlite takes no options.
 
 ### .3062 lazy
 
@@ -5668,7 +5220,6 @@ lcssr 0.2 (Dec. 3, 2007, same website) [(mirror with .exe)](lcssr02.zip) is deri
 The LZ77 format codes literals uncompressed after a length code. Matches can have an offset in the range 1 to 2<sup>24</sup>-1 and length 4 to 2<sup>24</sup>-1. Literals are coded as 00,N,L\[N\], where N is the number of literals to follow coded in marked binary. A marked binary number discards the leading 1, then precedes each bit by a 1 and marks the end with a 0 bit. For example, 5=101 would be coded as 1,0,1,1,0. Matches are coded as 5 bits to indicate the number of offset bits (where the first 2 bits are not 00) in the range 0..23, then the match length as a marked binary number except for the last 2 bits, then the low 2 bits of the match length are coded directly, and then 0 to 23 bits of the offset without the leading 1 bit.
 
 Compression is achieved in a 16 MB sliding window implemented as a pair of buffers. A hash table of 2<sup>19</sup> buckets of 2<sup>level</sup> (2..32) pointers each, indexed by an order 4 context hash, maintains pointers for finding matches. The longest match of length at least 4 is coded, except that if the offset is over 64K and the last symbol is a match, then the minimum length is 5.
-
 
                     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options          enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
@@ -5679,8 +5230,6 @@ Compression is achieved in a 16 MB sliding window implemented as a pair of buffe
                       4              35,908,430  314,545,955      5,986 s  314,551,941    166    25   64 LZ77
                       5              35,024,082  306,245,949      5,986 s  306,251,935    273    24   96 LZ77
 
-<span id="3085"></span>
-
 ### .3085 zhuff
 
 [zhuff](http://phantasie.tonempire.net/pc-compression-f2/zhuff-fast-compression-t99.htm#155) [0.1](http://img49.xooimage.com/files/d/7/a/zhuff-165bce2.zip) is a free file compressor for Windows by Yann Collet, Dec. 13, 2009. It is described as a combination of LZ4 and Huff0, a fast Huffman coder. LZ4 uses LZSS, an LZ77 variant using flags to identify matches and literals. It requires the Microsoft runtime libraries, which are not included in the program size shown.
@@ -5690,7 +5239,6 @@ zhuff 0.7, Mar. 15, 2011, is multithreaded. It automatically detects the number 
 [zhuff 0.8](http://fastcompression.blogspot.com/p/zhuff.html) [(discussion)](http://encode.su/threads/521-Zhuff-fast-compression) has 3 compression levels, from -c0 (fastest) to -c2 (best). All are multithreaded, but decompression at all levels and compression with -c0 is I/O bounded (about 40 seconds). Times are process times for these cases, and real times for -c1 and -c2 compression.
 
 [zhuff](http://fastcompression.blogspot.com/p/zhuff.html) 0.95b was released Jan. 27, 2014. zhuff 0.97 beta was released Feb. 2, 2014. Both programs were tested using the 64 bit Windows version under Ubuntu Wine. There are also 32 bit Windows versions that produces identical compressed files.
-
 
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -5708,19 +5256,14 @@ zhuff 0.7, Mar. 15, 2011, is multithreaded. It automatically detects the number 
                       -c1           35,864,003  317,929,499     63,209 x  317,992,708     16     3.7 32 LZ77 48
                       -c2           34,907,478  308,530,122     63,209 x  308,593,331     24     3.5 32 LZ77 48
 
-<span id="3088"></span>
-
 ### .3088 lzhhf
 
 [lzhhf](https://github.com/grtamayo/lzhhf) is a free, experimental compressor by Gerald R. Tamayo, Sept. 2, 2022. LZ77 algorithm (essentially lzuf62 plus Golomb coding the match_len and then the literals are dynamic Huffman coded. Compression memory used ~13.75MB. 12MB hash table plus 1 MB sliding window plus 0.5MB look-ahead pattern buffer.
-
 
              Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program   Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
     -------   -------       ----------  -----------  -----------  -----------  ----- -----  --- ---  --
     lzhhf                   34,848,933  308,825,079    24,576 xd  308,849,655    392   12    14 LZ77 95
-
-<span id="3092"></span>
 
 ### .3092 slug
 
@@ -5728,18 +5271,15 @@ zhuff 0.7, Mar. 15, 2011, is multithreaded. It automatically detects the number 
 
 [slug](http://christian.martelock.googlepages.com/index.htm) 1.27, May 7, 2007, uses a ROLZ variant with a 8MB non-sliding window and semi-dynamic Huffman coding trees rebuilt every 4KB (more frequently near the beginning of a file).
 
-
              Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program   Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------   -------       ----------  -----------  -----------  -----------  ----- -----  --- ---
     slug 1.1b               45,274,048  404,250,979      5,836 x  404,256,815     18    14    1 LZ77
     slug 1.27               35,093,954  309,201,454      6,809 x  309,208,263     32    28   14 ROLZ
 
-<span id="3097"></span>
-
 ### .3097 ect
 
-[ect](https://github.com/fhanau/Efficient-Compression-Tool) (Efficient Compression Tool) 0.95 is a free, open source compressor by fhanau that produces smaller zip or gzip files (LZ77 deflate format) in Linux. Tested (note 103) on Apr. 27, 2025. Options tested were -9 -zip --mt-deflate to select zip at level 9. There is no upper limit on the level, but higher levels produce diminishing returns and take longer. Only compression was tested because decompression is by gzip or unzip. <span id="3098"></span>
+[ect](https://github.com/fhanau/Efficient-Compression-Tool) (Efficient Compression Tool) 0.95 is a free, open source compressor by fhanau that produces smaller zip or gzip files (LZ77 deflate format) in Linux. Tested (note 103) on Apr. 27, 2025. Options tested were -9 -zip --mt-deflate to select zip at level 9. There is no upper limit on the level, but higher levels produce diminishing returns and take longer. Only compression was tested because decompression is by gzip or unzip.
 
 ### .3098 lzuf62
 
@@ -5747,13 +5287,10 @@ zhuff 0.7, Mar. 15, 2011, is multithreaded. It automatically detects the number 
 
 [lzuf62](https://github.com/grtamayo/lzuf62) is an update, Sept. 2, 2022. Improved lzuf with optional "sliding window" history buffer bit sizes (WBITS = 12..20). Compression memory used ~13.75MB. 12MB hash table plus 1 MB sliding window plus 0.5MB look-ahead pattern buffer.
 
-
     Program           enwik8      enwik9      prog size     Total       Comp Decomp Mem Alg
     -------         ----------  -----------   ----------   -----------   ---- ----- --- ----
     lzuf            38,036,810  338,488,945      4,070 xd 338,493,015    446    40    2 LZ77 26
     lzuf62          34,960,889  309,837,920     24,576 xd 309,862,496    375    11   14 LZ77 95
-
-<span id="3098"></span>
 
 ### .3098 pigz
 
@@ -5762,7 +5299,6 @@ zhuff 0.7, Mar. 15, 2011, is multithreaded. It automatically detects the number 
 pigz is distributed as source code only. It requires linking with [zlib](http://zlib.net/) version 1.2.3 or higher. For this test, pigz was compiled using the supplied Makefile under Ubuntu Linux with g++ 4.6.1 and linked to zlib 1.2.5. Decompression was tested with unpigz, compiled similarly. It was tested on a 2.66 GHz Core i7 M620 (2 cores x 2 hyperthreads per core) as in note 48. Virtual memory usage was measured with top at 115 MB for compression and 33 MB for decompression. Resident memory usage was 2 MB. Compression time is real time at about 350% CPU usage. Decompression is I/O bound (less than 100% CPU), so CPU time is reported. gzip is shown for comparison.
 
 pigz 2.3, Mar. 4, 2013, adds option -11 implelemting Google's [zopfli](https://code.google.com/p/zopfli/) algorithm, a very highly optimized and slow implementation of deflate. Decompression speed is not affected and is compatible with gzip. The test program was built from source code in Ubuntu using the supplied Makefile with g++ 4.6.3.
-
 
                           Compression                 Compressed size      Decompresser  Total size  Time (ns/byte)
     Program                 Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Notes
@@ -5773,12 +5309,9 @@ pigz 2.3, Mar. 4, 2013, adds option -11 implelemting Google's [zopfli](https://c
                             -9                    36,490,716  322,926,625     52,717 s  322,979,342     29    13    3 LZ77 48
                             -11                   35,002,893  309,812,953     52,717 s  309,865,670   2237    13   25 LZ77 48
 
-<span id="3102"></span>
-
 ### .3102 kzip
 
 [kzip](http://advsys.net/ken/utils.htm) is a free, closed source command line compressor by Ken Silverman, compiled May 13, 2006, released May 18, 2006. It is an optimizing compressor producing zip-compatible archives but with better compression. The option /b512 sets the block splitting threshold. The default is /b256, but /b512 was found optimal on enwik8. /s0 (default) selects maximum compression and ranges from /s0 to /s3. No decompresser is included, but archives can be read with any program that reads zip files (pkzip, unzip, 7zip, WinRAR, WinACE, etc).
-
 
     Options      enwik8    Comp (ns/B)    enwik9
     -------    ----------  -----------  ----------
@@ -5791,17 +5324,15 @@ pigz 2.3, Mar. 4, 2013, adds option -11 implelemting Google's [zopfli](https://c
     /s3        63,191,700   820                     (s3 = Huffman code only)
     pkzip 204  36,934,712   123                     (for comparison)
 
-<span id="3128"></span>
-
 ### .3128 uc2
 
 [uc2](http://www.nicodevries.com/nico/professional.php) (UltraCompressor II revision 3 pro) is a commercial (free for noncommercial use) command line and GUI archiver for DOS by Nico de Vries, June 1, 1995. It uses LZ77 and Huffman coding. The -tst option selects maximum compression.
 
-uc2 includes a program for converting archives to self extracting programs (uc2sea) which produced smaller files (enwik8.exe = 35,397,343 bytes, enwik9.exe = 312,759,499 bytes), but in this mode decompression failed for enwik9, truncating the last 21 bytes of output. uc2sea works by first extracting the archive and then recompressing it using a slightly different algorithm. <span id="3130"></span>
+uc2 includes a program for converting archives to self extracting programs (uc2sea) which produced smaller files (enwik8.exe = 35,397,343 bytes, enwik9.exe = 312,759,499 bytes), but in this mode decompression failed for enwik9, truncating the last 21 bytes of output. uc2sea works by first extracting the archive and then recompressing it using a slightly different algorithm.
 
 ### .3130 qbp
 
-[qbp](https://github.com/asimba/qbp) is a free, open source file compressor by Alexey Simbarsky, June 9, 2025. It uses LZSS LZSS (byte oriented, 1 byte for length + 2 bytes for offset, 4 bytes minimal match, sliding windows size is 64KiB )+RLE+RC32 (byte oriented, 0/1 mixed order). Source code is available in C, C++, and Rust. Build options (Win10, "qbp.c"): `gcc qbp.c -O3 -m64 -mtune=native -s -o ./qbp -fno-exceptions -fno-ident -fno-math-errno -fno-stack-protector -ffast-math -fomit-frame-pointer -fmessage-length=0 -Wall` <span id="3141"></span>
+[qbp](https://github.com/asimba/qbp) is a free, open source file compressor by Alexey Simbarsky, June 9, 2025. It uses LZSS LZSS (byte oriented, 1 byte for length + 2 bytes for offset, 4 bytes minimal match, sliding windows size is 64KiB )+RLE+RC32 (byte oriented, 0/1 mixed order). Source code is available in C, C++, and Rust. Build options (Win10, "qbp.c"): `gcc qbp.c -O3 -m64 -mtune=native -s -o ./qbp -fno-exceptions -fno-ident -fno-math-errno -fno-stack-protector -ffast-math -fomit-frame-pointer -fmessage-length=0 -Wall`
 
 ### .3141 thor
 
@@ -5812,7 +5343,6 @@ uc2 includes a program for converting archives to self extracting programs (uc2s
 [thor 0.95](http://rapidshare.com/files/30120842/THOR_095.zip.html) [(mirror)](http://www.maximumcompression.com/thor_095.zip), May 8, 2007, has 5 compression options: e1 through e4 are LZP in order of increasing compression; e5 is LZ77. Note that e5 is best on enwik8 but e4 on enwik9.
 
 [thor 0.96a](http://rs33.rapidshare.com/files/50752881/THOR_v096.zip), Aug. 23, 2007, works like 0.95.
-
 
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp Mem
@@ -5835,12 +5365,9 @@ uc2 includes a program for converting archives to self extracting programs (uc2s
     thor 0.96a        e4            35,795,184  314,092,324     50,071 x  314,142,395     62    30  16
     thor 0.96a        e5            35,696,032  315,611,172     50,071 x  315,661,243     80    18   2
 
-<span id="3145"></span>
-
 ### .3145 aceapex
 
 [aceapex 2.6.4](https://github.com/yasha1971-coder/aceapex/releases/tag/v2.6.4) is an open source compressor by Yakiv Shavidze, Nov. 23, 2026. It is a parallel implementation of zstd designed for fast decompression and random access.
-
 
     enwik8:  35,525,349 bytes
     enwik9:  314,309,338 bytes
@@ -5857,16 +5384,13 @@ uc2 includes a program for converting archives to self extracting programs (uc2s
     The archive is byte-identical with 1 and 8 threads.
     DOI: 10.5281/zenodo.24444574
 
-<span id="3148"></span>
-
 ### .3148 etincelle
 
-[etincelle](http://phantasie.tonempire.net/pc-compression-f2/etincelle-fast-compressor-with-better-than-zip-compression-performance-t102.htm) [alpha 3](http://sd-1.archive-host.com/membres/up/182754578/Etincelle-alpha3.zip) is a free file compressor by Yann Collet, Mar. 26, 2010. It uses ROLZ with an order 1 context to reduce the offest length, followed by Huffman coding. <span id="3196"></span>
+[etincelle](http://phantasie.tonempire.net/pc-compression-f2/etincelle-fast-compressor-with-better-than-zip-compression-performance-t102.htm) [alpha 3](http://sd-1.archive-host.com/membres/up/182754578/Etincelle-alpha3.zip) is a free file compressor by Yann Collet, Mar. 26, 2010. It uses ROLZ with an order 1 context to reduce the offest length, followed by Huffman coding.
 
 ### .3196 lz5
 
 [lz5](https://github.com/inikep/lz5/releases) 1.3.3 is a free, open source file compressor by Przemyslaw Skibinski, Jan. 5, 2016. It is a modification of lz4 by Yann Collett. It uses byte-aligned LZ77 codes as follows:
-
 
       1_OO_LL_MMM OOOOOOOO                   = 10 bit offset
       00_LLL_MMM  OOOOOOOO OOOOOOOO          = 16 bit offset
@@ -5877,43 +5401,36 @@ MMM codes the match length from 3 to 9. If MMM = 111, then an additional byte is
 
 lz5 was compiled using gcc 4.8.4 with the supplied Makefile for Ubuntu. Option -0 through -18 selects the compression level (fastest..best). Default is -0.
 
-
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp Mem  Alg  Note
     -------           -------       ----------  -----------  -----------  -----------  ----- ----- ---- ---  ----
     lz5 1.3.3         -0            49,358,209  433,092,957    138,210 s  433,231,167    8.7   3.9    9 LZ77  48
                       -18           36,514,408  319,510,433    138,210 s  319,648,643  10578   3.7 1139 LZ77  48
 
-<span id="3211"></span>
-
 ### .3211 gzip124hack
 
-[gzip124hack](http://www.encode.su/downloads/gzip124hack.zip) [(mirror)](gzip124hack.zip) [(discussion)](http://encode.su/threads/890-gzip-1-2-4-hack-a-hacked-version-of-gzip?highlight=gzip124hack) is a modified version of gzip 1.2.4 by Ilia Muraviev, Aug. 13, 2007. It uses LZ77. It is a file compressor like gzip, except that it does not delete the input file. It improves compression by using LZ77 lazy matching with 2 byte lookahead. The compressed format is compatible with gzip. -9 selects maximum compression. <span id="3224"></span>
+[gzip124hack](http://www.encode.su/downloads/gzip124hack.zip) [(mirror)](gzip124hack.zip) [(discussion)](http://encode.su/threads/890-gzip-1-2-4-hack-a-hacked-version-of-gzip?highlight=gzip124hack) is a modified version of gzip 1.2.4 by Ilia Muraviev, Aug. 13, 2007. It uses LZ77. It is a file compressor like gzip, except that it does not delete the input file. It improves compression by using LZ77 lazy matching with 2 byte lookahead. The compressed format is compatible with gzip. -9 selects maximum compression.
 
 ### .3224 doboz
 
-[doboz](https://bitbucket.org/attila_afra/doboz) 0.1 is a free, open source file compressor by Attila T. Áfra, Mar. 18, 2011. It uses LZ77. It is both a compression library and a simple single-threaded file compressor which takes no options. To test, the supplied compressor for 32 and 64 bit Windows was tested. The 32 bit version crashed while compressing enwik9, possibly due to reading the whole file into memory. The 64 bit version succeeded under Ubuntu/wine. <span id="3226"></span>
+[doboz](https://bitbucket.org/attila_afra/doboz) 0.1 is a free, open source file compressor by Attila T. Áfra, Mar. 18, 2011. It uses LZ77. It is both a compression library and a simple single-threaded file compressor which takes no options. To test, the supplied compressor for 32 and 64 bit Windows was tested. The 32 bit version crashed while compressing enwik9, possibly due to reading the whole file into memory. The 64 bit version succeeded under Ubuntu/wine.
 
 ### .3226 gzip
 
 [gzip](http://gnuwin32.sourceforge.net/packages/gzip.htm) 1.3.5 is an open source single file command line compressor by Jean-loup Gailly and Mark Adler, Sept. 30, 2002. It uses LZ77 (flate, but not compatible with zip). The -9 option selects maximum compression although its effect is small (see below).
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
     Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp Note
-    -------         -------         ----------  -----------  -----------  -----------  ----- ----- ---- 
+    -------         -------         ----------  -----------  -----------  -----------  ----- ----- ----
     gzip 1.3.5      -9              36,445,248  322,591,995     34,408 x  322,626,403     55    22  48 (Linux)
     gzip 1.3.5      -9              36,445,248  322,591,995     38,801 x  322,630,796    101    17     (Windows)
     gzip 1.3.5                      36,518,329  323,742,882     38,801 x  323,781,683     85    19
 
-
                   Compression          Compressed size      Decompresser  Total size   Time (ns/byte)
     Program         Options           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Note
-    -------         -------         ----------  -----------  -----------  -----------  ----- ----- ---- ---- 
+    -------         -------         ----------  -----------  -----------  -----------  ----- ----- ---- ----
     doboz 0.1                       36,367,430         fail     76,471 x                 940    10       26
                                     36,367,430  322,415,409     83,591 x  322,499,000    533   3.4 1200  48
-
-<span id="3226"></span>
 
 ### .3226 Info-ZIP
 
@@ -5922,7 +5439,6 @@ lz5 was compiled using gcc 4.8.4 with the supplied Makefile for Ubuntu. Option -
 The Windows version 2.32 is dated June 19, 2006.
 
 Info-ZIP 3.00 was released July 7, 2008. Decompression was tested with UnZip 6.00, released Apr. 29, 2009.
-
 
                           Compression                 Compressed size      Decompresser  Total size  Time (ns/byte)
     Program                 Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Notes
@@ -5934,14 +5450,11 @@ Info-ZIP 3.00 was released July 7, 2008. Decompression was tested with UnZip 6.0
     Info-ZIP 2.32 (Win32)   -9                    36,445,443  322,592,190     75,806 xd 322,667,996     96    13  1.2 LZ77
     Info-ZIP 3.00 (Win32)   -9                    36,445,475  322,592,222    101,079 xd 322,693,301    114    18  1.3 LZ77 26
 
-<span id="3234"></span>
-
 ### .3234 pkzip
 
 [pkzip](http://www.pkware.com/) 2.04e is a commercial (free trial) command line archiver by PKWARE Inc. written Jan 25, 1993. It uses LZ77 (flate format). The option -ex selects maximum compression. The decompresser is pkunzip 2.04e. Times are wall times. (Timer doesn't show process times for DOS programs).
 
 There are many programs that produce zip files. I don't plan to test them all.
-
 
                           Compression                 Compressed size      Decompresser  Total size  Time (ns/byte)
     Program                 Options                 enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
@@ -5949,24 +5462,21 @@ There are many programs that produce zip files. I don't plan to test them all.
     pkzip 2.0.4                                   36,934,712  327,607,376     29,184 xd 327,636,560    123    44  1.7 LZ77
     pkzip 2.0.4             -ex                   36,556,552  323,403,526     29,184 xd 323,432,710    171    50  2.5 LZ77
 
-<span id="3237"></span>
-
 ### .3237 jar
 
 [jar](http://java.sun.com/j2se/1.5.0/docs/tooldocs/share/pack200.html) 0.98-gcc is an open source command line archiver by Bryan Burns, 2002. It uses LZ77 (zip). It is included with Java (1.5.0_06) and is normally used to create .jar files for compiled Java applications and applets, but it can also be used as an archiver. It has no compression options. The cvf options creates an archive. The M option says to not add a manifest file.
 
-Note: this is not the jar compressor from Arjsoft. <span id="3244"></span>
+Note: this is not the jar compressor from Arjsoft.
 
 ### .3244 PeaZip
 
-[PeaZip](http://sourceforge.net/projects/peazip) 1.0 by Giorgio Tani (Nov. 6, 2006) is a GPL open source GUI archiver supporting several common formats. The format tested is the native format which uses zlib (gzip algorithm). The "better" option chooses best compression (equivalent to gzip -9). Integrity check (checksum) and encryption are turned off. <span id="3286"></span>
+[PeaZip](http://sourceforge.net/projects/peazip) 1.0 by Giorgio Tani (Nov. 6, 2006) is a GPL open source GUI archiver supporting several common formats. The format tested is the native format which uses zlib (gzip algorithm). The "better" option chooses best compression (equivalent to gzip -9). Integrity check (checksum) and encryption are turned off.
 
 ### .3286 arj
 
 [arj](http://arj.sourceforge.net/) 3.10 is a free, open source (GPL v2) archiver by ARJ Software Russia, June 23, 2005. It is compatible with the original ARJ by Robert K. Jung, which was patented ([U.S. patent 5140321 A](http://www.google.com/patents/US5140321)) filed Sept. 4, 1991 and presumably expired. According to the patent, it uses LZ77 with flags to indicate a repeat of the last match (like LZX used in cabarc). Matches are found from a hash table of FIFO queues.
 
 The options -m0 through -m4 select compression level. The default, -m1, gives maximum compression. -m0 stores with no compression. -m1 through -m4 compress progressively larger but faster, with slower decompression.
-
 
     Program   Options    enwik8      enwik9      prog size     Total       Comp Decomp Mem Alg  Note
     -------   -------  ----------  -----------   ----------   -----------   ---- ----- --- ---- ----
@@ -5976,14 +5486,11 @@ The options -m0 through -m4 select compression level. The default, -m1, gives ma
               -m3      39,413,127                                            185    72   3 LZ77  26
               -m4      44,157,478                                            116    91   3 LZ77  26
 
-<span id="3344"></span>
-
 ### .3344 lzgt3a
 
 [lzgt1](http://compgt.googlepages.com/lz77) (click on lzgt3a.zip) is one of a group of free, open source, experimental file compressors by Gerald R. Tamayo, released July 17, 2008. It uses LZT (Lempel-Ziv-Tamayo) compression, a LZ77 variant in which the decompresser rebuilds a list of matches sorted by context match length and the match length is implied or partially implied by the position in the list. lzgt implements LZT using a 4K sliding window, 32 byte look-ahead buffer and 3 bit code length. lzgt1 is like lzgt but uses a 16K sliding window and 128 byte look-ahead buffer. lzgt2 eliminates the code length entirely. lzgt3 is an improved version of lzgt2. All programs have separate decompressers (lzgtd1, etc) and are compiled for DOS (and Windows).
 
 lzgt3a was added Oct. 25, 2008. It uses a 128K window size, 64K lookahead buffer, and improved coding.
-
 
     Program           enwik8      enwik9      prog size     Total       Comp Decomp Mem Alg
     -------         ----------  -----------   ----------   -----------   ---- ----- --- ----
@@ -5992,8 +5499,6 @@ lzgt3a was added Oct. 25, 2008. It uses a 128K window size, 64K lookahead buffer
     lzgt2           57,268,099                   1,935 sd                 982   274   1 LZ77
     lzgt3           54,253,334                   1,963 sd                 889   280   1 LZ77
     lzgt3a          37,444,440  334,405,713      4,387 xd  334,410,100   1581  2886   2 LZ77
-
-<span id="3502"></span>
 
 ### .3502 pucrunch
 
@@ -6005,16 +5510,14 @@ There are two additional limitations. First, the decompresser appends a 2 byte h
 
 To overcome these limitations I wrote the following Perl scripts to compress and decompress. The first script compresses by splitting the input into blocks of 64,936 bytes, compressing them separately, and appending the compressed files each with a 2 byte header to indicate the block size. The second script decompresses each block one at a time, strips off the 2 byte Commodore header, and appends them. Each script takes the input and output files as command line arguments. The second script is included in the decompresser size.
 
-
-
     #!/usr/bin/perl
     # compress with pucrunch: perl p input output
     open(IN,"$ARGV[0]")||die "$!: $ARGV[0]";
-    open(OUT,">$ARGV[1]")||die "$!: $ARGV[1]";
+    open(OUT,"&gt;$ARGV[1]")||die "$!: $ARGV[1]";
     binmode(IN);
     binmode(OUT);
     while ($n=read(IN, $s, 64936)) {
-      open(TMP1,">tmp1")||die "$!: tmp1";
+      open(TMP1,"&gt;tmp1")||die "$!: tmp1";
       binmode(TMP1);
       syswrite(TMP1, $s, $n);
       close(TMP1);
@@ -6022,17 +5525,16 @@ To overcome these limitations I wrote the following Perl scripts to compress and
       open(TMP2,"tmp2")||die "$!: tmp2";
       binmode(TMP2);
       $size=(stat(TMP2))[7];
-      print("$n -> $size\n");
+      print("$n -&gt; $size\n");
       $n=read(TMP2,$s,$size);
       printf(OUT "%c%c%s", $size/256, $size%256, $s);
       close(TMP2);
     }
 
-
     #!/usr/bin/perl
     # unpack with pucrunch: perl up input output
     open(IN,"$ARGV[0]")||die "$!: $ARGV[0]";
-    open(OUT,">$ARGV[1]")||die "$!: $ARGV[1]";
+    open(OUT,"&gt;$ARGV[1]")||die "$!: $ARGV[1]";
     binmode(IN);
     binmode(OUT);
     while (($c1=getc(IN)) ne "") {
@@ -6040,7 +5542,7 @@ To overcome these limitations I wrote the following Perl scripts to compress and
       $size=unpack("C",$c1)*256+unpack("C",$c2);
       $n=read(IN, $s, $size);
       if ($size!=$n) {die "size=$size n=$n\n";}
-      open(TMP1,">tmp1")||die "$!: tmp1";
+      open(TMP1,"&gt;tmp1")||die "$!: tmp1";
       binmode(TMP1);
       syswrite(TMP1, $s, $n);
       close(TMP1);
@@ -6055,11 +5557,11 @@ To overcome these limitations I wrote the following Perl scripts to compress and
 
 pucrunch suggests using -p1 and -m6 options to improve compression but these do not help.
 
-Run times are wall times. Using scripts, Timer 3.01 does not provide useful process times, since it times Perl rather than pucrunch. The decompression time (463 sec) is probably high because Windows Task Manager shows that pucrunch is running only a small fraction of the time, perhaps 10%. Most of the time is probably the overhead of file I/O and running pucrunch 15,400 times. <span id="3619"></span>
+Run times are wall times. Using scripts, Timer 3.01 does not provide useful process times, since it times Perl rather than pucrunch. The decompression time (463 sec) is probably high because Windows Task Manager shows that pucrunch is running only a small fraction of the time, perhaps 10%. Most of the time is probably the overhead of file I/O and running pucrunch 15,400 times.
 
 ### .3619 packARC
 
-[packARC v0.7RC11](https://www.dropbox.com/s/uq0nwgvr12ylut4/packARC%20v0.7RC11%20%28beta!%29%20%28GPL%29.zip) [(discussion)](http://encode.su/threads/1839-packARC-v0-7RC11-GPL-release-(and-more)) is a free, open source (GPL v3) archiver by Matthias Stirner, Dec. 7, 2013. It incorporates packJPG (JPEG compressor), packMP3 (MP3 compressor) and packPNM (BMP, PPM, PGM, PBM image compressor). Other file times are compressed with a simple context model and arithmetic coder. Option -sfx creates a self extracting archive. Option -np tells the program not to pause when done. For this test, the source was compiled with MinGW g++ 4.8.0 using the supplied buil_packarc.bat for 32 bit Windows. <span id="3626"></span>
+[packARC v0.7RC11](https://www.dropbox.com/s/uq0nwgvr12ylut4/packARC%20v0.7RC11%20%28beta!%29%20%28GPL%29.zip) [(discussion)](http://encode.su/threads/1839-packARC-v0-7RC11-GPL-release-(and-more)) is a free, open source (GPL v3) archiver by Matthias Stirner, Dec. 7, 2013. It incorporates packJPG (JPEG compressor), packMP3 (MP3 compressor) and packPNM (BMP, PPM, PGM, PBM image compressor). Other file times are compressed with a simple context model and arithmetic coder. Option -sfx creates a self extracting archive. Option -np tells the program not to pause when done. For this test, the source was compiled with MinGW g++ 4.8.0 using the supplied buil_packarc.bat for 32 bit Windows.
 
 ### .3626 urban
 
@@ -6067,11 +5569,11 @@ Run times are wall times. Using scripts, Timer 3.01 does not provide useful proc
 
 The pair of bit counts and the character count mod 3 (probably unnecessary) are mapped to a second table of counts to compute the next-bit probability. That table is updated by incrementing the appropriate count and halving both if the sum exceeds 60000. The initial mapping of this second table is (n0,n1) to (n0,n1) except if either of the input counts is 0, in which case the mapping is (0,n1) to (1,1+2^n1) or (n0,0) to (1+2^n0,1). The final bit prediction is n1/(n0+n1).
 
-The program was a submission to a data compresssion context for Dr. Dobbs Journal. To test, the source code was compiled using make and tested in Linux. It compresses and decompresses from standard input to standard output. It takes no options. <span id="3663"></span>
+The program was a submission to a data compresssion context for Dr. Dobbs Journal. To test, the source code was compiled using make and tested in Linux. It compresses and decompresses from standard input to standard output. It takes no options.
 
 ### .3663 lzop
 
-[lzop](http://www.lzop.org/) v1.01 is a free, open source (GPL) command line file compressor by Markus F.X.J. Oberhumer, Apr. 27, 2003. A newer version, 1.02 rc1 was released July 25, 2005, but no Win32 executable was available for download as of May 29, 2006. lzop uses LZ77. It is designed for high speed. -9 selects maximum compression. lzop is I/O bound. timer 3.01 reports the decompression process time as 12 seconds. The remaining 38 seconds is due to disk access. <span id="3676"></span>
+[lzop](http://www.lzop.org/) v1.01 is a free, open source (GPL) command line file compressor by Markus F.X.J. Oberhumer, Apr. 27, 2003. A newer version, 1.02 rc1 was released July 25, 2005, but no Win32 executable was available for download as of May 29, 2006. lzop uses LZ77. It is designed for high speed. -9 selects maximum compression. lzop is I/O bound. timer 3.01 reports the decompression process time as 12 seconds. The remaining 38 seconds is due to disk access.
 
 ### .3676 lzw
 
@@ -6079,25 +5581,21 @@ The program was a submission to a data compresssion context for Dr. Dobbs Journa
 
 [lzw v0.2](http://www.encode.su/downloads/lzw02.zip) was released with public domain source code for the decompresser, which zips to 671 bytes. The file format is as follows. There is no header or trailer. Each 16 bit code word is in machine dependent order (LSB first on x86). Codes 0-255 represent single bytes of the same value. Codes 256-65535 are assigned in ascending order by concatenating the decoded values of the previous two codes. After assigning code 65535, new codes are assigned by replacing the oldest codes first, starting with 256. Data is decoded into a rotating buffer of size 16 MiB (2<sup>24</sup> bytes) by copying a string from elsewhere in the buffer. Neither the original nor copied string crosses the buffer boundary, and they do not overlap each other. No new symbol is added after decoding the first byte of the buffer.
 
-
              Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program   Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
     -------   -------       ----------  -----------  -----------  -----------  ----- -----  --- ---
     lzw 0.1                 42,554,530  380,782,976     42,215 x  380,825,191   1917    27   17 LZW
     lzw 0.2                 41,960,994  367,633,910        671 s  367,634,581   3597    31   18 LZW
 
-<span id="3701"></span>
-
 ### .3701 MTCompressor
 
-[MTCompressor v1.0](http://encode.su/attachment.php?attachmentid=1808&d=1327074598) [(discussion)](http://encode.su/threads/1462-MTCompressor?p=28018#post28018) is a free, experimental command line compressor for Windows by David Catt, Jan. 20, 2012. It uses an LZ77 variant similar to deflate. It is multi-threaded. Reported time is real time running on 2 cores (note 26). Memory usage fluctuates during use. The peak is reported. <span id="3721"></span>
+[MTCompressor v1.0](http://encode.su/attachment.php?attachmentid=1808&amp;d=1327074598) [(discussion)](http://encode.su/threads/1462-MTCompressor?p=28018#post28018) is a free, experimental command line compressor for Windows by David Catt, Jan. 20, 2012. It uses an LZ77 variant similar to deflate. It is multi-threaded. Reported time is real time running on 2 cores (note 26). Memory usage fluctuates during use. The peak is reported.
 
 ### .3721 lz4x
 
 lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia Muraviev, Feb. 9, 2016. It is compatible with LZ4, an LZ77 compressor. Options cf, c, cb compress fast, normal, and best respectively.
 
 [lz4x v1.02](http://page.encode.su/#downloads) was released Apr. 6, 2016. The options c1..c4 compress faster..better with LZ4 compatibility.
-
 
     Compresor    Opt     enwik8      enwik9           prog     Total       Comp  Deco  Mem ALg  Note
     ---------    ---   ----------  -----------      -------  -----------   ----  ----  --- ---  ----
@@ -6110,12 +5608,9 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
                  c4    41,950,112  372,068,437     48,609 x  372,117,046  136     3.3  114 LZ77 48
                  c4    41,950,112  372,068,437     48,609 x  372,117,046   79     1.4      LZ77 68
 
-<span id="3790"></span>
-
 ### .3790 arbc2z
 
 [arbc2z](http://bijective.dogma.net/arbcx.zip) is a free, experimental command line file compressor with source code by David A. Scott, June 23, 2006. It is a bijective order-2 (PPM) arithmetic coder. A bijective coder has the property that all inputs to the decompresser are valid and produce distinct outputs. The above archive also contains arbc2, which uses a different method of handling of the zero frequency problem, arbc1 (order 1), and arbc0 (order 0), all of which are bijective.
-
 
                     Compression        Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg
@@ -6125,8 +5620,6 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
     arbc1                           48,586,591  486,892,000      6,047 sd 486,898,047   2439  2611  1.8 PPM1
     arbc0                           63,501,994  644,561,590      5,988 sd 644,567,578   2459  2606  1.5 o0
 
-<span id="3800"></span>
-
 ### .3800 lz4
 
 [lz4 v0.2](http://img28.xooimage.com/files/b/b/c/lz4-1432530.zip) [(website)](http://phantasie.tonempire.net/utilitaires-pc-f2/lz4-fast-compressor-for-windows-t95.htm#144) is a free file compressor by Yann Collet, Oct. 16, 2009. It uses LZSS (an LZ77 variant with flags to mark literals and matches). It takes no options. Run times are dominated by disk access.
@@ -6134,7 +5627,6 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
 [lz4](http://fastcompression.blogspot.com/2011/01/lz4-worlds-fastest-compressor.html?spref=tw) 0.6 was released Dec. 12, 2010. lz4hc 0.9 (Dec. 13, 2010, same link) is a compatible version with better compression. In both cases, run times are dominated by disk access. Times shown are process times. Actual times were 80+37 sec. for lz4 and 137+39 sec. for lz4hc. The programs take no compression options.
 
 [lz4 v1.2](http://fastcompression.blogspot.com/p/lz4.html) was released Oct. 10, 2011. It has 3 compression levels (c0...c2). The program automatically detects the number of cores (2, note 26) and uses the same number of threads. However compression in mode c0 and all decompression modes are I/O bound, using about 20% of available CPU. For these modes, process time is reported. Compression modes c1 and c2 are real times with both cores fully utilized.
-
 
                             Compressed size      Decompresser  Total size   Time (ns/byte)
     Program    Opt         enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
@@ -6146,14 +5638,11 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
                -c1       44,218,551  392,460,229     49,128 x  392,509,357     69     6   21 LZ77 26
                -c2       42,870,164  379,999,522     49,128 x  380,048,650     91     6   20 LZ77 26
 
-<span id="3802"></span>
-
 ### .3802 lzss
 
 [lzss 0.01](http://encode.su/downloads/lzss001.zip) (withdrawn) is a free, experimental file compressor by Ilia Muravyov, Aug. 1, 2008. It uses LZSS, a byte aligned LZ77 variant with matches encoded with an 18 bit pointer and 6 bit length field, and 1 bit flags to distinguish matches from literals. It is discussed [here](http://encode.su/forum/showthread.php?t=143). Compression options are e (fast) or ex (smaller). The program is designed for fast decompression. The program uses 625 MB for compression and 33 MB for decompression.
 
 [lzss](http://compressme.net/) [0.02](http://compressme.net/lzss002.zip) [(discussion)](http://encode.su/threads/1875-Optimized-LZSS-compressor) was released Feb. 7, 2014. Options cf, c, cx select fast, medium, and best compression.
-
 
                Compression     Compressed size      Decompresser  Total size  Time (ns/byte)
     Program      Options     enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg  Note
@@ -6167,18 +5656,15 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
                  cx        42,874,387  380,192,378      48,114 x 380,240,492    265    10  145 LZSS  26
                  cx        42,874,387  380,192,378      48,114 x 380,240,492    107   2.3  145 LZSS  63
 
-<span id="3894"></span>
-
 ### .3894 xdelta
 
-[xdelta](http://code.google.com/p/xdelta/) 3.0u is a free, open source command line file compressor by Joshua McDonald, Oct. 12, 2008. It uses LZ77. The program is a delta coder, meaning it will output the compressed difference between two files, and then decompress the second file when given the first file uncompressed. It allows the first file to be omitted, in which case it simply compresses. This is how the test was done. -9 specifies maximum compression. <span id="3901"></span>
+[xdelta](http://code.google.com/p/xdelta/) 3.0u is a free, open source command line file compressor by Joshua McDonald, Oct. 12, 2008. It uses LZ77. The program is a delta coder, meaning it will output the compressed difference between two files, and then decompress the second file when given the first file uncompressed. It allows the first file to be omitted, in which case it simply compresses. This is how the test was done. -9 specifies maximum compression.
 
 ### .3901 BriefLZ
 
-[BriefLZ](http://ibsensoftware.com/download.html) [1.05](http://www.masm32.com/board/index.php?PHPSESSID=56c84a7413b0d35a437ae6e06fbd12e7&action=dlattach;topic=376.0;id=226) is a free, open source (C and MASM) file compressor by Joergen Ibsen, Jan. 15, 2005. It uses LZ77. It takes no options. It uses about 2 MB memory for compression and about 900 KB for decompression.
+[BriefLZ](http://ibsensoftware.com/download.html) [1.05](http://www.masm32.com/board/index.php?PHPSESSID=56c84a7413b0d35a437ae6e06fbd12e7&amp;action=dlattach;topic=376.0;id=226) is a free, open source (C and MASM) file compressor by Joergen Ibsen, Jan. 15, 2005. It uses LZ77. It takes no options. It uses about 2 MB memory for compression and about 900 KB for decompression.
 
 [brieflz 1.1.0](https://github.com/jibsen/brieflz) was last updated Sept. 23, 2015. To test, was compiled using the supplied Makefile (as blzpack) in the example subdirectory of the GitHub distribution using gcc 4.8.1 in Windows (note 26) and gcc 4.8.4 in Linux (note 48).
-
 
     Version           enwik8      enwik9      prog size     Total       Comp Decomp Mem Alg  Note
     -------         ----------  -----------   ----------  -----------    ---- ----- --- ---- ----
@@ -6186,11 +5672,9 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
     blzpack 1.1.0   43,300,800  390,122,722     14,907 s  390,137,629     29    15    4 LZ77  26
     blzpack 1.1.0   43,300,800  390,122,722     14,907 s  390,137,629     21   7.5    3 LZ77  48
 
-<span id="3972"></span>
-
 ### .3972 mtari
 
-[mtari 0.2](http://encode.su/threads/1837-FARI-Fast-Arithmetic-Compressor?p=35705&viewfull=1#post35705) is a free, open source (GPL v3) file compressor by David Werecat, Dec. 10, 2013. It is a multi-threaded bitwise order 17 context model with arithmetic coding. To test, it was compiled with MinGW gcc 4.8.0 with options -O2 -fopenmp. <span id="4068"></span>
+[mtari 0.2](http://encode.su/threads/1837-FARI-Fast-Arithmetic-Compressor?p=35705&amp;viewfull=1#post35705) is a free, open source (GPL v3) file compressor by David Werecat, Dec. 10, 2013. It is a multi-threaded bitwise order 17 context model with arithmetic coding. To test, it was compiled with MinGW gcc 4.8.0 with options -O2 -fopenmp.
 
 ### .4068 lzf
 
@@ -6198,8 +5682,7 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
 
 [lzf 1.01](http://encode.narod.ru/lzf101.zip), Oct. 29, 2013, is a performance optimization with no change in compresion.
 
-[lzf](http://compressme.net/) [1.02](http://compressme.net/lzf102.zip) [(discussion)](http://encode.su/threads/1819-LZF-Optimized-LZF-compressor?p=40717&viewfull=1#post40717) was released Oct. 2, 2014.
-
+[lzf](http://compressme.net/) [1.02](http://compressme.net/lzf102.zip) [(discussion)](http://encode.su/threads/1819-LZF-Optimized-LZF-compressor?p=40717&amp;viewfull=1#post40717) was released Oct. 2, 2014.
 
     Version           enwik8      enwik9      prog size     Total       Comp Decomp Mem Alg  Note
     -------         ----------  -----------   ----------  -----------    ---- ----- --- ---- ----
@@ -6216,18 +5699,13 @@ lz4opt v1.00 is a free, closed source file compressor for 32 bit Windows by Ilia
               cx    45,198,298  406,805,983     48,359 x  406,854,342    110   3.7  151 LZ77 48
               cx    45,198,298  406,805,983     48,359 x  406,854,342     68   2.2      LZ77 68
 
-<span id="4092"></span>
-
 ### .4092 srank
 
 [srank 1.1](http://www.cs.auckland.ac.nz/~peter-f/) is a free, open source file compressor by P. M. Fenwick, originally written Sept. 5, 1996 and last updated Apr. 10, 1997. It uses symbol ranking, like MTF (move to front) in BWT, but in order 3 contexts without a BWT transform. When a symbol is encountered it is encoded with 1, 3, or 4 bits according to its position in a queue of length 3, then moved to the front. Long runs of first place symbols are run length encoded using 12 bits to encode the length of the length of the run. A miss is coded using pseudo-MTF in an order-0 context using 7 bits for the first 32 symbols and 12 bits for the rest. It is pseudo-MTF because after a symbol is found it is swapped with another symbol about half way to the front, with some dithering. The algorithm is designed for speed rather than good compression.
 
 The -C8 option selects the maximum number of contexts, 2<sup>18</sup>. For this test, the C source code was compiled with MinGW 3.4.5:
 
-
       gcc -O2 -march=pentium4 -fomit-frame-pointer -s srank.c -o srank.exe
-
-<span id="4106"></span>
 
 ### .4106 QuickLZ
 
@@ -6243,7 +5721,6 @@ Version 1.30 (Aug. 14, 2007) modes 0, 1, and 2 are compatible with version 1.20,
 
 Version 1.40 (Nov. 13, 2007) is an experimental version designed for better speed. It has only one mode.
 
-
     Version           enwik8      enwik9      prog size     Total       Comp Decomp Mem Alg
     -------         ----------  -----------   ----------  -----------    ---- ----- --- ----
     QuickLZ 0.1     57,331,969  (fails)         45,361 x                  19    21  154 LZ77
@@ -6256,14 +5733,11 @@ Version 1.40 (Nov. 13, 2007) is an experimental version designed for better spee
                  -0 52,803,919                                            20    16
     quickLZ 1.40    47,728,849  417,653,684     43,922 x  417,697,606     28    13   13 LZ77
 
-<span id="4165"></span>
-
 ### .4165 stz
 
 [stz 0.7.2](http://www.toofiles.com/fr/rawfilesdownload-documents-zip-stz.html) is a free, experimental file compressor by Bruno Wyttenbach, Feb. 15, 2011. It uses LZ77. It has 4 compression modes as shown in the table below. Times are process times. Real times are closer to 40-45 seconds. Memory is 3.3. MB for all compression modes and the same for decompression. Most of the memory is for I/O buffers (2MB each). The actual algorithm uses 48 KB. Modes -c and -c3 compress to the same size but the archives differ by 1 byte in the header. stz.exe zip size is 40,425.
 
 [stz 0.8](http://www.toofiles.com/fr/rawfilesdownload-documents-zip-5313_stz.html), Mar. 4, 2011, improves compression and adds two new experimental modes. Compression and decompression process times in ns/byte are given below for both enwik8 and enwik9. Wall times are slower due to disk I/O. Modes -c, -c1, and -c2 select best compression speed, best uncompression speed, and best size respectively, but this appears only to hold for enwik8, probably because of disk I/O interference. Modes -c3, -c4, and -c5 produce identical archives. Additional changes are a Drag'n'drop interface, a CRC check (adds 2% to time), and more flexible command line interface. 5313_stz.zip size is 41,941.
-
 
     Version   Option                                  enwik8  C/D Time   enwik9     C/D Time   Mem Note
     -------   ------------------------------------  ---------- ------- -----------  ---------  --- ----
@@ -6278,11 +5752,9 @@ Version 1.40 (Nov. 13, 2007) is an experimental version designed for better spee
               -c4 (LZBW2B experimental)             54,080,795  13   9 480,696,931   20   13    3   26
               -c5 (LZBW3B experimental)             54,080,795  16  12 480,696,931   19   14    3   26
 
-<span id="4246"></span>
-
 ### .4246 compress
 
-compress 4.3d is is the Windows version of the UNIX compress command, released Jan 18, 1990. It uses LZW and has no compression options. <span id="4382"></span>
+compress 4.3d is is the Windows version of the UNIX compress command, released Jan 18, 1990. It uses LZW and has no compression options.
 
 ### .4382 lzrw3-a
 
@@ -6304,7 +5776,6 @@ There is an experimental lzrw4, but it was never fully implemented.
 
 All of the compression algorithms were originally implemented as memory to memory compression functions in C, not as complete programs. I wrote a driver program which divides the input into 1 MB blocks (except lzrw5), compresses them independently by calling the provided functions, and writing the compressed size as a 4 byte number followed by the compressed data. However, compression could be improved by using larger blocks at the cost of more memory. For lzrw5 the block size is 64K because the program is not guaranteed to work correctly for larger blocks. It did work on this benchmark for a 192K block size, but not for 256K. The distribution linked above uses a 64K block size.
 
-
     Compressor     enwik8      enwik9           prog     Total       Comp  Deco  Mem ALg
     -------      ----------  -----------      -------  -----------   ----  ----  --- ---
     lzrw1        59,692,493  564,053,011      3,142 s  564,056,153     24    17    2 LZ77
@@ -6315,64 +5786,49 @@ All of the compression algorithms were originally implemented as memory to memor
     lzrw5 (64K)  59,375,192  570,387,858      4,544 x  570,392,402    146    14    1 LZW
     lzrw5 (192K) 50,721,610  479,044,732                              174    14    1 LZW
 
-<span id="4473"></span>
-
 ### .4473 fcm1
 
 [fcm1](http://encode.su/downloads/fcm1.zip) is a free, open source file compressor by Ilia Muraviev, May 23, 2008. It mixes order 0 and order 1 models and uses bitwise arithmetic coding as in fpaq0 and paq. The bit predictions are combined by weighted averaging, with the order 1 model weighted 15/16 unless the model is in its initial state, in which case the order 0 model prediction is used. Each context is mapped to 2 16-bit counters in initial state 1/2. One counter is updated by 1/8 of the prediction error and the other by 1/32. The model prediction is the average of these two values. The compressed file has a 4 byte header containing the file size.
-
 
     Compressor     enwik8      enwik9           prog     Total       Comp  Deco  Mem ALg
     -------      ----------  -----------      -------  -----------   ----  ----  --- ---
     fcm1         45,402,225  447,305,681      1,116 s  447,306,797    228   261    1 CM1
 
-<span id="4581"></span>
-
 ### .4581 runcoder1
 
-[runcoder1](http://www.ezcodesample.com/ralpha/RunCoder1.txt) is a free, open source (GPL) file compressor by Andrew Polar, Mar. 30, 2009. It uses an order 1 model with arithmetic coding. It takes no options. The program is available as source code (C++) only. For this test it was compiled with MinGW g++ 3.4.2 with options `-O2 -march=pentiumpro -fomit-frame-pointer -s` for 32-bit Vista as noted in note 26. <span id="4598"></span>
+[runcoder1](http://www.ezcodesample.com/ralpha/RunCoder1.txt) is a free, open source (GPL) file compressor by Andrew Polar, Mar. 30, 2009. It uses an order 1 model with arithmetic coding. It takes no options. The program is available as source code (C++) only. For this test it was compiled with MinGW g++ 3.4.2 with options `-O2 -march=pentiumpro -fomit-frame-pointer -s` for 32-bit Vista as noted in note 26.
 
 ### .4598 data-shrinker
 
 [data-shrinker](http://code.google.com/p/data-shrinker/) is a free, open source file compressor by Siyuan Fu, Mar. 23, 2012. It uses a LZ77 format similer to LZ4 for high speed. It takes no options. No executable was provided. To test, the source code was compiled with g++ 4.5.1 -O3 -s under 32 bit Windows and process times measured with output to nul:
 
-
     Compressor    Version    Opt    enwik8      enwik9          prog     Total       Comp  Deco  Mem Alg  Note
     ----------    ---------  ---  ----------  -----------     -------  -----------   ----  ----  --- ---- ----
     data-shrinker 23Mar2012       51,658,517  459,825,318     3,706 s  459,829,024     14     4    2 LZ77 26
 
-<span id="4638"></span>
-
 ### .4638 lzwc
 
-[lzwc 0.3](http://encode.su/threads/1661-LZWC-A-fast-tree-based-LZW-compressor?p=31955&viewfull=1#post31955) is a free, open source (GPL) file compressor by David Catt, Jan. 15, 2013. It uses LZW with dictionary entries coded using 2 bytes. There is also a version 0.1 which produces identical compressed files but is not as fast. The program takes no options.
+[lzwc 0.3](http://encode.su/threads/1661-LZWC-A-fast-tree-based-LZW-compressor?p=31955&amp;viewfull=1#post31955) is a free, open source (GPL) file compressor by David Catt, Jan. 15, 2013. It uses LZW with dictionary entries coded using 2 bytes. There is also a version 0.1 which produces identical compressed files but is not as fast. The program takes no options.
 
 lzwc v0.7 fixes a bug in decompression of binary files, but does not change compressed size or speed. lzwc_bitwise is a version that uses less than 16 bits to encode symbols when the dictionary is small.
-
 
     Compressor           enwik8      enwik9          prog     Total       Comp  Deco  Mem Alg  Note
     ----------         ----------  -----------     -------  -----------   ----  ----  --- ---- ----
     lzwc 0.1           46,647,318                  1,955 x                 280   290   70 LZW   26
     lzwc 0.3           46,647,318  463,892,454     3,017 x  463,895,471     85    90   71 LZW   26
-    lzwc_bitwise 0.7   46,639,414  463,884,550     4,183 x  463,888,733    123   134   71 LZW   26 
-
-<span id="4798"></span>
+    lzwc_bitwise 0.7   46,639,414  463,884,550     4,183 x  463,888,733    123   134   71 LZW   26
 
 ### .4798 exdupe
 
 [exdupe](http://www.exdupe.com/) v0.3.3 beta is a deduplicating archiver supporting full and incremental backups, under development by Lasse Reinhold, Oct. 20, 2011. When the beta phase ends, it will be a commercial program with source code available under restricted and non-permissive terms. Only 64 bit systems are supported. Partial source code is available for this version, although not for the compression and decompression code, which is derived from QuickLZ (LZ77). It was tested in Linux. A later version, 0.3.6 beta, was available only for 64 bit Windows on Oct. 30, 2012, and was not tested.
 
-
     Compressor     Opt    enwik8      enwik9          prog     Total       Comp  Deco   Mem ALg  Note
     ----------     ---  ----------  -----------     -------  -----------   ----  ----  ---- ---- ----
     exdupe 0.3.3        53,717,422  478,788,378  1,092,986 x 479,881,364     27     5  1000 LZ77  48
 
-<span id="4884"></span>
-
 ### .4884 lzv
 
 [lzv 0.1.0](https://docs.google.com/file/d/0B613hdPvVZFlX1pjbmhYTjNGYkE) is a free, experimental file compressor for Windows by Valéry Croizier, Jan. 1, 2014. It takes no options.
-
 
     Compressor     Opt    enwik8      enwik9          prog     Total       Comp  Deco   Mem ALg  Note
     ----------     ---  ----------  -----------     -------  -----------   ----  ----  ---- ---- ----
@@ -6380,17 +5836,14 @@ lzwc v0.7 fixes a bug in decompression of binary files, but does not change comp
     lzv 0.1.0           54,950,847  488,436,027     10,385 x 488,446,412     15     6     3 LZ77  26
     lzv 0.1.0           54,950,847  488,436,027     10,385 x 488,446,412      4   2.6     3 LZ77  48
 
-<span id="4930"></span>
-
 ### .4930 FastLZ
 
 [FastLZ](http://www.fastlz.org/) is a free, open source compression library and file compressor by Ariya Hidayat, announced June 12, 2007 with no date or version number, and downloaded and tested on June 16, 2007. It uses byte-aligned LZ77. The software was released as source code only (in C). For this test it was compiled with MinGW gcc 3.4.5 as suggested by README.TXT (plus -s to strip debugging info):
 
-
       gcc -march=pentium -O3 -fomit-frame-pointer -mtune=pentium 6pack.c fastlz.c -o 6pack -s
       gcc -march=pentium -O3 -fomit-frame-pointer -mtune=pentium 6unpack.c fastlz.c -o 6unpack -s
 
-6pack and 6unpack are the compressor and decompresser, respectively. They take no options. The compressed file name is stored without a path in the archive. <span id="4945"></span>
+6pack and 6unpack are the compressor and decompresser, respectively. They take no options. The compressed file name is stored without a path in the archive.
 
 ### .4945 sharc
 
@@ -6399,7 +5852,6 @@ lzwc v0.7 fixes a bug in decompression of binary files, but does not change comp
 sharc 0.9.10 was released Dec. 12, 2013.
 
 [sharc 0.9.11b](https://github.com/centaurean/sharc/releases/tag/sharc-0.9.11-beta), Dec. 14, 2013 has compression levels -c1 and -c2. -c0 selects no compression. -c1 selects dictionary encoding. -c2 selects LZP preprocessing followed by dictionary coding. The program uses the Density 0.9.12b compression library which is now a separate component.
-
 
     Compressor    Opt        enwik8      enwik9       prog     Total       Comp  Deco  Mem Alg  Note
     -------       ----     ----------  -----------  -------  -----------   ----  ----  --- ---  ----
@@ -6410,20 +5862,17 @@ sharc 0.9.10 was released Dec. 12, 2013.
     sharc 0.9.11b -c1      61,611,730  608,740,104  81,001 s 608,821,105     12     9    5 Dict  26
     sharc 0.9.11b -c2      53,175,042  494,421,068  81,001 s 494,502,069     15    14    6 LZP   26
 
-<span id="4975"></span>
-
 ### .4975 flzp
 
-[flzp v1](flzp.zip) is a free, open source file compressor by Matt Mahoney, June 18, 2008. It uses byte-oriented LZP. The input is divided into blocks such that at least 33 byte values never occur, or 64KB, whichever is smaller, then uses those bytes to code an end of block symbol plus match lengths from 2 up to the number of unused bytes - 1. A match length is decoded by finding the most recent context hash match in a 4 MB rotating buffer and outputting the bytes that follow. It uses a 1M hash table and an order 4 context hash. Each block begins with a 32 byte bitmap to distinguish symbols for matches from literals. flzp can be used as a preprocessor to a low order compressor like fpaq0 or ppmd -o3 to improve compression and speed. <span id="5157"></span>
+[flzp v1](flzp.zip) is a free, open source file compressor by Matt Mahoney, June 18, 2008. It uses byte-oriented LZP. The input is divided into blocks such that at least 33 byte values never occur, or 64KB, whichever is smaller, then uses those bytes to code an end of block symbol plus match lengths from 2 up to the number of unused bytes - 1. A match length is decoded by finding the most recent context hash match in a 4 MB rotating buffer and outputting the bytes that follow. It uses a 1M hash table and an order 4 context hash. Each block begins with a 32 byte bitmap to distinguish symbols for matches from literals. flzp can be used as a preprocessor to a low order compressor like fpaq0 or ppmd -o3 to improve compression and speed.
 
 ### .5157 alba
 
-[alba 0.1](http://encode.su/threads/1874-Alba?p=36612&viewfull=1#post36612) is a free, open source, experimental file compressor by xezz, Feb. 4, 2014, updated Feb. 5, 2014 to fix a bug in the "C" option. It uses byte pair encoding. The option c32768 selects the maximum block size. The default is 4096. It has an "optimal" compression mode "C". It was tested in Linux by compiling with gcc 4.8.1 -O3.
+[alba 0.1](http://encode.su/threads/1874-Alba?p=36612&amp;viewfull=1#post36612) is a free, open source, experimental file compressor by xezz, Feb. 4, 2014, updated Feb. 5, 2014 to fix a bug in the "C" option. It uses byte pair encoding. The option c32768 selects the maximum block size. The default is 4096. It has an "optimal" compression mode "C". It was tested in Linux by compiling with gcc 4.8.1 -O3.
 
 alba 0.2, Feb. 6, 2014, adds extreme (e) mode. Modes c and C are unchanged.
 
 alba 0.5.1, Feb, 18, 2014, adds dynamic block sizing (cd).
-
 
     Compressor    Opt        enwik8      enwik9       prog     Total       Comp  Deco  Mem Alg  Note
     -------       ----     ----------  -----------  -------  -----------   ----  ----  --- ---  ----
@@ -6434,28 +5883,22 @@ alba 0.5.1, Feb, 18, 2014, adds dynamic block sizing (cd).
     alba 0.2      e        53,611,841  526,860,426   3,247 s 526,863,673    819   603    1 BPE   48
     alba 0.5.1    cd       52,728,620  515,760,096   4,870 s 515,764,966    239    10    4 BPE   48
 
-<span id="5229"></span>
-
 ### .5229 lzpgt6
 
 [lzpgt](https://github.com/grtamayo/lzpgt) is a free, experimental compressor by Gerald R. Tamayo, Aug. 23, 2022. It uses LZP. It outputs a block of bits to flag whether the next byte was predicted correctly, followed by a block of the missed literal bytes.
 
 lzpgt6 was released Aug. 9, 2023. It increases the prediction/guess table from 20 to 21 bits and some speed optimizations.
 
-
     Compressor    Opt        enwik8      enwik9       prog     Total       Comp  Deco  Mem Alg  Note
     -------       ----     ----------  -----------  -------  -----------   ----  ----  --- ---  ----
     lzpgt                  56,590,342  529,409,256  24,576 x 529,433,832      7     9    2 LZP  95
     lzpgt6                 56,113,248  522,877,083  27,136 x 522,904,219      6     5    6 LZP  95
-
-<span id="5277"></span>
 
 ### .5277 snappy
 
 [snappy](http://code.google.com/p/snappy/) 1.0.1 is a free, open source (Apache) compression library for Linux from Google, Mar. 25, 2011. It uses byte aligned LZ77, and is intended for high speed rather than good compression. Google uses snappy internally to compress its data structures for its search engine.
 
 The compressed data contains tag bytes such that the low 2 bits indicate literals and matches as follows:
-
 
       00 = literal
       01 = 1 byte match
@@ -6465,7 +5908,6 @@ The compressed data contains tag bytes such that the low 2 bits indicate literal
 A literal of length 1 to 60 is encoded by storing the length - 1 in the upper 6 bits. Longer literals are coded by storing 60..63 in the upper 6 bits to indicate that the length is encoded in the next 1 to 4 bytes in little-endian (LSB first) format. This is followed by the uncompressed literals.
 
 Matches of length 4 to 11 with offsets of 1 to 2047 are encoded using a 1 byte match. The match length - 4 is stored in the middle 3 bits of the tag byte. The most significant 3 bits of the offset are stored in the most significant 3 bits of the tag byte. The lower 8 bits of the offset are stored in the next byte. A match may overlap the area to be copied. Thus, the string "abababa" could be written using a literal "ab" and a match with an offset of 2 and length of 5. This would be encoded as:
-
 
       000001 00  (literal of length 2)
       01100001   (literal 'a')
@@ -6487,7 +5929,6 @@ Snappy compresses from memory to memory rather than from file to file, so it was
 
 The test program was compiled with g++ 4.4.5 -O3 in 64 bit Ubuntu Linux and linked to Snappy after running "./configure; make". Use -DMODE=Compress or -DMODE=Uncompress to create a compressor or decompresser respectively.
 
-
     #define NDEBUG 1  // turn off debugging checks
     #include "snappy.h"
     #include <stdio.h>
@@ -6495,22 +5936,20 @@ The test program was compiled with g++ 4.4.5 -O3 in 64 bit Ubuntu Linux and link
       std::string input, output;
       int c;
       while ((c=getchar())!=EOF) input+=char(c);  // read from stdin
-      snappy::MODE(input.c_str(), input.size(), &output);  // MODE = Compress or Uncompress
+      snappy::MODE(input.c_str(), input.size(), &amp;output);  // MODE = Compress or Uncompress
       fwrite(output.c_str(), 1, output.size(), stdout);  // write to stdout
       return 0;
     }
-
-<span id="5322"></span>
 
 ### .5322 bpe
 
 [bpe](http://www.csse.monash.edu.au/cluster/RJK/Compress/problem.html) is a free, experimental file compressor by Philip Gage. It was published as source code only in "The C Users Journal" in Feb. 1994. It uses byte pair encoding. The input is divided into blocks which are iteratively compressed by finding the most frequent byte pair and replacing it with another byte value that never occurs in the block, until all of the unused bytes are used up or no pair occurs more than a minumum number of times.
 
-For testing, I compiled with gcc 4.4.0 -s -O2 -march=pentiumpro -fomit-frame-pointer. I used the recommended compression options "5000 4096 200 3" and did not try to find a better combination. The options say to use a maximum block size of 5000, a hash table size of 4096 (it is recommended to be 5% to 20% smaller than the block size), a maximum of 200 different byte values per block, and do not replace pairs that occur less than 3 times. <span id="5326"></span>
+For testing, I compiled with gcc 4.4.0 -s -O2 -march=pentiumpro -fomit-frame-pointer. I used the recommended compression options "5000 4096 200 3" and did not try to find a better combination. The options say to use a maximum block size of 5000, a hash table size of 4096 (it is recommended to be 5% to 20% smaller than the block size), a maximum of 200 different byte values per block, and do not replace pairs that occur less than 3 times.
 
 ### .5326 kwc
 
-[kwc](http://www.metacompressor.com/download/kwc.zip) [(discussion)](http://encode.dreamhosters.com/showthread.php?p=10832#post10832) is a free GUI file compressor by sportman, Jan. 18, 2010. The input is divided into strings of 6 bytes each, and each value is replaced with a dictionary code. The dictionary size is not bounded, so usage increases with the size and randomness of the input. enwik9 uses 668 MB for compression and 333 MB for decompression. <span id="5427"></span>
+[kwc](http://www.metacompressor.com/download/kwc.zip) [(discussion)](http://encode.dreamhosters.com/showthread.php?p=10832#post10832) is a free GUI file compressor by sportman, Jan. 18, 2010. The input is divided into strings of 6 bytes each, and each value is replaced with a dictionary code. The dictionary size is not bounded, so usage increases with the size and randomness of the input. enwik9 uses 668 MB for compression and 333 MB for decompression.
 
 ### .5427 bpe2
 
@@ -6522,7 +5961,6 @@ For testing, I compiled with gcc 4.4.0 -s -O2 -march=pentiumpro -fomit-frame-poi
 
 The programs were tested by compiling with g++ 4.4.0 -O2 -s -march=pentiumpro -fomit-frame-pointer under Windows Vista on a 2.0 GHz T3200.
 
-
     Compression         Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem Alg Note
     -------         ----------  -----------  -----------  -----------  ----- -----  --- --- ----
@@ -6530,12 +5968,9 @@ The programs were tested by compiling with g++ 4.4.0 -O2 -s -march=pentiumpro -f
     bpe2 v2         55,389,832  545,268,425      1,635 s  545,270,060   1257   229  0.5 Dict 26
     bpe2 v3         55,289,197  542,748,980      2,979 s  542,751,959    518   132  0.5 Dict 26
 
-<span id="5586"></span>
-
 ### .5586 fpaq0f2
 
 [fpaq](index.html#fpaq0) is a free, experimental command line file compressor with source code (in assembler) by Nikolay Petrov, Feb. 20, 2006. It is a faster implementation of fpaq0 by Matt Mahoney (Sept. 3, 2004) maintaining archive compatibility. fpaq is an order-0 arithmetic coder which models independent, identically distributed (i.i.d.) characters, and is not intended as a general purpose compressor. Its purpose is to test the efficiency of different arithmetic coding algorithms. There are several variants.
-
 
     Compressor     enwik8      enwik9    Comp  Decomp  Author                  Date
     ----------   ----------  ----------  ----  ----    --------------          ----
@@ -6568,7 +6003,6 @@ The programs were tested by compiling with g++ 4.4.0 -O2 -s -march=pentiumpro -f
 
 fpaq0 uses a 32-bit carryless arithmetic coder to code binary decisions and output one byte at a time. fpaq1 uses a 64 bit coder. fpaq0b uses a 32 bit coder but counts carries and outputs a bit at a time to achieve greater internal precision. fpaq0s improves on fpaq0b by using the compressed EOF to encode the uncompressed EOF, unlike the other models which code an extra bit for each byte to indicate the end. fpaq02 extends this idea to 64 bits. All programs except fpaq are C++ source code and compiled as follows with MinGW 3.4.2 (where %1 is the program name):
 
-
     g++ -Wall %1.cpp -O2 -Os -march=pentiumpro -fomit-frame-pointer -s -o %1.exe
 
 [fpaq0p](http://www.encode.su/downloads/fpaq0p.zip) by Ilia Muraviev, Apr. 15, 2007, uses an adaptive order 0 model. Instead of keeping a 0,1 count for each context, it keeps a probability and updates it by adjusting by 1/32 of the error. This is faster because it avoids a division instruction.
@@ -6577,16 +6011,14 @@ fpaq0 uses a 32-bit carryless arithmetic coder to code binary decisions and outp
 
 The model is based on fpaq0p (adaptive order 0), but with probabilities modeled with 16 bits resolution (instead of 12) to improve compression. The source (GPL) can be compiled with -DARITH to substitute the arithmetic coder from fpaq0 and fpaq0p for the asymmetric coder.
 
-An asymmetric coder has a single N-bit integer state variable x, as opposed to two variables (low and high) in an arithmetic coder, which allows a lookup table implementation. In fpaqa, N=10. A bit d (0 or 1) with probability q = P(d = 1) (0 \< q \< 1, a multiple of 2<sup>-N</sup>) is coded:
-
+An asymmetric coder has a single N-bit integer state variable x, as opposed to two variables (low and high) in an arithmetic coder, which allows a lookup table implementation. In fpaqa, N=10. A bit d (0 or 1) with probability q = P(d = 1) (0 \&lt; q \&lt; 1, a multiple of 2<sup>-N</sup>) is coded:
 
       if d = 0 then x := ceil((x+1)/(1-q)) - 1
       if d = 1 then x := floor(x/q)
 
 To decode, given x and q
 
-
-      d = ceil((x+1)*q) - ceil(x*q)  (1 if fract(x*q) >= 1-q, else 0)
+      d = ceil((x+1)*q) - ceil(x*q)  (1 if fract(x*q) &gt;= 1-q, else 0)
       if d = 0 then x := x - ceil(x*q)
       if d = 1 then x := ceil(x*q)
 
@@ -6614,20 +6046,19 @@ In the source, N, R, and B are adjustable parameters up to N=12, R=7. Larger val
 
 [fpaq0pv3](http://www.winturtle.netsons.org/fpaq0pv3.zip) by Nania Francesco Antonio, Apr 04, 2008, is compatible with fpaq0p but 20-30% faster.
 
-[fpaq0pv4](http://shelwien.googlepages.com/fpaq0pv4.rar) including fpaq0pv4nc and fpaq0pv4nc0, are speed optimizations by Eugene Shelwien, Apr. 6, 2008, as discussed [here](http://encode.su/forums/index.php?action=vthread&forum=1&topic=671#msg9437). fpaq0pv4 is compatible with fpaq0p but faster. The nc and nc0 variants dispense with the extra EOF flags in each byte.
+[fpaq0pv4](http://shelwien.googlepages.com/fpaq0pv4.rar) including fpaq0pv4nc and fpaq0pv4nc0, are speed optimizations by Eugene Shelwien, Apr. 6, 2008, as discussed [here](http://encode.su/forums/index.php?action=vthread&amp;forum=1&amp;topic=671#msg9437). fpaq0pv4 is compatible with fpaq0p but faster. The nc and nc0 variants dispense with the extra EOF flags in each byte.
 
 [fpaq0pv5](http://www.winturtle.netsons.org/fpaq0pv5.zip) by Nania Francesco Antonio, Apr 6, 2008, is a modification to fpaq0pv4.
 
 [fpaq0pv4a](http://shelwien.googlepages.com/fpaq0pv4A.rar) including fpaq0pv4anc and fpaq0pv4anc0 are bug fixes to fpaq0pv4 by Eugene Shelwien, Apr. 7, 2008, as discussed above.
 
-[fpaq0pv4b](http://shelwien.googlepages.com/fpaq0pv4b.rar) by Eugene Shelwien, Apr. 18, 2008, replaces the arithmetic coder with sh_v1m port (uses carries), Windows I/O, and other optimizations as discussed [here](http://encode.su/forums/index.php?action=vthread&forum=1&topic=679#msg9654). The Intel-compiled .exe only runs on Intel machines. I tested [fpaq0pv4b1](http://shelwien.googlepages.com/fpaq0pv4B1.exe) which was patched on May 19, 2008 to run on AMD machines. <span id="5680">ghost</span>
+[fpaq0pv4b](http://shelwien.googlepages.com/fpaq0pv4b.rar) by Eugene Shelwien, Apr. 18, 2008, replaces the arithmetic coder with sh_v1m port (uses carries), Windows I/O, and other optimizations as discussed [here](http://encode.su/forums/index.php?action=vthread&amp;forum=1&amp;topic=679#msg9654). The Intel-compiled .exe only runs on Intel machines. I tested [fpaq0pv4b1](http://shelwien.googlepages.com/fpaq0pv4B1.exe) which was patched on May 19, 2008 to run on AMD machines. ghost
 
 ### .5680 ghost
 
 [ghost](https://github.com/RAZZULLIX/ghost) is a free, open source (GPL) compressor in Python by Andrea Barbato, June 1, 2024. It compresses by coding high frequency strings as unused characters in multiple passes. The output (a .boo file) can then be further compressed with other compressors, sometimes improving the compression. For example, 7zip compression of enwik9 with default settings is improved from 230,135,777 to 221,126,067 bytes.
 
 The program takes 2 arguments. The first is the number of iterations. The second is the maximum string size to encode.
-
 
     results for enwik8:
     command: python ghost-compress.py enwik8 750 6
@@ -6645,31 +6076,26 @@ The program takes 2 arguments. The first is the number of iterations. The second
     decompression time: 4m 05s
     max memory usage: 2485 MB
 
-<span id="5793"></span>
-
 ### .5793 ppp
 
 [ppp](ppp.zip) is the public domain file compressor specified in [RFC 1978](http://www.ietf.org/rfc/rfc1978.txt) for datagram compression using the Point-to-Point Protocol. The RFC includes an implementation in C written by Dave Rand with modifications by Ian Donaldson and Carsten Bormann, published in Aug. 1996. The program uses order-4 symbol ranking with a queue length of 1 with a 64K hash table without collision detection. Match flags are packed 8 to a byte, followed by up to 8 literals for each incorrect guess. The 16 bit context hash is updated by shifting left 4 bits and XORing with the current byte. The program reads from a file and outputs to stdout like this:
 
-
-      ppp enwik9 > enwik9.ppp     (compress)
-      ppp -d enwik9.ppp > enwik9  (decompress)
+      ppp enwik9 &gt; enwik9.ppp     (compress)
+      ppp -d enwik9.ppp &gt; enwik9  (decompress)
 
 The original code opens both files in text mode, which does not work in Windows. For testing, I modified 3 lines of code to open the input and output files in binary mode as follows:
-
 
       #include <fcntl.h>  // added
       setmode(fileno(stdout), O_BINARY);  // added
       FILE *f = fopen(*p, "rb");  // changed "r" to "rb"
 
-I compiled using gcc 3.4.2 `-O3 -fomit-frame-pointer -march=pentiumpro` and packed with UPX (linked above, Feb. 11 2008). Times are wall times. I did not use timer 3.01 because its output would be redirected to the output file. Process times are about 50% of wall time based on watching Task Manager. <span id="5805"></span>
+I compiled using gcc 3.4.2 `-O3 -fomit-frame-pointer -march=pentiumpro` and packed with UPX (linked above, Feb. 11 2008). Times are wall times. I did not use timer 3.01 because its output would be redirected to the output file. Process times are about 50% of wall time based on watching Task Manager.
 
 ### .5805 ksc
 
 [ksc](http://encode.su/threads/1878-qc-compressor) (keyword shuffle compressor) is a free, experimental file compressor for Windows by Sportman, Feb. 13, 2014. It uses symbol ranking of 1, 2, 3, or 4 byte fixed length strings (user selected) encoded from a move-to-front queue with dictionary entries near the front encoded with half the bits of the maximum pointer length. Decoding is in reverse order and therefore requires reading the whole file into memory. Thus, decompression requires more memory than compression, depending on the file size. The option 1..4 selects the string length.
 
 The program uses a Windows GUI when run with no arguments. It was tested with command line arguments under Wine 1.6 in Ubuntu.
-
 
     Compressor Opt     enwik8      enwik9           prog     Total       Comp  Deco  Cmem Dmem Alg  Note
     -------    ---   ----------  -----------      -------  -----------   ----  ----  ---- ---- ---  ----
@@ -6679,11 +6105,9 @@ The program uses a Windows GUI when run with no arguments. It was tested with co
                 4    59,511,259                                         32780  6670    62  220 SR   48
                 4                580,557,413     13,507 x 580,570,920   40050  7917   155 1700 SR   48
 
-<span id="5902"></span>
-
 ### .5902 lzbw1
 
-[lzbw1](http://phantasie.tonempire.net/utilitaires-pc-f2/lzbw1-compression-tool-t87.htm) 0.8 is a free, command line file compressor by Bruno Wyttenbach, Apr. 26, 2009. It uses LZP and is derived from LZP2. It takes no options. <span id="5981"></span>
+[lzbw1](http://phantasie.tonempire.net/utilitaires-pc-f2/lzbw1-compression-tool-t87.htm) 0.8 is a free, command line file compressor by Bruno Wyttenbach, Apr. 26, 2009. It uses LZP and is derived from LZP2. It takes no options.
 
 ### .5981 lzp2
 
@@ -6691,13 +6115,10 @@ The program uses a Windows GUI when run with no arguments. It was tested with co
 
 lzp2 0.7c was released Oct. 10, 2009. Run times are dominated by disk access, not included below.
 
-
     Compressor     enwik8      enwik9           prog     Total       Comp  Deco  Mem Alg  Note
     -------      ----------  -----------      -------  -----------   ----  ----  --- ---  ----
     lzp2 0.1     74,358,722  655,709,055      5,855 xd 655,714,910     11     9   15 LZP  26
     lzp2 0.7c    67,909,076  598,076,882     40,819 x  598,117,701     11     8   15 LZP  26
-
-<span id="6368"></span>
 
 ### .6368 NTFS
 
@@ -6705,12 +6126,11 @@ NTFS disk compression is used in Microsoft Windows when the "compress files to s
 
 I tested by copying enwik9 between folders with the compression turned on in one folder, and compared with times to copy between two folders both with compression turned off. I tried each copy twice and took the second time, which was at most 1 second faster than the first copy. I used the test machine in note 26 running Windows Vista Home Premium SP1 32 bit with 3 GB memory and a 200 GB disk between folders on the same partition. Copying between two uncompressed folders takes 41 seconds. Copying to a compressed folder takes 51 seconds, or a difference of 10 seconds. Copying from a compressed folder takes 35 seconds. I estimated 9 seconds for decompression by assuming that copying the compressed file directly would take 26 seconds based on its size of 636 MB. (This is probably wrong because the file would be cached in memory uncompressed, but the alternative is a negative time for decompression. Copying either the compressed or uncompressed file to NUL: takes 2 seconds on the second try).
 
-Times were recorded with a watch because timer 3.01 will not time built-in commands like 'copy'. Task Manager does not show any processes consuming CPU time or memory during copying. However, memory use should be insignificant (under 16 KB) for LZSS with 4 KB blocks. Sizes are as reported by right clicking on the compressed file in Explorer as 'size on disk'. The size of the decompression program is not known. <span id="6373"></span>
+Times were recorded with a watch because timer 3.01 will not time built-in commands like 'copy'. Task Manager does not show any processes consuming CPU time or memory during copying. However, memory use should be insignificant (under 16 KB) for LZSS with 4 KB blocks. Sizes are as reported by right clicking on the compressed file in Explorer as 'size on disk'. The size of the decompression program is not known.
 
 ### .6373 shindlet
 
 [shindlet](http://rapidshare.de/files/22175688/range.tgz.html) [(mirror)](http://board.flatassembler.net/topic.php?p=27579#27579) is a series of 3 free command line file compressors by Piotr Tarsa. All are order-0 arithmetic coders with identical models written in assembler (included). The three variants are fs (frequency sorting), bt (binary tree), and sl (linear search). All three produce identical sized compressed files. In addition, the compressed output of bt and sl are identical. Results for all 3 variations are below. Comp and Decomp show global times including disk I/O in ns/byte, with CPU (process) times in parenthesis. Date is the latest program timestamp in the distribution, not the release date.
-
 
     Compressor       Date        enwik8       enwik9     prog     Total size     Comp      Decomp
     -----------  ------------  -----------  ----------  -------   -----------  ---------  ---------
@@ -6718,31 +6138,26 @@ Times were recorded with a watch because timer 3.01 will not time built-in comma
     shindlet_bt  May 27, 2006  62,890,267  637,390,277  1,387 xd  637,391,664  163  (85)  118  (96)
     shindlet_sl  Apr 12, 2006  62,890,267  637,390,277  2,415 xd  637,392,692  166  (94)  121 (102)
 
-<span id="6445"></span>
-
 ### .6445 arb255
 
-[arb255](http://bijective.dogma.net/compres11.htm) is a free, experimental command line file compressor with source code availalbe by David A. Scott, July 28, 2004. It is a bijective order-0 arithmetic coder, best suited for i.i.d. bytes (like fpaq). It takes no arguments except the input and output filenames. The decompresser is unarb255.exe. <span id="6483"></span>
+[arb255](http://bijective.dogma.net/compres11.htm) is a free, experimental command line file compressor with source code availalbe by David A. Scott, July 28, 2004. It is a bijective order-0 arithmetic coder, best suited for i.i.d. bytes (like fpaq). It takes no arguments except the input and output filenames. The decompresser is unarb255.exe.
 
 ### .6483 compact
 
-[compact](https://minnie.tuhs.org/cgi-bin/utree.pl?file=2.11BSD/src/old/compact) [(man page)](https://www.freebsd.org/cgi/man.cgi?query=compact&apropos=0&sektion=0&manpath=2.10+BSD&arch=default&format=html) is a file compressor by Colin L. Mc Master, Feb. 28, 1979. It was written in K&R C for VAX/PDP11 and SUN under Berkeley UNIX. It uses adaptive order-0 Huffman coding. The (separate) decompression program rebuilds the Huffman tree, so it need not be transmitted.
+[compact](https://minnie.tuhs.org/cgi-bin/utree.pl?file=2.11BSD/src/old/compact) [(man page)](https://www.freebsd.org/cgi/man.cgi?query=compact&amp;apropos=0&amp;sektion=0&amp;manpath=2.10+BSD&amp;arch=default&amp;format=html) is a file compressor by Colin L. Mc Master, Feb. 28, 1979. It was written in K&amp;R C for VAX/PDP11 and SUN under Berkeley UNIX. It uses adaptive order-0 Huffman coding. The (separate) decompression program rebuilds the Huffman tree, so it need not be transmitted.
 
 Neither program takes options. compact deletes the input file and creates an output file with a .C extension. uncompact deletes the compressed file and restores the original. compact was later superceded by *compress*, which gives better compression.
 
-For this test, compact was compiled using the provided Makefile and tested under Ubuntu Linux. Minor source code corrections were needed to compile under gcc. However, the decompresser size is based on the original code. A port to Windows would be possible but would require more source code changes. <span id="6942"></span>
+For this test, compact was compiled using the provided Makefile and tested under Ubuntu Linux. Minor source code corrections were needed to compile under gcc. However, the decompresser size is based on the original code. A port to Windows would be possible but would require more source code changes.
 
 ### .6942 TinyLZP
 
 [TinyLZP](http://encode.su/threads/1619-TinyLZP-A-very-simple-LZP-compressor) is a free, open source (GPL v3) file compressor by David Werecat, Oct. 12, 2012. It uses LZP and takes no options. The first entry is compiled from source using "cl /O2 tinylzp.c /I." using Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 16.00.30319.01 for 80x86 and tested on a 2.0 GHz T3200 under 32 bit Vista. The second entry, TinyLZP-x86-SSE2.exe, is supplied and requires MSVCR110.dll (Visual Studio 2012 C++ runtime) to run.
 
-
     Compressor                   enwik8       enwik9     prog     Total size   Comp  Deco  Mem  Alg Note
     -----------                -----------  ----------  -------   -----------  ----  ----  ---  --- ----
     TinyLZP 0.1                79,220,546  694,274,932   2,811 s  694,277,743    58    46   10  LZP  26
     TinyLZP-x86-SSE2           79,220,546  694,274,932   2,811 s  694,277,743    32    38   10  LZP  26
-
-<span id="6955"></span>
 
 ### .6955 smile
 
@@ -6750,13 +6165,10 @@ For this test, compact was compiled using the provided Makefile and tested under
 
 Both programs use a move-to-front algorithm with the queue position encoded using an interleaved Elias Gamma code. The position of the current byte in the queue (1..256) is encoded by dropping the leading 1 bit, preceding each of the remaining bits with a 0 bit, then terminating with a 1 bit. After encoding, the byte value is moved to the front of the queue. smile256 also encodes EOF as 257, resulting in a file that is usually 1 byte larger than smile_e.
 
-
     Compressor                   enwik8       enwik9     prog     Total size   Comp  Deco  Mem  Alg Note
     -----------                -----------  ----------  -------   -----------  ----  ----  ---  --- ----
     smile_e/smile_d             71,154,788  695,562,502  207 xd   695,562,709 10517 10414  0.6  MTF  26
     smile256                    71,154,789               256 x                11190 10840  0.6  MTF  26
-
-<span id="7594"></span>
 
 ### .7594 barf
 
@@ -6768,50 +6180,44 @@ Both programs use a move-to-front algorithm with the queue position encoded usin
 
 The main table shows the size and total process time after 2 compression passes. Further passes will "compress" by one byte. The decompresser source code size includes the Calgary corpus, which is needed to build the executable. (barf.exe is 1,009,274 bytes after packing with UPX and zip). Results by pass are shown below. Times are process times (Timer 3.01) with actual wall times in parenthesis.
 
-
     Pass    enwik8      enwik9    size (zip)   enwik9+prog  Comp (wall) Decomp  Mem Alg   Filename
     ----  ----------  ----------- -----------  -----------  ----------  ------- --- ----  --------
     1     76,450,126  763,918,762   983,782 s  764,902,544   315 (330)   30 (73)  4 LZ77  enwik9.x
     2     76,074,327  758,482,743   983,782 s  759,466,525   439 (462)   23 (60)  4 LZ77  enwik9.x.x
     3     76,074,326  758,482,742   983,782 s  759,466,524   488 (551)   18 (44)  4 copy  enwik9.x.x.x9v
 
-A similar program, barfest.exe, compresses the million random digits file to 1 byte, rather than the Calgary corpus. The decompresser size is 455,755 bytes (zipped). <span id="9956"></span>
+A similar program, barfest.exe, compresses the million random digits file to 1 byte, rather than the Calgary corpus. The decompresser size is 455,755 bytes (zipped).
 
 ### .9956 arb2x
 
-[arb2x](http://bijective.dogma.net/compres11.htm) v20060602 is a free, experimental command line file compressor with source code availalbe by David A. Scott, updated June 2, 2006. It is a *bitwise* bijective order-0 arithmetic coder, best suited for i.i.d. *bits*. It takes no arguments except the input and output filenames. The decompresser is unarb2x.exe. <span id="pending"></span>
+[arb2x](http://bijective.dogma.net/compres11.htm) v20060602 is a free, experimental command line file compressor with source code availalbe by David A. Scott, updated June 2, 2006. It is a *bitwise* bijective order-0 arithmetic coder, best suited for i.i.d. *bits*. It takes no arguments except the input and output filenames. The decompresser is unarb2x.exe.
 
 ## Failed and Pending Tests
 
-<span id="f205"></span>
-
 ### hipp
 
-[hipp](http://www.compression.ru/download/articles/cm/hipp/hipp5819.html) v0.5819 is an experimental command line file compressor with source code available by Bogatov Roman, Aug. 19, 2005. It uses context mixing with ordinary and optionally sparse (fixed gap) contexts, using a suffix tree with path compression to store statistics. The options are /m to specify the memory limit in MB (default /m2048), /o to specify primary context order, i.e. the depth of the suffix tree with path compression (default /o256), /do to set max deterministic order (actual order with path decompression) (default /do256, do \>= o), /so to set the number of sparse contexts (default /so0). Sparse contexts are useful for binary data but generally not text. Memory usage increases with the size of the file and with /o and /so (but not /do). Also, if the memory limit is exceeded then an error occurs. Unfortunately enwik9 cannot be compressed at all because initialization requires more than 800 MB. Some results for enwik8:
-
+[hipp](http://www.compression.ru/download/articles/cm/hipp/hipp5819.html) v0.5819 is an experimental command line file compressor with source code available by Bogatov Roman, Aug. 19, 2005. It uses context mixing with ordinary and optionally sparse (fixed gap) contexts, using a suffix tree with path compression to store statistics. The options are /m to specify the memory limit in MB (default /m2048), /o to specify primary context order, i.e. the depth of the suffix tree with path compression (default /o256), /do to set max deterministic order (actual order with path decompression) (default /do256, do \&gt;= o), /so to set the number of sparse contexts (default /so0). Sparse contexts are useful for binary data but generally not text. Memory usage increases with the size of the file and with /o and /so (but not /do). Also, if the memory limit is exceeded then an error occurs. Unfortunately enwik9 cannot be compressed at all because initialization requires more than 800 MB. Some results for enwik8:
 
     hipp5819   enwik8    MB Mem  Comp (ns/byte)
     -------  ----------  ------  ----
-    /o5      22,390,366  248.5  ~3710     
+    /o5      22,390,366  248.5  ~3710
     /o8      20,555,951  719.5  ~4300
 
-Zipped size: C++ source (commented in Russian) = 98,765, exe = 36,724. <span id="f233"></span>
+Zipped size: C++ source (commented in Russian) = 98,765, exe = 36,724.
 
 ### ppmz2
 
-[ppmz2](http://www.cbloom.com/src/ppmz.html) v0.81 is a free, experimental, open source file compressor by Charles Bloom, May 9, 2004. It uses PPM. It takes several compression options but only the defaults were tested. Memory usage grows as the program runs. On enwik9 it runs out of memory. <span id="f265"></span>
+[ppmz2](http://www.cbloom.com/src/ppmz.html) v0.81 is a free, experimental, open source file compressor by Charles Bloom, May 9, 2004. It uses PPM. It takes several compression options but only the defaults were tested. Memory usage grows as the program runs. On enwik9 it runs out of memory.
 
 ### XMill
 
-[XMill](http://sourceforge.net/projects/xmill) 0.8 is an open source command line XML preprocessor/compressor by AT&T, written by Dan Suciu, Hartmut Liefke, and Hedzer Westra in March, 2003. It works by sorting by XML tags to bring similar content together, then compressing with gzip, bzip2, or ppmd. Optionally it can (in theory) output the preprocessed data as input to another compressor.
+[XMill](http://sourceforge.net/projects/xmill) 0.8 is an open source command line XML preprocessor/compressor by AT&amp;T, written by Dan Suciu, Hartmut Liefke, and Hedzer Westra in March, 2003. It works by sorting by XML tags to bring similar content together, then compressing with gzip, bzip2, or ppmd. Optionally it can (in theory) output the preprocessed data as input to another compressor.
 
 Unfortunately, the compressor will not accept truncated XML files such as this benchmark. It can be made to work by appending the following 38 bytes to enwik8 or enwik9 to create a properly formed XML file (a trailing newline is optional but was not used):
 
-
-    "</text></revision></page></mediawiki>
+    "
 
 However, decompression succeeds for enwik8 but fails for enwik9. (Failed values in parenthesis, timed for enwik8). The decompresser (xdemill) reports "corrupt file".
-
 
                     Compression                      Compressed size      Decompresser  Total size   Time (ns/byte)
     Program           Options                       enwik8      enwik9     size (zip)   enwik9+prog  Comp Decomp  Mem
@@ -6823,12 +6229,11 @@ The -w option preserves whitespace. Otherwise compression is lossy. -P selects p
 
 In theory, using no compression (-N) would allow XMill to be used as a preprocessor to other compressors. However, the decompresser will not accept either enwik8 or enwik9 (with closing tags appended) if processed with -N (reports "corrupt file").
 
-[xmill 0.9.1](http://www.cs.washington.edu/homes/suciu/XMILL/xmill-0.9.1.tar.gz) (Mar. 15, 2004) also fails to decompress enwik9 and fails to decompress either file with -N. <span id="f330"></span>
+[xmill 0.9.1](http://www.cs.washington.edu/homes/suciu/XMILL/xmill-0.9.1.tar.gz) (Mar. 15, 2004) also fails to decompress enwik9 and fails to decompress either file with -N.
 
 ### lzp3o2
 
 [lzp3o2](http://cbloom.com/src/index_lz.html) (LZP 3 with order 2 literal coding) is one of a family of open source file compressors by Charles Bloom, originally written in 1995. The algorithm is described in a [paper](http://cbloom.com/papers/lzp.html) submitted to DCC'96. lzp3o2 uses LZP compression with order 2 modeling of literals and arithmetic coding. The tested version of the source code is dated Aug. 25, 1996 and compiled for Windows Oct. 10, 1998. The compiled distribution from [here](http://cbloom.com/exe/lzpexes.zip) was tested.
-
 
     Program    enwik8     Comp  Deco  Mem  Alg
     -------  ----------   ----  ----  ---  ---
@@ -6838,10 +6243,9 @@ In theory, using no compression (-N) would allow XMill to be used as a preproces
 
 All programs report "malloc failed" on enwik9. The LZP algorithms use very little memory themselves, but these implementations allocate input and output buffers all at once. This fails for enwik9 because of the 2 GB process limit in Windows.
 
-lzp1 is both a compressor and decompresser. To decompress, use -d as the third argument. lzp2 is a compressor only. There is a source code decompresser "lzp2d" but I was unsuccessful in compiling it. It allows an unexplained option "HuffType" which I did not experiment with. lzp3o2 has a separate decompresser "lzp3o2d.exe" included in the distribution. <span id="partial"></span> <span id="history"></span>
+lzp1 is both a compressor and decompresser. To decompress, use -d as the third argument. lzp2 is a compressor only. There is a source code decompresser "lzp2d" but I was unsuccessful in compiling it. It allows an unexplained option "HuffType" which I did not experiment with. lzp3o2 has a separate decompresser "lzp3o2d.exe" included in the distribution.
 
 ## History
-
 
     May 10 2006 - benchmark began with 1 month of testing about 2 compressors per day.
     Jun 10 2006 - began test data analysis.
@@ -7616,3 +7020,4 @@ lzp1 is both a compressor and decompresser. To decompress, use -d as the third a
 ------------------------------------------------------------------------
 
 This page is maintained by Matt Mahoney, mattmahoneyfl (at) gmail (dot) com.
+</fcntl.h></stdio.h>

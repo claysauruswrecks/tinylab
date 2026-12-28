@@ -2,13 +2,13 @@
 source_url: https://mattmahoney.net/dc/dce.html
 ingested: 2026-12-28
 kind: web-capture
-sha256: 607cb5450cf7e872207a7a41f35185272950965db80598378e59e45b97b5edfa
+sha256: 5a2f527176857720f82cb6d1ec148026c43f669be6dff1a6da21d2c1623d630f
 ---
 # Data Compression Explained
 
 [Matt Mahoney](../)
 
-Copyright (C) 2010-2012, [Dell, Inc](http://www.dell.com/). You are permitted to copy and distribute material from this book provided (1) any material you distribute includes this license, (2) the material is not modified, and (3) you do not charge a fee or require any other considerations for copies or for any works that incorporate material from this book. These restrictions do not apply to normal "fair use", defined as cited quotations totaling less than one page. This book may be downloaded without charge from <http://mattmahoney.net/dc/dce.html>.
+Copyright (C) 2010-2012, [Dell, Inc](http://www.dell.com/). You are permitted to copy and distribute material from this book provided (1) any material you distribute includes this license, (2) the material is not modified, and (3) you do not charge a fee or require any other considerations for copies or for any works that incorporate material from this book. These restrictions do not apply to normal "fair use", defined as cited quotations totaling less than one page. This book may be downloaded without charge from <http: dc="" dce.html="" mattmahoney.net="">.
 
 Last update: Apr. 15, 2013.
 
@@ -85,7 +85,6 @@ The counting argument applies to systems that would recursively compress their o
 
 Suppose we wish to compress the digits of π, e.g. "314159265358979323846264...". Assume our model is that each digit occurs with probability 0.1, independent of any other digits. Consider 3 possible binary codes:
 
-
       Digit BCD   Huffman Binary
       ----  ----   ----   ----
         0   0000   000    0
@@ -149,14 +148,14 @@ Optimal compression, if it were computable, would optimally solve the artificial
 
 Turing first proposed a test for AI to sidestep the philosophically difficult question (which he considered irrelevant) of whether machines could think. This test, now known as the Turing test, is now widely accepted. The test is a game played by two humans who have not previously met and the machine under test. One human (the judge) communicates with the other human (the confederate) and with the machine through a terminal. Both the confederate and the machine try to convince the judge that each is human. If the judge cannot guess correctly which is the machine 70% of the time after 10 minutes of interaction, then the machine is said to have AI. Turing gave the following example of a possible dialogue:
 
-> Q: Please write me a sonnet on the subject of the Forth Bridge.\
-> A: Count me out on this one. I never could write poetry.\
-> Q: Add 34957 to 70764.\
-> A: (Pause about 30 seconds and then give as answer) 105621.\
-> Q: Do you play chess?\
-> A: Yes.\
-> Q: I have K at my K1, and no other pieces. You have only K at K6 and R at R1. It is your move. What do you play?\
-> A: (After a pause of 15 seconds) R-R8 mate.\
+&gt; Q: Please write me a sonnet on the subject of the Forth Bridge.\
+&gt; A: Count me out on this one. I never could write poetry.\
+&gt; Q: Add 34957 to 70764.\
+&gt; A: (Pause about 30 seconds and then give as answer) 105621.\
+&gt; Q: Do you play chess?\
+&gt; A: Yes.\
+&gt; Q: I have K at my K1, and no other pieces. You have only K at K6 and R at R1. It is your move. What do you play?\
+&gt; A: (After a pause of 15 seconds) R-R8 mate.\
 
 It should be evident that compressing transcripts like this requires the ability to compute a model of the form p(A\|Q) = p(QA)/P(Q) where Q is the context up to the current question, and A is the response. But if a model could make such predictions accurately, then it could also generate responses indistinguishable from that of a human.
 
@@ -185,7 +184,6 @@ Generally there is a 3 way trade off between size, speed, and memory usage. The 
 ### 2.1. Calgary Corpus
 
 The [Calgary corpus](http://en.wikipedia.org/wiki/Calgary_Corpus) is the oldest compression benchmark still in use. It was created in 1987 and described in a survey of text compression models in 1989 (Bell, Witten and Cleary, 1989). It consists of 14 files with a total size of 3,141,622 bytes as follows:
-
 
         111,261 BIB    - ASCII text in UNIX "refer" format - 725 bibliographic references.
         768,771 BOOK1  - unformatted ASCII text - Thomas Hardy: Far from the Madding Crowd.
@@ -216,29 +214,28 @@ Other structure can be seen. For example, there are dark bands in OBJ2 at 4, 6, 
 
 A sample of text from BOOK1:
 
-> 
->       was receiving a percentage from the farmer till such
->       time as the advance should be cleared off Oak found+
->       that the value of stock, plant, and implements which
->       were really his own would be about sufficient to pay his
->       debts, leaving himself a free man with the clothes he
->       stood up in, and nothing more.
->       <C vi>
->       <P 88>
->       THE FAIR -- THE JOURNEY -- THE FIRE
->       TWO months passed away. We are brought on to a
->       day in February, on which was held the yearly statute
->       or hiring fair in the county-town of Casterbridge.
->       At one end of the street stood from two to three
->       hundred blithe and hearty labourers waiting upon Chance
->        -- all men of the stamp to whom labour suggests nothing
->       worse than a wrestle with gravitation, and pleasure
->       nothing better than a renunciation of the same among
->       these, carters and waggoners were distinguished by
->       having a piece of whip-cord twisted round their hats;
+&gt;
+&gt;       was receiving a percentage from the farmer till such
+&gt;       time as the advance should be cleared off Oak found+
+&gt;       that the value of stock, plant, and implements which
+&gt;       were really his own would be about sufficient to pay his
+&gt;       debts, leaving himself a free man with the clothes he
+&gt;       stood up in, and nothing more.
+&gt;       <c vi="">
+&gt;       <p 88="">
+&gt;       THE FAIR -- THE JOURNEY -- THE FIRE
+&gt;       TWO months passed away. We are brought on to a
+&gt;       day in February, on which was held the yearly statute
+&gt;       or hiring fair in the county-town of Casterbridge.
+&gt;       At one end of the street stood from two to three
+&gt;       hundred blithe and hearty labourers waiting upon Chance
+&gt;        -- all men of the stamp to whom labour suggests nothing
+&gt;       worse than a wrestle with gravitation, and pleasure
+&gt;       nothing better than a renunciation of the same among
+&gt;       these, carters and waggoners were distinguished by
+&gt;       having a piece of whip-cord twisted round their hats;
 
 The tables below show then 10 most frequent n-grams (n byte sequences) in BOOK1 for n from 1 to 5, and the 10 most frequent words, bigrams, and trigrams. (2 or 3 word sequences). Words (but not n-grams) were counted as sequences of letters with other punctuation ignored.
-
 
         Count n=1  Count n=2  Count n=3   Count  n=4   Count  n=5     Words       Bigrams        Trigrams
         ---------  --------   ---------   ----------   -----------    ----------  -----------    ------------------
@@ -256,7 +253,6 @@ The tables below show then 10 most frequent n-grams (n byte sequences) in BOOK1 
 #### 2.1.2. PIC
 
 PIC is an uncompressed FAX scan of a page of a French textbook shown below. The image is represented by scanning in rows from the top left using a 1 for black or 0 for white. The bits are packed 8 to a byte (MSB first) with 216 bytes per row. The file has no header. It can be viewed in some imaging software as a **.pbm** file by appending the following two lines of text to the beginning.
-
 
         P4
         1728 2376
@@ -282,7 +278,6 @@ Early tests sometimes used an 18 file version of the corpus that included 4 addi
 The Calgary corpus is no longer widely used due to its small size. However, it has been used since 1996 in an ongoing [compression challenge](http://mailcom.com/challenge/) run by Leonid A. Broukhis with small cash prizes. The best compression ratios established as of Feb. 2010 are as follows.
 
 Table. Calgary Compression Challenge History
-
 
          Size     Date        Name
         ------   -------   --------------------
@@ -345,7 +340,6 @@ By comparison, zip -9 compresses the same data to 36,445,373 bytes and uncompres
 
 The [maximum compression benchmark](http://www.maximumcompression.com/) has two parts: a set of 10 public files totaling 53 MB, and a private collection of 510 files totaling 301 MB. In the public data set (SFC or single file compression), each file is compressed separately and the sizes added. Programs are ranked by size only, with options set for best compression individually for each file. The set consists of the following 10 files:
 
-
          842,468 a10.jpg      - a high quality 1152 x 864 baseline JPEG image of a fighter jet.
        3,870,784 acrord32.exe - x86 executable code - Acrobat Reader 5.0.
        4,067,439 english.dic  - an alphabetically sorted list of 354,941 English words.
@@ -395,7 +389,6 @@ Some other benchmarks are mentioned briefly.
 
 Meyer and Bolosky (2011), in a study of practical deduplication, examined the contents of 857 Windows file systems among Microsoft employees from a wide range of departments in 2009. The table below gives the approximate distribution by type, as compared to similar studies by them in 2000 and 2004.
 
-
       2000  2004  2009  Data type
       ----  ----  ----  ---------
        2%    3%   13%   No filename extension
@@ -429,12 +422,10 @@ Huffman (1952) developed an [algorithm](http://en.wikipedia.org/wiki/Huffman_cod
 
 The algorithm is as follows. We are given an alphabet and a probability for each symbol. We construct a binary tree by starting with each symbol in its own tree and joining the two trees that have the two smallest probabilities until we have one tree. Then the number of bits in each Huffman code is the depth of that symbol in the tree, and its code is a description of its path from the root (0 = left, 1 = right). For example, suppose that we are given the alphabet {0,1,2,3,4,5,6,7,8,9} with each symbol having probability 0.1. We start with each symbol in a one-node tree:
 
-
          .1  .1  .1  .1  .1  .1  .1  .1  .1  .1
           0   1   2   3   4   5   6   7   8   9
 
 Because each small tree has the same probability, we pick any two and combine them:
-
 
            .2
            / \
@@ -443,14 +434,12 @@ Because each small tree has the same probability, we pick any two and combine th
 
 Continuing,
 
-
            .2      .2      .2      .2
-           / \     / \     / \     / \ 
+           / \     / \     / \     / \
          .1  .1  .1  .1  .1  .1  .1  .1  .1  .1
           0   1   2   3   4   5   6   7   8   9
 
 At this point, 8 and 9 have the two lowest probabilities so we have to choose those:
-
 
            .2      .2      .2      .2      .2
            / \     / \     / \     / \     / \
@@ -458,7 +447,6 @@ At this point, 8 and 9 have the two lowest probabilities so we have to choose th
           0   1   2   3   4   5   6   7   8   9
 
 Now all of the trees have probability .2 so we choose any pair of them:
-
 
                .4
                / \
@@ -471,7 +459,6 @@ Now all of the trees have probability .2 so we choose any pair of them:
 
 We choose any two of the three remaining trees with probability .2:
 
-
                .4              .4
                / \             / \
               /   \           /   \
@@ -482,7 +469,6 @@ We choose any two of the three remaining trees with probability .2:
           0   1   2   3   4   5   6   7   8   9
 
 Now the two smallest probabilities are .2 and one of the .4:
-
 
                                    .6
                                    / \
@@ -498,7 +484,6 @@ Now the two smallest probabilities are .2 and one of the .4:
           0   1   2   3   4   5   6   7   8   9
 
 Now the two smallest are .4 and .6. After this step, the tree is finished. We can label the branches 0 for left and 1 for right, although the choice is arbitrary.
-
 
                            1.0
                            / \
@@ -523,7 +508,6 @@ Now the two smallest are .4 and .6. After this step, the tree is finished. We ca
 
 From this tree we construct the code:
 
-
       Symbol Code
       ------ ----
         0    000
@@ -540,7 +524,6 @@ From this tree we construct the code:
 A code may be static or dynamic. A static code is computed by the compressor and transmitted to the decompresser as part of the compressed data. A dynamic code is computed by the compressor and periodically updated, but not transmitted. Instead, the decompresser reconstructs the code using exactly the same algorithm using the previously decoded data to estimate the probabilities. Neither method compresses better because any space saved by not transmitting the model is paid back by having less data with which to estimate probabilities.
 
 Huffman codes are typically static, mainly for speed. The compressor only needs to compute the code once, using the entire input to compute probabilities. To transmit a Huffman table, it is only necessary to send the size of each symbol, for example: (3,3,3,3,4,4,4,4,3,3). Both the compressor and decompresser would then assign codes by starting with the shortest symbols, counting up from 0, and appending a 0 bit whenever the code gets longer. This would result in the following different but equally effective code:
-
 
       Symbol Size Code
       ------ ---- ----
@@ -563,7 +546,7 @@ One other complication is that the last byte has to be padded in such a way that
 
 Huffman coding has the drawback that code lengths must be a whole number of bits. This effectively constrains the model to probabilities that are powers of 1/2. The size penalty for modeling errors is roughly proportional to the square of the error. For example, a 10% error results in a 1% size penalty. The penalty can be large for small codes. For example, the only possible ways to Huffman code a binary alphabet is to code each bit as itself (or its opposite), resulting in no compression.
 
-[Arithmetic coding](http://en.wikipedia.org/wiki/Arithmetic_coding) (Rissanen, 1976), also called range coding, does not suffer from this difficulty. Let P be a model, meaning that for any string x, P(x) is the probability of that string. Let P(\< x) be the sum of the probabilities of all strings lexicographically less than x. Let P(≤ x) = P(\< x) + P(x). Then the arithmetic code for a string x is the shortest binary number y such that P(\< x) ≤ y \< P(≤ x). Such a number can always be found that is no more than 1 bit longer than the Shannon limit log<sub>2</sub> 1/P(x).
+[Arithmetic coding](http://en.wikipedia.org/wiki/Arithmetic_coding) (Rissanen, 1976), also called range coding, does not suffer from this difficulty. Let P be a model, meaning that for any string x, P(x) is the probability of that string. Let P(\&lt; x) be the sum of the probabilities of all strings lexicographically less than x. Let P(≤ x) = P(\&lt; x) + P(x). Then the arithmetic code for a string x is the shortest binary number y such that P(\&lt; x) ≤ y \&lt; P(≤ x). Such a number can always be found that is no more than 1 bit longer than the Shannon limit log<sub>2</sub> 1/P(x).
 
 An arithmetic code can be computed efficiently by expressing P(x) as a product of successive symbol predictions by the chain rule, P(x) = Π<sub>i</sub> P(x<sub>i</sub> \| x<sub>1</sub>x<sub>2</sub>...x<sub>i-1</sub>) where x<sub>i</sub> means the i'th symbol (bit or character) in x. Then the arithmetic code can be computed by updating a range \[low, high) (initially \[0, 1)) for each symbol by dividing the range in proportion to the probability distribution for that symbol. Then the portion of the range corresponding to the symbol to be coded is used to update the range. As the range shrinks, the leading bits of low and high match and can be output immediately because the code y must be between them. The decompresser is able to decode y by making an identical sequence of predictions and range reductions.
 
@@ -573,62 +556,58 @@ The most common arithmetic coders code one byte at a time (PPM) or one bit at a 
 
 The following is the arithmetic coder from [zpaq 1.10](./) It encodes bit y (0 or 1) with probability p = P(1) \* 65536 (a scaled 16 bit number) and codes to FILE\* out. The encoder range is represented by two 32 bit integers (unsigned int) low and high, which are initially 1 and 0xffffffff respectively. After the range is split, a 1 is coded in the lower part of the range and a 0 in the upper part. After the range is split and reduced, it is normalized by shifting out any leading bytes that are identical between low and high. The low bits shifted in are all 0 bits for low and all 1 bits for high.
 
-
         // Initial state
         unsigned int low = 1, high = 0xffffffff;
-      
+
         // Encode bit y with probability p/65536
         inline void Encoder::encode(int y, int p) {
           assert(out);  // output file
-          assert(p>=0 && p<65536);
+          assert(p&gt;=0 &amp;&amp; p&lt;65536);
           assert(y==0 || y==1);
-          assert(high>low && low>0);
-          unsigned int mid=low+((high-low)>>16)*p+((((high-low)&0xffff)*p)>>16); // split range
-          assert(high>mid && mid>=low);
+          assert(high&gt;low &amp;&amp; low&gt;0);
+          unsigned int mid=low+((high-low)&gt;&gt;16)*p+((((high-low)&amp;0xffff)*p)&gt;&gt;16); // split range
+          assert(high&gt;mid &amp;&amp; mid&gt;=low);
           if (y) high=mid; else low=mid+1; // pick half
-          while ((high^low)<0x1000000) { // write identical leading bytes
-            putc(high>>24, out);  // same as low>>24
-            high=high<<8|255;
-            low=low<<8;
+          while ((high^low)&lt;0x1000000) { // write identical leading bytes
+            putc(high&gt;&gt;24, out);  // same as low&gt;&gt;24
+            high=high&lt;&lt;8|255;
+            low=low&lt;&lt;8;
             low+=(low==0); // so we don't code 4 0 bytes in a row
           }
         }
 
 The range split is written to avoid 32 bit arithmetic overflow. It is equivalent to:
 
-
-         unsigned int mid=low+((unsigned long long)(high-low)*p>>16);
+         unsigned int mid=low+((unsigned long long)(high-low)*p&gt;&gt;16);
 
 where (unsigned long long) is a 64 bit unsigned type, which not all compilers support. The initialization of low to 1 instead of 0 and the statement
-
 
          low+=(low==0);
 
 discard a tiny bit of the range to avoid writing 4 consecutive 0 bytes, which the ZPAQ compressor uses to mark the end of the encoded data so it can be found quickly without decoding. This is not a requirement in general. It is not used in the rest of the PAQ series. The decoder looks like this:
 
-
         // Initial state
         unsigned int low=1, high=0xffffffff, curr;
-        for (int i=0; i<4; ++i)
-          curr=curr<<8|getc(in);  // first 4 bytes of input
-      
+        for (int i=0; i&lt;4; ++i)
+          curr=curr&lt;&lt;8|getc(in);  // first 4 bytes of input
+
         // Return decoded bit from file 'in' with probability p/65536
         inline int Decoder::decode(int p) {
-          assert(p>=0 && p<65536);
-          assert(high>low && low>0);
-          if (curr<low || curr>high) error("archive corrupted");
-          assert(curr>=low && curr<=high);
-          unsigned int mid=low+((high-low)>>16)*p+((((high-low)&0xffff)*p)>>16); // split range
-          assert(high>mid && mid>=low);
-          int y=curr<=mid;
+          assert(p&gt;=0 &amp;&amp; p&lt;65536);
+          assert(high&gt;low &amp;&amp; low&gt;0);
+          if (curr<low curr="" ||="">high) error("archive corrupted");
+          assert(curr&gt;=low &amp;&amp; curr&lt;=high);
+          unsigned int mid=low+((high-low)&gt;&gt;16)*p+((((high-low)&amp;0xffff)*p)&gt;&gt;16); // split range
+          assert(high&gt;mid &amp;&amp; mid&gt;=low);
+          int y=curr&lt;=mid;
           if (y) high=mid; else low=mid+1; // pick half
-          while ((high^low)<0x1000000) { // shift out identical leading bytes
-            high=high<<8|255;
-            low=low<<8;
+          while ((high^low)&lt;0x1000000) { // shift out identical leading bytes
+            high=high&lt;&lt;8|255;
+            low=low&lt;&lt;8;
             low+=(low==0);
             int c=getc(in);
             if (c==EOF) error("unexpected end of file");
-            curr=curr<<8|c;
+            curr=curr&lt;&lt;8|c;
           }
           return y;
         }
@@ -643,16 +622,14 @@ The assertions are not necessary to make the code work. Rather, they are useful 
 
 ### 3.3. Asymmetric Binary Coding
 
-Most high end compressors use arithmetic coding. However, another possibility with the same theoretical coding and time efficiency for bit strings is asymmetric binary coding or ABC (Duda, 2007). An asymmetric coder has a single n-bit integer state variable x, as opposed to two variables (low and high) in an arithmetic coder. This allows a lookup table implementation. A bit y (0 or 1) with probability p = P(y = 1) (0 \< p \< 1, a multiple of 2<sup>-n</sup>) is coded in state x, initially 2<sup>n</sup>:
-
+Most high end compressors use arithmetic coding. However, another possibility with the same theoretical coding and time efficiency for bit strings is asymmetric binary coding or ABC (Duda, 2007). An asymmetric coder has a single n-bit integer state variable x, as opposed to two variables (low and high) in an arithmetic coder. This allows a lookup table implementation. A bit y (0 or 1) with probability p = P(y = 1) (0 \&lt; p \&lt; 1, a multiple of 2<sup>-n</sup>) is coded in state x, initially 2<sup>n</sup>:
 
         if y = 0 then x := ceil((x+1)/(1-p)) - 1
         if y = 1 then x := floor(x/p)
 
 To decode, given x and p
 
-
-        y = ceil((x+1)*p) - ceil(x*p)  (0 if fract(x*p) < 1-p, else 1)
+        y = ceil((x+1)*p) - ceil(x*p)  (0 if fract(x*p) &lt; 1-p, else 1)
         if y = 0 then x := x - ceil(x*p)
         if y = 1 then x := ceil(x*p)
 
@@ -662,7 +639,6 @@ The coder is implemented in the order-0 compressors fpaqa, fpaqb, and fpaqc and 
 
 Although a lookup table implementation might be faster on some small processors, it is slower on modern computers because multiplication is faster than random memory access. Some benchmarks are shown for enwik8 (100 MB text) on a 2.0 GHz T3200 processor running on one of two cores. Ratio is fraction of original size. Compression and decompression times are nanoseconds per byte.
 
-
                          Ratio   Comp Decomp Coder
                         -------  ----  ----  -----
         fpaqa           .61310    247   238  ABC lookup table
@@ -671,7 +647,6 @@ Although a lookup table implementation might be faster on some small processors,
         fpaqa -DARITH   .61280    130   112  arithmetic (fpaqa compiled with -DARITH)
 
 For high end compressors, CPU time and memory are dominated by the model, so the choice of coder makes little difference. lpaq1 is a context mixing compressor, a predecessor of lpaq9m, ranked third of 127 on the large text benchmark as of Feb. 2010. lpaq1a is the same except that the arithmetic coder was replaced by the asymmetric binary coder from fpaqb. (Timed on a 2.188 GHz Athlon-64 3500+).
-
 
                          Ratio   Comp Decomp Coder
                         -------  ----  ----  -----
@@ -693,7 +668,6 @@ Signed integers can be encoded by mapping positive n to 2n and negative n to -2n
 #### 3.4.2. Rice and Golomb Codes
 
 A [Golomb code](http://en.wikipedia.org/wiki/Golomb_coding) for non negative integer n with parameter M divides n into a quotient q = floor(n/M) and and a remainder r = n - Mq. Then q is encoded in unary and r in binary. If M is a power of 2, then the code is called a "Rice code", and all of the remainders are coded in log<sub>2</sub> M bits. Otherwise, the smaller remainders are coded using floor(log<sub>2</sub> M) bits and the larger ones with one more bit. A Golomb code with M = 1 is just a unary code. For example:
-
 
          n  M=1 (unary)  M=2 (Rice)  M=3 (Golomb)  M=4 (Rice)
             q r code     q r code    q r code      q r code
@@ -778,23 +752,22 @@ The simplest model is a fixed order model. An *order n* model inputs the last n 
 
 A probability distribution is typically computed by using a counter for each symbol in the alphabet. If the symbols are bytes, then the size of the alphabet is 256. The prediction for each symbol is the count for that symbol divided by the total count. The update procedure is to increment the count for that symbol. If the arithmetic coder codes one byte at a time, then you pass the array of counts and the total to the arithmetic coder. For compression, you also pass the byte to be coded. For decompression, it returns the decoded byte. The procedure looks like this:
 
-
-        const int CONTEXT_SIZE = 1 << (n*8);   // for order n
+        const int CONTEXT_SIZE = 1 &lt;&lt; (n*8);   // for order n
         int count[CONTEXT_SIZE][256] = {{0}};  // symbol counts
         int context = 0;                       // last n bytes packed together
-      
+
         // Update the model with byte c
         void update(int c) {
           ++count[context][c];
-          context = (context << 8 | c) % CONTEXT_SIZE;
+          context = (context &lt;&lt; 8 | c) % CONTEXT_SIZE;
         }
-      
+
         // compress byte c
         void compress(int c) {
           encode(count[context], c);  // predict and encode
           update(c);
         }
-      
+
         // decompress one byte and return it
         int decompress() {
           int c = decode(count[context]);
@@ -810,11 +783,10 @@ A second problem is that a count can eventually overflow. One solution is that w
 
 A third problem is that the table of counts grows exponentially with the context order. Some memory can be saved by changing count\[\] to unsigned char and limiting counts to 255. Another is to replace the context with a hash, for example:
 
-
         const int k = 5;  // bits of hash per byte
-        const int CONTEXT_SIZE = 1 << (n*k);  // order n
+        const int CONTEXT_SIZE = 1 &lt;&lt; (n*k);  // order n
         ...
-        context = (context * (3 << k) + c) % CONTEXT_SIZE; // update context hash
+        context = (context * (3 &lt;&lt; k) + c) % CONTEXT_SIZE; // update context hash
 
 The multiplier can be any odd number left shifted by another number k in the range 1 through 8. Then the last nk bits of context depend on the last n bytes of input. A larger k will result in better compression at the expense of more memory.
 
@@ -826,46 +798,45 @@ The idea is to encode one bit at a time by using the previous bits of the curren
 
 Alternatively, we can avoid a (slow) division operation by storing the prediction directly. Each bitwise context is associated with a prediction that the next bit will be a 1 (initially 1/2) and an update count (initially 0). The update rate is initially fast and decreases as the count is incremented, resulting in a stationary model. Alternatively, the count can be bounded, resulting in an adaptive model.
 
-
         // Prediction and count for one bitwise context
         struct Model {
           double prediction;  // between 0 and 1 that next bit will be a 1
           int count;          // number of updates
           Model(): prediction(0.5), count(0) {}
         };
-      
-        Model model[CONTEXT_SIZE][256]; // context, bit_context -> prediction and count
+
+        Model model[CONTEXT_SIZE][256]; // context, bit_context -&gt; prediction and count
         int context = 0;                // bytewise order n context
-      
+
         // Compress byte c in MSB to LSB order
         void compress(int c) {
-          for (int i=7; i>=0 --i) {
-            int bit_context = c+256 >> i+1;
-            int bit = (c >> i) % 2;
+          for (int i=7; i&gt;=0 --i) {
+            int bit_context = c+256 &gt;&gt; i+1;
+            int bit = (c &gt;&gt; i) % 2;
             encode(bit, model[context][bit_context].prediction);
             update(bit, model[context][bit_context]);
           }
-          context = (context << 8 | c) % CONTEXT_SIZE;
+          context = (context &lt;&lt; 8 | c) % CONTEXT_SIZE;
         }
-      
+
         // Decompress and return a byte
         int decompress() {
           int c;  // bit_context
           int bit;
-          for (c = 1; c < 256; c = c * 2 + bit) {
+          for (c = 1; c &lt; 256; c = c * 2 + bit) {
             bit = decode(model[context][c].prediction);
             update(bit, model[context][c]);
           }
           c -= 256;  // decoded byte
-          context = (context << 8 | c) % CONTEXT_SIZE;
+          context = (context &lt;&lt; 8 | c) % CONTEXT_SIZE;
           return c;
         }
-      
+
         // Update the model
-        void update(int bit, Model& m) {
+        void update(int bit, Model&amp; m) {
           const double DELTA = 0.5;
           const int LIMIT = 255;
-          if (m.count < LIMIT) ++m.count;
+          if (m.count &lt; LIMIT) ++m.count;
           m.prediction += (bit - m.prediction) / (m.count + DELTA);
         }
 
@@ -878,7 +849,6 @@ The update function computes the prediction error (bit - m.prediction) and adjus
 DELTA and LIMIT are tunable parameters. The best values depend on the data. A large LIMIT works best for stationary data. A smaller LIMIT works better for mixed data types. On stationary sources, the compressed size is typically larger by 1/LIMIT. The choice of DELTA is less critical because it only has a large effect when the data size is small (relative to the model size). With DELTA = 1, a series of zero bits would result in the prediction sequence 1/2, 1/4, 1/6, 1/8, 1/10. With DELTA = 0.5, the sequence would be 1/2, 1/6, 1/10, 1/14, 1/18. Cleary and Teahan (1995) measured the actual probabilities in English text and found a sequence near 1/2, 1/30, 1/60, 1/90... for zeros and 1/2, 19/20, 39/40, 59/60... for consecutive ones. This would fit DELTA around 0.07 to 0.1.
 
 A real implementation would use integer arithmetic to represent fixed point numbers, and use a lookup table to compute 1/(m.count + DELTA) in update() to avoid a slow division operation. ZPAQ packs a 22 bit prediction and 10 bit count into a 32 bit model element. As a further optimization, the model is stored as a one dimensional array aligned on a 64 byte cache line boundary. The bytewise context is updated once per byte as usual, but the extra bits are expanded in groups of 4 in a way that causes only two cache misses per byte. The leading bits are expanded to 9 bits as shown below, then exclusive-ORed with the bytewise context address.
-
 
         0 0000 0001
         0 0000 001x
@@ -906,7 +876,6 @@ In paq6 and its derivatives (including ZPAQ), a bit history is stored as 1 byte,
 n<sub>1</sub> 48 . 47 . 46 . : 23 . 22 . 21 . 20 .. 19 .. 18 .. 17 .. 16 .. 15 ... 14 ... 13 ... 12 ... 11 ... 10 ... 9 ... 8 .... 7 .::: 6 .:::: 5 .::::: 4 .:::::: 3 .:::::::. 2 .:::::::........ 1 .:::::::........................................ 0 0.................... 012345678 15 20 48 n<sub>0</sub>
 
 There are some exceptions to the update rule. Since it is not possible to go off the end of the diagram, the general rule is to move back to the nearest allowed state in the direction of the lower left corner (preserving the ratio of n<sub>0</sub> to n<sub>1</sub>). There is another rule intended to make the model somewhat nonstationary, and that is when one of the counts is large and the other is incremented, then the larger count is reduced. The specific rule from the [ZPAQ standard](zpaq.pdf) is that if the larger count is 6 or 7 it is decremented, and if it is larger than 7 then it is reduced to 7. This rule is applied first, prior to moving backward from an invalid state. For example, a sequence of 10 zeros, 43 ones and a zero results in:
-
 
         Input       State     Rule
         ----------  --------  ------
@@ -961,19 +930,18 @@ Contexts are not stored or looked up in the table. Rather, each table entry has 
 
 In addition to updating counts, we may also add new table entries corresponding to the input just observed. We do this by "cloning" the next state with one that does not drop any bits off the back. Consider the case below where the context is 1111 and we update the model with a 0 bit. Without cloning, we would increment ny, transition to state 110, and the next prediction would be n1/(n0+n1).
 
-
-                      n0 ----> 1100           n0*(1-w) ----> 1100
+                      n0 ----&gt; 1100           n0*(1-w) ----&gt; 1100
                ny       /                             /     /
-         1111 -----> 110               1111        110     /
+         1111 -----&gt; 110               1111        110     /
               (y=0)     \                 |           \   /
-                      n1 ----> 1101       |   n1*(1-w) ----> 1101
+                      n1 ----&gt; 1101       |   n1*(1-w) ----&gt; 1101
                                           |             /    /
                                           |     n0*w   /    /
                                           | ny        /    /
-                                          +----> 11110    /
+                                          +----&gt; 11110    /
                                                       \  /
                                                 n1*w   --
-      
+
               Before cloning            After cloning 110 to 11110
 
 The cloning procedure is to allocate a new state (labeled 11100) and copy its two output pointers from 110. The new state will also "inherit" the same prediction by copying the two counts. However we proportionally reduce the two original and two new counts in proportion to the contribution from the original input (1111) and from other states. The weight w = ny/(n0+n1) is the fraction of counts in state 110 that came from 1111 after a 0 bit. The newly cloned state gets that fraction of the counts and the original gets the rest. This scaling maintains the condition that the input and output counts are equal. The counts are implemented as fixed or floating point numbers to allow fractional values. The transition from 1111 to 110 is changed to point to the new state 11110.
@@ -1026,7 +994,7 @@ In the nm-context, the program fits the frequency distribution to a geometric ap
 
 In the m-context, the SEE context is constructed from:
 
-- The number of unmasked values with counts \> 0, quantized to 25 levels.
+- The number of unmasked values with counts \&gt; 0, quantized to 25 levels.
 - 2 bits based on comparison of the alphabet sizes of the current and next higher and lower order contexts.
 - 1 bit to indicate the two high bits of the previous byte are 00.
 - The average frequency per value, quantized to 4 levels.
@@ -1040,7 +1008,6 @@ Statistics are stored in a tree which grows during modeling. When the memory lim
 Although bytewise arithmetic encoding can be inefficient, ppmd is in practice faster than many equivalent bitwise context mixing models. First, a byte is encoded as a sequence of escape symbols followed by a non-escape. Each of these encodings is from a smaller alphabet. Second, the alphabet within each context can be ordered so that the most likely symbols are first. This reduces the number of operations in the majority of cases.
 
 Shown below are compressed sizes of the Calgary corpus as a tar file and separate files. Compression and decompression times are the same. Option -o16 means use maximum order 16. -m256 says use 256 MB memory. -r1 says to prune the context tree rather than discard it.
-
 
       Compressor      Options     calgary.tar  14 files   Time
       ----------- --------------   ---------   --------  -------
@@ -1071,26 +1038,26 @@ On update with bit y (0 or 1), the count n<sub>y</sub> is incremented and w is u
 
 Specifically, CTW uses the Krichevski-Trofimov (KT) estimator:
 
-> e<sub>i</sub>(0) = (n<sub>0</sub> + 1/2)/(n<sub>0</sub> + n<sub>1</sub> + 1)\
-> e<sub>i</sub>(1) = (n<sub>1</sub> + 1/2)/(n<sub>0</sub> + n<sub>1</sub> + 1) = 1 - e<sub>i</sub>(0).\
+&gt; e<sub>i</sub>(0) = (n<sub>0</sub> + 1/2)/(n<sub>0</sub> + n<sub>1</sub> + 1)\
+&gt; e<sub>i</sub>(1) = (n<sub>1</sub> + 1/2)/(n<sub>0</sub> + n<sub>1</sub> + 1) = 1 - e<sub>i</sub>(0).\
 
 except for the special case where one of the counts is 0, which we consider later. Then the prediction, expressed as a ratio, is:
 
-> p<sub>D</sub>(0) = e<sub>D</sub>(0)\
-> p<sub>D</sub>(1) = e<sub>D</sub>(1)\
-> p<sub>i</sub>(1)/p<sub>i</sub>(0) = (w<sub>i</sub>e<sub>i</sub>(1) + p<sub>i+1</sub>(1))/(w<sub>i</sub>e<sub>i</sub>(0) + p<sub>i+1</sub>(0)), i \< D.\
+&gt; p<sub>D</sub>(0) = e<sub>D</sub>(0)\
+&gt; p<sub>D</sub>(1) = e<sub>D</sub>(1)\
+&gt; p<sub>i</sub>(1)/p<sub>i</sub>(0) = (w<sub>i</sub>e<sub>i</sub>(1) + p<sub>i+1</sub>(1))/(w<sub>i</sub>e<sub>i</sub>(0) + p<sub>i+1</sub>(0)), i \&lt; D.\
 
 Given bit y, the weight and one count for each context is updated:
 
-> w<sub>i</sub> := w<sub>i</sub>e<sub>i</sub>(y)/p<sub>i+1</sub>(y), i \< D\
-> n<sub>y</sub> := n<sub>y</sub> + 1.\
+&gt; w<sub>i</sub> := w<sub>i</sub>e<sub>i</sub>(y)/p<sub>i+1</sub>(y), i \&lt; D\
+&gt; n<sub>y</sub> := n<sub>y</sub> + 1.\
 
 CTW uses a zero redundancy estimator for the special case where one of the two counts is zero. The idea is to predict more strongly the other bit. Consider the case of n<sub>0</sub> = 0, i.e. only ones have been observed. Then define k(n) as the cumulative probability of n consecutive bits by the KT estimator, and define the ZR estimator e() as:
 
-> k(0) = 1/2\
-> k(i) = k(i-1)(i+1/2)/(i+1), i \> 0\
-> e(1) = (n<sub>1</sub> + 1/2)/(n<sub>0</sub> + n<sub>1</sub> + 1), n<sub>1</sub> \> 0, n<sub>0</sub> \> 0 (KT estimator)\
-> e(1) = k(n<sub>1</sub>)/(2(n<sub>1</sub> + 1)k(n<sub>1</sub>) + n<sub>1</sub> + 1), n<sub>1</sub> \> 0, n<sub>0</sub> = 0 (ZR estimator)\
+&gt; k(0) = 1/2\
+&gt; k(i) = k(i-1)(i+1/2)/(i+1), i \&gt; 0\
+&gt; e(1) = (n<sub>1</sub> + 1/2)/(n<sub>0</sub> + n<sub>1</sub> + 1), n<sub>1</sub> \&gt; 0, n<sub>0</sub> \&gt; 0 (KT estimator)\
+&gt; e(1) = k(n<sub>1</sub>)/(2(n<sub>1</sub> + 1)k(n<sub>1</sub>) + n<sub>1</sub> + 1), n<sub>1</sub> \&gt; 0, n<sub>0</sub> = 0 (ZR estimator)\
 
 All estimators are symmetric with respect to 0 and 1. The probability of a 1 given the sequence 00000 is the same as the probability of 0 given 11111. The ZR estimator gives a smaller probability for these cases than the KT estimator. The following table gives the probability that a 1 will follow n<sub>0</sub> zeros and no ones with each estimator.
 
@@ -1122,17 +1089,17 @@ In most PAQ based algorithms, there is also a procedure for evaluating the accur
 
 In PAQ6 (Mahoney, 2005a), a probability is expressed as a count of zeros and ones. Probabilities are combined by weighted addition of the counts. Weights are adjusted in the direction that minimizes coding cost in weight space. Let n<sub>0i</sub> and n<sub>1i</sub> be the counts of 0 and 1 bits for the i'th model. The combined probabilities p<sub>0</sub> and p<sub>1</sub> that the next bit will be a 0 or 1 respectively, are computed as follows:
 
-> S0 = ε + Σ<sub>i</sub> w<sub>i</sub>n<sub>0i</sub> = evidence for 0\
-> S1 = ε + Σ<sub>i</sub> w<sub>i</sub>n<sub>1i</sub> = evidence for 1\
-> S = S0 + S1 = total evidence\
-> p<sub>0</sub> = S0/S = probability that next bit is 0\
-> p<sub>1</sub> = S1/S = probability that next bit is 1\
+&gt; S0 = ε + Σ<sub>i</sub> w<sub>i</sub>n<sub>0i</sub> = evidence for 0\
+&gt; S1 = ε + Σ<sub>i</sub> w<sub>i</sub>n<sub>1i</sub> = evidence for 1\
+&gt; S = S0 + S1 = total evidence\
+&gt; p<sub>0</sub> = S0/S = probability that next bit is 0\
+&gt; p<sub>1</sub> = S1/S = probability that next bit is 1\
 
 where w<sub>i</sub> is the non-negative weight of the i'th model and ε is a small positive constant needed to prevent degenerate behavior when S is near 0.
 
 The optimal weight update can be found by taking the partial derivative of the coding cost with respect to w<sub>i</sub>. The coding cost of a 0 is -log p<sub>1</sub>. The coding cost of a 1 is -log p<sub>0</sub>. The result is that after coding bit y (0 or 1), the weights are updated by moving along the cost gradient in weight space:
 
-> w<sub>i</sub> := max\[0, w<sub>i</sub> + (y - p<sub>i</sub>)(S n<sub>1i</sub> - S1 n<sub>i</sub>) / S0 S1\]\
+&gt; w<sub>i</sub> := max\[0, w<sub>i</sub> + (y - p<sub>i</sub>)(S n<sub>1i</sub> - S1 n<sub>i</sub>) / S0 S1\]\
 
 Counts are discounted to favor newer data over older. A pair of counts is represented as a bit history similar to the one described in section 4.1.3, but with more aggressive discounting. When a bit is observed and the count for the opposite bit is more than 2, the excess is halved. For example if the state is (n<sub>0</sub>, n<sub>1</sub>) = (0, 10), then successive zero bits will result in the states (1, 6), (2, 4), (3, 3), (4, 2), (5, 2), (6, 2).
 
@@ -1142,16 +1109,16 @@ PAQ7 introduced logistic mixing, which is now favored because it gives better co
 
 Given a set of predictions p<sub>i</sub> that the next bit will be a 1, and a set of weights w<sub>i</sub>, the combined prediction is:
 
-> p = squash(Σ<sub>i</sub> w<sub>i</sub> stretch(p<sub>i</sub>))
+&gt; p = squash(Σ<sub>i</sub> w<sub>i</sub> stretch(p<sub>i</sub>))
 
 where
 
-> stretch(p) = ln(p/(1 - p))\
-> squash(x) = stretch<sup>-1</sup>(x) = 1/(1 + e<sup>-x</sup>)\
+&gt; stretch(p) = ln(p/(1 - p))\
+&gt; squash(x) = stretch<sup>-1</sup>(x) = 1/(1 + e<sup>-x</sup>)\
 
 The probability computation is essentially a neural network evaluation taking stretched probabilities as input. Again we find the optimal weight update by taking the partial derivative of the coding cost with respect to the weights. The result is that the update for bit y (0 or 1) is simpler than back propagation (which would minimizes RMS error instead).
 
-> w<sub>i</sub> := w<sub>i</sub> + λ (y - p) stretch(p<sub>i</sub>)
+&gt; w<sub>i</sub> := w<sub>i</sub> + λ (y - p) stretch(p<sub>i</sub>)
 
 where λ is the learning rate, typically around 0.01, and (y - p) is the prediction error. Unlike linear mixing, weights can be negative.
 
@@ -1197,7 +1164,7 @@ Match models in PAQ maintain multiple context hashes of different orders and mul
 
 The user may specify the context length by using a rolling hash that depends on the desired number of characters. If h is the context hash, c is the input byte, then the update:
 
-> h = h\*((2\*k+1) \<\< m) + c;
+&gt; h = h\*((2\*k+1) \&lt;\&lt; m) + c;
 
 specifies an order ceil(n/m) context hash for a hash table size of 2<sup>n</sup> and any k. For example, the hash update "h=h\*40+c;" (m = 3) is an order 6 context hash for a table size of 2<sup>18</sup>. Only the low 18 bits of h would be used to index the hash table of this size, and these bits depend only on the last 6 values of c.
 
@@ -1246,7 +1213,6 @@ PAQ8L (Mar. 2006) adds a DMC model. Its predictions are mixed with those of othe
 As of Feb. 2010, development remains active on the PAQ8 series. There have been hundreds of versions with improvements and additional models. The latest is PAQ8PX_V67. Most of the improvements have been for file types not included in the Calgary corpus such as x86, JPEG, BMP, TIFF, and WAV.
 
 A benchmark for the Calgary corpus is given below for versions of PAQ from 2000 to Jan. 2010 showing major code changes. About 150 intermediate versions with minor improvements have been omitted. Older programs marked with \* were benchmarked on slower machines such as a 750 MHz Duron and have been adjusted to show projected times on a 2.0 GHz T3200, assumed to be 5.21 times faster. Sizes marked with a D use an external English dictionary that must be present during decompression. The size shown does not include the dictionary, so it is artificially low. However, including it would give a size artificially high because the dictionary is not extracted from the test data. All versions of PAQ are archivers that compress in solid mode, exploiting similarities between files. Decompression time is about the same as compression time.
-
 
       Compressor        Calgary  Seconds  Memory   Date    Author     Major changes
       ----------        -------  -------  ------ --------  ------     --------------------
@@ -1310,9 +1276,9 @@ ZPAQL is designed for fast execution rather than ease of programming. It resembl
 The sizes of H and M are specified as powers of 2 in the block header. Most instructions are either 1 byte, or 2 bytes including a numeric operand. The instruction set is as follows:
 
 - Assignment, for example A=B meaning copy B into A. The left and right operands may be A, B, C, D, \*B, \*C, or \*D. \*B and \*C mean the element of M addressed by the low bits of B or C (depending on the size of M). \*D means an element of H. The right operand may also be a constant from 0 through 255.
-- Arithmetic, for example, A+=B meaning add B to A. Operands are as above except that the left operand is always A. Operations are += -= \*= /= %= &= \|= ^= \<\<= \>\>= &~ with their usual meanings in C/C++. Division or mod by 0 is 0. &~ means &=~
-- Comparison \< == \> only. The left operand is A. The result goes in F.
-- Unary operations ++ (increment) -- (decrement) ! (bit compliment) \<\>A (swap with A), =0 (clear). The operand may be A, B, C, D, \*B, \*C, or \*D, always written first as in B! to compliment the bits of B (B = ~B or B= -B-1;). A\<\>A is not valid.
+- Arithmetic, for example, A+=B meaning add B to A. Operands are as above except that the left operand is always A. Operations are += -= \*= /= %= &amp;= \|= ^= \&lt;\&lt;= \&gt;\&gt;= &amp;~ with their usual meanings in C/C++. Division or mod by 0 is 0. &amp;~ means &amp;=~
+- Comparison \&lt; == \&gt; only. The left operand is A. The result goes in F.
+- Unary operations ++ (increment) -- (decrement) ! (bit compliment) \&lt;\&gt;A (swap with A), =0 (clear). The operand may be A, B, C, D, \*B, \*C, or \*D, always written first as in B! to compliment the bits of B (B = ~B or B= -B-1;). A\&lt;\&gt;A is not valid.
 - HASH meaning A = (A + \*B + 512) \* 773, a convenient hashing function.
 - HASHD meaning \*D = (\*D + A + 512) \* 773.
 - OUT meaning output A (used only in postprocessing).
@@ -1329,10 +1295,9 @@ The ZPAQ program is a development environment for writing and debugging models. 
 
 The default configuration for both ZPAQ and ZPIPE is described by the file mid.cfg below.
 
-
         (zpaq 1.07+ config file tuned for average compression.
         Uses 111 * 2^$1 MB memory, where $1 is the first argument.)
-      
+
         comp 3 3 0 0 8 (hh hm ph pm n)
           0 icm 5        (order 0...5 chain)
           1 isse 13 0
@@ -1350,7 +1315,7 @@ The default configuration for both ZPAQ and ZPIPE is described by the file mid.c
           b-- d++ hash *d=a
           b-- d++ hash *d=a
           b-- d++ hash b-- hash *d=a (order 7 for match)
-          d++ a=*c a<<= 8 *d=a       (order 1 for mix)
+          d++ a=*c a&lt;&lt;= 8 *d=a       (order 1 for mix)
           halt
         post
           0
@@ -1358,11 +1323,9 @@ The default configuration for both ZPAQ and ZPIPE is described by the file mid.c
 
 The comment about \$1 means that the model can be run with additional memory to improve compression. For example:
 
-
         zpaq ocmid.cfg archive files...
 
 will compress with 111 MB memory, and
-
 
         zpaq ocmid.cfg,3 archive files...
 
@@ -1376,26 +1339,21 @@ COMP is followed by 5 arguments: hh, hm, ph, pm, n. hh and hm specify the sizes 
 
 The line
 
-
         0 icm 5
 
 describes an indirect context model with a table size of 64 \* 2<sup>5</sup> bytes. It takes its context from the low 15 bits of H\[0\]. The low 7 bits index a table of 16 byte arrays, and the next 8 bits are the checksum to detect collisions. Since this is an order 0 context, H\[0\] is left at 0 and only the bitwise context (a 9 bit value) is used. The line
-
 
         1 isse 13 0
 
 describes an indirect SSE using 64 \* 2<sup>13</sup> bytes taking its input from component number 0 and context from H\[1\]. The line
 
-
         2 isse $1+17 1
 
 describes an indirect SSE using 64 \* 2<sup>\$1+17</sup> bytes, where \$1 is the argument passed to mid.cfg. For example, if the argument is 3, it uses 64 \* 2<sup>20</sup> bytes. \$1 defaults to 0. It gets its input prediction from component 1 and its context from H\[2\]. The line
 
-
         6 match $1+22 $1+24
 
 specifies a match model with a hash table size of 2<sup>22</sup> and history buffer of size 2<sup>24</sup> (taking 16 MB each if \$1 is 0). Its context is H\[6\]. The line
-
 
         7 mix 16 0 7 24 255
 
@@ -1407,27 +1365,23 @@ HCOMP is called once after modeling each byte with the byte in the A register. A
 
 This program uses M as a rotating history buffer of 8 bytes (hm = 3) with the low 3 bits of C pointing to the last byte stored. It uses B as a working pointer to compute hashes and D as a pointer into H to store the result. The instructions
 
-
         c++ *c=a b=c a=0
 
 increment C, store the input byte in M\[C\], copy C to B, and clear A.
-
 
         d= 1 hash *d=a
 
 assigns 1 to D so that it points to H\[1\]. The hash instruction takes input from M\[B\] and combines it with A (0), so A now contains a hash of the last input byte. It is stored in H\[D\] = H\[1\] as an order 1 context for component 1. Subsequent instructions store order 2, 3, 4, 5, and 7 hashes in H\[2\] through H\[6\]. Note that the space in "d= 1" is required because it is a 2 byte instruction. "a=0" doesn't require this because there is a special 1 byte instruction for clearing a register.
 
-
-        d++ a=*c a<<= 8 *d=a
+        d++ a=*c a&lt;&lt;= 8 *d=a
 
 computes the mixer context by putting the input byte (saved in \*C) into bits 8..15 of D\[7\] and leaving the other bits at 0. Execution ends at the halt instruction.
 
 The following is the configuration max.cfg, which gets better compression but is slower.
 
-
         (zpaq 1.07+ config file tuned for high compression (slow)
         Uses 245 x 2^$1 MB memory, where $1 is the first argument.
-      
+
         comp 5 9 0 0 22 (hh hm ph pm n)
           0 const 160
           1 icm 5  (orders 0-6)
@@ -1460,11 +1414,11 @@ The following is the configuration max.cfg, which gets better compression but is
           d++ hash *d=a b--
           d++ hash b-- hash *d=a b--
           d++ hash *d=a b-- (match, order 8)
-          d++ a=*c a&~ 32 (case insensitive words)
-          a> 64 if
-            a< 91 if (if a-z)
+          d++ a=*c a&amp;~ 32 (case insensitive words)
+          a&gt; 64 if
+            a&lt; 91 if (if a-z)
               d++ hashd d-- (update order 1 word hash)
-              *d<>a a+=*d a*= 20 *d=a (order 0 word hash)
+              *d&lt;&gt;a a+=*d a*= 20 *d=a (order 0 word hash)
               jmp 9
             endif
           endif
@@ -1479,8 +1433,8 @@ The following is the configuration max.cfg, which gets better compression but is
           d++ b-- a=0 hash *d=a (sparse 3)
           d++ b-- a=0 hash *d=a (sparse 4)
           d++ a=b a-= 212 b=a a=0 hash
-            *d=a b<>a a-= 216 b<>a a=*b a&= 60 hashd (pic)
-          d++ a=*c a<<= 9 *d=a (mix)
+            *d=a b&lt;&gt;a a-= 216 b&lt;&gt;a a=*b a&amp;= 60 hashd (pic)
+          d++ a=*c a&lt;&lt;= 9 *d=a (mix)
           d++
           d++
           d++ d++
@@ -1502,34 +1456,31 @@ Components 15 and 16 are order 1 and 0 mixers taking all earlier components as i
 
 The code for computing the order 0 and 1 word contexts in H\[9..10\] starts at
 
+          d++ a=*c a&amp;~ 32 (lowercase words)
 
-          d++ a=*c a&~ 32 (lowercase words)
+This increments D to point to H\[9\] (the order 0 word model), retrieves the input byte saved in M\[C\], and clears bit 5 (meaning a &amp;= ~32) which converts lower case to upper case. Then
 
-This increments D to point to H\[9\] (the order 0 word model), retrieves the input byte saved in M\[C\], and clears bit 5 (meaning a &= ~32) which converts lower case to upper case. Then
+          a&gt; 64 if
+            a&lt; 91 if (if a-z)
 
-
-          a> 64 if
-            a< 91 if (if a-z)
-
-tests if A is in the range A..Z (ASCII 65..90). The "if" is converted to a conditional jump to the matching "else" or "endif". If the test passes then the two word hashes are updated. The instruction \*d\<\>a means swap H\[D\] with A. The hash in D\[9\] is a rolling hash but in D\[10\] is cumulative. JMP 9 skips 9 bytes past the commented "else" clause. If the input is not a letter then H\[9\] is moved to H\[10\] and H\[9\] is cleared.
+tests if A is in the range A..Z (ASCII 65..90). The "if" is converted to a conditional jump to the matching "else" or "endif". If the test passes then the two word hashes are updated. The instruction \*d\&lt;\&gt;a means swap H\[D\] with A. The hash in D\[9\] is a rolling hash but in D\[10\] is cumulative. JMP 9 skips 9 bytes past the commented "else" clause. If the input is not a letter then H\[9\] is moved to H\[10\] and H\[9\] is cleared.
 
 The following results are for the Calgary corpus as a solid archive when supported. Compression is timed in seconds on a 2 GHz T3200.
 
-
         Program             Size    Time   Memory (MB)
         -------          ---------  ----   ------
-        zip -9           1,020,831   0.6     0.5 
+        zip -9           1,020,831   0.6     0.5
         ppmd               804,992   0.6     7.5  (calgary.tar)
         ppmd -m256 -o16    754,243   1.3    62    (calgary.tar)
         ppmonstr           669,497   8      51    (calgary.tar)
         lpaq1 6            682,512   8     195    (calgary.tar)
         lpaq9m 6           686,161   8     198    (calgary.tar)
-        paq9a -6           676,914  12     209 
-        zpaq ocmid.cfg     699,474   8     111 
-        zpaq ocmax.cfg     644,433  20     246 
-        zpaq ocmax.cfg,1   644,320  20     477 
-        paq8l -6           595,474 368     435 
-        paq8px_v67 -6      598,969 469     421 
+        paq9a -6           676,914  12     209
+        zpaq ocmid.cfg     699,474   8     111
+        zpaq ocmax.cfg     644,433  20     246
+        zpaq ocmax.cfg,1   644,320  20     477
+        paq8l -6           595,474 368     435
+        paq8px_v67 -6      598,969 469     421
 
 #### 4.3.8. Crinkler
 
@@ -1556,7 +1507,6 @@ A [run length code](http://en.wikipedia.org/wiki/Run-length_encoding) replaces a
 ### 5.2. LZ77 and Deduplication
 
 In [LZ77](http://en.wikipedia.org/wiki/LZ77_and_LZ78) compression, duplicate strings in the input are replaced by pointers to previous occurrences. LZ77 is not a bijection. For example, given the string:
-
 
         AB..BC..ABC
 
@@ -1586,7 +1536,6 @@ The widely popular [deflate](http://en.wikipedia.org/wiki/DEFLATE) format is use
 
 In the deflate format, pointer offsets range from 1 to 32768 and length from 3 to 258. Literals and lengths are coded in a 286 symbol alphabet which is Huffman coded followed by up to 5 extra uncompressed bits of the length. A length code is followed by an offset from a 30 symbol Huffman coded alphabet followed by up to 13 extra uncompressed bits. Specifically the alphabets are as follows:
 
-
         0..255 = literal byte
         256 = end of data
         257..264 = lengths 3..10
@@ -1599,7 +1548,6 @@ In the deflate format, pointer offsets range from 1 to 32768 and length from 3 t
 
 Lengths are followed by an offset coded from a 30 symbol alphabet:
 
-
         0..3 = offset 1..4
         4..5 = offset 5..8 followed by 1 extra bit
         6..7 = offset 9..16, 2 extra bits
@@ -1609,18 +1557,16 @@ Lengths are followed by an offset coded from a 30 symbol alphabet:
 
 The format allows either a default or a custom Huffman code. The default code lengths are as follows:
 
-
         Literal/length
         0..143 = 8 bits
         144..255 = 9 bits
         256..279 = 7 bits
         280..287 = 8 bits
-      
+
         Offset
         0..29 = 5 bits
 
 If a custom Huffman table is used, then the table is transmitted as a sequence of code lengths. That sequence is itself compressed by run length encoding using another Huffman code to encode the literals and run lengths. It uses a 19 symbol alphabet:
-
 
         0..15 = code lengths of 0..15
         16 = copy the previous code 3..6 times, followed by 2 extra bits
@@ -1630,7 +1576,6 @@ If a custom Huffman table is used, then the table is transmitted as a sequence o
 The Huffman table for these codes are sent as a sequence of up to 19 3-bit numbers. This sequence is further compressed by reordering the sequence so that the values most likely to be 0 (not used) are at the end, and sending the sequence only up to the last nonzero value. A 4 bit number indicates the sequence length. The order is: 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15. All Huffman codes are packed in LSB to MSB order.
 
 zip and gzip take an option -1 through -9 to select compression level at the expense of speed. All options produce compressed data in deflate format which decompresses at the same speed (much faster than compression) with the same algorithm. The difference is that with the higher options, the compressor spends more time looking for encodings that compress better. A typical implementation will keep a list of 3 byte matches (the shortest allowed) in a hash table and test the following data to find the longest match. With a higher option, the compressor will spend more time searching. It is also sometimes possible to improve compression by encoding a literal even if a match is found, if it results in a longer match starting at the next byte. Such testing also increases compression time. [kzip](http://advsys.net/ken/utils.htm) performs an extreme level of optimizations like this. Compressed sizes and compression times on a 2.0 GHz T3200 are shown below for the 14 file Calgary corpus.
-
 
         Program       Size      Time
         ------      ---------   ----
@@ -1666,7 +1611,6 @@ Match offsets are coded by transmitting the binary length of the offset and then
 
 The match/literal flags (literal, match, rep, short rep) are coded using the low bits of the position as context (as with literals) plus the encoding state. The state is one of 12 values and is updated by the following state table:
 
-
                 Next state
         State Lit Mat Rep SRep  Meaning of current state
         ----- --- --- --- ----  ------------------------
@@ -1701,7 +1645,6 @@ The extreme case of ROLZ is to use one element per hash table. In this case, onl
 
 The compressed data contains tag bytes such that the low 2 bits indicate literals and matches as follows:
 
-
       00 = literal
       01 = 1 byte match
       10 = 2 byte match
@@ -1710,7 +1653,6 @@ The compressed data contains tag bytes such that the low 2 bits indicate literal
 A literal of length 1 to 60 is encoded by storing the length - 1 in the upper 6 bits. Longer literals are coded by storing 60..63 in the upper 6 bits to indicate that the length - 1 is encoded in the next 1 to 4 bytes in little-endian (LSB first) format. This is followed by the uncompressed literals.
 
 Matches of length 4 to 11 with offsets of 1 to 2047 are encoded using a 1 byte match. The match length - 4 is stored in the middle 3 bits of the tag byte. The most significant 3 bits of the offset are stored in the upper 3 bits of the tag byte. The lower 8 bits of the offset are stored in the next byte. A match may overlap the area to be copied. Thus, the string "abababa" could be written using a literal "ab" and a match with an offset of 2 and length of 5. This would be encoded as:
-
 
       000001 00  (literal of length 2)
       01100001   (literal 'a')
@@ -1740,13 +1682,12 @@ Compression can be improved by dividing large files into smaller blocks and sear
 
 Dividing large files into fixed sized blocks (typically 8 KB to 64 KB) will not find duplicates between versions in which a small amount of data was inserted or deleted near the beginning because the data afterward would has moved relative to the block boundaries. This problem can be solved by selecting boundaries that depend on a [rolling hash function](http://en.wikipedia.org/wiki/Rolling_hash) over a sliding window. We set a boundary whenever *n* bits of the hash are equal to a fixed value. The average block size will be 2<sup>n</sup>. For example, the following rolling hash function uses a sliding window of 32 bytes and marks a boundary on average every 16 KB when the high 14 bits of the hash are set to 1.
 
-
       uint32_t h = 0;  // rolling hash value
       int c;           // input byte
       const int K = 876543210; // a random 32 bit even number not a multiple of 4
       while ((c = getchar()) != EOF) {
         h = (h + c + 1) * K;
-        if (h >= 0xfffc0000)
+        if (h &gt;= 0xfffc0000)
           mark_boundary();
       }
 
@@ -1759,7 +1700,6 @@ Dictionary methods substitute codes for common strings from a table or dictionar
 [LZW](http://en.wikipedia.org/wiki/LZW) (Lempel-Ziv-Welch) is a dynamic dictionary method. It is used by the UNIX [compress](http://en.wikipedia.org/wiki/Compress) program, [GIF](http://en.wikipedia.org/wiki/Graphics_Interchange_Format) images, and is one of the compressed modes in [TIFF](http://partners.adobe.com/public/developer/en/tiff/TIFF6.pdf) images. The algorithm was patented by both Sperry (later Unisys) in 1981 and by IBM in 1983 when the USPTO did not realize that they were the same algorithm. Unisys was criticized for waiting until GIF became an established standard before demanding royalties from makers of software that could read or write GIF images. Both patents are now expired.
 
 LZW starts with a dictionary of 256 1-byte symbols. It parses the input into the longest possible strings that match a dictionary entry, then replaces the string with its index. After each encoding, that string plus the byte that follows it is added to the dictionary. For example, if the input is ABCABCABCABC then the encoding is as follows:
-
 
          65 = A   (add AB to dictionary as code 256)
          66 = B   (add BC as 257)
@@ -1823,14 +1763,13 @@ Words are typically encoded with bytes from the part of the ASCII set that does 
 
 The following table shows the effect of simple capitalization modeling (using "A" followed by lowercase), space stuffing, and word encoding using XWRT on book1 from the Calgary corpus on 4 compressors. The -f option selects the minimum word frequency for inclusion in the dictionary. The number in parenthesis shows the dictionary size that results. (The exact options are -o -l0 -c -s -n -w -m256 for xwrt 3.2 to turn off other transform options. There is no space or capitalization modeling).
 
-
-                          book1   zip -9     sr2    bzip2 -9 ppmonstr 
-                         -------  -------  -------  -------  -------  
+                          book1   zip -9     sr2    bzip2 -9 ppmonstr
+                         -------  -------  -------  -------  -------
         No transform     768,771  312,502  276,364  232,598  203,247
         Capitalization   785,101  311,696  275,124  231,594  202,650
         Space stuffing   785,393  313,640  275,161  229,988  202,274
         Both             801,723  312,856  273,864  229,861  201,706
-      
+
         xwrt -f3 (4307)  366,323  265,721  246,897  233,928  211,382
         xwrt -f6 (2806)  378,289  267,522  246,760  231,675  208,801
         xwrt -f20 (789)  449,233  278,639  254,227  230,243  204,897
@@ -1854,7 +1793,6 @@ Symbol ranking, or move-to-front (MTF), is a transform in which the alphabet is 
 
 A byte is first Huffman coded and then arithmetic coded. The point of the Huffman code is to reduce the number of arithmetic coding operations for better speed. Suppose the queue contains (c1,c2,c3,n). The coding and next state is as follows:
 
-
         Input    Code        (c1  c2  c3  n) next state
         -----    ----        --------------------------
         Initial              (0,  0,  0,  0)
@@ -1863,10 +1801,9 @@ A byte is first Huffman coded and then arithmetic coded. The point of the Huffma
           c3     111         (c3, c1, c2, 1)
         other c  10cccccccc  (c,  c1, c2, 0)
 
-The bits are coded using a direct context model with a count ranging from 2 to 128 (section 4.1.2). For n ≥ 4, the context is order 1 plus n plus the previous bits of the current symbol. For n \< 4, the model is the same except order 2.
+The bits are coded using a direct context model with a count ranging from 2 to 128 (section 4.1.2). For n ≥ 4, the context is order 1 plus n plus the previous bits of the current symbol. For n \&lt; 4, the model is the same except order 2.
 
 The following comparison is for the Calgary corpus as 14 files compressed separately.
-
 
         Program       Size     Compr Decompression
         ---------   ---------  ----  --------
@@ -1893,7 +1830,6 @@ Modern processes can reorder instructions and execute them in parallel. During c
 
 A [Burrows-Wheeler Transform](http://en.wikipedia.org/wiki/Burrows%E2%80%93Wheeler_transform) sorts the input by its right context. By bringing together characters with similar contexts, the transformed data can be more easily compressed with a fast adapting order 0 model. Shown below is a portion of the Burrows Wheeler transform of book1 from the Calgary corpus (with newlines converted to spaces for clarity). The column in bold is the BWT.
 
-
       BWT block --+    +--- Sorted on this column
                    \  /
                     VV
@@ -1915,7 +1851,7 @@ A [Burrows-Wheeler Transform](http://en.wikipedia.org/wiki/Burrows%E2%80%93Wheel
         besides the habitable inn itself,
         ceived no inhabitant for the spac
          ' by the inhabitants of Caster+
-        ttle <P 61> habitation, and here
+        ttle <p 61=""> habitation, and here
         every human habitation, and the h
         those old-inhabited walls. It was
         ntly to old habits and usages, si
@@ -1946,7 +1882,6 @@ A straightforward sort using a fast sorting algorithm like a [radix sort](http:/
 
 There are fast suffix sorting algorithms that use 5 or 6 times the block size (5n to 6n) in memory. One of the earliest is a suffix tree sorting algorithm developed by Ukkonen (1995), which is *O*(n) but requires 13n-15n memory. The idea is to build a tree in which each path from root node to a leaf node represents one of the n suffixes of the block. Each edge is labeled with a string of one or more bytes (represented as a pair of pointers into the block) Each of the n leaf nodes is a pointer to the start of the suffix. Each internal node except possibly the root node is required to have two or more children (in lexicographical order from left to right). This limits the number of nodes to at most 2n. The algorithm is to build the tree and then output the sorted suffix pointers by a recursive inorder traversal from the root node:
 
-
         traverse(node):
           if the node is a leaf then
             output block[leaf-1]
@@ -1964,7 +1899,6 @@ Ukkonen's algorithm is to start with just a root node and scan the block from le
 
 A [suffix array](http://en.wikipedia.org/wiki/Suffix_array) represents a suffix tree using just the block, the sorted list of pointers, and the longest common prefix (LCP), which is the number of initial bytes shared with the previous suffix after sorting. The suffix array of "BANANA\$" is shown:
 
-
         Index  Suffix  LCP
         -----  ------  ---
           6    $        0
@@ -1979,8 +1913,7 @@ Yuta Mori has [benchmarked](http://homepage3.nifty.com/wpage/benchmark/index.htm
 
 #### 5.5.2. Inverse transform
 
-It is rather surprising that a BWT block can be inverted to recover the original data. The only other information needed is the new position of the original first byte. We are given a BWT string BWT\[0..n-1\] of length n, and the location p (0 ≤ p \< n) of the position of the first byte BWT\[p\]. The algorithm to output the original string is:
-
+It is rather surprising that a BWT block can be inverted to recover the original data. The only other information needed is the new position of the original first byte. We are given a BWT string BWT\[0..n-1\] of length n, and the location p (0 ≤ p \&lt; n) of the position of the first byte BWT\[p\]. The algorithm to output the original string is:
 
         T = sort(BWT)
         Repeat n times:
@@ -1988,7 +1921,6 @@ It is rather surprising that a BWT block can be inverted to recover the original
           move p from the i'th location of c in T to the i'th location of c in BWT
 
 For example, suppose that BWT\[0..5\] = "NNBAAA" is the BWT of "BANANA". as shown. (To simplify the explanation, we omit the \$, but it works the same either way).
-
 
       BWT  Sorted context
          \/
@@ -2001,14 +1933,12 @@ For example, suppose that BWT\[0..5\] = "NNBAAA" is the BWT of "BANANA". as show
 
 Create T\[0..5\] = "AAABNN". We now have:
 
-
                   p
               0 1 2 3 4 5
         BWT = N N B A A A
         T   = A A A B N N
 
 The steps are:
-
 
         output BWT[2] = B
         p is the third A in T. Move to p=5, the third A in BWT.
@@ -2024,83 +1954,22 @@ The steps are:
 
 As an optimization, we may represented the sorted array T solely by the starting position of each of the 256 sequences of byte values, for example A=0, B=3, C=3,..., N=4, O=6. Furthermore, we can construct in advance a list NEXT\[0..n-1\] such that NEXT\[p\] is the next move for p. For example, NEXT\[2\] = 5 would be the first move. To build this list we scan BWT and use T to count the occurrence of each byte value.
 
-
         for i in 0..n-1 do
           NEXT[T[BWT[i]]++] = i
 
 In C++, the inverse BWT looks like this:
 
-
         // Invert and output the BWT in bwt[0...n-1] starting at p
         void invert_BWT(unsigned char *bwt, int n, int p) {
-      
+
           // Collect cumulative counts of bwt:
-          // t[i] = number of bytes < i
+          // t[i] = number of bytes &lt; i
           int t[257]={0}; // cumulative counts
-          for (int i=0; i<n; ++i)
-            ++t[bwt[i]+1];
-          for (int i=1; i<257; ++i)
-            t[i]+=t[i-1];
-          assert(t[256]==n);
-      
-          // Build linked list
-          int *next=calloc(n, sizeof(int));  // linked list
-          assert(next);  // out of memory?
-          for (int i=0; i<n; ++i)
-            next[t[bwt[i]]++]=i;
-          assert(t[255]==n);
-      
-          // Traverse and output list
-          for (int i=0; i<n; ++i) {
-            assert(p>=0 && p<n);
-            putc(bwt[p], out);
-            p=next[p];
-          }
-          free(next);
-        }
-
-#### 5.5.3. bzip2
-
-[bzip2](http://en.wikipedia.org/wiki/Bzip2) is a popular open source BWT based file compressor developed in 1996 by Julian Seward. It takes an option -1 through -9 to select a block size of 100 KB to 900 KB. -9 generally gives the best compression. The compression algorithm is as follows:
-
-1.  The input is run length encoded to remove some (not all) high order redundancy. Sequences of 4 to 255 repeated bytes are coded as the first 4 bytes followed by one byte (0..251) representing the remaining count. For example, "AAAAA" is coded as "AAAA",1.
-2.  BWT.
-3.  Move to front (section 5.4). Each byte is coded as its position in a queue, then moved to the front of the queue. Runs of identical characters thus become runs of zeros.
-4.  Run length encoding of of zeros. The run length is coded in binary in LSB to MSB order by two symbols (RUNA, RUNB) that have values 1 and 2 (instead of 0 and 1). Runs of length 1 through 10 would be coded as 1, 2, 11, 21, 12, 22, 111, 211, 121, 221.
-5.  The symbols RUNA, RUNB, queue positions 1..255 (0 is always run length encoded) and end of data symbol are Huffman coded.
-
-bzip2 uses 2 to 6 Huffman tables, which are selected every 50 symbols to make the code adaptive. The tables are kept in a MTF queue. The selection code is unary coded. A unary code for a number n is n 1 bits and a 0. For example, 4 = 11110.
-
-The Huffman tables are coded as a sequence of lengths. The lengths are delta coded, i.e. as the difference from the previous length. A difference is coded as 0 = 0, 10 = -1, 11 = +1, repeating as needed. A bitmap is used to mark unused queue selection codes, which are omitted from the sequence. The bitmap is divided into 16 16-bit words, where a 0 bit means the code is not used. If all 16 bits are 0, then the word is omitted. One additional 16 bit word is used to mark which words are omitted.
-
-The original bzip was arithmetic coded, which is better suited for a fast adapting model. It was replaced with a Huffman code due to patents (now expired) on arithmetic coding.
-
-#### 5.5.4. BBB
-
-[BBB](index.html#bbb) (big block BWT) is an open source file compressor written by Matt Mahoney in Aug. 2006. It has two innovations: a "slow" mode that allows blocks up to 80% of available memory, and a context mixing model of the BWT sequence. When released, it was top ranked on the large text benchmark among BWT compressors because it was the only program that could fit the 1 GB test file into a single block on a 2 GB machine.
-
-##### 5.5.4.1. Slow Mode BWT
-
-To context sort a large block, it is first divided into 16 smaller blocks of 4-byte pointers which are sorted with wraparound using std::stable_sort() (normally a generic comparison sort such as [quicksort](http://en.wikipedia.org/wiki/Quicksort)). The pointers are then written to 16 temporary files, which are merged to produce the final result.
-
-The inverse transform does not build a linked list, because this takes 4 times as much memory as the block size. Recall that the inverse transform first sorts the bytes in the block into an array T (represented by 256 cumulative counts), and that p points to the next output byte in the block. The steps to be iterated are:
-
-1.  output BWT\[p\]
-2.  if T\[p\] is the i'th occurrence of c in T, then set p to the i'th occurrence of c in BWT.
-
-Normally, step 2 is done by traversing a link in the list NEXT. Instead, BBB searches the block for the i'th occurrence of c. To do this efficiently, it first consults an index that locates every 16'th occurrence of c in BWT to get the approximate location, and searches linearly from there. This index takes 1/4 as much memory as the BWT block.
-
-##### 5.5.4.2. Modeling
-
-BBB uses an order 0 indirect context model (section 4.1.3) followed by 6 SSE stages and bitwise arithmetic coding. The model uses 5 MB of memory. It looks like this:
-
-
-                 0.5                        0.25        0.5
-              + SSE1 ->+                +---->----+ +---->----+
+          for (int i=0; i<n; (int="" *next="calloc(n," ++i)="" ++t[bwt[i]+1];="" and="" assert(next);="" assert(p="" assert(t[255]="=n);" assert(t[256]="=n);" build="" for="" i="1;" i<257;="" i<n;="" int="" linked="" list="" memory?="" next[t[bwt[i]]++]="i;" of="" out="" output="" sizeof(int));="" t[i]+="t[i-1];" traverse="" {="">=0 &amp;&amp; p<n); "aaaa",1.="" "aaaaa"="" "slow"="" ####="" #####="" (0="" (0..251)="" (big="" (instead="" (normally="" (not="" (now="" (represented="" (runa,="" (section="" +="" -="" -1="" -9="" 0="" 0,="" 0.="" 0.25="" 0.5="" 1="" 1).="" 1,="" 1.="" 1..255="" 10="" 100="" 11="+1," 11,="" 111,="" 12,="" 121,="" 16="" 16'th="" 16-bit="" 1996="" 2="" 2,="" 2.="" 2006.="" 21,="" 211,="" 22,="" 221.="" 255="" 256="" 3.="" 4="" 4-byte="" 4.="" 4.1.3)="" 5="" 5.="" 5.4).="" 5.5.3.="" 5.5.4.="" 5.5.4.1.="" 5.5.4.2.="" 50="" 6="" 80%="" 900="" [bbb](index.html#bbb)="" [bzip2](http:="" [quicksort](http:="" a="" adapting="" adaptive.="" additional="" algorithm="" all="" all)="" allows="" always="" among="" an="" and="" approximate="" are="" are:="" arithmetic="" array="" as="" aug.="" available="" based="" bbb="" be="" because="" become="" benchmark="" best="" better="" binary="" bit="" bitmap="" bits="" bitwise="" block="" block,="" block.="" blocks="" build="" bwt="" bwt)="" bwt.="" bwt\[p\]="" by="" byte="" bytes="" bzip="" bzip2="" bzip2)="" c="" c.="" characters="" code="" coded="" coded,="" coded.="" codes,="" coding.="" comparison="" compression="" compression.="" compressor="" compressors="" consults="" context="" could="" count.="" counts),="" cumulative="" data="" delta="" developed="" difference="" divided="" do="" does="" done="" due="" each="" efficiently,="" en.wikipedia.org="" encoded="" encoded)="" encoding="" end="" every="" example,="" expired)="" fast="" file="" files,="" final="" first="" fit="" followed="" follows:="" for="" free(next);="" from="" front="" gb="" generally="" generic="" get="" gives="" has="" have="" high="" huffman="" i'th="" i.e.="" identical="" if="" in="" index="" indirect="" innovations:="" input="" instead,="" into="" inverse="" is="" it="" iterated="" its="" julian="" kb="" kb.="" kept="" large="" length="" length.="" lengths="" lengths.="" like="" linearly="" link="" linked="" list="" list,="" locates="" location,="" looks="" lsb="" machine.="" mahoney="" make="" mark="" matt="" mb="" means="" memory="" memory,="" memory.="" merged="" mixing="" mode="" model="" model.="" modeling="" move="" moved="" msb="" mtf="" much="" n="" needed.="" next="" next.="" normally,="" not="" number="" occurrence="" of="" omitted="" omitted.="" on="" one="" only="" open="" option="" order="" original="" out);="" output="" p="next[p];" patents="" pointers="" points="" popular="" position="" positions="" previous="" produce="" program="" putc(bwt[p],="" queue="" queue,="" queue.="" quicksort)).="" ranked="" recall="" redundancy.="" released,="" remaining="" remove="" repeated="" repeating="" replaced="" representing="" result.="" run="" runa,="" runb)="" runb,="" runs="" searches="" select="" selected="" selection="" sequence="" sequence.="" sequences="" set="" seward.="" single="" size="" size.="" slow="" smaller="" some="" sort="" sorted="" sorts="" source="" sse="" sse1="" stages="" std::stable_sort()="" step="" steps="" such="" suited="" symbol="" symbols="" t="" t,="" t\[p\]="" tables="" tables,="" takes="" temporary="" test="" text="" that="" the="" then="" there.="" this="" this:="" through="" thus="" times="" to="" top="" transform="" traversing="" two="" unary="" unused="" up="" used="" used.="" uses="" using="" values="" was="" when="" where="" which="" wiki="" with="" word="" words="" words,="" would="" wraparound="" written="" zeros.="" }="">+                +----&gt;----+ +----&gt;----+
               |        |                |         | |         |
-        ICM ->+        +-> SSE3 -> SSE4 +-> SSE5 -+-+-> SSE6 -+-> Encoder
+        ICM -&gt;+        +-&gt; SSE3 -&gt; SSE4 +-&gt; SSE5 -+-+-&gt; SSE6 -+-&gt; Encoder
               |        |
-              + SSE2 ->+
+              + SSE2 -&gt;+
                  0.5
 
 The ICM takes a bytewise order 0 context, i.e. just the previous bits of the current byte. Recall that an ICM maps a context to a bit history (an 8 bit state), which is mapped to a slow adapting probability table.
@@ -2117,7 +1986,6 @@ The table below compares the models for bzip2 and BBB on the Calgary corpus with
 
 Note also that compressing all of the data together as a tar file makes compression worse. As mentioned, BWT is poorly suited for mixed data types.
 
-
         Program      Calgary  Compr  Decomp (seconds)  calgary.tar
         --------     -------  -----  ------            -----------
         bzip2 -9     828,347   0.68  0.42              860,097
@@ -2132,15 +2000,13 @@ Recall that a suffix array (SA) is a list of pointers to the suffixes of a strin
 
 MSufSort v2 actually calculates the inverse suffix array (ISA). The ISA lists the lexicographical rank of each character in the string. For example, the ISA of "BANANA\$" is (4,3,6,2,5,1,0). There is a simple algorithm for converting an ISA to an SA:
 
-
       for each i in 0..n-1 do
         SA[ISA[i]] = i
 
 However, because SA and ISA each require 4n memory, the inversion is typically done in place. This can be achieved by using one bit of each element (such as the sign bit) to mark those that have already been moved (Puglisi, 2005).
 
-
       for i from 0 to n-1 do
-        if ISA[i] > 0
+        if ISA[i] &gt; 0
           start := i
           suff := i
           rank := ISA[i] - 1
@@ -2157,7 +2023,6 @@ SA sorting based on comparison sorts have worst case run times of *O*(n<sup>2</s
 MSufSort v2 is faster in practice than a suffix tree, and uses less memory, which allows for better compression because blocks can be larger. However its run time is difficult to analyze because of its complexity.
 
 MSufSort v2 begins by partially sorting the suffixes by their first two characters using a counting sort and storing the result as a stack of 64K linked lists reading right to left in the input string. To save space, the list pointers are overlayed on the ISA, and the head of each list is stored in a separate stack which is popped in lexicographical order. If a list contains only one element, then it is replaced by its rank in the ISA. The sign bit is used to distinguish ranks from pointers. If a list has more than one element, then that list is split into 64K new lists by a counting sort keyed on the next two characters, and the head of each list is pushed on the stack maintaining lexicographical order. Each stack entry has a head pointer and a suffix length. ~ denotes the last element in a list. For example:
-
 
       i       0  1  2  3  4  5  6                        Stack
               B  A  N  A  N  A  $  Input string
@@ -2181,25 +2046,21 @@ The open source [dark](http://darchiver.narod.ru/) compressor by Dmitry Malyshev
 
 Itoh-Tanaka classifies each input byte by whether or not it is larger than the byte following it. For example:
 
-
              0  1  2  3  4  5  6
       Input: B  A  N  A  N  A  $
       Type:  L  S  L  S  L  L  S
 
 We denote a character as type L if it is lexicographically larger than the byte after it and S (smaller) if it is smaller or equal. Itoh-Tanaka sorts the S characters using ordinary string comparison, then induces the sort order of the L bytes in a single pass. The first step is to put the unsorted type S characters into the suffix array, SA. We note that SA has 256 buckets plus the terminating sentinel, and furthermore each bucket is divided into two parts with all of the L bytes on the left and S on the right. Thus:
 
-
       SA:  $={6} A={- 1 3} B={-} N={- -}
 
 Next we sort the right halves of all of the buckets that have two or more type S symbols. Itoh and Tanaka use a [multikey quicksort](http://en.wikipedia.org/wiki/Quicksort#Variants) although any string sorting algorithm could be used. Recall that the quicksort algorithm picks one element at random, called a pivot, then moves all elements smaller than the pivot to the left side of the array and all others to the right side, with the pivot in between. Then it recursively quicksorts the two halves. In a multikey quicksort, the array is divided into three parts (less, equal, greater) based on the first character of the string. The left and right parts are recursively sorted, and the middle part is recursively sorted using the next character of the string as the sort key, similar to a radix sort. After sorting we have:
-
 
       SA:  $={6} A={- 3 1} B={-} N={- -}
 
 We now have enough information in SA to induce the rest of the elements. We can use the fact that when the order of two suffixes in SA is known and they are both preceded by the same character, then those two longer suffixes must also be in the same order. For example, if we know that suffix 6 (\$) comes before 4 (NA\$) and both are preceded by "A", then it must be the case that suffix 5 (A\$) comes before 3 (ANA\$).
 
 The procedure for the induced sort is to scan SA left to right. For each pointer already filled in, we look at the character to its left. If it is type L then we place it in the leftmost available position in the appropriate bucket. For example:
-
 
        SA:  $={6} A={- 3 1} B={-} N={- -}
          Scan 6. Input[5] = 'A' is type L, so we put 5 in bucket A.
@@ -2242,12 +2103,11 @@ The idea is to divide the input string into a set of smaller strings such that t
 
 Recall that the inverse BWT is to use a counting sort to calculate T=sort(BWT) and then to build and traverse a linked list from the i'th occurrence of c in T to the i'th occurrence of c in BWT. In a BWT, this linked list usually forms a single loop that returns to the initially transmitted index when complete. (A repeating string will have multiple loops but will decode the same way). In the BWTS, the list forms one loop for each Lyndon word. The end of each word is detected by traversing the list back to its start. The next loop starts at the first unused element. The Lyndon words are restored right to left. For example, we compute the BWTS of "BANANA" by sorting the rotations of its 4 Lyndon words, and taking the last character of the sorted column as the BWTS:
 
-
                    B                B
-                    
+
       B            AN               AN          A                    A
       A  Lyndon        rotations    NA  sort    AN  last character   N
-      N  ------->      ---------->      ----->  AN  ---------------> N
+      N  -------&gt;      ----------&gt;      -----&gt;  AN  ---------------&gt; N
       A            AN               AN          B                    B
       N                             NA          NA                   A
       A                                         NA                   A
@@ -2256,7 +2116,6 @@ Recall that the inverse BWT is to use a counting sort to calculate T=sort(BWT) a
 (When sorting, string comparison wraps around. Thus, B would fall between BA and BC).
 
 To compute the inverse BWTS, we construct a linked list just like with a BWT.
-
 
       i  T  BWTS  Next
       -  -  ----  ----
@@ -2271,11 +2130,10 @@ The linked list has 4 cycles: (0), (1,4), (2,5), (3). Reversing the order of the
 
 A BWTS is 4 bytes smaller than a BWT. Experimentally, the effect on compression is small. The following table shows the effect of a BWT and BWTS followed by encoding using an adaptive order 0 coder (fpaq0p, learning rate 1/32), and an indirect order 0 model (fpaq0f2). For BWT, MSufSort 3.1.1 was used. It adds a 4 byte starting index to the beginning. For BWTS, the [BWTS](http://bijective.dogma.net/compresa.htm) program by Scott was used with BLOCKSIZE set to 4000000 in the source code. In both cases, the input file is sorted in a single block. The test files are calgary.tar (mixed data types) and book1 from the Calgary corpus (uniform data).
 
-
       File         Encoder       BWT      BWTS
       -----------  -------     -------  -------
-      book1        fpaq0p      244,106  244,096        
-      calgary.tar  fpaq0p      985,906  985,885      
+      book1        fpaq0p      244,106  244,096
+      calgary.tar  fpaq0p      985,906  985,885
       book1        fpaq0f2     220,338  220,344
       calgary.tar  fpaq0f2     845,526  845,549
 
@@ -2295,8 +2153,6 @@ Eventually this fails because any noise (which is not compressible) in the predi
 
 The images below show the effects of 3 passes of delta coding horizontally and vertically of the image [lena.bmp](../lena/lena.bmp) (a widely used benchmark image). The original image is in BMP format, which consists of a 54 byte header and a 512 by 512 array of pixels, scanned in rows starting at the bottom left. Each pixel is 3 bytes with the numbers 0..255 representing the brightness of the blue, green, and red components. The image is delta coded by subtracting the pixel value to the left of the same color, and again on the result by subtracting the pixel value below. (The order of the two encodings does not matter). To show the effects better, 128 is added to all pixel values (which does not affect compression). Thus, a pixel equal to its neighbors appears medium gray.
 
-<div class="centered">
-
 ![Lena](../lena/lena.bmp)
 
 Original image
@@ -2313,10 +2169,7 @@ Delta coded twice.
 
 Delta coded 3 times.
 
-</div>
-
 The original image is 786,486 bytes (with or without delta coding). The following table shows the compressed sizes when compressed with an order 0 indirect context model (ICM-0), with each of the 3 colors compressed in a separate stream.
-
 
                     ICM-0
                    -------
@@ -2329,7 +2182,7 @@ For comparison, [Image Magick](http://www.imagemagick.org/) compresses to PNG fo
 
 Details: The ICM-0 model was implemented in ZPAQ 1.10 using the following configuration:
 
-comp 0 0 0 0 1 0 icm 7 (indirect context model using 2<sup>7+6</sup> bytes) hcomp b++ a=b a== 3 if (b is 0,1,2 depending on color) a=0 b=0 endif a\<\<= 9 \*d=a halt (context is color in bits 10..9 + order 0) post 0 end
+comp 0 0 0 0 1 0 icm 7 (indirect context model using 2<sup>7+6</sup> bytes) hcomp b++ a=b a== 3 if (b is 0,1,2 depending on color) a=0 b=0 endif a\&lt;\&lt;= 9 \*d=a halt (context is color in bits 10..9 + order 0) post 0 end
 
 #### 5.6.2. Color Transform
 
@@ -2339,13 +2192,13 @@ lena.bmp can be compressed to 499,139 bytes by performing the color transform (r
 
 A linear filter is a [finite impulse response](http://en.wikipedia.org/wiki/Finite_impulse_response) filter with n taps that predicts a sample x<sub>i</sub> in the sequence x<sub>1</sub>x<sub>2</sub>... as follows:
 
-> prediction = Σ<sub>j=1..n</sub> w<sub>j</sub> x<sub>i-j</sub>
+&gt; prediction = Σ<sub>j=1..n</sub> w<sub>j</sub> x<sub>i-j</sub>
 
 where w<sub>j</sub> is called the j'th coefficient. A delta filter is the special case of the coefficient array n = 1, **w** = (1). Two passes of a delta filter is equivalent to n = 2, **w** = (2, -1), and 3 passes is equivalent to n = 3, **w** = (3, -3, 1).
 
 An [adaptive filter](http://en.wikipedia.org/wiki/Kernel_adaptive_filter) is a linear filter whose coefficients are adjusted to reduce prediction errors. A simple update rule is:
 
-> w<sub>j</sub> := w<sub>j</sub> + λx<sub>j-i</sub>(x<sub>i</sub> - prediction), j = 1..n
+&gt; w<sub>j</sub> := w<sub>j</sub> + λx<sub>j-i</sub>(x<sub>i</sub> - prediction), j = 1..n
 
 where λ is the learning rate. The update rule is unstable because of a positive feedback loop: when the error is large, it can lead to large updates which could increase the error even more. An adaptive filter must compensate by limiting the magnitudes of the weights and updates.
 
@@ -2408,7 +2261,6 @@ Use of GIF was discouraged due to a patent on LZW, which is now expired.
 
 PNG is compressed by predictive filtering (section 5.6) followed by deflate (section 5.2.2). There are 5 filters which can be selected for each scan line. The image is scanned left to right starting at the top. Let A, B, and C be the previously coded neighboring pixels of the predicted pixel x:
 
-
         C B
         A x
 
@@ -2432,29 +2284,29 @@ The 5 possible predicted values are 0, A, B, (A+B)/2, or Paeth. The Paeth filter
 
 The color transform from RGB (red, green, blue) to YCbCr is:
 
-> Y = 0.299 R + 0.587 G + 0.114 B (black-white)\
-> Cb = 128 - 0.168736 R - 0.331264 G + 0.5 B (yellow-blue)\
-> Cr = 128 + 0.5 R - 0.418688 G - 0.081312 B (green-red)\
+&gt; Y = 0.299 R + 0.587 G + 0.114 B (black-white)\
+&gt; Cb = 128 - 0.168736 R - 0.331264 G + 0.5 B (yellow-blue)\
+&gt; Cr = 128 + 0.5 R - 0.418688 G - 0.081312 B (green-red)\
 
 The eye is less sensitive to fine detail in Cb and Cr than in Y, so these two are (optionally) downsampled 2 to 1 by averaging 2 by 2 blocks of pixels into 1 pixel. The inverse transform is:
 
-> R = Y + 1.402(Cr - 128)\
-> G = Y - 0.34414(Cb - 128) - 0.71414(Cr - 128)\
-> B = Y + 1.772(Cb - 128)\
+&gt; R = Y + 1.402(Cr - 128)\
+&gt; G = Y - 0.34414(Cb - 128) - 0.71414(Cr - 128)\
+&gt; B = Y + 1.772(Cb - 128)\
 
 The [DCT](http://en.wikipedia.org/wiki/Discrete_cosine_transform#Multidimensional_DCTs) represents 8 by 8 blocks of pixels in the spatial frequency domain. The 64 DCT coefficients S<sub>uv</sub>, u, v in 0..7, of the 8 by 8 pixel block S<sub>xy</sub>, x, y in 0..7, are computed as follows:
 
-> S<sub>uv</sub> = α(u)α(v) Σ<sub>x=0..7</sub>Σ<sub>y=0..7</sub> S<sub>xy</sub> cos\[π/8 (x+1/2) u\] cos\[π/8 (y+1/2) v\]
+&gt; S<sub>uv</sub> = α(u)α(v) Σ<sub>x=0..7</sub>Σ<sub>y=0..7</sub> S<sub>xy</sub> cos\[π/8 (x+1/2) u\] cos\[π/8 (y+1/2) v\]
 
 where α(0) = 1/8<sup>1/2</sup> and α(1..7) = 1/4 are normalizing factors. u is the horizontal spatial frequency and v is the vertical spatial frequency. The image below shows the contribution of each of the 64 S<sub>uv</sub> DCT coefficients to an 8 by 8 pixel block with u reading across and v reading down. The S<sub>00</sub> coefficient is at the top left.
 
-![DCT JPEG](250px-Dctjpeg.png) <img src="220px-JPEG_ZigZag.png" width="256" height="256" alt="JPEG ZigZag" />
+![DCT JPEG](250px-Dctjpeg.png)
 
 Left: 8 by 8 DCT (from [Wikipedia](http://en.wikipedia.org/wiki/Discrete_cosine_transform#Multidimensional_DCTs)). Right: zig-zag encoding order of the S<sub>uv</sub> coefficients (from [Wikipedia](http://en.wikipedia.org/wiki/JPEG)).
 
 The inverse DCT has the same form:
 
-> S<sub>xy</sub> = α(x)α(y) Σ<sub>u=0..7</sub>Σ<sub>v=0..7</sub> S<sub>uv</sub> cos\[π/8 (u+1/2) x\] cos\[π/8 (v+1/2) y\]
+&gt; S<sub>xy</sub> = α(x)α(y) Σ<sub>u=0..7</sub>Σ<sub>v=0..7</sub> S<sub>uv</sub> cos\[π/8 (u+1/2) x\] cos\[π/8 (v+1/2) y\]
 
 Each of the 64 coefficients in Y and the 64 in Cb and Cr are quantized by dividing by one of 128 values from two quantization tables and rounding. Because the eye is less sensitive to high spatial frequencies (u and v large), especially in the two chroma components, these divisors can be larger.
 
@@ -2496,8 +2348,6 @@ Left: Cb only. Right: Cr only.
 
 The images below separate some of the different frequency coefficients.
 
-<div class="centered">
-
 ![Lena DC](../lena/lenadc.jpg)
 
 S<sub>00</sub> (DC)
@@ -2509,8 +2359,6 @@ First two AC coefficients. Left: S<sub>01</sub>. Right: S<sub>10</sub>. Note tha
 ![Lena UV 20](../lena/lenauv02.jpg) ![Lena UV 11](../lena/lenauv11.jpg)
 
 Left: S<sub>20</sub>. Right: S<sub>11</sub>.
-
-</div>
 
 The following image illustrates the eye's insensitivity to fine detail in Cb and Cr. All of the 63 AC coefficients in Cb and Cr are set to 0, and yet the effect is barely noticeable. Compare with S<sub>00</sub> above when the Y AC coefficients are also removed.
 
@@ -2524,22 +2372,22 @@ Even though JPEG is already compressed, there are lossless algorithms that can i
 
 ##### 6.1.6.1. Stuffit
 
-On Jan. 7, 2005, Darryl Lovato of Allume (now Smith Micro) [announced](http://groups.google.com/group/comp.compression/browse_frm/thread/89bf6a1032ef2f98/c82f03a2b2892c11?lnk=gst&q=stuffit+jpeg#c82f03a2b2892c11) that their [Stuffit](http://www.stuffit.com/) archiver would compress JPEG files by 30%. Until then, it was widely believed that JPEG files could not be compressed further because they were already compressed. Indeed, most compression algorithms will not compress JPEG files more than about 1 to 2%. On the [ACT benchmark](http://compression.ca/act/act-jpeg.html) by Jeff Gilchrist, an early version compressed 3 test images by 25% to 30%. The [Maximum Compression JPEG benchmark](http://www.maximumcompression.com/data/jpg.php) gives similar results for newer versions.
+On Jan. 7, 2005, Darryl Lovato of Allume (now Smith Micro) [announced](http://groups.google.com/group/comp.compression/browse_frm/thread/89bf6a1032ef2f98/c82f03a2b2892c11?lnk=gst&amp;q=stuffit+jpeg#c82f03a2b2892c11) that their [Stuffit](http://www.stuffit.com/) archiver would compress JPEG files by 30%. Until then, it was widely believed that JPEG files could not be compressed further because they were already compressed. Indeed, most compression algorithms will not compress JPEG files more than about 1 to 2%. On the [ACT benchmark](http://compression.ca/act/act-jpeg.html) by Jeff Gilchrist, an early version compressed 3 test images by 25% to 30%. The [Maximum Compression JPEG benchmark](http://www.maximumcompression.com/data/jpg.php) gives similar results for newer versions.
 
-According to [U.S. Patent 7,502,514](http://www.google.com/patents?vid=USPAT7502514), filed Jan. 4, 2005, the compressor uses a transform that partially decompresses the JPEG image back to the quantized DCT coefficients, undoing all of the lossless steps. These values are then compressed with a proprietary model. Some details are described in the patent. There are separate models for S<sub>00</sub> (the DC coefficient), S<sub>0v</sub>, S<sub>u0</sub> (DC in one dimension), and S<sub>uv</sub> for u, v \> 0. The DC coefficient is modeled with a predictive filter. The decompresser decompresses the coefficients and inverts the transform by repeating the normal lossless JPEG compression steps to restore the original image. JPEG encoding from the DCT coefficients onward is deterministic, so the result is bitwise identical. The patent was issued to Lovato and Yaakov Gringeler. Gringeler was the developer of the (now unsupported) [Compressia](http://www.softnu.com/compressia-1.0-beta-1.html) archiver.
+According to [U.S. Patent 7,502,514](http://www.google.com/patents?vid=USPAT7502514), filed Jan. 4, 2005, the compressor uses a transform that partially decompresses the JPEG image back to the quantized DCT coefficients, undoing all of the lossless steps. These values are then compressed with a proprietary model. Some details are described in the patent. There are separate models for S<sub>00</sub> (the DC coefficient), S<sub>0v</sub>, S<sub>u0</sub> (DC in one dimension), and S<sub>uv</sub> for u, v \&gt; 0. The DC coefficient is modeled with a predictive filter. The decompresser decompresses the coefficients and inverts the transform by repeating the normal lossless JPEG compression steps to restore the original image. JPEG encoding from the DCT coefficients onward is deterministic, so the result is bitwise identical. The patent was issued to Lovato and Yaakov Gringeler. Gringeler was the developer of the (now unsupported) [Compressia](http://www.softnu.com/compressia-1.0-beta-1.html) archiver.
 
 ##### 6.1.6.2. PAQ
 
 PAQ versions beginning with [PAQ7](paq.html#paq7) in Dec. 2005 also include a JPEG model for baseline images (but not the less common progressive mode). Both PAQ and Stuffit compress to about the same size, but the PAQ compressor is much slower. PAQ is open source, so its algorithm can be described in better detail. It uses a context model instead of a transform. The context model decodes the image back to the DCT coefficients like the Stuffit algorithm, but instead this information is used as context to predict the Huffman coded data for both compression and decompression without a transform. The PAQ algorithm is not patented.
 
-The PAQ model has evolved over time but all versions work basically the same way. In [paq8px_v67](http://encode.dreamhosters.com/showthread.php?t=342&page=19) released in Nov. 2009, the Huffman codes are predicted using 28 indirect context models. These are mixed with 3 mixers. The output of those 3 are adaptively mixed and passed through 2 SSE stages and then arithmetic encoded. All contexts are computed on Huffman code boundaries and combined with earlier bits in the same Huffman code.
+The PAQ model has evolved over time but all versions work basically the same way. In [paq8px_v67](http://encode.dreamhosters.com/showthread.php?t=342&amp;page=19) released in Nov. 2009, the Huffman codes are predicted using 28 indirect context models. These are mixed with 3 mixers. The output of those 3 are adaptively mixed and passed through 2 SSE stages and then arithmetic encoded. All contexts are computed on Huffman code boundaries and combined with earlier bits in the same Huffman code.
 
 The most important context is the combination of the component (Y, Cb, Cr) and the u,v coordinates (horizontal and vertical spatial frequency) to one of 192 values. JPEG uses effectively only 4 values because it uses the same Huffman tables for Cb and Cr, and the same tables for all 63 AC components. The PAQ model distinguishes them. Coefficients with large u and v tend to be smaller. Note that what is being modeled is a Huffman code representing a run of zeros along a zig-zag path followed by a nonzero coefficient with extra uncompressed bits appended.
 
 The second most important context is a prediction based on the partial DCT in one dimension of the 8 pixels along each of the two adjacent edges in the neighboring 8 by 8 blocks to the left and above. This model was added by Jan Ondrus beginning in July 2007 (starting with paq8fthis). (Ondrus, 2009). The model reflects the constraint that neighboring pixels in adjacent blocks should have similar values. More precisely, the 1 dimensional vertical DCT of the two adjacent columns of 8 pixels in two horizontally adjacent blocks should have similar values. Likewise, the horizontal DCT of adjacent rows of pixels in vertically adjacent blocks should be similar. A partial DCT is computed using one of the two summations in the DCT equation above, for example in the horizontal direction:
 
-> S<sub>u</sub> = α(u) Σ<sub>x=0..7</sub> S<sub>x</sub> cos\[π/8 (x+1/2) u\],\
-> where α(0) = 1/8<sup>1/2</sup>, α(u) = 1/4, u \> 0.
+&gt; S<sub>u</sub> = α(u) Σ<sub>x=0..7</sub> S<sub>x</sub> cos\[π/8 (x+1/2) u\],\
+&gt; where α(0) = 1/8<sup>1/2</sup>, α(u) = 1/4, u \&gt; 0.
 
 At the beginning of a block, the context is computed for the two neighboring blocks. For the block to the left, the DCT is inverted in the horizontal direction producing 8 columns each containing a DCT of the 8 pixels in each column. The rightmost column coefficients C<sub>70</sub>..C<sub>77</sub> provide the context. For each coefficient S<sub>uv</sub> being predicted, only the coefficient C<sub>7v</sub> of the neighboring block is used as context. Furthermore, the context C<sub>7v</sub> is updated by computing the partial inverse DCT of the current block in the horizontal direction and incrementally subtracting from C<sub>7v</sub> the coefficient of the leftmost column, S<sub>0v</sub>. Thus, C<sub>70</sub>..C<sub>77</sub> represents at all times the difference between the vertical DCT of the two neighboring columns of pixels. For a smooth image, these coefficients will all tend toward small values as the higher frequency coefficients of the current block are coded. A similar calculation is done on the top row of the current block and the bottom row of the block above.
 
@@ -2554,7 +2402,7 @@ WinZIP uses a transform to partially decode a JPEG image back to the DCT coeffic
 The WinZIP algorithm describes 3 functions used to compute contexts:
 
 - **sum(S<sub>uv</sub>)** or sum(u,v) predicts the magnitude of S<sub>uv</sub> based on the magnitude of higher frequency coefficients in the same block. sum(u,v) is the sum of the quantized absolute values of all previously coded coefficients S<sub>u..7,v..7</sub> in the lower right corner of the coefficient array. For example sum(5,6) = \|S<sub>57</sub>/Q<sub>57</sub>\| + \|S<sub>66</sub>/Q<sub>66</sub>\| + \|S<sub>67</sub>/Q<sub>67</sub>\| + \|S<sub>76</sub>/Q<sub>75</sub>\| + \|S<sub>77</sub>/Q<sub>77</sub>\| where Q<sub>uv</sub> is the quantization scale factor of S<sub>uv</sub>. Coefficients are represented in the JPEG as integers S<sub>uv</sub>/Q<sub>uv</sub>.
-- **avg(u,v)** predicts the magnitude of S<sub>uv</sub> based on the neighboring blocks L to the left of S and U up. avg(u,v) is the average of \|U<sub>u,v</sub>\|, \|U<sub>u,v-1</sub>\|, \|U<sub>u-1,v</sub>\|, \|U<sub>u-1,v-1</sub>\|, \|L<sub>u,v</sub>\|, \|L<sub>u,v-1</sub>\|, \|L<sub>u-1,v</sub>\|, and \|L<sub>u-1,v-1</sub>\|. (The specification implies \|U<sub>u,v</sub>\|, \|U<sub>u,v-1</sub>\|, \|U<sub>u-1,v</sub>\|, \|U<sub>u-1,v-1</sub>\|, and 4\|L<sub>uv</sub>\|, but this is probably a typo. Source code to confirm is not available). The context only applies where u \> 0 and v \> 0. On the top and left edges of the image, nonexistent U<sub>uv</sub> or L<sub>uv</sub> are omitted from the average.
+- **avg(u,v)** predicts the magnitude of S<sub>uv</sub> based on the neighboring blocks L to the left of S and U up. avg(u,v) is the average of \|U<sub>u,v</sub>\|, \|U<sub>u,v-1</sub>\|, \|U<sub>u-1,v</sub>\|, \|U<sub>u-1,v-1</sub>\|, \|L<sub>u,v</sub>\|, \|L<sub>u,v-1</sub>\|, \|L<sub>u-1,v</sub>\|, and \|L<sub>u-1,v-1</sub>\|. (The specification implies \|U<sub>u,v</sub>\|, \|U<sub>u,v-1</sub>\|, \|U<sub>u-1,v</sub>\|, \|U<sub>u-1,v-1</sub>\|, and 4\|L<sub>uv</sub>\|, but this is probably a typo. Source code to confirm is not available). The context only applies where u \&gt; 0 and v \&gt; 0. On the top and left edges of the image, nonexistent U<sub>uv</sub> or L<sub>uv</sub> are omitted from the average.
 - **bdr(u,v)** is a predictor for coefficients S<sub>u0</sub> and S<sub>0v</sub> for AC coefficients where avg(u,v) does not apply. It uses the general principle that L<sub>uv</sub> predicts S<sub>uv</sub> when u is even and -S<sub>uv</sub> when u is odd. Likewise, U<sub>uv</sub> predicts S<sub>uv</sub> when v is even and -S<sub>uv</sub> when v is odd. The prediction is weaker at higher frequencies so it is used only for u = 0 or v = 0. The predictor is:\
   bdr(0,v) = L<sub>0v</sub> - L<sub>1v</sub> - S<sub>1v</sub>.\
   bdr(u,0) = U<sub>u0</sub> - U<sub>u1</sub> - S<sub>u1</sub>.
@@ -2570,7 +2418,6 @@ Coefficients are represented using a variable length code of the form (zero, piv
 - sign = 0 if positive, 1 if negative.
 
 For example:
-
 
         Number  zero pivot range magnitude sign
         ------  ---- ----- ----- --------- ----
@@ -2593,21 +2440,21 @@ For each block, the position of the first nonzero coefficient is coded as an ord
 - For the pivot bit: as above with 7 and 5 levels instead of 6 and 3 respectively.
 - For the range: the bit position, whether u = 0, whether v = 0, cat(sum(u,v), 9) and either cat(bdr(u,v), 9) or (cat(avg(u,v), 9).
 - For the magnitude: whether u = 0, whether v = 0, and cat(zigzag(u,v)-4, 6), where zigzag(u,v) means the position of S<sub>uv</sub> in zigzag order from 0 to 63.
-- For the sign bit: a prediction is computed as +, -, or 0. If 0, then the sign bit is coded with fixed probability 1/2. Otherwise the prediction, u and v are the context. A prediction is made only for u, v \< 2. For u = 0 or v = 0, the prediction is the sign of bdr(u,v). For u = 1, the prediction is the sign of U<sub>1v</sub>. For v = 1, the prediction is the sign of L<sub>u1</sub>. For S<sub>11</sub> the prediction is the sign of both U<sub>11</sub> and L<sub>11</sub> if they are the same, or 0 if they differ.
+- For the sign bit: a prediction is computed as +, -, or 0. If 0, then the sign bit is coded with fixed probability 1/2. Otherwise the prediction, u and v are the context. A prediction is made only for u, v \&lt; 2. For u = 0 or v = 0, the prediction is the sign of bdr(u,v). For u = 1, the prediction is the sign of U<sub>1v</sub>. For v = 1, the prediction is the sign of L<sub>u1</sub>. For S<sub>11</sub> the prediction is the sign of both U<sub>11</sub> and L<sub>11</sub> if they are the same, or 0 if they differ.
 
 The DC coefficient is predicted by the weighted average of predictions p<sub>U</sub> from the block above and p<sub>L</sub> from the block to the left.
 
-> prediction = (w<sub>U</sub>p<sub>U</sub> + w<sub>L</sub>p<sub>L</sub>) / (w<sub>U</sub> + w<sub>L</sub>).
+&gt; prediction = (w<sub>U</sub>p<sub>U</sub> + w<sub>L</sub>p<sub>L</sub>) / (w<sub>U</sub> + w<sub>L</sub>).
 
 The prediction is estimated from the neighboring block and the gradient given by the first AC coefficient of both blocks.
 
-> p<sub>U</sub> = U<sub>00</sub> - 2.2076(U<sub>01</sub> + S<sub>01</sub>)\
-> p<sub>L</sub> = L<sub>00</sub> - 2.2076(L<sub>10</sub> + S<sub>10</sub>)\
+&gt; p<sub>U</sub> = U<sub>00</sub> - 2.2076(U<sub>01</sub> + S<sub>01</sub>)\
+&gt; p<sub>L</sub> = L<sub>00</sub> - 2.2076(L<sub>10</sub> + S<sub>10</sub>)\
 
 The prediction weights account for the smoothness of the image in the horizontal and vertical directions. This is indicated by the absence of high frequency coefficients in the predicted direction.
 
-> w<sub>U</sub> = 2<sup>-\|Σ<sub>i=1..7</sub>(\|U<sub>i0</sub>\| - \|S<sub>i0</sub>\|)\|</sup>\
-> w<sub>L</sub> = 2<sup>-\|Σ<sub>i=1..7</sub>(\|L<sub>0i</sub>\| - \|S<sub>0i</sub>\|)\|</sup>\
+&gt; w<sub>U</sub> = 2<sup>-\|Σ<sub>i=1..7</sub>(\|U<sub>i0</sub>\| - \|S<sub>i0</sub>\|)\|</sup>\
+&gt; w<sub>L</sub> = 2<sup>-\|Σ<sub>i=1..7</sub>(\|L<sub>0i</sub>\| - \|S<sub>0i</sub>\|)\|</sup>\
 
 The DC coefficient prediction error is coded as above. The context for the zero, pivot, range, and magnitude is cat(sum(0,0), 13). The context for the sign is the 3 bits from the signs of the two neighboring DC signs and the sign of the prediction.
 
@@ -2635,14 +2482,13 @@ It should be noted that the IBM model and coder was developed for encoding binar
 
 PackJPG uses a simple order 1 context model and arithmetic coder to encode the DCT coefficients. However, it changes the scan order. First, the image is divided into 4 approximately equal sized sets of blocks representing regions of high and low detail as indicated by the EOB (end of block) value. EOB indicates the last nonzero coefficient in zigzag order. EOB tends to be higher in parts of the image with a lot of fine detail. Each set of blocks is compressed as a separate stream.
 
-Within each EOB set, the S<sub>uv</sub> coefficients are encoded as separate streams. Instead of encoding the coefficients within one block in zigzag order, the scan order is from block to block for the same value of u, v, and EOB category. The scan direction depends on u and v. If u \> v (in the upper right corner of uv space in the first figure in [section 6.1.5)](#Section_615), then S<sub>uv</sub> represents a low spatial frequency in the vertical direction and the image is scanned in columns because these coefficients are more likely to be correlated with their neighbors in the vertical direction. If u \< v (lower left corner of uv space), then the image is scanned horizontally. If u = v (on the diagonal in uv space, including the DC coefficient), then the image is scanned in a meandering path described by a [Hilbert curve](http://en.wikipedia.org/wiki/Hilbert_curve). In a Hilbert curve, the image is divided into 4 quadrants and scanned in a U shaped path. Each quadrant is further subdivided and scanned recursively, for example:
-
+Within each EOB set, the S<sub>uv</sub> coefficients are encoded as separate streams. Instead of encoding the coefficients within one block in zigzag order, the scan order is from block to block for the same value of u, v, and EOB category. The scan direction depends on u and v. If u \&gt; v (in the upper right corner of uv space in the first figure in [section 6.1.5)](#Section_615), then S<sub>uv</sub> represents a low spatial frequency in the vertical direction and the image is scanned in columns because these coefficients are more likely to be correlated with their neighbors in the vertical direction. If u \&lt; v (lower left corner of uv space), then the image is scanned horizontally. If u = v (on the diagonal in uv space, including the DC coefficient), then the image is scanned in a meandering path described by a [Hilbert curve](http://en.wikipedia.org/wiki/Hilbert_curve). In a Hilbert curve, the image is divided into 4 quadrants and scanned in a U shaped path. Each quadrant is further subdivided and scanned recursively, for example:
 
         1        4
         |        |  (Quadrant scan order)
         |        |
         2--------3
-      
+
         2  1 16 15
         3  4 13 14  (Scan order within quadrants)
         6  5 12 11
@@ -2736,19 +2582,19 @@ Ogg is a free, open source container for the Vorbis audio format. At a bit rate 
 
 The [MDCT](http://en.wikipedia.org/wiki/Modified_discrete_cosine_transform) computes N frequency coefficients from 2N samples x<sub>0</sub>..x<sub>2N-1</sub> in 2 adjacent blocks. The overlap is necessary to prevent artifacts where the blocks join together. The coefficients are computed:
 
-> X<sub>k</sub> = Σ<sub>i=0..2N-1</sub> w<sub>i</sub> x<sub>i</sub> cos\[(π/N)(i + (N+1)/2)(k + 1/2)\], k = 0..N-1
+&gt; X<sub>k</sub> = Σ<sub>i=0..2N-1</sub> w<sub>i</sub> x<sub>i</sub> cos\[(π/N)(i + (N+1)/2)(k + 1/2)\], k = 0..N-1
 
 The coefficients X<sub>k</sub> represent frequencies ranging from 1/2πN up to the Nyquist rate 1/2. The inverse transform (IMDCT) has the same form:
 
-> y<sub>i</sub> = (w<sub>i</sub>/N) Σ<sub>k=0..N-1</sub> X<sub>k</sub> cos\[(π/N)(i + (N+1)/2)(k + 1/2)\], i = 0..2N-1
+&gt; y<sub>i</sub> = (w<sub>i</sub>/N) Σ<sub>k=0..N-1</sub> X<sub>k</sub> cos\[(π/N)(i + (N+1)/2)(k + 1/2)\], i = 0..2N-1
 
 The inverse transform has N inputs and 2N outputs. To complete the transform, the two overlapping sets of samples, y<sub>i</sub> and y<sub>i+N</sub>, from adjacent blocks are added together. To minimize boundary artifacts, the window function weights w<sub>0..2N-1</sub> are selected such that the weights at the ends (near 0 and 2N-1) go to 0 and are 1 in the middle, usually with a rounded shape. Because each weight is used twice in each block, they must satisfy w<sub>i</sub><sup>2</sup> + w<sub>i+N</sub><sup>2</sup> = 1. MP3 and AAC use the window:
 
-> w<sub>i</sub> = sin\[(π/2N)(i + 1/2)\].
+&gt; w<sub>i</sub> = sin\[(π/2N)(i + 1/2)\].
 
 Vorbis uses:
 
-> w<sub>i</sub> = sin{(π/2) sin<sup>2</sup>\[(π/2N)(i + 1/2)\]}
+&gt; w<sub>i</sub> = sin{(π/2) sin<sup>2</sup>\[(π/2N)(i + 1/2)\]}
 
 Dolby AC-3 uses a [Kaiser-Bessel derived window](http://en.wikipedia.org/wiki/Kaiser-Bessel_derived_(KBD)_window#Kaiser-Bessel_derived_.28KBD.29_window), which has a similar shape.
 
@@ -2766,7 +2612,7 @@ Lossless compressors ignore meaningless data in selecting contexts. Meaningless 
 
 Coding theory says that the vast majority of strings do not have simple descriptions, so it is rather remarkable that compressible strings are so common in practice. Solomonoff, Kolmogorov, and Chaitin independently proposed that strings have a universal probability proportional to 2<sup>-\|M\|</sup>, where M is its shortest description, independent of the language in which M is written. Kolmogorov proved that there is no algorithm for finding such descriptions in any language. Hutter showed that the compression problem, if it were computable, would solve the general AI problem of optimizing arbitrary utility functions. In effect, he proved Occam's Razor, which is the foundation of all science: the simplest theory that explains the past is the best predictor of future events.
 
-The prevalence of compressible strings, and thus science, depends on two facts. First, that all strings are the result of computable (or finitely describable) processes, and second, that shorter programs or descriptions are more likely than longer ones. To show the second, consider a probability distribution over the infinite set of all finite length descriptions. *Any* such distribution must favor shorter descriptions. Consider any description M having probability p \> 0. There can be at most a finite number (1/p) of more likely descriptions, and therefore an infinite number of less likely descriptions. Of the latter, there can be at most a finite number (2<sup>\|M\|</sup> - 1) that are shorter than M. Therefore there must be an infinite number of less likely descriptions that are longer than M, for all M.
+The prevalence of compressible strings, and thus science, depends on two facts. First, that all strings are the result of computable (or finitely describable) processes, and second, that shorter programs or descriptions are more likely than longer ones. To show the second, consider a probability distribution over the infinite set of all finite length descriptions. *Any* such distribution must favor shorter descriptions. Consider any description M having probability p \&gt; 0. There can be at most a finite number (1/p) of more likely descriptions, and therefore an infinite number of less likely descriptions. Of the latter, there can be at most a finite number (2<sup>\|M\|</sup> - 1) that are shorter than M. Therefore there must be an infinite number of less likely descriptions that are longer than M, for all M.
 
 The question remains whether all strings found in the real world are created by computable or finitely describable processes. This must be true for finite strings, but there are known to exist, at least in mathematics, infinite length strings such as [Chaitin's constant Ω](http://en.wikipedia.org/wiki/Chaitin's_constant) (the probability that a random program will halt) that are not computable. In fact, the vast majority of infinite length strings do not have finite length descriptions. Could there exist phenomena in the real world that have infinite length descriptions that are not compressible? For example, would it be possible to take an infinite number of measurements or observations, or to measure something with infinite precision? Do there exist infinite sources of random data?
 
@@ -2854,7 +2700,7 @@ J. Ondrus (2009), [Bezztrátová komprese JPEG grafiky](http://paq8.hys.cz/jpeg.
 
 S. J. Puglisi (2005), [Exposition and analysis of a suffix sorting algorithm](http://www.cs.curtin.edu.au/~puglissj/msufsort.ps), Technical Report Number CAS-05-02-WS (May, 2005), Dept of Computing and Software, McMaster University, Hamilton, Ontario, Canada.
 
-S. J. Puglisi, M. A. Maniscalco (2006a), Faster lightweight suffix array construction, 17th Australasian Workshop on Combinatorial Algorithms (AWOCA'06), Joe Ryan & Dafik (eds.) pp. 16-29.
+S. J. Puglisi, M. A. Maniscalco (2006a), Faster lightweight suffix array construction, 17th Australasian Workshop on Combinatorial Algorithms (AWOCA'06), Joe Ryan &amp; Dafik (eds.) pp. 16-29.
 
 S. J. Puglisi, M. A. Maniscalco (2006b), An efficient, versatile approach to suffix sorting, ACM Journal of Experimental Algorithmics.
 
@@ -2870,9 +2716,9 @@ C. E. Shannon (1950), Prediction and Entropy of Printed English, Bell Sys. Tech.
 
 D. Shkarin (2002), [PPM: one step to practicality](http://ctxmodel.net/files/PPMd/ShkarinPPMII.pdf), proc. DCC.
 
-P. Skibiński, S. Grabowski (2004), [Variable-length contexts for PPM](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.97.5623&rep=rep1&type=pdf), Proc. Data Compression Conference (DCC).
+P. Skibiński, S. Grabowski (2004), [Variable-length contexts for PPM](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.97.5623&amp;rep=rep1&amp;type=pdf), Proc. Data Compression Conference (DCC).
 
-P. Skibiński, S. Grabowski, S. Deorowicz (2005), [Revisiting dictionary-based compression](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.74.4520&rep=rep1&type=pdf), *Software - Practice and Experience*, Wiley.
+P. Skibiński, S. Grabowski, S. Deorowicz (2005), [Revisiting dictionary-based compression](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.74.4520&amp;rep=rep1&amp;type=pdf), *Software - Practice and Experience*, Wiley.
 
 R. Solomonoff (1960), A Preliminary Report on a General Theory of Inductive Inference, Report V-131, Zator Co., Cambridge, Ma.
 
@@ -2890,8 +2736,8 @@ J. Ziv, A. Lempel (1977), [A universal algorithm for sequential data compression
 
 J. Ziv, A. Lempel (1978), [Compression of Individual Sequences via Variable-Rate Coding](http://citeseer.ist.psu.edu/ziv78compression.html), IEEE Transactions on Information Theory, 24 (5), 530-536.
 
-Zongjie Tu, Shiyong Zhang (2006) [A Novel Implementation of JPEG 2000 Lossless Coding Based on LZMA](http://encode.dreamhosters.com/attachment.php?attachmentid=1231&d=1268951516), Proc. Sixth IEEE International Conference on Computer and Information Technology, 140.
+Zongjie Tu, Shiyong Zhang (2006) [A Novel Implementation of JPEG 2000 Lossless Coding Based on LZMA](http://encode.dreamhosters.com/attachment.php?attachmentid=1231&amp;d=1268951516), Proc. Sixth IEEE International Conference on Computer and Information Technology, 140.
 
 Note: Website links are current as of Feb. 2010.
 
-<img src="http://visit.webhosting.yahoo.com/visit.gif?us1268557504" style="border: 0" width="1" height="1" alt="setstats" />
+</n);></n;></p></low></p></c></http:>

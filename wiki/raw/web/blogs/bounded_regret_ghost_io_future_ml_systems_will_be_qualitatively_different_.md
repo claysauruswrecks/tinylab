@@ -2,23 +2,11 @@
 source_url: https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/
 ingested: 2026-12-28
 kind: web-capture
-sha256: 0fbdcc898ae25f01a4b45a36c03ba21e08478ea64891cc8e867aab5a44ec568b
+sha256: dfa2bd01c805b9970c0c267750a4556dc365b3c640e335b2fae190d34d2a4193
 ---
-<div class="site-main" role="main">
-
-<div class="post-header big-title container medium">
-
 # Future ML Systems Will Be Qualitatively Different
 
-<div class="post-meta">
-
-<span class="post-meta-item post-meta-date"> Jan 11, 2022 </span> <span class="post-meta-item post-meta-length"> 7 min read </span>
-
-</div>
-
-</div>
-
-<div class="post-content kg-canvas u-text-format">
+ Jan 11, 2022   7 min read
 
 In 1972, the Nobel prize-winning physicist Philip Anderson wrote the essay "[More Is Different](https://science.sciencemag.org/content/177/4047/393?ref=bounded-regret.ghost.io)". In it, he argues that quantitative changes can lead to qualitatively different and unexpected phenomena. While he focused on physics, one can find many examples of More is Different in other domains as well, including biology, economics, and computer science. Some examples of More is Different include:
 
@@ -36,7 +24,7 @@ In this post, I'll argue that emergence often occurs in the field of AI, and tha
 
 There have already been several examples of quantitative differences leading to important qualitative changes in machine learning.
 
-**Storage and Learning.** The emergence of machine learning as a viable approach to AI is itself an example of More Is Different. While learning had been discussed since the 1950s, it wasn’t until the 80s-90s that it became a dominant paradigm: for instance, IBM’s [first statistical translation model](https://dl.acm.org/doi/10.3115/991635.991651?ref=bounded-regret.ghost.io) was published in 1988, even though the idea [was proposed](https://aclanthology.org/1952.earlymt-1.1.pdf?ref=bounded-regret.ghost.io) in 1949<sup><a href="#fn1" id="fnref1">[1]</a></sup>. Not coincidentally, 1GB of storage cost over \$100k in 1981 but only around \$9k in 1990 (adjusted to 2021 dollars). The [Hansard corpus](https://catalog.ldc.upenn.edu/LDC95T20?ref=bounded-regret.ghost.io) used to train IBM’s model comprised 2.87 million sentences and would have been difficult to use before the 80s. Even the simple MNIST dataset would have required \$4000 in hardware just to store in 1981, but that had fallen to a few dollars by 1998 when it was published. Cheaper hardware thus allowed for a qualitatively new approach to AI: in other words, More storage enabled Different approaches.
+**Storage and Learning.** The emergence of machine learning as a viable approach to AI is itself an example of More Is Different. While learning had been discussed since the 1950s, it wasn’t until the 80s-90s that it became a dominant paradigm: for instance, IBM’s [first statistical translation model](https://dl.acm.org/doi/10.3115/991635.991651?ref=bounded-regret.ghost.io) was published in 1988, even though the idea [was proposed](https://aclanthology.org/1952.earlymt-1.1.pdf?ref=bounded-regret.ghost.io) in 1949<sup>[1]</sup>. Not coincidentally, 1GB of storage cost over \$100k in 1981 but only around \$9k in 1990 (adjusted to 2021 dollars). The [Hansard corpus](https://catalog.ldc.upenn.edu/LDC95T20?ref=bounded-regret.ghost.io) used to train IBM’s model comprised 2.87 million sentences and would have been difficult to use before the 80s. Even the simple MNIST dataset would have required \$4000 in hardware just to store in 1981, but that had fallen to a few dollars by 1998 when it was published. Cheaper hardware thus allowed for a qualitatively new approach to AI: in other words, More storage enabled Different approaches.
 
 **Compute, Data, and Neural Networks.** As hardware improved, it became possible to train neural networks that were very deep for the first time. Better compute enabled bigger models trained for longer, and better storage enabled learning from more data; AlexNet-sized models and ImageNet-sized datasets wouldn’t have been feasible for researchers to experiment with in 1990.
 
@@ -53,8 +41,6 @@ This was an unexpected and qualitatively new phenomenon that only appeared at la
 **Grokking.** In 2021, [Power et al.](https://mathai-iclr.github.io/papers/papers/MATHAI_29_paper.pdf?ref=bounded-regret.ghost.io) identified a phenomenon they call "grokking", where a network’s generalization behavior improves qualitatively when training it for longer (even though the training loss is already small).
 
 Specifically, for certain algorithmically generated logic/math datasets, neural networks trained for 1,000 steps achieve perfect train accuracy but near-zero test accuracy. However, after around 100,000 steps the test accuracy suddenly increases, achieving near-perfect generalization by 1 million steps.
-
-<img src="https://storage.ghost.io/c/a0/9c/a09ce472-4800-46e6-92f1-9d3827e5d8b6/content/images/2021/11/grokking.png" loading="lazy" alt="grokking" />
 
 This shows that even for a single model, we might encounter qualitative phase transitions as we train for longer.
 
@@ -74,7 +60,7 @@ This shows that even for a single model, we might encounter qualitative phase tr
 
 In the [introduction post](https://bounded-regret.ghost.io/more-is-different-for-ai/) to this series, I contrasted two worldviews called Philosophy and Engineering. The Engineering worldview, which is favored by most ML researchers, tends to predict the future by looking at empirical trends and extrapolating them forward. I myself am [quite sympathetic to this view](https://bounded-regret.ghost.io/forecasting-zeroth-and-first-order/), and for this reason I find emergent behavior to be troubling and disorienting. Rather than expecting empirical trends to continue, emergence suggests we should often expect new qualitative behaviors that are not extrapolations of previous trends.
 
-Indeed, in this sense Engineering (or at least pure trend extrapolation) is self-defeating as a tool for predicting the future<sup><a href="#fn2" id="fnref2">[2]</a></sup>. The Engineering worldview wants to extrapolate trends, but one trend is that emergent behavior is becoming more and more common. Of the four phase transitions I gave above, the first (storage) occurred around 1995, and the second (compute) occurred around 2015. The last two occurred in 2020 and 2021. Based on past trends, we should expect future trends to break more and more often.<sup><a href="#fn3" id="fnref3">[3]</a></sup>
+Indeed, in this sense Engineering (or at least pure trend extrapolation) is self-defeating as a tool for predicting the future<sup>[2]</sup>. The Engineering worldview wants to extrapolate trends, but one trend is that emergent behavior is becoming more and more common. Of the four phase transitions I gave above, the first (storage) occurred around 1995, and the second (compute) occurred around 2015. The last two occurred in 2020 and 2021. Based on past trends, we should expect future trends to break more and more often.<sup>[3]</sup>
 
 How can we orient ourselves when thinking about the future of AI despite the probability of frequent deviations from past experience? I'll have a lot more to say about this in the next few posts, but to put some of my cards on the table:
 
@@ -84,98 +70,28 @@ How can we orient ourselves when thinking about the future of AI despite the pro
 
 ------------------------------------------------------------------------
 
-<div class="section footnotes">
+1.
 
-1.  <div id="fn1">
+    From the [IBM model authors](https://aclanthology.org/J90-2002.pdf?ref=bounded-regret.ghost.io): “In 1949 Warren Weaver suggested that the problem be attacked with statistical methods and ideas from information theory, an area which he, Claude Shannon, and others were developing at the time (Weaver 1949). Although researchers quickly abandoned this approach, advancing numerous theoretical objections, we believe that the true obstacles lay in the relative impotence of the available computers and the dearth of machine-readable text from which to gather the statistics vital to such an attack. Today, computers are five orders of magnitude faster than they were in 1950 and have hundreds of millions of bytes of storage. Large, machine-readable corpora are readily available.” ↩︎
 
-    From the [IBM model authors](https://aclanthology.org/J90-2002.pdf?ref=bounded-regret.ghost.io): “In 1949 Warren Weaver suggested that the problem be attacked with statistical methods and ideas from information theory, an area which he, Claude Shannon, and others were developing at the time (Weaver 1949). Although researchers quickly abandoned this approach, advancing numerous theoretical objections, we believe that the true obstacles lay in the relative impotence of the available computers and the dearth of machine-readable text from which to gather the statistics vital to such an attack. Today, computers are five orders of magnitude faster than they were in 1950 and have hundreds of millions of bytes of storage. Large, machine-readable corpora are readily available.” <a href="#fnref1" class="footnote-backref">↩︎</a>
+2.
 
-    </div>
+    This is in contrast to using Engineering to *build capable and impressive systems* today. If anything, recent developments have strongly solidified Engineering’s dominance for this task. ↩︎
 
-2.  <div id="fn2">
+3.
 
-    This is in contrast to using Engineering to *build capable and impressive systems* today. If anything, recent developments have strongly solidified Engineering’s dominance for this task. <a href="#fnref2" class="footnote-backref">↩︎</a>
-
-    </div>
-
-3.  <div id="fn3">
-
-    This list is probably subject to selection bias and recency effects, although I predict that my point would still hold up for a carefully curated list (for instance, I didn’t include the several ambiguous examples in my count). I would be happy to bet on more phase transitions in the future if any readers wish to take the other side. <a href="#fnref3" class="footnote-backref">↩︎</a>
-
-    </div>
-
-</div>
-
-</div>
-
-<div class="container medium">
-
-<div class="share u-hover-wrapper">
-
-<a href="https://www.facebook.com/sharer.php?u=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/" class="share-item share-facebook u-hover-item" target="_blank" rel="noopener"><em></em></a> <a href="https://twitter.com/intent/tweet?url=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/&amp;text=Future%20ML%20Systems%20Will%20Be%20Qualitatively%20Different" class="share-item share-twitter u-hover-item" target="_blank" rel="noopener"><em></em></a> <a href="https://pinterest.com/pin/create/button/?url=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/&amp;media=&amp;description=Future%20ML%20Systems%20Will%20Be%20Qualitatively%20Different" class="share-item share-pinterest u-hover-item" target="_blank" rel="noopener" data-pin-do="none"><em></em></a> <a href="https://www.linkedin.com/shareArticle?mini=true&amp;url=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/&amp;title=Future%20ML%20Systems%20Will%20Be%20Qualitatively%20Different" class="share-item share-linkedin u-hover-item" target="_blank" rel="noopener"><em></em></a> <a href="https://reddit.com/submit?url=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/&amp;title=Future%20ML%20Systems%20Will%20Be%20Qualitatively%20Different" class="share-item share-reddit u-hover-item" target="_blank" rel="noopener"><em></em></a> <a href="https://www.tumblr.com/widgets/share/tool?canonicalUrl=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/&amp;title=Future%20ML%20Systems%20Will%20Be%20Qualitatively%20Different" class="share-item share-tumblr u-hover-item" target="_blank" rel="noopener"><em></em></a> <a href="http://vk.com/share.php?url=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/&amp;title=Future%20ML%20Systems%20Will%20Be%20Qualitatively%20Different" class="share-item share-vk u-hover-item" target="_blank" rel="noopener"><em></em></a> <a href="https://getpocket.com/edit?url=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/" class="share-item share-pocket u-hover-item" target="_blank" rel="noopener"><em></em></a> <a href="https://t.me/share/url?url=https://bounded-regret.ghost.io/future-ml-systems-will-be-qualitatively-different/&amp;text=Future%20ML%20Systems%20Will%20Be%20Qualitatively%20Different" class="share-item share-telegram u-hover-item" target="_blank" rel="noopener"><em></em></a>
-
-</div>
-
-<div class="section author">
-
-<div class="author-image-placeholder u-placeholder">
-
-<img src="https://storage.ghost.io/c/a0/9c/a09ce472-4800-46e6-92f1-9d3827e5d8b6/content/images/size/w150/2021/12/photo.png" class="author-image lazyload u-object-fit" data-srcset="https://storage.ghost.io/c/a0/9c/a09ce472-4800-46e6-92f1-9d3827e5d8b6/content/images/size/w150/2021/12/photo.png" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Jacob Steinhardt" />
-
-</div>
-
-<div class="author-wrapper">
-
-<div class="author-header">
-
-<div class="author-header-wrapper">
+    This list is probably subject to selection bias and recency effects, although I predict that my point would still hold up for a carefully curated list (for instance, I didn’t include the several ambiguous examples in my count). I would be happy to bet on more phase transitions in the future if any readers wish to take the other side. ↩︎
 
 #### Jacob Steinhardt
 
-<div class="author-social">
-
-<a href="http://jsteinhardt.stat.berkeley.edu/" class="author-social-item author-website" target="_blank" rel="noopener">Website</a> <a href="/author/jacob/" class="author-social-item author-more">More posts</a>
-
-</div>
-
-</div>
-
-</div>
-
-<div class="author-bio">
-
-</div>
-
-</div>
-
-</div>
+[Website](http://jsteinhardt.stat.berkeley.edu/) [More posts](/author/jacob/)
 
 \
 
-## <span id="cove-count"></span> Comments
+##  Comments
 
 [<u>Sign in</u>](#/portal/signup) to join the conversation.\
 
-<div id="cove">
+[Previous Post](/more-is-different-for-ai/)
 
-</div>
-
-</div>
-
-<div class="navigation container medium">
-
-<div class="navigation-item navigation-previous">
-
-<a href="/more-is-different-for-ai/" class="navigation-item-link button-arrow button-arrow-left"><em></em> Previous Post</a>
-
-</div>
-
-<div class="navigation-item navigation-next">
-
-<a href="/thought-experiments-provide-a-third-anchor/" class="navigation-item-link button-arrow button-arrow-right">Next Post <em></em></a>
-
-</div>
-
-</div>
-
-</div>
+[Next Post](/thought-experiments-provide-a-third-anchor/)

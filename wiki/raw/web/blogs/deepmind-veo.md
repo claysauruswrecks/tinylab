@@ -2,7 +2,7 @@
 source_url: https://deepmind.google/technologies/veo/veo-2/
 ingested: 2026-12-28
 kind: web-capture
-sha256: 09431624080f268785bd9ca1b16b8b649078a44e7cadec3881440d4fd117937d
+sha256: 28e5f0687d42acf8fbf60b1146395cdbf6e8cba8edde5dfe78ff542ec4dbd9c5
 ---
 Slide 1 of 3
 
@@ -10,7 +10,7 @@ Slide 1 of 3
 
 Our leading video generation model
 
-[Try in Gemini](https://gemini.google.com/veo?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=) [Try in Google Flow](https://labs.google/flow?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=) [Build with Veo](https://ai.google.dev/gemini-api/docs/video?example=dialogue&utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Try in Gemini](https://gemini.google.com/veo?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=) [Try in Google Flow](https://labs.google/flow?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=) [Build with Veo](https://ai.google.dev/gemini-api/docs/video?example=dialogue&amp;utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 Your browser does not support the video tag.
 
@@ -18,7 +18,7 @@ Your browser does not support the video tag.
 
 Video, meet audio. Our leading video generation model, designed to empower filmmakers and storytellers.
 
-[Try in Gemini](https://gemini.google.com/veo?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=) [Try in Google Flow](https://labs.google/flow?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=) [Build with Veo](https://ai.google.dev/gemini-api/docs/video?example=dialogue&utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Try in Gemini](https://gemini.google.com/veo?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=) [Try in Google Flow](https://labs.google/flow?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=) [Build with Veo](https://ai.google.dev/gemini-api/docs/video?example=dialogue&amp;utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 Your browser does not support the video tag.
 
@@ -26,7 +26,7 @@ Your browser does not support the video tag.
 
 Greater control, consistency, and creativity than ever before.
 
-[Try in Flow](https://labs.google/flow?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Try in Flow](https://labs.google/flow?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 Your browser does not support the video tag.
 
@@ -298,7 +298,7 @@ Google Flow
 
 ## Built with creatives, for creatives. Google Flow enables you to create seamless cinematic clips, scenes, and stories using our most capable generative AI models.
 
-[Create with Google Flow](https://labs.google/flow/about?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Create with Google Flow](https://labs.google/flow/about?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 Your browser does not support the video tag.
 
@@ -474,7 +474,7 @@ OpusClip leverages Veo 3.1 within its Agent Opus to boost motion graphics and cr
 
 Supercharge your creativity and productivity
 
-[Try in Gemini](https://gemini.google.com/veo?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Try in Gemini](https://gemini.google.com/veo?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 ![](https://storage.googleapis.com/gdm-deepmind-com-prod-public/media/original_images/NNmL1hUvjZQiOHC-/try__google-flow__light.svg)
 
@@ -484,7 +484,7 @@ Supercharge your creativity and productivity
 
 An AI filmmaking tool built with and for creatives
 
-[Try in Google Flow](https://flow.google/?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Try in Google Flow](https://flow.google/?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 ### Google Vids
 
@@ -496,19 +496,19 @@ AI-powered video creation for work
 
 The fastest path from prompt to production
 
-[Try in Google AI Studio](https://aistudio.google.com/apps/bundled/veo_studio?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=&showPreview=true&showAssistant=true)
+[Try in Google AI Studio](https://aistudio.google.com/apps/bundled/veo_studio?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=&amp;showPreview=true&amp;showAssistant=true)
 
 ### Gemini API
 
 Get started building with cutting-edge AI models
 
-[Learn more](https://ai.google.dev/gemini-api/docs/video?utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Learn more](https://ai.google.dev/gemini-api/docs/video?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 ### Gemini platform
 
 Build, deploy, and govern enterprise-ready AI agents and apps
 
-[Learn more](https://console.cloud.google.com/freetrial/?redirectPath=/agent-platform&utm_source=deepmind.google&utm_medium=referral&utm_campaign=gdm&utm_content=)
+[Learn more](https://console.cloud.google.com/freetrial/?redirectPath=/agent-platform&amp;utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=)
 
 * * *
 

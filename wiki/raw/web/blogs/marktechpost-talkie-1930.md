@@ -2,7 +2,7 @@
 source_url: https://www.marktechpost.com/2026-04-27/meet-talkie-1930-a-13b-open-weight-llm-trained-on-pre-1931-english-text-for-historical-reasoning-and-generalization-research/
 ingested: 2026-12-28
 kind: web-capture
-sha256: 93d65fce9f9d19671d2a6ad8ce2a99c8e0d7dc418ece6a1ca11ad8d924f4a828
+sha256: 04edfb2e88c3c97e8c2cf5f7ae5f74c5d9cc8582096b6cdbf9a923e5c92c5d7e
 ---
 - [Editors Pick](https://www.marktechpost.com/category/editors-pick/)
 - [Agentic AI](https://www.marktechpost.com/category/editors-pick/agentic-ai/)
@@ -33,11 +33,11 @@ What if a language model had never heard of the internet, smartphones, or even W
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x250-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x250-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)
 
 Talkie is a 13-billion parameter open-weight language model trained exclusively on pre-1931 English text. The project is developed by a non-profit team and introduces what the researchers call a **“vintage language model”** — an LM with a hard knowledge cutoff tied not to when it was trained, but to a specific moment in history.
 
-[![](https://www.marktechpost.com/wp-content/uploads/2026/11/plurai_hero_2700x900-scaled.png)](https://simulation.plurai.ai/connect?utm_source=marktechpost&utm_medium=display&utm_campaign=simulation_pilot_nov2026&utm_content=desktop_900x300)
+[![](https://www.marktechpost.com/wp-content/uploads/2026/11/plurai_hero_2700x900-scaled.png)](https://simulation.plurai.ai/connect?utm_source=marktechpost&amp;utm_medium=display&amp;utm_campaign=simulation_pilot_nov2026&amp;utm_content=desktop_900x300)
 
 ### **What Exactly Is a Vintage Language Model?**
 
@@ -65,7 +65,7 @@ For talkie, that cutoff is **December 31, 1930** — chosen precisely because th
 
 nexos.ai 900x300
 
-![nexos.ai](<Base64-Image-Removed>)
+![nexos.ai](<base64-image-removed>)
 
 AI platform
 
@@ -83,7 +83,7 @@ Visibility and control
 
 for leaders
 
-[Book a demo](https://go.getnexos.ai/aff_c?offer_id=7&aff_id=1160&url_id=63)
+[Book a demo](https://go.getnexos.ai/aff_c?offer_id=7&amp;aff_id=1160&amp;url_id=63)
 
 The model — formally named **talkie-1930-13b-base** — was trained on **260 billion tokens** of historical pre-1931 English text, including books, newspapers, periodicals, scientific journals, patents, and case law. A separately post-trained conversational checkpoint, **talkie-1930-13b-it**, is also available for interactive use. The team has set up a 24/7 live demo at talkie-lm.com/chat where Claude Sonnet 4.6 continuously prompts the instruction-tuned model, allowing visitors to observe talkie’s voice and knowledge in real time.
 
@@ -93,7 +93,7 @@ This isn’t a nostalgia project. The research team have identified several conc
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-900x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-900x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)
 
 **1\. Contamination-free generalization experiments**: Benchmark contamination, where test data inadvertently leaks into training data — is one of the most persistent and underappreciated problems in modern LLM evaluation. Because talkie was trained only on pre-1931 text, it is contamination-free by construction with respect to any modern benchmark. This opens up a clean experimental setting to test how well an LM can generalize beyond its pre-training data. For example, the team tested whether talkie could learn Python — a language that didn’t exist in 1930 — by providing a few in-context demonstration examples. Using the **HumanEval** benchmark, they found that while vintage models dramatically underperform web-trained models, they are “slowly but steadily improving at this task with scale.”
 
@@ -129,7 +129,7 @@ Check out the **[Model Weights](https://huggingface.co/talkie-lm), [Repo](http
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-300x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)
 
 Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.? **[Connect with us](https://forms.gle/MTNLpmJtsFA3VRVd9)**
 
@@ -157,4 +157,4 @@ Asif Razzaq is the CEO of Marktechpost AI Media Inc.. As a visionary entrepreneu
 
 Sponsored
 
-[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-1200x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&utm_medium=3rd-party&utm_campaign=2026q4-content-state-of-ai-appsec&utm_product=ai&utm_origin=3rd&utm_from=marktechpost)
+[![Mend.io: 2026 State of AI in AppSec report, free download](https://www.marktechpost.com/wp-content/uploads/2026/12/mend-state-of-ai-appsec-1200x300-1.png)](https://www.mend.io/resources/research-reports/state-of-ai-in-appsec/?utm_source=marktechpost&amp;utm_medium=3rd-party&amp;utm_campaign=2026q4-content-state-of-ai-appsec&amp;utm_product=ai&amp;utm_origin=3rd&amp;utm_from=marktechpost)</base64-image-removed>

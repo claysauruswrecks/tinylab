@@ -2,79 +2,13 @@
 source_url: https://gregdiamos.com/2026/09/07/outrageously-small-neural-networks.html
 ingested: 2026-12-28
 kind: web-capture
-sha256: 38bf557fe9a43e21c5f7d957f2cd04063787459f9e6b29a0b1546af1966f1eb5
+sha256: 4558a7ce4d7a4ca8ad2ec6c9fab25eb968c1622ae01c87969424a41899374764
 ---
-<div class="page-content" role="main" aria-label="Content">
-
-<div class="wrapper">
-
-<div class="post-header">
-
 # Outrageously Small Neural Networks: Emergent Basic Reasoning at 6,616 tok/sec on One Intel AMX Core
 
-Sep 7, 2026 • <span itemprop="author" itemscope="" itemtype="http://schema.org/Person"><span class="p-author h-card" itemprop="name">Greg Diamos</span></span>
+Sep 7, 2026 • Greg Diamos
 
-</div>
-
-<div class="share-links">
-
-<style>
-  #share-buttons {display: inline-block; vertical-align: middle; }
-  #share-buttons:after {content: ""; display: block; clear: both;}
-  #share-buttons > div {position: relative; text-align: left; height: 36px; width: 32px; float: left; text-align: center;}
-  #share-buttons > div > svg {height: 16px; fill: #d5d5d5; margin-top: 10px;}
-  #share-buttons > div:hover {cursor: pointer;}
-  #share-buttons > div.facebook:hover > svg {fill: #3B5998;}
-  #share-buttons > div.twitter:hover > svg {fill: #55ACEE;}
-  #share-buttons > div.linkedin:hover > svg {fill: #0077b5;}
-  #share-buttons > div.gplus:hover > svg {fill: #dd4b39;}
-  #share-buttons > div.mail:hover > svg {fill: #7D7D7D;}
-  #share-buttons > div.instagram:hover > svg {fill: #C73B92;}
-  #share-buttons > div.facebook > svg {height: 18px; margin-top: 9px;}
-  #share-buttons > div.twitter > svg {height: 20px; margin-top: 8px;}
-  #share-buttons > div.linkedin > svg {height: 19px; margin-top: 7px;}
-  #share-buttons > div.pinterest > svg {height: 20px; margin-top: 9px;}
-  #share-buttons > div.gplus > svg {height: 17px; margin-top: 9px; position: relative; left: 1px;}
-  #share-buttons > div.mail > svg {height: 14px; margin-top: 11px;}
-</style> <span style="color: silver;">Share on: </span>
-
-<div id="share-buttons">
-
-<div class="facebook" title="Share this on Facebook" onclick="window.open('http://www.facebook.com/share.php?u=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html','popup','width=600,height=600'); return false;">
-
-![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgMTc5MiAxNzkyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0xMzQzIDEydjI2NGgtMTU3cS04NiAwLTExNiAzNnQtMzAgMTA4djE4OWgyOTNsLTM5IDI5NmgtMjU0djc1OWgtMzA2di03NTloLTI1NXYtMjk2aDI1NXYtMjE4cTAtMTg2IDEwNC0yODguNXQyNzctMTAyLjVxMTQ3IDAgMjI4IDEyeiIgLz48L3N2Zz4=)
-
-</div>
-
-<div class="twitter" title="Share this on Twitter" onclick="window.open('https://twitter.com/intent/tweet?url=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html&amp;text=Outrageously+Small+Neural+Networks%3A+Emergent+Basic+Reasoning+at+6%2C616+tok%2Fsec+on+One+Intel+AMX+Core&amp;via=gregorydiamos','popup','width=600,height=600'); return false;">
-
-![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgMTc5MiAxNzkyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0xNjg0IDQwOHEtNjcgOTgtMTYyIDE2NyAxIDE0IDEgNDIgMCAxMzAtMzggMjU5LjV0LTExNS41IDI0OC41LTE4NC41IDIxMC41LTI1OCAxNDYtMzIzIDU0LjVxLTI3MSAwLTQ5Ni0xNDUgMzUgNCA3OCA0IDIyNSAwIDQwMS0xMzgtMTA1LTItMTg4LTY0LjV0LTExNC0xNTkuNXEzMyA1IDYxIDUgNDMgMCA4NS0xMS0xMTItMjMtMTg1LjUtMTExLjV0LTczLjUtMjA1LjV2LTRxNjggMzggMTQ2IDQxLTY2LTQ0LTEwNS0xMTV0LTM5LTE1NHEwLTg4IDQ0LTE2MyAxMjEgMTQ5IDI5NC41IDIzOC41dDM3MS41IDk5LjVxLTgtMzgtOC03NCAwLTEzNCA5NC41LTIyOC41dDIyOC41LTk0LjVxMTQwIDAgMjM2IDEwMiAxMDktMjEgMjA1LTc4LTM3IDExNS0xNDIgMTc4IDkzLTEwIDE4Ni01MHoiIC8+PC9zdmc+)
-
-</div>
-
-<div class="linkedin" title="Share this on Linkedin" onclick="window.open('https://www.linkedin.com/sharing/share-offsite/?url=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html','popup','width=600,height=600'); return false;">
-
-![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgMTc5MiAxNzkyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik00NzcgNjI1djk5MWgtMzMwdi05OTFoMzMwem0yMS0zMDZxMSA3My01MC41IDEyMnQtMTM1LjUgNDloLTJxLTgyIDAtMTMyLTQ5dC01MC0xMjJxMC03NCA1MS41LTEyMi41dDEzNC41LTQ4LjUgMTMzIDQ4LjUgNTEgMTIyLjV6bTExNjYgNzI5djU2OGgtMzI5di01MzBxMC0xMDUtNDAuNS0xNjQuNXQtMTI2LjUtNTkuNXEtNjMgMC0xMDUuNSAzNC41dC02My41IDg1LjVxLTExIDMwLTExIDgxdjU1M2gtMzI5cTItMzk5IDItNjQ3dC0xLTI5NmwtMS00OGgzMjl2MTQ0aC0ycTIwLTMyIDQxLTU2dDU2LjUtNTIgODctNDMuNSAxMTQuNS0xNS41cTE3MSAwIDI3NSAxMTMuNXQxMDQgMzMyLjV6IiAvPjwvc3ZnPg==)
-
-</div>
-
-<div class="gplus" title="Share this on Google Plus" onclick="window.open('https://plus.google.com/share?url=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html','popup','width=600,height=600'); return false;">
-
-![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgMjMwNCAxNzkyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0xNDM3IDkxM3EwIDIwOC04NyAzNzAuNXQtMjQ4IDI1NC0zNjkgOTEuNXEtMTQ5IDAtMjg1LTU4dC0yMzQtMTU2LTE1Ni0yMzQtNTgtMjg1IDU4LTI4NSAxNTYtMjM0IDIzNC0xNTYgMjg1LTU4cTI4NiAwIDQ5MSAxOTJsLTE5OSAxOTFxLTExNy0xMTMtMjkyLTExMy0xMjMgMC0yMjcuNSA2MnQtMTY1LjUgMTY4LjUtNjEgMjMyLjUgNjEgMjMyLjUgMTY1LjUgMTY4LjUgMjI3LjUgNjJxODMgMCAxNTIuNS0yM3QxMTQuNS01Ny41IDc4LjUtNzguNSA0OS04MyAyMS41LTc0aC00MTZ2LTI1Mmg2OTJxMTIgNjMgMTIgMTIyem04NjctMTIydjIxMGgtMjA5djIwOWgtMjEwdi0yMDloLTIwOXYtMjEwaDIwOXYtMjA5aDIxMHYyMDloMjA5eiIgLz48L3N2Zz4=)
-
-</div>
-
-<div class="mail" title="Share this through Email" onclick="window.open('mailto:?&amp;body=http%3A%2F%2Fgregdiamos.com%2F2026%2F09%2F07%2Foutrageously-small-neural-networks.html&amp;subject=%5BBlog%5D++-+Outrageously+Small+Neural+Networks%3A+Emergent+Basic+Reasoning+at+6%2C616+tok%2Fsec+on+One+Intel+AMX+Core','popup','width=600,height=600'); return false;">
-
-![](data:image/svg+xml;base64,PHN2ZyB2aWV3Ym94PSIwIDAgMTc5MiAxNzkyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0xNzkyIDcxMHY3OTRxMCA2Ni00NyAxMTN0LTExMyA0N2gtMTQ3MnEtNjYgMC0xMTMtNDd0LTQ3LTExM3YtNzk0cTQ0IDQ5IDEwMSA4NyAzNjIgMjQ2IDQ5NyAzNDUgNTcgNDIgOTIuNSA2NS41dDk0LjUgNDggMTEwIDI0LjVoMnE1MSAwIDExMC0yNC41dDk0LjUtNDggOTIuNS02NS41cTE3MC0xMjMgNDk4LTM0NSA1Ny0zOSAxMDAtODd6bTAtMjk0cTAgNzktNDkgMTUxdC0xMjIgMTIzcS0zNzYgMjYxLTQ2OCAzMjUtMTAgNy00Mi41IDMwLjV0LTU0IDM4LTUyIDMyLjUtNTcuNSAyNy01MCA5aC0ycS0yMyAwLTUwLTl0LTU3LjUtMjctNTItMzIuNS01NC0zOC00Mi41LTMwLjVxLTkxLTY0LTI2Mi0xODIuNXQtMjA1LTE0Mi41cS02Mi00Mi0xMTctMTE1LjV0LTU1LTEzNi41cTAtNzggNDEuNS0xMzB0MTE4LjUtNTJoMTQ3MnE2NSAwIDExMi41IDQ3dDQ3LjUgMTEzeiIgLz48L3N2Zz4=)
-
-</div>
-
-</div>
-
-</div>
-
-<div class="post-content e-content" itemprop="articleBody">
+ Share on:
 
 I did not set out to write a paper about small models. I had a data processing problem.
 
@@ -325,54 +259,14 @@ The budget at which copying, positional manipulation and simple arithmetic becom
 
 ------------------------------------------------------------------------
 
-<div class="post_navi">
-
-<a href="/2025/09/19/llm-deflate.html" class="post_navi-item nav_prev" title="LLM Decompression: Reverse-Engineering Models Into Datasets"></a>
-
-<div class="post_navi-arrow">
-
-\<
-
-</div>
-
-<div class="post_navi-label">
+\&lt;
 
 Previous Post
 
-</div>
-
-<div>
-
 LLM Decompression: Reverse-Engineering Models Into Datasets
 
-</div>
-
-<a href="http://gregdiamos.com/archive.html" class="post_navi-item nav_next" title="Blog Archive"></a>
-
-<div class="post_navi-arrow">
-
-\>
-
-</div>
-
-<div class="post_navi-label">
+\&gt;
 
 Blog Archive
 
-</div>
-
-<div>
-
 Archive of all previous blog posts
-
-</div>
-
-</div>
-
-</div>
-
-<a href="/2026/09/07/outrageously-small-neural-networks.html" class="u-url" hidden=""></a>
-
-</div>
-
-</div>

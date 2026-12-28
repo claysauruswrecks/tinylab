@@ -2,81 +2,46 @@
 source_url: https://coherence.greenloom.org/papers/the-platonic-manifold/
 ingested: 2026-12-28
 kind: web-capture
-sha256: 27fefe8f9d7ae603760b173f355d65e268b69cd51536e101f21b5f6a29d19cdd
+sha256: 6122412b9d35345b53feb8681920dbb29755cfee63c0d3b71c85924878740e70
 ---
-<div id="main-content" class="page wide" role="main">
+[← Home](../../index.html) · [Papers Archive](../../papers/#archive) · Flagship · v1.1.0
 
-[← Home](../../index.html) <span class="sep">·</span> [Papers Archive](../../papers/#archive) <span class="sep">·</span> <span class="section-num">Flagship · v1.1.0</span>
+Manuscript  Manifolds &amp; Meaning
 
-<div class="paper-hero-header">
-
-<div class="paper-hero-kicker">
-
-Manuscript <span aria-hidden="true">·</span> Manifolds & Meaning
-
-</div>
-
-# The Platonic Manifold<span class="subtitle">What does Plato’s Key open?</span>
+# The Platonic ManifoldWhat does Plato’s Key open?
 
 Do language models invent their shared geometry or discover it in language? We built a map from English with coupled oscillators on a CPU. After fitting an alignment, it matched 1,791 of 2,000 test tokens to their counterparts in GPT-2 on the first try.
 
-<div class="paper-hero-meta">
-
 `project-89/platonic-manifolds` 2026-12
 
-</div>
+Scaling and name-only steeringPRELIMINARY / EXPLORATORYSentence insertionMEASURED (Audited)
 
-<div class="paper-evidence">
+[Explore the discovery →](../../labs/the-platonic-manifold/) [Read PDF ↗](../../papers/the-platonic-manifold.pdf) Reproduce ↓ [Verify with an agent →](../../agents/#verify-flagship)
 
-<span class="archive-evidence">Scaling and name-only steering<span class="evidence-line preliminary">PRELIMINARY / EXPLORATORY</span></span><span class="archive-evidence">Sentence insertion<span class="evidence-line measured">MEASURED (Audited)</span></span>
-
-</div>
-
-<div class="paper-actions-bar">
-
-<a href="../../labs/the-platonic-manifold/" class="btn primary">Explore the discovery →</a> <a href="../../papers/the-platonic-manifold.pdf" class="btn" target="_blank" rel="noopener">Read PDF ↗</a> <a href="#reproduce" class="btn">Reproduce ↓</a> <a href="../../agents/#verify-flagship" class="btn">Verify with an agent →</a>
-
-</div>
-
-<a href="../../research/platonic-manifold/" class="story-link">Explore the Platonic Manifold research programme →</a>
-
-</div>
-
-<figure class="paper-hero-stage">
+[Explore the Platonic Manifold research programme →](../../research/platonic-manifold/)
 
 <figcaption>A separate simulation. Each point represents one of 400 sentences. Positions interpolate 34 saved steps. At each step the alignment used 280 pairs and the score used the other 120. Compare both maps in the interactive essay.
 Pause illustrations</figcaption>
-</figure>
-
-<div class="section" aria-labelledby="paper-concepts-heading">
 
 ## The Big Idea in Plain English
 
-<div class="paper-concepts-grid">
-
-<span class="paper-concept-num">01</span>
+01
 
 ### Two ways to reach a map
 
 We simulated coupled oscillators on a CPU. Without training a neural network or using backpropagation, we recovered some of the geometry GPT-2 learned. Coherence Capital rewards both agreement between neighbours and room for different ideas.
 
-<span class="paper-concept-num">02</span>
+02
 
 ### The same measure of crowding
 
 Average the second-order expansion of the exponential kernel in spherical InfoNCE. Its quadratic term depends on the very quantity whose reciprocal measures diversity in Coherence Capital. This identity covers the kernel calculation before the logarithm.
 
-<span class="paper-concept-num">03</span>
+03
 
 ### What the controls reveal
 
 In a 50M-token test, scrambling the text dropped GPT-2 word retrieval at rank one from 91.6% to 0.25%. Yet averaging random word vectors still retrieved 71.0% of the OpenAI sentences at rank one. Shared vocabulary alone can make pooled texts look remarkably alike.
-
-</div>
-
-</div>
-
-<div class="section edition-panel" aria-labelledby="edition-heading">
 
 Archive copy · Manuscript
 
@@ -86,11 +51,7 @@ Michael Sharpe · CC-BY-4.0 · v1.1.0
 
 The small masked graph failed to beat the clustered comparison. Some steering prompts also contained the answer. Check the redacted comparison separately.
 
-<div class="edition-links">
-
-<a href="../../papers/the-platonic-manifold.pdf" download="">Download PDF</a>[Edition JSON](../../papers/the-platonic-manifold/edition.json)
-
-</div>
+[Download PDF](../../papers/the-platonic-manifold.pdf)[Edition JSON](../../papers/the-platonic-manifold/edition.json)
 
 Source and permissions
 
@@ -102,8 +63,6 @@ Read the local copy here. The owners may restrict access to their code and raw r
 
 Original document SHA-256 `6e306f35b9f62ad2c516ac19df0435d14bd80e62bbfd087297ab61607a83acf9`
 
-</div>
-
 Credits, reviews and evidence
 
 **Evidence** · PRELIMINARY / EXPLORATORY · MEASURED (Audited)
@@ -114,117 +73,41 @@ Credits, reviews and evidence
 
 **Verify this edition** · [Verifier](https://github.com/project-89/platonic-manifolds/blob/3b47d7660ab53ae518f5d77b8ca8f07566ec881c/papers/the_platonic_manifold/reproduce.py) · [Raw receipts](https://github.com/project-89/platonic-manifolds/tree/3b47d7660ab53ae518f5d77b8ca8f07566ec881c/results) · [Independent audit](https://github.com/project-89/platonic-manifolds/blob/3b47d7660ab53ae518f5d77b8ca8f07566ec881c/audits/ADVERSARIAL_AUDIT_THE_PLATONIC_MANIFOLD_2026-12-09.md) · [Follow-up review](https://github.com/project-89/platonic-manifolds/blob/3b47d7660ab53ae518f5d77b8ca8f07566ec881c/audits/AUDIT_THE_PLATONIC_MANIFOLD_V1_1_0_REMEDIATION_2026-12-10.md) · [Notebook](https://github.com/project-89/platonic-manifolds/blob/3b47d7660ab53ae518f5d77b8ca8f07566ec881c/notebooks/the_platonic_manifold_quickstart.ipynb)
 
-<div class="section" aria-labelledby="paper-eq-heading">
-
 ## Interactive Core Equation
 
-<div id="eq-paper-platonic-manifold" class="math-block">
+PROVEN (Lean 4) · Scale invariance and spectral resolution under the stated hypotheses
 
-<div class="eq-status-row">
-
-<span class="paper-card-status"><span class="paper-status-dot proven" aria-hidden="true"></span>PROVEN (Lean 4) · Scale invariance and spectral resolution under the stated hypotheses</span>
-
-</div>
-
-\$\$ \begin{aligned} \htmlData{symbol=C}{\htmlClass{eq-symbol struct}{C_p(Z)}} &= \htmlData{symbol=Iphi}{\htmlClass{eq-symbol state}{I\_\phi(Z)}} \cdot \htmlData{symbol=PR_rank}{\htmlClass{eq-symbol struct}{\mathrm{PR}(Z)}}^{\htmlData{symbol=p_exp}{\htmlClass{eq-symbol param}{p}}}, \qquad D^\star(T) = \bigl\|\\k : \lambda_k^2 \> \sigma^2 / T\\\bigr\|, \\ \htmlData{symbol=Rw_gauge}{\htmlClass{eq-symbol op}{R^\star}} &= \htmlData{symbol=argminO}{\htmlClass{eq-symbol op}{\arg\min\_{R \in O(D)}}} \sum_i \\R\\ \htmlData{symbol=z_state}{\htmlClass{eq-symbol state}{z_i}} - h_i\\\_2^2 \end{aligned} \$\$
-
-<div class="eq-provenance">
+\$\$ \begin{aligned} \htmlData{symbol=C}{\htmlClass{eq-symbol struct}{C_p(Z)}} &amp;= \htmlData{symbol=Iphi}{\htmlClass{eq-symbol state}{I\_\phi(Z)}} \cdot \htmlData{symbol=PR_rank}{\htmlClass{eq-symbol struct}{\mathrm{PR}(Z)}}^{\htmlData{symbol=p_exp}{\htmlClass{eq-symbol param}{p}}}, \qquad D^\star(T) = \bigl\|\\k : \lambda_k^2 \&gt; \sigma^2 / T\\\bigr\|, \\ \htmlData{symbol=Rw_gauge}{\htmlClass{eq-symbol op}{R^\star}} &amp;= \htmlData{symbol=argminO}{\htmlClass{eq-symbol op}{\arg\min\_{R \in O(D)}}} \sum_i \\R\\ \htmlData{symbol=z_state}{\htmlClass{eq-symbol state}{z_i}} - h_i\\\_2^2 \end{aligned} \$\$
 
 Lean 4: [`ZeroNNFrontier.infonce_second_order_eq_mean_plus_nematic`](../../lean/explorer.html?node=Foundation.Rung0.ZeroNNFrontier.infonce_second_order_eq_mean_plus_nematic) [`CoherenceCapitalLohe.coherenceCapital_PR_scale_invariance`](../../lean/explorer.html?node=Foundation.Rung0.CoherenceCapitalLohe.coherenceCapital_PR_scale_invariance) [`CoherenceCapitalLohe.coherenceCapital_PR_nystrom_selfTuning_fixedPoint`](../../lean/explorer.html?node=Foundation.Rung0.CoherenceCapitalLohe.coherenceCapital_PR_nystrom_selfTuning_fixedPoint) [`SpectralResolutionScaling.optimalDim_achieves_global_min_and_monotone_in_T`](../../lean/explorer.html?node=Foundation.Rung0.SpectralResolutionScaling.optimalDim_achieves_global_min_and_monotone_in_T) [`SpectralResolutionScaling.traceSNR_scales_linearly_in_T_while_whitening_stays_capped`](../../lean/explorer.html?node=Foundation.Rung0.SpectralResolutionScaling.traceSNR_scales_linearly_in_T_while_whitening_stays_capped) [`ZeroNNFrontier.block_domain_swap_obstruction`](../../lean/explorer.html?node=Foundation.Rung0.ZeroNNFrontier.block_domain_swap_obstruction)
 
-</div>
-
-</div>
-
-</div>
-
-<div class="section" aria-labelledby="paper-metrics-heading">
-
 ## Results and limits
 
-<div class="ledger">
-
-<div class="ledger-cell">
-
-<div class="ledger-val" style="font-size:1.18em;">
-
 89.55% / 98.25%
-
-</div>
-
-<div class="ledger-label">
 
 **GPT-2 matches · first / top ten**\
 PRELIMINARY / EXPLORATORY · 2,000 test tokens. Table 5, 512-dimensional oscillator map from 300M tokens. The neural comparison used 8,000 calibration pairs.
 
-</div>
-
-</div>
-
-<div class="ledger-cell">
-
-<div class="ledger-val" style="font-size:1.18em;">
-
 0.171 ms
-
-</div>
-
-<div class="ledger-label">
 
 **Frozen-key settling**\
 MEASURED (Audited) · Settling time per new sentence averaged over a batch of 600 on a separate 128-dimensional map. All 1,400 original positions stayed fixed.
 
-</div>
-
-</div>
-
-<div class="ledger-cell">
-
-<div class="ledger-val" style="font-size:1.18em;">
-
 26.6% / 1.9%
-
-</div>
-
-<div class="ledger-label">
 
 **Target answer · 256 dimensions**\
 PRELIMINARY / EXPLORATORY · Name-only map versus wrong name. The same 437 pairs were used for each of five models.
 
-</div>
-
-</div>
-
-<div class="ledger-cell">
-
-<div class="ledger-val" style="font-size:1.18em;">
-
 45.8% / 28.3%
-
-</div>
-
-<div class="ledger-label">
 
 **Wikipedia profiles · 768 dimensions**\
 PRELIMINARY / EXPLORATORY · Unredacted versus redacted profile. The first can contain the answer. No matched wrong-subject control ran at this width.
-
-</div>
-
-</div>
-
-</div>
-
-</div>
-
-<div id="participate" class="section paper-inquiry" aria-labelledby="paper-inquiry-title">
 
 For you or your agent
 
 ## Take the next step
 
 What can simulated oscillators reconstruct from the words that appear together in English?
-
-<div class="paper-steps">
 
 Understand
 
@@ -250,15 +133,9 @@ Change one condition and keep the original comparison. Specify the result that w
 
 Copy agent prompt
 
-</div>
+[Share a replication, correction or new question →](../../contribute/)
 
-<a href="../../contribute/" class="study-link">Share a replication, correction or new question →</a>
-
-</div>
-
-<div class="section paper-technical-stack" aria-label="Technical receipts, local reproduction, and citation">
-
-Technical Summary, Audit Findings & Honest Scope
+Technical Summary, Audit Findings &amp; Honest Scope
 
 We recovered shared structure in language without training a neural network. After fitting an alignment with 8,000 pairs, a map built by coupled oscillators put the corresponding GPT-2 token first for 1,791 of 2,000 queries. A separate experiment inserted new sentences into an existing map in an average of 0.171 ms each across a batch. Tests of what language models can do with these coordinates are exploratory.
 
@@ -272,11 +149,7 @@ We recovered shared structure in language without training a neural network. Aft
 - PRELIMINARY / EXPLORATORY · Steering beyond answer class remained unconfirmed after correction for eleven comparisons. In a separate small-graph experiment holding out entity types reduced steering to 3.2%.
 - PRELIMINARY / EXPLORATORY · Section 6.6 fixes projection width at 192 and samples a single layer one quarter of the way through each model. Across Pythia sizes, calibrated global CKA rose from 0.267 to 0.478. Sentence retrieval declined with mean pooling but rose with last-token readout.
 
-<div class="paper-actions-bar" style="margin-bottom:4px;">
-
-<a href="../../labs/the-platonic-manifold/" class="btn">Read the Interactive Essay: The Platonic Manifold →</a> <a href="../../ecosystem/" class="btn">Find the code in the project directory →</a> <a href="../../lean/explorer.html" class="btn">Open Foundation Lean 4 Explorer →</a>
-
-</div>
+[Read the Interactive Essay: The Platonic Manifold →](../../labs/the-platonic-manifold/) [Find the code in the project directory →](../../ecosystem/) [Open Foundation Lean 4 Explorer →](../../lean/explorer.html)
 
 Reproduce and check the evidence
 
@@ -284,36 +157,24 @@ Reproduce and check the evidence
 
 Use a separate checkout of this revision. Read the script and its requirements first. Run from the repository root and preserve the original results.
 
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
-
 **Local reproduction**
-
-<div style="display:flex;flex-wrap:wrap;gap:8px;">
 
 Copy command
 
 Copy Agent Audit Prompt
 
-<a href="https://github.com/project-89/platonic-manifolds/tree/3b47d7660ab53ae518f5d77b8ca8f07566ec881c/papers/the_platonic_manifold" class="btn" target="_blank" rel="noopener">Repository on GitHub ↗</a>
-
-</div>
-
-</div>
+[Repository on GitHub ↗](https://github.com/project-89/platonic-manifolds/tree/3b47d7660ab53ae518f5d77b8ca8f07566ec881c/papers/the_platonic_manifold)
 
 ```
 pip install -e .
-cd papers/the_platonic_manifold && python reproduce.py
+cd papers/the_platonic_manifold &amp;&amp; python reproduce.py
 ```
 
 Cite This Manuscript (BibTeX)
 
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
-
 **BibTeX Entry**
 
 Copy BibTeX
-
-</div>
 
 ```
 @misc{sharpe2026platonic_manifold,
@@ -326,22 +187,10 @@ Copy BibTeX
 }
 ```
 
-</div>
+[Papers Archive](../../papers/) [Paper 00: The Platonic Rotation](../../papers/platonic-rotation/)
 
-<a href="../../papers/" class="up">Papers Archive</a> <a href="../../papers/platonic-rotation/" class="next">Paper 00: The Platonic Rotation</a>
+ **Coherence Lattice**  An open search for the physical principles of intelligence.
 
-<div class="site-footer-inner">
-
-<div class="site-footer-brand">
-
-<img src="../../favicon.svg" class="brand-mark" width="36" height="36" /> **Coherence Lattice** <span class="site-footer-sep" aria-hidden="true">·</span> An open search for the physical principles of intelligence.
-
-</div>
-
-[Mission & Values](../../mission/) [Manifesto](../../manifesto/) [Vision](../../vision/) [Stewardship](../../ecosystem/) [Plan your studies](../../study/) [For Agents](../../agents/) [Support the work](../../contribute/#support) [Green Loom ↗](https://greenloom.org/) <a href="https://github.com/project-89/coherence-lattice" target="_blank" rel="noopener">GitHub Org ↗</a> [/llms.txt](../../llms.txt) [/AGENTS.md](../../AGENTS.md) [Archive](../../physics/alpha/)
+[Mission &amp; Values](../../mission/) [Manifesto](../../manifesto/) [Vision](../../vision/) [Stewardship](../../ecosystem/) [Plan your studies](../../study/) [For Agents](../../agents/) [Support the work](../../contribute/#support) [Green Loom ↗](https://greenloom.org/) [GitHub Org ↗](https://github.com/project-89/coherence-lattice) [/llms.txt](../../llms.txt) [/AGENTS.md](../../AGENTS.md) [Archive](../../physics/alpha/)
 
 Project 89 · Open science, shared tools and a public record of what we get wrong.
-
-</div>
-
-</div>
