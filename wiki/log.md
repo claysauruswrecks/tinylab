@@ -2843,3 +2843,16 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - Verified: 0 leftover author macros, 0 unbalanced math fences (49 fences), 0 missing figure
   files, 0 command+letter delimiter bugs, signSGD update equation renders correctly.
   Lint: 707 pages, 0 broken links.
+
+
+## [2026-12-28] clean | paper residue sweep: LaTeXML wrappers + macro no-ops
+- Swept all 179 papers + captures for offline-hostile residue (HTML wrappers, unexpanded
+  macros, missing figures, remote embeds, unbalanced fences).
+- 1901.09847: stripped LaTeXML HTML wrappers (<span class=math/theorem>, <div>, <figure>,
+  <figcaption>; <strong>/<em> -> markdown; leaked \protect removed). Tables left as HTML
+  (colspan not expressible in markdown). Figures vendored in d5fd2f3.
+- 2412.06464, 1806.04418: dropped \@add@centering (LaTeX centering no-op).
+- 1901.08428: \@proof -> **Proof.**; removed orphaned \begin/\end{theorem} + 7 \par.
+  Prose has fused-word spacing defects (text-extraction artifact) - flagged; math intact.
+- Known limits (network-pending): 138 papers reference figures not vendored offline;
+  35 blog captures reference remote images. Lint: 707 pages, 0 broken links.
