@@ -1,13 +1,13 @@
 ---
 title: arXiv Paper Reference Index
-description: Master catalog of all 261 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
+description: Master catalog of all 267 arXiv papers referenced across tinylab raw articles, grouped by theme with titles, authors, and relevance.
 ---
 
 # arXiv Paper Reference Index
 
 ## Overview
 
-261 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 19 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
+267 unique arXiv papers are referenced across the tinylab raw articles. They are grouped into 20 thematic categories below. Each paper lists its arXiv ID, title, authors, and relevance to tinylab concepts.
 
 ## How to Use
 
@@ -250,6 +250,17 @@ description: Master catalog of all 261 arXiv papers referenced across tinylab ra
 |----|-------|---------|----------|-----------|
 | [2304.07193](https://arxiv.org/abs/2304.07193) | DINOv2: Learning Robust Visual Features without Supervision | Oquab, Darcet, Moutakanni et al. | [1x] | Cammarata essay's scale test: at 10x+ size, more pose neurons but many still generalized - recursive generalization persists with scale; added 2026-12-27 |
 | [2504.14218](https://arxiv.org/abs/2504.14218) | Understanding the Repeat Curse in Large Language Models from a Feature Perspective | Yao, Yang, Xu et al. | [1x] | SAE repetition features: deactivating them cuts repetition 88.9% (SOTA), no perplexity cost - already used by frontier-repetition-suppression.md; added 2026-12-27 |
+
+## 20. Random-Search Post-Training and Test-Time Diversity (Neural Thickets lineage)
+
+| ID | Title | Authors | Mentions | Relevance |
+|----|-------|---------|----------|-----------|
+| [2603.12228](https://arxiv.org/abs/2603.12228) | Neural Thickets: Diverse Task Experts Are Dense Around Pretrained Weights | Gan, Isola | [1x] | RandOpt: Gaussian weight perturbations + selection + majority vote rival PPO/GRPO/ES at matched FLOPs; ICML 2026 spotlight (OpenReview 92oF5bU4cU); solution density + spectral discordance measures; added 2026-12-28 |
+| [2610.40649](https://arxiv.org/abs/2610.40649) | Rethinking Neural Thickets Without Weight Perturbations | Dufour, Gardes, Dravid, Perez, Landrieu | [1x] | Kyutai critique: frozen-model Logit-PSV matches/exceeds full-weight PSV (MATH-500 63.3->74.7->81.3); single decoder block recovers much of the gain; PSV template unifies thickets with self-consistency; added 2026-12-28 |
+| [2611.01262](https://arxiv.org/abs/2611.01262) | Does Random Search Discover Task Experts? Revisiting Neural Thickets | Asilis, Hong, Sharan | [1x] | Selection-noise null explains >75% of top-expert lift in 10/12 pairs; held-out gains within run-to-run variance; RandOpt statistically indistinguishable from TT-MV in 10/12; added 2026-12-28 |
+| [2203.11171](https://arxiv.org/abs/2203.11171) | Self-Consistency Improves Chain of Thought Reasoning in Language Models | Wang et al. | [1x] | ICLR 2023: CoT sampling + majority vote, +17.9% GSM8K; the TT-MV baseline that critiques show explains most PSV lift; added 2026-12-28 |
+| [2203.05482](https://arxiv.org/abs/2203.05482) | Model soups: averaging weights of multiple fine-tuned models improves accuracy without increasing inference time | Wortsman et al. | [1x] | ICML 2022: weight averaging baseline; Dufour Table 1 soup column shows averaging never matches voting at K=50; added 2026-12-28 |
+| [2608.12679](https://arxiv.org/abs/2608.12679) | Beyond the Best Guess: Improving LLM Solution Coverage with Evolution Strategies | Hayes, Meyerson, Schweighofer, Dailey, Hodjat, Miikkulainen, Qiu | [1x] | ES preserves broader solution coverage than RL (pass@k) because it does not collapse the output distribution; cited by the Population Serving blog; added 2026-12-28 |
 
 ## Full Paper List (Alphabetical by ID)
 

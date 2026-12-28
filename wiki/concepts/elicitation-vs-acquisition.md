@@ -53,3 +53,4 @@ The central claim from [[littlelearner-project]]: post-training (SFT, RL, ICL) *
 |- [[klpo]] — critic-free RL for 6M models
 |- [[think-prune-train]] — TPT loop, no RL required
 |- [[quiet-star]] — learnable thought tokens
+|- [[neural-thickets-randopt]] — "experts already dense around pretrained weights" is the elicitation thesis at frontier scale; Asilis null-model result is the caution (doc 19)

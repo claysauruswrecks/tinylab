@@ -81,6 +81,7 @@ All ⚠ items above: ZIVR, ZO-SVRG, SOMA, AGZO, AIM-ZO, Dominant-Layer ZO, SAZO,
 - [[forward-only-pretraining-noise-speedrun]] — Noise speedrun; JaydenTeoh's contributions first noted there (doc 12)
 - [[relay-forward-only-pretraining]] — forward-only lineage incl. Werfel ancestor (doc 13)
 - [[nanoswe-speedrun-swebench]] — specialization-at-scale counterpoint (doc 16)
+- [[neural-thickets-randopt]] — zero-order adaptation/selection (RandOpt, Logit-PSV); PSV bridges weight-space ES to inference-time ensembling (doc 19)
 
 ---
 

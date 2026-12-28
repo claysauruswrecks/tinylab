@@ -42,6 +42,7 @@ For tiny models and CPU-native training:
 - [[training-methods]] — general training approaches
 - [[model-composition-hierarchy]] — combining model components
 - [[architecture-search-methodology]] — searching model architectures
+- [[neural-thickets-randopt]] — dense thicket of nearby experts (doc 19); Dufour Table 1 shows weight averaging (soup) never matches voting at K=50
 
 ## References
 
