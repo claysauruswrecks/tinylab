@@ -2446,3 +2446,13 @@ Concept page links to:
 
 ### Assessment
 Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-triggered growth pattern is directly relevant to tinylab safe capacity addition (CompositionModel/LoGo). The author's prior LLG claims drew skeptical ablations (γ=0 tie; SwiGLU/GELU wins) — LOW confidence until matched-budget reproduction.
+
+## [2026-12-27] ingest | Physics-Inspired Attention Mechanisms (SpinorMind report + primary paper)
+- **Source**: user-provided digest report (X-post derivative, "Physics-Inspired Attention Mechanisms for Efficient Long-Context Models") + primary sources fetched 2026-12-27: SpinorMind paper (raw.githubusercontent.com, 305 lines complete, sha256 recorded) + repo README
+- **New page**: `concepts/physics-inspired-attention-mechanisms.md` (confidence: MEDIUM — established math; critiques unattributed) — softmax=Gibbs max-entropy identity; modern Hopfield=attention with Lyapunov function (Ramsauer 2008.02217); multipole attention family (Barnes-Hut 1986 → H-Transformer-1D 2107.11906, FMA 2310.11960, Multipole-Attn 2506.13059, MSA 2509.10406); unitary RNNs (Arjovsky 1511.06464); RG coarse-graining question; report §2 critique of SpinorMind unification claim; 5 independent implementation opportunities
+- **Updated**: `entities/spinor-mind.md` — full rewrite: 5→6 physical levels (Level 6 Weyl-E8 added in current paper), 6 theorems with verification status, key results (1,038,504-token CPU proof on pretrained Qwen4-35B-A3B, E8 2.250 bpw), paper's own limitations, critique cross-checks; frontmatter added per SCHEMA
+- **Fixed** `references/arxiv-index.md` (3 errors found during verification): 1511.06464 title "Axiom..." → real title "Unitary Evolution Recurrent Neural Networks"; 2107.11906 "Fast Multipole Attention" → real title "H-Transformer-1D"; 2008.02217 authors "Krotov, Hopfield" → Ramsauer et al. Added 4 papers (2310.11960, 2506.13059, 2509.10406, 2612.30244 DAMG); 179→183 papers; full ID list updated
+- **Cross-links**: `concepts/multipole-bins.md` See Also; SCHEMA tag family "Statistical mechanics of attention"
+- **Verification**: all 6 arXiv IDs in report checked via arXiv API (real, titles/authors recorded); E8 Theorem 6 arithmetic independently recomputed (56,881 points / 1,371 patterns / 59,696 codes ✓); report's "1M demo uses pretrained hybrid" critique CONFIRMED by paper §7 Limitation 1; all performance numbers remain self-reported (confidence LOW on entity page)
+- **Index**: 393→394 pages; SpinorMind entity summary refreshed
+- **Git**: committed

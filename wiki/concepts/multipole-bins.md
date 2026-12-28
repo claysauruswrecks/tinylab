@@ -44,4 +44,4 @@ mass_b = np.log(N_b) + beta * q @ mu_b + 0.5 * beta**2 * np.sum((F_b.T @ q)**2)
 
 ## See Also
 
-- [[fold-kv]], [[spinor-mind]], [[two-speed-hybrid]], [[tinylab-section14-survival]]
+- [[fold-kv]], [[spinor-mind]], [[two-speed-hybrid]], [[tinylab-section14-survival]], [[physics-inspired-attention-mechanisms]]

@@ -1,9 +1,9 @@
 # Wiki Index
 
-Total wiki pages: 393
+Total wiki pages: 394
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
-> Updated: 2026-12-27 | Total pages: 393
+> Updated: 2026-12-27 | Total pages: 394
 
 ## Entities
 <!-- Alphabetical within section -->
@@ -49,7 +49,7 @@ Total wiki pages: 393
 - [[cirnosad|cirnosad]] — Primary author of CarbonBrain/MarsMV4/SpinorMind; physics-inspired LLM architectures (SU(2) spinors, LLG dynamics, (ω,γ) recurrence); 1.55M + 32 MiB hash model
 - [[fold-kv|Fold-KV]] — Barnes-Hut multipole binning for KV caches; flat memory at 1M+ tokens; lossy vs reversible modes; deployment hold on 3 runtime defects
 - [[coherence-lattice|Coherence Lattice]] — Lean 4 theorem proving (3,637 theorems); oscillator physics, LLG dynamics, Lyapunov convergence; "Coherence Ascent" hypothesis
-- [[spinor-mind|SpinorMind]] — Physics-inspired LLM by whyarethis/SachekDenis; SU(2) spinor states, multipole memory, LLG precession; 5-level architecture
+- [[spinor-mind|SpinorMind]] — Physics-inspired LLM by Dzianis Sachak (SachekDenis); SIX coupled physical levels (SU(2) spinor transport, CFL Lyapunov descent, UV/IR product-key crystals, Barnes-Hut NoPE attention, 3-tier memory thermodynamics, Weyl-E8 MoE compression); 6 theorems; 1,038,504-token CPU proof on pretrained Qwen4-35B-A3B; confidence LOW (self-reported)
 - [[whyarethis|whyarethis]] — Primary author of SpinorMind/Fold-KV; ridge maps for molecular steering; LLG/living bonds; 3,600+ Lean theorems
 - [[walkurealice|WalkureAlice]] — Chinese concept designer; SU(2)+NoPE+Ternary byte models on CPU; 27-leaf routing; self-state token [感]; zero-shock growth; STaR-style math training
 - [[designerofevery|designerofevery]] — X user; Neon agent replicator; LLG vs Householder-WY TinyStories comparisons; Othello D4-S2-LLG
@@ -210,6 +210,7 @@ Total wiki pages: 393
 |- [[horizon-kv-tiered-offloading|HorizonKV — Tiered KV Offloading]] — **NEW 2026-12-27** — MIT-licensed zero-retraining KV system (Ash Hart, 26 Dec 2026): O(1) active GPU set (10–56 MiB) + int8 NVMe cold tier with DC-Box certified pruning, async prefetch, optional AES-256-GCM; Qwen4-35B-A3B @1M tokens on M5 Max (25 GiB→~51 MiB GPU KV, 8/8 needle recall); bundled verify_receipts.py; confidence MEDIUM (self-corrected under audit)
 |- [[compositional-tokenization-supertokens|Compositional Tokenization & Supertokens]] — **NEW 2026-12-27** — Factorized tokenization survey (CoBPE/SuperBPE/MTP) + Sensible 1.2/1.3 line (ObscureLocal): base+modifier embedding sums, ~22–30% position elimination, 5.282 bytes/position @ +11% throughput / ~0.02 bpb; head ordering critical; confidence LOW (Sensible code unreleased; prior work published)
 - [[guided-capacity-expansion|Guided Capacity Expansion (SpinorFlow AI)]] — **NEW 2026-12-27** — Online growth of S²/S³ LLG+BAOAB spin models (designerofevery): zero-shock isometric embeddings, one-way active channels, Bessel ρ-melt recalibration, symmetry percolation; +10.1–32.6% steps on RTX 4060; report verified against primary X post; confidence LOW (self-reported, no code)
+- [[physics-inspired-attention-mechanisms|Physics-Inspired Attention Mechanisms]] — **NEW 2026-12-27** — Statistical-mechanics lineage of attention: softmax = Gibbs max-entropy identity; Hopfield-Lyapunov equivalence (Ramsauer 2008.02217); multipole attention family (Barnes-Hut → H-Transformer/FMA/Multipole-Attn/MSA); unitary RNNs (Arjovsky); SpinorMind unification critique; confidence MEDIUM (established math; critiques unattributed)
 
 ## Looped Transformers (new 2026-09-24)
 
