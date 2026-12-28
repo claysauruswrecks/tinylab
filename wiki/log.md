@@ -2829,3 +2829,17 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - wiki_lint.py: raw/web/ exempt from link lint (captured source material, same class as raw/papers/).
 - Lint: 714 pages, 0 broken links, 0 frontmatter issues, index reconciled.
 - MISSING (need network later): 117 HF model/dataset cards, 43 Wikipedia pages, 18 Perplexity sessions, 2 blog PDFs (platonic-manifold, limite-1b-violetto), 9 tweets (5 empty/4 blocked), code snippets (deferred to last per user). Fetch scripts: scratch/fetch_tweets.py, scratch/fetch_hf_wiki.py.
+
+
+## [2026-12-28] clean | 1901.09847 signSGD: vendored figures + expanded author macros
+- Cleaned wiki/raw/papers/1901.09847.md against the arXiv e-print source (scratch/gt_1901/):
+  vendored 36 figure files to wiki/raw/papers/figs/1901.09847/ (1.2 MB); expanded the
+  \@ifnextchar sign macro tree (13 braced args + 7 fallthrough/inline) to \operatorname{sign}(...);
+  expanded paired delimiters per macros.tex: \rbr(17) \abs(3) \norm(92) \lin(27).
+- Command delimiters separated from letter-content (\lvert x, not \lvertx) — space is gobbled
+  in math mode, rendering-neutral; fixes LaTeX command-name continuation.
+- Stripped HTML residue (span.smallcaps, data-reference, <img>/<embed>); rewrote 33 figure refs
+  to vendored figs/ paths; recomputed sha256 (convention: body.lstrip newlines).
+- Verified: 0 leftover author macros, 0 unbalanced math fences (49 fences), 0 missing figure
+  files, 0 command+letter delimiter bugs, signSGD update equation renders correctly.
+  Lint: 707 pages, 0 broken links.
