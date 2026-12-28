@@ -2793,3 +2793,18 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   kept inline per goal — splitting would fragment the derivation context).
   Documented, not split (consistent with cycle-2 decision on the 30 prior).
 
+## [2026-12-28] update | PDF extraction tooling review: pymupdf → MinerU
+
+- Web research (arXiv 2512.09874 formula-extraction benchmark, PyMuPDF maintainer
+  confirmation, READoc/OmniDocBench): pymupdf does not extract formulas at all
+  (ranks 19/21); MinerU is the best open-source pipeline tool for math-heavy PDFs.
+- Installed MinerU v2 (uv, `mineru[torch]<5`) in scratch/mineru_venv; runs on this
+  Mac (MPS, ~2.6-3.5 pages/s, ~0.8 GB models cached).
+- Re-extracted the 2 PDF-only papers (1609.09106, 2106.07688): math went from
+  0 regions to 13+102 and 15+107 LaTeX regions; body text +27%; real author list
+  recovered for 2106.07688 (was "unknown"). Base64 figure embeds stripped to
+  placeholders; PDFs remain vendored. sha256 refreshed.
+- The other 177 papers are unaffected — they come from author LaTeX (LaTeXML HTML
+  or e-print source + pandoc), which beats any PDF parser.
+- Updated: references/papers-offline.md tier-3 description; references/arxiv-papers.json
+  extractor fields (mineru-v2/basic).

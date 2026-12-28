@@ -26,10 +26,13 @@ network fetch is required to read any cited paper's content.
    the arXiv e-print tarball's main `.tex` (with `\input`/`\include` inlined) is
    converted via pandoc `latex -> gfm`. Custom macros pandoc cannot parse render as
    raw TeX, which is still text-friendly.
-3. **PDF text extraction** (2 papers: 1609.09106, 2106.07688) — authors uploaded
+3. **MinerU PDF extraction** (2 papers: 1609.09106, 2106.07688) — authors uploaded
    PDF-only sources (no convertible LaTeX). The PDF itself is vendored alongside the
-   markdown (`raw/papers/<id>.pdf`); text extracted with pymupdf. Math in these two is
-   Unicode-approximated, not LaTeX — flagged in each file's frontmatter `note`.
+   markdown (`raw/papers/<id>.pdf`); text extracted with MinerU v2 (basic tier, local
+   formula-recognition models) after a 2026-12-28 tooling review picked it over pymupdf:
+   MinerU recovers real LaTeX math (13 display + 102 inline regions for 1609.09106;
+   15 + 107 for 2106.07688) where pymupdf recovered none, and ~27% more body text.
+   Figures are base64-stripped to placeholders; see the vendored PDF for figures.
 
 ## Non-arXiv IDs (3)
 

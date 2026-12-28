@@ -170,8 +170,9 @@
   "first_context": "**Plain English.** Training recurrence with backprop through time is the CPU killer. Instead, keep the (\u03c9, \u03b3) oscillator bank fixed (random, or set fr",
   "vendored": true,
   "local": "raw/papers/2106.07688.md",
-  "extractor": "pymupdf-text/v1",
-  "pdf": "raw/papers/2106.07688.pdf"
+  "extractor": "mineru-v2/basic",
+  "pdf": "raw/papers/2106.07688.pdf",
+  "extractor_note": "Re-extracted 2026-12-28 with MinerU after tooling review; supersedes pymupdf-text/v1 (no math recovered)."
  },
  {
   "id": "2309.17453",
@@ -737,8 +738,9 @@
   "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar",
   "vendored": true,
   "local": "raw/papers/1609.09106.md",
-  "extractor": "pymupdf-text/v1",
-  "pdf": "raw/papers/1609.09106.pdf"
+  "extractor": "mineru-v2/basic",
+  "pdf": "raw/papers/1609.09106.pdf",
+  "extractor_note": "Re-extracted 2026-12-28 with MinerU after tooling review; supersedes pymupdf-text/v1 (no math recovered)."
  },
  {
   "id": "1612.00796",
