@@ -1,0 +1,69 @@
+---
+source_url: https://huggingface.co/open-athena/Marin-Mochi-535B-A23B/raw/main/config.json
+ingested: 2026-12-28
+kind: web-capture
+note: verbatim repo file (code/config snippet)
+title: "config.json"
+sha256: b64688196275395231c17511fb639b20d9259e6129daf172ac036cedf1f6b230
+---
+```json
+{
+  "_name_or_path": "",
+  "architectures": [
+    "GrugMoeForCausalLM"
+  ],
+  "chunk_size_feed_forward": 0,
+  "dtype": "bfloat16",
+  "global_every": 4,
+  "global_kv_heads": 6,
+  "grugmoe_artifact_schema_version": 3,
+  "grugmoe_attention_mode": "production",
+  "head_dim": 128,
+  "hidden_size": 6144,
+  "id2label": {
+    "0": "LABEL_0",
+    "1": "LABEL_1"
+  },
+  "initializer_range": 0.0063788795384978605,
+  "is_encoder_decoder": false,
+  "label2id": {
+    "LABEL_0": 0,
+    "LABEL_1": 1
+  },
+  "latent_dim": 3072,
+  "local_kv_heads": 12,
+  "log_scaling_alpha": null,
+  "log_scaling_n_floor": null,
+  "log_scaling_power": null,
+  "max_position_embeddings": 65536,
+  "model_type": "grug_moe",
+  "moe_intermediate_size": 3072,
+  "num_attention_heads": 48,
+  "num_experts": 384,
+  "num_experts_per_tok": 8,
+  "num_hidden_layers": 48,
+  "num_key_value_heads": 12,
+  "num_shared_experts": 2,
+  "output_attentions": false,
+  "output_hidden_states": false,
+  "problem_type": null,
+  "qk_mult": 1.66,
+  "qk_mult_long_scale": 1.0,
+  "return_dict": true,
+  "rms_norm_eps": 1e-05,
+  "rope_fused": true,
+  "rope_theta": 10000.0,
+  "sconv": true,
+  "sconv_kernel": 4,
+  "sconv_sites": [
+    "k",
+    "attn",
+    "mlp"
+  ],
+  "shared_expert_intermediate_size": 3072,
+  "sliding_window": 2048,
+  "tie_word_embeddings": false,
+  "transformers_version": "5.12.1",
+  "vocab_size": 128256
+}
+```

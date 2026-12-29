@@ -1,0 +1,68 @@
+---
+source_url: https://huggingface.co/internlm/Sage-NCP-Preview-9B-Base/raw/main/config.json
+ingested: 2026-12-28
+kind: web-capture
+note: verbatim repo file (code/config snippet)
+title: "config.json"
+sha256: 15c963026f7e2c9c436aef79c061c16e1856ee4399b96c9787aafb934fec24a7
+---
+```json
+{
+  "architectures": [
+    "SageNCPForCausalLM"
+  ],
+  "attention_output_gate": false,
+  "auto_map": {
+    "AutoConfig": "configuration_sage_ncp.SageNCPConfig",
+    "AutoModelForCausalLM": "modeling_sage_ncp.SageNCPForCausalLM"
+  },
+  "bos_token_id": null,
+  "branch_output_rmsnorm": true,
+  "chunk_size": 4,
+  "codebook_size": 128,
+  "concept_merge_mode": "raw_logits",
+  "concept_route_epsilon": 1e-05,
+  "cross_mudd_block_size": 4,
+  "cross_mudd_epsilon": 1e-06,
+  "decoder_layers": 8,
+  "dtype": "bfloat16",
+  "encoder_cross_num_sources": 3,
+  "encoder_layers": 8,
+  "eos_token_id": 248044,
+  "head_dim": 256,
+  "hidden_size": 4096,
+  "intermediate_size": 12288,
+  "kv_lora_rank": 512,
+  "layernorm_epsilon": 1e-06,
+  "linear_conv_kernel_dim": 4,
+  "linear_key_head_dim": 128,
+  "linear_num_key_heads": 16,
+  "linear_num_value_heads": 32,
+  "linear_value_head_dim": 128,
+  "max_position_embeddings": 8192,
+  "mla_rotary_percent": 1.0,
+  "model_type": "sage_ncp",
+  "mudd_epsilon": 1e-06,
+  "num_attention_heads": 24,
+  "num_codebooks": 32,
+  "num_hidden_layers": 32,
+  "num_key_value_heads": 24,
+  "pad_token_id": 248044,
+  "predictor_cross_num_sources": 5,
+  "predictor_layers": 16,
+  "q_lora_rank": 1536,
+  "qk_head_dim": 192,
+  "qk_pos_emb_head_dim": 64,
+  "rms_norm_eps": 1e-06,
+  "rotary_base": 10000000.0,
+  "rotary_percent": 0.25,
+  "runtime_mode": "pure_hf_full_prefix_recompute",
+  "self_mudd_block_size": 4,
+  "shift_tokens": 3,
+  "tie_word_embeddings": false,
+  "transformers_version": "5.18.0",
+  "use_cache": false,
+  "v_head_dim": 256,
+  "vocab_size": 248320
+}
+```
