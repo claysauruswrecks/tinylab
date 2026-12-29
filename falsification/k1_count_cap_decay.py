@@ -30,10 +30,19 @@ Fixed protocol:
   - Window bpb divides by the window's ACTUAL token count.
   - Windows: 64 KB over domain B (~82 windows).
 
-Verdict (criterion unchanged from the plan): kill if NO cap shows a
->0.02 bpb spike at the switch. The cross-arm recovery profile
-(windows to return to within 0.05 bpb of the domain-B tail) is the
-informative comparison for the decay hypothesis.
+Verdict (2026-12-27 review fix — directional):
+  Precondition (the plan's original check): at least one arm must
+  spike > 0.02 bpb at the switch. If NO arm spikes there is no
+  switch shock to forgive and the hypothesis is moot -> KILL.
+  Directional check (missing from the original criterion): some
+  capped arm must beat the uncapped control (cap=inf) on post-switch
+  adaptation — strictly smaller max_spike, OR strictly earlier
+  recovery with avg bpb within DECAY_QUALITY_TOL of the control (a
+  faster recovery to a much worse plateau is stabilizing at a lower
+  ceiling, not helping). Otherwise -> KILL.
+  Rationale: the original criterion tested only spike EXISTENCE, so
+  it PASSed even when the uncapped control dominated every capped arm
+  on both average bpb and spike (review, 2026-12-27).
 
 Usage:
     uv run python falsification/k1_count_cap_decay.py
@@ -68,6 +77,7 @@ MAX_ORDERS = 6
 SPIKE_THRESHOLD = 0.02
 RECOVERY_TOLERANCE = 0.05  # bpb above tail mean that still counts as "recovered"
 TAIL_WINDOWS = 8  # windows averaged for the domain-B tail baseline
+DECAY_QUALITY_TOL = 0.05  # max avg-bpb gap vs control for a "recovering" cap to count
 
 
 def run_arm(
@@ -194,12 +204,42 @@ def main() -> None:
         print(f"  {name:>8s}: avg bpb={r['avg_bpb']:.4f} | spike={r['max_spike']:.4f} | "
               f"recovered: {rec_s}")
 
-    max_spike = max(r["max_spike"] for r in results.values())
-    kill = max_spike <= SPIKE_THRESHOLD
+    # Verdict (2026-12-27 review fix — directional). The original
+    # criterion only asked "does any arm spike > 0.02 at the switch?" —
+    # an existence test that always PASSed, even when the uncapped
+    # control dominated every capped arm on average bpb AND spike.
+    control = results["cap=inf"]
+    capped = {k: v for k, v in results.items() if k != "cap=inf"}
 
-    print(f"\n  Max spike across all caps: {max_spike:.4f}")
-    print(f"  Kill criterion (spike > {SPIKE_THRESHOLD} in at least one arm): "
-          f"{'PASS' if not kill else 'KILL'}")
+    any_spike = max(r["max_spike"] for r in results.values()) > SPIKE_THRESHOLD
+
+    def beats_on_spike(r: dict) -> bool:
+        return r["max_spike"] < control["max_spike"]
+
+    def beats_on_recovery(r: dict) -> bool:
+        if r["recovery_window"] is None:
+            return False
+        if control["recovery_window"] is None:
+            return True  # control never recovered; any recovery is a gain
+        earlier = r["recovery_window"] < control["recovery_window"]
+        comparable = r["avg_bpb"] <= control["avg_bpb"] + DECAY_QUALITY_TOL
+        return earlier and comparable
+
+    spike_gain = any(beats_on_spike(r) for r in capped.values())
+    recovery_gain = any(beats_on_recovery(r) for r in capped.values())
+    decay_helps = spike_gain or recovery_gain
+    kill = (not any_spike) or (not decay_helps)
+
+    print(f"\n  Max spike across all arms: "
+          f"{max(r['max_spike'] for r in results.values()):.4f}")
+    print(f"  Precondition (some arm spikes > {SPIKE_THRESHOLD}): "
+          f"{'yes' if any_spike else 'NO'}")
+    print("  Directional check (a cap beats cap=inf on adaptation):")
+    print(f"    spike gain (cap spike < {control['max_spike']:.4f}): "
+          f"{'yes' if spike_gain else 'no'}")
+    print(f"    recovery gain (earlier + avg within {DECAY_QUALITY_TOL}): "
+          f"{'yes' if recovery_gain else 'no'}")
+    print(f"  Verdict criterion: {'PASS' if not kill else 'KILL'}")
 
     results_dir = Path(__file__).parent / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -220,20 +260,34 @@ def main() -> None:
             for name, r in results.items()
         },
         "window_series": {name: r["windows"] for name, r in results.items()},
+        "verdict": "KILL" if kill else "PASS",
+        "verdict_detail": {
+            "any_spike": any_spike,
+            "spike_gain": spike_gain,
+            "recovery_gain": recovery_gain,
+            "decay_helps": decay_helps,
+            "control_arm": "cap=inf",
+            "quality_tolerance": DECAY_QUALITY_TOL,
+        },
     }
 
     with open(results_file, "w") as f:
         json.dump(output, f, indent=2)
     print(f"\n  Results saved to {results_file}")
 
-    if kill:
-        print("\n  VERDICT: KILL — No count cap shows >0.02 bpb spike at switch.")
-        print("  The decay hypothesis is dead.")
+    if not any_spike:
+        print("\n  VERDICT: KILL — no arm spikes > 0.02 bpb at the switch.")
+        print("  There is no switch shock to forgive; the decay hypothesis is moot.")
         sys.exit(1)
-    else:
-        print("\n  VERDICT: PASS — Decay hypothesis survives this test.")
-        print("  (Cross-arm recovery profile above is the informative signal.)")
-        sys.exit(0)
+    if kill:
+        print("\n  VERDICT: KILL — decay does not help: no capped arm beats the")
+        print(f"  uncapped control (spike {control['max_spike']:.4f}, "
+              f"avg {control['avg_bpb']:.4f}) on switch shock,")
+        print("  or on recovery at comparable average quality.")
+        sys.exit(1)
+    print("\n  VERDICT: PASS — decay helps: a capped arm beats the uncapped control")
+    print("  on switch shock, or on recovery at comparable average quality.")
+    sys.exit(0)
 
 
 if __name__ == "__main__":

@@ -18,8 +18,8 @@
       "max_spike": 0.4409,
       "recovery_window": 72,
       "n_windows": 81,
-      "warm_s": 27.8,
-      "eval_s": 154.0
+      "warm_s": 26.5,
+      "eval_s": 168.8
     },
     "cap=120": {
       "count_cap": 120,
@@ -30,8 +30,8 @@
       "max_spike": 0.4358,
       "recovery_window": 76,
       "n_windows": 81,
-      "warm_s": 22.9,
-      "eval_s": 122.8
+      "warm_s": 27.3,
+      "eval_s": 169.9
     },
     "cap=inf": {
       "count_cap": "inf",
@@ -42,8 +42,8 @@
       "max_spike": 0.3761,
       "recovery_window": 76,
       "n_windows": 81,
-      "warm_s": 20.5,
-      "eval_s": 143.6
+      "warm_s": 25.6,
+      "eval_s": 169.6
     }
   },
   "window_series": {
@@ -1268,5 +1268,14 @@
         "tokens": 3752
       }
     ]
+  },
+  "verdict": "KILL",
+  "verdict_detail": {
+    "any_spike": true,
+    "spike_gain": false,
+    "recovery_gain": false,
+    "decay_helps": false,
+    "control_arm": "cap=inf",
+    "quality_tolerance": 0.05
   }
 }

@@ -63,3 +63,49 @@ KILL: K3, K6, K9 (this step) — K3/K6 in the mechanism-wins direction (flag F1)
 **Step 5 complete:** full `run_all.py` re-run (2026-12-27, commit `a9c8e47`): 11/11 tests executed, 8 passed / 3 killed / 0 errors; `summary.json` matches the individual runs; every metric reproduces exactly (only timing fields differ). `run_all.py` exit code 1 is its expected "killed hypotheses exist" signal, not a failure. Legacy voided-suite JSONs untracked in `1ddd8f3`.
 
 **Port decision input:** the audit's "hold the C/C++ port" condition is lifted for verdict validity. K9 is a genuine mechanism failure (do not port). K3/K6 mechanisms win on one seed/corpus (flag F1) — not portable on this evidence; needs a second seed and a larger corpus first.
+
+---
+
+## Review follow-up — second pass (2026-12-27)
+
+An external review of the `a9c8e47` run flagged two of the eight PASS verdicts as invalid: K5 "passed without actually testing anything" and K1 "logged PASS because every arm spiked," while the uncapped arm did better on both average bpb and spike. Both claims were verified against the source and the results JSONs before acting. Both criteria were fixed and re-run.
+
+### Claim 1 — K5 passed without testing anything. VERIFIED.
+
+The routing rule skipped the net only when CountMemory's top next-byte probability exceeded an absolute threshold (0.5–0.9). On English text the memory's top probability has median 0.079, p90 0.23, max 0.66 — the thresholds never fired. Max skip rate across the whole sweep: 0.076% (50 of 65,472 tokens at threshold 0.5; zero above 0.6). `best_config` and `kill_config` were both null and the verdict fell through to PASS (`kill_verdict = kill is not None`). The test never exercised skipping at the 25%/35% rates its own criteria name.
+
+**Fix (two parts).**
+1. The sweep now includes percentile cuts of the memory-confidence distribution (p50/p65/p75/p90), which target skip rates directly. The absolute thresholds are kept for comparability with the plan's literal rule.
+2. The verdict is now three-way. A run whose max skip rate never reaches the 25% the criteria need is INCONCLUSIVE (exit 2; `run_all.py` maps it to a new "inconclusive" status), never PASS. The vacuous default is gone.
+
+**Result (re-run, seed 42): KILL.** The percentile sweep reaches the target rates exactly. Skipping the net on the most-confident tokens is expensive, not free:
+
+| Config | Skip rate | bpb change vs hybrid (3.3869) |
+|---|---|---|
+| abs>0.5 … abs>0.9 | 0.0–0.1% | +0.0002 … 0.0000 |
+| p90 | 10.0% | +0.0615 |
+| p75 | 25.0% | +0.1840 |
+| p65 | 35.0% | +0.2885 |
+| p50 | 50.0% | +0.4563 |
+
+The plan's kill criterion (≥25% skip at >0.03 bpb loss) fires at every percentile config: +0.184 at 25% skip is 6x the threshold. The "net only needs to think about hard bytes" claim (§12 H3) is falsified — n-gram confidence is not a proxy for easiness; even where the memory is most confident, the net contributes real value. The old PASS was vacuous; this KILL is real.
+
+### Claim 2 — K1's PASS did not test whether decay helps. VERIFIED.
+
+The original criterion was `kill = max_spike <= 0.02` — an existence test ("does any arm spike at the switch?"). Every arm spikes (the domain switch is real), so it always PASSed, even though the uncapped control dominated both capped arms on average bpb (3.0997 vs 3.5874 / 4.0193) AND on spike (0.3761 vs 0.4358 / 0.4409). The computed `recovery_window` was never used by the verdict.
+
+**Fix — directional criterion.** The spike-existence check is kept as a precondition (if no arm spikes, there is no switch shock to forgive and the hypothesis is moot → KILL, as before). On top of it: some capped arm must beat the uncapped control on post-switch adaptation — strictly smaller `max_spike`, OR strictly earlier `recovery_window` with avg bpb within `DECAY_QUALITY_TOL` (0.05) of the control. The second clause matters: recovering faster to a much worse plateau is stabilizing at a lower ceiling, not helping. The verdict fields (`any_spike`, `spike_gain`, `recovery_gain`, `decay_helps`) are recorded in the results JSON.
+
+**Result (re-run, seed 42): KILL.** Numbers reproduce the `a9c8e47` run exactly (deterministic; only timing differs):
+
+| Arm | Avg bpb | Max spike | Recovery window |
+|---|---|---|---|
+| cap=60 | 4.0193 | 0.4409 | 72 |
+| cap=120 | 3.5874 | 0.4358 | 76 |
+| cap=inf (control) | 3.0997 | 0.3761 | 76 |
+
+No capped arm beats the control on spike (0.4358/0.4409 > 0.3761). On recovery: cap=120 recovers at the same window as the control; cap=60 recovers earlier (window 72) but its average bpb (4.0193) is far above the control + tolerance — the quality clause correctly rejects it, because faster recovery to a much worse plateau is a lower ceiling, not help. `decay_helps = false` → KILL. The decay hypothesis (§13 H8/J13) is falsified on this corpus: at 50K contexts/order, capping the count table strictly hurts across a topic switch.
+
+### Suite status after the second pass
+
+Full `run_all.py` re-run to refresh `summary.json` — expected tally 6 PASS (K0, K2, K4, K7, K8, K10) / 5 KILL (K1, K3, K5, K6, K9) / 0 errors. Pending at time of writing.

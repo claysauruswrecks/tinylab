@@ -8,7 +8,7 @@
   "n_params": 952064,
   "hybrid_bpb": 3.386948058670424,
   "routing_results": {
-    "0.5": {
+    "abs>0.5": {
       "bpb": 3.387195438469647,
       "bpb_change": 0.00024737979922306863,
       "skip_rate": 0.07636852394916911,
@@ -16,7 +16,7 @@
       "routed": 65422,
       "tokens": 65472
     },
-    "0.6": {
+    "abs>0.6": {
       "bpb": 3.386927730965743,
       "bpb_change": -2.0327704680855874e-05,
       "skip_rate": 0.004582111436950147,
@@ -24,7 +24,7 @@
       "routed": 65469,
       "tokens": 65472
     },
-    "0.7": {
+    "abs>0.7": {
       "bpb": 3.386948058670424,
       "bpb_change": 0.0,
       "skip_rate": 0.0,
@@ -32,7 +32,7 @@
       "routed": 65472,
       "tokens": 65472
     },
-    "0.8": {
+    "abs>0.8": {
       "bpb": 3.386948058670424,
       "bpb_change": 0.0,
       "skip_rate": 0.0,
@@ -40,17 +40,59 @@
       "routed": 65472,
       "tokens": 65472
     },
-    "0.9": {
+    "abs>0.9": {
       "bpb": 3.386948058670424,
       "bpb_change": 0.0,
       "skip_rate": 0.0,
       "skipped": 0,
       "routed": 65472,
+      "tokens": 65472
+    },
+    "p50": {
+      "bpb": 3.843280996770847,
+      "bpb_change": 0.45633293810042286,
+      "skip_rate": 49.99694525904203,
+      "skipped": 32734,
+      "routed": 32738,
+      "tokens": 65472
+    },
+    "p65": {
+      "bpb": 3.675399305318839,
+      "bpb_change": 0.28845124664841526,
+      "skip_rate": 34.99511241446726,
+      "skipped": 22912,
+      "routed": 42560,
+      "tokens": 65472
+    },
+    "p75": {
+      "bpb": 3.570914748890072,
+      "bpb_change": 0.18396669021964795,
+      "skip_rate": 25.010691593352885,
+      "skipped": 16375,
+      "routed": 49097,
+      "tokens": 65472
+    },
+    "p90": {
+      "bpb": 3.4484390205488267,
+      "bpb_change": 0.06149096187840275,
+      "skip_rate": 9.999694525904204,
+      "skipped": 6547,
+      "routed": 58925,
       "tokens": 65472
     }
   },
   "best_config": null,
-  "kill_config": null,
-  "kill": false,
-  "elapsed_s": 58.794938802719116
+  "kill_config": {
+    "bpb": 3.843280996770847,
+    "bpb_change": 0.45633293810042286,
+    "skip_rate": 49.99694525904203,
+    "skipped": 32734,
+    "routed": 32738,
+    "tokens": 65472,
+    "config": "p50"
+  },
+  "max_skip_rate": 49.99694525904203,
+  "exercised": true,
+  "verdict": "KILL",
+  "elapsed_s": 47.4596049785614
 }

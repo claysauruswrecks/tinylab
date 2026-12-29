@@ -30,6 +30,18 @@ three bugs:
      target test[i+1] is the last 64 bytes test[i-63 : i+1], crossing
      chunk boundaries, precomputed once per test position.
 
+FIXED per the 2026-12-27 review (second pass):
+  4. Vacuous verdict: the absolute-threshold sweep (0.5-0.9 on the
+     memory's top next-byte probability) skipped at most 0.076% of
+     tokens and 0% above 0.6 — a byte-level count memory is rarely
+     that confident on English text. best_config and kill_config were
+     both null and the verdict defaulted to PASS without exercising
+     skipping at all. Fix: (a) add percentile cuts of the memory
+     confidence distribution (p50/p65/p75/p90) that target skip rates
+     directly, and (b) a three-way verdict — a run that never reaches
+     the 25% skip rate the criteria need is INCONCLUSIVE (exit 2),
+     never PASS.
+
 Protocol:
   - Real held-out corpus (data.load_corpus): train = first 256 KB,
     test = next 64 KB, disjoint (overlap verified).
@@ -38,7 +50,9 @@ Protocol:
     epochs, seq_len 64, lr 0.001) — same recipe as K4's net pathway.
   - Baseline: 0.5/0.5 memory/net mixture at every position.
   - Routing: memory alone when its top probability exceeds the
-    threshold, else the 0.5/0.5 mixture. Thresholds 0.5-0.9.
+    threshold, else the 0.5/0.5 mixture. Absolute thresholds 0.5-0.9
+    plus percentile cuts p50/p65/p75/p90 of the confidence
+    distribution (the absolute family alone skipped ~0% of tokens).
   - Fixed seeds (data.set_seed + torch.manual_seed).
 
 Usage:
@@ -219,9 +233,23 @@ def run_k5() -> dict:
     hybrid_bpb = -total_lp_hybrid / (hybrid_tokens * math.log(2))
     print(f"    Baseline hybrid bpb: {hybrid_bpb:.4f} ({hybrid_tokens:,} tokens)")
 
-    # Routing sweep.
-    routing_results = {}
-    for threshold in THRESHOLDS:
+    # Routing sweep — two families of skip rules:
+    #  - absolute thresholds on the memory's top next-byte probability
+    #    (the plan's literal rule), and
+    #  - percentile cuts of that confidence distribution, which target a
+    #    skip rate directly.
+    # The absolute family alone was vacuous (2026-12-27 review): a
+    # byte-level count memory's top probability rarely exceeds 0.5 on
+    # English text, so thresholds 0.5-0.9 skipped ~0% of tokens.
+    mem_max = mem_probs.max(axis=1)
+    percentile_cuts = {q: float(np.percentile(mem_max, q))
+                       for q in (50, 65, 75, 90)}
+    print(f"    Memory top-prob: median={np.median(mem_max):.4f} "
+          f"p90={np.percentile(mem_max, 90):.4f} max={mem_max.max():.4f}")
+    for q, cut in percentile_cuts.items():
+        print(f"    percentile cut p{q}: {cut:.4f}")
+
+    def evaluate_skip(skip_fn) -> dict:
         total_lp = 0.0
         tokens = 0
         skipped = 0
@@ -231,17 +259,16 @@ def run_k5() -> dict:
                 i = base + j
                 target = int(test_np[i + 1])
                 mp = mem_probs[i]
-                if mp.max() > threshold:
+                if skip_fn(mp):
                     p = mp[target]  # skip the net: memory alone
                     skipped += 1
                 else:
                     p = 0.5 * mp[target] + 0.5 * net_probs_all[i][target]
                 total_lp += math.log(max(p, 1e-30))
                 tokens += 1
-
         routing_bpb = -total_lp / (tokens * math.log(2))
         skip_rate = skipped / tokens * 100
-        routing_results[threshold] = {
+        return {
             "bpb": routing_bpb,
             "bpb_change": routing_bpb - hybrid_bpb,
             "skip_rate": skip_rate,
@@ -249,8 +276,18 @@ def run_k5() -> dict:
             "routed": tokens - skipped,
             "tokens": tokens,
         }
-        print(f"    threshold={threshold:.1f}: bpb={routing_bpb:.4f}, "
-              f"change={routing_bpb - hybrid_bpb:+.4f}, skip={skip_rate:.1f}%")
+
+    routing_results = {}
+    for threshold in THRESHOLDS:
+        r = evaluate_skip(lambda mp, t=threshold: mp.max() > t)
+        routing_results[f"abs>{threshold:.1f}"] = r
+        print(f"    abs>{threshold:.1f}: bpb={r['bpb']:.4f}, "
+              f"change={r['bpb_change']:+.4f}, skip={r['skip_rate']:.1f}%")
+    for q, cut in percentile_cuts.items():
+        r = evaluate_skip(lambda mp, c=cut: mp.max() >= c)
+        routing_results[f"p{q}"] = r
+        print(f"    p{q} (cut {cut:.4f}): bpb={r['bpb']:.4f}, "
+              f"change={r['bpb_change']:+.4f}, skip={r['skip_rate']:.1f}%")
 
     print(f"    Sweep took {time.time()-t0:.1f}s")
 
@@ -259,19 +296,36 @@ def run_k5() -> dict:
     # ------------------------------------------------------------------
     print("\n  [5/5] Finding best routing configuration...")
 
-    # >=35% skip at <=0.01 bpb loss
+    # Acceptance (plan): >=35% skip at <=0.01 bpb loss.
     best_config = None
-    for threshold, r in routing_results.items():
+    for label, r in routing_results.items():
         if r["skip_rate"] >= 35 and r["bpb_change"] <= 0.01:
             if best_config is None or r["bpb_change"] < best_config["bpb_change"]:
-                best_config = {**r, "threshold": threshold}
+                best_config = {**r, "config": label}
 
-    # Kill: any config with >=25% skip at >0.03 bpb loss
+    # Kill (plan): >=25% skip at >0.03 bpb loss.
     kill_config = None
-    for threshold, r in routing_results.items():
+    for label, r in routing_results.items():
         if r["skip_rate"] >= 25 and r["bpb_change"] > 0.03:
-            kill_config = {**r, "threshold": threshold}
+            kill_config = {**r, "config": label}
             break
+
+    # Vacuity guard (2026-12-27 review fix): the original verdict
+    # defaulted to PASS when neither config fired. If no config reached
+    # the 25% skip rate the criteria need, the test exercised nothing —
+    # that is INCONCLUSIVE (exit 2), never PASS.
+    max_skip_rate = max(r["skip_rate"] for r in routing_results.values())
+    exercised = max_skip_rate >= 25.0
+
+    if kill_config is not None:
+        verdict = "KILL"
+    elif best_config is not None:
+        verdict = "PASS"
+    else:
+        verdict = "INCONCLUSIVE"
+    print(f"    Max skip rate reached: {max_skip_rate:.1f}% "
+          f"({'criteria exercised' if exercised else 'BELOW the 25% the criteria need'})")
+    print(f"    Verdict: {verdict}")
 
     return {
         "train_bytes": len(train),
@@ -282,6 +336,9 @@ def run_k5() -> dict:
         "routing_results": routing_results,
         "best_config": best_config,
         "kill_config": kill_config,
+        "max_skip_rate": max_skip_rate,
+        "exercised": exercised,
+        "verdict": verdict,
     }
 
 
@@ -303,27 +360,27 @@ def main() -> None:
 
     best = results["best_config"]
     kill = results["kill_config"]
+    verdict = results["verdict"]
 
     if best:
-        print(f"\n  Best routing config:")
-        print(f"    Threshold:     {best['threshold']:.1f}")
+        print(f"\n  Best routing config (acceptance: >=35% skip, <=0.01 bpb):")
+        print(f"    Config:        {best['config']}")
         print(f"    Skip rate:     {best['skip_rate']:.1f}%")
         print(f"    BPB change:    {best['bpb_change']:+.4f}")
     else:
-        print(f"\n  No config meets >=35% skip at <=0.01 bpb loss.")
+        print(f"\n  No config meets the acceptance criterion "
+              f"(>=35% skip at <=0.01 bpb loss).")
 
     if kill:
-        print(f"\n  Kill criterion met (>0.03 bpb at 25% skip):")
-        print(f"    Threshold:     {kill['threshold']:.1f}")
+        print(f"\n  Kill criterion met (>0.03 bpb at >=25% skip):")
+        print(f"    Config:        {kill['config']}")
         print(f"    Skip rate:     {kill['skip_rate']:.1f}%")
         print(f"    BPB change:    {kill['bpb_change']:+.4f}")
+    else:
+        print(f"  No config meets the kill criterion "
+              f"(>0.03 bpb at >=25% skip).")
 
     print(f"\n  Time: {elapsed:.1f}s")
-
-    # Kill verdict: if loss >0.03 bpb at 25% skip rate
-    kill_verdict = kill is not None
-
-    print(f"\n  Kill criterion (loss >0.03 at 25% skip): {'PASS' if not kill_verdict else 'KILL'}")
 
     # Save results
     results_dir = Path(__file__).parent / "results"
@@ -352,7 +409,9 @@ def main() -> None:
         },
         "best_config": best,
         "kill_config": kill,
-        "kill": kill_verdict,
+        "max_skip_rate": results["max_skip_rate"],
+        "exercised": results["exercised"],
+        "verdict": verdict,
         "elapsed_s": elapsed,
     }
 
@@ -360,13 +419,20 @@ def main() -> None:
         json.dump(output, f, indent=2)
     print(f"\n  Results saved to {results_file}")
 
-    if kill_verdict:
-        print(f"\n  VERDICT: KILL — routing causes >0.03 bpb loss at 25% skip rate.")
+    if verdict == "KILL":
+        print(f"\n  VERDICT: KILL — routing causes >0.03 bpb loss at >=25% skip.")
         print("  The 'net only thinks about hard bytes' claim fails.")
         sys.exit(1)
-    else:
-        print(f"\n  VERDICT: PASS — routing works within acceptable bounds.")
+    if verdict == "PASS":
+        print(f"\n  VERDICT: PASS — {best['skip_rate']:.1f}% skip at "
+              f"{best['bpb_change']:+.4f} bpb (<= 0.01 loss).")
         sys.exit(0)
+    print("\n  VERDICT: INCONCLUSIVE — no config met the acceptance or kill")
+    print(f"  criterion. Max skip rate reached: {results['max_skip_rate']:.1f}%.")
+    if not results["exercised"]:
+        print("  The sweep never reached the 25% skip rate the criteria need;")
+        print("  the original suite would have called this a vacuous PASS.")
+    sys.exit(2)
 
 
 if __name__ == "__main__":

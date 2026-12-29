@@ -99,6 +99,11 @@ def main() -> None:
                     results[test_num] = {"status": "killed", "error": None}
                     print(f"  K{test_num}: KILLED")
                     killed = True
+                elif e.code == 2:
+                    # INCONCLUSIVE (e.g. K5 vacuity guard): the test never
+                    # exercised its criteria. Not a pass, not a kill.
+                    results[test_num] = {"status": "inconclusive", "error": None}
+                    print(f"  K{test_num}: INCONCLUSIVE")
                 elif e.code == 0:
                     results[test_num] = {"status": "passed", "error": None}
                     print(f"  K{test_num}: PASSED")
@@ -126,8 +131,10 @@ def main() -> None:
     passed = sum(1 for r in results.values() if r["status"] == "passed")
     killed_tests = sum(1 for r in results.values() if r["status"] == "killed")
     errors = sum(1 for r in results.values() if r["status"] == "error")
+    inconclusive = sum(1 for r in results.values() if r["status"] == "inconclusive")
 
-    print(f"\n  Total: {total} | Passed: {passed} | Killed: {killed_tests} | Errors: {errors}")
+    print(f"\n  Total: {total} | Passed: {passed} | Killed: {killed_tests} | "
+          f"Inconclusive: {inconclusive} | Errors: {errors}")
 
     # Save summary
     results_dir = Path(__file__).parent / "results"
@@ -138,6 +145,7 @@ def main() -> None:
         "total": total,
         "passed": passed,
         "killed": killed_tests,
+        "inconclusive": inconclusive,
         "errors": errors,
         "results": {str(k): v for k, v in results.items()},
     }
