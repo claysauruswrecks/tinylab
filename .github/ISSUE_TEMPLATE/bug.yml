@@ -1,0 +1,132 @@
+name: Bug
+description: A defect in training, data prep, inference or tooling. The rendered issue is a complete work order for an agent.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in every field you can. Write "unknown" rather than guessing. Give exact file paths and line numbers as of the commit you name below.
+        Project priority: **wall-clock tok/s** (training and inference, CPU first, then GPU). Loss/bpb per step is secondary.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences. What is broken, and what does "fixed" look like?
+      placeholder: "Batch prep workers grow memory until the VM swaps and the run is killed. Fix it so long multi-stage runs hold flat memory without losing wall tok/s."
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happens, when it starts, and how often.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Repro command
+      description: Exact commands from the repo root, including env vars. Add a shorter soak repro if the full run takes hours.
+      render: bash
+      placeholder: |
+        cd tinylab && HF_DATASETS_OFFLINE=1 OMP_NUM_THREADS=12 uv run python -m tinylab.train --config ../experiments/<config>.yaml --model composition --device cpu
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      value: |
+        - Commit:
+        - OS / machine:
+        - CPU model / physical cores / logical cores:
+        - RAM / swap:
+        - OMP_NUM_THREADS:
+        - Device: cpu | mps | cuda
+        - Python / torch / datasets versions:
+        - num_workers (DataConfig.num_workers, default 4):
+        - Launch: python -m tinylab.train | script path
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed vs expected
+      value: |
+        **Observed:**
+
+        **Expected:**
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Metrics / W&B evidence
+      description: Run names, W&B URLs, chart screenshots, metric values. Say what the evidence shows and what it does not show.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant stdout/stderr, tracebacks, dmesg OOM lines. Trim to the relevant part.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: pointers
+    attributes:
+      label: Code pointers and suspected cause
+      description: Ranked hypotheses, each with file:line evidence. Mark which ones are confirmed by a repro and which are guesses.
+      placeholder: |
+        1. (confirmed) tinylab/data/dataset.py:158 ...
+        2. (suspected) tinylab/data/dataset.py:1694-1696 ...
+    validations:
+      required: false
+  - type: textarea
+    id: throughput
+    attributes:
+      label: Throughput impact (wall tok/s)
+      description: Effect on wall_tok_s for training and inference tok/s, and on run completion. Include baseline numbers if known.
+    validations:
+      required: false
+  - type: textarea
+    id: fix
+    attributes:
+      label: Proposed fix direction
+      description: Optional. The agent may choose a different fix if it meets the acceptance criteria.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] Root cause confirmed with a repro that fails before the fix and passes after it
+        - [ ] Regression test or soak test added under tinylab/tests/ and passing
+        - [ ] Existing tests pass: cd tinylab && uv run pytest tests/
+        - [ ] Wall tok/s (train) and inference tok/s measured before and after at the same fixed OMP_NUM_THREADS, same config, same machine; no regression beyond noise
+        - [ ] Loss curve unchanged within seed noise (the fix must not change the data order unless justified)
+    validations:
+      required: true
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of done (PR)
+      value: |
+        - [ ] PR closes this issue and describes root cause, fix, and before/after numbers (wall tok/s, peak RSS/PSS, swap)
+        - [ ] Repro and soak commands from this issue re-run on the PR branch, with output pasted
+        - [ ] No unrelated refactors
+    validations:
+      required: false
+  - type: checkboxes
+    id: agent
+    attributes:
+      label: Agent checklist
+      options:
+        - label: Reproduce the bug before changing code, and record memory and wall tok/s
+        - label: Confirm or rule out each suspected cause with measurements
+        - label: Keep wall tok/s as the top priority; do not trade throughput for a fix unless justified with numbers
+        - label: Add a regression or soak test
+        - label: Report before/after numbers in the PR
