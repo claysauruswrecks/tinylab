@@ -180,6 +180,101 @@ def two_domain_split(min_bytes_per_side: int = 4 * 1024 * 1024) -> tuple[bytes, 
     return domain_a, domain_b
 
 
+def load_code_corpus(max_bytes: int = 8 * 1024 * 1024) -> tuple[bytes, dict]:
+    """Deterministic Python-source corpus from the running interpreter's stdlib.
+
+    Plan §4.4: K11, K12 and K15 need a code domain. Uses the stdlib, NOT
+    tinylab's own code (which changes with every commit). Files are the
+    sorted *.py files under sysconfig's stdlib path, concatenated with a
+    blank line, truncated to max_bytes.
+
+    Returns (corpus, meta) where meta carries python_version, n_files,
+    bytes, sha256 and the source path — the sha pins the corpus per
+    machine (plan §9.19).
+    """
+    import hashlib
+    import platform
+    import sysconfig
+
+    stdlib = Path(sysconfig.get_paths()["stdlib"])
+    files = sorted(stdlib.rglob("*.py"))
+    parts: list[bytes] = []
+    total = 0
+    for f in files:
+        try:
+            b = f.read_bytes()
+        except OSError:
+            continue
+        parts.append(b)
+        total += len(b) + 2
+        if total >= max_bytes:
+            break
+    corpus = b"\n\n".join(parts)[:max_bytes]
+    meta = {
+        "python_version": platform.python_version(),
+        "source": str(stdlib),
+        "n_files": len(parts),
+        "bytes": len(corpus),
+        "sha256": hashlib.sha256(corpus).hexdigest(),
+    }
+    return corpus, meta
+
+
+def neural_split(
+    corpus: bytes,
+    train_bytes: int,
+    test_bytes: int,
+    oob_book: int = 2600,
+    oob_offset: int = 1024 * 1024,
+    oob_bytes: int = 64 * 1024,
+) -> dict:
+    """Plan-compliant neural split (§4.4) with an optional out-of-book slice.
+
+    - train: corpus[:train_bytes] — verdict runs use VERDICT_TRAIN (1 MiB).
+    - test: corpus[-test_bytes:] — the in-book tail; verdicts use this
+      slice so results stay comparable to K0-K10.
+    - test_oob: 64 KiB taken 1 MiB into War and Peace (pg2600) — a
+      different book, reported alongside but NOT used for verdicts. It is
+      out-of-sample only when train_bytes stops before pg2600 begins
+      (true for 1 MiB / 4 MiB trains on the default rotation).
+
+    Returns a dict with train, test, test_oob (or None), overlap_inbook,
+    overlap_oob and the byte counts.
+    """
+    if train_bytes <= 0 or test_bytes <= 0:
+        raise ValueError("train_bytes and test_bytes must be positive")
+    if train_bytes + test_bytes > len(corpus):
+        raise ValueError(
+            f"corpus too small for split: need {train_bytes + test_bytes:,} "
+            f"have {len(corpus):,}"
+        )
+    train = corpus[:train_bytes]
+    test = corpus[-test_bytes:]
+    result = {
+        "train": train,
+        "test": test,
+        "test_oob": None,
+        "train_bytes": len(train),
+        "test_bytes": len(test),
+        "overlap_inbook": overlap_fraction(train, test),
+        "overlap_oob": None,
+    }
+    if oob_book is not None:
+        wnp = load_book(oob_book)
+        oob = wnp[oob_offset:oob_offset + oob_bytes]
+        if len(oob) < oob_bytes:
+            raise ValueError(f"oob slice short: {len(oob)} < {oob_bytes}")
+        # Only report as out-of-sample when the train slice cannot contain it.
+        pg100_len = len(load_book(100))
+        oob_is_out_of_sample = train_bytes <= pg100_len
+        result["test_oob"] = oob
+        result["overlap_oob"] = overlap_fraction(train, oob)
+        result["oob_out_of_sample"] = oob_is_out_of_sample
+        result["oob_book"] = oob_book
+        result["oob_offset"] = oob_offset
+    return result
+
+
 def corpus_info() -> str:
     """One-line-per-book summary of the cache (for test logs)."""
     lines = []

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """K10: Resonance pruning — energy-based mode pruning with complex states.
 
-From the plan (§12 H10, §14 K13):
+From the plan (§12 H9):
   Each resonance mode has an energy E_m = mean amplitude^2 x ||to_d block||.
   Prune the lowest-energy modes. Expected: E_m pruning keeps bpb within
   0.03 at 50% pruning. Kill: E_m is no better than random pruning.
+  (Citation corrected 2026-12-29: the old docstring said §12 H10 / §14 K13;
+  resonance pruning is §12 H9, and §14 K13 is V9.)
 
 FIXED per the 2026-12-27 falsification audit. The original had:
   1. The "rotation" was real-valued: `h * cos(omega) * gamma` — scaling a

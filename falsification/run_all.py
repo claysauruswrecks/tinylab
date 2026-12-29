@@ -1,27 +1,39 @@
 #!/usr/bin/env python3
-"""Falsification test runner — runs all 11 tests (K0–K10).
+"""Falsification test runner — K0 through K34 (plan §4.2).
 
 Usage:
-    uv run python falsification/run_all.py          # Run all tests
-    uv run python falsification/run_all.py --skip 3 # Skip K3
-    uv run python falsification/run_all.py --only 0 2 3  # Run K0, K2, K3
+    uv run python falsification/run_all.py             # run all built tests
+    uv run python falsification/run_all.py --skip 3    # skip K3
+    uv run python falsification/run_all.py --only 0 2 3   # run K0, K2, K3
+    uv run python falsification/run_all.py --phase 0   # only Phase 0
+
+Verdict protocol (plan §4.1-4.2, §9.9-10):
+  - A test exits 0 (PASS), 1 (KILL) or 3 (INCONCLUSIVE) via harness.finish().
+  - Exit code 2 is legacy-INCONCLUSIVE (K5 used it before the harness);
+    still mapped, but tests should use 3.
+  - A test that RETURNS from main() without sys.exit is an ERROR, not a
+    PASS — that is exactly how K2 lied to the harness before the audit.
+  - Exceptions are ERROR; run_all never swallows them silently.
+  - Tests in PHASES whose module is not built yet are reported as
+    NOT_BUILT (not errors) so the runner can grow with the plan.
+
+Overall exit code: 1 if any KILL or ERROR, else 0.
 """
 
 from __future__ import annotations
-
-import os
-import sys
-
-# Ensure the project root is on the path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import importlib
 import json
 import sys
 import time
+import traceback
 from pathlib import Path
 
-# Map test numbers to module names
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from falsification.harness import EXIT, log_env  # noqa: E402
+
+# Built tests: number -> module name (slug without .py).
 TESTS = {
     0: "k0_memory_baseline",
     1: "k1_count_cap_decay",
@@ -36,130 +48,144 @@ TESTS = {
     10: "k10_resonance_pruning",
 }
 
+# Phase plan (§7.1). IDs without a built module yet are NOT_BUILT.
 PHASES = {
-    "Phase 1 (cheap kills)": [0, 1, 2, 3],
-    "Phase 2 (neural kills)": [4, 5, 6, 7],
-    "Phase 3 (architecture kills)": [8, 9, 10],
+    "Phase 0 (re-runs)": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "Phase 1": [19, 20, 13, 21, 22, 12, 11, 34],
+    "Phase 2": [18, 14, 24, 23, 30, 17, 31, 33],
+    "Phase 3": [15, 28, 29, 25, 26, 32, 16, 27],
 }
+
+STATUS_BY_EXIT = {0: "passed", 1: "killed", 3: "inconclusive", 2: "inconclusive"}
 
 
 def run_test(test_num: int) -> dict:
-    """Run a single test and return results."""
+    """Run one test; classify by exit code. Never treats a plain return as PASS."""
     module_name = TESTS[test_num]
     module = importlib.import_module(f"falsification.{module_name}")
     t0 = time.time()
-    module.main()
-    elapsed = time.time() - t0
-    return {"module": module_name, "elapsed_s": elapsed}
+    try:
+        module.main()
+    except SystemExit as e:
+        code = e.code
+        if code in STATUS_BY_EXIT:
+            status = STATUS_BY_EXIT[code]
+            if code == 2:
+                print("  (legacy exit code 2 — test should migrate to harness EXIT 3)")
+            return {"status": status, "error": None, "elapsed_s": time.time() - t0}
+        return {"status": "error", "error": f"unexpected exit code {code}",
+                "elapsed_s": time.time() - t0}
+    # Reached main()'s end without sys.exit: the verdict was never recorded.
+    return {"status": "error",
+            "error": "main() returned without sys.exit — verdict never recorded (K2 bug)",
+            "elapsed_s": time.time() - t0}
 
 
 def main() -> None:
-    """Run all tests and print a summary."""
     import argparse
 
     parser = argparse.ArgumentParser(description="Falsification test runner")
-    parser.add_argument("--skip", nargs="+", type=int, default=[], help="Test numbers to skip")
-    parser.add_argument("--only", nargs="+", type=int, default=[], help="Test numbers to run (only these)")
+    parser.add_argument("--skip", nargs="+", type=int, default=[], help="test numbers to skip")
+    parser.add_argument("--only", nargs="+", type=int, default=[], help="run only these numbers")
+    parser.add_argument("--phase", type=int, default=None, help="run only this phase number (0-3)")
     args = parser.parse_args()
 
     skip = set(args.skip)
-    only = set(args.only)
-
-    if only:
-        tests_to_run = [n for n in TESTS if n in only and n not in skip]
-    else:
-        tests_to_run = [n for n in sorted(TESTS) if n not in skip]
+    only = set(args.only) if args.only else None
 
     print("=" * 70)
-    print("FALSIFICATION TEST SUITE — K0 through K10")
+    print("FALSIFICATION TEST SUITE — K0 through K34")
     print("=" * 70)
-    print(f"  Running {len(tests_to_run)} tests: {tests_to_run}")
+    env = log_env()
+    print(f"  git={env.get('git_commit')}  cpus={env.get('cpu_count')}  "
+          f"torch_threads={env.get('torch_threads')}  python={env.get('python')}")
     print()
 
-    results = {}
-    killed = False
+    results: dict[int, dict] = {}
+    phases = PHASES
+    if args.phase is not None:
+        key = next((k for k in PHASES if k.startswith(f"Phase {args.phase}")), None)
+        if key is None:
+            print(f"no phase {args.phase}")
+            sys.exit(2)
+        phases = {key: PHASES[key]}
 
-    for phase_name, phase_tests in PHASES.items():
+    for phase_name, phase_tests in phases.items():
         print("\n" + "=" * 70)
         print(f"  {phase_name}")
         print("=" * 70)
 
         for test_num in phase_tests:
-            if test_num not in tests_to_run:
+            if only is not None and test_num not in only:
+                continue
+            if test_num in skip:
                 print(f"\n  K{test_num}: SKIPPED")
+                continue
+            if test_num not in TESTS:
+                results[test_num] = {"status": "not_built", "error": None, "elapsed_s": 0.0}
+                print(f"\n  >>> K{test_num}: NOT BUILT YET (planned in {phase_name})")
                 continue
 
             print(f"\n  >>> K{test_num}: {TESTS[test_num]}")
             try:
-                run_test(test_num)
-                results[test_num] = {"status": "passed", "error": None}
-                print(f"  K{test_num}: PASSED")
-            except SystemExit as e:
-                if e.code == 1:
-                    results[test_num] = {"status": "killed", "error": None}
-                    print(f"  K{test_num}: KILLED")
-                    killed = True
-                elif e.code == 2:
-                    # INCONCLUSIVE (e.g. K5 vacuity guard): the test never
-                    # exercised its criteria. Not a pass, not a kill.
-                    results[test_num] = {"status": "inconclusive", "error": None}
-                    print(f"  K{test_num}: INCONCLUSIVE")
-                elif e.code == 0:
-                    results[test_num] = {"status": "passed", "error": None}
-                    print(f"  K{test_num}: PASSED")
-                else:
-                    results[test_num] = {"status": "error", "error": str(e)}
-                    print(f"  K{test_num}: ERROR (exit code {e.code})")
+                r = run_test(test_num)
             except Exception as e:
-                results[test_num] = {"status": "error", "error": str(e)}
+                r = {"status": "error", "error": f"{type(e).__name__}: {e}",
+                     "traceback": traceback.format_exc(), "elapsed_s": 0.0}
                 print(f"  K{test_num}: ERROR — {e}")
-
-            if killed and phase_name == "Phase 1 (cheap kills)":
-                print("\n  Early exit: Phase 1 killed the hypothesis.")
+                traceback.print_exc()
+            results[test_num] = r
+            label = {"passed": "PASSED", "killed": "KILLED",
+                     "inconclusive": "INCONCLUSIVE", "error": "ERROR",
+                     "not_built": "NOT BUILT"}.get(r["status"], r["status"].upper())
+            print(f"  K{test_num}: {label}")
 
     # Summary
     print("\n" + "=" * 70)
     print("FINAL SUMMARY")
     print("=" * 70)
 
-    for test_num in tests_to_run:
-        r = results.get(test_num, {"status": "unknown"})
-        status = r["status"].upper()
-        print(f"  K{test_num:>2d} ({TESTS[test_num]:>25s}): {status}")
+    for test_num in sorted(results):
+        r = results[test_num]
+        name = TESTS.get(test_num, "?")
+        print(f"  K{test_num:>2d} ({name:>28s}): {r['status'].upper()}")
 
-    total = len(tests_to_run)
-    passed = sum(1 for r in results.values() if r["status"] == "passed")
-    killed_tests = sum(1 for r in results.values() if r["status"] == "killed")
-    errors = sum(1 for r in results.values() if r["status"] == "error")
-    inconclusive = sum(1 for r in results.values() if r["status"] == "inconclusive")
+    counts: dict[str, int] = {}
+    for r in results.values():
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    total = len(results)
+    passed = counts.get("passed", 0)
+    killed = counts.get("killed", 0)
+    inconclusive = counts.get("inconclusive", 0)
+    errors = counts.get("error", 0)
+    not_built = counts.get("not_built", 0)
 
-    print(f"\n  Total: {total} | Passed: {passed} | Killed: {killed_tests} | "
-          f"Inconclusive: {inconclusive} | Errors: {errors}")
+    print(f"\n  Total: {total} | Passed: {passed} | Killed: {killed} | "
+          f"Inconclusive: {inconclusive} | Errors: {errors} | Not built: {not_built}")
 
-    # Save summary
     results_dir = Path(__file__).parent / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
-    summary_file = results_dir / "summary.json"
-
     summary = {
         "total": total,
         "passed": passed,
-        "killed": killed_tests,
+        "killed": killed,
         "inconclusive": inconclusive,
         "errors": errors,
+        "not_built": not_built,
+        "env": env,
         "results": {str(k): v for k, v in results.items()},
     }
-
-    with open(summary_file, "w") as f:
-        json.dump(summary, f, indent=2)
+    summary_file = results_dir / "summary.json"
+    summary_file.write_text(json.dumps(summary, indent=2))
     print(f"\n  Summary saved to {summary_file}")
 
-    if killed_tests > 0:
-        print(f"\n  OVERALL: {killed_tests} hypothesis(ies) KILLED.")
-        sys.exit(1)
-    else:
-        print("\n  OVERALL: All tests passed. Hypotheses survive.")
-        sys.exit(0)
+    if killed > 0:
+        print(f"\n  OVERALL: {killed} hypothesis(ies) KILLED.")
+    if errors > 0:
+        print(f"  OVERALL: {errors} test(s) errored — suite did not complete cleanly.")
+    if killed == 0 and errors == 0:
+        print("\n  OVERALL: no kills, no errors.")
+    sys.exit(1 if (killed > 0 or errors > 0) else 0)
 
 
 if __name__ == "__main__":

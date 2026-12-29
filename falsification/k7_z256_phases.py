@@ -2,7 +2,8 @@
 """K7: Z256 phases with straight-through estimator — 8-bit quantized phases.
 
 Tests whether 8-bit quantized phases with STE are within 0.03 bpb of float phases.
-From §12 H4, §14 K11.
+From §12 H4. (Citation corrected 2026-12-29: the old docstring also cited
+§14 K11, but §14 K11 is V8 multipole bins, not phase encoding.)
 
 From the plan:
   - Train looped model with Z256 phases + STE, compare to float phases

@@ -2,8 +2,10 @@
 """K1: Count cap / decay at topic switch — bounded count tables.
 
 Tests whether per-slot count decay (caps) lets a bounded count table
-adapt faster after a real topic switch. From §13 H8 (J13): counting
+adapt faster after a real topic switch. From §14 V7: counting
 memory 'forgives' topic switches because old counts decay.
+(Citation corrected 2026-12-29: the old docstring said §13 H8 (J13);
+decay/count-caps is §14 V7.)
 
 FIXED per the 2026-12-27 falsification audit. The original version had
 three independent bugs:

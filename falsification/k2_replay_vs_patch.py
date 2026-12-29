@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """K2: Replay vs patch encoding — equal prediction quality comparison.
 
-From the plan (§13 H12 / V9):
+From the plan (storage at equal quality; the §14 V9 patch-text claim
+is tested by K13 — §13 has no H12):
   Test whether replay encoding (n-gram count table) achieves comparable
   prediction quality to patch encoding (raw context bytes) at smaller size.
 
   Expected: Replay ≤ 1/10 the storage of patch at similar bpb.
   Kill: Replay cannot match patch quality at any reasonable size.
+  (Criterion corrected 2026-12-29 per plan §5: compare at EQUAL QUALITY
+  — pairs within 0.01 bpb — and PASS on ≥10× smaller; today's best pair
+  is 4.22×, so the old 60.9× headline compared unequal quality.)
 
 FIXED per the 2026-12-27 falsification audit. The original version had
 three bugs:

@@ -50,6 +50,10 @@ results/
 # Gutenberg corpus cache (data.py re-downloads it, ~10 MB).
 !falsification/results/
 falsification/data/
+falsification/results/ckpt/
 .hermes/cache/
 # Research archives (temporary, will be cleaned up)
 scratch/
+
+# compiled C harness binary (built on first use)
+falsification/cm/cm_harness
