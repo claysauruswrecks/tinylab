@@ -1,50 +1,30 @@
 #!/usr/bin/env python3
 """K1: Count cap / decay at topic switch — bounded count tables.
 
-Tests whether per-slot count decay (caps) lets a bounded count table
-adapt faster after a real topic switch. From §14 V7: counting
-memory 'forgives' topic switches because old counts decay.
-(Citation corrected 2026-12-29: the old docstring said §13 H8 (J13);
-decay/count-caps is §14 V7.)
+From the plan (§14 V7, §5 Phase 0b): does per-slot count decay (caps) let
+a bounded count table adapt faster after a real topic switch?
 
-FIXED per the 2026-12-27 falsification audit. The original version had
-three independent bugs:
-  1. Data: two synthetic blocks (~700 B each) repeated to 4 MB, and
-     both "topics" were slices of the same pool; the declared switch
-     position (len//3) was not even at the train/eval boundary (len//2).
-  2. Hypothesis: the "caps" (60/120/inf) were passed as max_contexts —
-     TABLE SIZE — not per-slot count caps. Count decay was never
-     actually tested.
-  3. Metric: each window's log-prob was divided by a fixed 1 MiB
-     (window_bytes), including the short final window, and the average
-     by (len - len(context)) — producing spikes around -7 bpb.
+Phase 0b rewrite (plan §5). The 2026-12-27 review version used a
+spike/recovery criterion; the plan replaces it with an average-bpb gain
+over controlled cap arms and switch-pair "seeds":
 
-Fixed protocol:
-  - Real two-domain corpus (data.two_domain_split): domain A =
-    Shakespeare (~5.4 MB), domain B = three novels (~5.2 MB), >4 MB
-    per side as the plan requires.
-  - Memory stays ACTIVE ONLINE across the boundary: domain A warms the
-    table (record only), then domain B is eval-then-record per byte in
-    one continuous stream (context carries over).
-  - TRUE per-slot count halving via CountMemory(count_cap=C). Table
-    size is held CONSTANT across arms (50K contexts/order) so only the
-    decay policy varies.
-  - Window bpb divides by the window's ACTUAL token count.
-  - Windows: 64 KB over domain B (~82 windows).
+  - Arms: per-slot count cap C in {30, 60, 120, 255, inf}. Table size is
+    held CONSTANT (50K contexts/order) so only the decay policy varies.
+  - Seeds = the plan's three topic-switch pairs (K12 does the full V7
+    sweep): Shakespeare->novels, novels->Shakespeare, War and
+    Peace->code. Each pair is one "seed".
+  - gain = avg_bpb(inf) - avg_bpb(best cap) over domain B, per pair.
+    PASS if mean gain >= 0.005 and above noise; KILL if every capped arm
+    is >= the uncapped arm (mean gain <= 0); else INCONCLUSIVE. Spike
+    existence is REPORTED but is not the verdict.
+  - Confound logged: CountMemory eviction at 50,000 contexts is itself a
+    forgetting mechanism, so evictions are logged per window.
 
-Verdict (2026-12-27 review fix — directional):
-  Precondition (the plan's original check): at least one arm must
-  spike > 0.02 bpb at the switch. If NO arm spikes there is no
-  switch shock to forgive and the hypothesis is moot -> KILL.
-  Directional check (missing from the original criterion): some
-  capped arm must beat the uncapped control (cap=inf) on post-switch
-  adaptation — strictly smaller max_spike, OR strictly earlier
-  recovery with avg bpb within DECAY_QUALITY_TOL of the control (a
-  faster recovery to a much worse plateau is stabilizing at a lower
-  ceiling, not helping). Otherwise -> KILL.
-  Rationale: the original criterion tested only spike EXISTENCE, so
-  it PASSed even when the uncapped control dominated every capped arm
-  on both average bpb and spike (review, 2026-12-27).
+Memory stays ACTIVE ONLINE across the boundary: domain A warms the table
+(record only), then domain B is eval-then-record per byte in one
+continuous stream (context carries over). Window bpb divides by the
+window's ACTUAL token count (the original audit bug divided by a fixed
+1 MiB, producing -7 bpb spikes).
 
 Usage:
     uv run python falsification/k1_count_cap_decay.py
@@ -52,51 +32,51 @@ Usage:
 
 from __future__ import annotations
 
-# Set threading BEFORE importing torch
-import os
-
-os.environ["OMP_NUM_THREADS"] = "12"
-os.environ["MKL_NUM_THREADS"] = "12"
-os.environ["OPENBLAS_NUM_THREADS"] = "12"
-os.environ["NUMEXPR_NUM_THREADS"] = "12"
-
-import json
 import math
+import os
 import sys
 import time
-from pathlib import Path
 
-# Ensure the project root is on the path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from falsification.data import overlap_fraction, set_seed, two_domain_split
+from falsification.threading_utils import setup_threading
+
+setup_threading(12)  # OMP/MKL/OPENBLAS/NUMEXPR=12 + macOS P-core QoS
+
+from falsification.data import load_book, load_code_corpus, load_corpus, overlap_fraction
+from falsification.harness import base_payload, decide, finish, paired_gain
 from falsification.memory_model import CountMemory
 
-SEED = 42
-TABLE_CONTEXTS = 50_000  # FIXED across arms — only the decay policy varies
-WINDOW_BYTES = 64 * 1024
+TABLE_CONTEXTS = 50_000   # FIXED across arms — only the decay policy varies
 MAX_ORDERS = 6
-SPIKE_THRESHOLD = 0.02
-RECOVERY_TOLERANCE = 0.05  # bpb above tail mean that still counts as "recovered"
-TAIL_WINDOWS = 8  # windows averaged for the domain-B tail baseline
-DECAY_QUALITY_TOL = 0.05  # max avg-bpb gap vs control for a "recovering" cap to count
+WINDOW_BYTES = 64 * 1024
+CAPS = (30, 60, 120, 255)  # per-slot count caps; None (inf) is the control
+PASS_GAIN = 0.005          # plan §5 K1: PASS if mean gain >= 0.005 + above noise
+CODE_BYTES = 4 * 1024 * 1024
 
 
-def run_arm(
-    domain_a: bytes,
-    domain_b: bytes,
-    count_cap: int | None,
-    arm_name: str,
-) -> dict:
-    """Run one count-cap arm: warm on A, eval-then-record across B."""
+def switch_pairs() -> list[tuple[str, bytes, bytes]]:
+    """The plan's three topic-switch pairs, used as K1's 'seeds' (§5 K1)."""
+    shakespeare = load_book(100)
+    novels = load_corpus(2600, 2701, 1342)
+    war_peace = load_book(2600)
+    code, _meta = load_code_corpus(max_bytes=CODE_BYTES)
+    return [
+        ("shakespeare->novels", shakespeare, novels),
+        ("novels->shakespeare", novels, shakespeare),
+        ("war_and_peace->code", war_peace, code),
+    ]
+
+
+def run_arm(domain_a: bytes, domain_b: bytes, count_cap: int | None,
+            arm_name: str) -> dict:
+    """One count-cap arm: warm on A (record only), eval-then-record on B."""
     memory = CountMemory(
-        max_contexts=TABLE_CONTEXTS,
-        max_orders=MAX_ORDERS,
-        smoothing=1.0,
-        count_cap=count_cap,
+        max_contexts=TABLE_CONTEXTS, max_orders=MAX_ORDERS,
+        smoothing=1.0, count_cap=count_cap,
     )
 
-    # Phase 1: warm the table on domain A (record only, no eval).
+    # Phase 1: warm on domain A (record only).
     t0 = time.time()
     context: list[int] = []
     for byte in domain_a:
@@ -106,15 +86,16 @@ def run_arm(
         if len(context) > 64:
             context = context[-64:]
     warm_s = time.time() - t0
+    warm_evict = memory.evict_count
 
     # Phase 2: continuous stream into domain B — eval-then-record.
-    # Context carries over the boundary (one continuous stream).
     t0 = time.time()
     windows: list[dict] = []
     window_lp = 0.0
     window_tokens = 0
     total_lp = 0.0
     total_tokens = 0
+    evict_at_window_start = memory.evict_count
 
     for i, byte in enumerate(domain_b):
         if context:
@@ -134,39 +115,30 @@ def run_arm(
                     "window": len(windows),
                     "bpb": round(-window_lp / (window_tokens * math.log(2)), 4),
                     "tokens": window_tokens,
+                    "evictions": memory.evict_count - evict_at_window_start,
                 })
+                evict_at_window_start = memory.evict_count
             window_lp = 0.0
             window_tokens = 0
 
     eval_s = time.time() - t0
     avg_bpb = -total_lp / (total_tokens * math.log(2)) if total_tokens else float("inf")
 
-    # Spike: worst window minus the domain-B average (criterion unchanged).
+    # Spike: worst window minus the domain-B average (reported, not verdict).
     bpbs = [w["bpb"] for w in windows]
     max_spike = max(bpbs) - avg_bpb if bpbs else 0.0
+    total_evict = memory.evict_count - warm_evict
 
-    # Recovery: first window from which the next TAIL_WINDOWS windows all
-    # sit within RECOVERY_TOLERANCE of the domain-B tail mean.
-    tail_mean = sum(bpbs[-TAIL_WINDOWS:]) / min(TAIL_WINDOWS, len(bpbs)) if bpbs else 0.0
-    recovery = None
-    for w in range(len(bpbs)):
-        lookahead = bpbs[w : w + TAIL_WINDOWS]
-        if all(b <= tail_mean + RECOVERY_TOLERANCE for b in lookahead):
-            recovery = w
-            break
-
-    print(f"    {arm_name}: avg={avg_bpb:.4f} | first={bpbs[0]:.4f} | "
-          f"tail={tail_mean:.4f} | spike={max_spike:.4f} | "
-          f"recovery@window {recovery} | ({warm_s:.0f}s warm, {eval_s:.0f}s eval)")
+    print(f"    {arm_name:>8s}: avg={avg_bpb:.4f} | first={bpbs[0]:.4f} | "
+          f"spike={max_spike:.4f} | evict={total_evict:,} | "
+          f"({warm_s:.0f}s warm, {eval_s:.0f}s eval)")
 
     return {
         "count_cap": count_cap if count_cap is not None else "inf",
-        "table_contexts": TABLE_CONTEXTS,
         "avg_bpb": round(avg_bpb, 4),
         "first_window_bpb": bpbs[0] if bpbs else None,
-        "tail_mean_bpb": round(tail_mean, 4),
         "max_spike": round(max_spike, 4),
-        "recovery_window": recovery,
+        "total_evictions": total_evict,
         "n_windows": len(windows),
         "windows": windows,
         "warm_s": round(warm_s, 1),
@@ -176,120 +148,88 @@ def run_arm(
 
 def main() -> None:
     print("=" * 70)
-    print("K1: Count cap / decay at topic switch")
+    print("K1: Count cap / decay at topic switch (plan §5: gain over cap arms)")
     print("=" * 70)
-    set_seed(SEED)
 
-    domain_a, domain_b = two_domain_split()
-    frac = overlap_fraction(domain_a, domain_b)
-    print(f"  Domain A (warmup): {len(domain_a):,} bytes (Shakespeare)")
-    print(f"  Domain B (eval):   {len(domain_b):,} bytes (3 novels)")
-    print(f"  A/B overlap (32-byte windows): {frac:.4f}")
-    print(f"  Table size FIXED at {TABLE_CONTEXTS:,} contexts/order across arms")
+    t_start = time.time()
+    pairs = switch_pairs()
+    results: dict[tuple[str, str], dict] = {}
 
-    arms = {
-        "cap=60": 60,
-        "cap=120": 120,
-        "cap=inf": None,  # no per-slot decay — the control arm
-    }
+    for pair_name, domain_a, domain_b in pairs:
+        frac = overlap_fraction(domain_a, domain_b)
+        print(f"\n  --- switch pair: {pair_name} ---")
+        print(f"    A={len(domain_a):,} B={len(domain_b):,} | "
+              f"A/B overlap {frac:.4f} | table {TABLE_CONTEXTS:,}/order")
+        for cap in list(CAPS) + [None]:
+            arm = f"cap={cap}" if cap is not None else "cap=inf"
+            results[(pair_name, arm)] = run_arm(domain_a, domain_b, cap, arm)
 
-    results = {}
-    for name, cap in arms.items():
-        results[name] = run_arm(domain_a, domain_b, cap, name)
+    # Per-pair gain = avg_bpb(inf) - avg_bpb(best cap).
+    per_pair = []
+    for pair_name, _, _ in pairs:
+        inf_bpb = results[(pair_name, "cap=inf")]["avg_bpb"]
+        cap_bpbs = {c: results[(pair_name, f"cap={c}")]["avg_bpb"] for c in CAPS}
+        best_cap = min(cap_bpbs, key=cap_bpbs.get)
+        best_bpb = cap_bpbs[best_cap]
+        per_pair.append({
+            "pair": pair_name,
+            "inf_bpb": inf_bpb,
+            "best_cap": best_cap,
+            "best_cap_bpb": best_bpb,
+            "gain": round(inf_bpb - best_bpb, 4),
+            "all_cap_bpbs": cap_bpbs,
+        })
+        print(f"\n  {pair_name}: inf={inf_bpb:.4f} | best cap={best_cap} "
+              f"({best_bpb:.4f}) | gain={inf_bpb - best_bpb:+.4f}")
 
-    print("\n" + "=" * 70)
-    print("RESULTS SUMMARY")
+    gain = paired_gain([p["inf_bpb"] for p in per_pair],
+                       [p["best_cap_bpb"] for p in per_pair])
+    verdict, reason = decide(gain, pass_at=PASS_GAIN, kill_below=0.0)
+
+    print(f"\n{'=' * 70}")
+    print("AGGREGATE (across switch pairs)")
     print("=" * 70)
-    for name, r in results.items():
-        rec = r["recovery_window"]
-        rec_s = f"{rec * WINDOW_BYTES / 1024:.0f} KB into B" if rec is not None else "never"
-        print(f"  {name:>8s}: avg bpb={r['avg_bpb']:.4f} | spike={r['max_spike']:.4f} | "
-              f"recovered: {rec_s}")
+    print(f"  mean gain (inf - best cap): {gain['mean']:+.4f} bpb "
+          f"(std {gain['std']:.4f}, above_noise={gain['above_noise']})")
+    print(f"  PASS if gain >= {PASS_GAIN} + above noise | KILL if gain <= 0")
 
-    # Verdict (2026-12-27 review fix — directional). The original
-    # criterion only asked "does any arm spike > 0.02 at the switch?" —
-    # an existence test that always PASSed, even when the uncapped
-    # control dominated every capped arm on average bpb AND spike.
-    control = results["cap=inf"]
-    capped = {k: v for k, v in results.items() if k != "cap=inf"}
-
-    any_spike = max(r["max_spike"] for r in results.values()) > SPIKE_THRESHOLD
-
-    def beats_on_spike(r: dict) -> bool:
-        return r["max_spike"] < control["max_spike"]
-
-    def beats_on_recovery(r: dict) -> bool:
-        if r["recovery_window"] is None:
-            return False
-        if control["recovery_window"] is None:
-            return True  # control never recovered; any recovery is a gain
-        earlier = r["recovery_window"] < control["recovery_window"]
-        comparable = r["avg_bpb"] <= control["avg_bpb"] + DECAY_QUALITY_TOL
-        return earlier and comparable
-
-    spike_gain = any(beats_on_spike(r) for r in capped.values())
-    recovery_gain = any(beats_on_recovery(r) for r in capped.values())
-    decay_helps = spike_gain or recovery_gain
-    kill = (not any_spike) or (not decay_helps)
-
-    print(f"\n  Max spike across all arms: "
-          f"{max(r['max_spike'] for r in results.values()):.4f}")
-    print(f"  Precondition (some arm spikes > {SPIKE_THRESHOLD}): "
-          f"{'yes' if any_spike else 'NO'}")
-    print("  Directional check (a cap beats cap=inf on adaptation):")
-    print(f"    spike gain (cap spike < {control['max_spike']:.4f}): "
-          f"{'yes' if spike_gain else 'no'}")
-    print(f"    recovery gain (earlier + avg within {DECAY_QUALITY_TOL}): "
-          f"{'yes' if recovery_gain else 'no'}")
-    print(f"  Verdict criterion: {'PASS' if not kill else 'KILL'}")
-
-    results_dir = Path(__file__).parent / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
-    results_file = results_dir / "k1_count_cap_decay.json"
-
-    output = {
-        "test": "k1_count_cap_decay",
-        "description": "Per-slot count decay at a real topic boundary (audit-fixed)",
-        "seed": SEED,
-        "domain_a_bytes": len(domain_a),
-        "domain_b_bytes": len(domain_b),
-        "ab_overlap_fraction": round(frac, 4),
+    elapsed = time.time() - t_start
+    payload = base_payload(
+        "k1_count_cap_decay",
+        "Per-slot count caps vs uncapped at topic switches; avg-bpb gain "
+        "verdict (plan §5 rewrite; spike now reported-only)",
+        ["§14 V7"],
+        [0, 1, 2],  # three switch pairs are the 'seeds'
+        sum(len(a) + len(b) for _, a, b in pairs),
+        sum(len(b) for _, _, b in pairs),
+    )
+    payload |= {
+        "size": "full two-domain corpora (no 256k/1m split for memory tests)",
+        "switch_pairs": [
+            {"pair": p["pair"], "inf_bpb": p["inf_bpb"], "best_cap": p["best_cap"],
+             "best_cap_bpb": p["best_cap_bpb"], "gain": p["gain"],
+             "all_cap_bpbs": p["all_cap_bpbs"]}
+            for p in per_pair
+        ],
+        "caps": list(CAPS) + ["inf"],
         "table_contexts": TABLE_CONTEXTS,
-        "window_bytes": WINDOW_BYTES,
-        "spike_threshold": SPIKE_THRESHOLD,
-        "results": {
-            name: {k: v for k, v in r.items() if k != "windows"}
-            for name, r in results.items()
+        "mean_gain": gain["mean"],
+        "gain_std": gain["std"],
+        "above_noise": gain["above_noise"],
+        "pass_gain_threshold": PASS_GAIN,
+        "max_spike_report_only": max(r["max_spike"] for r in results.values()),
+        "evictions_note": ("CountMemory eviction at 50K contexts is itself a "
+                           "forgetting mechanism; per-window evictions logged."),
+        "per_arm": {
+            f"{pair}|{arm}": {k: v for k, v in r.items() if k != "windows"}
+            for (pair, arm), r in results.items()
         },
-        "window_series": {name: r["windows"] for name, r in results.items()},
-        "verdict": "KILL" if kill else "PASS",
-        "verdict_detail": {
-            "any_spike": any_spike,
-            "spike_gain": spike_gain,
-            "recovery_gain": recovery_gain,
-            "decay_helps": decay_helps,
-            "control_arm": "cap=inf",
-            "quality_tolerance": DECAY_QUALITY_TOL,
+        "window_series": {
+            f"{pair}|{arm}": r["windows"] for (pair, arm), r in results.items()
         },
+        "elapsed_s": elapsed,
     }
-
-    with open(results_file, "w") as f:
-        json.dump(output, f, indent=2)
-    print(f"\n  Results saved to {results_file}")
-
-    if not any_spike:
-        print("\n  VERDICT: KILL — no arm spikes > 0.02 bpb at the switch.")
-        print("  There is no switch shock to forgive; the decay hypothesis is moot.")
-        sys.exit(1)
-    if kill:
-        print("\n  VERDICT: KILL — decay does not help: no capped arm beats the")
-        print(f"  uncapped control (spike {control['max_spike']:.4f}, "
-              f"avg {control['avg_bpb']:.4f}) on switch shock,")
-        print("  or on recovery at comparable average quality.")
-        sys.exit(1)
-    print("\n  VERDICT: PASS — decay helps: a capped arm beats the uncapped control")
-    print("  on switch shock, or on recovery at comparable average quality.")
-    sys.exit(0)
+    finish("k1_count_cap_decay", payload, verdict, reason)
 
 
 if __name__ == "__main__":

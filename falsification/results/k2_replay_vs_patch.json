@@ -1,62 +1,293 @@
 {
   "test": "k2_replay_vs_patch",
-  "description": "Replay vs patch encoding \u2014 equal prediction quality (audit-fixed)",
-  "seed": 42,
-  "replay_order_2": {
-    "bpb": 2.9879188490757924,
-    "storage_bytes": 172048,
-    "n_tokens": 262142
-  },
-  "replay_order_4": {
-    "bpb": 3.590502904029294,
-    "storage_bytes": 2484566,
-    "n_tokens": 262140
-  },
-  "replay_order_6": {
-    "bpb": 5.412665526349627,
-    "storage_bytes": 10231174,
-    "n_tokens": 262138
-  },
-  "patch_ctx_4": {
-    "bpb": 3.590502904029294,
-    "storage_bytes": 10485740,
-    "n_tokens": 262140
-  },
-  "patch_ctx_8": {
-    "bpb": 6.802057130022606,
-    "storage_bytes": 18874296,
-    "n_tokens": 262136
-  },
-  "patch_ctx_16": {
-    "bpb": 7.956175892519863,
-    "storage_bytes": 35651312,
-    "n_tokens": 262128
-  },
-  "patch_ctx_32": {
-    "bpb": 7.999201590672228,
-    "storage_bytes": 69204960,
-    "n_tokens": 262112
-  },
-  "patch_ctx_64": {
-    "bpb": 8.000000000029633,
-    "storage_bytes": 136310720,
-    "n_tokens": 262080
-  },
+  "description": "count-table vs raw-context storage at equal quality (plan \u00a75 criterion)",
+  "covers": [
+    "\u00a713 storage-at-equal-quality",
+    "V9->K13"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
   "train_bytes": 2097152,
   "test_bytes": 262144,
-  "overlap_fraction": 0.0008,
-  "best_replay": "replay_order_2",
-  "best_replay_bpb": 2.9879188490757924,
-  "best_replay_storage": 172048,
-  "best_patch": "patch_ctx_4",
-  "best_patch_bpb": 3.590502904029294,
-  "best_patch_storage": 10485740,
-  "closest_patch_config": "patch_ctx_4",
-  "closest_patch_bpb": 3.590502904029294,
-  "quality_comparable": false,
-  "replay_worse": false,
-  "compression_ratio": 60.946596298707334,
-  "kill": false,
-  "kill_reason": "replay is \u2264 1/10 patch storage at comparable quality (60.9x)",
-  "elapsed_s": 32.44355607032776
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "e0f6a38",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798530977.3472068,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "corpus_rotations": [
+    [
+      100,
+      2600,
+      2701,
+      1342
+    ],
+    [
+      2600,
+      2701,
+      1342,
+      100
+    ],
+    [
+      2701,
+      1342,
+      100,
+      2600
+    ]
+  ],
+  "quality_tolerance": 0.01,
+  "per_rotation": [
+    {
+      "label": "rotation 0: (100, 2600, 2701, 1342)",
+      "overlap_fraction": 0.0008,
+      "arms": {
+        "replay_order_2": {
+          "bpb": 2.9879188490757924,
+          "storage_bytes": 172048,
+          "n_tokens": 262142
+        },
+        "replay_order_4": {
+          "bpb": 3.590502904029294,
+          "storage_bytes": 2484566,
+          "n_tokens": 262140
+        },
+        "replay_order_6": {
+          "bpb": 5.412665526349627,
+          "storage_bytes": 10231174,
+          "n_tokens": 262138
+        },
+        "patch_ctx_4": {
+          "bpb": 3.590502904029294,
+          "storage_bytes": 10485740,
+          "n_tokens": 262140
+        },
+        "patch_ctx_8": {
+          "bpb": 6.802057130022606,
+          "storage_bytes": 18874296,
+          "n_tokens": 262136
+        },
+        "patch_ctx_16": {
+          "bpb": 7.956175892519863,
+          "storage_bytes": 35651312,
+          "n_tokens": 262128
+        },
+        "patch_ctx_32": {
+          "bpb": 7.999201590672228,
+          "storage_bytes": 69204960,
+          "n_tokens": 262112
+        },
+        "patch_ctx_64": {
+          "bpb": 8.000000000029633,
+          "storage_bytes": 136310720,
+          "n_tokens": 262080
+        }
+      },
+      "equal_quality_pairs": [
+        {
+          "replay": "replay_order_4",
+          "patch": "patch_ctx_4",
+          "bpb_replay": 3.590502904029294,
+          "bpb_patch": 3.590502904029294,
+          "bpb_diff": 0.0,
+          "storage_replay": 2484566,
+          "storage_patch": 10485740,
+          "ratio": 4.220350757436107
+        }
+      ],
+      "best_ratio": 4.220350757436107,
+      "lzma": {
+        "replay_raw_bytes": 1749447,
+        "replay_lzma_bytes": 298912,
+        "patch_raw_bytes": 10485740,
+        "patch_lzma_bytes": 1017916,
+        "lzma_ratio": 3.405403597045284,
+        "lzma_seconds": 5.080448150634766
+      },
+      "order_degradation": {
+        "order_2": 2.9879188490757924,
+        "order_4": 3.590502904029294,
+        "order_6": 5.412665526349627
+      },
+      "train_bytes": 2097152,
+      "test_bytes": 262144
+    },
+    {
+      "label": "rotation 1: (2600, 2701, 1342, 100)",
+      "overlap_fraction": 0.0008,
+      "arms": {
+        "replay_order_2": {
+          "bpb": 2.895088284329306,
+          "storage_bytes": 155110,
+          "n_tokens": 262142
+        },
+        "replay_order_4": {
+          "bpb": 3.2299234001126353,
+          "storage_bytes": 2093828,
+          "n_tokens": 262140
+        },
+        "replay_order_6": {
+          "bpb": 4.80767920830304,
+          "storage_bytes": 8258706,
+          "n_tokens": 262138
+        },
+        "patch_ctx_4": {
+          "bpb": 3.2299234001126353,
+          "storage_bytes": 10485740,
+          "n_tokens": 262140
+        },
+        "patch_ctx_8": {
+          "bpb": 6.197735924853139,
+          "storage_bytes": 18874296,
+          "n_tokens": 262136
+        },
+        "patch_ctx_16": {
+          "bpb": 7.897939607178143,
+          "storage_bytes": 35651312,
+          "n_tokens": 262128
+        },
+        "patch_ctx_32": {
+          "bpb": 7.999650433273944,
+          "storage_bytes": 69204960,
+          "n_tokens": 262112
+        },
+        "patch_ctx_64": {
+          "bpb": 8.000000000029633,
+          "storage_bytes": 136310720,
+          "n_tokens": 262080
+        }
+      },
+      "equal_quality_pairs": [
+        {
+          "replay": "replay_order_4",
+          "patch": "patch_ctx_4",
+          "bpb_replay": 3.2299234001126353,
+          "bpb_patch": 3.2299234001126353,
+          "bpb_diff": 0.0,
+          "storage_replay": 2093828,
+          "storage_patch": 10485740,
+          "ratio": 5.0079280628590315
+        }
+      ],
+      "best_ratio": 5.0079280628590315,
+      "lzma": {
+        "replay_raw_bytes": 1463670,
+        "replay_lzma_bytes": 257920,
+        "patch_raw_bytes": 10485740,
+        "patch_lzma_bytes": 953912,
+        "lzma_ratio": 3.6984801488833745,
+        "lzma_seconds": 4.2902021408081055
+      },
+      "order_degradation": {
+        "order_2": 2.895088284329306,
+        "order_4": 3.2299234001126353,
+        "order_6": 4.80767920830304
+      },
+      "train_bytes": 2097152,
+      "test_bytes": 262144
+    },
+    {
+      "label": "rotation 2: (2701, 1342, 100, 2600)",
+      "overlap_fraction": 0.0012,
+      "arms": {
+        "replay_order_2": {
+          "bpb": 3.455837142725739,
+          "storage_bytes": 178862,
+          "n_tokens": 262142
+        },
+        "replay_order_4": {
+          "bpb": 4.3729467485504605,
+          "storage_bytes": 2534442,
+          "n_tokens": 262140
+        },
+        "replay_order_6": {
+          "bpb": 6.13539983828409,
+          "storage_bytes": 10057844,
+          "n_tokens": 262138
+        },
+        "patch_ctx_4": {
+          "bpb": 4.3729467485504605,
+          "storage_bytes": 10485740,
+          "n_tokens": 262140
+        },
+        "patch_ctx_8": {
+          "bpb": 7.267038468442228,
+          "storage_bytes": 18874296,
+          "n_tokens": 262136
+        },
+        "patch_ctx_16": {
+          "bpb": 7.987371829990033,
+          "storage_bytes": 35651312,
+          "n_tokens": 262128
+        },
+        "patch_ctx_32": {
+          "bpb": 7.997974044955805,
+          "storage_bytes": 69204960,
+          "n_tokens": 262112
+        },
+        "patch_ctx_64": {
+          "bpb": 8.000000000029633,
+          "storage_bytes": 136310720,
+          "n_tokens": 262080
+        }
+      },
+      "equal_quality_pairs": [
+        {
+          "replay": "replay_order_4",
+          "patch": "patch_ctx_4",
+          "bpb_replay": 4.3729467485504605,
+          "bpb_patch": 4.3729467485504605,
+          "bpb_diff": 0.0,
+          "storage_replay": 2534442,
+          "storage_patch": 10485740,
+          "ratio": 4.137297282794398
+        }
+      ],
+      "best_ratio": 4.137297282794398,
+      "lzma": {
+        "replay_raw_bytes": 1776213,
+        "replay_lzma_bytes": 306640,
+        "patch_raw_bytes": 10485740,
+        "patch_lzma_bytes": 1017312,
+        "lzma_ratio": 3.317610226976259,
+        "lzma_seconds": 4.395998954772949
+      },
+      "order_degradation": {
+        "order_2": 3.455837142725739,
+        "order_4": 4.3729467485504605,
+        "order_6": 6.13539983828409
+      },
+      "train_bytes": 2097152,
+      "test_bytes": 262144
+    }
+  ],
+  "mean_best_ratio": 4.455192034363179,
+  "n_rotations_with_pairs": 3,
+  "lzma_rotation0": {
+    "replay_raw_bytes": 1749447,
+    "replay_lzma_bytes": 298912,
+    "patch_raw_bytes": 10485740,
+    "patch_lzma_bytes": 1017916,
+    "lzma_ratio": 3.405403597045284,
+    "lzma_seconds": 5.080448150634766
+  },
+  "order_degradation_rotation0": {
+    "order_2": 2.9879188490757924,
+    "order_4": 3.590502904029294,
+    "order_6": 5.412665526349627
+  },
+  "thresholds": {
+    "pass_at": 10.0,
+    "kill_below": null
+  },
+  "elapsed_s": 221.285,
+  "verdict": "KILL",
+  "verdict_reason": "no equal-quality pair reaches 10.0x: mean best ratio 4.46x (best pair today: order-4 replay vs ctx-4 patch)",
+  "kill": true,
+  "git_commit": "e0f6a38"
 }

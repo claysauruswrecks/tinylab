@@ -1,28 +1,81 @@
 {
   "test": "k10_resonance_pruning",
-  "description": "Energy-based resonance mode pruning, complex states (audit-fixed)",
-  "seed": 42,
-  "baseline_bpb": 3.380138504814973,
-  "n_params": 1710592,
-  "results": {
-    "baseline": 3.3801,
-    "energy_0.25": 3.3024,
-    "random_0.25": 3.2923,
-    "energy_0.5": 3.2853,
-    "random_0.5": 3.2772,
-    "energy_0.75": 3.2672,
-    "random_0.75": 3.2691
+  "description": "Energy vs random resonance-mode pruning; gain_50 verdict at 1 MiB (plan \u00a75 fix: was best_improvement>0 at overfit 256 KiB baseline)",
+  "covers": [
+    "\u00a712 H9"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 262144,
+  "test_bytes": 65536,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "e0f6a38",
+    "torch": "2.15.0",
+    "torch_threads": 12
   },
-  "energy_50_change": -0.09486315185010019,
-  "improvements": {
-    "0.25": -0.0101,
-    "0.5": -0.0081,
-    "0.75": 0.0019
+  "t0": 1798544879.4713018,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "size": "256k",
+  "per_seed": [
+    {
+      "seed": 42,
+      "baseline_bpb": 3.3801,
+      "n_params": 1710592,
+      "energy_0.25": 3.3024,
+      "random_0.25": 3.2923,
+      "energy_0.5": 3.2853,
+      "random_0.5": 3.2772,
+      "energy_0.75": 3.2672,
+      "random_0.75": 3.2691,
+      "gain_50": -0.0081,
+      "energy_50_change": -0.0949
+    },
+    {
+      "seed": 43,
+      "baseline_bpb": 3.3682,
+      "n_params": 1710592,
+      "energy_0.25": 3.299,
+      "random_0.25": 3.2984,
+      "energy_0.5": 3.2835,
+      "random_0.5": 3.2702,
+      "energy_0.75": 3.2496,
+      "random_0.75": 3.2499,
+      "gain_50": -0.0133,
+      "energy_50_change": -0.0847
+    },
+    {
+      "seed": 44,
+      "baseline_bpb": 3.3722,
+      "n_params": 1710592,
+      "energy_0.25": 3.2899,
+      "random_0.25": 3.3017,
+      "energy_0.5": 3.274,
+      "random_0.5": 3.2893,
+      "energy_0.75": 3.2635,
+      "random_0.75": 3.2829,
+      "gain_50": 0.0153,
+      "energy_50_change": -0.0982
+    }
+  ],
+  "mean_gain_50": -0.0020403001234345908,
+  "mean_energy_50_change": -0.09258213306281456,
+  "gain_std": 0.015223203038201818,
+  "above_noise": false,
+  "thresholds": {
+    "pass_gain": 0.005,
+    "kill_gain": 0.001,
+    "baseline_tol": 0.03
   },
-  "best_improvement": 0.001928977249763264,
-  "kill_no_improvement": false,
-  "kill_bpb_threshold": false,
-  "kill": false,
   "overlap_fraction": 0.0028,
-  "elapsed_s": 1173.8
+  "note": "gain_50 = bpb_random@50% - bpb_energy@50% (positive = energy better). At 256 KiB every pruning improves bpb (overfit baseline); 1 MiB fixes it before judging.",
+  "elapsed_s": 11348.542,
+  "verdict": "KILL",
+  "verdict_reason": "mean gain -0.0020 < 0.001",
+  "kill": true,
+  "git_commit": "e0f6a38"
 }

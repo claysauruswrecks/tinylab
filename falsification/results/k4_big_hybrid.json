@@ -1,0 +1,74 @@
+{
+  "test": "k4_big_hybrid",
+  "description": "Hybrid with strong count memory (HashNGramBaseline order=5 on full train split) + net on 1 MiB; the plan's stop-rule gate (\u00a75 K4)",
+  "covers": [
+    "\u00a712 H10"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 1048576,
+  "test_bytes": 262144,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "e0f6a38",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798543064.139724,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "memory_order": 5,
+  "memory_train_bytes": 10407115,
+  "memory_mib": 33.54,
+  "net_train_bytes": 1048576,
+  "memory_only_bpb": 1.8904254044130226,
+  "mean_net_bpb": 2.9439959511525884,
+  "mean_hybrid_bpb": 2.921964403367428,
+  "mean_improvement": -1.0315389989544055,
+  "per_seed": [
+    {
+      "seed": 42,
+      "mem_bpb": 1.8904,
+      "net_bpb": 2.9117,
+      "hybrid_bpb": 2.9267,
+      "best_single": 1.8904,
+      "improvement": -1.0363,
+      "gate_alpha": 0.9621,
+      "net_s": 1154.1,
+      "hybrid_s": 933.6
+    },
+    {
+      "seed": 43,
+      "mem_bpb": 1.8904,
+      "net_bpb": 3.0267,
+      "hybrid_bpb": 2.9091,
+      "best_single": 1.8904,
+      "improvement": -1.0187,
+      "gate_alpha": 0.9614,
+      "net_s": 1045.3,
+      "hybrid_s": 842.2
+    },
+    {
+      "seed": 44,
+      "mem_bpb": 1.8904,
+      "net_bpb": 2.8936,
+      "hybrid_bpb": 2.9301,
+      "best_single": 1.8904,
+      "improvement": -1.0397,
+      "gate_alpha": 0.9624,
+      "net_s": 525.9,
+      "hybrid_s": 526.4
+    }
+  ],
+  "pass_margin": 0.05,
+  "stop_rule_triggered": true,
+  "overlap_fraction": 0.0021,
+  "elapsed_s": 5409.3,
+  "verdict": "KILL",
+  "verdict_reason": "hybrid does not beat best single (-1.0315 <= 0)",
+  "kill": true,
+  "git_commit": "e0f6a38"
+}

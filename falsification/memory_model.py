@@ -75,6 +75,10 @@ class CountMemory:
         # Cached order-0 (global unigram) stats, flat and incremental.
         self.order0_counts = [0] * 256
         self.order0_total = 0
+        # Total contexts dropped by _evict since construction (K1 logs this
+        # per window: eviction at max_contexts is itself a forgetting
+        # mechanism and confounds the count-cap arms, plan §5 K1).
+        self.evict_count = 0
 
     def _context_key(self, ctx: list[int]) -> str:
         return bytes(ctx).decode("latin-1", errors="replace")
@@ -94,6 +98,7 @@ class CountMemory:
         for key in victims:
             del counts[key]
             totals.pop(key, None)
+        self.evict_count += len(victims)
 
     def _halve_slot(self, order: int, key: str) -> None:
         """Per-slot count halving (K1 decay). Slot total reached count_cap."""

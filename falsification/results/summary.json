@@ -1,53 +1,87 @@
 {
   "total": 11,
-  "passed": 6,
-  "killed": 5,
-  "inconclusive": 0,
+  "passed": 3,
+  "killed": 6,
+  "inconclusive": 1,
+  "baseline": 1,
   "errors": 0,
   "results": {
     "0": {
-      "status": "passed",
-      "error": null
+      "status": "baseline",
+      "module": "k0_memory_baseline",
+      "verdict": null,
+      "verdict_reason": "line1 largest budget (HashNGramBaseline)",
+      "elapsed_s": 345.0
     },
     "1": {
       "status": "killed",
-      "error": null
+      "module": "k1_count_cap_decay",
+      "verdict": "KILL",
+      "verdict_reason": "mean gain -0.1643 < 0.0",
+      "elapsed_s": 8505.161
     },
     "2": {
-      "status": "passed",
-      "error": null
+      "status": "killed",
+      "module": "k2_replay_vs_patch",
+      "verdict": "KILL",
+      "verdict_reason": "no equal-quality pair reaches 10.0x: mean best ratio 4.46x (best pair today: order-4 replay vs ctx-4 patch)",
+      "elapsed_s": 221.285
     },
     "3": {
-      "status": "killed",
-      "error": null
+      "status": "passed",
+      "module": "k3_integer_phase",
+      "verdict": "PASS",
+      "verdict_reason": "mean signed gap -0.4071 <= +0.03 (\u00a712 H4: integer phase matches/beats float)",
+      "elapsed_s": 10184.705
     },
     "4": {
-      "status": "passed",
-      "error": null
+      "status": "killed",
+      "module": "k4_big_hybrid",
+      "verdict": "KILL",
+      "verdict_reason": "hybrid does not beat best single (-1.0315 <= 0)",
+      "elapsed_s": 5409.3
     },
     "5": {
       "status": "killed",
-      "error": null
+      "module": "k5_surprise_routing",
+      "verdict": "KILL",
+      "verdict_reason": "",
+      "elapsed_s": 264.6700038909912
     },
     "6": {
-      "status": "killed",
-      "error": null
+      "status": "passed",
+      "module": "k6_kerr_channels",
+      "verdict": "PASS",
+      "verdict_reason": "narrow Kerr (0.693 params) matches plain (gap -0.3718 <= +0.05) \u2014 \u00a712 H5 confirmed",
+      "elapsed_s": 11050.766
     },
     "7": {
       "status": "passed",
-      "error": null
+      "module": "k7_z256_phases",
+      "verdict": "PASS",
+      "verdict_reason": "Z256 within 0.03 of float (gap -0.0028) \u2014 \u00a712 H4",
+      "elapsed_s": 5284.865
     },
     "8": {
-      "status": "passed",
-      "error": null
+      "status": "inconclusive",
+      "module": "k8_rotational_fast_weight",
+      "verdict": "INCONCLUSIVE",
+      "verdict_reason": "gap -0.3500 within 0.02 but 4x degradation not smaller (-0.3940 vs -0.5802)",
+      "elapsed_s": 6010.328
     },
     "9": {
       "status": "killed",
-      "error": null
+      "module": "k9_spectral_genome",
+      "verdict": "KILL",
+      "verdict_reason": "mean gain -0.3243 < -0.05",
+      "elapsed_s": 7354.2
     },
     "10": {
-      "status": "passed",
-      "error": null
+      "status": "killed",
+      "module": "k10_resonance_pruning",
+      "verdict": "KILL",
+      "verdict_reason": "mean gain -0.0020 < 0.001",
+      "elapsed_s": 11348.542
     }
   }
 }

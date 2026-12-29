@@ -1,16 +1,73 @@
 {
   "test": "k9_spectral_genome",
-  "description": "Spectral genome kernel parameterization in a causal model (audit-fixed)",
-  "seed": 42,
-  "genome_bpb": 3.6517904639120653,
+  "description": "Spectral-genome kernel parameterization in a causal transformer; 3 seeds + three-way verdict (plan \u00a75)",
+  "covers": [
+    "\u00a712 H8"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 1048576,
+  "test_bytes": 65536,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "e0f6a38",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798545129.907844,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "size": "1m",
+  "per_seed": [
+    {
+      "seed": 42,
+      "genome_bpb": 3.4931,
+      "dense_bpb": 3.1652,
+      "gap": 0.3278,
+      "genome_params": 81584,
+      "dense_params": 83584,
+      "genome_s": 3814.2,
+      "dense_s": 400.0
+    },
+    {
+      "seed": 43,
+      "genome_bpb": 3.4902,
+      "dense_bpb": 3.178,
+      "gap": 0.3121,
+      "genome_params": 81584,
+      "dense_params": 83584,
+      "genome_s": 2122.3,
+      "dense_s": 202.5
+    },
+    {
+      "seed": 44,
+      "genome_bpb": 3.5057,
+      "dense_bpb": 3.1726,
+      "gap": 0.333,
+      "genome_params": 81584,
+      "dense_params": 83584,
+      "genome_s": 1416.8,
+      "dense_s": 102.8
+    }
+  ],
+  "mean_gap": 0.3243296945886021,
+  "std_gap": 0.01088092518051191,
   "genome_params": 81584,
-  "genome_d": 128,
-  "dense_bpb": 3.469036641672121,
   "dense_params": 83584,
   "dense_d": 64,
-  "gap": 0.18275382223994452,
   "param_ratio": 0.976,
-  "overlap_fraction": 0.0028,
+  "overlap_fraction": 0.0027,
+  "thresholds": {
+    "pass_gain": 0.03,
+    "kill_gap": 0.05
+  },
+  "note": "gap = bpb_genome - bpb_dense (negative = genome better).",
+  "elapsed_s": 7354.2,
+  "verdict": "KILL",
+  "verdict_reason": "mean gain -0.3243 < -0.05",
   "kill": true,
-  "elapsed_s": 236.3
+  "git_commit": "e0f6a38"
 }

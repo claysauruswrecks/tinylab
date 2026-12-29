@@ -20,7 +20,19 @@ def setup_threading(num_threads: int = 12) -> None:
     
     Args:
         num_threads: Number of threads to use (default: 12 for performance cores)
+
+    Env override: if ``FALSIFICATION_THREADS`` is set, it wins over the
+    argument. This lets a batch of concurrent jobs right-size threads per
+    process (e.g. ``FALSIFICATION_THREADS=2``) so N jobs fill the 12 P-cores
+    without the ~12xN thread pile-up that burns sys% on sync. Unset => the
+    passed value is used, so single-job behaviour is unchanged.
     """
+    _env = os.environ.get("FALSIFICATION_THREADS")
+    if _env is not None:
+        try:
+            num_threads = int(_env)
+        except ValueError:
+            pass  # invalid override — keep the passed value
     os.environ["OMP_NUM_THREADS"] = str(num_threads)
     os.environ["MKL_NUM_THREADS"] = str(num_threads)
     os.environ["OPENBLAS_NUM_THREADS"] = str(num_threads)
@@ -46,6 +58,16 @@ def set_torch_threads(num_threads: int = 12) -> None:
     
     Args:
         num_threads: Number of threads to use (default: 12)
+
+    Env override: ``FALSIFICATION_THREADS`` wins over the argument when set
+    (see ``setup_threading``), so concurrent jobs can right-size the torch
+    intra-op pool per process. Unset => passed value, unchanged behaviour.
     """
+    _env = os.environ.get("FALSIFICATION_THREADS")
+    if _env is not None:
+        try:
+            num_threads = int(_env)
+        except ValueError:
+            pass  # invalid override — keep the passed value
     import torch
     torch.set_num_threads(num_threads)

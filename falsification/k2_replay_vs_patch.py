@@ -1,56 +1,39 @@
 #!/usr/bin/env python3
-"""K2: Replay vs patch encoding — equal prediction quality comparison.
+"""K2: Count-table vs raw-context storage at equal quality.
 
 From the plan (storage at equal quality; the §14 V9 patch-text claim
 is tested by K13 — §13 has no H12):
-  Test whether replay encoding (n-gram count table) achieves comparable
-  prediction quality to patch encoding (raw context bytes) at smaller size.
 
-  Expected: Replay ≤ 1/10 the storage of patch at similar bpb.
-  Kill: Replay cannot match patch quality at any reasonable size.
-  (Criterion corrected 2026-12-29 per plan §5: compare at EQUAL QUALITY
-  — pairs within 0.01 bpb — and PASS on ≥10× smaller; today's best pair
-  is 4.22×, so the old 60.9× headline compared unequal quality.)
+  Criterion (plan §5, corrected 2026-12-29):
+  Compare ONLY at equal quality: pairs (replay arm, patch arm) with
+  abs(bpb_replay - bpb_patch) <= 0.01. PASS if the storage ratio
+  (patch_storage / replay_storage) at equal quality is >= 10x.
+  KILL if no equal-quality pair reaches 10x. INCONCLUSIVE if no
+  equal-quality pair exists at all. Never PASS by default.
 
-FIXED per the 2026-12-27 falsification audit. The original version had
-three bugs:
-  1. Data: 10 short phrases repeated to 512 KB, 80/20 split — the test
-     set was made entirely of phrases present in training (overlap
-     1.000), so both encodings scored memorization, not generalization.
-  2. Inverted kill: compression_ratio = patch_storage / replay_storage,
-     then `kill = ratio > 10.0`. A ratio > 10 means the patch achieving
-     comparable quality uses >10x replay's storage — i.e. replay IS ≤
-     1/10 the size at comparable quality — the hypothesis SUCCEEDS, yet
-     the code killed. The `inf` case (no patch within 5% of replay bpb,
-     i.e. replay strictly better) also killed. Both backwards.
-  3. No sys.exit: main() printed "VERDICT: KILL" but exited 0, so
-     run_all.py logged K2 as PASSED.
+  With the 2026-12-28 numbers the best equal-quality pair is order-4
+  replay vs ctx-4 patch at 4.22x -> KILL. The old 60.9x headline
+  compared UNEQUAL quality (best replay vs closest patch) and is void.
 
-Fixed protocol:
-  - Real held-out corpus (data.load_corpus + disjoint sequential
-    split): train = first 2 MB, test = next 256 KB. Overlap verified.
-  - Patch family extended to context lengths [4, 8, 16, 32, 64]: exact
-    long contexts almost never repeat in real prose, so without short
-    contexts the patch family has no quality frontier at all (the
-    original synthetic data made every context repeat by construction).
-  - Verdict (corrected direction):
-      kill if best_replay_bpb > best_patch_bpb * 1.05
-           (replay cannot match patch quality), OR
-      kill if compression_ratio < 10.0
-           (at the closest achievable quality, patch storage is less
-           than 10x replay storage — the ≤1/10 claim fails).
-    compression_ratio = closest_patch.storage / best_replay.storage,
-    where closest_patch is the patch config with bpb nearest replay's
-    best. Same definition as the original; only the comparison
-    direction is fixed.
-  - sys.exit(1) on kill, sys.exit(0) otherwise.
+  Also reported (not part of the verdict):
+  - lzma(preset 9) compressed sizes of both encodings + compressed ratio.
+  - Replay order degradation: bpb gets worse with order (no backoff),
+    so high orders are not usable; reported, not fixed here.
+
+Deterministic test: the three "seeds" are corpus rotations
+(MEMORY_ROTATIONS) — the scored text differs per rotation. Verdict
+aggregates the per-rotation best equal-quality ratio by mean.
+
+FIXED per the 2026-12-27 falsification audit (data leakage, inverted
+kill, missing sys.exit) — see git history. This revision replaces the
+closest-quality pairing with the plan's equal-quality pairing.
 
 Caveat (documented, not "fixed"): the storage models are the original
 design's. Replay is billed 10 B per (context, byte) pair + 8 B per
 context; patch is billed (context_len + 1) B per TRAINING POSITION
-(duplicates included). A real count table would use quantized counts
-and hashed contexts; a real patch store would deduplicate. The ratio
-is therefore model-dependent — read it as "under these billing rules".
+(duplicates included). The lzma numbers below show what the tables
+actually compress to. Read ratios as "under these billing rules" AND
+"as compressed".
 
 Usage:
     uv run python falsification/k2_replay_vs_patch.py
@@ -58,34 +41,32 @@ Usage:
 
 from __future__ import annotations
 
-import json
+import lzma
 import math
 import os
+import struct
 import sys
 import time
 from collections import defaultdict
-from pathlib import Path
 from typing import Any
-
-# Set threading BEFORE importing torch
-os.environ["OMP_NUM_THREADS"] = "12"
-os.environ["MKL_NUM_THREADS"] = "12"
-os.environ["OPENBLAS_NUM_THREADS"] = "12"
-os.environ["NUMEXPR_NUM_THREADS"] = "12"
 
 # Ensure the project root is on the path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from falsification.data import load_corpus, overlap_fraction, set_seed
+from falsification.harness import MEMORY_ROTATIONS, base_payload, finish
 
-SEED = 42
+SEEDS = (42, 43, 44)  # nominal; deterministic test -> rotations are the seeds
 TRAIN_BYTES = 2 * 1024 * 1024  # 2 MB train (bounds PatchEncoding RAM)
 TEST_BYTES = 256 * 1024  # 256 KB held-out tail of the split
+
+QUALITY_TOL = 0.01  # |bpb_replay - bpb_patch| <= this -> "equal quality" pair
+RATIO_PASS = 10.0   # PASS needs patch/replay storage >= 10x at equal quality
 
 
 # ---------------------------------------------------------------------------
 # Encoding schemes (unchanged from the original — these are the systems
-# under test; only the data and the verdict logic were broken)
+# under test; only the verdict logic changed)
 # ---------------------------------------------------------------------------
 
 class ReplayEncoding:
@@ -204,7 +185,11 @@ class PatchEncoding:
         return len(self.patches) * (self.context_len + 1)
 
     def evaluate(self, data: bytes) -> tuple[float, int]:
-        """Evaluate bpb on held-out data."""
+        """Evaluate bpb on held-out data.
+
+        Returns:
+            (bpb, n_tokens)
+        """
         total_log_prob = 0.0
         n_tokens = 0
 
@@ -221,168 +206,207 @@ class PatchEncoding:
 
 
 # ---------------------------------------------------------------------------
-# Main test
+# Equal-quality pairing + compression (plan §5)
 # ---------------------------------------------------------------------------
 
-def run_k2() -> dict:
-    """Run K2: Replay vs patch encoding comparison on real held-out text."""
-    corpus = load_corpus(100, 2600, 2701, 1342)
+def equal_quality_pairs(results: dict) -> list[dict]:
+    """All (replay, patch) pairs within QUALITY_TOL bpb, with storage ratios."""
+    pairs = []
+    for rk, rv in results.items():
+        if not rk.startswith("replay"):
+            continue
+        for pk, pv in results.items():
+            if not pk.startswith("patch"):
+                continue
+            diff = abs(rv["bpb"] - pv["bpb"])
+            if diff <= QUALITY_TOL:
+                pairs.append({
+                    "replay": rk,
+                    "patch": pk,
+                    "bpb_replay": rv["bpb"],
+                    "bpb_patch": pv["bpb"],
+                    "bpb_diff": diff,
+                    "storage_replay": rv["storage_bytes"],
+                    "storage_patch": pv["storage_bytes"],
+                    "ratio": pv["storage_bytes"] / rv["storage_bytes"],
+                })
+    pairs.sort(key=lambda p: -p["ratio"])
+    return pairs
+
+
+def lzma_compressed_sizes(replay: ReplayEncoding, patch: PatchEncoding) -> dict:
+    """Serialize both encodings to byte streams and lzma(preset 9) them.
+
+    Replay stream: per (context, next_byte) pair: ctx bytes + next byte +
+    count as uint32. Patch stream: per training position: ctx bytes +
+    next byte (the literal stored patches). Reported, not verdict-bearing.
+    """
+    out = bytearray()
+    for ctx, nxt_counts in sorted(replay.counts.items(), key=lambda kv: kv[0]):
+        cb = bytes(ctx)
+        for nxt, cnt in sorted(nxt_counts.items()):
+            out += cb
+            out.append(nxt)
+            out += struct.pack("<I", cnt)
+    replay_raw = bytes(out)
+
+    out2 = bytearray()
+    for ctx, nxt in patch.patches:
+        out2 += bytes(ctx)
+        out2.append(nxt)
+    patch_raw = bytes(out2)
+
+    t0 = time.time()
+    replay_c = len(lzma.compress(replay_raw, preset=9))
+    patch_c = len(lzma.compress(patch_raw, preset=9))
+    return {
+        "replay_raw_bytes": len(replay_raw),
+        "replay_lzma_bytes": replay_c,
+        "patch_raw_bytes": len(patch_raw),
+        "patch_lzma_bytes": patch_c,
+        "lzma_ratio": patch_c / replay_c if replay_c else float("inf"),
+        "lzma_seconds": time.time() - t0,
+    }
+
+
+def run_k2_once(corpus: bytes, label: str) -> dict:
+    """Fit all arms on one corpus order; return per-arm results + pairs."""
     train = corpus[:TRAIN_BYTES]
     test = corpus[TRAIN_BYTES : TRAIN_BYTES + TEST_BYTES]
     frac = overlap_fraction(train, test)
-    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
-          f"overlap (32-byte windows): {frac:.4f}")
+    print(f"\n  [{label}] train {len(train):,} / test {len(test):,} | "
+          f"overlap: {frac:.4f}")
 
     results: dict[str, dict] = {}
 
-    # Test different orders/context lengths
     for order in [2, 4, 6]:
-        print(f"\n  [Replay] Order {order}...")
-        replay = ReplayEncoding(order=order)
         t0 = time.time()
+        replay = ReplayEncoding(order=order)
         replay.fit(train)
         bpb_replay, n_tokens = replay.evaluate(test)
         storage_replay = replay.storage_bytes()
-
-        print(f"    bpb = {bpb_replay:.4f}, storage = {storage_replay:,} bytes "
-              f"({time.time() - t0:.0f}s)")
+        print(f"    [replay order {order}] bpb = {bpb_replay:.4f}, "
+              f"storage = {storage_replay:,} B ({time.time() - t0:.0f}s)")
         results[f"replay_order_{order}"] = {
             "bpb": bpb_replay,
             "storage_bytes": storage_replay,
             "n_tokens": n_tokens,
         }
+        if order == 4:
+            best_replay_obj = replay  # keep for lzma
 
+    best_patch_obj = None
     for ctx_len in [4, 8, 16, 32, 64]:
-        print(f"\n  [Patch] Context length {ctx_len}...")
-        patch = PatchEncoding(context_len=ctx_len)
         t0 = time.time()
+        patch = PatchEncoding(context_len=ctx_len)
         patch.fit(train)
         bpb_patch, n_tokens = patch.evaluate(test)
         storage_patch = patch.storage_bytes()
-        del patch  # free the lookup dict before the next config
-
-        print(f"    bpb = {bpb_patch:.4f}, storage = {storage_patch:,} bytes "
-              f"({time.time() - t0:.0f}s)")
+        print(f"    [patch ctx {ctx_len}] bpb = {bpb_patch:.4f}, "
+              f"storage = {storage_patch:,} B ({time.time() - t0:.0f}s)")
         results[f"patch_ctx_{ctx_len}"] = {
             "bpb": bpb_patch,
             "storage_bytes": storage_patch,
             "n_tokens": n_tokens,
         }
+        if ctx_len == 4:
+            best_patch_obj = patch  # the equal-quality partner in today's numbers
+        del patch  # free the lookup dict
 
-    # Find best configurations
-    best_replay = min(
-        [(k, v) for k, v in results.items() if k.startswith("replay")],
-        key=lambda x: x[1]["bpb"],
-    )
-    best_patch = min(
-        [(k, v) for k, v in results.items() if k.startswith("patch")],
-        key=lambda x: x[1]["bpb"],
-    )
+    pairs = equal_quality_pairs(results)
+    best_ratio = pairs[0]["ratio"] if pairs else None
 
-    # Compare at similar quality: the patch config with bpb closest to
-    # replay's best (same definition as the original code).
-    target_bpb = best_replay[1]["bpb"]
-    closest_patch = min(
-        [(k, v) for k, v in results.items() if k.startswith("patch")],
-        key=lambda x: abs(x[1]["bpb"] - target_bpb),
-    )
+    # lzma on the order-4 replay vs ctx-4 patch (today's decisive pair)
+    lz = lzma_compressed_sizes(best_replay_obj, best_patch_obj)
+    print(f"    lzma: replay {lz['replay_lzma_bytes']:,} B, "
+          f"patch {lz['patch_lzma_bytes']:,} B, ratio {lz['lzma_ratio']:.2f}x "
+          f"({lz['lzma_seconds']:.0f}s)")
 
-    # Compression ratio: patch storage / replay storage at the closest
-    # achievable quality. > 10 means replay is ≤ 1/10 the size — the
-    # hypothesis's expectation. (Original computed this correctly and
-    # then compared it the wrong way round.)
-    compression_ratio = closest_patch[1]["storage_bytes"] / best_replay[1]["storage_bytes"]
-    quality_comparable = closest_patch[1]["bpb"] <= target_bpb * 1.05
-    replay_worse = best_replay[1]["bpb"] > best_patch[1]["bpb"] * 1.05
+    # Order degradation report (plan: report, don't fix)
+    order_degradation = {
+        f"order_{o}": results[f"replay_order_{o}"]["bpb"] for o in (2, 4, 6)
+    }
 
     return {
-        **results,
+        "label": label,
+        "overlap_fraction": frac,
+        "arms": results,
+        "equal_quality_pairs": pairs,
+        "best_ratio": best_ratio,
+        "lzma": lz,
+        "order_degradation": order_degradation,
         "train_bytes": len(train),
         "test_bytes": len(test),
-        "overlap_fraction": round(frac, 4),
-        "best_replay": best_replay[0],
-        "best_replay_bpb": best_replay[1]["bpb"],
-        "best_replay_storage": best_replay[1]["storage_bytes"],
-        "best_patch": best_patch[0],
-        "best_patch_bpb": best_patch[1]["bpb"],
-        "best_patch_storage": best_patch[1]["storage_bytes"],
-        "closest_patch_config": closest_patch[0],
-        "closest_patch_bpb": closest_patch[1]["bpb"],
-        "quality_comparable": quality_comparable,
-        "replay_worse": replay_worse,
-        "compression_ratio": compression_ratio,
     }
 
 
 def main() -> None:
     print("=" * 70)
-    print("K2: Replay vs patch encoding — equal prediction quality")
+    print("K2: Count-table vs raw-context storage at equal quality")
     print("=" * 70)
-    set_seed(SEED)
 
+    per_rotation = []
     t0 = time.time()
-    results = run_k2()
+    for i, rotation in enumerate(MEMORY_ROTATIONS):
+        set_seed(SEEDS[i])
+        corpus = load_corpus(*rotation)
+        per_rotation.append(run_k2_once(corpus, f"rotation {i}: {rotation}"))
     elapsed = time.time() - t0
 
+    # Aggregate: mean of per-rotation best equal-quality ratio
+    ratios = [r["best_ratio"] for r in per_rotation if r["best_ratio"] is not None]
+    any_pairs = len(ratios) > 0
+    mean_ratio = sum(ratios) / len(ratios) if ratios else float("nan")
+
     print(f"\n{'=' * 70}")
-    print("RESULTS SUMMARY")
+    print("AGGREGATE (3 rotations)")
     print("=" * 70)
-    print(f"  Best replay:  {results['best_replay']}")
-    print(f"    bpb = {results['best_replay_bpb']:.4f}")
-    print(f"    storage = {results['best_replay_storage']:,} bytes")
-    print(f"  Best patch:   {results['best_patch']}")
-    print(f"    bpb = {results['best_patch_bpb']:.4f}")
-    print(f"    storage = {results['best_patch_storage']:,} bytes")
-    print(f"  Closest patch to replay quality: {results['closest_patch_config']}")
-    print(f"    bpb = {results['closest_patch_bpb']:.4f} "
-          f"({'comparable' if results['quality_comparable'] else 'NOT comparable (worse)'})")
-    print(f"  Compression ratio (patch/replay): {results['compression_ratio']:.2f}x")
-    print(f"  Time: {elapsed:.1f}s")
+    for r in per_rotation:
+        br = "none" if r["best_ratio"] is None else f"{r['best_ratio']:.2f}x"
+        npairs = len(r["equal_quality_pairs"])
+        print(f"  {r['label']}: {npairs} equal-quality pairs, best ratio {br}")
+    print(f"  mean best ratio: {mean_ratio:.2f}x  (PASS needs >= {RATIO_PASS}x)")
 
-    # Kill criterion (FIXED direction, per audit):
-    #   kill if replay cannot match patch quality (replay_bpb > 1.05 * patch_bpb)
-    #   kill if, at the closest achievable quality, patch storage is < 10x
-    #        replay storage (the "≤ 1/10 storage at similar bpb" claim fails).
-    # The original killed on ratio > 10.0 — exactly inverted — and never
-    # exited non-zero, so run_all.py logged PASS on a printed KILL.
-    kill = results["replay_worse"] or (results["compression_ratio"] < 10.0)
+    # lzma aggregate (rotation 0's numbers are representative; all logged)
+    lz0 = per_rotation[0]["lzma"]
 
-    if results["replay_worse"]:
-        reason = (f"replay bpb {results['best_replay_bpb']:.4f} > "
-                  f"1.05 x patch bpb {results['best_patch_bpb']:.4f}")
-    elif results["compression_ratio"] < 10.0:
-        reason = (f"closest-quality patch storage is {results['compression_ratio']:.2f}x "
-                  f"replay storage (< 10x)")
+    thresholds = {"pass_at": RATIO_PASS, "kill_below": None}
+    if not any_pairs:
+        verdict, reason = "INCONCLUSIVE", "no equal-quality pair exists on any rotation"
+    elif mean_ratio >= RATIO_PASS:
+        verdict, reason = "PASS", (
+            f"mean equal-quality storage ratio {mean_ratio:.2f}x >= {RATIO_PASS}x "
+            f"across {len(ratios)} rotations")
     else:
-        reason = (f"replay is ≤ 1/10 patch storage at comparable quality "
-                  f"({results['compression_ratio']:.1f}x)")
-    print(f"\n  Kill criterion: {'KILL' if kill else 'PASS'} — {reason}")
+        verdict, reason = "KILL", (
+            f"no equal-quality pair reaches {RATIO_PASS}x: mean best ratio "
+            f"{mean_ratio:.2f}x (best pair today: order-4 replay vs ctx-4 patch)")
 
-    # Save results
-    results_dir = Path(__file__).parent / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
-    results_file = results_dir / "k2_replay_vs_patch.json"
+    # Order degradation note (plan: report)
+    deg = per_rotation[0]["order_degradation"]
+    print(f"\n  Order degradation (rotation 0, report only): "
+          f"order2 {deg['order_2']:.4f} -> order4 {deg['order_4']:.4f} -> "
+          f"order6 {deg['order_6']:.4f} bpb (no backoff; high orders unusable)")
 
-    output = {
-        "test": "k2_replay_vs_patch",
-        "description": "Replay vs patch encoding — equal prediction quality (audit-fixed)",
-        "seed": SEED,
-        **{k: v for k, v in results.items()},
-        "kill": kill,
-        "kill_reason": reason,
+    corpus = load_corpus(*MEMORY_ROTATIONS[0])
+    payload = base_payload(
+        "k2_replay_vs_patch",
+        "count-table vs raw-context storage at equal quality (plan §5 criterion)",
+        ["§13 storage-at-equal-quality", "V9->K13"],
+        SEEDS, TRAIN_BYTES, TEST_BYTES, corpus=corpus,
+    )
+    payload |= {
+        "corpus_rotations": [list(r) for r in MEMORY_ROTATIONS],
+        "quality_tolerance": QUALITY_TOL,
+        "per_rotation": per_rotation,
+        "mean_best_ratio": mean_ratio,
+        "n_rotations_with_pairs": len(ratios),
+        "lzma_rotation0": lz0,
+        "order_degradation_rotation0": deg,
+        "thresholds": thresholds,
         "elapsed_s": elapsed,
     }
-
-    with open(results_file, "w") as f:
-        json.dump(output, f, indent=2)
-    print(f"\n  Results saved to {results_file}")
-
-    if kill:
-        print(f"\n  VERDICT: KILL — {reason}.")
-        sys.exit(1)
-    else:
-        print(f"\n  VERDICT: PASS — {reason}.")
-        sys.exit(0)
+    finish("k2_replay_vs_patch", payload, verdict, reason)
 
 
 if __name__ == "__main__":

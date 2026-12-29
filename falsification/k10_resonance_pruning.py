@@ -1,53 +1,47 @@
 #!/usr/bin/env python3
 """K10: Resonance pruning — energy-based mode pruning with complex states.
 
-From the plan (§12 H9):
-  Each resonance mode has an energy E_m = mean amplitude^2 x ||to_d block||.
-  Prune the lowest-energy modes. Expected: E_m pruning keeps bpb within
-  0.03 at 50% pruning. Kill: E_m is no better than random pruning.
-  (Citation corrected 2026-12-29: the old docstring said §12 H10 / §14 K13;
-  resonance pruning is §12 H9, and §14 K13 is V9.)
+From the plan (§12 H9, §5 Phase 0b): each resonance mode has an energy
+E_m = mean amplitude^2 x ||to_d block||. Prune the lowest-energy modes.
+H9 prediction: E_m pruning keeps bpb within 0.03 at 50% pruning, and
+beats random pruning.
 
-FIXED per the 2026-12-27 falsification audit. The original had:
-  1. The "rotation" was real-valued: `h * cos(omega) * gamma` — scaling a
-     real state by cos is amplitude decay, NOT a rotation. Fixed: the
-     state is COMPLEX (h_re, h_im) and the update is a true complex
-     rotation  h' = g * exp(i*omega) * h + Bx  (cos AND sin terms).
-  2. Pruning removed NOTHING: zeroing a mode's state still left its B
-     (input) and to_d (output) weights connected, so pruned modes kept
-     injecting/reading signal. Fixed: a permanent mode_mask zeroes both
-     the B input block and the to_d output block of every pruned mode, so
-     pruned modes contribute exactly nothing (true parameter reduction).
-  3. The bpb threshold used `abs(change) > 0.03`, so a mode pruning that
-     IMPROVED bpb by >0.03 (regularization) was KILLed. Fixed: signed —
-     fail only if energy_50_change > +0.03 (degradation); improvement
-     passes.
-  4. Energy ignored the readout: E_m was mean amplitude^2 only. Fixed:
-     E_m = mean amplitude^2(m) x ||to_d block(m)||, so a loud mode that
-     the readout ignores is not kept.
+Phase 0b fix (plan §5). The 2026-12-28 run PASSed if energy beat random
+ANYWHERE (best_improvement > 0), at 256 KiB where EVERY pruning improved
+bpb by 0.08-0.11 — i.e. the unpruned baseline was overfit, so "beating
+it" was meaningless. This revision:
 
-The "no better than random" kill (best_improvement <= 0) was already
-directionally correct and is kept.
+  - Runs at 1 MiB (the plan's verdict size) so the baseline is fixed
+    before judging pruning.
+  - Per seed, gain_50 = bpb_random@50% - bpb_energy@50% (positive =
+    energy better than random). 3 seeds via harness.SEEDS.
+  - PASS if mean gain_50 >= 0.005 and above noise AND energy@50% is
+    within 0.03 of the unpruned baseline (§12 H9).
+  - KILL if mean gain_50 < 0.001 (energy no better than random).
+  - INCONCLUSIVE otherwise. Never PASS by default.
+
+The complex-state core, true (masked) pruning, signed degradation and
+readout-aware energy are the 2026-12-27 audit fixes and are kept.
 
 Usage:
-    uv run python falsification/k10_resonance_pruning.py
+    uv run python falsification/k10_resonance_pruning.py              # verdict: 1 MiB
+    uv run python falsification/k10_resonance_pruning.py --size 256k  # comparability
 """
 
 from __future__ import annotations
 
-import os
-
-os.environ["OMP_NUM_THREADS"] = "12"
-os.environ["MKL_NUM_THREADS"] = "12"
-
+import argparse
 import copy
-import json
 import math
+import os
 import sys
 import time
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from falsification.threading_utils import setup_threading, set_torch_threads
+
+setup_threading(12)  # OMP/MKL/OPENBLAS/NUMEXPR=12 + macOS P-core QoS (before torch)
 
 import numpy as np
 import torch
@@ -55,18 +49,23 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from falsification.data import load_corpus, overlap_fraction, set_seed
+from falsification.harness import SEEDS, base_payload, decide, finish, paired_gain
 
-SEED = 42
+SIZES = {"256k": 256 * 1024, "1m": 1024 * 1024, "4m": 4 * 1024 * 1024}
+TEST_BYTES = 64 * 1024
 D_MODEL = 256
 N_MODES = 32
 D_STATE = 48           # per-mode state width
-TRAIN_BYTES = 256 * 1024
-TEST_BYTES = 64 * 1024
 SEQ_LEN = 64
 EPOCHS = 2
 FT_EPOCHS = 1
 LR = 1e-3
 PRUNE_FRACS = (0.25, 0.50, 0.75)
+
+# Plan §5 K10 verdict thresholds on gain_50 = bpb_random@50 - bpb_energy@50.
+PASS_GAIN = 0.005      # PASS if mean gain_50 >= 0.005 and above noise
+KILL_GAIN = 0.001      # KILL if mean gain_50 < 0.001
+BASELINE_TOL = 0.03    # energy@50% must be within 0.03 of unpruned baseline
 
 
 class ResonanceCore(nn.Module):
@@ -154,8 +153,6 @@ def mode_energy(model: ResonanceModel, tokens: torch.Tensor) -> np.ndarray:
     amp2 = model.core.mode_amp2.detach().cpu().numpy()
     W = model.core.to_d.weight.detach()  # [d_model, n_modes*2d]
     two_d = 2 * D_STATE
-    # Use the model's actual n_modes, not the module global: keeps this
-    # function correct if N_MODES is ever changed after construction.
     n_modes = model.core.n_modes
     norms = np.array([W[:, m * two_d:(m + 1) * two_d].norm().item()
                       for m in range(n_modes)])
@@ -196,7 +193,7 @@ def eval_bpb(model: ResonanceModel, tokens: torch.Tensor) -> float:
 
 
 def prune_mask(energy: np.ndarray, frac: float, method: str,
-               n_modes: int) -> torch.Tensor:
+               n_modes: int, seed: int) -> torch.Tensor:
     """keep_mask: True for kept modes. Prune the lowest-energy (or random) frac."""
     n_prune = int(round(frac * n_modes))
     keep = torch.ones(n_modes, dtype=torch.bool)
@@ -204,119 +201,119 @@ def prune_mask(energy: np.ndarray, frac: float, method: str,
         order = np.argsort(energy)          # ascending energy
         prune_idx = order[:n_prune]
     else:
-        rng = np.random.default_rng(SEED)
+        rng = np.random.default_rng(seed)
         prune_idx = rng.choice(n_modes, size=n_prune, replace=False)
     keep[torch.tensor(prune_idx)] = False
     return keep
 
 
-def main() -> None:
-    print("=" * 70)
-    print("K10: Resonance pruning — energy vs random, complex states")
-    print("=" * 70)
-    set_seed(SEED)
-    torch.manual_seed(SEED)
-    np.random.seed(SEED)
+def _prune_and_eval(baseline: ResonanceModel, energy: np.ndarray, frac: float,
+                    method: str, train_tokens, test_tokens, seed: int) -> float:
+    torch.manual_seed(seed)
+    model = copy.deepcopy(baseline)
+    keep = prune_mask(energy, frac, method, baseline.core.n_modes, seed)
+    model.core.prune(keep)
+    train_model(model, train_tokens, FT_EPOCHS)
+    return eval_bpb(model, test_tokens)
 
-    corpus = load_corpus(100, 2600, 2701, 1342)
-    train = corpus[:TRAIN_BYTES]
-    test = corpus[TRAIN_BYTES:TRAIN_BYTES + TEST_BYTES]
-    frac_overlap = overlap_fraction(train, test)
-    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
-          f"overlap (32-byte windows): {frac_overlap:.4f}")
-    train_tokens = torch.tensor(list(train), dtype=torch.long)
-    test_tokens = torch.tensor(list(test), dtype=torch.long)
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="K10 resonance pruning (gain_50)")
+    parser.add_argument("--size", choices=sorted(SIZES), default="1m",
+                        help="train size: 256k (comparability), 1m (verdict), 4m (confirm)")
+    parser.add_argument("--seeds", type=int, default=len(SEEDS))
+    args = parser.parse_args()
+    train_bytes = SIZES[args.size]
+    seeds = list(SEEDS[: args.seeds])
+
+    print("=" * 70)
+    print(f"K10: Resonance pruning — gain_50  (size={args.size}, seeds={seeds})")
+    print("=" * 70)
 
     t0 = time.time()
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:train_bytes]
+    test = corpus[train_bytes:train_bytes + TEST_BYTES]
+    frac_overlap = overlap_fraction(train, test)
+    train_tokens = torch.tensor(list(train), dtype=torch.long)
+    test_tokens = torch.tensor(list(test), dtype=torch.long)
+    print(f"  Train {len(train):,} / test {len(test):,} | overlap {frac_overlap:.4f}")
 
-    # Train the unpruned baseline.
-    print("\n  Training baseline (unpruned)...")
-    torch.manual_seed(SEED)
-    baseline = ResonanceModel()
-    n_params = count_params(baseline)
-    base_loss = train_model(baseline, train_tokens, EPOCHS)
-    baseline_bpb = eval_bpb(baseline, test_tokens)
-    print(f"    baseline: params={n_params:,} loss={base_loss:.3f} "
-          f"bpb={baseline_bpb:.4f} ({time.time() - t0:.1f}s)")
+    per_seed = []
+    for seed in seeds:
+        print(f"\n  --- seed {seed} ---")
+        set_seed(seed)
+        torch.manual_seed(seed)
+        np.random.seed(seed)
+        baseline = ResonanceModel()
+        n_params = count_params(baseline)
+        train_model(baseline, train_tokens, EPOCHS)
+        baseline_bpb = eval_bpb(baseline, test_tokens)
+        energy = mode_energy(baseline, train_tokens)
 
-    # Measure per-mode energy on the trained baseline.
-    energy = mode_energy(baseline, train_tokens)
-    print(f"    energy: min={energy.min():.3e} max={energy.max():.3e}")
-
-    results = {"baseline": baseline_bpb}
-    for frac in PRUNE_FRACS:
-        for method in ("energy", "random"):
-            torch.manual_seed(SEED)
-            model = copy.deepcopy(baseline)
-            keep = prune_mask(energy, frac, method, baseline.core.n_modes)
-            model.core.prune(keep)
-            active = int(keep.sum().item())
-            ft_loss = train_model(model, train_tokens, FT_EPOCHS)
-            bpb = eval_bpb(model, test_tokens)
-            results[f"{method}_{frac}"] = bpb
-            print(f"    {method} @{frac:.0%} ({active}/{baseline.core.n_modes} modes): "
-                  f"bpb={bpb:.4f} (Δ={bpb - baseline_bpb:+.4f})")
+        # Verdict fracs (50%) for every seed; 25%/75% reported too.
+        row = {"seed": seed, "baseline_bpb": baseline_bpb, "n_params": n_params}
+        for frac in PRUNE_FRACS:
+            row[f"energy_{frac}"] = _prune_and_eval(
+                baseline, energy, frac, "energy", train_tokens, test_tokens, seed)
+            row[f"random_{frac}"] = _prune_and_eval(
+                baseline, energy, frac, "random", train_tokens, test_tokens, seed)
+        row["gain_50"] = row["random_0.5"] - row["energy_0.5"]
+        row["energy_50_change"] = row["energy_0.5"] - baseline_bpb
+        per_seed.append(row)
+        print(f"    baseline={baseline_bpb:.4f} | energy@50={row['energy_0.5']:.4f} "
+              f"| random@50={row['random_0.5']:.4f} | gain_50={row['gain_50']:+.4f} "
+              f"| energy_50_change={row['energy_50_change']:+.4f}")
 
     elapsed = time.time() - t0
 
-    # Comparisons.
-    energy_50_change = results["energy_0.5"] - baseline_bpb      # signed
-    improvements = {f: results[f"random_{f}"] - results[f"energy_{f}"]
-                    for f in PRUNE_FRACS}                          # >0 = energy better
-    best_improvement = max(improvements.values())
+    def mean(key):
+        vals = [r[key] for r in per_seed]
+        return sum(vals) / len(vals)
 
-    # Kill criteria.
-    kill_no_improvement = best_improvement <= 0          # energy must beat random
-    kill_bpb_threshold = energy_50_change > 0.03         # SIGNED (audit fix #3)
-    kill = kill_no_improvement or kill_bpb_threshold
+    mean_gain_50 = mean("gain_50")
+    mean_energy_change = mean("energy_50_change")
+    gain = paired_gain([r["random_0.5"] for r in per_seed],
+                       [r["energy_0.5"] for r in per_seed])
+    verdict, reason = decide(gain, pass_at=PASS_GAIN, kill_below=KILL_GAIN)
+    if verdict == "PASS" and mean_energy_change > BASELINE_TOL:
+        verdict, reason = "INCONCLUSIVE", (
+            f"gain_50 {mean_gain_50:+.4f} good but energy@50% degrades "
+            f"{mean_energy_change:+.4f} > {BASELINE_TOL} vs baseline")
 
     print(f"\n{'=' * 70}")
-    print("RESULTS SUMMARY")
+    print("AGGREGATE (seed means)")
     print("=" * 70)
-    print(f"  Baseline bpb:        {baseline_bpb:.4f}  ({n_params:,} params)")
-    for f in PRUNE_FRACS:
-        print(f"  energy @{f:.0%}: {results[f'energy_{f}']:.4f}  |  "
-              f"random @{f:.0%}: {results[f'random_{f}']:.4f}  |  "
-              f"improvement: {improvements[f]:+.4f}")
-    print(f"  energy_50_change (signed): {energy_50_change:+.4f} bpb")
-    print(f"  best_improvement (energy vs random): {best_improvement:+.4f} bpb")
-    print(f"  Kill (energy no better than random): {kill_no_improvement}")
-    print(f"  Kill (energy_50 degradation > 0.03): {kill_bpb_threshold}")
-    print(f"\n  Time: {elapsed:.1f}s")
+    print(f"  mean gain_50 (random - energy): {mean_gain_50:+.4f} bpb "
+          f"(std {gain['std']:.4f}, above_noise={gain['above_noise']})")
+    print(f"  mean energy_50_change vs baseline: {mean_energy_change:+.4f} bpb")
+    print(f"  PASS if gain_50 >= {PASS_GAIN} + noise + energy@50 within {BASELINE_TOL} | "
+          f"KILL if gain_50 < {KILL_GAIN}")
 
-    results_dir = Path(__file__).parent / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
-    output = {
-        "test": "k10_resonance_pruning",
-        "description": "Energy-based resonance mode pruning, complex states (audit-fixed)",
-        "seed": SEED,
-        "baseline_bpb": baseline_bpb,
-        "n_params": n_params,
-        "results": {k: round(v, 4) for k, v in results.items()},
-        "energy_50_change": energy_50_change,
-        "improvements": {str(k): round(v, 4) for k, v in improvements.items()},
-        "best_improvement": best_improvement,
-        "kill_no_improvement": kill_no_improvement,
-        "kill_bpb_threshold": kill_bpb_threshold,
-        "kill": kill,
+    payload = base_payload(
+        "k10_resonance_pruning",
+        "Energy vs random resonance-mode pruning; gain_50 verdict at 1 MiB "
+        "(plan §5 fix: was best_improvement>0 at overfit 256 KiB baseline)",
+        ["§12 H9"],
+        seeds, train_bytes, TEST_BYTES, corpus=corpus,
+    )
+    payload |= {
+        "size": args.size,
+        "per_seed": [{k: (round(v, 4) if isinstance(v, float) else v)
+                      for k, v in r.items()} for r in per_seed],
+        "mean_gain_50": mean_gain_50,
+        "mean_energy_50_change": mean_energy_change,
+        "gain_std": gain["std"],
+        "above_noise": gain["above_noise"],
+        "thresholds": {"pass_gain": PASS_GAIN, "kill_gain": KILL_GAIN,
+                       "baseline_tol": BASELINE_TOL},
         "overlap_fraction": round(frac_overlap, 4),
-        "elapsed_s": round(elapsed, 1),
+        "note": ("gain_50 = bpb_random@50% - bpb_energy@50% (positive = energy "
+                 "better). At 256 KiB every pruning improves bpb (overfit "
+                 "baseline); 1 MiB fixes it before judging."),
+        "elapsed_s": elapsed,
     }
-    results_file = results_dir / "k10_resonance_pruning.json"
-    with open(results_file, "w") as f:
-        json.dump(output, f, indent=2)
-    print(f"\n  Results saved to {results_file}")
-
-    if kill:
-        print(f"\n  VERDICT: KILL — energy pruning is not better than random "
-              f"(best improvement {best_improvement:+.4f}) or 50% pruning "
-              f"degrades by {energy_50_change:+.4f} bpb (> 0.03).")
-        sys.exit(1)
-    else:
-        print(f"\n  VERDICT: PASS — energy pruning beats random by "
-              f"{best_improvement:+.4f} bpb and 50% pruning change is "
-              f"{energy_50_change:+.4f} bpb (<= 0.03).")
-        sys.exit(0)
+    finish("k10_resonance_pruning", payload, verdict, reason)
 
 
 if __name__ == "__main__":

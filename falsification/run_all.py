@@ -39,7 +39,7 @@ TESTS = {
     1: "k1_count_cap_decay",
     2: "k2_replay_vs_patch",
     3: "k3_integer_phase",
-    4: "k4_hybrid",
+    4: "k4_big_hybrid",
     5: "k5_surprise_routing",
     6: "k6_kerr_channels",
     7: "k7_z256_phases",

@@ -1,139 +1,171 @@
 #!/usr/bin/env python3
 """K7: Z256 phases with straight-through estimator — 8-bit quantized phases.
 
-Tests whether 8-bit quantized phases with STE are within 0.03 bpb of float phases.
-From §12 H4. (Citation corrected 2026-12-29: the old docstring also cited
-§14 K11, but §14 K11 is V8 multipole bins, not phase encoding.)
+From the plan (§12 H4, §5 Phase 0b): can 8-bit quantized phases trained
+with a straight-through estimator match float phases?
 
-From the plan:
-  - Train looped model with Z256 phases + STE, compare to float phases
-  - Expected: Within 0.03 bpb of float phases
-  - Kill criterion: Gap >0.05 bpb
+  H4 prediction: Z256 STE is within 0.03 bpb of float phases.
 
-FIXED per the 2026-12-27 falsification audit. The original had:
-  1. Data: one ~450 B block repeated 500x, split in half — train/test
-     overlap 1.000, and only train[:10000] was used.
-  2. PhaseBlock.forward multiplied x by cos of a CONSTANT per-channel
-     phase (the same value at every position and every block) plus an
-     input projection — no cross-time mixing and no learned phase
-     dynamics, so both arms were per-byte functions of the current byte.
-     The "gap 0.0000" was noise. Per the audit fix, both arms now use
-     the shared causal backbone (falsification/seq_backbone.py): the Z256
-     arm quantizes its phase increment to 256 levels with a
-     straight-through estimator, the control arm uses the unquantized
-     float increment. Both are genuinely causal.
+Phase 0b fix (plan §5). The 2026-12-28 run used `gap = abs(z256 - float)`,
+which is direction-blind (the plan's K7 row assumed it was "already
+signed" — it was not). This revision uses the SIGNED gap and 3 seeds:
+
+      gap = bpb_z256 - bpb_float          (negative = Z256 better)
+
+      KILL  if mean gap > +0.05 (Z256 clearly worse)
+      PASS  if mean gap <= +0.03 (§12 H4 prediction) and no arm diverged
+      INCONCLUSIVE in between.
+
+Both arms use the shared causal backbone (falsification/seq_backbone.py):
+the Z256 arm quantizes its phase increment to 256 levels with a
+straight-through estimator, the control arm uses the unquantized float
+increment. Both are genuinely causal.
+
+3 seeds (harness.SEEDS). --size 256k is comparability; default --size 1m
+is the plan's verdict size for K7.
 
 Usage:
-    uv run python falsification/k7_z256_phases.py
+    uv run python falsification/k7_z256_phases.py              # verdict: 1 MiB
+    uv run python falsification/k7_z256_phases.py --size 256k  # comparability
 """
 
 from __future__ import annotations
 
+import argparse
+import math
 import os
-
-os.environ["OMP_NUM_THREADS"] = "12"
-os.environ["MKL_NUM_THREADS"] = "12"
-
-import json
 import sys
 import time
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from falsification.threading_utils import setup_threading, set_torch_threads
+
+setup_threading(12)  # OMP/MKL/OPENBLAS/NUMEXPR=12 + macOS P-core QoS (before torch)
+
 import torch
 
+set_torch_threads(12)  # intra-op parallelism across the 12 performance cores
+
 from falsification.data import load_corpus, overlap_fraction, set_seed
+from falsification.harness import SEEDS, base_payload, finish
 from falsification.seq_backbone import (
     PhaseRNN, count_params, eval_bpb, train_phase_rnn,
 )
 
-SEED = 42
-TRAIN_BYTES = 256 * 1024
+SIZES = {"256k": 256 * 1024, "1m": 1024 * 1024, "4m": 4 * 1024 * 1024}
 TEST_BYTES = 64 * 1024
 SEQ_LEN = 64
 EPOCHS = 2
 LR = 1e-3
+D_MODEL = 128
+N_BLOCKS = 3
+
+# Plan §5 K7 verdict thresholds on the SIGNED gap (z256 - float).
+KILL_GAP = 0.05   # mean gap > +0.05 -> KILL (Z256 clearly worse)
+PASS_GAP = 0.03   # mean gap <= +0.03 -> PASS (§12 H4)
+
+
+def _train_arm(mode: str, train_tokens, test_tokens, seed: int) -> dict:
+    torch.manual_seed(seed)
+    t0 = time.time()
+    model = PhaseRNN(vocab_size=256, d_model=D_MODEL, n_blocks=N_BLOCKS, mode=mode)
+    info = train_phase_rnn(model, train_tokens, seq_len=SEQ_LEN,
+                           epochs=EPOCHS, lr=LR, device=torch.device("cpu"))
+    bpb = eval_bpb(model, test_tokens, seq_len=SEQ_LEN, device=torch.device("cpu"))
+    return {"bpb": bpb, "avg_loss": info["avg_loss"],
+            "n_params": count_params(model), "mode": mode,
+            "train_s": round(time.time() - t0, 1)}
+
+
+def _finite(x: float) -> bool:
+    return x is not None and math.isfinite(x)
 
 
 def main() -> None:
-    print("=" * 70)
-    print("K7: Z256 phases with straight-through estimator")
-    print("=" * 70)
-    set_seed(SEED)
-    torch.manual_seed(SEED)
+    parser = argparse.ArgumentParser(description="K7 Z256 STE phases (signed gap)")
+    parser.add_argument("--size", choices=sorted(SIZES), default="1m",
+                        help="train size: 256k (comparability), 1m (verdict), 4m (confirm)")
+    parser.add_argument("--seeds", type=int, default=len(SEEDS))
+    args = parser.parse_args()
+    train_bytes = SIZES[args.size]
+    seeds = list(SEEDS[: args.seeds])
 
-    corpus = load_corpus(100, 2600, 2701, 1342)
-    train = corpus[:TRAIN_BYTES]
-    test = corpus[TRAIN_BYTES:TRAIN_BYTES + TEST_BYTES]
-    frac = overlap_fraction(train, test)
-    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
-          f"overlap (32-byte windows): {frac:.4f}")
-
-    train_tokens = torch.tensor(list(train), dtype=torch.long)
-    test_tokens = torch.tensor(list(test), dtype=torch.long)
-    device = torch.device("cpu")
+    print("=" * 70)
+    print(f"K7: Z256 STE phases — signed gap  (size={args.size}, seeds={seeds})")
+    print("=" * 70)
 
     t0 = time.time()
-    arms = {}
-    for name, mode in (("Z256", "z256_ste"), ("float32", "plain")):
-        print(f"\n  Training {name} arm (phase mode = {mode})...")
-        ta = time.time()
-        torch.manual_seed(SEED)
-        model = PhaseRNN(vocab_size=256, d_model=128, n_blocks=3, mode=mode)
-        info = train_phase_rnn(model, train_tokens, seq_len=SEQ_LEN,
-                               epochs=EPOCHS, lr=LR, device=device)
-        bpb = eval_bpb(model, test_tokens, seq_len=SEQ_LEN, device=device)
-        arms[name] = {
-            "bpb": bpb,
-            "avg_loss": info["avg_loss"],
-            "n_params": count_params(model),
-            "mode": mode,
-            "train_s": round(time.time() - ta, 1),
-        }
-        print(f"    {name}: bpb={bpb:.4f} | params={arms[name]['n_params']:,} | "
-              f"{arms[name]['train_s']}s")
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:train_bytes]
+    test = corpus[train_bytes:train_bytes + TEST_BYTES]
+    frac = overlap_fraction(train, test)
+    train_tokens = torch.tensor(list(train), dtype=torch.long)
+    test_tokens = torch.tensor(list(test), dtype=torch.long)
+    print(f"  Train {len(train):,} / test {len(test):,} | overlap {frac:.4f}")
 
-    gap = abs(arms["Z256"]["bpb"] - arms["float32"]["bpb"])
+    per_seed = []
+    for seed in seeds:
+        print(f"\n  --- seed {seed} ---")
+        set_seed(seed)
+        z = _train_arm("z256_ste", train_tokens, test_tokens, seed)
+        f = _train_arm("plain", train_tokens, test_tokens, seed)
+        gap = z["bpb"] - f["bpb"]  # signed
+        per_seed.append({
+            "seed": seed,
+            "z256_bpb": z["bpb"],
+            "float_bpb": f["bpb"],
+            "gap_signed": gap,
+            "z256_params": z["n_params"],
+            "float_params": f["n_params"],
+        })
+        print(f"    z256={z['bpb']:.4f} | float={f['bpb']:.4f} | "
+              f"gap={gap:+.4f} (params {z['n_params']:,} vs {f['n_params']:,})")
+
     elapsed = time.time() - t0
 
-    # Kill criterion (verbatim from the plan): gap > 0.05 bpb.
-    kill = gap > 0.05
+    gaps = [r["gap_signed"] for r in per_seed]
+    mean_gap = sum(gaps) / len(gaps)
+    std_gap = (sum((g - mean_gap) ** 2 for g in gaps) / (len(gaps) - 1)) ** 0.5 \
+        if len(gaps) > 1 else float("inf")
+    diverged = any(not _finite(r[k]) for r in per_seed
+                   for k in ("z256_bpb", "float_bpb"))
 
     print(f"\n{'=' * 70}")
-    print("RESULTS SUMMARY")
+    print("AGGREGATE (seed means)")
     print("=" * 70)
-    print(f"  Z256 (STE): bpb={arms['Z256']['bpb']:.4f}")
-    print(f"  Float32:    bpb={arms['float32']['bpb']:.4f}")
-    print(f"  Gap:        {gap:.4f} bpb")
-    print(f"  Kill criterion (gap >0.05 bpb): {'PASS' if not kill else 'KILL'}")
-    print(f"\n  Time: {elapsed:.1f}s")
+    print(f"  signed gap (z256 - float): {mean_gap:+.4f} bpb (std {std_gap:.4f})")
+    print(f"  KILL if gap > +{KILL_GAP} | PASS if gap <= +{PASS_GAP}")
 
-    results_dir = Path(__file__).parent / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
-    output = {
-        "test": "k7_z256_phases",
-        "description": "Z256 STE-quantized phase vs float phase (audit-fixed: causal backbone)",
-        "seed": SEED,
-        "Z256": {"bpb": arms["Z256"]["bpb"], "n_params": arms["Z256"]["n_params"]},
-        "float32": {"bpb": arms["float32"]["bpb"], "n_params": arms["float32"]["n_params"]},
-        "z256_bpb": arms["Z256"]["bpb"],
-        "gap": gap,
-        "overlap_fraction": round(frac, 4),
-        "kill": kill,
-        "elapsed_s": round(elapsed, 1),
-    }
-    results_file = results_dir / "k7_z256_phases.json"
-    with open(results_file, "w") as f:
-        json.dump(output, f, indent=2)
-    print(f"\n  Results saved to {results_file}")
-
-    if kill:
-        print(f"\n  VERDICT: KILL — Z256 gap is {gap:.4f} bpb (> 0.05).")
-        sys.exit(1)
+    thresholds = {"kill_gap": KILL_GAP, "pass_gap": PASS_GAP}
+    if diverged:
+        verdict, reason = "KILL", "an arm diverged (non-finite bpb)"
+    elif mean_gap > KILL_GAP:
+        verdict, reason = "KILL", f"Z256 worse than float (gap {mean_gap:+.4f} > +{KILL_GAP})"
+    elif mean_gap <= PASS_GAP:
+        verdict, reason = "PASS", f"Z256 within {PASS_GAP} of float (gap {mean_gap:+.4f}) — §12 H4"
     else:
-        print(f"\n  VERDICT: PASS — Z256 gap is {gap:.4f} bpb (<= 0.05).")
-        sys.exit(0)
+        verdict, reason = "INCONCLUSIVE", f"gap {mean_gap:+.4f} in (+{PASS_GAP}, +{KILL_GAP}]"
+
+    payload = base_payload(
+        "k7_z256_phases",
+        "Z256 STE-quantized phase vs float phase; SIGNED gap + 3 seeds "
+        "(plan §5 fix, was direction-blind abs())",
+        ["§12 H4"],
+        seeds, train_bytes, TEST_BYTES, corpus=corpus,
+    )
+    payload |= {
+        "size": args.size,
+        "per_seed": per_seed,
+        "mean_signed_gap": mean_gap,
+        "std_signed_gap": std_gap,
+        "diverged": diverged,
+        "overlap_fraction": round(frac, 4),
+        "thresholds": thresholds,
+        "note": "gap = bpb_z256 - bpb_float (negative = Z256 better).",
+        "elapsed_s": elapsed,
+    }
+    finish("k7_z256_phases", payload, verdict, reason)
 
 
 if __name__ == "__main__":

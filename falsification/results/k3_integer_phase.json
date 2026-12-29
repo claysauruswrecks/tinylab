@@ -1,7 +1,26 @@
 {
   "test": "k3_integer_phase",
-  "description": "Z256 integer phase exactness (audit-fixed: causal backbone, real data)",
-  "seed": 42,
+  "description": "Z256 integer phase exactness; SIGNED gap z256-float (plan \u00a75 fix, was direction-blind abs()); math gate int drift == 0",
+  "covers": [
+    "\u00a712 H4"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 1048576,
+  "test_bytes": 65536,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "e0f6a38",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798547960.422029,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "size": "1m",
   "math": {
     "n_steps": 1000000,
     "step_turn": "37/256",
@@ -10,16 +29,47 @@
     "float_dtype": "float32, non-dyadic step (2*pi*37/256 rad)",
     "int_exact": true
   },
-  "neural": {
-    "z256_bpb": 3.3959624183758814,
-    "float_bpb": 3.8246811451772174,
-    "gap": 0.42871872680133594,
-    "z256_params": 377472,
-    "float_params": 377472,
-    "overlap_fraction": 0.0028
+  "per_seed": [
+    {
+      "seed": 42,
+      "z256_bpb": 3.2510609860427717,
+      "float_bpb": 3.6562018454690217,
+      "gap_signed": -0.40514085942625,
+      "z256_params": 377472,
+      "float_params": 377472,
+      "arm4_bpb": 3.254869718367911
+    },
+    {
+      "seed": 43,
+      "z256_bpb": 3.2522493804442902,
+      "float_bpb": 3.654583350196832,
+      "gap_signed": -0.4023339697525419,
+      "z256_params": 377472,
+      "float_params": 377472,
+      "arm4_bpb": null
+    },
+    {
+      "seed": 44,
+      "z256_bpb": 3.242743639760025,
+      "float_bpb": 3.656502578736959,
+      "gap_signed": -0.41375893897693405,
+      "z256_params": 377472,
+      "float_params": 377472,
+      "arm4_bpb": null
+    }
+  ],
+  "mean_signed_gap": -0.4070779227185753,
+  "std_signed_gap": 0.005953708180070025,
+  "arm4_report_bpb": 3.254869718367911,
+  "overlap_fraction": 0.0027,
+  "thresholds": {
+    "pass_gap": 0.03,
+    "kill_gap": 0.05
   },
-  "math_kill": false,
-  "neural_kill": true,
-  "kill": true,
-  "elapsed_s": 405.5
+  "note": "gap = bpb_z256 - bpb_float (negative = Z256 better). The 4-bit magnitude arm is reported-only (seed 0), per plan \u00a75.",
+  "elapsed_s": 10184.705,
+  "verdict": "PASS",
+  "verdict_reason": "mean signed gap -0.4071 <= +0.03 (\u00a712 H4: integer phase matches/beats float)",
+  "kill": false,
+  "git_commit": "e0f6a38"
 }

@@ -1,66 +1,68 @@
 #!/usr/bin/env python3
 """K3: Integer phase arithmetic — exact Z256 wraparound.
 
-From the plan (§12 H4):
-  Test whether Z256 integer phase arithmetic (mod 256 addition) preserves
-  phase information exactly over many rotations, unlike floating-point
-  which accumulates rounding errors.
+From the plan (§12 H4, §5 Phase 0b):
+  Does Z256 integer phase arithmetic (mod 256 addition) preserve phase
+  information exactly over many rotations, unlike float which drifts?
 
-Phase 1: Pure math test — 1M rotations by 37/256 turn, measure drift.
-Phase 2: Neural test — small looped byte model with Z256 phase recurrence.
+  Phase 1 — math gate (unchanged): 1M rotations by 37/256 turn. Integer
+  drift must be EXACTLY 0 (asserted); float32 drift measured over the
+  non-dyadic step the neural arm actually uses.
 
-Expected:
-  - Math: |magnitude drift| < 1e-6 over 1M steps (exact modular arithmetic)
-  - Neural: Z256 model within 0.03 bpb of float model
+  Phase 2 — neural (signed gap, plan §5 fix): the 2026-12-28 run used
+  `gap = abs(z256 - float)`, which KILLed a mechanism that WON by 0.4287
+  (direction-blind). This revision uses the SIGNED gap:
 
-Kill: Drift > 0.01 or neural gap > 0.05 bpb.
+      gap = bpb_z256 - bpb_float          (negative = Z256 better)
 
-FIXED per the 2026-12-27 falsification audit. The original had:
-  1. Data: one ~450 B block repeated 500x, then split in half — the
-     "test" half was a duplicate of the "train" half (overlap 1.000),
-     and only train[:10000] was used.
-  2. The Z256 "recurrence" was not causal: rotate() added a fixed
-     per-channel delta to every position in parallel, so the phase at
-     position t depended only on t, never on preceding bytes. Both arms
-     were per-byte MLPs with positional features; the measured gap was
-     noise. Per the audit fix, both arms now use the shared causal
-     backbone (falsification/seq_backbone.py) with a real sequential
-     recurrence h_t = decay*rotate(h_{t-1}, delta_t) + B x_t: the Z256
-     arm accumulates an INTEGER phase mod 256 (exact), the control arm a
-     float phase mod 2pi.
+      KILL  if mean gap > +0.05   (Z256 worse)
+      PASS  if mean gap <= +0.03  (§12 H4 prediction)
+      INCONCLUSIVE in between.
 
-The math test (Phase 1) is unchanged — it was sound (integer exactness is
-asserted, float drift measured over 1M rotations).
+  Today's -0.4287 is a PASS under the signed rule. A reported-only
+  "int256 magnitude 4-bit" arm (H4 spec: magnitudes are 4-bit) is also
+  run and logged; it does not affect the verdict.
+
+  Math part is a hard gate: integer drift must be exactly 0.
+
+3 seeds (harness.SEEDS). --size 256k is the comparability protocol; the
+default --size 1m is the plan's verdict size for K3.
+
+FIXED per the 2026-12-27 falsification audit (data leakage, non-causal
+recurrence) — see git history. This revision replaces the direction-blind
+abs() verdict with the plan's signed gap.
 
 Usage:
-    uv run python falsification/k3_integer_phase.py
+    uv run python falsification/k3_integer_phase.py                 # verdict: 1 MiB, 3 seeds
+    uv run python falsification/k3_integer_phase.py --size 256k     # comparability
 """
 
 from __future__ import annotations
 
-import os
-
-os.environ["OMP_NUM_THREADS"] = "12"
-os.environ["MKL_NUM_THREADS"] = "12"
-
-import json
+import argparse
 import math
+import os
 import sys
 import time
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from falsification.threading_utils import setup_threading, set_torch_threads
+
+setup_threading(12)  # OMP/MKL/OPENBLAS/NUMEXPR=12 + macOS P-core QoS (before torch)
 
 import numpy as np
 import torch
 
+set_torch_threads(12)  # intra-op parallelism across the 12 performance cores
+
 from falsification.data import load_corpus, overlap_fraction, set_seed
+from falsification.harness import SEEDS, base_payload, finish
 from falsification.seq_backbone import (
     PhaseRNN, count_params, eval_bpb, train_phase_rnn,
 )
 
-SEED = 42
-TRAIN_BYTES = 256 * 1024
+SIZES = {"256k": 256 * 1024, "1m": 1024 * 1024, "4m": 4 * 1024 * 1024}
 TEST_BYTES = 64 * 1024
 SEQ_LEN = 64
 EPOCHS = 2
@@ -68,47 +70,40 @@ LR = 1e-3
 N_STEPS = 1_000_000
 STEP_TURN = 37  # rotate by 37/256 turn each step
 
+# Plan §5 K3 verdict thresholds on the SIGNED gap (z256 - float).
+PASS_GAP = 0.03   # mean gap <= +0.03 -> PASS (§12 H4 prediction)
+KILL_GAP = 0.05   # mean gap > +0.05  -> KILL (Z256 worse)
+
 
 # ----------------------------------------------------------------------
-# Phase 1: pure math test (unchanged — integer exactness is asserted)
+# Phase 1: math gate (unchanged — integer exactness is asserted)
 # ----------------------------------------------------------------------
 def math_test() -> dict:
-    """1M rotations by 37/256 turn: integer phase is exact, float32 drifts.
+    """1M rotations by 37/256 turn: integer phase exact, float32 drifts.
 
-    Test-validity note (audit-style): the ORIGINAL float check accumulated
-    37/256 of a turn in float64. 37/256 = 37*2^-8 is a dyadic rational —
-    exactly representable in binary — and every intermediate stays a
-    multiple of 1/256, so float64 accumulation of these steps is exact
-    integer arithmetic in disguise. That test could never drift, so it
-    measured nothing. The real risk is the neural float arm: a float32
-    accumulator with arbitrary (non-dyadic) increments, mod 2*pi. This
-    test now measures exactly that: accumulate 2*pi*37/256 radians in
-    float32 for 1M steps and compare against the exact total angle.
+    Test-validity note: the ORIGINAL float check accumulated 37/256 of a
+    turn in float64 — a dyadic rational, exactly representable, so it
+    could never drift and measured nothing. The real risk is the neural
+    float arm: a float32 accumulator with a non-dyadic increment mod 2pi.
+    This measures exactly that.
     """
-    # Integer: exact modular arithmetic.
     phase_int = 0
     for _ in range(N_STEPS):
         phase_int = (phase_int + 37) % 256
     expected_phase = (N_STEPS * STEP_TURN) % 256
     assert phase_int == expected_phase, f"Expected {expected_phase}, got {phase_int}"
-    # After 256 steps the integer phase must return to 0 (full circle).
     phase_check = 0
     for _ in range(256):
         phase_check = (phase_check + 37) % 256
     assert phase_check == 0, f"After 256 steps, expected 0, got {phase_check}"
-    int_drift = 0.0  # integer arithmetic is exact by construction (asserted above)
+    int_drift = 0.0  # integer arithmetic is exact by construction (asserted)
 
-    # Float32: the neural arm's actual arithmetic. Non-dyadic step
-    # (2*pi*37/256 rad), float32 accumulator, mod 2*pi — same shape as
-    # PhaseRNN's plain-mode update `phi = (phi + delta) % TWO_PI`.
     phase32 = np.float32(0.0)
     step32 = np.float32(2.0 * math.pi * STEP_TURN / 256.0)
     two_pi32 = np.float32(2.0 * math.pi)
     for _ in range(N_STEPS):
         phase32 = (phase32 + step32) % two_pi32
-    # Exact total: 1M * 37/256 turns = 144531.25 turns -> mod 1 = 0.25 turn
-    # = pi/2 rad. Compare float32 result against the exact angle (float64).
-    exact_angle = math.pi / 2.0
+    exact_angle = math.pi / 2.0  # 1M * 37/256 turns mod 1 = 0.25 turn
     float_drift = abs(float(phase32) - exact_angle)
 
     return {
@@ -122,117 +117,123 @@ def math_test() -> dict:
 
 
 # ----------------------------------------------------------------------
-# Phase 2: neural test (causal backbone, real data)
+# Phase 2: neural test (causal backbone, signed gap)
 # ----------------------------------------------------------------------
-def neural_test() -> dict:
-    corpus = load_corpus(100, 2600, 2701, 1342)
-    train = corpus[:TRAIN_BYTES]
-    test = corpus[TRAIN_BYTES:TRAIN_BYTES + TEST_BYTES]
-    frac = overlap_fraction(train, test)
-    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
-          f"overlap (32-byte windows): {frac:.4f}")
-
-    train_tokens = torch.tensor(list(train), dtype=torch.long)
-    test_tokens = torch.tensor(list(test), dtype=torch.long)
-    device = torch.device("cpu")
-
-    arms = {}
-    for name, mode in (("z256", "int256"), ("float", "plain")):
-        print(f"\n  Training {name} arm (phase mode = {mode})...")
-        t0 = time.time()
-        torch.manual_seed(SEED)
-        model = PhaseRNN(vocab_size=256, d_model=128, n_blocks=3, mode=mode)
-        info = train_phase_rnn(model, train_tokens, seq_len=SEQ_LEN,
-                               epochs=EPOCHS, lr=LR, device=device)
-        bpb = eval_bpb(model, test_tokens, seq_len=SEQ_LEN, device=device)
-        arms[name] = {
-            "bpb": bpb,
-            "avg_loss": info["avg_loss"],
-            "n_params": count_params(model),
-            "mode": mode,
-            "train_s": round(time.time() - t0, 1),
-        }
-        print(f"    {name}: bpb={bpb:.4f} | params={arms[name]['n_params']:,} | "
-              f"{arms[name]['train_s']}s")
-
-    gap = abs(arms["z256"]["bpb"] - arms["float"]["bpb"])
-    return {"z256": arms["z256"], "float": arms["float"], "gap": gap,
-            "overlap_fraction": round(frac, 4)}
+def _train_arm(name: str, mode: str, train_tokens, test_tokens, seed: int,
+               delta_bits: int | None = None) -> dict:
+    torch.manual_seed(seed)
+    t0 = time.time()
+    model = PhaseRNN(vocab_size=256, d_model=128, n_blocks=3, mode=mode,
+                     delta_bits=delta_bits)
+    info = train_phase_rnn(model, train_tokens, seq_len=SEQ_LEN,
+                           epochs=EPOCHS, lr=LR, device=torch.device("cpu"))
+    bpb = eval_bpb(model, test_tokens, seq_len=SEQ_LEN, device=torch.device("cpu"))
+    n_params = count_params(model)
+    print(f"    {name}: bpb={bpb:.4f} | params={n_params:,} | "
+          f"{round(time.time() - t0, 1)}s")
+    return {"bpb": bpb, "avg_loss": info["avg_loss"], "n_params": n_params,
+            "mode": mode, "delta_bits": delta_bits}
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="K3 integer phase (signed gap)")
+    parser.add_argument("--size", choices=sorted(SIZES), default="1m",
+                        help="train size: 256k (comparability), 1m (verdict), 4m (confirm)")
+    parser.add_argument("--seeds", type=int, default=len(SEEDS))
+    args = parser.parse_args()
+    train_bytes = SIZES[args.size]
+    seeds = list(SEEDS[: args.seeds])
+
     print("=" * 70)
-    print("K3: Integer phase arithmetic — exact Z256 wraparound")
+    print(f"K3: Integer phase — signed gap  (size={args.size}, seeds={seeds})")
     print("=" * 70)
-    set_seed(SEED)
-    torch.manual_seed(SEED)
 
     t0 = time.time()
-
-    print("\n  [Phase 1] Math test: 1M rotations by 37/256 turn...")
+    print("\n  [Phase 1] Math gate: 1M rotations by 37/256 turn...")
     math_res = math_test()
     print(f"    int drift:   {math_res['int_drift']:.2e} (exact, asserted)")
     print(f"    float drift: {math_res['float_drift']:.2e} over {N_STEPS:,} steps")
+    # Hard gate: integer drift must be exactly 0 (asserted above; if the
+    # assertion ever fails this raises -> ERROR, never a silent PASS).
+    assert math_res["int_drift"] == 0.0, "integer phase drift is not zero"
 
-    print("\n  [Phase 2] Neural test: Z256 vs float phase recurrence...")
-    neural_res = neural_test()
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:train_bytes]
+    test = corpus[train_bytes:train_bytes + TEST_BYTES]
+    frac = overlap_fraction(train, test)
+    train_tokens = torch.tensor(list(train), dtype=torch.long)
+    test_tokens = torch.tensor(list(test), dtype=torch.long)
+    print(f"\n  [Phase 2] Neural: train {len(train):,} / test {len(test):,} | "
+          f"overlap {frac:.4f}")
+
+    per_seed = []
+    for seed in seeds:
+        print(f"\n  --- seed {seed} ---")
+        set_seed(seed)
+        z256 = _train_arm("z256 (int256)", "int256", train_tokens, test_tokens, seed)
+        float_arm = _train_arm("float (plain)", "plain", train_tokens, test_tokens, seed)
+        # Reported-only 4-bit magnitude arm (seed 0 of the run only).
+        arm4 = None
+        if seed == seeds[0]:
+            arm4 = _train_arm("int256 4-bit (report)", "int256", train_tokens,
+                              test_tokens, seed, delta_bits=4)
+        gap = z256["bpb"] - float_arm["bpb"]  # SIGNED (negative = Z256 better)
+        per_seed.append({
+            "seed": seed,
+            "z256_bpb": z256["bpb"],
+            "float_bpb": float_arm["bpb"],
+            "gap_signed": gap,
+            "z256_params": z256["n_params"],
+            "float_params": float_arm["n_params"],
+            "arm4_bpb": arm4["bpb"] if arm4 else None,
+        })
+        print(f"    signed gap (z256 - float) = {gap:+.4f} bpb")
 
     elapsed = time.time() - t0
 
-    # Kill criteria (verbatim from the plan).
-    math_kill = math_res["int_drift"] > 0.01
-    neural_kill = neural_res["gap"] > 0.05
-    kill = math_kill or neural_kill
+    gaps = [r["gap_signed"] for r in per_seed]
+    mean_gap = sum(gaps) / len(gaps)
+    std_gap = (sum((g - mean_gap) ** 2 for g in gaps) / max(len(gaps) - 1, 1)) ** 0.5
 
     print(f"\n{'=' * 70}")
-    print("RESULTS SUMMARY")
+    print("AGGREGATE (seed means)")
     print("=" * 70)
-    print(f"  Math:   int_drift={math_res['int_drift']:.2e}, "
-          f"float_drift={math_res['float_drift']:.2e}")
-    print(f"  Neural: Z256 bpb={neural_res['z256']['bpb']:.4f}, "
-          f"float bpb={neural_res['float']['bpb']:.4f}, "
-          f"gap={neural_res['gap']:.4f}")
-    print(f"  Math drift >0.01:   {'PASS' if not math_kill else 'KILL'}")
-    print(f"  Neural gap >0.05:   {'PASS' if not neural_kill else 'KILL'}")
-    print(f"\n  Time: {elapsed:.1f}s")
+    print(f"  per-seed signed gaps: {[f'{g:+.4f}' for g in gaps]}")
+    print(f"  mean gap = {mean_gap:+.4f} bpb  (std {std_gap:.4f})")
+    print(f"  PASS <= {PASS_GAP:+.2f} | KILL > {KILL_GAP:+.2f} | else INCONCLUSIVE")
 
-    results_dir = Path(__file__).parent / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
-    output = {
-        "test": "k3_integer_phase",
-        "description": "Z256 integer phase exactness (audit-fixed: causal backbone, real data)",
-        "seed": SEED,
-        "math": math_res,
-        "neural": {
-            "z256_bpb": neural_res["z256"]["bpb"],
-            "float_bpb": neural_res["float"]["bpb"],
-            "gap": neural_res["gap"],
-            "z256_params": neural_res["z256"]["n_params"],
-            "float_params": neural_res["float"]["n_params"],
-            "overlap_fraction": neural_res["overlap_fraction"],
-        },
-        "math_kill": math_kill,
-        "neural_kill": neural_kill,
-        "kill": kill,
-        "elapsed_s": round(elapsed, 1),
-    }
-    results_file = results_dir / "k3_integer_phase.json"
-    with open(results_file, "w") as f:
-        json.dump(output, f, indent=2)
-    print(f"\n  Results saved to {results_file}")
-
-    if kill:
-        reasons = []
-        if math_kill:
-            reasons.append(f"math drift {math_res['int_drift']:.2e} > 0.01")
-        if neural_kill:
-            reasons.append(f"neural gap {neural_res['gap']:.4f} > 0.05")
-        print(f"\n  VERDICT: KILL — {'; '.join(reasons)}.")
-        sys.exit(1)
+    thresholds = {"pass_gap": PASS_GAP, "kill_gap": KILL_GAP}
+    if mean_gap > KILL_GAP:
+        verdict, reason = "KILL", f"mean signed gap {mean_gap:+.4f} > +{KILL_GAP} (Z256 worse)"
+    elif mean_gap <= PASS_GAP:
+        verdict, reason = "PASS", (
+            f"mean signed gap {mean_gap:+.4f} <= +{PASS_GAP} "
+            f"(§12 H4: integer phase matches/beats float)")
     else:
-        print(f"\n  VERDICT: PASS — integer phase is exact and the Z256 arm is "
-              f"within 0.05 bpb of float.")
-        sys.exit(0)
+        verdict, reason = "INCONCLUSIVE", (
+            f"mean signed gap {mean_gap:+.4f} in (+{PASS_GAP}, +{KILL_GAP}]")
+
+    payload = base_payload(
+        "k3_integer_phase",
+        "Z256 integer phase exactness; SIGNED gap z256-float (plan §5 fix, "
+        "was direction-blind abs()); math gate int drift == 0",
+        ["§12 H4"],
+        seeds, train_bytes, TEST_BYTES, corpus=corpus,
+    )
+    payload |= {
+        "size": args.size,
+        "math": math_res,
+        "per_seed": per_seed,
+        "mean_signed_gap": mean_gap,
+        "std_signed_gap": std_gap,
+        "arm4_report_bpb": per_seed[0]["arm4_bpb"],
+        "overlap_fraction": round(frac, 4),
+        "thresholds": thresholds,
+        "note": ("gap = bpb_z256 - bpb_float (negative = Z256 better). The "
+                 "4-bit magnitude arm is reported-only (seed 0), per plan §5."),
+        "elapsed_s": elapsed,
+    }
+    finish("k3_integer_phase", payload, verdict, reason)
 
 
 if __name__ == "__main__":

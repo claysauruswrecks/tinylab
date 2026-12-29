@@ -1,34 +1,28 @@
 #!/usr/bin/env python3
 """K9: Spectral genome — damped-cosine kernel parameterization.
 
-From the plan (§12 H8):
-  Parameterize each matrix as 16 kernels + rank 16.
-  W = Σ_m a_m · C(k_ω,γ_m) + UVᵀ
-  Where C(k) is a circulant matrix from a damped-cosine kernel
-  k_j = γ^j · cos(ω·j). This gives ~17k parameters instead of 262k
-  for width 512. Compare to dense at the same stored parameter count.
-  Expected: genome wins by ≥0.03 bpb. Kill: genome loses by >0.05 bpb.
+From the plan (§12 H8, §5 Phase 0b):
+  Parameterize each matrix as 16 kernels + rank 16:
+  W = Σ_m a_m · C(k_ω,γ_m) + UVᵀ,  k_j = γ^j · cos(ω·j).
+  H8: genome wins by >= 0.03 bpb.  Kill: genome loses by > 0.05 bpb.
 
-FIXED per the 2026-12-27 falsification audit. The original had:
-  1. SpectralGenomeModel and DenseBaseline were POINTWISE 1-byte models:
-     `x = x + block(x)` applied the same transform to every position with
-     no state passed from t-1 to t, so there was ZERO sequence mixing.
-     Both arms only fit 1-byte bigrams, which masked any capacity
-     difference (the reported "0.0126 bpb" gap was noise).
-  2. Data: one ~474 B block repeated 500x (237 KB), split 50/50 — the
-     test half was an exact copy of the train half (overlap 1.000).
-  3. train_sub = train_tokens[:10000] discarded most of the data.
+Phase 0b fix (plan §5): the rule is unchanged (signed gap, 0.05 kill),
+but now over 3 seeds and reported through the shared harness with a
+three-way verdict instead of a binary one:
 
-Per the audit fix, the genome parameterization (which is sound) now lives
-inside a REAL causal sequence model — a small causal self-attention
-transformer whose every linear layer is built by a swappable factory:
-  - genome arm: factory = SpectralGenomeLinear (kernel + low-rank)
-  - dense arm:  factory = nn.Linear
-The two arms are matched on STORED-PARAMETER budget (the dense arm's
-width is chosen so its total param count is closest to the genome arm's),
-trained on real held-out text with all-position supervision, and
-compared on bpb. The kernel/low-rank classes are unchanged from the
-original (they were not the bug).
+      gap = bpb_genome - bpb_dense        (negative = genome better)
+
+      PASS  if mean gap <= -0.03 (genome wins by >= 0.03, §12 H8)
+      KILL  if mean gap >  +0.05 (genome loses by > 0.05)
+      INCONCLUSIVE in between.
+
+The audit fix (2026-12-27) is kept: the genome parameterization lives
+inside a REAL causal self-attention transformer (genuine cross-time
+mixing), arms matched on STORED-PARAMETER budget, real held-out text.
+The genome/dense kernel classes were not the bug and are unchanged.
+
+3 seeds (harness.SEEDS). --size default 256k (K9 is not on the plan's
+1 MiB verdict list; §5 line "1 MiB for K3, K4, K6, K7, K8, K10").
 
 Usage:
     uv run python falsification/k9_spectral_genome.py
@@ -36,27 +30,27 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import os
-
-os.environ["OMP_NUM_THREADS"] = "12"
-os.environ["MKL_NUM_THREADS"] = "12"
-
-import json
-import math
 import sys
 import time
-from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from falsification.threading_utils import setup_threading, set_torch_threads
+
+setup_threading(12)  # OMP/MKL/OPENBLAS/NUMEXPR=12 + macOS P-core QoS (before torch)
+
+import math
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 from falsification.data import load_corpus, overlap_fraction, set_seed
+from falsification.harness import SEEDS, base_payload, decide, finish, paired_gain
 
-SEED = 42
-TRAIN_BYTES = 256 * 1024
+SIZES = {"256k": 256 * 1024, "1m": 1024 * 1024, "4m": 4 * 1024 * 1024}
 TEST_BYTES = 64 * 1024
 SEQ_LEN = 64
 EPOCHS = 2
@@ -65,6 +59,10 @@ N_LAYERS = 2
 N_KERNELS = 16
 RANK = 16
 GENOME_D = 128
+
+# Plan §5 K9: unchanged signed 0.05 kill; H8 pass band (genome wins >= 0.03).
+PASS_GAIN = 0.03    # genome better than dense by >= 0.03 -> PASS
+KILL_GAP = 0.05     # genome worse than dense by > 0.05 -> KILL
 
 
 # ---------------------------------------------------------------------------
@@ -99,11 +97,7 @@ class DampedCosineKernel(nn.Module):
 
 
 class SpectralGenomeLinear(nn.Module):
-    """Linear layer parameterized by spectral genome: W = Σ a_m C(k) + UVᵀ.
-
-    Handles non-square d_in/d_out by building the circulant on
-    d_square = min(d_in, d_out) and padding.
-    """
+    """Linear layer parameterized by spectral genome: W = Σ a_m C(k) + UVᵀ."""
 
     def __init__(self, d_in: int, d_out: int, n_kernels: int = 16, rank: int = 16):
         super().__init__()
@@ -119,10 +113,7 @@ class SpectralGenomeLinear(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         shape = x.shape
         x_flat = x.reshape(-1, self.d_in)
-        if self.pad_d_in > 0:
-            x_padded = F.pad(x_flat, (0, self.pad_d_in))
-        else:
-            x_padded = x_flat
+        x_padded = F.pad(x_flat, (0, self.pad_d_in)) if self.pad_d_in > 0 else x_flat
         circ_out = x_padded @ self.circulant()
         if self.pad_d_out > 0:
             circ_out = F.pad(circ_out, (0, self.pad_d_out))
@@ -139,11 +130,10 @@ def genome_factory(d_in: int, d_out: int) -> nn.Module:
 
 
 # ---------------------------------------------------------------------------
-# Real causal sequence model (the fix: genuine cross-time mixing)
+# Real causal sequence model (the audit fix: genuine cross-time mixing)
 # ---------------------------------------------------------------------------
 class CausalAttnBlock(nn.Module):
-    """Causal self-attention + FFN. Every linear layer comes from `factory`
-    so the arm can be genome- or dense-parameterized. Single head."""
+    """Causal self-attention + FFN; every linear layer comes from `factory`."""
 
     def __init__(self, d: int, factory):
         super().__init__()
@@ -167,12 +157,7 @@ class CausalAttnBlock(nn.Module):
 
 
 class CausalSeqModel(nn.Module):
-    """Embedding -> N causal attention blocks -> norm -> readout.
-
-    `factory` builds every linear layer (genome or dense). The readout is
-    also built by the factory so ALL weight matrices are parameterized
-    consistently across arms.
-    """
+    """Embedding -> N causal attention blocks -> norm -> readout (factory-built)."""
 
     def __init__(self, d: int, factory):
         super().__init__()
@@ -194,10 +179,10 @@ def count_params(model: nn.Module) -> int:
 
 
 def match_dense_width(genome_params: int) -> int:
-    """Pick the dense width whose total param count is closest to the genome arm's."""
+    """Dense width whose total param count is closest to the genome arm's."""
     best_d, best_diff = None, None
     for d in range(48, 160, 4):
-        torch.manual_seed(SEED)
+        torch.manual_seed(0)
         p = count_params(CausalSeqModel(d, dense_factory))
         diff = abs(p - genome_params)
         if best_diff is None or diff < best_diff:
@@ -205,9 +190,6 @@ def match_dense_width(genome_params: int) -> int:
     return best_d
 
 
-# ---------------------------------------------------------------------------
-# Train / eval (all positions, real data)
-# ---------------------------------------------------------------------------
 def iterate_chunks(tokens: torch.Tensor, seq_len: int):
     n = tokens.shape[0]
     for start in range(0, n - seq_len, seq_len):
@@ -221,8 +203,7 @@ def train_and_eval(model: nn.Module, train_tokens, test_tokens) -> dict:
     for _ in range(EPOCHS):
         for x, y in iterate_chunks(train_tokens, SEQ_LEN):
             opt.zero_grad()
-            logits = model(x)
-            loss = F.cross_entropy(logits.reshape(-1, 256), y.reshape(-1))
+            loss = F.cross_entropy(model(x).reshape(-1, 256), y.reshape(-1))
             loss.backward()
             opt.step()
             total += loss.item()
@@ -231,101 +212,111 @@ def train_and_eval(model: nn.Module, train_tokens, test_tokens) -> dict:
     total_lp, ntok = 0.0, 0
     with torch.no_grad():
         for x, y in iterate_chunks(test_tokens, SEQ_LEN):
-            logits = model(x)
-            lp = F.log_softmax(logits.reshape(-1, 256), dim=-1).gather(1, y.reshape(-1, 1)).squeeze(1)
+            lp = F.log_softmax(model(x).reshape(-1, 256), dim=-1).gather(
+                1, y.reshape(-1, 1)).squeeze(1)
             total_lp += lp.sum().item()
             ntok += y.numel()
     return {"bpb": -total_lp / (ntok * math.log(2)), "avg_loss": total / max(nb, 1)}
 
 
 def main() -> None:
-    print("=" * 70)
-    print("K9: Spectral genome — kernel parameterization in a causal model")
-    print("=" * 70)
-    set_seed(SEED)
-    torch.manual_seed(SEED)
+    parser = argparse.ArgumentParser(description="K9 spectral genome (3 seeds)")
+    parser.add_argument("--size", choices=sorted(SIZES), default="256k",
+                        help="train size (K9 verdict stays 256k per plan §5)")
+    parser.add_argument("--seeds", type=int, default=len(SEEDS))
+    args = parser.parse_args()
+    train_bytes = SIZES[args.size]
+    seeds = list(SEEDS[: args.seeds])
 
-    corpus = load_corpus(100, 2600, 2701, 1342)
-    train = corpus[:TRAIN_BYTES]
-    test = corpus[TRAIN_BYTES:TRAIN_BYTES + TEST_BYTES]
-    frac = overlap_fraction(train, test)
-    print(f"  Train {len(train):,} / test {len(test):,} bytes | "
-          f"overlap (32-byte windows): {frac:.4f}")
-    train_tokens = torch.tensor(list(train), dtype=torch.long)
-    test_tokens = torch.tensor(list(test), dtype=torch.long)
+    print("=" * 70)
+    print(f"K9: Spectral genome — signed gap  (size={args.size}, seeds={seeds})")
+    print("=" * 70)
 
     t0 = time.time()
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train = corpus[:train_bytes]
+    test = corpus[train_bytes:train_bytes + TEST_BYTES]
+    frac = overlap_fraction(train, test)
+    train_tokens = torch.tensor(list(train), dtype=torch.long)
+    test_tokens = torch.tensor(list(test), dtype=torch.long)
+    print(f"  Train {len(train):,} / test {len(test):,} | overlap {frac:.4f}")
 
-    # Genome arm at d=128.
-    print(f"\n  [genome] d={GENOME_D}, {N_LAYERS} causal layers, kernel+low-rank...")
-    torch.manual_seed(SEED)
-    genome_model = CausalSeqModel(GENOME_D, genome_factory)
-    genome_params = count_params(genome_model)
-    print(f"    genome params: {genome_params:,}")
-    tg = time.time()
-    genome_res = train_and_eval(genome_model, train_tokens, test_tokens)
-    print(f"    genome bpb={genome_res['bpb']:.4f} ({time.time() - tg:.1f}s)")
-
-    # Dense arm matched to the genome param budget.
+    # Param-budget match is structural (seed-independent) — compute once.
+    torch.manual_seed(0)
+    genome_params = count_params(CausalSeqModel(GENOME_D, genome_factory))
     dense_d = match_dense_width(genome_params)
-    print(f"\n  [dense] matched width d={dense_d} (closest to {genome_params:,} params)...")
-    torch.manual_seed(SEED)
-    dense_model = CausalSeqModel(dense_d, dense_factory)
-    dense_params = count_params(dense_model)
-    print(f"    dense params: {dense_params:,}")
-    td = time.time()
-    dense_res = train_and_eval(dense_model, train_tokens, test_tokens)
-    print(f"    dense bpb={dense_res['bpb']:.4f} ({time.time() - td:.1f}s)")
+    torch.manual_seed(0)
+    dense_params = count_params(CausalSeqModel(dense_d, dense_factory))
+    print(f"  genome params={genome_params:,} (d={GENOME_D}) | "
+          f"dense matched d={dense_d} params={dense_params:,}")
 
-    gap = genome_res["bpb"] - dense_res["bpb"]  # positive = genome worse
-    param_ratio = genome_params / dense_params
+    per_seed = []
+    for seed in seeds:
+        print(f"\n  --- seed {seed} ---")
+        set_seed(seed)
+        torch.manual_seed(seed)
+        tg = time.time()
+        genome_model = CausalSeqModel(GENOME_D, genome_factory)
+        genome_res = train_and_eval(genome_model, train_tokens, test_tokens)
+        torch.manual_seed(seed)
+        td = time.time()
+        dense_model = CausalSeqModel(dense_d, dense_factory)
+        dense_res = train_and_eval(dense_model, train_tokens, test_tokens)
+        gap = genome_res["bpb"] - dense_res["bpb"]  # signed; negative = genome better
+        per_seed.append({
+            "seed": seed,
+            "genome_bpb": genome_res["bpb"],
+            "dense_bpb": dense_res["bpb"],
+            "gap": gap,
+            "genome_params": genome_params,
+            "dense_params": dense_params,
+            "genome_s": round(time.time() - tg, 1),
+            "dense_s": round(time.time() - td, 1),
+        })
+        print(f"    genome={genome_res['bpb']:.4f} | dense={dense_res['bpb']:.4f} | "
+              f"gap={gap:+.4f}")
+
     elapsed = time.time() - t0
+    gaps = [r["gap"] for r in per_seed]
+    mean_gap = sum(gaps) / len(gaps)
+    std_gap = (sum((g - mean_gap) ** 2 for g in gaps) / (len(gaps) - 1)) ** 0.5 \
+        if len(gaps) > 1 else float("inf")
 
-    # Kill criterion (verbatim from the plan): genome loses by >0.05 bpb.
-    kill = gap > 0.05
+    # gain = -gap = dense - genome (positive = genome better). decide():
+    # PASS if mean gain >= PASS_GAIN + noise; KILL if mean gain < -KILL_GAP.
+    gain = paired_gain([r["dense_bpb"] for r in per_seed],
+                       [r["genome_bpb"] for r in per_seed])
+    verdict, reason = decide(gain, pass_at=PASS_GAIN, kill_below=-KILL_GAP)
 
     print(f"\n{'=' * 70}")
-    print("RESULTS SUMMARY")
+    print("AGGREGATE (seed means)")
     print("=" * 70)
-    print(f"  Genome: bpb={genome_res['bpb']:.4f} | params={genome_params:,} (d={GENOME_D})")
-    print(f"  Dense:  bpb={dense_res['bpb']:.4f} | params={dense_params:,} (d={dense_d})")
-    print(f"  Gap (genome - dense): {gap:+.4f} bpb "
-          f"({'genome WORSE' if gap > 0 else 'genome better/equal'})")
-    print(f"  Param ratio (genome/dense): {param_ratio:.2f}")
-    print(f"  Kill criterion (genome worse by >0.05): {'PASS' if not kill else 'KILL'}")
-    print(f"\n  Time: {elapsed:.1f}s")
+    print(f"  signed gap (genome - dense): {mean_gap:+.4f} bpb (std {std_gap:.4f})")
+    print(f"  PASS if gap <= -{PASS_GAIN} | KILL if gap > +{KILL_GAP}")
 
-    results_dir = Path(__file__).parent / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
-    output = {
-        "test": "k9_spectral_genome",
-        "description": "Spectral genome kernel parameterization in a causal model (audit-fixed)",
-        "seed": SEED,
-        "genome_bpb": genome_res["bpb"],
+    payload = base_payload(
+        "k9_spectral_genome",
+        "Spectral-genome kernel parameterization in a causal transformer; "
+        "3 seeds + three-way verdict (plan §5)",
+        ["§12 H8"],
+        seeds, train_bytes, TEST_BYTES, corpus=corpus,
+    )
+    payload |= {
+        "size": args.size,
+        "per_seed": [{k: (round(v, 4) if isinstance(v, float) else v)
+                      for k, v in r.items()} for r in per_seed],
+        "mean_gap": mean_gap,
+        "std_gap": std_gap,
         "genome_params": genome_params,
-        "genome_d": GENOME_D,
-        "dense_bpb": dense_res["bpb"],
         "dense_params": dense_params,
         "dense_d": dense_d,
-        "gap": gap,
-        "param_ratio": round(param_ratio, 3),
+        "param_ratio": round(genome_params / dense_params, 3),
         "overlap_fraction": round(frac, 4),
-        "kill": kill,
+        "thresholds": {"pass_gain": PASS_GAIN, "kill_gap": KILL_GAP},
+        "note": "gap = bpb_genome - bpb_dense (negative = genome better).",
         "elapsed_s": round(elapsed, 1),
     }
-    results_file = results_dir / "k9_spectral_genome.json"
-    with open(results_file, "w") as f:
-        json.dump(output, f, indent=2)
-    print(f"\n  Results saved to {results_file}")
-
-    if kill:
-        print(f"\n  VERDICT: KILL — spectral genome is {gap:+.4f} bpb worse than "
-              f"the matched-budget dense model (> 0.05).")
-        sys.exit(1)
-    else:
-        print(f"\n  VERDICT: PASS — spectral genome is within 0.05 bpb of the "
-              f"matched-budget dense model ({gap:+.4f}).")
-        sys.exit(0)
+    finish("k9_spectral_genome", payload, verdict, reason)
 
 
 if __name__ == "__main__":

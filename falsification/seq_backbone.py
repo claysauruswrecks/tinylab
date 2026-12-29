@@ -80,11 +80,16 @@ class PhaseBlock(nn.Module):
     (PhaseRNN owns the state and passes it in/out of `step`).
     """
 
-    def __init__(self, d_model: int, mode: str):
+    def __init__(self, d_model: int, mode: str, delta_bits: int | None = None):
         super().__init__()
         self.mode = mode
         self.d = d_model
         self.integer_phase = mode == "int256"
+        # Optional coarse phase grid (plan §5 K3 "int256 magnitude 4-bit"
+        # reporting arm). None = current behaviour (round to integer, i.e.
+        # an 8-bit grid over the mod-256 phase). delta_bits=4 snaps the
+        # increment to 16 evenly spaced levels spanning [0, 256).
+        self.delta_bits = delta_bits
 
         if self.mode == "kerr":
             # Amplitude-dependent phase: no input projection for delta.
@@ -119,7 +124,16 @@ class PhaseBlock(nn.Module):
         else:
             raw = self.w_delta(x)
             if self.mode in ("int256", "z256_ste"):
-                delta = ste_quantize(raw, 256)
+                if self.delta_bits is not None:
+                    # Coarse phase grid (plan §5 K3 4-bit reporting arm):
+                    # snap the increment to 2**delta_bits evenly spaced
+                    # levels spanning [0, 256). delta_bits=8 reproduces
+                    # ste_quantize(raw, 256) exactly.
+                    step = 256.0 / (2 ** self.delta_bits)
+                    q = torch.round(raw / step) * step
+                    delta = raw + (q - raw).detach()
+                else:
+                    delta = ste_quantize(raw, 256)
             else:
                 delta = raw
 
@@ -156,7 +170,8 @@ class PhaseRNN(nn.Module):
     """
 
     def __init__(self, vocab_size: int = 256, d_model: int = 128,
-                 n_blocks: int = 3, mode: str = "plain"):
+                 n_blocks: int = 3, mode: str = "plain",
+                 delta_bits: int | None = None):
         super().__init__()
         if mode not in ("plain", "int256", "z256_ste", "kerr"):
             raise ValueError(f"unknown phase mode: {mode}")
@@ -164,7 +179,9 @@ class PhaseRNN(nn.Module):
         self.d = d_model
         self.n_blocks = n_blocks
         self.embed = nn.Embedding(vocab_size, d_model)
-        self.blocks = nn.ModuleList(PhaseBlock(d_model, mode) for _ in range(n_blocks))
+        self.blocks = nn.ModuleList(
+            PhaseBlock(d_model, mode, delta_bits=delta_bits)
+            for _ in range(n_blocks))
         self.readout = nn.Linear(n_blocks * 2 * d_model, vocab_size)
 
     def forward(self, idx: torch.Tensor) -> torch.Tensor:

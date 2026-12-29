@@ -1,18 +1,64 @@
 {
   "test": "k7_z256_phases",
-  "description": "Z256 STE-quantized phase vs float phase (audit-fixed: causal backbone)",
-  "seed": 42,
-  "Z256": {
-    "bpb": 3.822964842043366,
-    "n_params": 377472
+  "description": "Z256 STE-quantized phase vs float phase; SIGNED gap + 3 seeds (plan \u00a75 fix, was direction-blind abs())",
+  "covers": [
+    "\u00a712 H4"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 262144,
+  "test_bytes": 65536,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "e0f6a38",
+    "torch": "2.15.0",
+    "torch_threads": 12
   },
-  "float32": {
-    "bpb": 3.8246811451772174,
-    "n_params": 377472
-  },
-  "z256_bpb": 3.822964842043366,
-  "gap": 0.0017163031338514045,
+  "t0": 1798538815.858589,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "size": "256k",
+  "per_seed": [
+    {
+      "seed": 42,
+      "z256_bpb": 3.822964842043366,
+      "float_bpb": 3.8246811451772174,
+      "gap_signed": -0.0017163031338514045,
+      "z256_params": 377472,
+      "float_params": 377472
+    },
+    {
+      "seed": 43,
+      "z256_bpb": 3.804791939338411,
+      "float_bpb": 3.8150331084348745,
+      "gap_signed": -0.010241169096463665,
+      "z256_params": 377472,
+      "float_params": 377472
+    },
+    {
+      "seed": 44,
+      "z256_bpb": 3.807623735395037,
+      "float_bpb": 3.8039852213435164,
+      "gap_signed": 0.0036385140515204917,
+      "z256_params": 377472,
+      "float_params": 377472
+    }
+  ],
+  "mean_signed_gap": -0.0027729860595981926,
+  "std_signed_gap": 0.006999916797811417,
+  "diverged": false,
   "overlap_fraction": 0.0028,
+  "thresholds": {
+    "kill_gap": 0.05,
+    "pass_gap": 0.03
+  },
+  "note": "gap = bpb_z256 - bpb_float (negative = Z256 better).",
+  "elapsed_s": 5284.865,
+  "verdict": "PASS",
+  "verdict_reason": "Z256 within 0.03 of float (gap -0.0028) \u2014 \u00a712 H4",
   "kill": false,
-  "elapsed_s": 434.9
+  "git_commit": "e0f6a38"
 }

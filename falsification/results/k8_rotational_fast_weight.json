@@ -1,21 +1,95 @@
 {
   "test": "k8_rotational_fast_weight",
-  "description": "Rotational (Cayley) vs delta-rule fast weight (audit-fixed)",
-  "seed": 42,
-  "delta_bpb": 4.322621378428725,
-  "rotational_bpb": 3.6027126993051373,
-  "gap": -0.7199086791235874,
-  "delta_bpb_4x": 4.943151492461777,
-  "rotational_bpb_4x": 3.8546626322267077,
-  "delta_drift": {
-    "orthogonality_violation": 1292185.25,
-    "identity_drift": 1138.7369384765625
+  "description": "rotational (Cayley) vs FIXED beta-gated delta-rule fast weight (plan \u00a75 baseline fix; gradients through state, both arms)",
+  "covers": [
+    "\u00a712 H7"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 1048576,
+  "test_bytes": 65536,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "e0f6a38",
+    "torch": "2.15.0",
+    "torch_threads": 8
   },
-  "rotational_drift": {
-    "orthogonality_violation": 0.0003639678761828691,
-    "identity_drift": 7.088901996612549
+  "t0": 1798536767.4739351,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "size": "1m",
+  "per_seed": [
+    {
+      "seed": 42,
+      "overlap_fraction": 0.0027,
+      "delta_bpb_train": 3.5717502161542543,
+      "delta_bpb_4x": 3.0564567530422404,
+      "delta_degradation": -0.5152934631120138,
+      "delta_state_norm": 105.56536865234375,
+      "delta_loss": 2.5112485262141635,
+      "delta_train_s": 407.4,
+      "rotational_bpb_train": 3.234706589221364,
+      "rotational_bpb_4x": 2.826230285655582,
+      "rotational_degradation": -0.4084763035657817,
+      "rotational_state_norm": 8.000165939331055,
+      "rotational_loss": 2.341578235314354,
+      "rotational_train_s": 553.4,
+      "rot_orthogonality_violation": 0.0004068416019435972,
+      "rot_identity_drift": 2.915647268295288
+    },
+    {
+      "seed": 43,
+      "overlap_fraction": 0.0027,
+      "delta_bpb_train": 3.5519985409578636,
+      "delta_bpb_4x": 2.9122465485713613,
+      "delta_degradation": -0.6397519923865023,
+      "delta_state_norm": 112.56883239746094,
+      "delta_loss": 2.5001909121928296,
+      "delta_train_s": 376.1,
+      "rotational_bpb_train": 3.221567123437476,
+      "rotational_bpb_4x": 2.8043234795539793,
+      "rotational_degradation": -0.4172436438834968,
+      "rotational_state_norm": 8.000174522399902,
+      "rotational_loss": 2.3301960108794333,
+      "rotational_train_s": 1046.9,
+      "rot_orthogonality_violation": 0.0004252370272297412,
+      "rot_identity_drift": 3.0777995586395264
+    },
+    {
+      "seed": 44,
+      "overlap_fraction": 0.0027,
+      "delta_bpb_train": 3.6142628436558724,
+      "delta_bpb_4x": 3.028821892771001,
+      "delta_degradation": -0.5854409508848715,
+      "delta_state_norm": 89.82747650146484,
+      "delta_loss": 2.5242116854085026,
+      "delta_train_s": 1047.2,
+      "rotational_bpb_train": 3.2316910415544675,
+      "rotational_bpb_4x": 2.8752898846580557,
+      "rotational_degradation": -0.35640115689641183,
+      "rotational_state_norm": 8.000204086303711,
+      "rotational_loss": 2.3453455682399835,
+      "rotational_train_s": 2578.4,
+      "rot_orthogonality_violation": 0.00047533499309793115,
+      "rot_identity_drift": 3.264655828475952
+    }
+  ],
+  "mean_gap_rotational_minus_delta": -0.35001561551822746,
+  "mean_degradation_rotational": -0.3940403681152301,
+  "mean_degradation_delta": -0.5801621354611292,
+  "mean_delta_state_norm": 102.65389251708984,
+  "mean_rot_orthogonality_violation": 0.00043580454075708985,
+  "thresholds": {
+    "kill_gap": 0.02,
+    "pass_gap": 0.02
   },
-  "overlap_fraction": 0.0028,
+  "note": "delta-arm orthogonality metric dropped per plan (a delta memory is not supposed to be orthogonal); ||S|| drift reported instead. Saturating/bounded feedback not applicable here; delta stability comes from L2-normalised keys + beta gate + S_0=0.",
+  "elapsed_s": 6010.328,
+  "verdict": "INCONCLUSIVE",
+  "verdict_reason": "gap -0.3500 within 0.02 but 4x degradation not smaller (-0.3940 vs -0.5802)",
   "kill": false,
-  "elapsed_s": 121.3
+  "git_commit": "e0f6a38"
 }
