@@ -46,8 +46,15 @@ dev = ["pytest>=8.0", "numpy>=1.26", "mypy>=1.10", "pydantic>=2.0"]
 #   (only tier-3 PDF-only papers need it)
 # - pypandoc-binary: pandoc for LaTeX-source -> markdown (tier 2) and for
 #   ground-truth verification of extracted math
+# - markdownify: arXiv LaTeXML HTML -> markdown (tier 1, vendor_papers.py)
 # Install: uv sync --extra pdf
-pdf = ["mineru[torch]>=4.0,<5", "pypandoc-binary>=1.13"]
+pdf = [
+    "mineru[torch]>=4.0,<5",
+    "pypandoc-binary>=1.13",
+    "markdownify>=0.11",
+    "trafilatura>=2.4.0",
+    "readability-lxml>=0.9",
+]
 
 [project.urls]
 Homepage = "https://github.com/0xgang/tinylab"

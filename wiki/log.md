@@ -2887,3 +2887,34 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - 9 tweet IDs in social_raw/failed.json
 - 35 profile-only URLs
 - PDFs: coherence.greenloom.org, paradigma.inc, mattmahoney.net/dc/enwik8.zip, beta.openai.com/docs
+
+## [2026-12-28] ingest | Network-return offline sweep — figures, HF/Wiki captures, PDFs, limite paper
+
+### Paper figures (offline-complete)
+- **Fetcher**: `fetch_figs.py` (4 workers, curl, resumable) → `wiki/raw/papers/{arxiv_id}v{n}/{path}` matching exact LaTeXML relative refs (zero rewriting).
+- **Result**: 1053 figure files, 235 MB. `scan_missing_figs.py` re-scan: **131/131 papers fully resolved, 0 missing refs**.
+- **1807.03819 babi_ex (16 figs)**: arxiv HTML server 404'd all refs; recovered from the arxiv e-print tarball (`figs/babi_ex/e*-step*.png`).
+- **2611.21646 limite (2 figs)**: `compute-plot.png` + `assets/dam-portrait.jpg` fetched from arxiv HTML.
+
+### HF / Wikipedia web captures (trafilatura standard)
+- **Tool decision**: A/B tested trafilatura vs readability-lxml+markdownify on real captures. trafilatura won decisively (readability collapsed to 12 words on HF JS-heavy layouts). Added `trafilatura`, `readability-lxml` to `pdf` extra; `markdownify` already present.
+- **Staged**: 487 pages → `raw/web/hf/` (325) + `raw/web/wiki/` (162) via `stage_webgrab.py`. Frontmatter: source_url / ingested / kind: web-capture / title / sha256.
+- **Filter**: MIN_WORDS=30 dropped 6 thin extractions (reported, not staged).
+
+### Code/config snippets (gdiamos/amx-reasoning-v1-instruct)
+- 4 verbatim repo files staged as fenced-code captures → `raw/web/hf/`: `config.json` (m2r architecture), `training_config.yaml`, `example.py`, `README.md` (HF model-card frontmatter fenced as `text` to avoid breaking page frontmatter).
+
+### PDFs vendored
+- `raw/web/pdfs/amx-reasoning-v1-instruct-paper.pdf` (288 KB, HF, not on arxiv).
+- `raw/web/pdfs/MiMo_V2_6_technical_report.pdf` (3.0 MB, HF; Pro-RL and Flash-RL URLs are the same file — one copy).
+- `raw/papers/the-platonic-manifold.pdf` (5.37 MB, coherence.greenloom.org; blog's relative link `../../papers/` resolves).
+
+### New paper vendored
+- `raw/papers/2611.21646.md` — Limite 1B "Violetto" Technical Report (Paradigma). Vendored via LaTeXML HTML pipeline (423 math elements). Fixed leaked LaTeX preamble + corrected title/authors; sha256 recomputed.
+
+### Verification
+- Lint: **1189 pages** (697 post-blog-cleanup + 487 HF/wiki + 4 code snippets + 1 limite), **0 broken links, 0 frontmatter issues, index reconciled**.
+
+### Unrecoverable (logged, not blocking)
+- `DeepSeek_V4.pdf` (deepseek-ai/DeepSeek-V4-Pro): 404 dead link (mangled Google-Docs URL in raschka gallery).
+- `fdtn-ai/antares-1b/config.json` + `meta-models/Muse-Spark-Open-816B-A42B/config.json`: gated models, auth required (will not guess credentials).
