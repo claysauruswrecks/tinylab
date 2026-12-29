@@ -110,4 +110,4 @@ No capped arm beats the control on spike (0.4358/0.4409 > 0.3761). On recovery: 
 
 ### Suite status after the second pass
 
-Full `run_all.py` re-run to refresh `summary.json` — expected tally 6 PASS (K0, K2, K4, K7, K8, K10) / 5 KILL (K1, K3, K5, K6, K9) / 0 errors. Pending at time of writing.
+Full `run_all.py` re-run (2026-12-28, commit `e2e679a`): 11/11 executed, **6 PASS / 5 KILL / 0 inconclusive / 0 errors** (`summary.json` committed). PASS: K0, K2, K4, K7, K8, K10. KILL: K1, K3, K5, K6, K9. The only status changes vs `a9c8e47` are the two fixed tests (K1, K5: passed → killed); every other metric reproduces exactly. `run_all.py` exit code 1 remains the expected "killed hypotheses exist" signal.

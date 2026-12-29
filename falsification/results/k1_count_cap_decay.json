@@ -18,8 +18,8 @@
       "max_spike": 0.4409,
       "recovery_window": 72,
       "n_windows": 81,
-      "warm_s": 26.5,
-      "eval_s": 168.8
+      "warm_s": 27.1,
+      "eval_s": 153.3
     },
     "cap=120": {
       "count_cap": 120,
@@ -30,8 +30,8 @@
       "max_spike": 0.4358,
       "recovery_window": 76,
       "n_windows": 81,
-      "warm_s": 27.3,
-      "eval_s": 169.9
+      "warm_s": 29.3,
+      "eval_s": 170.1
     },
     "cap=inf": {
       "count_cap": "inf",
@@ -42,8 +42,8 @@
       "max_spike": 0.3761,
       "recovery_window": 76,
       "n_windows": 81,
-      "warm_s": 25.6,
-      "eval_s": 169.6
+      "warm_s": 27.3,
+      "eval_s": 213.2
     }
   },
   "window_series": {
