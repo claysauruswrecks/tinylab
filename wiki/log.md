@@ -2941,3 +2941,12 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - Limite row added to tier-1 table.
 - Tier-3 heading fixed: "Unicode-approximated math" -> "MinerU formula recognition" (stale pre-MinerU-swap wording).
 - **New section "Source-priority standard (codified 2026-12-28)"**: LaTeXML HTML preferred source; LaTeX source second; PDF+MinerU last resort. Storage format always markdown (LaTeXML HTML is a source, never a stored artifact). Stub-check rule + upgrade audit protocol documented.
+
+## [2026-12-28] update | Falsification second pass: K5 + K1 criteria fixed, both KILL
+
+- External review of the `a9c8e47` 8-PASS run flagged two verdicts as invalid. Both claims verified against source before acting; both criteria fixed and re-run (commit `e2e679a`).
+- **K5 surprise routing — vacuous PASS -> KILL.** Absolute thresholds (0.5-0.9) on memory top-prob never fired: median 0.079, p90 0.23, max 0.66; max skip 0.076%; `best_config`/`kill_config` null; verdict defaulted to PASS. Fix: percentile cuts (p50/p65/p75/p90) target skip rates directly; three-way verdict — a sweep that never reaches 25% skip is INCONCLUSIVE (exit 2), never PASS. Re-run: 25% skip costs **+0.184 bpb** (6x the 0.03 kill threshold); 50% skip costs +0.456. "The net only thinks about hard bytes" is falsified — n-gram confidence is not a proxy for easiness.
+- **K1 count-cap decay — direction-blind PASS -> KILL.** Old criterion tested spike existence only (`kill = max_spike <= 0.02`); all arms spike, so it always PASSed while the uncapped control dominated avg bpb (3.0997 vs 3.5874/4.0193) AND spike (0.3761 vs 0.4358/0.4409). Fix: directional — a capped arm must beat the control on spike, or recover earlier within 0.05 avg-bpb tolerance (cap=60's earlier recovery at window 72 is correctly rejected: faster to a worse ceiling is not help). Re-run: `decay_helps = false` -> KILL. Decay hypothesis (§13 H8/J13) falsified on this corpus.
+- `run_all.py`: exit 2 -> new "inconclusive" status, counted in `summary.json`.
+- Research log `2026-12-27-falsification-step4-results.md` gains a second-pass section (claims, fixes, result tables, port-decision update).
+- Suite tally: **6 PASS (K0, K2, K4, K7, K8, K10) / 5 KILL (K1, K3, K5, K6, K9) / 0 errors.** Full `run_all.py` re-run to refresh `summary.json` pending at time of writing.

@@ -1,7 +1,7 @@
 ---
 title: Falsification Suite — Step 4 Results (K3–K10 rewrites)
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 type: research-log
 tags: [transformer, baseline, verified, energy, model, drift]
 sources: []
@@ -64,9 +64,11 @@ KILL: K3, K6, K9 (this step) — K3/K6 in the mechanism-wins direction (flag F1)
 
 **Port decision input:** the audit's "hold the C/C++ port" condition is lifted for verdict validity. K9 is a genuine mechanism failure (do not port). K3/K6 mechanisms win on one seed/corpus (flag F1) — not portable on this evidence; needs a second seed and a larger corpus first.
 
+**Second-pass update (2026-12-28):** the review's hold on K1 and K5 is resolved — both were genuine criterion defects, now fixed and re-run, and both hypotheses are now KILLed on the merits (K5: skipping via memory confidence costs 6x the kill threshold at 25% skip; K1: no cap beats the uncapped control). Neither is portable. The suite stands at 6 PASS / 5 KILL; the remaining PASSes (K0, K2, K4, K7, K8, K10) were reviewed as clean, with K10's margin noise-level (flag F6).
+
 ---
 
-## Review follow-up — second pass (2026-12-27)
+## Review follow-up — second pass (2026-12-28)
 
 An external review of the `a9c8e47` run flagged two of the eight PASS verdicts as invalid: K5 "passed without actually testing anything" and K1 "logged PASS because every arm spiked," while the uncapped arm did better on both average bpb and spike. Both claims were verified against the source and the results JSONs before acting. Both criteria were fixed and re-run.
 
