@@ -9,7 +9,8 @@
   "first_context": "**Math.** Kuramoto order parameter of a candidate group, r = amp(mean e^{i\u03b8_j}) (\u00a75, \u00a79.6 B4). Fold the group when r > 0.95 into its mean key/value wi",
   "vendored": true,
   "local": "raw/papers/2410.13821.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Artificial Kuramoto Oscillatory Neurons"
  },
  {
   "id": "2410.01131",
@@ -21,7 +22,8 @@
   "first_context": "**Plain English.** Keep each mixer weight vector on a sphere (fixed length), as an LLG spin, and let errors rotate it rather than stretch it. This is ",
   "vendored": true,
   "local": "raw/papers/2410.01131.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "nGPT: Normalized Transformer with Representation Learning on the Hypersphere"
  },
  {
   "id": "2610.12582",
@@ -32,7 +34,8 @@
   "first_context": "14. **NVIDIA's Dory2.0 4B is the (\u03c9, \u03b3) recipe done at scale, and the best template for tinylab.** Surfaced through AndreBuckingham's NPU port: a loop",
   "vendored": true,
   "local": "raw/papers/2610.12582.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "One Model to Loop Them All: Elastic Latent Recurrence for Language Models"
  },
  {
   "id": "1511.06464",
@@ -44,7 +47,8 @@
   "first_context": "**Math.** s_t = s_{t\u22121} \u2297 q(x_t), with q(x) a unit quaternion per byte. Read-out: the 4 components, quantised to int8. Related: unitary RNNs ([1511.06",
   "vendored": true,
   "local": "raw/papers/1511.06464.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Unitary Evolution Recurrent Neural Networks"
  },
  {
   "id": "2412.06464",
@@ -55,7 +59,8 @@
   "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c",
   "vendored": true,
   "local": "raw/papers/2412.06464.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule"
  },
  {
   "id": "2501.00663",
@@ -66,7 +71,8 @@
   "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c",
   "vendored": true,
   "local": "raw/papers/2501.00663.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Titans: Learning to Memorize at Test Time"
  },
  {
   "id": "2601.07372",
@@ -77,7 +83,9 @@
   ],
   "first_context": "**Math.** p(x_t) = \u03c3(\u03a3_i w_i(c_t)\u00b7logit_i), with inputs {n-gram orders, match model, net}. Weights w_i are chosen by a small context c_t (partial byte",
   "vendored": true,
-  "local": "raw/papers/2601.07372.md"
+  "local": "raw/papers/2601.07372.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models"
  },
  {
   "id": "2404.00456",
@@ -89,7 +97,8 @@
   "first_context": "- Hadamard rotation: QuaRot [2404.00456](https://arxiv.org/abs/2404.00456).",
   "vendored": true,
   "local": "raw/papers/2404.00456.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs"
  },
  {
   "id": "2502.10297",
@@ -100,7 +109,8 @@
   "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c",
   "vendored": true,
   "local": "raw/papers/2502.10297.md",
-  "extractor": "arxi"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "DeltaProduct: Improving State-Tracking in Linear RNNs via Householder Products"
  },
  {
   "id": "1511.05641",
@@ -111,7 +121,8 @@
   "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO ([",
   "vendored": true,
   "local": "raw/papers/1511.05641.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Net2Net : Accelerating Learning via Knowledge Transfer"
  },
  {
   "id": "2008.02217",
@@ -122,7 +133,9 @@
   ],
   "first_context": "When the true map *is* a rotation and K = 128 noisy examples, the rotation generalises to new keys at 0.998, against 0.995 for least squares. At K = 3",
   "vendored": true,
-  "local": "raw/papers/2008.02217.md"
+  "local": "raw/papers/2008.02217.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Hopfield Networks is All You Need"
  },
  {
   "id": "2402.17764",
@@ -134,7 +147,8 @@
   "first_context": "**Math.** dot(a, b) = D \u2212 2\u00b7popcount(a XOR b) for a, b \u2208 {\u00b11}^D. Related: XNOR-Net ([1603.05279](https://arxiv.org/abs/1603.05279)), 1.58-bit LLMs ([2",
   "vendored": true,
   "local": "raw/papers/2402.17764.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits"
  },
  {
   "id": "2611.29113",
@@ -146,7 +160,8 @@
   "first_context": "**Math.** For channel m, energy E_m = (readout weight)\u00b2 \u00b7 mean(amp(h_m)\u00b2). Fast-decaying modes (small \u03b3) and weak modes go first. Fit the layer-to-lay",
   "vendored": true,
   "local": "raw/papers/2611.29113.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Decoding Transformer Dynamics via Koopman Subspaces Thanks: This work was done outside of Amazon."
  },
  {
   "id": "1807.03819",
@@ -158,7 +173,8 @@
   "first_context": "- [1807.03819](https://arxiv.org/abs/1807.03819) Universal Transformers",
   "vendored": true,
   "local": "raw/papers/1807.03819.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Universal Transformers"
  },
  {
   "id": "2106.07688",
@@ -172,7 +188,8 @@
   "local": "raw/papers/2106.07688.md",
   "extractor": "mineru-v2/basic",
   "pdf": "raw/papers/2106.07688.pdf",
-  "extractor_note": "Re-extracted 2026-12-28 with MinerU after tooling review; supersedes pymupdf-text/v1 (no math recovered)."
+  "extractor_note": "Re-extracted 2026-12-28 with MinerU after tooling review; supersedes pymupdf-text/v1 (no math recovered).",
+  "title": "Next Generation Reservoir Computing"
  },
  {
   "id": "2309.17453",
@@ -184,7 +201,8 @@
   "first_context": "- [2309.17453](https://arxiv.org/abs/2309.17453) Efficient Streaming Language Models with Attention Sinks",
   "vendored": true,
   "local": "raw/papers/2309.17453.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Efficient Streaming Language Models with Attention Sinks"
  },
  {
   "id": "1610.06258",
@@ -195,7 +213,8 @@
   "first_context": "- *Adjacent literature.* Fast weights ([1610.06258](https://arxiv.org/abs/1610.06258)); TTT layers ([2407.04620](https://arxiv.org/abs/2407.04620)); T",
   "vendored": true,
   "local": "raw/papers/1610.06258.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Using Fast Weights to Attend to the Recent Past"
  },
  {
   "id": "2303.06349",
@@ -207,7 +226,8 @@
   "first_context": "**Falsification test.** Train a diagonal complex recurrence (LRU-style, [2303.06349](https://arxiv.org/abs/2303.06349)) byte model of ~1.5M parameters",
   "vendored": true,
   "local": "raw/papers/2303.06349.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Resurrecting Recurrent Neural Networks for Long Sequences"
  },
  {
   "id": "2407.04620",
@@ -218,7 +238,8 @@
   "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c",
   "vendored": true,
   "local": "raw/papers/2407.04620.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Learning to (Learn at Test Time): RNNs with Expressive Hidden States"
  },
  {
   "id": "2411.12537",
@@ -229,7 +250,8 @@
   "first_context": "9. **The \"independent confirmations\" are LLMs converging on published mechanisms.** The \"same result\" replies have no artefacts. The people who ran co",
   "vendored": true,
   "local": "raw/papers/2411.12537.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Unlocking State-Tracking in Linear RNNs Through Negative Eigenvalues"
  },
  {
   "id": "2612.25599",
@@ -240,7 +262,8 @@
   "first_context": "| 6 | Weight-tied looping, test-time loop count | Universal / looped transformer | **shown in code**; \"extra loops help\" is **contradicted** by a comm",
   "vendored": true,
   "local": "raw/papers/2612.25599.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Do Loops Count as Reasoning Steps? On the Nature of Recurrence in Pretrained Looped Language Models"
  },
  {
   "id": "2612.41432",
@@ -251,7 +274,8 @@
   "first_context": "11. **cirnosad's priority claim on arXiv 2612.41432 is not supported.** The MBZUAI paper has an LLM write a looped transformer's weights by formula: 1",
   "vendored": true,
   "local": "raw/papers/2612.41432.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Looped Weight-Space Programming: LLM-Written Transformers for Long Algorithmic Reasoning"
  },
  {
   "id": "1709.07432",
@@ -263,7 +287,8 @@
   "first_context": "**Why it might work.** This is the complementary-learning-systems idea ([McClelland et al. 1995, DOI 10.1037/0033-295X.102.3.419](https://doi.org/10.1",
   "vendored": true,
   "local": "raw/papers/1709.07432.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Dynamic Evaluation of Neural Sequence Models"
  },
  {
   "id": "1806.07366",
@@ -274,7 +299,8 @@
   "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https",
   "vendored": true,
   "local": "raw/papers/1806.07366.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Neural Ordinary Differential Equations"
  },
  {
   "id": "2010.00951",
@@ -285,7 +311,8 @@
   "first_context": "- *Adjacent literature.* AKOrN ([2410.13821](https://arxiv.org/abs/2410.13821)) and its follow-up on coupling oscillators with threshold units ([2505.",
   "vendored": true,
   "local": "raw/papers/2010.00951.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Coupled Oscillatory Recurrent Neural Network (coRNN): An accurate and (gradient) stable architecture for learning long time dependencies"
  },
  {
   "id": "2111.06077",
@@ -296,7 +323,9 @@
   ],
   "first_context": "**Math.** dot(a, b) = D \u2212 2\u00b7popcount(a XOR b) for a, b \u2208 {\u00b11}^D. Related: XNOR-Net ([1603.05279](https://arxiv.org/abs/1603.05279)), 1.58-bit LLMs ([2",
   "vendored": true,
-  "local": "raw/papers/2111.06077.md"
+  "local": "raw/papers/2111.06077.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "A Survey on Hyperdimensional Computing aka Vector Symbolic Architectures, Part I: Models and Data Transformations Thanks: We would like to thank three reviewers, the editors, and Pentti Kanerva for their insightful feedback as well as Linda Rudin for the careful proofreading that contributed to the final shape of the survey. The work of DK was supported by the European Union\u2019s Horizon 2020 Programme under the Marie Sk\u0142odowska-Curie Individual Fellowship Grant (839179). The work of DK was also supported in part by AFOSR FA9550-19-1-0241 and Intel\u2019s THWAI program."
  },
  {
   "id": "2208.07339",
@@ -308,7 +337,8 @@
   "first_context": "- *Salient channels:* a few input channels dominate (LLM.int8 [2208.07339](https://arxiv.org/abs/2208.07339), AWQ [2306.00978](https://arxiv.org/abs/2",
   "vendored": true,
   "local": "raw/papers/2208.07339.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "LLM.int8() : 8-bit Matrix Multiplication for Transformers at Scale"
  },
  {
   "id": "2301.05062",
@@ -319,7 +349,8 @@
   "first_context": "- *Adjacent literature.* LLM-written looped transformer weights solve Maze-Hard ([2612.41432](https://arxiv.org/abs/2612.41432)). Most striking: Vals ",
   "vendored": true,
   "local": "raw/papers/2301.05062.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Tracr: Compiled Transformers as a Laboratory for Interpretability"
  },
  {
   "id": "2305.07185",
@@ -331,7 +362,8 @@
   "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising",
   "vendored": true,
   "local": "raw/papers/2305.07185.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "MegaByte : Predicting Million-byte Sequences with Multiscale Transformers"
  },
  {
   "id": "2305.07759",
@@ -342,7 +374,8 @@
   "first_context": "- *Adjacent literature.* Bolmo, byte-level next-generation LMs ([2512.15586](https://arxiv.org/abs/2512.15586)); TinyStories, coherent English at < 10",
   "vendored": true,
   "local": "raw/papers/2305.07759.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "TinyStories : How Small Can Language Models Be and Still Speak Coherent English?"
  },
  {
   "id": "2305.18415",
@@ -354,7 +387,8 @@
   "first_context": "**Math.** s_t = s_{t\u22121} \u2297 q(x_t), with q(x) a unit quaternion per byte. Read-out: the 4 components, quantised to int8. Related: unitary RNNs ([1511.06",
   "vendored": true,
   "local": "raw/papers/2305.18415.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Geometric Algebra Transformer Thanks: Qualcomm AI Research is an initiative of Qualcomm Technologies, Inc."
  },
  {
   "id": "2309.10668",
@@ -366,7 +400,8 @@
   "first_context": "**Math.** p(x_t) = \u03c3(\u03a3_i w_i(c_t)\u00b7logit_i), with inputs {n-gram orders, match model, net}. Weights w_i are chosen by a small context c_t (partial byte",
   "vendored": true,
   "local": "raw/papers/2309.10668.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Language Modeling Is Compression"
  },
  {
   "id": "2402.02750",
@@ -378,7 +413,8 @@
   "first_context": "- KV quantisation with per-channel key handling: KIVI [2402.02750](https://arxiv.org/abs/2402.02750) and KVQuant [2401.18079](https://arxiv.org/abs/24",
   "vendored": true,
   "local": "raw/papers/2402.02750.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "KIVI : A Tuning-Free Asymmetric 2bit Quantization for KV Cache"
  },
  {
   "id": "2403.07221",
@@ -390,7 +426,8 @@
   "first_context": "- hashed memory: extend tinylab/model/lookup_ffn.py (it already has hashed embeddings, arXiv [2403.07221](https://arxiv.org/abs/2403.07221)) with an n",
   "vendored": true,
   "local": "raw/papers/2403.07221.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "LookupFFN: Making Transformers Compute-lite for CPU inference"
  },
  {
   "id": "2406.06484",
@@ -401,7 +438,8 @@
   "first_context": "3. **Where a real gain could be: bounded, norm-free state (S\u00b2 unit vectors) plus fixed-size recurrent memory.** Together these give flat memory with c",
   "vendored": true,
   "local": "raw/papers/2406.06484.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Parallelizing Linear Transformers with the Delta Rule over Sequence Length"
  },
  {
   "id": "2406.10774",
@@ -413,7 +451,8 @@
   "first_context": "- Barnes-Hut far-field multipoles = cluster/block summaries of old keys (Quest [2406.10774](https://arxiv.org/abs/2406.10774), Fast Multipole Attentio",
   "vendored": true,
   "local": "raw/papers/2406.10774.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference"
  },
  {
   "id": "2410.02355",
@@ -425,7 +464,8 @@
   "first_context": "- *Writing in directions that old knowledge does not use:* OGD [1910.07104](https://arxiv.org/abs/1910.07104), AlphaEdit null-space editing [2410.0235",
   "vendored": true,
   "local": "raw/papers/2410.02355.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models"
  },
  {
   "id": "2410.03943",
@@ -436,7 +476,8 @@
   "first_context": "- *Adjacent literature.* AKOrN ([2410.13821](https://arxiv.org/abs/2410.13821)) and its follow-up on coupling oscillators with threshold units ([2505.",
   "vendored": true,
   "local": "raw/papers/2410.03943.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Oscillatory State-Space Models"
  },
  {
   "id": "2511.05743",
@@ -448,7 +489,8 @@
   "first_context": "- easy-token masking already exists in tinylab/model/hapax.py (induction-predictable tokens, [2511.05743](https://arxiv.org/abs/2511.05743)); H3 is it",
   "vendored": true,
   "local": "raw/papers/2511.05743.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "In-Context Learning Beyond Copying: A Training-Time Analysis of Abstractive ICL"
  },
  {
   "id": "2604.25939",
@@ -460,7 +502,8 @@
   "first_context": "**Math.** \u03c6_{t+1} = (\u03c6_t + \u03c9_q + \u0394(x_t)) mod 256, with an integer \u03c9_q per channel and an input-driven phase kick \u0394. Magnitude (\u03b3) is kept separately, ",
   "vendored": true,
   "local": "raw/papers/2604.25939.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "How Much Precision Does FHRR Need? Hardware-Efficient Vector Symbolic Computing with Quantized Phases"
  },
  {
   "id": "2606.12059",
@@ -472,7 +515,8 @@
   "first_context": "**Math.** Kuramoto order parameter of a candidate group, r = amp(mean e^{i\u03b8_j}) (\u00a75, \u00a79.6 B4). Fold the group when r > 0.95 into its mean key/value wi",
   "vendored": true,
   "local": "raw/papers/2606.12059.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Attention by Synchronization in Coupled Oscillator Networks Thanks: OpenReview forum: https://openreview.net/forum?id=T9g7VleXf2"
  },
  {
   "id": "2102.11174",
@@ -484,7 +528,8 @@
   "first_context": "When the true map *is* a rotation and K = 128 noisy examples, the rotation generalises to new keys at 0.998, against 0.995 for least squares. At K = 3",
   "vendored": true,
   "local": "raw/papers/2102.11174.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Linear Transformers Are Secretly Fast Weight Programmers"
  },
  {
   "id": "2108.12409",
@@ -495,7 +540,8 @@
   "first_context": "- A translation-invariant part of position mixing is expected in any LM with relative positions (for example [ALiBi](https://arxiv.org/abs/2108.12409)",
   "vendored": true,
   "local": "raw/papers/2108.12409.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation"
  },
  {
   "id": "2405.21060",
@@ -506,7 +552,8 @@
   "first_context": "- [Mamba-2 SSD](https://arxiv.org/abs/2405.21060). **established**",
   "vendored": true,
   "local": "raw/papers/2405.21060.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality"
  },
  {
   "id": "2105.03824",
@@ -517,7 +564,8 @@
   "first_context": "- *Adjacent literature.* Structured matrices replace dense layers at matched accuracy: Monarch ([2204.00595](https://arxiv.org/abs/2204.00595)), \"Comp",
   "vendored": true,
   "local": "raw/papers/2105.03824.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "FNet: Mixing Tokens with Fourier Transforms"
  },
  {
   "id": "2304.15004",
@@ -528,7 +576,8 @@
   "first_context": "| 12-24 13:16 | [2136209548423930174](https://x.com/WalkureAlice/status/2136209548423930174) ([image](sources/media/WalkureAlice_2136209548423930174_0",
   "vendored": true,
   "local": "raw/papers/2304.15004.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Are Emergent Abilities of Large Language Models a Mirage?"
  },
  {
   "id": "2305.02869",
@@ -540,7 +589,8 @@
   "first_context": "- [2305.02869](https://arxiv.org/abs/2305.02869) Masked Structural Growth",
   "vendored": true,
   "local": "raw/papers/2305.02869.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Masked Structural Growth for 2x Faster Language Model Pre-training"
  },
  {
   "id": "2402.18668",
@@ -551,7 +601,8 @@
   "first_context": "Softmax wins because it keeps every key (a KV cache). Published versions: [Zoology / MQAR 2312.04927](https://arxiv.org/abs/2312.04927), [Repeat After",
   "vendored": true,
   "local": "raw/papers/2402.18668.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Simple linear attention language models balance the recall-throughput tradeoff"
  },
  {
   "id": "2610.31646",
@@ -562,7 +613,8 @@
   "first_context": "- *Adjacent literature.* BitNet b1.58 ([2402.17764](https://arxiv.org/abs/2402.17764)); low-bit n-gram tables ([2610.31646](https://arxiv.org/abs/2610",
   "vendored": true,
   "local": "raw/papers/2610.31646.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Low-Bit N-Gram Embeddings for Language Models"
  },
  {
   "id": "2610.35985",
@@ -573,7 +625,8 @@
   "first_context": "- *Adjacent literature.* BitNet b1.58 ([2402.17764](https://arxiv.org/abs/2402.17764)); low-bit n-gram tables ([2610.31646](https://arxiv.org/abs/2610",
   "vendored": true,
   "local": "raw/papers/2610.35985.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Let the Gate Decide: Per-Lookup Precision for Quantized Conditional Memory in LLMs"
  },
  {
   "id": "1503.02531",
@@ -584,7 +637,8 @@
   "first_context": "| 9 | Distillation from a strong teacher with soft targets | Knowledge distillation | **shown in code** | Hinton et al. 2015 ([arXiv 1503.02531](https",
   "vendored": true,
   "local": "raw/papers/1503.02531.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Distilling the Knowledge in a Neural Network"
  },
  {
   "id": "1909.01377",
@@ -595,7 +649,8 @@
   "first_context": "- [DEQ](https://arxiv.org/abs/1909.01377);",
   "vendored": true,
   "local": "raw/papers/1909.01377.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Deep Equilibrium Models"
  },
  {
   "id": "2006.16236",
@@ -606,7 +661,8 @@
   "first_context": "- [Katharopoulos et al. 2020](https://arxiv.org/abs/2006.16236);",
   "vendored": true,
   "local": "raw/papers/2006.16236.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention"
  },
  {
   "id": "2307.08621",
@@ -617,7 +673,8 @@
   "first_context": "| 10 | Per-channel (\u03c9, \u03b3) eigenvalues: learned rotation + decay, and non-positive eigenvalues in the memory | LRU/RetNet-style \u03bb = \u03b3e^{i\u03c9}; DeltaNet w",
   "vendored": true,
   "local": "raw/papers/2307.08621.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Retentive Network: A Successor to Transformer for Large Language Models"
  },
  {
   "id": "2402.17762",
@@ -628,7 +685,8 @@
   "first_context": "| 4 | Bounded states \u2192 \"lossless\" W8A8 (\u221a3 bound) | Outlier-free activations by construction | **shown in code** (Othello: FP32 0.350 = INT8 0.349 MAE",
   "vendored": true,
   "local": "raw/papers/2402.17762.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Massive Activations in Large Language Models"
  },
  {
   "id": "2409.15647",
@@ -639,7 +697,8 @@
   "first_context": "| 6 | Weight-tied looping, test-time loop count | Universal / looped transformer | **shown in code**; \"extra loops help\" is **contradicted** by a comm",
   "vendored": true,
   "local": "raw/papers/2409.15647.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Looped Transformers for Length Generalization"
  },
  {
   "id": "2410.04271",
@@ -650,7 +709,8 @@
   "first_context": "**\"We don't destroy the context\" and context extrapolation.** The flat 1\u00d7\u21928\u00d7 bpb curves ([arrtificer](https://x.com/arrtificer/status/2136616655396692",
   "vendored": true,
   "local": "raw/papers/2410.04271.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Fundamental Limitations on Subquadratic Alternatives to Transformers"
  },
  {
   "id": "2502.05171",
@@ -661,7 +721,8 @@
   "first_context": "| 6 | Weight-tied looping, test-time loop count | Universal / looped transformer | **shown in code**; \"extra loops help\" is **contradicted** by a comm",
   "vendored": true,
   "local": "raw/papers/2502.05171.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "1Scaling by Thinking in Continuous Space"
  },
  {
   "id": "0912.4540",
@@ -672,7 +733,8 @@
   "first_context": "- Golden-angle point sets: [golden angle](https://en.wikipedia.org/wiki/Golden_angle), the Vogel/[Fermat spiral](https://en.wikipedia.org/wiki/Fermat%",
   "vendored": true,
   "local": "raw/papers/0912.4540.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Measurement of areas on a sphere using Fibonacci and latitude\u2013longitude lattices"
  },
  {
   "id": "1306.0543",
@@ -683,7 +745,8 @@
   "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar",
   "vendored": true,
   "local": "raw/papers/1306.0543.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Predicting Parameters in Deep Learning"
  },
  {
   "id": "1502.02551",
@@ -694,7 +757,8 @@
   "first_context": "- *Error feedback in rounding:* GPTQ [2210.17323](https://arxiv.org/abs/2210.17323); error-feedback SGD [1901.09847](https://arxiv.org/abs/1901.09847)",
   "vendored": true,
   "local": "raw/papers/1502.02551.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Deep Learning with Limited Numerical Precision"
  },
  {
   "id": "1602.07868",
@@ -705,7 +769,8 @@
   "first_context": "**Plain English.** Keep each mixer weight vector on a sphere (fixed length), as an LLG spin, and let errors rotate it rather than stretch it. This is ",
   "vendored": true,
   "local": "raw/papers/1602.07868.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Weight Normalization: A Simple Reparameterization to Accelerate Training of Deep Neural Networks"
  },
  {
   "id": "1603.05279",
@@ -716,7 +781,8 @@
   "first_context": "**Math.** dot(a, b) = D \u2212 2\u00b7popcount(a XOR b) for a, b \u2208 {\u00b11}^D. Related: XNOR-Net ([1603.05279](https://arxiv.org/abs/1603.05279)), 1.58-bit LLMs ([2",
   "vendored": true,
   "local": "raw/papers/1603.05279.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "XNOR-Net: ImageNet Classification Using Binary Convolutional Neural Networks"
  },
  {
   "id": "1603.08983",
@@ -727,7 +793,8 @@
   "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a",
   "vendored": true,
   "local": "raw/papers/1603.08983.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Adaptive Computation Time for Recurrent Neural Networks"
  },
  {
   "id": "1609.09106",
@@ -740,7 +807,8 @@
   "local": "raw/papers/1609.09106.md",
   "extractor": "mineru-v2/basic",
   "pdf": "raw/papers/1609.09106.pdf",
-  "extractor_note": "Re-extracted 2026-12-28 with MinerU after tooling review; supersedes pymupdf-text/v1 (no math recovered)."
+  "extractor_note": "Re-extracted 2026-12-28 with MinerU after tooling review; supersedes pymupdf-text/v1 (no math recovered).",
+  "title": "HyperNetworks"
  },
  {
   "id": "1612.00796",
@@ -751,7 +819,8 @@
   "first_context": "- *Writing in directions that old knowledge does not use:* OGD [1910.07104](https://arxiv.org/abs/1910.07104), AlphaEdit null-space editing [2410.0235",
   "vendored": true,
   "local": "raw/papers/1612.00796.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Overcoming catastrophic forgetting in neural networks"
  },
  {
   "id": "1705.09792",
@@ -762,7 +831,8 @@
   "first_context": "- *Adjacent literature.* Deep Complex Networks ([1705.09792](https://arxiv.org/abs/1705.09792)); unitary RNNs ([1511.06464](https://arxiv.org/abs/1511",
   "vendored": true,
   "local": "raw/papers/1705.09792.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Deep Complex Networks"
  },
  {
   "id": "1707.09520",
@@ -773,7 +843,8 @@
   "first_context": "- *Adjacent literature.* Cayley-parametrised orthogonal RNNs, scoRNN ([1707.09520](https://arxiv.org/abs/1707.09520)) and expRNN ([1901.08428](https:/",
   "vendored": true,
   "local": "raw/papers/1707.09520.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Orthogonal Recurrent Neural Networks with Scaled Cayley Transform"
  },
  {
   "id": "1803.03635",
@@ -784,7 +855,8 @@
   "first_context": "**Math.** For channel m, energy E_m = (readout weight)\u00b2 \u00b7 mean(amp(h_m)\u00b2). Fast-decaying modes (small \u03b3) and weak modes go first. Fit the layer-to-lay",
   "vendored": true,
   "local": "raw/papers/1803.03635.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks"
  },
  {
   "id": "1804.01508",
@@ -795,7 +867,8 @@
   "first_context": "**Math.** Clause C_j(x) = AND over i in S_j of literal_i(x). Vote = \u03a3_j sign_j\u00b7C_j(x). Each literal has a Tsetlin automaton (an integer state) that is",
   "vendored": true,
   "local": "raw/papers/1804.01508.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "The Tsetlin Machine \u2013 A Game Theoretic Bandit Driven Approach to Optimal Pattern Recognition with Propositional Logic"
  },
  {
   "id": "1805.07091",
@@ -806,7 +879,8 @@
   "first_context": "- *Adjacent literature.* ReLU networks are tropical rational maps ([1805.07091](https://arxiv.org/abs/1805.07091)).",
   "vendored": true,
   "local": "raw/papers/1805.07091.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Supplementary Material: Tropical Geometry of Deep Neural Networks"
  },
  {
   "id": "1806.04418",
@@ -817,7 +891,8 @@
   "first_context": "**Math.** s_t = s_{t\u22121} \u2297 q(x_t), with q(x) a unit quaternion per byte. Read-out: the 4 components, quantised to int8. Related: unitary RNNs ([1511.06",
   "vendored": true,
   "local": "raw/papers/1806.04418.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Quaternion Recurrent Neural Networks"
  },
  {
   "id": "1808.04962",
@@ -828,7 +903,8 @@
   "first_context": "**Plain English.** Drive a bank of damped oscillators (\u03c9, \u03b3) with the byte stream. Quantise each oscillator's phase to 2 bits, and use the phase patte",
   "vendored": true,
   "local": "raw/papers/1808.04962.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Recent Advances in Physical Reservoir Computing: A Review"
  },
  {
   "id": "1810.01075",
@@ -839,7 +915,8 @@
   "first_context": "| 7 | \"Spectroscopy\": SVD of trained weights \u2192 replace with fixed analytic operators | Low-rank + structured-prior distillation, done by hand with an ",
   "vendored": true,
   "local": "raw/papers/1810.01075.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Implicit Self-Regularization in Deep Neural Networks: Evidence from Random Matrix Theory and Implications for Learning"
  },
  {
   "id": "1901.08428",
@@ -850,7 +927,8 @@
   "first_context": "- *Adjacent literature.* Cayley-parametrised orthogonal RNNs, scoRNN ([1707.09520](https://arxiv.org/abs/1707.09520)) and expRNN ([1901.08428](https:/",
   "vendored": true,
   "local": "raw/papers/1901.08428.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Cheap Orthogonal Constraints in Neural Networks: A Simple Parametrization of the Orthogonal and Unitary Group"
  },
  {
   "id": "1901.09049",
@@ -861,7 +939,8 @@
   "first_context": "**Plain English.** Training recurrence with backprop through time is the CPU killer. Instead, keep the (\u03c9, \u03b3) oscillator bank fixed (random, or set fr",
   "vendored": true,
   "local": "raw/papers/1901.09049.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Biologically inspired alternatives to backpropagation through time for learning in recurrent neural nets"
  },
  {
   "id": "1901.09847",
@@ -872,7 +951,8 @@
   "first_context": "- *Error feedback in rounding:* GPTQ [2210.17323](https://arxiv.org/abs/2210.17323); error-feedback SGD [1901.09847](https://arxiv.org/abs/1901.09847)",
   "vendored": true,
   "local": "raw/papers/1901.09847.md",
-  "extractor": "arxiv-latex-source+pandoc/v1"
+  "extractor": "arxiv-latex-source+pandoc/v1",
+  "title": "Error Feedback Fixes SignSGD and other Gradient Compression Schemes"
  },
  {
   "id": "1906.01563",
@@ -883,7 +963,8 @@
   "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https",
   "vendored": true,
   "local": "raw/papers/1906.01563.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Hamiltonian Neural Networks"
  },
  {
   "id": "1906.04393",
@@ -894,7 +975,8 @@
   "first_context": "- *Adjacent literature.* Deep Complex Networks ([1705.09792](https://arxiv.org/abs/1705.09792)); unitary RNNs ([1511.06464](https://arxiv.org/abs/1511",
   "vendored": true,
   "local": "raw/papers/1906.04393.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Lightweight and Efficient Neural Natural Language Processing with Quaternion Networks Thanks: Work done while at University of Maryland."
  },
  {
   "id": "1910.07104",
@@ -905,7 +987,8 @@
   "first_context": "- *Writing in directions that old knowledge does not use:* OGD [1910.07104](https://arxiv.org/abs/1910.07104), AlphaEdit null-space editing [2410.0235",
   "vendored": true,
   "local": "raw/papers/1910.07104.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "1Introduction"
  },
  {
   "id": "1911.00172",
@@ -916,7 +999,8 @@
   "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25",
   "vendored": true,
   "local": "raw/papers/1911.00172.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Generalization through Memorization: Nearest Neighbor Language Models"
  },
  {
   "id": "2001.03750",
@@ -927,7 +1011,8 @@
   "first_context": "- *Adjacent literature.* Cayley-parametrised orthogonal RNNs, scoRNN ([1707.09520](https://arxiv.org/abs/1707.09520)) and expRNN ([1901.08428](https:/",
   "vendored": true,
   "local": "raw/papers/2001.03750.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "SympNets: Intrinsic structure-preserving symplectic networks for identifying Hamiltonian systems"
  },
  {
   "id": "2002.11803",
@@ -938,7 +1023,8 @@
   "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i",
   "vendored": true,
   "local": "raw/papers/2002.11803.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Disentangling Adaptive Gradient Methods from Learning Rates"
  },
  {
   "id": "2003.04630",
@@ -949,7 +1035,8 @@
   "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https",
   "vendored": true,
   "local": "raw/papers/2003.04630.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Lagrangian Neural Networks"
  },
  {
   "id": "2004.14126",
@@ -960,7 +1047,8 @@
   "first_context": "**Math.** h_t = \u03b3 \u00b7 e^{i(\u03c9 + \u03ba\u00b7amp(h_{t\u22121})\u00b2)} \u00b7 h_{t\u22121} + B x_t. The magnitude still obeys the linear bound amp(h) \u2264 max amp(Bx) / (1 \u2212 \u03b3), whatever ",
   "vendored": true,
   "local": "raw/papers/2004.14126.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Predicting ultrafast nonlinear dynamics in fibre optics with a recurrent neural network"
  },
  {
   "id": "2005.07683",
@@ -971,7 +1059,8 @@
   "first_context": "**Math.** For channel m, energy E_m = (readout weight)\u00b2 \u00b7 mean(amp(h_m)\u00b2). Fast-decaying modes (small \u03b3) and weak modes go first. Fit the layer-to-lay",
   "vendored": true,
   "local": "raw/papers/2005.07683.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Movement Pruning: Adaptive Sparsity by Fine-Tuning"
  },
  {
   "id": "2006.03236",
@@ -982,7 +1071,8 @@
   "first_context": "| 8 | Multigrid (Kadanoff V-cycle) pooling | Hierarchical / hourglass token pooling | **shown in code** (board); no LLM evidence | [Hourglass](https:/",
   "vendored": true,
   "local": "raw/papers/2006.03236.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Funnel-Transformer: Filtering out Sequential Redundancy for Efficient Language Processing"
  },
  {
   "id": "2009.14794",
@@ -993,7 +1083,8 @@
   "first_context": "| Softmax | Nothing equivalent. Softmax is a normalised exp kernel with unbounded feature dimension. Linear attention needs a finite feature map, and ",
   "vendored": true,
   "local": "raw/papers/2009.14794.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Rethinking Attention with Performers"
  },
  {
   "id": "2102.07824",
@@ -1004,7 +1095,8 @@
   "first_context": "- *Adjacent literature.* Next-generation reservoir computing ([2106.07688](https://arxiv.org/abs/2106.07688)); reservoir computing as a character-leve",
   "vendored": true,
   "local": "raw/papers/2102.07824.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "An Operator Theoretic Approach for Analyzing Sequence Neural Networks"
  },
  {
   "id": "2104.09864",
@@ -1015,7 +1107,8 @@
   "first_context": "| RoPE ([2104.09864](https://arxiv.org/abs/2104.09864)) | e^{i\u03b8_j} | fixed \u03b8_j = 10000^(\u22122j/d) | 1 (no decay) | on q and k inside softmax | **establis",
   "vendored": true,
   "local": "raw/papers/2104.09864.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding"
  },
  {
   "id": "2106.06981",
@@ -1026,7 +1119,8 @@
   "first_context": "- hand-compiled transformers: [RASP 2106.06981](https://arxiv.org/abs/2106.06981), [Tracr 2301.05062](https://arxiv.org/abs/2301.05062);",
   "vendored": true,
   "local": "raw/papers/2106.06981.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Thinking Like Transformers"
  },
  {
   "id": "2106.07682",
@@ -1037,7 +1131,8 @@
   "first_context": "**What it is hinting at.** A small *exact algebra module* (a cyclic-group accumulator) bolted onto a frozen language model generalises to longer chain",
   "vendored": true,
   "local": "raw/papers/2106.07682.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Revisiting Model Stitching to Compare Neural Representations"
  },
  {
   "id": "2107.05407",
@@ -1048,7 +1143,8 @@
   "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a",
   "vendored": true,
   "local": "raw/papers/2107.05407.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "PonderNet: Learning to Ponder"
  },
  {
   "id": "2107.11906",
@@ -1059,7 +1155,8 @@
   "first_context": "- Barnes-Hut far-field multipoles = cluster/block summaries of old keys (Quest [2406.10774](https://arxiv.org/abs/2406.10774), Fast Multipole Attentio",
   "vendored": true,
   "local": "raw/papers/2107.11906.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "H-Transformer-1D: Fast One-Dimensional Hierarchical Attention for Sequences"
  },
  {
   "id": "2110.07143",
@@ -1070,7 +1167,8 @@
   "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO ([",
   "vendored": true,
   "local": "raw/papers/2110.07143.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "bert2BERT: Towards Reusable Pretrained Language Models"
  },
  {
   "id": "2110.13711",
@@ -1081,7 +1179,8 @@
   "first_context": "| 8 | Multigrid (Kadanoff V-cycle) pooling | Hierarchical / hourglass token pooling | **shown in code** (board); no LLM evidence | [Hourglass](https:/",
   "vendored": true,
   "local": "raw/papers/2110.13711.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Hierarchical Transformers Are More Efficient Language Models"
  },
  {
   "id": "2111.00396",
@@ -1092,7 +1191,8 @@
   "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2",
   "vendored": true,
   "local": "raw/papers/2111.00396.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Efficiently Modeling Long Sequences with Structured State Spaces"
  },
  {
   "id": "2112.00114",
@@ -1103,7 +1203,8 @@
   "first_context": "6. **\"RSI\" here is self-training on its own checked reasoning traces.** In rounds R0\u2026R8 the model generates scratchpad walks, legal ones are kept, and",
   "vendored": true,
   "local": "raw/papers/2112.00114.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Show Your Work: Scratchpads for Intermediate Computation with Language Models"
  },
  {
   "id": "2112.04426",
@@ -1113,7 +1214,9 @@
   ],
   "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25",
   "vendored": true,
-  "local": "raw/papers/2112.04426.md"
+  "local": "raw/papers/2112.04426.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Improving language models by retrieving from trillions of tokens"
  },
  {
   "id": "2112.15545",
@@ -1124,7 +1227,8 @@
   "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar",
   "vendored": true,
   "local": "raw/papers/2112.15545.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Training and Generating Neural Networks in Compressed Weight Space"
  },
  {
   "id": "2203.14343",
@@ -1135,7 +1239,8 @@
   "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2",
   "vendored": true,
   "local": "raw/papers/2203.14343.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Diagonal State Spaces are as Effective as Structured State Spaces"
  },
  {
   "id": "2203.14465",
@@ -1146,7 +1251,8 @@
   "first_context": "6. **\"RSI\" here is self-training on its own checked reasoning traces.** In rounds R0\u2026R8 the model generates scratchpad walks, legal ones are kept, and",
   "vendored": true,
   "local": "raw/papers/2203.14465.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "STaR: Self-Taught Reasoner Bootstrapping Reasoning With Reasoning"
  },
  {
   "id": "2204.00595",
@@ -1157,7 +1263,8 @@
   "first_context": "- *Adjacent literature.* Structured matrices replace dense layers at matched accuracy: Monarch ([2204.00595](https://arxiv.org/abs/2204.00595)), \"Comp",
   "vendored": true,
   "local": "raw/papers/2204.00595.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Monarch: Expressive Structured Matrices for Efficient and Accurate Training"
  },
  {
   "id": "2206.07682",
@@ -1168,7 +1275,8 @@
   "first_context": "| 12-24 13:16 | [2136209548423930174](https://x.com/WalkureAlice/status/2136209548423930174) ([image](sources/media/WalkureAlice_2136209548423930174_0",
   "vendored": true,
   "local": "raw/papers/2206.07682.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Emergent Abilities of Large Language Models"
  },
  {
   "id": "2206.11893",
@@ -1179,7 +1287,8 @@
   "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2",
   "vendored": true,
   "local": "raw/papers/2206.11893.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "On the Parameterization and Initialization of Diagonal State Space Models"
  },
  {
   "id": "2207.06366",
@@ -1190,7 +1299,8 @@
   "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25",
   "vendored": true,
   "local": "raw/papers/2207.06366.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "N -Grammer: Augmenting Transformers with latent n -grams"
  },
  {
   "id": "2208.04933",
@@ -1201,7 +1311,8 @@
   "first_context": "| S4D / DSS / S5 ([2206.11893](https://arxiv.org/abs/2206.11893), [2203.14343](https://arxiv.org/abs/2203.14343), [2208.04933](https://arxiv.org/abs/2",
   "vendored": true,
   "local": "raw/papers/2208.04933.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Simplified State Space Layers for Sequence Modeling"
  },
  {
   "id": "2209.15430",
@@ -1212,7 +1323,8 @@
   "first_context": "**What it is hinting at.** A small *exact algebra module* (a cyclic-group accumulator) bolted onto a frozen language model generalises to longer chain",
   "vendored": true,
   "local": "raw/papers/2209.15430.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Relative representations enable zero-shot latent space communication"
  },
  {
   "id": "2210.17323",
@@ -1223,7 +1335,8 @@
   "first_context": "- *Error feedback in rounding:* GPTQ [2210.17323](https://arxiv.org/abs/2210.17323); error-feedback SGD [1901.09847](https://arxiv.org/abs/1901.09847)",
   "vendored": true,
   "local": "raw/papers/2210.17323.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"
  },
  {
   "id": "2212.10554",
@@ -1234,7 +1347,8 @@
   "first_context": "| xPos ([2212.10554](https://arxiv.org/abs/2212.10554)) | \u03b6_j e^{i\u03b8_j} | \u03b8_j | \u03b6_j < 1 | on q, k inside softmax | **established**; C4 **verified here*",
   "vendored": true,
   "local": "raw/papers/2212.10554.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "A Length-Extrapolatable Transformer"
  },
  {
   "id": "2301.00709",
@@ -1245,7 +1359,8 @@
   "first_context": "**Math.** Clause C_j(x) = AND over i in S_j of literal_i(x). Vote = \u03a3_j sign_j\u00b7C_j(x). Each literal has a Tsetlin automaton (an integer state) that is",
   "vendored": true,
   "local": "raw/papers/2301.00709.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Tsetlin Machine Embedding: Representing Words Using Logical Expressions"
  },
  {
   "id": "2301.13196",
@@ -1256,7 +1371,8 @@
   "first_context": "- looped transformers as programmable computers: [Giannou et al. 2301.13196](https://arxiv.org/abs/2301.13196); [Universal Transformers 1807.03819](ht",
   "vendored": true,
   "local": "raw/papers/2301.13196.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Looped Transformers as Programmable Computers"
  },
  {
   "id": "2302.07253",
@@ -1267,7 +1383,8 @@
   "first_context": "- *Adjacent literature.* Modern Hopfield networks = attention ([2008.02217](https://arxiv.org/abs/2008.02217)); Energy Transformer ([2302.07253](https",
   "vendored": true,
   "local": "raw/papers/2302.07253.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Energy Transformer"
  },
  {
   "id": "2303.00980",
@@ -1278,7 +1395,8 @@
   "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO ([",
   "vendored": true,
   "local": "raw/papers/2303.00980.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Learning to Grow Pretrained Models for Efficient Transformer Training"
  },
  {
   "id": "2304.05652",
@@ -1289,7 +1407,8 @@
   "first_context": "**Closest mechanism.** Adaptive (plastic) coupling in oscillator and spin networks: [adaptive dynamical networks, 2304.05652](https://arxiv.org/abs/23",
   "vendored": true,
   "local": "raw/papers/2304.05652.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Adaptive Dynamical Networks"
  },
  {
   "id": "2305.11141",
@@ -1300,7 +1419,8 @@
   "first_context": "- *Adjacent literature.* Geometric Algebra Transformer ([2305.18415](https://arxiv.org/abs/2305.18415)); Clifford group equivariant networks ([2305.11",
   "vendored": true,
   "local": "raw/papers/2305.11141.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Clifford Group Equivariant Neural Networks"
  },
  {
   "id": "2305.19466",
@@ -1311,7 +1431,8 @@
   "first_context": "| Positional encoding (sinusoidal, RoPE) | The state is rotated by e^{i\u03c9} every step, so its phase already encodes \"how long ago\". Causal transformers",
   "vendored": true,
   "local": "raw/papers/2305.19466.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "The Impact of Positional Encoding on Length Generalization in Transformers"
  },
  {
   "id": "2306.00978",
@@ -1322,7 +1443,8 @@
   "first_context": "- *Salient channels:* a few input channels dominate (LLM.int8 [2208.07339](https://arxiv.org/abs/2208.07339), AWQ [2306.00978](https://arxiv.org/abs/2",
   "vendored": true,
   "local": "raw/papers/2306.00978.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "1Introduction"
  },
  {
   "id": "2307.04526",
@@ -1332,7 +1454,9 @@
   ],
   "first_context": "- *Adjacent literature.* Self-Expanding Neural Networks ([2307.04526](https://arxiv.org/abs/2307.04526)) add neurons and layers when a natural-gradien",
   "vendored": true,
-  "local": "raw/papers/2307.04526.md"
+  "local": "raw/papers/2307.04526.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Self-Expanding Neural Networks"
  },
  {
   "id": "2307.08691",
@@ -1343,7 +1467,8 @@
   "first_context": "- base-2 exponent 2^{\u03b1_d\u27e8q,k\u27e9 \u2212 m_t + \u03c3} with \u03b1_d = log\u2082e/\u221ad. This is the same softmax with a running-max shift; FlashAttention-2 uses the same exp2 t",
   "vendored": true,
   "local": "raw/papers/2307.08691.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "FlashAttention-2 : Faster Attention with Better Parallelism and Work Partitioning"
  },
  {
   "id": "2308.14711",
@@ -1354,7 +1479,8 @@
   "first_context": "4. **Ternary weights** follow [BitNet b1.58 (2402.17764)](https://arxiv.org/abs/2402.17764). The **27-leaf ternary routing tree** resembles tree-struc",
   "vendored": true,
   "local": "raw/papers/2308.14711.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Fast Feedforward Networks"
  },
  {
   "id": "2310.11960",
@@ -1365,7 +1491,8 @@
   "first_context": "- Barnes-Hut far-field multipoles = cluster/block summaries of old keys (Quest [2406.10774](https://arxiv.org/abs/2406.10774), Fast Multipole Attentio",
   "vendored": true,
   "local": "raw/papers/2310.11960.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Fast Multipole Attention: A Scalable Multilevel Attention Mechanism for Text and Images"
  },
  {
   "id": "2311.04744",
@@ -1376,7 +1503,8 @@
   "first_context": "- *Adjacent literature.* Geometric Algebra Transformer ([2305.18415](https://arxiv.org/abs/2305.18415)); Clifford group equivariant networks ([2305.11",
   "vendored": true,
   "local": "raw/papers/2311.04744.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "1INTRODUCTION"
  },
  {
   "id": "2312.00752",
@@ -1387,7 +1515,8 @@
   "first_context": "| Mamba ([2312.00752](https://arxiv.org/abs/2312.00752)) | exp(\u2212\u0394_t \u03b1_j) | **0** (real) | input-dependent | diagonal real state | **established** |",
   "vendored": true,
   "local": "raw/papers/2312.00752.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces"
  },
  {
   "id": "2312.04927",
@@ -1398,7 +1527,8 @@
   "first_context": "Softmax wins because it keeps every key (a KV cache). Published versions: [Zoology / MQAR 2312.04927](https://arxiv.org/abs/2312.04927), [Repeat After",
   "vendored": true,
   "local": "raw/papers/2312.04927.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Zoology: Measuring and Improving Recall in Efficient Language Models"
  },
  {
   "id": "2312.05821",
@@ -1409,7 +1539,8 @@
   "first_context": "| 7 | \"Spectroscopy\": SVD of trained weights \u2192 replace with fixed analytic operators | Low-rank + structured-prior distillation, done by hand with an ",
   "vendored": true,
   "local": "raw/papers/2312.05821.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "ASVD: Activation-aware Singular Value Decomposition for Compressing Large Language Models"
  },
  {
   "id": "2312.06635",
@@ -1420,7 +1551,8 @@
   "first_context": "| GLA ([2312.06635](https://arxiv.org/abs/2312.06635)) | diag(\u03b1_t) | 0 | input-dependent per channel | matrix state | **established** |",
   "vendored": true,
   "local": "raw/papers/2312.06635.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Gated Linear Attention Transformers with Hardware-Efficient Training"
  },
  {
   "id": "2401.02415",
@@ -1431,7 +1563,8 @@
   "first_context": "5. **\"Zero-shock growth\"** is function-preserving model growth: add layers initialised to the identity (zero-initialised residual branch), so the outp",
   "vendored": true,
   "local": "raw/papers/2401.02415.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "LLaMA Pro : Progressive LLaMA with Block Expansion"
  },
  {
   "id": "2401.17377",
@@ -1442,7 +1575,8 @@
   "first_context": "- *Adjacent literature.* Engram ([2601.07372](https://arxiv.org/abs/2601.07372)) and follow-ups (TN-gram [2606.08347](https://arxiv.org/abs/2606.08347",
   "vendored": true,
   "local": "raw/papers/2401.17377.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Infini-gram: Scaling Unbounded n-gram Language Models to a Trillion Tokens"
  },
  {
   "id": "2401.18079",
@@ -1453,7 +1587,8 @@
   "first_context": "- KV quantisation with per-channel key handling: KIVI [2402.02750](https://arxiv.org/abs/2402.02750) and KVQuant [2401.18079](https://arxiv.org/abs/24",
   "vendored": true,
   "local": "raw/papers/2401.18079.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "KVQuant: Towards 10 Million Context Length LLM Inference with KV Cache Quantization"
  },
  {
   "id": "2402.01032",
@@ -1464,7 +1599,8 @@
   "first_context": "Softmax wins because it keeps every key (a KV cache). Published versions: [Zoology / MQAR 2312.04927](https://arxiv.org/abs/2312.04927), [Repeat After",
   "vendored": true,
   "local": "raw/papers/2402.01032.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Repeat After Me: Transformers are Better than State Space Models at Copying Transformers are Better than State Space Models at Copying"
  },
  {
   "id": "2402.04617",
@@ -1475,7 +1611,8 @@
   "first_context": "| 13 | Long-context inference: window + sinks + top-k block unfold + dyadic mean/variance bins (only if serving attention models at long context) | St",
   "vendored": true,
   "local": "raw/papers/2402.04617.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "InfLLM: Training-Free Long-Context Extrapolation for LLMs with an Efficient Context Memory"
  },
  {
   "id": "2402.10956",
@@ -1486,7 +1623,8 @@
   "first_context": "**Why it might work.** This is the complementary-learning-systems idea ([McClelland et al. 1995, DOI 10.1037/0033-295X.102.3.419](https://doi.org/10.1",
   "vendored": true,
   "local": "raw/papers/2402.10956.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Sleep-Like Unsupervised Replay Improves Performance when Data are Limited or Unbalanced"
  },
  {
   "id": "2403.01518",
@@ -1497,7 +1635,8 @@
   "first_context": "- *Adjacent literature.* Fast weights ([1610.06258](https://arxiv.org/abs/1610.06258)); TTT layers ([2407.04620](https://arxiv.org/abs/2407.04620)); T",
   "vendored": true,
   "local": "raw/papers/2403.01518.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Revisiting Dynamic Evaluation: Online Adaptation for Large Language Models"
  },
  {
   "id": "2403.07378",
@@ -1508,7 +1647,8 @@
   "first_context": "| 7 | \"Spectroscopy\": SVD of trained weights \u2192 replace with fixed analytic operators | Low-rank + structured-prior distillation, done by hand with an ",
   "vendored": true,
   "local": "raw/papers/2403.07378.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "SVD-LLM: Truncation-aware Singular Value Decomposition for Large Language Model Compression"
  },
  {
   "id": "2404.02258",
@@ -1519,7 +1659,8 @@
   "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a",
   "vendored": true,
   "local": "raw/papers/2404.02258.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Mixture-of-Depths: Dynamically allocating compute in transformer-based language models"
  },
  {
   "id": "2404.08819",
@@ -1530,7 +1671,8 @@
   "first_context": "5. **The real content of the lens is \"eigenvalues must not all be real and positive\".** Diagonal SSMs with eigenvalues in [0, 1] cannot do parity or g",
   "vendored": true,
   "local": "raw/papers/2404.08819.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "The Illusion of State in State-Space Models"
  },
  {
   "id": "2404.14408",
@@ -1541,7 +1683,8 @@
   "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising",
   "vendored": true,
   "local": "raw/papers/2404.14408.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "SpaceByte: Towards Deleting Tokenization from Large Language Modeling"
  },
  {
   "id": "2405.07987",
@@ -1552,7 +1695,8 @@
   "first_context": "**Post:** [WalkureAlice 2136434502096527406](https://x.com/WalkureAlice/status/2136434502096527406), 2026-12-25 04:10 PT, in Chinese: \"\u6211\u53ef\u80fd\u53d1\u73b0\u6a21\u578b\u6b63\u786e\u7684rsi\u8be5\u662f",
   "vendored": true,
   "local": "raw/papers/2405.07987.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "The Platonic Representation Hypothesis"
  },
  {
   "id": "2405.09689",
@@ -1563,7 +1707,8 @@
   "first_context": "- *Adjacent literature.* Hyperdimensional computing / VSA survey ([2111.06077](https://arxiv.org/abs/2111.06077)); Generalized HRR ([2405.09689](https",
   "vendored": true,
   "local": "raw/papers/2405.09689.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Generalized Holographic Reduced Representations"
  },
  {
   "id": "2405.15319",
@@ -1574,7 +1719,8 @@
   "first_context": "- *Adjacent literature.* Net2Net ([1511.05641](https://arxiv.org/abs/1511.05641)); bert2BERT ([2110.07143](https://arxiv.org/abs/2110.07143)); LiGO ([",
   "vendored": true,
   "local": "raw/papers/2405.15319.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Stacking Your Transformers: A Closer Look at Model Growth for Efficient LLM Pre-Training"
  },
  {
   "id": "2405.18392",
@@ -1585,7 +1731,8 @@
   "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i",
   "vendored": true,
   "local": "raw/papers/2405.18392.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations"
  },
  {
   "id": "2406.06248",
@@ -1596,7 +1743,8 @@
   "first_context": "- *Adjacent literature.* Structured matrices replace dense layers at matched accuracy: Monarch ([2204.00595](https://arxiv.org/abs/2204.00595)), \"Comp",
   "vendored": true,
   "local": "raw/papers/2406.06248.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Compute Better Spent: Replacing Dense Layers with Structured Matrices"
  },
  {
   "id": "2408.15664",
@@ -1607,7 +1755,8 @@
   "first_context": "4. **Ternary weights** follow [BitNet b1.58 (2402.17764)](https://arxiv.org/abs/2402.17764). The **27-leaf ternary routing tree** resembles tree-struc",
   "vendored": true,
   "local": "raw/papers/2408.15664.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Auxiliary-Loss-Free Load Balancing"
  },
  {
   "id": "2410.23467",
@@ -1618,7 +1767,8 @@
   "first_context": "- *Adjacent literature.* Next-generation reservoir computing ([2106.07688](https://arxiv.org/abs/2106.07688)); reservoir computing as a character-leve",
   "vendored": true,
   "local": "raw/papers/2410.23467.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Koopman-informed recurrent neural networks"
  },
  {
   "id": "2412.09871",
@@ -1629,7 +1779,8 @@
   "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising",
   "vendored": true,
   "local": "raw/papers/2412.09871.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Byte Latent Transformer: Patches Scale Better Than Tokens"
  },
  {
   "id": "2501.16975",
@@ -1640,7 +1791,8 @@
   "first_context": "- *Adjacent literature.* N-Grammer ([2207.06366](https://arxiv.org/abs/2207.06366)); Over-Tokenized Transformer ([2501.16975](https://arxiv.org/abs/25",
   "vendored": true,
   "local": "raw/papers/2501.16975.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Over-Tokenized Transformer: Vocabulary is Generally Worth Scaling"
  },
  {
   "id": "2502.02617",
@@ -1651,7 +1803,8 @@
   "first_context": "- Polar KV codes: PolarQuant [2502.02617](https://arxiv.org/abs/2502.02617).",
   "vendored": true,
   "local": "raw/papers/2502.02617.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "PolarQuant: Quantizing KV Caches with Polar Transformation"
  },
  {
   "id": "2505.03648",
@@ -1662,7 +1815,8 @@
   "first_context": "- *Adjacent literature.* AKOrN ([2410.13821](https://arxiv.org/abs/2410.13821)) and its follow-up on coupling oscillators with threshold units ([2505.",
   "vendored": true,
   "local": "raw/papers/2505.03648.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Binding threshold units with artificial oscillatory neurons"
  },
  {
   "id": "2507.07955",
@@ -1673,7 +1827,8 @@
   "first_context": "**Plain English.** On a CPU the neural core is the expensive part. Let the memory cut the stream into patches, starting a new patch at each surprising",
   "vendored": true,
   "local": "raw/papers/2507.07955.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Dynamic Chunking for End-to-End Hierarchical Sequence Modeling"
  },
  {
   "id": "2507.10524",
@@ -1684,7 +1839,8 @@
   "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a",
   "vendored": true,
   "local": "raw/papers/2507.10524.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Mixture-of-Recursions: Learning Dynamic Recursive Depths for Adaptive Token-Level Computation"
  },
  {
   "id": "2507.15779",
@@ -1695,7 +1851,8 @@
   "first_context": "- *Adjacent literature.* Next-generation reservoir computing ([2106.07688](https://arxiv.org/abs/2106.07688)); reservoir computing as a character-leve",
   "vendored": true,
   "local": "raw/papers/2507.15779.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Reservoir Computing as a Language Model"
  },
  {
   "id": "2511.08544",
@@ -1705,7 +1862,9 @@
   ],
   "first_context": "**The artefact.** [buckmazzta/cerebro-models](https://huggingface.co/buckmazzta/cerebro-models) (MIT, ~264 MiB, Q8_0 safetensors) for [CerebroCortex-R",
   "vendored": true,
-  "local": "raw/papers/2511.08544.md"
+  "local": "raw/papers/2511.08544.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "1LeJEPA overview. Top-left: Training loss exhibits strong correlation with downstream linear probe performance on ImageNet-1k (ViT-base), providing the first practical loss for model selection without supervised probing. Top-right: Training stability without heuristics even on 1.8B ViT-g models, stable training loss. Bottom-left: PCA features from ImageNet-1k pretrained LeJEPA ViT-Large demonstrate clear semantic relationships. Bottom-right: Galaxy10 in-domain results showcasing LeJEPA\u2019s in-domain pretraining consistently outperforms state-of-the-art frontier foundation models transfer learning (DINOv2/v3 trained on natural images) across data regimes from 1-shot to full supervision. This demonstrates that domain-specific SSL beats generic transfer learning, even against massive-scale frontier models, when the framework scales effortlessly to any domain, model, and data scale."
  },
  {
   "id": "2512.15586",
@@ -1716,7 +1875,8 @@
   "first_context": "- *Adjacent literature.* Bolmo, byte-level next-generation LMs ([2512.15586](https://arxiv.org/abs/2512.15586)); TinyStories, coherent English at < 10",
   "vendored": true,
   "local": "raw/papers/2512.15586.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Bolmo: Byteifying the Next Generation of Language Models"
  },
  {
   "id": "2604.04440",
@@ -1727,7 +1887,8 @@
   "first_context": "**Why it might work.** Hypernetworks ([1609.09106](https://arxiv.org/abs/1609.09106)); most weights are predictable from a few ([1306.0543](https://ar",
   "vendored": true,
   "local": "raw/papers/2604.04440.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Training Transformers in Cosine Coefficient Space"
  },
  {
   "id": "2605.16893",
@@ -1738,7 +1899,8 @@
   "first_context": "- *Adjacent literature.* Engram ([2601.07372](https://arxiv.org/abs/2601.07372)) and follow-ups (TN-gram [2606.08347](https://arxiv.org/abs/2606.08347",
   "vendored": true,
   "local": "raw/papers/2605.16893.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "NGM: A Plug-and-Play Training-Free Memory Module for LLMs"
  },
  {
   "id": "2606.08347",
@@ -1749,7 +1911,8 @@
   "first_context": "- *Adjacent literature.* Engram ([2601.07372](https://arxiv.org/abs/2601.07372)) and follow-ups (TN-gram [2606.08347](https://arxiv.org/abs/2606.08347",
   "vendored": true,
   "local": "raw/papers/2606.08347.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Tensorizing Engram: Sharing Latents Across N-Gram Embeddings is Beneficial in LLMs"
  },
  {
   "id": "2606.08447",
@@ -1760,7 +1923,8 @@
   "first_context": "**Why it might work.** This is the complementary-learning-systems idea ([McClelland et al. 1995, DOI 10.1037/0033-295X.102.3.419](https://doi.org/10.1",
   "vendored": true,
   "local": "raw/papers/2606.08447.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Not Just After One: Sleep-Inspired Replay Prevents Catastrophic Forgetting After Sequential Tasks"
  },
  {
   "id": "2610.32246",
@@ -1771,7 +1935,8 @@
   "first_context": "**Math.** Let s_t = memory entropy (or the mixer's confidence) at byte t. Run the net with K_t = 0 if s_t < \u03c4, else K_t = 1 + \u230ac\u00b7s_t\u230b loops. This is a",
   "vendored": true,
   "local": "raw/papers/2610.32246.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Do Halting Heads Really Save Compute in Looped Language Models?"
  },
  {
   "id": "2611.29577",
@@ -1782,7 +1947,8 @@
   "first_context": "- *Adjacent literature.* LLM-written looped transformer weights solve Maze-Hard ([2612.41432](https://arxiv.org/abs/2612.41432)). Most striking: Vals ",
   "vendored": true,
   "local": "raw/papers/2611.29577.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "LM 2 : Compiling a Language Model into Another Language Model\u2019s Weights"
  },
  {
   "id": "2611.33983",
@@ -1793,7 +1959,8 @@
   "first_context": "- *Adjacent literature.* Deep Complex Networks ([1705.09792](https://arxiv.org/abs/1705.09792)); unitary RNNs ([1511.06464](https://arxiv.org/abs/1511",
   "vendored": true,
   "local": "raw/papers/2611.33983.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Quaternion-Tucker ZigZag Networks: Halving Transformer Backbone Parameters and Enabling Exact 2D Zero-Loss Continual Scaling"
  },
  {
   "id": "2612.04520",
@@ -1804,7 +1971,8 @@
   "first_context": "- *Adjacent literature.* LLM-written looped transformer weights solve Maze-Hard ([2612.41432](https://arxiv.org/abs/2612.41432)). Most striking: Vals ",
   "vendored": true,
   "local": "raw/papers/2612.04520.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Compiling Deterministic and Continuous Programs into Pretrained Transformer Weights"
  },
  {
   "id": "1302.0342",
@@ -1815,7 +1983,8 @@
   "first_context": "- **Ra\u00f1ada's knotted EM fields.** [Ra\u00f1ada 1989](https://doi.org/10.1007/BF00401864) built *linear* Maxwell solutions from two maps R\u00b3 \u2192 S\u00b2 with Hopf i",
   "vendored": true,
   "local": "raw/papers/1302.0342.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Tying knots in light fields"
  },
  {
   "id": "1512.00727",
@@ -1826,7 +1995,8 @@
   "first_context": "**Math.** On a tag mismatch, test bit b = hash\u2032(ctx) in the doorkeeper. If it is unset, set it and skip this context (its input to the mixer is 0). If",
   "vendored": true,
   "local": "raw/papers/1512.00727.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "TinyLFU: A Highly Efficient Cache Admission Policy"
  },
  {
   "id": "1512.03385",
@@ -1837,7 +2007,8 @@
   "first_context": "**Calibration (B10).** 472,114 INT8 bytes = 0.45 MiB, and 11.17 / 0.472 = 23.7\u00d7, so the arithmetic is consistent. But the comparison point is wrong. R",
   "vendored": true,
   "local": "raw/papers/1512.03385.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Deep Residual Learning for Image Recognition"
  },
  {
   "id": "1802.09568",
@@ -1848,7 +2019,8 @@
   "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i",
   "vendored": true,
   "local": "raw/papers/1802.09568.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Shampoo: Preconditioned Stochastic Tensor Optimization"
  },
  {
   "id": "1803.05407",
@@ -1859,7 +2031,8 @@
   "first_context": "- [SWA](https://arxiv.org/abs/1803.05407). **established**",
   "vendored": true,
   "local": "raw/papers/1803.05407.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Averaging Weights Leads to Wider Optima and Better Generalization"
  },
  {
   "id": "1905.11481",
@@ -1870,7 +2043,8 @@
   "first_context": "- Symbolic regression ([AI Feynman](https://arxiv.org/abs/1905.11481), [PySR](https://arxiv.org/abs/2305.01582)). **established**",
   "vendored": true,
   "local": "raw/papers/1905.11481.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "AI Feynman: a Physics-Inspired Method for Symbolic Regression"
  },
  {
   "id": "2002.01113",
@@ -1881,7 +2055,8 @@
   "first_context": "- Cayley retractions on manifolds ([Li et al. 2020](https://arxiv.org/abs/2002.01113));",
   "vendored": true,
   "local": "raw/papers/2002.01113.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Efficient Riemannian Optimization on the Stiefel Manifold via the Cayley Transform"
  },
  {
   "id": "2211.10438",
@@ -1892,7 +2067,8 @@
   "first_context": "- smoothing ([SmoothQuant](https://arxiv.org/abs/2211.10438)).",
   "vendored": true,
   "local": "raw/papers/2211.10438.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models"
  },
  {
   "id": "2301.00774",
@@ -1903,7 +2079,8 @@
   "first_context": "- [SparseGPT](https://arxiv.org/abs/2301.00774) and [Wanda](https://arxiv.org/abs/2306.11695) for one-shot pruning.",
   "vendored": true,
   "local": "raw/papers/2301.00774.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "1Introduction"
  },
  {
   "id": "2305.01582",
@@ -1914,7 +2091,8 @@
   "first_context": "- Symbolic regression ([AI Feynman](https://arxiv.org/abs/1905.11481), [PySR](https://arxiv.org/abs/2305.01582)). **established**",
   "vendored": true,
   "local": "raw/papers/2305.01582.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Interpretable Machine Learning for Science with PySR and SymbolicRegression.jl"
  },
  {
   "id": "2306.11695",
@@ -1925,7 +2103,8 @@
   "first_context": "- [SparseGPT](https://arxiv.org/abs/2301.00774) and [Wanda](https://arxiv.org/abs/2306.11695) for one-shot pruning.",
   "vendored": true,
   "local": "raw/papers/2306.11695.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "A Simple and Effective Pruning Approach for Large Language Models"
  },
  {
   "id": "2404.06395",
@@ -1935,7 +2114,9 @@
   ],
   "first_context": "- [MiniCPM](https://arxiv.org/abs/2404.06395) (WSD);",
   "vendored": true,
-  "local": "raw/papers/2404.06395.md"
+  "local": "raw/papers/2404.06395.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "MiniCPM: Unveiling the Potential of Small Language Models with Scalable Training Strategies"
  },
  {
   "id": "2405.16406",
@@ -1946,7 +2127,8 @@
   "first_context": "- Hadamard / learned rotations ([QuaRot](https://arxiv.org/abs/2404.00456), [SpinQuant](https://arxiv.org/abs/2405.16406));",
   "vendored": true,
   "local": "raw/papers/2405.16406.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "SpinQuant : LLM Quantization with Learned Rotations"
  },
  {
   "id": "2407.14207",
@@ -1957,7 +2139,8 @@
   "first_context": "- [Longhorn](https://arxiv.org/abs/2407.14207): the state-space update as the closed-form solution of an online learning objective. **established**",
   "vendored": true,
   "local": "raw/papers/2407.14207.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Longhorn: State Space Models are Amortized Online Learners"
  },
  {
   "id": "2409.11321",
@@ -1968,7 +2151,8 @@
   "first_context": "| 5 | MP-2S optimizer + WSD 1\u2212\u221a cooldown + SWA | Shampoo^(1/4)-whitened Muon with RMS grafting and auto shrinkage | **shown in code**; gain vs AdamW i",
   "vendored": true,
   "local": "raw/papers/2409.11321.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "SOAP: Improving and Stabilizing Shampoo using Adam"
  },
  {
   "id": "2503.14456",
@@ -1979,7 +2163,8 @@
   "first_context": "- [RWKV-7](https://arxiv.org/abs/2503.14456): a generalized delta rule;",
   "vendored": true,
   "local": "raw/papers/2503.14456.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "RWKV-7 \u201dGoose\u201d with Expressive Dynamic State Evolution"
  },
  {
   "id": "1934.0059",
@@ -2020,6 +2205,17 @@
   "first_context": "- [2603.01914](https://arxiv.org/abs/2603.01914) AdaPonderLM: Gated Pondering Language Models with Token-Wise Adaptive Depth",
   "vendored": true,
   "local": "raw/papers/2603.01914.md",
-  "extractor": "arxiv-html-latex/v1"
+  "extractor": "arxiv-html-latex/v1",
+  "title": "AdaPonderLM: Gated Pondering Language Models with Token-Wise Adaptive Depth"
+ },
+ {
+  "id": "2611.21646",
+  "count": 0,
+  "articles": [],
+  "first_context": "",
+  "vendored": true,
+  "local": "raw/papers/2611.21646.md",
+  "extractor": "arxiv-html-latex/v1",
+  "title": "Limite 1B - Violetto: Technical Report"
  }
 ]

@@ -12,14 +12,16 @@ Every arXiv paper catalogued in [[arxiv-index]] is vendored into this repo under
 `raw/papers/` as text-friendly markdown. The wiki is fully usable offline: no
 network fetch is required to read any cited paper's content.
 
-- **179 papers** vendored (of 182 catalogued IDs; 3 are journal DOIs, not arXiv papers — see below).
+- **180 papers** vendored (of 183 catalogued IDs; 3 are journal DOIs, not arXiv papers — see below).
 - Each file carries SCHEMA raw frontmatter: `arxiv_id`, `title`, `authors`, `source_url`,
   `ingested`, `sha256` (over the extracted body), and `extractor`.
-- Math is preserved as LaTeX (`$...$` inline, `$$...$$` display) in 177 of 179 papers.
+- Math is preserved as LaTeX (`$...$` inline, `$$...$$` display) in all 180 papers:
+  178 verbatim from source (177 LaTeXML + 1 pandoc), 2 recovered by MinerU formula
+  recognition (ground-truth verified, see Verification below).
 
 ## Extraction pipeline (three tiers)
 
-1. **arXiv LaTeXML HTML** (176 papers) — fetched from `https://arxiv.org/html/<id>`,
+1. **arXiv LaTeXML HTML** (177 papers) — fetched from `https://arxiv.org/html/<id>`,
    every `<math alttext="...">` element replaced by its LaTeX source. Highest fidelity:
    subscripts, fractions, and display equations survive verbatim.
 2. **LaTeX source + pandoc** (1 paper: 1901.09847) — for papers with no LaTeXML HTML,
@@ -221,6 +223,7 @@ Flagged `not_arxiv` in `references/arxiv-papers.json`.
 | 2610.31646 | Low-Bit N-Gram Embeddings for Language Models | `raw/papers/2610.31646.md` |
 | 2610.32246 | Do Halting Heads Really Save Compute in Looped Language Models? | `raw/papers/2610.32246.md` |
 | 2610.35985 | Let the Gate Decide: Per-Lookup Precision for Quantized Conditional Memory in LLMs | `raw/papers/2610.35985.md` |
+| 2611.21646 | Limite 1B - Violetto: Technical Report | `raw/papers/2611.21646.md` |
 | 2611.29113 | Decoding Transformer Dynamics via Koopman Subspaces Thanks: This work was done outside of  | `raw/papers/2611.29113.md` |
 | 2611.29577 | LM 2 : Compiling a Language Model into Another Language Model’s Weights | `raw/papers/2611.29577.md` |
 | 2611.33983 | Quaternion-Tucker ZigZag Networks: Halving Transformer Backbone Parameters and Enabling Ex | `raw/papers/2611.33983.md` |
@@ -234,12 +237,39 @@ Flagged `not_arxiv` in `references/arxiv-papers.json`.
 |---|---|---|
 | 1901.09847 | Error Feedback Fixes SignSGD and other Gradient Compression Schemes | `raw/papers/1901.09847.md` |
 
-## Tier 3: PDF-only sources (Unicode-approximated math)
+## Tier 3: PDF-only sources (MinerU formula recognition)
 
 | arXiv ID | Title | Local path |
 |---|---|---|
 | 1609.09106 | HyperNetworks | `raw/papers/1609.09106.md` |
 | 2106.07688 | Next Generation Reservoir Computing | `raw/papers/2106.07688.md` |
+
+## Source-priority standard (codified 2026-12-28)
+
+How a paper's source is chosen, in strict priority order:
+
+1. **LaTeXML HTML** (`https://arxiv.org/html/<id>`) — the preferred source. arXiv's
+   own LaTeXML conversion carries the authors' exact LaTeX math (`<math alttext>`),
+   so nothing is re-derived or recognized.
+2. **LaTeX e-print source + pandoc** — used only when no LaTeXML HTML exists.
+3. **PDF + MinerU** — last resort, only when neither of the above exists.
+
+**Storage format is always markdown** (SCHEMA.md conventions: frontmatter, wikilinks,
+grep-ability). LaTeXML HTML is a *source*, never a stored artifact — raw HTML is
+opaque to agents and text tools.
+
+**A 200 status is not proof of a usable conversion.** arXiv serves a ~20 KB
+"Untitled Document" failure stub (nav chrome only, zero paper content, HTTP 200)
+for papers whose LaTeXML conversion failed. Before upgrading or trusting a tier,
+verify real content: `ltx_` classes present, `<math>` elements > 0, visible text
+>> 2 KB. Evidence: 1609.09106 returns this stub despite the 200.
+
+**Upgrade audit protocol.** Whenever network is available, re-check
+`arxiv.org/html/<id>` for every tier-2/tier-3 paper; upgrade only when a real
+conversion exists (per the stub check above). Last audit 2026-12-28: all 3
+non-tier-1 papers confirmed to have **no usable LaTeXML** (1901.09847 and
+2106.07688 return 404 on all versions; 1609.09106 returns the failure stub).
+Zero upgrades needed — the corpus is already optimally extracted.
 
 ## Verification
 

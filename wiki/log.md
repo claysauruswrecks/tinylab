@@ -2918,3 +2918,26 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 ### Unrecoverable (logged, not blocking)
 - `DeepSeek_V4.pdf` (deepseek-ai/DeepSeek-V4-Pro): 404 dead link (mangled Google-Docs URL in raschka gallery).
 - `fdtn-ai/antares-1b/config.json` + `meta-models/Muse-Spark-Open-816B-A42B/config.json`: gated models, auth required (will not guess credentials).
+
+## [2026-12-28] update | Extractor-tier audit + source-priority standard codified
+
+### Audit (user-approved)
+- Scanned all 180 paper frontmatters: 177 `arxiv-html-latex/v1`, 1 `arxiv-latex-source+pandoc/v1` (1901.09847), 2 `mineru-v2/basic` (1609.09106, 2106.07688).
+- Re-checked `arxiv.org/html/<id>` for all 3 non-tier-1 papers:
+  - 1901.09847: 404 on all versions -> stays tier-2 (source is best available).
+  - 2106.07688: 404 on all versions -> stays tier-3.
+  - 1609.09106: HTTP 200 but a ~20 KB "Untitled Document" failure stub (1698 chars visible text, 0 math elements, nav chrome only) -> NOT a usable conversion; stays tier-3.
+- **Result: zero upgrades needed. Corpus already optimally extracted.**
+
+### New pitfall discovered
+- arXiv serves HTTP 200 + failure stub for papers whose LaTeXML conversion failed. A 200 status is not proof of a usable conversion; must verify `ltx_` classes, `<math>` count, and visible-text size.
+
+### Catalog repair (references/arxiv-papers.json)
+- Was stale: missing limite (2611.21646), 7 entries with extractor `<MISSING>`, 1 truncated to `arxi`.
+- Repaired all 8 extractor fields from .md frontmatter (source of truth); added limite entry. Now 183 entries, 180 vendored, 0 bad extractors; dist matches frontmatter exactly.
+
+### papers-offline.md updated
+- Counts fixed: 179->180 papers, 182->183 catalogued, tier-1 176->177, math line now "all 180 papers" with breakdown.
+- Limite row added to tier-1 table.
+- Tier-3 heading fixed: "Unicode-approximated math" -> "MinerU formula recognition" (stale pre-MinerU-swap wording).
+- **New section "Source-priority standard (codified 2026-12-28)"**: LaTeXML HTML preferred source; LaTeX source second; PDF+MinerU last resort. Storage format always markdown (LaTeXML HTML is a source, never a stored artifact). Stub-check rule + upgrade audit protocol documented.
