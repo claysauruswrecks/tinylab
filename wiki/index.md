@@ -4,6 +4,8 @@ Total wiki pages: 452
 
 > Content catalog. Every wiki page listed under its type with a one-line summary.
 > Updated: 2026-12-28 | Total pages: 452
+>
+> **Hermes agents:** after you orient with this wiki, read [`.hermes/STEERING.md`](../.hermes/STEERING.md) for the ranked work queue and what to do next.
 
 ## Entities
 
