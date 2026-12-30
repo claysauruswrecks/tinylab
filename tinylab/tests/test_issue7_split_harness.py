@@ -14,6 +14,8 @@ Covers the three Phase-0a bugs and the shared helpers added to fix them:
   4. harness.wall_tok_s / wall_tok_s_by_arm — per-arm wall tok/s (review
      items 1-4): raw seconds in, epochs counted, threads stamped per entry,
      rounding only on the final rate.
+  5. k20.eval_arm — the spinor health-check time (norm_drift re-scan) is
+     reported separately so it stays out of the Q arm's inference seconds.
 
 Run:  uv run pytest tinylab/tests/test_issue7_split_harness.py
 """
@@ -315,6 +317,30 @@ def test_wall_tok_s_by_arm_known_sleep():
                                 threads=12)
     assert 500.0 < block["fake"]["train_tok_s"] <= 20000.1
     assert block["fake"]["infer_tok_s"] <= 2 * block["fake"]["train_tok_s"] + 0.2
+
+
+def test_eval_arm_reports_health_check_time_separately():
+    # Post-review fix: the Q arm's norm_drift health check re-scans each
+    # chunk; eval_arm must report that time separately (drift_s) so the
+    # caller can keep it out of the arm's inference seconds. PhaseCore
+    # runs no check, so its drift_s is exactly 0.0.
+    import math
+    import numpy as np
+    import torch
+    from falsification.k20_spinor_core import PhaseCore, SpinorCore, eval_arm
+
+    torch.manual_seed(0)
+    rng = np.random.RandomState(0)
+    # int64 like production (uint8 indices are treated as bool masks).
+    test_tokens = rng.randint(0, 256, size=4 * 64).astype(np.int64)
+
+    q_bpb, q_drift, q_drift_s = eval_arm(SpinorCore(n_channels=8), test_tokens)
+    p_bpb, p_drift, p_drift_s = eval_arm(PhaseCore(n_channels=8), test_tokens)
+
+    assert math.isfinite(q_bpb) and q_drift >= 0.0
+    assert q_drift_s > 0.0          # health check ran and was timed
+    assert math.isfinite(p_bpb) and p_drift == 0.0
+    assert p_drift_s == 0.0         # non-spinor arm: no check, no time
 
 
 def _k20():

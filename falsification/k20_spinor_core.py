@@ -400,16 +400,22 @@ def train_arm(model: nn.Module, train_tokens: np.ndarray, seed: int) -> nn.Modul
     return model
 
 
-def eval_arm(model: nn.Module, test_tokens: np.ndarray) -> tuple[float, float]:
-    """Test bpb + max Q-arm norm drift. Returns (bpb, norm_drift).
+def eval_arm(model: nn.Module, test_tokens: np.ndarray) -> tuple[float, float, float]:
+    """Test bpb + max Q-arm norm drift + health-check seconds.
 
-    Coverage matches k4_hybrid.iterate_chunks: starts in
-    range(0, n - SEQ_LEN, SEQ_LEN). bpb = -sum(log p) / (n * ln 2).
+    Returns (bpb, norm_drift, drift_s). Coverage matches
+    k4_hybrid.iterate_chunks: starts in range(0, n - SEQ_LEN, SEQ_LEN).
+    bpb = -sum(log p) / (n * ln 2). drift_s is the wall time spent inside
+    the spinor health check (model.norm_drift — a diagnostic re-scan of
+    the chunk, not inference work); callers subtract it from the arm's
+    inference seconds so the check does not count against Q's speed.
+    0.0 for non-spinor arms.
     """
     model.eval()
     total_lp = 0.0
     n_tok = 0
     worst_drift = 0.0
+    drift_s = 0.0
     is_spinor = isinstance(model, SpinorCore)
     with torch.no_grad():
         for start in range(0, len(test_tokens) - SEQ_LEN, SEQ_LEN):
@@ -423,9 +429,11 @@ def eval_arm(model: nn.Module, test_tokens: np.ndarray) -> tuple[float, float]:
             total_lp += float(lp.sum())
             n_tok += SEQ_LEN
             if is_spinor:
+                t_drift = time.perf_counter()
                 worst_drift = max(worst_drift, model.norm_drift(x))
+                drift_s += time.perf_counter() - t_drift
     bpb = -total_lp / (n_tok * math.log(2))
-    return bpb, worst_drift
+    return bpb, worst_drift, drift_s
 
 
 def run_arm_assertions(model: nn.Module, data: bytes) -> dict:
@@ -641,8 +649,12 @@ def main() -> None:
         arm_infer_s: dict[str, float] = {}
         for name, m in models.items():
             t_arm = time.perf_counter()
-            bpb, drift = eval_arm(m, test_arr)
-            arm_infer_s[name] = time.perf_counter() - t_arm
+            bpb, drift, drift_s = eval_arm(m, test_arr)
+            # Exclude the spinor health-check time (Q arm only): norm_drift
+            # re-scans the chunk as a diagnostic, and counting it against
+            # the arm would understate Q's infer tok/s in the Q-vs-P speed
+            # comparison (post-review fix; loss/verdict math untouched).
+            arm_infer_s[name] = time.perf_counter() - t_arm - drift_s
             row[f"bpb_{name}"] = round(bpb, 4)
             if name == "Q":
                 row["q_norm_drift"] = drift

@@ -3031,4 +3031,10 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   earlier log line claiming `*_presplitfix.json` preservation was factually wrong and is corrected
   above; the pre-fix JSONs live in git history. Phase-2 re-runs overwrite the markers via
   `finish()`.
+- **Post-review timing fix (user feedback, same PR):** `eval_arm` re-scans every chunk
+  inside the Q-arm spinor health check (`norm_drift`); that time counted against Q's
+  inference seconds and understated `infer_tok_s` in the Q-vs-P speed comparison.
+  `eval_arm` now returns `(bpb, drift, drift_s)` and the caller subtracts `drift_s` —
+  Q-only, exact no-op for the P arms. Loss/verdict math untouched; +1 contract test
+  (**29/29 pass**).
 - **Deferred (reviewer OK):** full K0–K10 re-run; full-scale K19/K20 re-runs (first Phase-2 step).
