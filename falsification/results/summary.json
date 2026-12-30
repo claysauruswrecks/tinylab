@@ -1,7 +1,7 @@
 {
-  "total": 11,
-  "passed": 3,
-  "killed": 6,
+  "total": 18,
+  "passed": 8,
+  "killed": 8,
   "inconclusive": 1,
   "baseline": 1,
   "errors": 0,
@@ -82,6 +82,55 @@
       "verdict": "KILL",
       "verdict_reason": "mean gain -0.0020 < 0.001",
       "elapsed_s": 11348.542
+    },
+    "11": {
+      "status": "passed",
+      "module": "k11_zn_organs",
+      "verdict": "PASS",
+      "verdict_reason": "organ gain prose +0.0005 / code +0.0158 bpb reaches target (0.003 prose / 0.01 code)",
+      "elapsed_s": 85.292
+    },
+    "12": {
+      "status": "passed",
+      "module": "k12_count_decay_sweep",
+      "verdict": "PASS",
+      "verdict_reason": "mean gain +0.0275 >= 0.02 and above noise",
+      "elapsed_s": 199.474
+    },
+    "13": {
+      "status": "passed",
+      "module": "k13_replay_text_patch",
+      "verdict": "PASS",
+      "verdict_reason": "mean patch/replay ratio 25.14x >= 10.0x at 1MiB, slowest replay 0.99s < 2.0s, rebuild bit-exact",
+      "elapsed_s": 152.455
+    },
+    "19": {
+      "status": "killed",
+      "module": "k19_context_mixer",
+      "verdict": "KILL",
+      "verdict_reason": "mean gain -0.0942 < 0.005",
+      "elapsed_s": 1580.3
+    },
+    "20": {
+      "status": "killed",
+      "module": "k20_spinor_core",
+      "verdict": "KILL",
+      "verdict_reason": "mean gain -0.4376 < 0.01",
+      "elapsed_s": 270.5
+    },
+    "21": {
+      "status": "passed",
+      "module": "k21_tagged_growth",
+      "verdict": "PASS",
+      "verdict_reason": "tag-checked growth within 0.005 bpb of fixed tagged table (gap=+0.00044)",
+      "elapsed_s": 134.601
+    },
+    "22": {
+      "status": "passed",
+      "module": "k22_doorkeeper",
+      "verdict": "PASS",
+      "verdict_reason": "doorkeeper gain >= 0.005 bpb at >=1 size above noise, not worse by > 0.005 anywhere (best mean +0.04558)",
+      "elapsed_s": 173.218
     }
   }
 }

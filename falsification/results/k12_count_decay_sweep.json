@@ -1,0 +1,160 @@
+{
+  "test": "k12_count_decay_sweep",
+  "description": "Count cap/decay sweep at topic switches: cap 30/60/255 and exponential decay 0.98/0.995 vs the cap-60 default, on three switch streams; metric = first-100 KB and whole-second-domain bpb.",
+  "covers": [
+    "K12"
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "train_bytes": 13943389,
+  "test_bytes": 14863561,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "95d98f5a",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798609027.004928,
+  "budget": 50331648,
+  "post_switch_bytes": 102400,
+  "base_kwargs": {
+    "grow": 0,
+    "start": 0,
+    "tags": 0,
+    "door": 0,
+    "dual": 0,
+    "extra": 0
+  },
+  "arms": {
+    "cap30": {
+      "CAP": "30"
+    },
+    "cap60": {
+      "CAP": "60"
+    },
+    "cap255": {
+      "CAP": "255"
+    },
+    "decay0.98": {
+      "DECAY": "0.98"
+    },
+    "decay0.995": {
+      "DECAY": "0.995"
+    }
+  },
+  "baseline_arm": "cap60",
+  "thresholds": {
+    "pass_gain": 0.02,
+    "kill_gain": 0.005,
+    "worse_margin": 0.005
+  },
+  "streams": [
+    {
+      "stream": "war_and_peace->code",
+      "warmup_bytes": 3274132,
+      "second_domain_bytes": 4194304,
+      "first100_stream_bytes": 3376532,
+      "whole_stream_bytes": 7468436,
+      "holdout_first100": 0.0303269745407418,
+      "holdout_whole": 0.5616040627515587
+    },
+    {
+      "stream": "shakespeare->novels",
+      "warmup_bytes": 5422625,
+      "second_domain_bytes": 5246632,
+      "first100_stream_bytes": 5525025,
+      "whole_stream_bytes": 10669257,
+      "holdout_first100": 0.018533852787996435,
+      "holdout_whole": 0.4917523310198639
+    },
+    {
+      "stream": "novels->shakespeare",
+      "warmup_bytes": 5246632,
+      "second_domain_bytes": 5422625,
+      "first100_stream_bytes": 5349032,
+      "whole_stream_bytes": 10669257,
+      "holdout_first100": 0.01914365066426972,
+      "holdout_whole": 0.5082476689801361
+    }
+  ],
+  "overlaps": {
+    "war_and_peace->code": 0.0,
+    "shakespeare->novels": 0.00035,
+    "novels->shakespeare": 0.0
+  },
+  "bpb_first100kb": {
+    "war_and_peace->code": {
+      "cap30": 1.666274,
+      "cap60": 1.70305,
+      "cap255": 1.772736,
+      "decay0.98": 1.663578,
+      "decay0.995": 1.663578
+    },
+    "shakespeare->novels": {
+      "cap30": 2.034148,
+      "cap60": 2.054674,
+      "cap255": 2.094814,
+      "decay0.98": 2.104257,
+      "decay0.995": 2.104257
+    },
+    "novels->shakespeare": {
+      "cap30": 2.179927,
+      "cap60": 2.205275,
+      "cap255": 2.267112,
+      "decay0.98": 2.280614,
+      "decay0.995": 2.280614
+    }
+  },
+  "bpb_whole_domain": {
+    "war_and_peace->code": {
+      "cap30": 1.081271,
+      "cap60": 1.105659,
+      "cap255": 1.151227,
+      "decay0.98": 1.090661,
+      "decay0.995": 1.090661
+    },
+    "shakespeare->novels": {
+      "cap30": 1.932842,
+      "cap60": 1.947168,
+      "cap255": 1.980902,
+      "decay0.98": 2.049915,
+      "decay0.995": 2.049915
+    },
+    "novels->shakespeare": {
+      "cap30": 2.012872,
+      "cap60": 2.027825,
+      "cap255": 2.063967,
+      "decay0.98": 2.130455,
+      "decay0.995": 2.130455
+    }
+  },
+  "mean_gain_first100kb": {
+    "cap30": 0.027549999999999814,
+    "cap255": -0.05722100000000011,
+    "decay0.98": -0.028483333333333416,
+    "decay0.995": -0.028483333333333416
+  },
+  "best_arm": "cap30",
+  "best_gain": 0.027549999999999814,
+  "gain100": {
+    "gains": [
+      0.03677599999999992,
+      0.020525999999999822,
+      0.025347999999999704
+    ],
+    "mean": 0.027549999999999814,
+    "std": 0.008345791035006878,
+    "above_noise": true
+  },
+  "whole_domain_delta_best_minus_base": -0.017889000000000044,
+  "not_worse": true,
+  "elapsed_s": 199.474,
+  "verdict": "PASS",
+  "verdict_reason": "mean gain +0.0275 >= 0.02 and above noise",
+  "kill": false,
+  "git_commit": "95d98f5a"
+}

@@ -1,0 +1,134 @@
+{
+  "test": "k19_context_mixer",
+  "description": "Context-selected PAQ-style mixer (42 contexts x 7 inputs) vs K4's scalar gate on a frozen shared net; strong + weak count memory",
+  "covers": [
+    "\u00a76 K19"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 1048576,
+  "test_bytes": 65536,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "95d98f5a",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798611622.265522,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "memory_order": 5,
+  "memory_train_bytes": 10603723,
+  "memory_mib": 33.72,
+  "weak_memory_train_bytes": 1048576,
+  "weak_memory_mib": 10.24,
+  "net_train_bytes": 1048576,
+  "mixer": {
+    "n_contexts": 42,
+    "n_inputs": 7,
+    "n_params": 336,
+    "init": "net weight 1, memory weights 0, biases 0 (net-only start)",
+    "mixer_lr": 0.03,
+    "mixer_epochs": 3,
+    "gate_lr": 0.05,
+    "gate_epochs": 3,
+    "online_lr": 0.05
+  },
+  "verdict_rule": {
+    "gain_formula": "bpb_A - min(bpb_B, bpb_C) per seed",
+    "target_gain": 0.01,
+    "kill_gain": 0.005,
+    "weak_setting": "reported, not verdict-bearing"
+  },
+  "mean_bpb_A": 1.8534587883827365,
+  "mean_bpb_B": 1.9476492815935165,
+  "mean_bpb_C": 2.309072259185223,
+  "mean_net_bpb": 2.962120525325197,
+  "mean_gate_alpha": 0.18943333333333334,
+  "gains": [
+    -0.09233900056165711,
+    -0.09531815279933964,
+    -0.094914326271343
+  ],
+  "mean_gain": -0.09419049321077992,
+  "gain_std": 0.0016161026386016719,
+  "above_noise": true,
+  "weak": {
+    "mean_bpb_A": 2.5322,
+    "mean_bpb_B": 3.0378000000000003,
+    "mean_bpb_C": 2.9766999999999997,
+    "mean_gain": -0.44449999999999995
+  },
+  "per_seed": [
+    {
+      "seed": 42,
+      "net_bpb": 2.9263,
+      "net_s": 198.3,
+      "ckpt_sha256": null,
+      "gate_alpha": 0.1955,
+      "bpb_A": 1.854,
+      "bpb_B": 1.9463,
+      "bpb_C": 2.3051,
+      "mixer_s": 218.9,
+      "weak": {
+        "gate_alpha": 0.1757,
+        "bpb_A": 2.5312,
+        "bpb_B": 3.04,
+        "bpb_C": 2.9747
+      }
+    },
+    {
+      "seed": 43,
+      "net_bpb": 3.0507,
+      "net_s": 170.9,
+      "ckpt_sha256": null,
+      "gate_alpha": 0.1802,
+      "bpb_A": 1.8526,
+      "bpb_B": 1.9479,
+      "bpb_C": 2.3086,
+      "mixer_s": 168.4,
+      "weak": {
+        "gate_alpha": 0.1654,
+        "bpb_A": 2.5349,
+        "bpb_B": 3.0384,
+        "bpb_C": 2.9782
+      }
+    },
+    {
+      "seed": 44,
+      "net_bpb": 2.9093,
+      "net_s": 170.2,
+      "ckpt_sha256": null,
+      "gate_alpha": 0.1926,
+      "bpb_A": 1.8538,
+      "bpb_B": 1.9487,
+      "bpb_C": 2.3135,
+      "mixer_s": 168.0,
+      "weak": {
+        "gate_alpha": 0.1738,
+        "bpb_A": 2.5305,
+        "bpb_B": 3.035,
+        "bpb_C": 2.9772
+      }
+    }
+  ],
+  "overlap_fraction": 0.0039,
+  "notes": [
+    "Arm A uses log-prob currency (alpha*net_logp + (1-alpha)*blend_logp); K4-big mixed raw net logits with memory log-probs. All K19 arms share log-prob currency so the comparison isolates the mixer.",
+    "Arm A's gate is fit post-hoc on the frozen net (K4-big learned its gate jointly during training).",
+    "Test window is 64 KiB per plan \u00a76 K19 (K4-big used 256 KiB).",
+    "Mixer memory weights init to exactly 0 so arm B starts exactly at the net-only solution.",
+    "Test-window memory context at the window start uses actual train-side bytes (streaming semantics), not K4-big's zero padding; affects the first 4 of ~65k positions.",
+    "NetOnly chunked forward re-verified causal (harness.assert_causal) and batched-vs-single-chunk equivalence checked (<2e-6).",
+    "Gate/mixer fit on the train window uses in-sample memory features (K4-big setup); test evaluation is out-of-sample. Conditions are identical across arms A/B/C."
+  ],
+  "smoke": false,
+  "elapsed_s": 1580.3,
+  "verdict": "KILL",
+  "verdict_reason": "mean gain -0.0942 < 0.005",
+  "kill": true,
+  "git_commit": "95d98f5a"
+}

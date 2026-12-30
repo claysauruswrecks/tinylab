@@ -46,12 +46,20 @@ TESTS = {
     8: "k8_rotational_fast_weight",
     9: "k9_spectral_genome",
     10: "k10_resonance_pruning",
+    # Phase 1 (plan §7.1; K34 pruned by the stop rule after K4-big).
+    11: "k11_zn_organs",
+    12: "k12_count_decay_sweep",
+    13: "k13_replay_text_patch",
+    19: "k19_context_mixer",
+    20: "k20_spinor_core",
+    21: "k21_tagged_growth",
+    22: "k22_doorkeeper",
 }
 
 # Phase plan (§7.1). IDs without a built module yet are NOT_BUILT.
 PHASES = {
     "Phase 0 (re-runs)": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    "Phase 1": [19, 20, 13, 21, 22, 12, 11, 34],
+    "Phase 1": [19, 20, 13, 21, 22, 12, 11],
     "Phase 2": [18, 14, 24, 23, 30, 17, 31, 33],
     "Phase 3": [15, 28, 29, 25, 26, 32, 16, 27],
 }
@@ -89,6 +97,10 @@ def main() -> None:
     parser.add_argument("--only", nargs="+", type=int, default=[], help="run only these numbers")
     parser.add_argument("--phase", type=int, default=None, help="run only this phase number (0-3)")
     args = parser.parse_args()
+    # Suite flags are consumed here. Tests run in-process (module.main()) and
+    # inherit sys.argv, so strip them: k19/k20 use strict parse_args() and
+    # would reject --only/--skip/--phase as unrecognized arguments.
+    sys.argv = [sys.argv[0]]
 
     skip = set(args.skip)
     only = set(args.only) if args.only else None

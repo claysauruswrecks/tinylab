@@ -1,0 +1,13 @@
+{
+  "target_gain": 0.01,
+  "kill_gain": 0.005,
+  "mixer_lr": 0.03,
+  "mixer_epochs": 3,
+  "gate_lr": 0.05,
+  "gate_epochs": 3,
+  "online_lr": 0.05,
+  "feature_chunk": 8192,
+  "net_batch_chunks": 64,
+  "smooth": 0.01,
+  "prob_floor": 1e-06
+}

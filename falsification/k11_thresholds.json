@@ -1,0 +1,7 @@
+{
+  "prose_target": 0.003,
+  "code_target": 0.01,
+  "kill_below": 0.002,
+  "holdout": 0.1,
+  "note": "K11 verdict thresholds (plan K11, §14 V8). gain = bpb_baseline - bpb_organs (positive = organs help), mean over 3 streams per domain. PASS if prose gain >= prose_target OR code gain >= code_target. KILL if both domains' gains < kill_below. INCONCLUSIVE otherwise. holdout: fraction of each stream scored (the tail)."
+}

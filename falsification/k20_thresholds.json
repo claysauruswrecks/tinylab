@@ -1,0 +1,5 @@
+{
+  "target_gain": 0.03,
+  "kill_gain": 0.01,
+  "merge_ratio_gate": 0.1
+}

@@ -1,0 +1,254 @@
+{
+  "test": "k13_replay_text_patch",
+  "description": "V9: replay the text instead of shipping a table patch \u2014 compressed text vs compressed count-table diff at 24 MiB, with bit-exact DUMP/LOAD rebuild verification (plan \u00a7K13).",
+  "covers": [
+    "\u00a714 V9",
+    "K13"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 9620683,
+  "test_bytes": 1048576,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "95d98f5a",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798608404.508227,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "budget": 50331648,
+  "count_table_mib": 24.0,
+  "tail_sizes": {
+    "33.6KB": 33600,
+    "336KB": 336000,
+    "1MiB": 1048576
+  },
+  "verdict_size": "1MiB",
+  "thresholds": {
+    "ratio_target": 10.0,
+    "replay_ceiling": 2.0
+  },
+  "base_kwargs": {
+    "grow": 0,
+    "start": 0,
+    "tags": 0,
+    "door": 0,
+    "dual": 0,
+    "extra": 0
+  },
+  "base_env": {
+    "CAP": "60",
+    "DECAY": "1"
+  },
+  "per_rotation": [
+    {
+      "label": "rotation 0",
+      "rotation": [
+        100,
+        2600,
+        2701,
+        1342
+      ],
+      "corpus_bytes": 10669259,
+      "full_run": {
+        "bpb_all": 1.988952,
+        "table_bytes": 33554432,
+        "slots_per_table": 1048576
+      },
+      "sizes": {
+        "33.6KB": {
+          "tail_bytes": 33600,
+          "changed_slots": 570812,
+          "changed_frac": 0.06804609298706055,
+          "patch_raw_bytes": 2662063,
+          "patch_lzma_bytes": 1772200,
+          "patch_lzma_seconds": 0.83,
+          "replay_lzma_bytes": 12984,
+          "ratio_patch_over_replay": 136.49106592729512,
+          "replay_wall_seconds": 0.082,
+          "replay_bpb_tail": 1.704218,
+          "bit_exact": true,
+          "sha_full": "cd9a143f6531ed03",
+          "sha_replay": "cd9a143f6531ed03",
+          "determinism_ok": null
+        },
+        "336KB": {
+          "tail_bytes": 336000,
+          "changed_slots": 2076761,
+          "changed_frac": 0.24756920337677002,
+          "patch_raw_bytes": 9776950,
+          "patch_lzma_bytes": 5597892,
+          "patch_lzma_seconds": 4.01,
+          "replay_lzma_bytes": 104300,
+          "ratio_patch_over_replay": 53.671064237775646,
+          "replay_wall_seconds": 0.295,
+          "replay_bpb_tail": 1.754181,
+          "bit_exact": true,
+          "sha_full": "cd9a143f6531ed03",
+          "sha_replay": "cd9a143f6531ed03",
+          "determinism_ok": null
+        },
+        "1MiB": {
+          "tail_bytes": 1048576,
+          "changed_slots": 3283509,
+          "changed_frac": 0.3914247751235962,
+          "patch_raw_bytes": 15477249,
+          "patch_lzma_bytes": 8178184,
+          "patch_lzma_seconds": 8.3,
+          "replay_lzma_bytes": 323072,
+          "ratio_patch_over_replay": 25.313812400950873,
+          "replay_wall_seconds": 0.994,
+          "replay_bpb_tail": 1.762372,
+          "bit_exact": true,
+          "sha_full": "cd9a143f6531ed03",
+          "sha_replay": "cd9a143f6531ed03",
+          "determinism_ok": true
+        }
+      }
+    },
+    {
+      "label": "rotation 1",
+      "rotation": [
+        2600,
+        2701,
+        1342,
+        100
+      ],
+      "corpus_bytes": 10669259,
+      "full_run": {
+        "bpb_all": 1.983046,
+        "table_bytes": 33554432,
+        "slots_per_table": 1048576
+      },
+      "sizes": {
+        "33.6KB": {
+          "tail_bytes": 33600,
+          "changed_slots": 623238,
+          "changed_frac": 0.0742957592010498,
+          "patch_raw_bytes": 2912750,
+          "patch_lzma_bytes": 1915496,
+          "patch_lzma_seconds": 0.82,
+          "replay_lzma_bytes": 13836,
+          "ratio_patch_over_replay": 138.44290257299798,
+          "replay_wall_seconds": 0.085,
+          "replay_bpb_tail": 1.999596,
+          "bit_exact": true,
+          "sha_full": "f7c585e98f92eef9",
+          "sha_replay": "f7c585e98f92eef9",
+          "determinism_ok": null
+        },
+        "336KB": {
+          "tail_bytes": 336000,
+          "changed_slots": 2517019,
+          "changed_frac": 0.30005204677581787,
+          "patch_raw_bytes": 11843437,
+          "patch_lzma_bytes": 6612812,
+          "patch_lzma_seconds": 5.79,
+          "replay_lzma_bytes": 121068,
+          "ratio_patch_over_replay": 54.62064294446096,
+          "replay_wall_seconds": 0.32,
+          "replay_bpb_tail": 2.102632,
+          "bit_exact": true,
+          "sha_full": "f7c585e98f92eef9",
+          "sha_replay": "f7c585e98f92eef9",
+          "determinism_ok": null
+        },
+        "1MiB": {
+          "tail_bytes": 1048576,
+          "changed_slots": 3446650,
+          "changed_frac": 0.4108726978302002,
+          "patch_raw_bytes": 16235076,
+          "patch_lzma_bytes": 8502472,
+          "patch_lzma_seconds": 8.7,
+          "replay_lzma_bytes": 347644,
+          "ratio_patch_over_replay": 24.457410454372866,
+          "replay_wall_seconds": 0.965,
+          "replay_bpb_tail": 2.127217,
+          "bit_exact": true,
+          "sha_full": "f7c585e98f92eef9",
+          "sha_replay": "f7c585e98f92eef9",
+          "determinism_ok": true
+        }
+      }
+    },
+    {
+      "label": "rotation 2",
+      "rotation": [
+        2701,
+        1342,
+        100,
+        2600
+      ],
+      "corpus_bytes": 10669259,
+      "full_run": {
+        "bpb_all": 1.990306,
+        "table_bytes": 33554432,
+        "slots_per_table": 1048576
+      },
+      "sizes": {
+        "33.6KB": {
+          "tail_bytes": 33600,
+          "changed_slots": 457183,
+          "changed_frac": 0.054500460624694824,
+          "patch_raw_bytes": 2141064,
+          "patch_lzma_bytes": 1443028,
+          "patch_lzma_seconds": 0.53,
+          "replay_lzma_bytes": 10964,
+          "ratio_patch_over_replay": 131.61510397665086,
+          "replay_wall_seconds": 0.069,
+          "replay_bpb_tail": 1.735498,
+          "bit_exact": true,
+          "sha_full": "579bc7577361512c",
+          "sha_replay": "579bc7577361512c",
+          "determinism_ok": null
+        },
+        "336KB": {
+          "tail_bytes": 336000,
+          "changed_slots": 2192249,
+          "changed_frac": 0.26133644580841064,
+          "patch_raw_bytes": 10313560,
+          "patch_lzma_bytes": 5869932,
+          "patch_lzma_seconds": 4.22,
+          "replay_lzma_bytes": 105052,
+          "ratio_patch_over_replay": 55.876442142938735,
+          "replay_wall_seconds": 0.394,
+          "replay_bpb_tail": 1.70746,
+          "bit_exact": true,
+          "sha_full": "579bc7577361512c",
+          "sha_replay": "579bc7577361512c",
+          "determinism_ok": null
+        },
+        "1MiB": {
+          "tail_bytes": 1048576,
+          "changed_slots": 3200323,
+          "changed_frac": 0.3815082311630249,
+          "patch_raw_bytes": 15081032,
+          "patch_lzma_bytes": 8010652,
+          "patch_lzma_seconds": 7.8,
+          "replay_lzma_bytes": 312208,
+          "ratio_patch_over_replay": 25.658061292471686,
+          "replay_wall_seconds": 0.903,
+          "replay_bpb_tail": 1.762733,
+          "bit_exact": true,
+          "sha_full": "579bc7577361512c",
+          "sha_replay": "579bc7577361512c",
+          "determinism_ok": true
+        }
+      }
+    }
+  ],
+  "mean_ratio_1mib": 25.14309471593181,
+  "all_bit_exact": true,
+  "all_determinism_ok": true,
+  "max_replay_wall_seconds": 0.994,
+  "elapsed_s": 152.455,
+  "verdict": "PASS",
+  "verdict_reason": "mean patch/replay ratio 25.14x >= 10.0x at 1MiB, slowest replay 0.99s < 2.0s, rebuild bit-exact",
+  "kill": false,
+  "git_commit": "95d98f5a"
+}

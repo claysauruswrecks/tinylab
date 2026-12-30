@@ -507,6 +507,7 @@ Total wiki pages: 452
 - [[2026-12-27-falsification-suite-final-results|Falsification Suite — Final Verified Run]] — > ⚠️ VOID — DO NOT TRUST THESE VERDICTS (added 2026-12-27).
 - [[2026-12-27-implementation-verification|Implementation Verification Report]] — Date: 2026-12-27
 - [[2026-12-27-wiki-trail-assessment|Wiki Articles: Trail vs Blazing Assessment]] — Date: 2026-12-27
+- [[2026-12-29-falsification-round2-phase1-results|Falsification Round 2 — Phase 1 Results (K11–K13, K19–K22)]] — 5 PASS / 2 KILL; spinor core and context mixer falsified at full scale; run_all.py argv leak fixed.
 
 - [Throughput Discrepancy Analysis](research-logs/2026-11-08-throughput-discrepancy-analysis.md) — Why the v0 model is 12x slower than the simcot model on M4 Max.
 ## Queries

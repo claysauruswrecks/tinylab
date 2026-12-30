@@ -2950,3 +2950,20 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - `run_all.py`: exit 2 -> new "inconclusive" status, counted in `summary.json`.
 - Research log `2026-12-27-falsification-step4-results.md` gains a second-pass section (claims, fixes, result tables, port-decision update).
 - Suite tally: **6 PASS (K0, K2, K4, K7, K8, K10) / 5 KILL (K1, K3, K5, K6, K9) / 0 errors.** Full `run_all.py` re-run to refresh `summary.json` pending at time of writing.
+
+## [2026-12-29] update | Falsification Round 2 Phase 1 (K11-K13, K19-K22)
+
+- Phase 1 complete: 5 PASS (K11, K12, K13, K21, K22) / 2 KILL (K19, K20) / 0 errors.
+- K20 spinor core KILL: Q loses to positional phase P by 0.4376 bpb (3 seeds, above
+  noise); math gate held (su2_8bit 0.142% << 0.1 x phase_sum 49.99%) — quantization is
+  not the failure mode; the recurrence itself is.
+- K19 context mixer KILL: scalar gate A (1.8535) beats mixer B (1.9476) and online SGD
+  C (2.3091) on every seed; context selection adds nothing over a scalar gate.
+- run_all.py fix: suite flags (--only/--skip/--phase) leaked into in-process test mains;
+  k19/k20 strict parse_args() rejected them (false INCONCLUSIVE on first attempt).
+  sys.argv now stripped after the suite parser consumes it.
+- cm_harness.c: NTMAX 9->13, organ features (K11), CAP/DECAY env (K12, backward-
+  compatible defaults), dump_state/load_state (K13), GROWLOG telemetry (K21).
+- Full board after rebuild: PASS 8 / KILL 8 / INCONCLUSIVE 1 / baseline 1 / errors 0.
+- Note for lint pass: Phase-0 research log (2026-12-29-falsification-round2-phase0-
+  results.md) is missing from index.md — pre-existing gap, not fixed in this commit.

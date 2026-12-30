@@ -1,0 +1,5 @@
+{
+  "ratio_target": 10.0,
+  "replay_ceiling": 2.0,
+  "note": "K13 verdict thresholds (plan K13). ratio_target: compressed replay must be <= compressed patch / ratio_target at the 1 MiB tail. replay_ceiling: rebuild wall-time ceiling in seconds. Kill condition: compressed patch <= compressed text (ratio <= 1). Non-bit-exact rebuild is always KILL."
+}

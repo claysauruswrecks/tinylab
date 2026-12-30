@@ -1,0 +1,192 @@
+{
+  "test": "k20_spinor_core",
+  "description": "Quaternion-product (spinor) core vs positional complex-phase core at equal parameters; math gate on corpus 4-gram merge rates; \u00a713 J6 / \u00a713-K7 (not repo K7)",
+  "covers": [
+    "\u00a76 K20"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "train_bytes": 1048576,
+  "test_bytes": 65536,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "95d98f5a",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798611892.804932,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "net_train_bytes": 1048576,
+  "math_gate": {
+    "corpus_bytes": 10669259,
+    "gate_corpus": "full shared corpus",
+    "n_grams": 127022,
+    "multiset_rate": 0.6925178315567382,
+    "su2_norm_drift": 7.771561172376096e-16,
+    "su2_8bit": 0.001424950008659942,
+    "su2_6bit": 0.09469225803404135,
+    "phase_sum": 0.4998976555242399,
+    "affine": 1.5745303963088375e-05
+  },
+  "gate_rule": {
+    "refuted_if": "su2_8bit >= merge_ratio_gate * phase_sum",
+    "merge_ratio_gate": 0.1,
+    "gate_refuted": false,
+    "neural_arms_skipped": false
+  },
+  "book_reference_C6": {
+    "distinct_4grams": 60985,
+    "multiset_share": 0.641,
+    "phase_sum_merge": 0.458,
+    "su2_8bit_merge": 0.00069,
+    "su2_6bit_merge": 0.047,
+    "affine_merge": 2e-05
+  },
+  "params": {
+    "Q": 114944,
+    "P149": 114986,
+    "P64": 49536,
+    "ratio_P149_over_Q": 1.000365,
+    "parity_ok": true
+  },
+  "verdict_rule": {
+    "gain_formula": "bpb_P149 - bpb_Q per seed",
+    "target_gain": 0.03,
+    "kill_gain": 0.01,
+    "P64_setting": "reported, not verdict-bearing"
+  },
+  "protocol": {
+    "seq_len": 64,
+    "epochs": 2,
+    "lr": 0.001,
+    "batch_chunks": 16,
+    "optimizer": "Adam",
+    "init": "per-byte params randn*0.1; omega=0.1; gamma_logit=2.2 (sigmoid~0.9, seq_backbone convention)",
+    "assertions": "fresh-model assert_causal(t=64) + assert_mixing(t=32,100), both arms"
+  },
+  "mean_bpb_Q": 4.3464,
+  "mean_bpb_P149": 3.9088333333333334,
+  "mean_bpb_P64": 3.9025,
+  "gains": [
+    -0.46140000000000025,
+    -0.45489999999999986,
+    -0.39639999999999986
+  ],
+  "mean_gain": -0.43756666666666666,
+  "gain_std": 0.03579920855735979,
+  "above_noise": true,
+  "q_norm_drift_max": 4.5299530029296875e-06,
+  "norm_ok": true,
+  "per_seed": [
+    {
+      "seed": 42,
+      "params": {
+        "Q": 114944,
+        "P149": 114986,
+        "P64": 49536
+      },
+      "assertions": {
+        "Q": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        },
+        "P149": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        },
+        "P64": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        }
+      },
+      "bpb_Q": 4.3367,
+      "q_norm_drift": 4.291534423828125e-06,
+      "norm_ok": true,
+      "bpb_P149": 3.8753,
+      "bpb_P64": 3.8808
+    },
+    {
+      "seed": 43,
+      "params": {
+        "Q": 114944,
+        "P149": 114986,
+        "P64": 49536
+      },
+      "assertions": {
+        "Q": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        },
+        "P149": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        },
+        "P64": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        }
+      },
+      "bpb_Q": 4.3575,
+      "q_norm_drift": 4.291534423828125e-06,
+      "norm_ok": true,
+      "bpb_P149": 3.9026,
+      "bpb_P64": 3.9036
+    },
+    {
+      "seed": 44,
+      "params": {
+        "Q": 114944,
+        "P149": 114986,
+        "P64": 49536
+      },
+      "assertions": {
+        "Q": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        },
+        "P149": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        },
+        "P64": {
+          "assert_causal_t64": "ok",
+          "assert_mixing_t32": "ok",
+          "assert_mixing_t100": "ok"
+        }
+      },
+      "bpb_Q": 4.345,
+      "q_norm_drift": 4.5299530029296875e-06,
+      "norm_ok": true,
+      "bpb_P149": 3.9486,
+      "bpb_P64": 3.9231
+    }
+  ],
+  "overlap_fraction": 0.0039,
+  "notes": [
+    "Optional PhaseBlock quat-mode arm skipped: seq_backbone.PhaseBlock has no quat mode; adding one would modify the shared causal backbone (K3/K6/K7), out of scope for K20.",
+    "Training batches 16 chunks (1024 bytes) per optimizer step instead of K4's single-chunk batches (CPU budget); both arms get the identical protocol.",
+    "assert_mixing probed at t=32 and t=100 (within chunks): the arms reset state every 64-byte chunk by design, so t=64 would straddle a reset boundary for every recurrent arm.",
+    "Assertions run on freshly initialised models (architecture check); training does not remove the state path.",
+    "On --smoke the math gate runs on a 1 MiB corpus slice; smoke rates differ from the full-corpus gate and the smoke verdict carries no decision weight.",
+    "P at C_p=64 is reported per the plan's literal J6 wording (64 complex channels), not used for the verdict.",
+    "Q norm drift is a health metric (plan line 320), not a verdict gate."
+  ],
+  "smoke": false,
+  "elapsed_s": 270.5,
+  "verdict": "KILL",
+  "verdict_reason": "mean gain -0.4376 < 0.01",
+  "kill": true,
+  "git_commit": "95d98f5a"
+}

@@ -1,0 +1,138 @@
+{
+  "test": "k11_zn_organs",
+  "description": "V8: four exact Zn organ contexts (bracket depth, quote parity, line position mod 16, sentence position mod 8) as extra mixer tables vs baseline; gain = bpb_baseline - bpb_organs, mean over 3 streams per domain (prose rotations, code slices)",
+  "covers": [
+    "\u00a714 V8",
+    "K11"
+  ],
+  "seeds": [
+    12345
+  ],
+  "train_bytes": 10669259,
+  "test_bytes": 1066925,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "95d98f5a",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798609112.3163671,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "budget": 50331648,
+  "holdout": 0.1,
+  "arms": {
+    "baseline": {
+      "ORGANS": "0"
+    },
+    "organs": {
+      "ORGANS": "1"
+    }
+  },
+  "thresholds": {
+    "prose_target": 0.003,
+    "code_target": 0.01,
+    "kill_below": 0.002
+  },
+  "prose_gain": 0.0005389999999999932,
+  "code_gain": 0.01577933333333344,
+  "prose_gains": [
+    0.0014760000000000328,
+    -0.00025999999999992696,
+    0.0004009999999998737
+  ],
+  "code_gains": [
+    0.010953000000000213,
+    0.015562999999999994,
+    0.020822000000000118
+  ],
+  "code_corpus_meta": {
+    "python_version": "3.14.6",
+    "source": "/Users/couchetard/.local/share/uv/python/cpython-3.14.6-macos-aarch64-none/lib/python3.14",
+    "n_files": 493,
+    "bytes": 8388608,
+    "sha256": "6fc4fbdb2b2006bac4126b037e6d764521db0ba43a397ebd54f5ad3e12311fb5"
+  },
+  "memory_note": "C budget check: slots doubles only while (slots*2)*bps*NT <= budget*0.8. At 48 MiB both arms land on 2^20 slots/table (baseline 24 MiB count table, organs 36 MiB; next doubling exceeds the 38.4 MiB cap for both). Per-table capacity is identical; the organ arm carries 50% more count memory overall, so a PASS is consistent with the organ signal but does not isolate it from raw capacity.",
+  "prose_per_stream": [
+    {
+      "stream": "rotation0",
+      "nbytes": 10669259,
+      "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+      "bpb_baseline": 1.920725,
+      "bpb_organs": 1.919249,
+      "gain_organs": 0.0014760000000000328,
+      "slots_baseline": 1048576,
+      "slots_organs": 1048576,
+      "table_mib_baseline": 32.0,
+      "table_mib_organs": 44.0
+    },
+    {
+      "stream": "rotation1",
+      "nbytes": 10669259,
+      "corpus_sha256": "7e1c68202d4a8d64bc50d0aa64ab43a9439cb0ac5c6441f2ce469f3c961e7bad",
+      "bpb_baseline": 2.029417,
+      "bpb_organs": 2.029677,
+      "gain_organs": -0.00025999999999992696,
+      "slots_baseline": 1048576,
+      "slots_organs": 1048576,
+      "table_mib_baseline": 32.0,
+      "table_mib_organs": 44.0
+    },
+    {
+      "stream": "rotation2",
+      "nbytes": 10669259,
+      "corpus_sha256": "256f61eb54fd317897d3f8b21f66cbbc243a2fa353b15d5024a9064e6cb04a6b",
+      "bpb_baseline": 1.833297,
+      "bpb_organs": 1.832896,
+      "gain_organs": 0.0004009999999998737,
+      "slots_baseline": 1048576,
+      "slots_organs": 1048576,
+      "table_mib_baseline": 32.0,
+      "table_mib_organs": 44.0
+    }
+  ],
+  "code_per_stream": [
+    {
+      "stream": "code_slice0",
+      "nbytes": 2796202,
+      "corpus_sha256": "68ada246deed8b303eed1da443eb6369daf306f53881a9a031be1b3896a38b81",
+      "bpb_baseline": 1.365166,
+      "bpb_organs": 1.354213,
+      "gain_organs": 0.010953000000000213,
+      "slots_baseline": 1048576,
+      "slots_organs": 1048576,
+      "table_mib_baseline": 32.0,
+      "table_mib_organs": 44.0
+    },
+    {
+      "stream": "code_slice1",
+      "nbytes": 2796202,
+      "corpus_sha256": "a6573eec489867a847378ef60f8e63834a4372d4fce3be034bff24f5c0bad966",
+      "bpb_baseline": 1.381357,
+      "bpb_organs": 1.365794,
+      "gain_organs": 0.015562999999999994,
+      "slots_baseline": 1048576,
+      "slots_organs": 1048576,
+      "table_mib_baseline": 32.0,
+      "table_mib_organs": 44.0
+    },
+    {
+      "stream": "code_slice2",
+      "nbytes": 2796204,
+      "corpus_sha256": "6c3fe1f9b12939446677270d8b7bc7c105884f0978f7b894f8a3b59fbfedcb31",
+      "bpb_baseline": 1.582329,
+      "bpb_organs": 1.561507,
+      "gain_organs": 0.020822000000000118,
+      "slots_baseline": 1048576,
+      "slots_organs": 1048576,
+      "table_mib_baseline": 32.0,
+      "table_mib_organs": 44.0
+    }
+  ],
+  "elapsed_s": 85.292,
+  "verdict": "PASS",
+  "verdict_reason": "organ gain prose +0.0005 / code +0.0158 bpb reaches target (0.003 prose / 0.01 code)",
+  "kill": false,
+  "git_commit": "95d98f5a"
+}

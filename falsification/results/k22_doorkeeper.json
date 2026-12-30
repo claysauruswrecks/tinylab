@@ -1,0 +1,302 @@
+{
+  "test": "k22_doorkeeper",
+  "description": "TinyLFU doorkeeper (admit on 2nd sighting) vs tags alone at equal budget; gain = bpb_tail(tags) - bpb_tail(door) per size, paired over 3 rotations",
+  "covers": [
+    "K22 doorkeeper admission at equal memory (plan \u00a75 Phase 1, \u00a713 J2)"
+  ],
+  "seeds": [
+    12345
+  ],
+  "train_bytes": 10669259,
+  "test_bytes": 1066925,
+  "env": {
+    "python": "3.14.6",
+    "cpu_count": 16,
+    "git_commit": "95d98f5a",
+    "torch": "2.15.0",
+    "torch_threads": 12
+  },
+  "t0": 1798608712.367315,
+  "corpus_sha256": "087414f9a611f785d4023b0e540023bb62687012a09bc0ae97ed08ad9da1b070",
+  "sizes_mib": [
+    4,
+    8,
+    32
+  ],
+  "holdout": 0.1,
+  "threshold": 0.005,
+  "thresholds": {
+    "pass_at": 0.005,
+    "kill_below": 0.005,
+    "not_worse_than": -0.005
+  },
+  "threshold_note": "KILL if max mean gain < threshold at every size; PASS if some size >= threshold and above noise and no size < -threshold; else INCONCLUSIVE",
+  "arms": {
+    "tags_4mib": {
+      "per_seed_bpb": [
+        2.228599,
+        2.333211,
+        2.141454
+      ],
+      "mean_bpb": 2.234421333333333,
+      "std_bpb": 0.09601099643443625,
+      "memory_bytes": [
+        2621440,
+        2621440,
+        2621440
+      ],
+      "slots": [
+        65536,
+        65536,
+        65536
+      ]
+    },
+    "door_4mib": {
+      "per_seed_bpb": [
+        2.173761,
+        2.291348,
+        2.101409
+      ],
+      "mean_bpb": 2.1888393333333336,
+      "std_bpb": 0.09586304309969179,
+      "memory_bytes": [
+        2752512,
+        2752512,
+        2752512
+      ],
+      "slots": [
+        65536,
+        65536,
+        65536
+      ]
+    },
+    "tags_8mib": {
+      "per_seed_bpb": [
+        2.106706,
+        2.220643,
+        2.024595
+      ],
+      "mean_bpb": 2.1173146666666667,
+      "std_bpb": 0.0984536054816344,
+      "memory_bytes": [
+        5242880,
+        5242880,
+        5242880
+      ],
+      "slots": [
+        131072,
+        131072,
+        131072
+      ]
+    },
+    "door_8mib": {
+      "per_seed_bpb": [
+        2.062056,
+        2.184706,
+        1.986192
+      ],
+      "mean_bpb": 2.0776513333333333,
+      "std_bpb": 0.10017166697890835,
+      "memory_bytes": [
+        5505024,
+        5505024,
+        5505024
+      ],
+      "slots": [
+        131072,
+        131072,
+        131072
+      ]
+    },
+    "tags_32mib": {
+      "per_seed_bpb": [
+        1.937651,
+        2.062365,
+        1.860223
+      ],
+      "mean_bpb": 1.953413,
+      "std_bpb": 0.10198861467830603,
+      "memory_bytes": [
+        20971520,
+        20971520,
+        20971520
+      ],
+      "slots": [
+        524288,
+        524288,
+        524288
+      ]
+    },
+    "door_32mib": {
+      "per_seed_bpb": [
+        1.912562,
+        2.036775,
+        1.832442
+      ],
+      "mean_bpb": 1.9272596666666668,
+      "std_bpb": 0.10295634888793086,
+      "memory_bytes": [
+        22020096,
+        22020096,
+        22020096
+      ],
+      "slots": [
+        524288,
+        524288,
+        524288
+      ]
+    }
+  },
+  "gain": {
+    "4": {
+      "gains": [
+        0.054838000000000164,
+        0.04186299999999976,
+        0.04004500000000011
+      ],
+      "mean": 0.04558200000000001,
+      "std": 0.008067306427798675,
+      "above_noise": true
+    },
+    "8": {
+      "gains": [
+        0.044649999999999856,
+        0.03593700000000011,
+        0.03840300000000019
+      ],
+      "mean": 0.039663333333333384,
+      "std": 0.004491149333225514,
+      "above_noise": true
+    },
+    "32": {
+      "gains": [
+        0.025088999999999917,
+        0.02558999999999978,
+        0.027781000000000056
+      ],
+      "mean": 0.02615333333333325,
+      "std": 0.0014316858361154644,
+      "above_noise": true
+    }
+  },
+  "per_size": {
+    "4": {
+      "budget": 4194304,
+      "tags_bpb_per_seed": [
+        2.228599,
+        2.333211,
+        2.141454
+      ],
+      "door_bpb_per_seed": [
+        2.173761,
+        2.291348,
+        2.101409
+      ],
+      "tags_table_bytes": [
+        2621440,
+        2621440,
+        2621440
+      ],
+      "door_table_bytes": [
+        2752512,
+        2752512,
+        2752512
+      ],
+      "tags_slots": [
+        65536,
+        65536,
+        65536
+      ],
+      "door_slots": [
+        65536,
+        65536,
+        65536
+      ],
+      "mean_gain": 0.04558200000000001,
+      "std_gain": 0.008067306427798675,
+      "above_noise": true
+    },
+    "8": {
+      "budget": 8388608,
+      "tags_bpb_per_seed": [
+        2.106706,
+        2.220643,
+        2.024595
+      ],
+      "door_bpb_per_seed": [
+        2.062056,
+        2.184706,
+        1.986192
+      ],
+      "tags_table_bytes": [
+        5242880,
+        5242880,
+        5242880
+      ],
+      "door_table_bytes": [
+        5505024,
+        5505024,
+        5505024
+      ],
+      "tags_slots": [
+        131072,
+        131072,
+        131072
+      ],
+      "door_slots": [
+        131072,
+        131072,
+        131072
+      ],
+      "mean_gain": 0.039663333333333384,
+      "std_gain": 0.004491149333225514,
+      "above_noise": true
+    },
+    "32": {
+      "budget": 33554432,
+      "tags_bpb_per_seed": [
+        1.937651,
+        2.062365,
+        1.860223
+      ],
+      "door_bpb_per_seed": [
+        1.912562,
+        2.036775,
+        1.832442
+      ],
+      "tags_table_bytes": [
+        20971520,
+        20971520,
+        20971520
+      ],
+      "door_table_bytes": [
+        22020096,
+        22020096,
+        22020096
+      ],
+      "tags_slots": [
+        524288,
+        524288,
+        524288
+      ],
+      "door_slots": [
+        524288,
+        524288,
+        524288
+      ],
+      "mean_gain": 0.02615333333333325,
+      "std_gain": 0.0014316858361154644,
+      "above_noise": true
+    }
+  },
+  "reference_plan_c2": {
+    "5mib": -0.032,
+    "42mib": -0.015
+  },
+  "memory_note": "equal budget per size; cm_harness folds the doorkeeper bit array into bps (+0.25 B/slot/order), so the door arm is memory-matched at equal budget. Actual table_bytes/slots reported per arm; power-of-two sizing means totals are rounded down from the budget.",
+  "elapsed_s": 173.218,
+  "verdict": "PASS",
+  "verdict_reason": "doorkeeper gain >= 0.005 bpb at >=1 size above noise, not worse by > 0.005 anywhere (best mean +0.04558)",
+  "kill": false,
+  "git_commit": "95d98f5a"
+}
