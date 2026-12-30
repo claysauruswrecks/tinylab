@@ -60,7 +60,10 @@ TESTS = {
 PHASES = {
     "Phase 0 (re-runs)": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     "Phase 1": [19, 20, 13, 21, 22, 12, 11],
-    "Phase 2": [18, 14, 24, 23, 30, 17, 31, 33],
+    # K30 dropped: pruned by the K4-big stop rule (memory-only beats the hybrid by
+    # 1.0315 bpb — see the Phase-0 research log). K25/K28 in Phase 3 are pruned the
+    # same way; they stay listed until Phase-3 planning re-checks membership.
+    "Phase 2": [18, 14, 24, 23, 17, 31, 33],
     "Phase 3": [15, 28, 29, 25, 26, 32, 16, 27],
 }
 
