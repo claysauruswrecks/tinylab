@@ -220,6 +220,25 @@ def load_code_corpus(max_bytes: int = 8 * 1024 * 1024) -> tuple[bytes, dict]:
     return corpus, meta
 
 
+def neural_eval_split(corpus: bytes, train_bytes: int, test_bytes: int) -> tuple[bytes, bytes]:
+    """Contiguous in-book neural eval split (issue #7): train head, test immediately after.
+
+    train = corpus[:train_bytes]; test = corpus[train_bytes:train_bytes + test_bytes].
+    The test slice is the in-book tail right after train — the same slice K3-K10
+    compute directly — so neural verdicts stay comparable across tests and never
+    score out-of-book prose. Shared by neural_split, K19 and K20. Memory-only
+    tests keep train_test_split (full-corpus splits).
+    """
+    if train_bytes <= 0 or test_bytes <= 0:
+        raise ValueError("train_bytes and test_bytes must be positive")
+    if train_bytes + test_bytes > len(corpus):
+        raise ValueError(
+            f"corpus too small for neural eval split: need "
+            f"{train_bytes + test_bytes:,} bytes, have {len(corpus):,}"
+        )
+    return corpus[:train_bytes], corpus[train_bytes:train_bytes + test_bytes]
+
+
 def neural_split(
     corpus: bytes,
     train_bytes: int,
@@ -231,8 +250,10 @@ def neural_split(
     """Plan-compliant neural split (§4.4) with an optional out-of-book slice.
 
     - train: corpus[:train_bytes] — verdict runs use VERDICT_TRAIN (1 MiB).
-    - test: corpus[-test_bytes:] — the in-book tail; verdicts use this
-      slice so results stay comparable to K0-K10.
+    - test: corpus[train_bytes:train_bytes + test_bytes] — the contiguous
+      in-book tail right after train (the slice K3-K10 compute directly);
+      verdicts use this slice so results stay comparable and never score
+      out-of-book prose (issue #7).
     - test_oob: 64 KiB taken 1 MiB into War and Peace (pg2600) — a
       different book, reported alongside but NOT used for verdicts. It is
       out-of-sample only when train_bytes stops before pg2600 begins
@@ -248,8 +269,7 @@ def neural_split(
             f"corpus too small for split: need {train_bytes + test_bytes:,} "
             f"have {len(corpus):,}"
         )
-    train = corpus[:train_bytes]
-    test = corpus[-test_bytes:]
+    train, test = neural_eval_split(corpus, train_bytes, test_bytes)
     result = {
         "train": train,
         "test": test,
@@ -264,6 +284,16 @@ def neural_split(
         oob = wnp[oob_offset:oob_offset + oob_bytes]
         if len(oob) < oob_bytes:
             raise ValueError(f"oob slice short: {len(oob)} < {oob_bytes}")
+        # Guard (issue #7): the out-of-sample probe must stay independent of the
+        # test slice. With the contiguous in-book test this holds for distinct
+        # books; the check catches a misconfiguration where oob_book lands inside
+        # the test region (which would silently make the probe in-sample).
+        if overlap_fraction(test, oob) > 0.01 or overlap_fraction(oob, test) > 0.01:
+            raise ValueError(
+                f"oob_book={oob_book} probe overlaps the test slice; the "
+                f"out-of-sample probe is not independent — pick a different "
+                f"oob_book or oob_offset"
+            )
         # Only report as out-of-sample when the train slice cannot contain it.
         pg100_len = len(load_book(100))
         oob_is_out_of_sample = train_bytes <= pg100_len
@@ -301,4 +331,15 @@ if __name__ == "__main__":
     a, b = two_domain_split()
     print(f"K1 domains: A={len(a):,} bytes (Shakespeare), B={len(b):,} bytes (novels)")
     assert frac < 0.01, "split hygiene broken"
+    # Issue #7: the neural eval split is contiguous + in-book (the K3-K10 pattern),
+    # never the Pride & Prejudice tail.
+    tr, te = neural_eval_split(corpus, 1024 * 1024, 64 * 1024)
+    assert tr == corpus[:1024 * 1024], "neural_eval_split train head wrong"
+    assert te == corpus[1024 * 1024:1024 * 1024 + 64 * 1024], "neural_eval_split test slice wrong"
+    sp = neural_split(corpus, 1024 * 1024, 64 * 1024)
+    assert sp["test"] == corpus[1024 * 1024:1024 * 1024 + 64 * 1024], "neural_split test not contiguous in-book"
+    pnp_tail = load_book(1342)[-64 * 1024:]
+    assert sp["test"] != pnp_tail, "neural_split test is still the Pride & Prejudice tail (issue #7 bug)"
+    assert sp["overlap_inbook"] < 0.01, "neural_split in-book overlap too high"
+    print(f"  neural_eval_split + neural_split in-book OK (overlap {sp['overlap_inbook']:.4f})")
     print("OK")

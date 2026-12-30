@@ -2967,3 +2967,41 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - Full board after rebuild: PASS 8 / KILL 8 / INCONCLUSIVE 1 / baseline 1 / errors 0.
 - Note for lint pass: Phase-0 research log (2026-12-29-falsification-round2-phase0-
   results.md) is missing from index.md — pre-existing gap, not fixed in this commit.
+
+## [2026-12-30] fix | Issue #7: in-book neural split + harness guards (K19/K20 verdicts provisional)
+
+- **Bug (issue #7):** `data.py::neural_split` returned the test slice as `corpus[-test_bytes:]`
+  (tail of Pride & Prejudice) while training on the merged-corpus head — an out-of-book,
+  distribution-shifted train/test window. Every K19/K20 verdict so far rests on that split and is
+  provisional. `harness.finish()` also wrote non-finite metrics straight into JSON (the
+  `allow_nan=False` crash class / K6 NaN-PASS), and there was no parity/floor gate or throughput
+  metric.
+- **Split fix:** new `neural_eval_split(corpus, train_bytes, test_bytes)` — contiguous in-book
+  split (`train=corpus[:n]`, `test=corpus[n:n+m]`) with size validation; `neural_split` now
+  delegates to it and the out-of-book probe is reduced to an independence guard (asserts it does
+  not overlap the in-book test slice). `train_test_split` (memory-only K0/K4) is untouched.
+- **Harness guards (`harness.py`):** `finish()` recursively sanitizes non-finite floats to JSON
+  `null`, stamps `had_non_finite`, and refuses to record a non-finite payload as PASS (closes the
+  K6 NaN-PASS class). Added `decide_parity` (gain parity rule), `decide_floor` (floor-model gate,
+  never upgrades a verdict), and `wall_tok_s`. `decide()` is unchanged, so K0–K10 verdict logic
+  does not move.
+- **K19/K20:** both switched to `neural_eval_split` and emit `train_wall_tok_s` /
+  `inference_wall_tok_s` at fixed threads. K20 adds an order-2 byte count-model floor
+  (`order2_floor_bpb`, Laplace α=1) and routes its verdict through `decide_floor` with
+  `floor_margin` from `k20_thresholds.json`, so an undertrained arm can no longer PASS.
+- **Tests:** new `tinylab/tests/test_issue7_split_harness.py`, 24 tests (in-book split guarantee,
+  sanitizer, parity/floor rules, order-2 floor vs a naive tuple-key reference, wall_tok_s).
+  **24/24 pass** (`uv run pytest`, Python 3.14.6, pytest 9.2.0).
+- **Runtime verification:** K19 + K20 smoke runs execute the fixed path end-to-end — the split
+  prints `overlap 0.0028` (32-byte-window containment, well under the 0.01 ceiling), the K20 floor
+  guard fires (`floor 3.5481 bpb`; arms do not beat it by ≥0.3 ⇒ INCONCLUSIVE "undertrained"), and
+  the wall-tok/s + floor fields land in the JSONs. Pre-fix result JSONs preserved as
+  `*_presplitfix.json`; results/ churn is excluded from this fix PR.
+- **Zero K0–K10 regression:** no K0–K10 module references `neural_split`/`neural_eval_split`
+  (grep-verified); `train_test_split` and `decide()` untouched; `finish()` sanitize+guard is a
+  no-op on their finite payloads (K0 does not call `finish()` at all). K0 re-run reproduces the
+  board exactly (bpb/verdict identical, timing-only diff). A full K0–K10 re-run is ~1h and is
+  deferred to Phase 2; construction-level analysis + K0 empirical + pytest carry the gate.
+- **Stale verdict JSONs:** the Dec-29 `k19`/`k20` result JSONs predate the split fix (battery step
+  4: module mtime now newer ⇒ stale). Corrected full verdicts require a re-run — the first step
+  when Phase 2 resumes. This PR opens the gate; it is not merged.
