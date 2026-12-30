@@ -140,7 +140,7 @@ import torch.nn.functional as F
 
 set_torch_threads(12)
 
-from falsification.data import load_corpus, set_seed, train_test_split
+from falsification.data import load_corpus, neural_eval_split, set_seed
 from falsification.harness import (
     SEEDS,
     SMOKE_TRAIN,
@@ -150,9 +150,11 @@ from falsification.harness import (
     base_payload,
     count_params,
     decide,
+    decide_floor,
     finish,
     paired_gain,
     param_ratio,
+    wall_tok_s_by_arm,
 )
 from falsification.su2_phases import qmul
 
@@ -398,16 +400,22 @@ def train_arm(model: nn.Module, train_tokens: np.ndarray, seed: int) -> nn.Modul
     return model
 
 
-def eval_arm(model: nn.Module, test_tokens: np.ndarray) -> tuple[float, float]:
-    """Test bpb + max Q-arm norm drift. Returns (bpb, norm_drift).
+def eval_arm(model: nn.Module, test_tokens: np.ndarray) -> tuple[float, float, float]:
+    """Test bpb + max Q-arm norm drift + health-check seconds.
 
-    Coverage matches k4_hybrid.iterate_chunks: starts in
-    range(0, n - SEQ_LEN, SEQ_LEN). bpb = -sum(log p) / (n * ln 2).
+    Returns (bpb, norm_drift, drift_s). Coverage matches
+    k4_hybrid.iterate_chunks: starts in range(0, n - SEQ_LEN, SEQ_LEN).
+    bpb = -sum(log p) / (n * ln 2). drift_s is the wall time spent inside
+    the spinor health check (model.norm_drift — a diagnostic re-scan of
+    the chunk, not inference work); callers subtract it from the arm's
+    inference seconds so the check does not count against Q's speed.
+    0.0 for non-spinor arms.
     """
     model.eval()
     total_lp = 0.0
     n_tok = 0
     worst_drift = 0.0
+    drift_s = 0.0
     is_spinor = isinstance(model, SpinorCore)
     with torch.no_grad():
         for start in range(0, len(test_tokens) - SEQ_LEN, SEQ_LEN):
@@ -421,9 +429,11 @@ def eval_arm(model: nn.Module, test_tokens: np.ndarray) -> tuple[float, float]:
             total_lp += float(lp.sum())
             n_tok += SEQ_LEN
             if is_spinor:
+                t_drift = time.perf_counter()
                 worst_drift = max(worst_drift, model.norm_drift(x))
+                drift_s += time.perf_counter() - t_drift
     bpb = -total_lp / (n_tok * math.log(2))
-    return bpb, worst_drift
+    return bpb, worst_drift, drift_s
 
 
 def run_arm_assertions(model: nn.Module, data: bytes) -> dict:
@@ -451,6 +461,47 @@ def run_arm_assertions(model: nn.Module, data: bytes) -> dict:
         assert_mixing(logits_fn, data, t=t)
         res[f"assert_mixing_t{t}"] = "ok"
     return res
+
+
+def order2_floor_bpb(train_tokens: np.ndarray, test_tokens: np.ndarray,
+                     alpha: float = 1.0) -> float:
+    """Order-2 byte count-model floor (issue #7 task 3, undertrained guard).
+
+    Predicts the next byte from the previous two bytes counted in
+    train_tokens, with Laplace smoothing (alpha) over the 256-symbol
+    alphabet; an unseen context falls back to the uniform prior p = 1/256.
+    bpb follows the eval_arm convention exactly: -sum(log2 p) / n_scored
+    (bits per byte, next-byte target). Context keys pack the two previous
+    bytes as 256*t[i] + t[i+1], target t[i+2].
+
+    This is a sanity floor, not a competitor: the neural arms must beat it
+    by >= floor_margin bpb or the verdict downgrades (they are undertrained
+    and the Q-vs-P comparison is uninformative).
+    """
+    from collections import Counter
+    n_tr = len(train_tokens)
+    ctx_tr = train_tokens[:n_tr - 2].astype(np.int64) * 256 \
+        + train_tokens[1:n_tr - 1].astype(np.int64)
+    tgt_tr = train_tokens[2:n_tr].astype(np.int64)
+    pair_counts = Counter(zip(ctx_tr.tolist(), tgt_tr.tolist()))
+    ctx_totals = Counter(ctx_tr.tolist())
+
+    n_te = len(test_tokens)
+    ctx_te = test_tokens[:n_te - 2].astype(np.int64) * 256 \
+        + test_tokens[1:n_te - 1].astype(np.int64)
+    tgt_te = test_tokens[2:n_te].astype(np.int64)
+
+    total_cost = 0.0
+    n_scored = 0
+    for c, t in zip(ctx_te.tolist(), tgt_te.tolist()):
+        tot = ctx_totals.get(c, 0)
+        if tot == 0:
+            p = 1.0 / 256.0                      # unseen context -> uniform
+        else:
+            p = (pair_counts.get((c, t), 0) + alpha) / (tot + alpha * 256)
+        total_cost += -math.log2(p)
+        n_scored += 1
+    return total_cost / n_scored
 
 
 # ---------------------------------------------------------------------------
@@ -485,11 +536,15 @@ def main() -> None:
     target_gain = float(_THR["target_gain"])
     kill_gain = float(_THR["kill_gain"])
     ratio_gate = float(_THR["merge_ratio_gate"])
+    floor_margin = float(_THR["floor_margin"])
 
     corpus = load_corpus(100, 2600, 2701, 1342)
-    train, test = train_test_split(corpus, TEST_BYTES)
+    # In-book contiguous split (issue #7): test = the TEST_BYTES immediately
+    # following the net's train slice, never an out-of-book tail.
+    train, test = neural_eval_split(corpus, train_bytes, TEST_BYTES)
     frac = assert_split(train, test)
-    train_arr = np.frombuffer(train[:train_bytes], dtype=np.uint8).astype(np.int64)
+    # neural_eval_split already returns exactly the train slice.
+    train_arr = np.frombuffer(train, dtype=np.uint8).astype(np.int64)
     test_arr = np.frombuffer(test, dtype=np.uint8).astype(np.int64)
 
     print(f"corpus {len(corpus):,} | train slice {len(train_arr):,} "
@@ -553,6 +608,11 @@ def main() -> None:
     # ---- Part 2: neural arms ----------------------------------------------
     probe = corpus[:256]                     # 4 chunks; t=100 probe needs >= 101 bytes
     per_seed = []
+    # Raw per-arm perf_counter seconds (issue #7 review item 1: never divide by
+    # a rounded value). Kept out of the JSON rows -- those carry 1-dp display
+    # values -- the wall tok/s block below divides these raw seed means.
+    raw_train_s_by_seed: dict = {}
+    raw_infer_s_by_seed: dict = {}
     for seed in seeds:
         set_seed(seed)
         models = {
@@ -572,17 +632,35 @@ def main() -> None:
         # Architecture assertions on fresh models (plan pitfall: mixing).
         assertions = {name: run_arm_assertions(m, probe)
                       for name, m in models.items()}
+        # Issue #7 review items 1-2: time EACH arm separately (Q-vs-P speed is
+        # a core result), raw perf_counter seconds. The payload divides these
+        # raw means into token counts; nothing rounded feeds the throughput math.
+        arm_train_s: dict[str, float] = {}
         for name, m in models.items():
+            t_arm = time.perf_counter()
             train_arm(m, train_arr, seed)
+            arm_train_s[name] = time.perf_counter() - t_arm
+        raw_train_s_by_seed[seed] = arm_train_s
         row: dict = {"seed": seed, "params": {k: count_params(m)
                                               for k, m in models.items()},
-                     "assertions": assertions}
+                     "assertions": assertions,
+                     "arm_train_s": {k: round(v, 1)
+                                     for k, v in arm_train_s.items()}}
+        arm_infer_s: dict[str, float] = {}
         for name, m in models.items():
-            bpb, drift = eval_arm(m, test_arr)
+            t_arm = time.perf_counter()
+            bpb, drift, drift_s = eval_arm(m, test_arr)
+            # Exclude the spinor health-check time (Q arm only): norm_drift
+            # re-scans the chunk as a diagnostic, and counting it against
+            # the arm would understate Q's infer tok/s in the Q-vs-P speed
+            # comparison (post-review fix; loss/verdict math untouched).
+            arm_infer_s[name] = time.perf_counter() - t_arm - drift_s
             row[f"bpb_{name}"] = round(bpb, 4)
             if name == "Q":
                 row["q_norm_drift"] = drift
                 row["norm_ok"] = bool(drift < NORM_TOL)
+        raw_infer_s_by_seed[seed] = arm_infer_s
+        row["arm_infer_s"] = {k: round(v, 1) for k, v in arm_infer_s.items()}
         per_seed.append(row)
         print(f"seed {seed}: Q={row['bpb_Q']:.4f} | P149={row['bpb_P149']:.4f} "
               f"| P64={row['bpb_P64']:.4f} "
@@ -595,8 +673,17 @@ def main() -> None:
 
     base = [r["bpb_P149"] for r in per_seed]    # control: positional phase
     treat = [r["bpb_Q"] for r in per_seed]      # treatment: spinor core
-    gain = paired_gain(base, treat)             # g = bpb_P - bpb_Q (>0 = Q better)
+    gain = paired_gain(base, treat)             # g = bpb_P149 - bpb_Q (>0 = Q is better)
     verdict, reason = decide(gain, target_gain, kill_gain)
+
+    # Floor-arm undertrained guard (issue #7 task 3): a simple order-2 count
+    # model is the floor. If Q or P149 does not beat it by >= floor_margin
+    # bpb, the neural arms are undertrained and the verdict downgrades
+    # (decide_floor keeps the verdict literal in the harness module).
+    floor_bpb = order2_floor_bpb(train_arr, test_arr)
+    verdict, reason = decide_floor(
+        verdict, reason, floor_bpb,
+        {"Q": mean("bpb_Q"), "P149": mean("bpb_P149")}, floor_margin)
 
     print(f"\n{'=' * 70}")
     print("AGGREGATE (seed means)")
@@ -688,6 +775,25 @@ def main() -> None:
             "verdict gate.",
         ],
         "smoke": args.smoke,
+        # Issue #7 review items 1-4: per-arm wall tok/s. Each arm timed
+        # separately (item 2); raw perf_counter seed means (item 1); train
+        # tokens count all EPOCHS passes (item 3); threads stamped per entry
+        # (item 4). A non-positive window -> null via finish()'s sanitizer.
+        "wall_tok_s": wall_tok_s_by_arm(
+            {arm: sum(raw_train_s_by_seed[s][arm] for s in seeds) / len(seeds)
+             for arm in raw_train_s_by_seed[seeds[0]]},
+            {arm: sum(raw_infer_s_by_seed[s][arm] for s in seeds) / len(seeds)
+             for arm in raw_infer_s_by_seed[seeds[0]]},
+            train_tokens=EPOCHS * len(train_arr), infer_tokens=len(test_arr),
+            threads=torch.get_num_threads(),
+        ),
+        "floor": {
+            "model": "order-2 byte count model, Laplace alpha=1.0",
+            "bpb": round(floor_bpb, 4),
+            "margin_bpb": floor_margin,
+            "Q_beats_floor": bool(mean("bpb_Q") <= floor_bpb - floor_margin),
+            "P149_beats_floor": bool(mean("bpb_P149") <= floor_bpb - floor_margin),
+        },
         "elapsed_s": round(elapsed, 1),
     }
     finish(result_name, _sanitize(payload), verdict, reason)

@@ -109,14 +109,18 @@
       "module": "k19_context_mixer",
       "verdict": "KILL",
       "verdict_reason": "mean gain -0.0942 < 0.005",
-      "elapsed_s": 1580.3
+      "elapsed_s": 1580.3,
+      "provisional": true,
+      "provisional_reason": "pre-split-fix (issue #7): verdict computed on the out-of-book tail split before the in-book neural_eval_split fix; corrected full re-run pending as the first Phase-2 step."
     },
     "20": {
       "status": "killed",
       "module": "k20_spinor_core",
       "verdict": "KILL",
       "verdict_reason": "mean gain -0.4376 < 0.01",
-      "elapsed_s": 270.5
+      "elapsed_s": 270.5,
+      "provisional": true,
+      "provisional_reason": "pre-split-fix (issue #7): verdict computed on the out-of-book tail split before the in-book neural_eval_split fix; corrected full re-run pending as the first Phase-2 step."
     },
     "21": {
       "status": "passed",

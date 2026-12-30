@@ -249,6 +249,11 @@ def train_and_eval(
     device = next(model.parameters()).device
     optimizer = torch.optim.Adam(model.parameters(), lr=LR)
 
+    # issue #7 review item 3: time the training loop only (raw perf_counter
+    # seconds), so callers can report training throughput without the eval pass
+    # bleeding into the denominator. Additive return key; K4/K4-big read bpb
+    # only, so their behaviour and output are unchanged.
+    train_t0 = time.perf_counter()
     for epoch in range(EPOCHS):
         total_loss = 0.0
         num_batches = 0
@@ -264,6 +269,7 @@ def train_and_eval(
             optimizer.step()
             total_loss += loss.item()
             num_batches += 1
+    train_s = time.perf_counter() - train_t0
 
     # Evaluate: all positions of every test chunk.
     total_lp = 0.0
@@ -280,7 +286,8 @@ def train_and_eval(
             tokens_eval += y.numel()
 
     bpb = -total_lp / (tokens_eval * math.log(2)) if tokens_eval else float("inf")
-    return {"bpb": bpb, "tokens": tokens_eval, "avg_epoch_loss": total_loss / max(num_batches, 1)}
+    return {"bpb": bpb, "tokens": tokens_eval, "avg_epoch_loss": total_loss / max(num_batches, 1),
+            "train_s": train_s}
 
 
 def run_k4() -> dict:

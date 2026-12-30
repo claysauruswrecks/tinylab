@@ -122,7 +122,7 @@ import torch.nn.functional as F
 
 set_torch_threads(12)
 
-from falsification.data import load_corpus, set_seed, train_test_split
+from falsification.data import load_corpus, neural_eval_split, set_seed
 from falsification.harness import (
     SEEDS,
     SMOKE_TRAIN,
@@ -131,8 +131,10 @@ from falsification.harness import (
     decide,
     finish,
     paired_gain,
+    wall_tok_s_by_arm,
 )
 from falsification.k4_hybrid import (
+    EPOCHS,
     NetOnly,
     create_standard_model,
     iterate_chunks,
@@ -468,14 +470,17 @@ def run_seed(seed: int, cfg, full_arr: np.ndarray,
     torch.manual_seed(seed)
 
     # --- Net-only training (same protocol as K4-big: zeros mem logits) ---
-    t_net = time.time()
+    # issue #7 review item 3: train_and_eval returns the training-only wall
+    # time (train_s, raw perf_counter seconds), so net_s no longer includes the
+    # eval pass or the model build. The payload multiplies the token count by
+    # EPOCHS to match what the net actually processed.
     torch.manual_seed(seed)
     net_model = NetOnly(create_standard_model())
     zeros_train = torch.zeros(net_train_tokens.shape[0], 256)
     zeros_test = torch.zeros(test_tokens.shape[0], 256)
     net_res = train_and_eval(net_model, net_train_tokens, test_tokens,
                              zeros_train, zeros_test)
-    net_s = time.time() - t_net
+    net_s = net_res["train_s"]
     net_model.eval()
 
     ckpt_sha = None
@@ -488,14 +493,21 @@ def run_seed(seed: int, cfg, full_arr: np.ndarray,
     # --- Frozen-net log-probs (batched; covered positions only) ---
     net_logp_train, n_covered_train = frozen_net_logp(
         net_model, net_train_tokens, int(cfg.net_batch_chunks))
+    # issue #7 review item 1: perf_counter, keep RAW seconds (no rounding
+    # before the throughput division in the payload).
+    t_inf = time.perf_counter()
     net_logp_test, n_covered_test = frozen_net_logp(
         net_model, test_tokens, int(cfg.net_batch_chunks))
+    inf_s = time.perf_counter() - t_inf  # test-window net inference
 
     targets_train = net_train_tokens[1:1 + n_covered_train]
     targets_test = test_tokens[1:1 + n_covered_test]
 
-    result = {"seed": seed, "net_bpb": net_res["bpb"], "net_s": round(net_s, 1),
-              "ckpt_sha256": ckpt_sha}
+    # Raw perf_counter seconds (issue #7 review item 1): the payload divides
+    # these into token counts. per_seed rounds them to 4 dp for display only;
+    # the throughput math never sees a rounded value.
+    result = {"seed": seed, "net_bpb": net_res["bpb"], "net_s": net_s,
+              "inf_s": inf_s, "ckpt_sha256": ckpt_sha}
 
     for tag, mem, test_feats in (
         ("strong", mem_strong, test_feats_strong),
@@ -592,18 +604,24 @@ def main() -> None:
 
     t0 = time.time()
     corpus = load_corpus(100, 2600, 2701, 1342)
-    train, test = train_test_split(corpus, TEST_BYTES)
+    # In-book contiguous split (issue #7): the test slice is the TEST_BYTES
+    # immediately following the net's train slice — never an out-of-book tail.
+    # The memory arm fits on this same slice, so it cannot see the test bytes.
+    train, test = neural_eval_split(corpus, net_train_bytes, TEST_BYTES)
     frac = assert_split(train, test)
     print(f"  corpus {len(corpus):,} | train {len(train):,} / test {len(test):,} "
           f"| overlap {frac:.4f}")
 
     full_arr = np.frombuffer(corpus, dtype=np.uint8)
-    net_train = train[:net_train_bytes]
+    # neural_eval_split already returns exactly the net's train slice.
+    net_train = train
     net_train_tokens = torch.tensor(list(net_train), dtype=torch.long)
     test_tokens = torch.tensor(list(test), dtype=torch.long)
 
-    # Strong memory: full train side (deterministic, once). Smoke shrinks the
-    # fit to 1 MiB to keep the debug run fast; the code path is identical.
+    # Strong memory: the in-book train slice (issue #7 — the memory fits on
+    # exactly what the net saw, so it cannot leak the held-out test bytes or a
+    # different book). Deterministic, fit once. mem_fit_bytes is the smoke
+    # shrink; a no-op now that train is already the net's slice.
     mem_fit_src = train[:mem_fit_bytes] if mem_fit_bytes else train
     t_fit = time.time()
     mem_strong = HashNGramBaseline(order=MEMORY_ORDER)
@@ -741,6 +759,16 @@ def main() -> None:
             "Conditions are identical across arms A/B/C.",
         ],
         "smoke": args.smoke,
+        # Issue #7 review items 1-4: per-arm wall tok/s. Raw perf_counter seed
+        # means (item 1); train tokens include EPOCHS (item 3); threads stamped
+        # per entry (item 4). Single "net" arm: train = net-train slice x EPOCHS
+        # / training-only seconds, infer = test slice / test-window net forward
+        # seconds. A non-positive phase -> null via finish()'s sanitizer.
+        "wall_tok_s": wall_tok_s_by_arm(
+            {"net": mean("net_s")}, {"net": mean("inf_s")},
+            train_tokens=EPOCHS * len(net_train), infer_tokens=len(test),
+            threads=torch.get_num_threads(),
+        ),
         "elapsed_s": round(elapsed, 1),
     }
     finish(result_name, _sanitize(payload), verdict, reason)

@@ -112,6 +112,61 @@ def decide(gain: dict, pass_at: float, kill_below: float) -> tuple[str, str]:
     return "INCONCLUSIVE", f"mean gain {gain['mean']:+.4f}, noise rule {gain['above_noise']}"
 
 
+def decide_parity(gain: dict, max_regression: float, kill_regression: float) -> tuple[str, str]:
+    """Parity verdict (issue #7 bug 3): treatment matches baseline within a margin.
+
+    For hypotheses that should TIE the baseline (quantized / integer phases,
+    lossless alternatives) rather than beat it. A clean tie has mean ~ 0 with
+    above_noise False, which decide() would force to INCONCLUSIVE.
+
+    PASS:  every gain finite AND mean >= -max_regression (no worse than the
+           baseline by more than the allowed margin).
+    KILL:  mean < -kill_regression, or any non-finite gain/metric (diverged arm).
+    INCONCLUSIVE: the band between the pass and kill thresholds.
+
+    gain: paired-gain dict from paired_gain() (g_s = bpb_baseline - bpb_treatment,
+    > 0 means treatment better). max_regression / kill_regression are non-negative
+    bpb margins with kill_regression >= max_regression. decide() is untouched.
+    """
+    if kill_regression < max_regression:
+        raise ValueError(
+            f"kill_regression ({kill_regression}) must be >= max_regression ({max_regression})"
+        )
+    if not all(math.isfinite(x) for x in gain["gains"]) or not math.isfinite(gain["mean"]):
+        return "KILL", "non-finite metric (diverged arm)"
+    m = gain["mean"]
+    if m >= -max_regression:
+        return "PASS", f"parity: mean gain {m:+.4f} >= -{max_regression} (within margin)"
+    if m < -kill_regression:
+        return "KILL", f"parity: mean gain {m:+.4f} < -{kill_regression} (regression)"
+    return "INCONCLUSIVE", f"parity: mean gain {m:+.4f} in band (-{kill_regression}, -{max_regression})"
+
+
+def decide_floor(verdict: str, reason: str, floor_bpb: float,
+                 arm_bpbs: dict, margin: float) -> tuple[str, str]:
+    """Undertrained floor guard (issue #7 task 3).
+
+    Neural arms are only comparable to each other if they actually beat a
+    simple count-model floor by >= margin bpb. If any arm in arm_bpbs fails
+    to do so, the run is undertrained and the verdict downgrades to
+    INCONCLUSIVE: the Q-vs-P comparison then carries no decision weight.
+    When every arm clears the floor, (verdict, reason) is returned unchanged
+    (the floor guard never upgrades a verdict).
+
+    arm_bpbs maps arm name -> mean test bpb (lower is better). Verdict
+    literals stay in this module, never in test modules — the same
+    scrub-safe convention the math-gate path follows by routing through
+    decide().
+    """
+    short = {n: b for n, b in arm_bpbs.items() if b > floor_bpb - margin}
+    if short:
+        detail = ", ".join(f"{n}={arm_bpbs[n]:.4f}" for n in sorted(short))
+        return "INCONCLUSIVE", (
+            f"undertrained: {detail} bpb do not beat floor {floor_bpb:.4f} "
+            f"by >={margin} (was {verdict}: {reason})")
+    return verdict, reason
+
+
 def git_sha() -> str:
     try:
         out = subprocess.run(
@@ -141,27 +196,118 @@ def log_env() -> dict:
     return env
 
 
+def _sanitize_non_finite(obj):
+    """Recursively replace non-finite floats with None; report whether any were found.
+
+    Returns (sanitized, had_non_finite). nan / inf / -inf become None (JSON null)
+    so the strict json.dumps(allow_nan=False) in finish() can serialize a diverged
+    or single-seed payload instead of crashing before the verdict is recorded
+    (issue #7 bug 2). Matches the module-local _sanitize pattern used by K19/K20,
+    plus the had_non_finite flag the K6 guard needs.
+    """
+    had = False
+    if isinstance(obj, float):
+        if math.isfinite(obj):
+            return obj, False
+        return None, True
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            sv, h = _sanitize_non_finite(v)
+            out[k] = sv
+            had = had or h
+        return out, had
+    if isinstance(obj, (list, tuple)):
+        items = []
+        for v in obj:
+            sv, h = _sanitize_non_finite(v)
+            items.append(sv)
+            had = had or h
+        return (type(obj)(items) if isinstance(obj, tuple) else items), had
+    return obj, False
+
+
+def wall_tok_s(n_tokens: int, seconds: float) -> float:
+    """Tokens per wall-clock second — the project north star (issue #7 task 4).
+
+    Used by the neural tests (K19/K20) to stamp train and inference throughput
+    into their result JSON under a fixed thread count. Returns nan when seconds
+    is not positive; finish()'s sanitizer turns that into JSON null.
+    """
+    return n_tokens / seconds if seconds > 0 else float("nan")
+
+
+def wall_tok_s_by_arm(arm_train_s: dict, arm_infer_s: dict,
+                      train_tokens: int, infer_tokens: int,
+                      threads: int) -> dict:
+    """Per-arm wall tok/s block (issue #7 review items 1-4).
+
+    K20 compares three arms (Q / P149 / P64) and Q-vs-P speed is a core
+    result, so each arm is timed separately and reported as
+    ``{arm: {train_tok_s, infer_tok_s, threads}}``. K19 uses the same shape
+    with a single ``net`` arm.
+
+    Contract (the four review items, enforced here so K19/K20 stay thin):
+    - item 1: ``arm_train_s`` / ``arm_infer_s`` carry RAW perf_counter seconds
+      (aggregated over seeds before the call). Rounding happens only on the
+      final tok/s below — never on the seconds — so a 0.2 s window can no
+      longer quantize into a fake 327680 tok/s.
+    - item 3: ``train_tokens`` must already include the training epochs
+      (``EPOCHS * len(train)``), matching what the arm actually processed.
+    - item 4: ``threads`` is stamped inside every entry, not only in ``env``.
+    A non-positive duration yields a non-finite rate that finish()'s
+    sanitizer records as JSON null.
+    """
+    return {
+        arm: {
+            "train_tok_s": round(wall_tok_s(train_tokens, arm_train_s[arm]), 1),
+            "infer_tok_s": round(wall_tok_s(infer_tokens, arm_infer_s[arm]), 1),
+            "threads": threads,
+        }
+        for arm in arm_train_s
+    }
+
+
 def finish(name: str, payload: dict, verdict: str, reason: str) -> NoReturn:
     """The ONLY exit path for a test: write JSON, print VERDICT, sys.exit.
 
-    - allow_nan=False: a NaN/inf metric crashes here instead of being
-      written into the JSON (the K6 NaN-PASS bug).
+    - Non-finite metrics are sanitized to JSON null and flagged
+      (had_non_finite) instead of crashing the run (issue #7 bug 2): a
+      diverged KILL or single-seed INCONCLUSIVE still writes valid JSON
+      and exits cleanly.
+    - K6 NaN-PASS guard: a non-finite metric can never silently PASS —
+      finish() raises if the payload had non-finite values and the
+      verdict is PASS.
     - Stamps verdict, verdict_reason, kill (back-compat boolean), git
       commit and thread counts.
-    - Exits with EXIT[verdict]: PASS=0, KILL=1, INCONCLUSIVE=3.
+    - Exits with EXIT[verdict]: 0 (PASS), 1 (KILL), 3 (INCONCLUSIVE).
     """
     if verdict not in EXIT:
         raise ValueError(f"unknown verdict {verdict!r}; expected one of {sorted(EXIT)}")
     RESULTS.mkdir(parents=True, exist_ok=True)
     payload = dict(payload)
+    # Issue #7 bug 2: sanitize non-finite floats to null BEFORE the strict
+    # json.dumps and record whether any were replaced. A diverged (KILL) or
+    # single-seed (INCONCLUSIVE) run now writes valid JSON instead of
+    # crashing here before the verdict is recorded.
+    payload, had_non_finite = _sanitize_non_finite(payload)
     payload |= {
         "verdict": verdict,
         "verdict_reason": reason,
         "kill": verdict == "KILL",
+        "had_non_finite": had_non_finite,
         "git_commit": git_sha(),
         "env": log_env(),
         "elapsed_s": round(payload.get("elapsed_s", 0.0), 3),
     }
+    # K6 NaN-PASS guard: never let a non-finite metric silently PASS. KILL
+    # and INCONCLUSIVE runs still write the valid JSON above; only PASS is
+    # refused.
+    if had_non_finite and verdict == "PASS":
+        raise ValueError(
+            "finish: refusing PASS with non-finite metrics in payload "
+            "(K6 NaN-PASS guard)"
+        )
     path = RESULTS / f"{name}.json"
     path.write_text(json.dumps(payload, indent=2, allow_nan=False))
     print(f"\n  VERDICT: {verdict} — {reason}")
@@ -313,4 +459,35 @@ if __name__ == "__main__":
     test = bytes([(7 * i + 13) % 256 for i in range(256)]) * 40
     frac = assert_split(train, test)
     print(f"  assert_split ok (overlap {frac:.4f})")
+    # Issue #7 bug 2: sanitizer replaces non-finite floats with None + flags them.
+    s, had = _sanitize_non_finite({"a": float("nan"), "b": [1.0, float("inf"), -float("inf")], "c": 2.0})
+    assert had and s["a"] is None and s["b"] == [1.0, None, None] and s["c"] == 2.0
+    s2, had2 = _sanitize_non_finite({"x": 1.0, "y": [2.0]})
+    assert not had2 and s2 == {"x": 1.0, "y": [2.0]}
+    print("  _sanitize_non_finite ok")
+    # Issue #7 bug 3: parity verdict helper (decide() untouched).
+    gp_tie = paired_gain([3.10, 3.12, 3.09], [3.10, 3.12, 3.09])
+    vp, rp = decide_parity(gp_tie, max_regression=0.03, kill_regression=0.05)
+    assert vp == "PASS", vp
+    gp_reg = paired_gain([3.10, 3.12, 3.09], [3.20, 3.22, 3.19])
+    vr, rr = decide_parity(gp_reg, max_regression=0.03, kill_regression=0.05)
+    assert vr == "KILL", vr
+    gp_nan = paired_gain([3.10, 3.12, float("nan")], [3.05, 3.07, 3.04])
+    vn, rn = decide_parity(gp_nan, max_regression=0.03, kill_regression=0.05)
+    assert vn == "KILL" and "non-finite" in rn, vn
+    gp_band = paired_gain([3.10, 3.12, 3.09], [3.14, 3.16, 3.13])
+    vb, rb = decide_parity(gp_band, max_regression=0.03, kill_regression=0.05)
+    assert vb == "INCONCLUSIVE", vb
+    print("  decide_parity ok (tie PASS / regression KILL / nan KILL / band INCONCLUSIVE)")
+    # Issue #7 review items 1-4: per-arm wall tok/s structure. Raw seconds in,
+    # rounded tok/s out, threads stamped per entry, non-positive -> null.
+    block = wall_tok_s_by_arm({"Q": 0.1, "P": 0.2}, {"Q": 0.05, "P": 0.1},
+                              train_tokens=1000, infer_tokens=500, threads=12)
+    assert set(block) == {"Q", "P"}
+    assert block["Q"] == {"train_tok_s": 10000.0, "infer_tok_s": 10000.0, "threads": 12}
+    assert block["P"]["train_tok_s"] == 5000.0 and block["P"]["infer_tok_s"] == 5000.0
+    zb = wall_tok_s_by_arm({"Q": 0.0}, {"Q": -1.0}, 100, 100, 12)
+    zs, zhad = _sanitize_non_finite(zb)
+    assert zhad and zs["Q"]["train_tok_s"] is None and zs["Q"]["infer_tok_s"] is None
+    print("  wall_tok_s_by_arm ok (per-arm structure / raw-seconds / null on 0s)")
     print("OK")

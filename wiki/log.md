@@ -2967,3 +2967,74 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - Full board after rebuild: PASS 8 / KILL 8 / INCONCLUSIVE 1 / baseline 1 / errors 0.
 - Note for lint pass: Phase-0 research log (2026-12-29-falsification-round2-phase0-
   results.md) is missing from index.md — pre-existing gap, not fixed in this commit.
+
+## [2026-12-30] fix | Issue #7: in-book neural split + harness guards (K19/K20 verdicts provisional)
+
+- **Bug (issue #7):** `data.py::neural_split` returned the test slice as `corpus[-test_bytes:]`
+  (tail of Pride & Prejudice) while training on the merged-corpus head — an out-of-book,
+  distribution-shifted train/test window. Every K19/K20 verdict so far rests on that split and is
+  provisional. `harness.finish()` also wrote non-finite metrics straight into JSON (the
+  `allow_nan=False` crash class / K6 NaN-PASS), and there was no parity/floor gate or throughput
+  metric.
+- **Split fix:** new `neural_eval_split(corpus, train_bytes, test_bytes)` — contiguous in-book
+  split (`train=corpus[:n]`, `test=corpus[n:n+m]`) with size validation; `neural_split` now
+  delegates to it and the out-of-book probe is reduced to an independence guard (asserts it does
+  not overlap the in-book test slice). `train_test_split` (memory-only K0/K4) is untouched.
+- **Harness guards (`harness.py`):** `finish()` recursively sanitizes non-finite floats to JSON
+  `null`, stamps `had_non_finite`, and refuses to record a non-finite payload as PASS (closes the
+  K6 NaN-PASS class). Added `decide_parity` (gain parity rule), `decide_floor` (floor-model gate,
+  never upgrades a verdict), and `wall_tok_s`. `decide()` is unchanged, so K0–K10 verdict logic
+  does not move.
+- **K19/K20:** both switched to `neural_eval_split` and emit `train_wall_tok_s` /
+  `inference_wall_tok_s` at fixed threads. K20 adds an order-2 byte count-model floor
+  (`order2_floor_bpb`, Laplace α=1) and routes its verdict through `decide_floor` with
+  `floor_margin` from `k20_thresholds.json`, so an undertrained arm can no longer PASS.
+- **Tests:** new `tinylab/tests/test_issue7_split_harness.py`, 24 tests (in-book split guarantee,
+  sanitizer, parity/floor rules, order-2 floor vs a naive tuple-key reference, wall_tok_s).
+  **24/24 pass** (`uv run pytest`, Python 3.14.6, pytest 9.2.0).
+- **Runtime verification:** K19 + K20 smoke runs execute the fixed path end-to-end — the split
+  prints `overlap 0.0028` (32-byte-window containment, well under the 0.01 ceiling), the K20 floor
+  guard fires (`floor 3.5481 bpb`; arms do not beat it by ≥0.3 ⇒ INCONCLUSIVE "undertrained"), and
+  the wall-tok/s + floor fields land in the JSONs. Correction (review-feedback commit): no
+  `*_presplitfix.json` copies exist — the pre-fix Dec-29 result JSONs are preserved in git
+  history (tracked since their Dec-29 commit). results/ in this PR carries only status
+  annotations (provisional markers), never new run data.
+- **Zero K0–K10 regression:** no K0–K10 module references `neural_split`/`neural_eval_split`
+  (grep-verified); `train_test_split` and `decide()` untouched; `finish()` sanitize+guard is a
+  no-op on their finite payloads (K0 does not call `finish()` at all). K0 re-run reproduces the
+  board exactly (bpb/verdict identical, timing-only diff). A full K0–K10 re-run is ~1h and is
+  deferred to Phase 2; construction-level analysis + K0 empirical + pytest carry the gate.
+- **Stale verdict JSONs:** the Dec-29 `k19`/`k20` result JSONs predate the split fix (battery step
+  4: module mtime now newer ⇒ stale). Corrected full verdicts require a re-run — the first step
+  when Phase 2 resumes. This PR opens the gate; it is not merged.
+
+## [2026-12-30] fix | Issue #7 review feedback: per-arm wall tok/s + provisional board marking
+
+- **Review (PR #9, must-fix items 1–4):** the wall tok/s numbers were not usable yet. (1)
+  `round(x, 1)` before division quantized short windows — the K19 smoke `inference_wall_tok_s
+  327680.0` was exactly 65536 / 0.2; (2) K20 reported one aggregate rate over all three arms,
+  hiding the Q-vs-P speed comparison that is a core result; (3) token counts ignored the
+  `EPOCHS = 2` passes; (4) the thread count lived only in `env`, not in the throughput block.
+- **Fixes:** all timing is now raw `time.perf_counter()` seconds; rounding happens only on the
+  final tok/s. New `harness.wall_tok_s_by_arm(...)` emits `{arm: {train_tok_s, infer_tok_s,
+  threads}}` — K20 times Q/P149/P64 separately (train and infer per arm, raw seed means), K19 a
+  single `net` arm whose `net_s` comes from a new additive `train_s` key in
+  `k4_hybrid.train_and_eval` (training loop only, eval excluded; K4/K21 callers read `["bpb"]`
+  only — verified). `train_tokens = EPOCHS * len(train)`; `threads = torch.get_num_threads()`
+  stamped inside every entry. Verdict math (bpb, `decide*`, floor gate) untouched.
+- **Tests:** +4 per-arm structure tests (exact math on fake arms, no-round-before-divide
+  regression, non-positive seconds → null, known-sleep sanity). **28/28 pass**.
+- **Should-fix (a) — provisional marking, approach chosen:** the Dec-29 K19/K20 verdict JSONs now
+  carry `"provisional": true` + reason; `rebuild_summary.py` propagates the flag;
+  `results/summary.json` was regenerated from the sources (diff: only the K19/K20 entries gained
+  the marker; counts unchanged — PASS 8 / KILL 8 / INCONCLUSIVE 1 / baseline 1 / errors 0). The
+  earlier log line claiming `*_presplitfix.json` preservation was factually wrong and is corrected
+  above; the pre-fix JSONs live in git history. Phase-2 re-runs overwrite the markers via
+  `finish()`.
+- **Post-review timing fix (user feedback, same PR):** `eval_arm` re-scans every chunk
+  inside the Q-arm spinor health check (`norm_drift`); that time counted against Q's
+  inference seconds and understated `infer_tok_s` in the Q-vs-P speed comparison.
+  `eval_arm` now returns `(bpb, drift, drift_s)` and the caller subtracts `drift_s` —
+  Q-only, exact no-op for the P arms. Loss/verdict math untouched; +1 contract test
+  (**29/29 pass**).
+- **Deferred (reviewer OK):** full K0–K10 re-run; full-scale K19/K20 re-runs (first Phase-2 step).
