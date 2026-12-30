@@ -56,7 +56,8 @@ Status values: **ready** (start now), **blocked** (a blocker is open), **has ope
 | 13 | [#10](https://github.com/claysauruswrecks/tinylab/issues/10) | K39 Neural Network of Transformers | none (#7 is closed) | ready | Smoke-tier CPU wall tok/s vs bpb test. |
 | 14 | [#19](https://github.com/claysauruswrecks/tinylab/issues/19) | K44 HexODE looped transformer as ODE | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests step scaling, warm start, early exit, stability and mixed storage. The Hex result is a game result, but the mechanism can transfer to LLMs and multimodal models. |
 | 15 | [#20](https://github.com/claysauruswrecks/tinylab/issues/20) | K45 Pawn geometric attention bias | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests a content-conditioned mix of shared relative bias templates against RoPE. It adds no KV memory. |
-| 16 | [#6](https://github.com/claysauruswrecks/tinylab/issues/6) | FTLC falsification C suite, then native runtime | none | ready (priority: low) | Low priority. Read the runtime-claims comment first. Compare runtime speed, not build speed. torch.compile and full-stack builds are blocked. |
+| 16 | [#23](https://github.com/claysauruswrecks/tinylab/issues/23) | K46 gated Gaussian kernel mixing (Cosmic Synapse) | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests a linear-time Gaussian kernel branch mixed with 64-byte SWA for long-range context at constant decode cost, against a fixed-gate control and the existing ELU linear-attention branch. |
+| 17 | [#6](https://github.com/claysauruswrecks/tinylab/issues/6) | FTLC falsification C suite, then native runtime | none | ready (priority: low) | Low priority. Read the runtime-claims comment first. Compare runtime speed, not build speed. torch.compile and full-stack builds are blocked. |
 
 **Done. Do not repeat.** [#7](https://github.com/claysauruswrecks/tinylab/issues/7) and [#11](https://github.com/claysauruswrecks/tinylab/issues/11) are closed by merged [PR #9](https://github.com/claysauruswrecks/tinylab/pull/9). Some issue bodies still say "Blocked by #7" or "Blocked by #11". Those lines are outdated.
 
@@ -82,3 +83,4 @@ Status values: **ready** (start now), **blocked** (a blocker is open), **has ope
 ## 5. Changelog
 
 - 2026-12-30: First version. Queue from the Hermes Orientation Brief, checked against live GitHub state on master `5a5c4100`.
+- 2026-12-30: Added #23 (K46).
