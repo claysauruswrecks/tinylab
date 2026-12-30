@@ -1,0 +1,108 @@
+name: Research mechanism
+description: A candidate mechanism from a bookmarked source, with a wiki ingestion step and a falsifiable CPU test.
+title: "[K] "
+labels: ["research"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is a complete work order. Step 1 is always wiki ingestion of the Source report. Step 2 is the falsifiable test.
+        Gates: **wall-clock tok/s first** (training and inference, fixed threads, vs baseline), **bpb second**.
+  - type: input
+    id: kid
+    attributes:
+      label: Falsification test id
+      placeholder: K35
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Source bookmark URL(s)
+      description: One URL per line.
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What mechanism to evaluate and what decision the result should support.
+    validations:
+      required: true
+  - type: textarea
+    id: mechanism
+    attributes:
+      label: Mechanism summary and math
+      description: What it computes, the equations, and where it would plug into tinylab (file paths).
+    validations:
+      required: true
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: A falsifiable statement, e.g. "At equal wall-clock time on 12 CPU threads, X improves bpb by >= Y without lowering wall tok/s by more than Z%."
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Falsification test
+      value: |
+        - Test id: K__
+        - File: falsification/k__.py (use the shared harness in falsification/harness.py)
+        - Command: uv run python falsification/k__.py
+        - Seeds: 42, 43, 44
+        - Baseline:
+        - Kill criterion:
+        - Exit codes: PASS=0, KILL=1, INCONCLUSIVE=3
+    validations:
+      required: true
+  - type: input
+    id: budget
+    attributes:
+      label: Budget (CPU-hours)
+      placeholder: "e.g. 4 CPU-hours total across 3 seeds"
+    validations:
+      required: true
+  - type: textarea
+    id: gates
+    attributes:
+      label: Acceptance gates
+      value: |
+        1. **Wall tok/s first.** Report training wall_tok_s and inference tok/s at fixed OMP_NUM_THREADS, beside the baseline on the same machine and config.
+        2. **bpb second.** Report bpb (or loss) per seed, with the paired noise rule from falsification/harness.py.
+        3. A mechanism that slows the step passes only if it shows a large bpb gain that more than pays for the slowdown at equal wall-clock time. State the measured trade-off.
+        4. Verdict recorded as PASS / KILL / INCONCLUSIVE with the exit code.
+        5. Wiki updated (see below).
+    validations:
+      required: true
+  - type: textarea
+    id: wiki
+    attributes:
+      label: Wiki ingestion
+      value: |
+        - [ ] Ingest the Source report below into wiki/ with the /llm-wiki skill, following wiki/SCHEMA.md
+        - [ ] Add or update the page under the right wiki/ section, with frontmatter and at least 2 [[wikilinks]]
+        - [ ] Add the page to wiki/index.md
+        - [ ] Append an entry to wiki/log.md
+        - [ ] Record the test verdict on the wiki page
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Source report (ingest into wiki)
+      description: Paste the full markdown report. If the issue body would exceed 65,536 characters, put the overflow in follow-up comments titled "Source report (continued N)".
+    validations:
+      required: true
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of done (PR)
+      value: |
+        - [ ] Wiki pages, index.md and log.md updated from the Source report
+        - [ ] Test committed and run on seeds 42, 43, 44; verdict and exit code reported
+        - [ ] Results table with wall tok/s (train), inference tok/s, and bpb vs baseline
+        - [ ] PR closes this issue
+    validations:
+      required: true

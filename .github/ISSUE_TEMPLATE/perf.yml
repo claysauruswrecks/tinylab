@@ -1,0 +1,71 @@
+name: Performance / throughput
+description: A wall-clock tok/s regression or optimization. The rendered issue is a complete work order for an agent.
+title: "[perf] "
+labels: ["performance"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Project priority: **wall-clock tok/s** (training and inference, CPU first, then GPU). Loss/bpb per step is secondary.
+        Always compare at the same fixed OMP_NUM_THREADS, config, machine and commit baseline.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: ["Regression", "Optimization", "Measurement only"]
+    validations:
+      required: true
+  - type: textarea
+    id: baseline
+    attributes:
+      label: Baseline and current numbers
+      value: |
+        - Baseline commit:
+        - Current commit:
+        - OMP_NUM_THREADS / device:
+        - Config / seq length / batch size:
+        - Train wall_tok_s (baseline -> current):
+        - Inference tok/s (baseline -> current):
+        - bpb or loss (baseline -> current):
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Benchmark command
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: pointers
+    attributes:
+      label: Code pointers and suspected cause
+      description: file:line, profiling evidence if any.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] Before/after wall_tok_s (train) and inference tok/s at fixed threads, median of >= 3 runs
+        - [ ] No bpb regression beyond seed noise
+        - [ ] Existing tests pass: cd tinylab && uv run pytest tests/
+        - [ ] Benchmark command and raw numbers pasted in the PR
+    validations:
+      required: true
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of done (PR)
+      value: |
+        - [ ] PR closes this issue with a before/after table
+        - [ ] No unrelated refactors
+    validations:
+      required: true
