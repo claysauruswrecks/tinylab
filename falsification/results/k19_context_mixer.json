@@ -127,6 +127,8 @@
   ],
   "smoke": false,
   "elapsed_s": 1580.3,
+  "provisional": true,
+  "provisional_reason": "pre-split-fix (issue #7): verdict computed on the out-of-book tail split before the in-book neural_eval_split fix; corrected full re-run pending as the first Phase-2 step.",
   "verdict": "KILL",
   "verdict_reason": "mean gain -0.0942 < 0.005",
   "kill": true,

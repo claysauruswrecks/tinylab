@@ -2995,8 +2995,10 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Runtime verification:** K19 + K20 smoke runs execute the fixed path end-to-end — the split
   prints `overlap 0.0028` (32-byte-window containment, well under the 0.01 ceiling), the K20 floor
   guard fires (`floor 3.5481 bpb`; arms do not beat it by ≥0.3 ⇒ INCONCLUSIVE "undertrained"), and
-  the wall-tok/s + floor fields land in the JSONs. Pre-fix result JSONs preserved as
-  `*_presplitfix.json`; results/ churn is excluded from this fix PR.
+  the wall-tok/s + floor fields land in the JSONs. Correction (review-feedback commit): no
+  `*_presplitfix.json` copies exist — the pre-fix Dec-29 result JSONs are preserved in git
+  history (tracked since their Dec-29 commit). results/ in this PR carries only status
+  annotations (provisional markers), never new run data.
 - **Zero K0–K10 regression:** no K0–K10 module references `neural_split`/`neural_eval_split`
   (grep-verified); `train_test_split` and `decide()` untouched; `finish()` sanitize+guard is a
   no-op on their finite payloads (K0 does not call `finish()` at all). K0 re-run reproduces the
@@ -3005,3 +3007,28 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
 - **Stale verdict JSONs:** the Dec-29 `k19`/`k20` result JSONs predate the split fix (battery step
   4: module mtime now newer ⇒ stale). Corrected full verdicts require a re-run — the first step
   when Phase 2 resumes. This PR opens the gate; it is not merged.
+
+## [2026-12-30] fix | Issue #7 review feedback: per-arm wall tok/s + provisional board marking
+
+- **Review (PR #9, must-fix items 1–4):** the wall tok/s numbers were not usable yet. (1)
+  `round(x, 1)` before division quantized short windows — the K19 smoke `inference_wall_tok_s
+  327680.0` was exactly 65536 / 0.2; (2) K20 reported one aggregate rate over all three arms,
+  hiding the Q-vs-P speed comparison that is a core result; (3) token counts ignored the
+  `EPOCHS = 2` passes; (4) the thread count lived only in `env`, not in the throughput block.
+- **Fixes:** all timing is now raw `time.perf_counter()` seconds; rounding happens only on the
+  final tok/s. New `harness.wall_tok_s_by_arm(...)` emits `{arm: {train_tok_s, infer_tok_s,
+  threads}}` — K20 times Q/P149/P64 separately (train and infer per arm, raw seed means), K19 a
+  single `net` arm whose `net_s` comes from a new additive `train_s` key in
+  `k4_hybrid.train_and_eval` (training loop only, eval excluded; K4/K21 callers read `["bpb"]`
+  only — verified). `train_tokens = EPOCHS * len(train)`; `threads = torch.get_num_threads()`
+  stamped inside every entry. Verdict math (bpb, `decide*`, floor gate) untouched.
+- **Tests:** +4 per-arm structure tests (exact math on fake arms, no-round-before-divide
+  regression, non-positive seconds → null, known-sleep sanity). **28/28 pass**.
+- **Should-fix (a) — provisional marking, approach chosen:** the Dec-29 K19/K20 verdict JSONs now
+  carry `"provisional": true` + reason; `rebuild_summary.py` propagates the flag;
+  `results/summary.json` was regenerated from the sources (diff: only the K19/K20 entries gained
+  the marker; counts unchanged — PASS 8 / KILL 8 / INCONCLUSIVE 1 / baseline 1 / errors 0). The
+  earlier log line claiming `*_presplitfix.json` preservation was factually wrong and is corrected
+  above; the pre-fix JSONs live in git history. Phase-2 re-runs overwrite the markers via
+  `finish()`.
+- **Deferred (reviewer OK):** full K0–K10 re-run; full-scale K19/K20 re-runs (first Phase-2 step).

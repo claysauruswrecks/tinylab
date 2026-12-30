@@ -237,6 +237,37 @@ def wall_tok_s(n_tokens: int, seconds: float) -> float:
     return n_tokens / seconds if seconds > 0 else float("nan")
 
 
+def wall_tok_s_by_arm(arm_train_s: dict, arm_infer_s: dict,
+                      train_tokens: int, infer_tokens: int,
+                      threads: int) -> dict:
+    """Per-arm wall tok/s block (issue #7 review items 1-4).
+
+    K20 compares three arms (Q / P149 / P64) and Q-vs-P speed is a core
+    result, so each arm is timed separately and reported as
+    ``{arm: {train_tok_s, infer_tok_s, threads}}``. K19 uses the same shape
+    with a single ``net`` arm.
+
+    Contract (the four review items, enforced here so K19/K20 stay thin):
+    - item 1: ``arm_train_s`` / ``arm_infer_s`` carry RAW perf_counter seconds
+      (aggregated over seeds before the call). Rounding happens only on the
+      final tok/s below — never on the seconds — so a 0.2 s window can no
+      longer quantize into a fake 327680 tok/s.
+    - item 3: ``train_tokens`` must already include the training epochs
+      (``EPOCHS * len(train)``), matching what the arm actually processed.
+    - item 4: ``threads`` is stamped inside every entry, not only in ``env``.
+    A non-positive duration yields a non-finite rate that finish()'s
+    sanitizer records as JSON null.
+    """
+    return {
+        arm: {
+            "train_tok_s": round(wall_tok_s(train_tokens, arm_train_s[arm]), 1),
+            "infer_tok_s": round(wall_tok_s(infer_tokens, arm_infer_s[arm]), 1),
+            "threads": threads,
+        }
+        for arm in arm_train_s
+    }
+
+
 def finish(name: str, payload: dict, verdict: str, reason: str) -> NoReturn:
     """The ONLY exit path for a test: write JSON, print VERDICT, sys.exit.
 
@@ -448,4 +479,15 @@ if __name__ == "__main__":
     vb, rb = decide_parity(gp_band, max_regression=0.03, kill_regression=0.05)
     assert vb == "INCONCLUSIVE", vb
     print("  decide_parity ok (tie PASS / regression KILL / nan KILL / band INCONCLUSIVE)")
+    # Issue #7 review items 1-4: per-arm wall tok/s structure. Raw seconds in,
+    # rounded tok/s out, threads stamped per entry, non-positive -> null.
+    block = wall_tok_s_by_arm({"Q": 0.1, "P": 0.2}, {"Q": 0.05, "P": 0.1},
+                              train_tokens=1000, infer_tokens=500, threads=12)
+    assert set(block) == {"Q", "P"}
+    assert block["Q"] == {"train_tok_s": 10000.0, "infer_tok_s": 10000.0, "threads": 12}
+    assert block["P"]["train_tok_s"] == 5000.0 and block["P"]["infer_tok_s"] == 5000.0
+    zb = wall_tok_s_by_arm({"Q": 0.0}, {"Q": -1.0}, 100, 100, 12)
+    zs, zhad = _sanitize_non_finite(zb)
+    assert zhad and zs["Q"]["train_tok_s"] is None and zs["Q"]["infer_tok_s"] is None
+    print("  wall_tok_s_by_arm ok (per-arm structure / raw-seconds / null on 0s)")
     print("OK")

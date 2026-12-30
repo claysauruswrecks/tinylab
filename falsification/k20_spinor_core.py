@@ -154,7 +154,7 @@ from falsification.harness import (
     finish,
     paired_gain,
     param_ratio,
-    wall_tok_s,
+    wall_tok_s_by_arm,
 )
 from falsification.su2_phases import qmul
 
@@ -600,6 +600,11 @@ def main() -> None:
     # ---- Part 2: neural arms ----------------------------------------------
     probe = corpus[:256]                     # 4 chunks; t=100 probe needs >= 101 bytes
     per_seed = []
+    # Raw per-arm perf_counter seconds (issue #7 review item 1: never divide by
+    # a rounded value). Kept out of the JSON rows -- those carry 1-dp display
+    # values -- the wall tok/s block below divides these raw seed means.
+    raw_train_s_by_seed: dict = {}
+    raw_infer_s_by_seed: dict = {}
     for seed in seeds:
         set_seed(seed)
         models = {
@@ -619,22 +624,31 @@ def main() -> None:
         # Architecture assertions on fresh models (plan pitfall: mixing).
         assertions = {name: run_arm_assertions(m, probe)
                       for name, m in models.items()}
-        t_train = time.time()
+        # Issue #7 review items 1-2: time EACH arm separately (Q-vs-P speed is
+        # a core result), raw perf_counter seconds. The payload divides these
+        # raw means into token counts; nothing rounded feeds the throughput math.
+        arm_train_s: dict[str, float] = {}
         for name, m in models.items():
+            t_arm = time.perf_counter()
             train_arm(m, train_arr, seed)
-        train_s = time.time() - t_train
+            arm_train_s[name] = time.perf_counter() - t_arm
+        raw_train_s_by_seed[seed] = arm_train_s
         row: dict = {"seed": seed, "params": {k: count_params(m)
                                               for k, m in models.items()},
                      "assertions": assertions,
-                     "train_s": round(train_s, 1)}
-        t_inf = time.time()
+                     "arm_train_s": {k: round(v, 1)
+                                     for k, v in arm_train_s.items()}}
+        arm_infer_s: dict[str, float] = {}
         for name, m in models.items():
+            t_arm = time.perf_counter()
             bpb, drift = eval_arm(m, test_arr)
+            arm_infer_s[name] = time.perf_counter() - t_arm
             row[f"bpb_{name}"] = round(bpb, 4)
             if name == "Q":
                 row["q_norm_drift"] = drift
                 row["norm_ok"] = bool(drift < NORM_TOL)
-        row["inf_s"] = round(time.time() - t_inf, 1)
+        raw_infer_s_by_seed[seed] = arm_infer_s
+        row["arm_infer_s"] = {k: round(v, 1) for k, v in arm_infer_s.items()}
         per_seed.append(row)
         print(f"seed {seed}: Q={row['bpb_Q']:.4f} | P149={row['bpb_P149']:.4f} "
               f"| P64={row['bpb_P64']:.4f} "
@@ -749,14 +763,18 @@ def main() -> None:
             "verdict gate.",
         ],
         "smoke": args.smoke,
-        # Issue #7 task 4: wall-clock throughput at the fixed 12 torch
-        # threads. Three arms (Q, P149, P64) train/eval per seed; a zero
-        # elapsed time gives a non-finite rate that finish() sanitizes to
-        # null, so no extra guard is needed here.
-        "train_wall_tok_s": round(wall_tok_s(len(train_arr) * len(models),
-                                             mean("train_s")), 1),
-        "inference_wall_tok_s": round(wall_tok_s(len(test_arr) * len(models),
-                                                 mean("inf_s")), 1),
+        # Issue #7 review items 1-4: per-arm wall tok/s. Each arm timed
+        # separately (item 2); raw perf_counter seed means (item 1); train
+        # tokens count all EPOCHS passes (item 3); threads stamped per entry
+        # (item 4). A non-positive window -> null via finish()'s sanitizer.
+        "wall_tok_s": wall_tok_s_by_arm(
+            {arm: sum(raw_train_s_by_seed[s][arm] for s in seeds) / len(seeds)
+             for arm in raw_train_s_by_seed[seeds[0]]},
+            {arm: sum(raw_infer_s_by_seed[s][arm] for s in seeds) / len(seeds)
+             for arm in raw_infer_s_by_seed[seeds[0]]},
+            train_tokens=EPOCHS * len(train_arr), infer_tokens=len(test_arr),
+            threads=torch.get_num_threads(),
+        ),
         "floor": {
             "model": "order-2 byte count model, Laplace alpha=1.0",
             "bpb": round(floor_bpb, 4),

@@ -63,13 +63,21 @@ def main() -> int:
             status = VERDICT_TO_STATUS.get(verdict, "error")
             reason = data.get("verdict_reason", "")
         counts[status] = counts.get(status, 0) + 1
-        results[str(k)] = {
+        entry = {
             "status": status,
             "module": module,
             "verdict": verdict,
             "verdict_reason": reason,
             "elapsed_s": data.get("elapsed_s"),
         }
+        # Issue #7 review item (a): a source verdict JSON can carry
+        # "provisional" (+ reason) while a corrected re-run is pending
+        # (e.g. the Dec-29 K19/K20 verdicts, computed pre-split-fix).
+        # Propagate it so the board never shows a stale verdict as clean.
+        if data.get("provisional"):
+            entry["provisional"] = True
+            entry["provisional_reason"] = data.get("provisional_reason", "")
+        results[str(k)] = entry
         print(f"  K{k:>2d} ({module}): {status.upper()}")
 
     summary = {

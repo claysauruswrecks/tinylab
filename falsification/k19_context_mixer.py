@@ -131,9 +131,10 @@ from falsification.harness import (
     decide,
     finish,
     paired_gain,
-    wall_tok_s,
+    wall_tok_s_by_arm,
 )
 from falsification.k4_hybrid import (
+    EPOCHS,
     NetOnly,
     create_standard_model,
     iterate_chunks,
@@ -469,14 +470,17 @@ def run_seed(seed: int, cfg, full_arr: np.ndarray,
     torch.manual_seed(seed)
 
     # --- Net-only training (same protocol as K4-big: zeros mem logits) ---
-    t_net = time.time()
+    # issue #7 review item 3: train_and_eval returns the training-only wall
+    # time (train_s, raw perf_counter seconds), so net_s no longer includes the
+    # eval pass or the model build. The payload multiplies the token count by
+    # EPOCHS to match what the net actually processed.
     torch.manual_seed(seed)
     net_model = NetOnly(create_standard_model())
     zeros_train = torch.zeros(net_train_tokens.shape[0], 256)
     zeros_test = torch.zeros(test_tokens.shape[0], 256)
     net_res = train_and_eval(net_model, net_train_tokens, test_tokens,
                              zeros_train, zeros_test)
-    net_s = time.time() - t_net
+    net_s = net_res["train_s"]
     net_model.eval()
 
     ckpt_sha = None
@@ -489,16 +493,21 @@ def run_seed(seed: int, cfg, full_arr: np.ndarray,
     # --- Frozen-net log-probs (batched; covered positions only) ---
     net_logp_train, n_covered_train = frozen_net_logp(
         net_model, net_train_tokens, int(cfg.net_batch_chunks))
-    t_inf = time.time()
+    # issue #7 review item 1: perf_counter, keep RAW seconds (no rounding
+    # before the throughput division in the payload).
+    t_inf = time.perf_counter()
     net_logp_test, n_covered_test = frozen_net_logp(
         net_model, test_tokens, int(cfg.net_batch_chunks))
-    inf_s = time.time() - t_inf  # test-window net inference (issue #7 wall tok/s)
+    inf_s = time.perf_counter() - t_inf  # test-window net inference
 
     targets_train = net_train_tokens[1:1 + n_covered_train]
     targets_test = test_tokens[1:1 + n_covered_test]
 
-    result = {"seed": seed, "net_bpb": net_res["bpb"], "net_s": round(net_s, 1),
-              "inf_s": round(inf_s, 1), "ckpt_sha256": ckpt_sha}
+    # Raw perf_counter seconds (issue #7 review item 1): the payload divides
+    # these into token counts. per_seed rounds them to 4 dp for display only;
+    # the throughput math never sees a rounded value.
+    result = {"seed": seed, "net_bpb": net_res["bpb"], "net_s": net_s,
+              "inf_s": inf_s, "ckpt_sha256": ckpt_sha}
 
     for tag, mem, test_feats in (
         ("strong", mem_strong, test_feats_strong),
@@ -750,12 +759,16 @@ def main() -> None:
             "Conditions are identical across arms A/B/C.",
         ],
         "smoke": args.smoke,
-        # Issue #7 task 4: wall-clock throughput at the fixed 12 torch threads.
-        # train = net-train slice tokens / net training seconds; inference =
-        # test-slice tokens / test-window net forward seconds. nan (-> null via
-        # finish()'s sanitizer) if a phase had no positive time.
-        "train_wall_tok_s": round(wall_tok_s(len(net_train), mean("net_s")), 1),
-        "inference_wall_tok_s": round(wall_tok_s(len(test), mean("inf_s")), 1),
+        # Issue #7 review items 1-4: per-arm wall tok/s. Raw perf_counter seed
+        # means (item 1); train tokens include EPOCHS (item 3); threads stamped
+        # per entry (item 4). Single "net" arm: train = net-train slice x EPOCHS
+        # / training-only seconds, infer = test slice / test-window net forward
+        # seconds. A non-positive phase -> null via finish()'s sanitizer.
+        "wall_tok_s": wall_tok_s_by_arm(
+            {"net": mean("net_s")}, {"net": mean("inf_s")},
+            train_tokens=EPOCHS * len(net_train), infer_tokens=len(test),
+            threads=torch.get_num_threads(),
+        ),
         "elapsed_s": round(elapsed, 1),
     }
     finish(result_name, _sanitize(payload), verdict, reason)

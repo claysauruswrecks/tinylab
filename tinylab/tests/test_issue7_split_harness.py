@@ -11,6 +11,9 @@ Covers the three Phase-0a bugs and the shared helpers added to fix them:
      that carries non-finite metrics.
   3. harness.decide_parity — a parity verdict for tie hypotheses, with
      harness.decide()'s improve-rule default left untouched.
+  4. harness.wall_tok_s / wall_tok_s_by_arm — per-arm wall tok/s (review
+     items 1-4): raw seconds in, epochs counted, threads stamped per entry,
+     rounding only on the final rate.
 
 Run:  uv run pytest tinylab/tests/test_issue7_split_harness.py
 """
@@ -242,6 +245,76 @@ def test_decide_floor_exact_margin_clears():
     # Powers of two keep the subtraction exact in binary floating point.
     verdict, _ = H.decide_floor("KILL", "x", 4.0, {"Q": 3.0}, 1.0)
     assert verdict == "KILL"
+
+
+# ---------------------------------------------------------------------------
+# Review item b — wall tok/s per-arm structure (issue #7 review items 1-4)
+# ---------------------------------------------------------------------------
+
+def test_wall_tok_s_by_arm_structure_and_math():
+    # Fake arms with known raw seconds; three arms mirror K20's Q/P149/P64
+    # shape. Inputs are exact, so with the helper's 1-dp rounding the rates
+    # must be exact too.
+    block = H.wall_tok_s_by_arm(
+        {"Q": 0.1, "P149": 0.2, "P64": 0.05},
+        {"Q": 0.05, "P149": 0.1, "P64": 0.025},
+        train_tokens=1000, infer_tokens=500, threads=12,
+    )
+    assert set(block) == {"Q", "P149", "P64"}
+    for arm in ("Q", "P149", "P64"):
+        entry = block[arm]
+        assert set(entry) == {"train_tok_s", "infer_tok_s", "threads"}
+        assert entry["threads"] == 12          # item 4: stamped per entry
+    assert block["Q"]["train_tok_s"] == 10000.0
+    assert block["Q"]["infer_tok_s"] == 10000.0
+    assert block["P149"]["train_tok_s"] == 5000.0
+    assert block["P64"]["train_tok_s"] == 20000.0
+
+
+def test_wall_tok_s_by_arm_no_round_before_divide():
+    # Item 1 regression: a ~0.2 s window must NOT quantize. The old code
+    # stored round(inf_s, 1) = 0.2 and reported 65536/0.2 = 327680.0; with
+    # raw seconds the rate reflects the true duration instead.
+    raw = 0.234567
+    block = H.wall_tok_s_by_arm({"net": raw}, {"net": raw},
+                                train_tokens=65536, infer_tokens=65536,
+                                threads=12)
+    want = round(65536 / raw, 1)
+    assert block["net"]["train_tok_s"] == want
+    assert block["net"]["infer_tok_s"] == want
+    assert block["net"]["train_tok_s"] != 327680.0
+
+
+def test_wall_tok_s_by_arm_non_positive_seconds_are_nan():
+    # finish()'s sanitizer turns these into JSON null; the helper itself
+    # must not raise or silently divide by zero.
+    import math
+    block = H.wall_tok_s_by_arm({"Q": 0.0, "P": -1.0},
+                                {"Q": 0.5, "P": 0.5},
+                                train_tokens=100, infer_tokens=100, threads=12)
+    assert math.isnan(block["Q"]["train_tok_s"])
+    assert math.isnan(block["P"]["train_tok_s"])
+    sanitized, had = _sanitize_non_finite(block)
+    assert had
+    assert sanitized["Q"]["train_tok_s"] is None
+    assert sanitized["P"]["train_tok_s"] is None
+    assert sanitized["Q"]["infer_tok_s"] == 200.0
+
+
+def test_wall_tok_s_by_arm_known_sleep():
+    # Reviewer's suggestion: a fake arm with a known sleep. sleep() waits AT
+    # LEAST the requested time, so the rate has a hard upper bound (20000 for
+    # 1000 tokens / 0.05 s); the lower bound is loose enough to survive
+    # scheduler noise but still proves the rate comes from a real clock.
+    import time
+    t0 = time.perf_counter()
+    time.sleep(0.05)
+    elapsed = time.perf_counter() - t0
+    block = H.wall_tok_s_by_arm({"fake": elapsed}, {"fake": elapsed / 2},
+                                train_tokens=1000, infer_tokens=1000,
+                                threads=12)
+    assert 500.0 < block["fake"]["train_tok_s"] <= 20000.1
+    assert block["fake"]["infer_tok_s"] <= 2 * block["fake"]["train_tok_s"] + 0.2
 
 
 def _k20():
