@@ -32,6 +32,7 @@ this re-tests on the stronger cm harness.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -64,6 +65,9 @@ g_worse = _thr["worse_margin"]
 POST_SWITCH_BYTES = 100 * 1024          # 100 KB post-switch window
 BUDGET = 50_331_648                     # 48 MiB — the C1 reference budget
 CODE_BYTES = 4 * 1024 * 1024            # code corpus cap (matches K1)
+
+# Memory/C test — smoke only per plan §2.3 (issue #17).
+TIERS = ("smoke",)
 
 # C1 backdrop: fixed table, no grow/tags/door/dual/extra. Only CAP/DECAY vary.
 BASE_KW = dict(grow=0, start=0, tags=0, door=0, dual=0, extra=0)
@@ -101,6 +105,28 @@ def run_metric(corpus: bytes, holdout: float, env: dict) -> float:
 
 
 def main() -> None:
+    # Issue #17 task 3a guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k12_count_decay_sweep",
+            {"test": "k12_count_decay_sweep",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; it declares smoke only per plan section 2.3 "
+            "(issue #17)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     t0 = time.time()
     streams = switch_streams()
 

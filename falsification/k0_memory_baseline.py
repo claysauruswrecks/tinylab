@@ -59,11 +59,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 
 from falsification.data import load_corpus, overlap_fraction, set_seed, train_test_split
+from falsification.harness import finish
 from falsification.memory_model import CountMemory, HashNGramBaseline
 
 SEED = 42
 TEST_BYTES = 256 * 1024  # held-out tail of the corpus
 KILL_BPB = 2.0  # neural-net threshold from the plan
+
+# Memory/C test — smoke only per plan §2.3 (issue #17).
+TIERS = ("smoke",)
 
 
 def run_line1(train: bytes, test: bytes) -> dict:
@@ -159,6 +163,28 @@ def run_line2(train: bytes, test: bytes) -> dict:
 
 
 def main() -> None:
+    # Issue #17 task 3a guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k0_memory_baseline",
+            {"test": "k0_memory_baseline",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; it declares smoke only per plan section 2.3 "
+            "(issue #17)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     print("=" * 70)
     print("K0: Memory-only baseline — counting memory on real held-out text")
     print("=" * 70)

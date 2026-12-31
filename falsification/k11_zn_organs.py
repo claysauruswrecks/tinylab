@@ -44,6 +44,7 @@ the mixer like any other context. No C changes needed.
 """
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -62,6 +63,9 @@ prose_target = _thr["prose_target"]
 code_target = _thr["code_target"]
 kill_below = _thr["kill_below"]
 holdout = _thr["holdout"]
+
+# Memory/C test — smoke only per plan §2.3 (issue #17).
+TIERS = ("smoke",)
 
 # --- harness configuration ---------------------------------------------------
 BUDGET = 50_331_648  # C1 reference budget (plan §8); same for both arms
@@ -119,6 +123,28 @@ def run_domain(streams: list) -> list:
 
 
 def main() -> None:
+    # Issue #17 task 3a guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k11_zn_organs",
+            {"test": "k11_zn_organs",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; it declares smoke only per plan section 2.3 "
+            "(issue #17)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     t0 = time.time()
 
     # prose domain: three corpus rotations, full stream each

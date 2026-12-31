@@ -54,6 +54,9 @@ CAPS = (30, 60, 120, 255)  # per-slot count caps; None (inf) is the control
 PASS_GAIN = 0.005          # plan §5 K1: PASS if mean gain >= 0.005 + above noise
 CODE_BYTES = 4 * 1024 * 1024
 
+# Memory/C test — smoke only per plan §2.3 (issue #17).
+TIERS = ("smoke",)
+
 
 def switch_pairs() -> list[tuple[str, bytes, bytes]]:
     """The plan's three topic-switch pairs, used as K1's 'seeds' (§5 K1)."""
@@ -147,6 +150,28 @@ def run_arm(domain_a: bytes, domain_b: bytes, count_cap: int | None,
 
 
 def main() -> None:
+    # Issue #17 task 3a guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k1_count_cap_decay",
+            {"test": "k1_count_cap_decay",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; it declares smoke only per plan section 2.3 "
+            "(issue #17)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     print("=" * 70)
     print("K1: Count cap / decay at topic switch (plan §5: gain over cap arms)")
     print("=" * 70)

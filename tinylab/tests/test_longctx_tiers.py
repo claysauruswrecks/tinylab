@@ -749,3 +749,73 @@ def test_run_phase_in_child_reports_child_exception_as_error():
     assert result["peak_rss_bytes"] is not None
     assert result["error"] is not None
     assert "ValueError" in result["error"]
+
+
+# ===========================================================================
+# Issue #17 task 3a — memory/C tests declare smoke only (plan section 2.3)
+# ===========================================================================
+#
+# The eight memory/C tests (K0, K1, K2, K11, K12, K13, K21, K22) declare
+# TIERS = ("smoke",). A request for any other tier must produce a result
+# with tier_status "not_applicable" and exit 3 (INCONCLUSIVE) — never 0.
+# The requested tier arrives through the FALSIFICATION_TIER env variable
+# (the delivery channel run_all sets, plan section 2.2), so the guard in
+# each test reads the env.
+
+_SMOKE_ONLY_MODULES = (
+    "k0_memory_baseline",
+    "k1_count_cap_decay",
+    "k2_replay_vs_patch",
+    "k11_zn_organs",
+    "k12_count_decay_sweep",
+    "k13_replay_text_patch",
+    "k21_tagged_growth",
+    "k22_doorkeeper",
+)
+
+
+def test_k0_not_applicable_exit3(tmp_path, monkeypatch):
+    # Requesting 16k for K0 (a smoke-only test) must exit 3 with a result
+    # whose tier_status is "not_applicable". The guard must fire before any
+    # corpus or training work, so this test runs in well under a second.
+    monkeypatch.setenv("FALSIFICATION_TIER", "16k")
+    # Redirect the results the same way the task-2 tests do: finish()
+    # writes through harness.RESULTS, and the Path factory keeps any stray
+    # write out of the real falsification/results/ directory.
+    monkeypatch.setattr(H, "RESULTS", tmp_path)
+    import falsification.k0_memory_baseline as K0
+    monkeypatch.setattr(K0, "Path", _redirected_path_factory(tmp_path))
+
+    # Safety net: if the guard ever stops firing first, this sentinel makes
+    # the test fail fast with a clear message instead of loading corpora.
+    def _no_corpus(*args, **kwargs):
+        raise AssertionError(
+            "corpus loading must not run — the tier guard must fire first"
+        )
+
+    monkeypatch.setattr(K0, "load_corpus", _no_corpus)
+
+    with pytest.raises(SystemExit) as excinfo:
+        K0.main()
+    assert excinfo.value.code == 3
+    out = tmp_path / "k0_memory_baseline__16k.json"
+    assert out.exists()
+    data = json.loads(out.read_text())
+    assert data["tier_status"] == "not_applicable"
+    # Tier stamp: the first requested non-smoke tier, with its context
+    # length from the tier table.
+    assert data["tier"] == "16k"
+    assert data["context_length"] == T.TIERS["16k"].context_length == 16_384
+    assert data["verdict"] == "INCONCLUSIVE"
+
+
+def test_smoke_only_tests_declare_smoke_tiers():
+    # Each memory/C test declares TIERS = ("smoke",), and every declared
+    # tier exists in falsification.tiers.TIERS. Imports are lazy (inside
+    # the test) so one broken module fails this one test, not the file.
+    import importlib
+    for name in _SMOKE_ONLY_MODULES:
+        mod = importlib.import_module(f"falsification.{name}")
+        assert mod.TIERS == ("smoke",), name
+        for tier in mod.TIERS:
+            assert tier in T.TIERS, (name, tier)
