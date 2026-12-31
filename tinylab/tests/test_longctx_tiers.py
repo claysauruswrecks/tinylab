@@ -283,3 +283,469 @@ class TestLoadHfHoldout:
                 repo=HF_REPO, revision=HF_REVISION, config=HF_CONFIG,
                 n_bytes=10**12,
             )
+
+
+# ===========================================================================
+# Issue #17 task 2 — tier plumbing in harness.py + run_all.py (additive)
+# ===========================================================================
+#
+# Imports for the task-2 section only (the task-1 tests above stay untouched):
+import functools  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import signal  # noqa: E402
+import time  # noqa: E402
+
+import falsification.harness as H  # noqa: E402
+import falsification.run_all as RA  # noqa: E402
+
+
+def _redirected_path_factory(root: Path):
+    """Return a Path stand-in that puts every path under ``root``.
+
+    run_all.main() computes its results directory inline as
+    ``Path(__file__).parent / "results"``. Tests swap run_all's ``Path``
+    for this factory so that even if a guard fails, nothing is ever
+    written into the real falsification/results/ directory.
+    """
+    def fake_path(p):
+        return root / "redirected" / Path(p).name
+    return fake_path
+
+
+# ---------------------------------------------------------------------------
+# Plan section 2.7 — verdict-combination helper (harness.combine_tier_verdicts)
+# ---------------------------------------------------------------------------
+
+def test_combine_kill_if_either_production_tier_kills():
+    # Rule 3: KILL if either production tier (16k, 128k) is KILL.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS"},
+        "128k": {"verdict": "KILL"},
+    })
+    assert r["production_verdict"] == "KILL"
+    assert r["exit_code"] == H.EXIT["KILL"] == 1
+    # Symmetric case.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "KILL"},
+        "128k": {"verdict": "PASS"},
+    })
+    assert r["production_verdict"] == "KILL"
+    # Both KILL stays KILL.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "KILL"},
+        "128k": {"verdict": "KILL"},
+    })
+    assert r["production_verdict"] == "KILL"
+
+
+def test_combine_pass_only_if_both_production_tiers_pass():
+    # Rule 3: PASS only if both production tiers PASS.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS"},
+        "128k": {"verdict": "PASS"},
+    })
+    assert r["production_verdict"] == "PASS"
+    assert r["exit_code"] == H.EXIT["PASS"] == 0
+    # One PASS + one INCONCLUSIVE is INCONCLUSIVE, never PASS.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS"},
+        "128k": {"verdict": "INCONCLUSIVE"},
+    })
+    assert r["production_verdict"] == "INCONCLUSIVE"
+    assert r["exit_code"] == H.EXIT["INCONCLUSIVE"] == 3
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "INCONCLUSIVE"},
+        "128k": {"verdict": "PASS"},
+    })
+    assert r["production_verdict"] == "INCONCLUSIVE"
+
+
+def test_combine_inconclusive_tier_status_folds_to_inconclusive():
+    # Edge rule (§2.7): a tier that did not run cleanly counts as
+    # INCONCLUSIVE in the combination, whatever verdict it carried.
+    for status in ("not_applicable", "timeout", "oom", "untrained"):
+        r = H.combine_tier_verdicts({
+            "16k": {"verdict": "PASS", "tier_status": status},
+            "128k": {"verdict": "PASS"},
+        })
+        assert r["production_verdict"] == "INCONCLUSIVE", status
+        assert r["effective"]["16k"] == "INCONCLUSIVE", status
+        # Even a carried KILL folds to INCONCLUSIVE when the tier did not
+        # run cleanly (the tier produced no usable measurement).
+        r = H.combine_tier_verdicts({
+            "16k": {"verdict": "KILL", "tier_status": status},
+            "128k": {"verdict": "PASS"},
+        })
+        assert r["production_verdict"] == "INCONCLUSIVE", status
+    # A production tier missing from the input did not run: it can never
+    # support PASS either.
+    r = H.combine_tier_verdicts({"16k": {"verdict": "PASS"}})
+    assert r["production_verdict"] == "INCONCLUSIVE"
+    assert "missing" in r["production_reason"]
+
+
+def test_combine_measured_1m_kill_does_not_change_production_verdict():
+    # Rule 4: the 1m tier is the bonus; a measured 1m KILL is reported but
+    # does not change the production verdict.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS"},
+        "128k": {"verdict": "PASS"},
+        "1m": {"verdict": "KILL"},
+    })
+    assert r["production_verdict"] == "PASS"
+    assert r["exit_code"] == 0
+    assert r["bonus_1m"] is not None
+    assert r["bonus_1m"]["verdict"] == "KILL"
+    assert "does not change the production verdict" in r["bonus_1m"]["note"]
+
+
+def test_combine_extrapolated_1m_never_passes():
+    # §2.6 rule 3: an extrapolated result can never PASS, so an
+    # extrapolated 1m PASS is downgraded to INCONCLUSIVE in the bonus.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS"},
+        "128k": {"verdict": "PASS"},
+        "1m": {"verdict": "PASS", "extrapolated": True},
+    })
+    assert r["production_verdict"] == "PASS"
+    assert r["bonus_1m"]["verdict"] == "INCONCLUSIVE"
+    # A measured (not extrapolated) 1m PASS stays PASS in the bonus.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS"},
+        "128k": {"verdict": "PASS"},
+        "1m": {"verdict": "PASS", "extrapolated": False},
+    })
+    assert r["bonus_1m"]["verdict"] == "PASS"
+    # No 1m tier at all: bonus report is None.
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS"},
+        "128k": {"verdict": "PASS"},
+    })
+    assert r["bonus_1m"] is None
+
+
+def test_combine_keeps_mixed_results_never_averages():
+    # Rule 5: mixed results are kept as-is. The effective map exposes every
+    # input tier's effective verdict untouched.
+    r = H.combine_tier_verdicts({
+        "smoke": {"verdict": "PASS"},
+        "16k": {"verdict": "INCONCLUSIVE"},
+        "128k": {"verdict": "KILL"},
+        "1m": {"verdict": "PASS"},
+    })
+    assert r["effective"] == {
+        "smoke": "PASS",
+        "16k": "INCONCLUSIVE",
+        "128k": "KILL",
+        "1m": "PASS",
+    }
+    assert r["production_verdict"] == "KILL"
+
+
+def test_combine_rejects_unknown_tier_verdict_or_status():
+    # Programmer errors raise ValueError (distinct from the never-crash
+    # tier_status rule, which is about run results, not bad call sites).
+    with pytest.raises(ValueError, match="unknown tier"):
+        H.combine_tier_verdicts({"64k": {"verdict": "PASS"}, "128k": {"verdict": "PASS"}})
+    with pytest.raises(ValueError, match="unknown verdict"):
+        H.combine_tier_verdicts({"16k": {"verdict": "MAYBE"}, "128k": {"verdict": "PASS"}})
+    with pytest.raises(ValueError, match="unknown tier_status"):
+        H.combine_tier_verdicts({"16k": {"verdict": "PASS", "tier_status": "weird"},
+                                 "128k": {"verdict": "PASS"}})
+
+
+# ---------------------------------------------------------------------------
+# Plan section 2.7 rule 6 — finish() filenames, stamps, exit codes
+# ---------------------------------------------------------------------------
+
+_SMOKE_FINISH_KEYS = {
+    "metric",  # the caller's payload key
+    "verdict", "verdict_reason", "kill", "had_non_finite",
+    "git_commit", "env", "elapsed_s",
+}
+
+
+def test_finish_smoke_writes_legacy_filename_and_unchanged_shape(tmp_path, monkeypatch):
+    # Smoke keeps results/<test>.json EXACTLY as today: same filename and
+    # the same key set (no tier stamp fields leak into smoke output).
+    monkeypatch.setattr(H, "RESULTS", tmp_path)
+    with pytest.raises(SystemExit) as excinfo:
+        H.finish("k_shape", {"metric": 1.0}, "PASS", "all good")
+    assert excinfo.value.code == 0
+    assert (tmp_path / "k_shape.json").exists()
+    assert not (tmp_path / "k_shape__smoke.json").exists()
+    data = json.loads((tmp_path / "k_shape.json").read_text())
+    assert set(data.keys()) == _SMOKE_FINISH_KEYS
+    for tier_key in ("tier", "context_length", "tier_status", "extrapolated",
+                     "data_rule", "n_eval", "overlap", "provenance"):
+        assert tier_key not in data
+
+
+def test_finish_non_smoke_writes_tier_filename_and_stamps(tmp_path, monkeypatch):
+    # Any other tier writes results/<test>__<tier>.json with the tier
+    # stamps from plan §2.2 / task 2.
+    monkeypatch.setattr(H, "RESULTS", tmp_path)
+    with pytest.raises(SystemExit) as excinfo:
+        H.finish(
+            "k_tier", {"metric": 1.0}, "PASS", "all good",
+            tier="16k",
+            data_rule=T.DATA_RULE_GUTENBERG_INBOOK,
+            n_eval=2,
+            overlap={"frac": 0.0},
+            provenance={"source": "unit-test"},
+        )
+    assert excinfo.value.code == 0
+    assert (tmp_path / "k_tier__16k.json").exists()
+    assert not (tmp_path / "k_tier.json").exists()
+    data = json.loads((tmp_path / "k_tier__16k.json").read_text())
+    assert data["tier"] == "16k"
+    assert data["context_length"] == T.TIERS["16k"].context_length == 16_384
+    assert data["tier_status"] == "ok"
+    assert data["extrapolated"] is False
+    assert data["data_rule"] == T.DATA_RULE_GUTENBERG_INBOOK
+    assert data["n_eval"] == 2
+    assert data["overlap"] == {"frac": 0.0}
+    assert data["provenance"] == {"source": "unit-test"}
+    # The smoke-equivalent base keys are still present.
+    assert data["verdict"] == "PASS"
+    assert data["kill"] is False
+    assert data["had_non_finite"] is False
+
+
+def test_finish_non_smoke_defaults_n_eval_to_tiers_n_eval(tmp_path, monkeypatch):
+    # n_eval=None falls back to the tier table constant (plan §2.4 rule 2).
+    monkeypatch.setattr(H, "RESULTS", tmp_path)
+    with pytest.raises(SystemExit):
+        H.finish("k_neval", {"metric": 1.0}, "INCONCLUSIVE", "seeded once", tier="128k")
+    data = json.loads((tmp_path / "k_neval__128k.json").read_text())
+    assert data["n_eval"] == T.N_EVAL == 4
+    assert data["context_length"] == 131_072
+
+
+def test_finish_tier_that_did_not_run_cleanly_is_inconclusive_exit3(
+    tmp_path, monkeypatch
+):
+    # §2.6 rule 5: timeout / oom / not_applicable / untrained -> the tier
+    # result is INCONCLUSIVE and exit 3. Never crash, never write PASS —
+    # even when the caller passed verdict="PASS".
+    monkeypatch.setattr(H, "RESULTS", tmp_path)
+    cases = [
+        ("k_to", "timeout"),
+        ("k_oom", "oom"),
+        ("k_na", "not_applicable"),
+        ("k_untrained", "untrained"),
+    ]
+    for name, status in cases:
+        with pytest.raises(SystemExit) as excinfo:
+            H.finish(name, {"metric": 1.0}, "PASS", "caller thought it passed",
+                     tier="16k", tier_status=status)
+        assert excinfo.value.code == 3, status
+        data = json.loads((tmp_path / f"{name}__16k.json").read_text())
+        assert data["verdict"] == "INCONCLUSIVE", status
+        assert data["tier_status"] == status, status
+        assert "did not run cleanly" in data["verdict_reason"], status
+
+
+def test_finish_rejects_unknown_tier_or_status(tmp_path, monkeypatch):
+    monkeypatch.setattr(H, "RESULTS", tmp_path)
+    with pytest.raises(ValueError, match="unknown tier"):
+        H.finish("k_bad", {"metric": 1.0}, "PASS", "x", tier="64k")
+    with pytest.raises(ValueError, match="unknown tier_status"):
+        H.finish("k_bad", {"metric": 1.0}, "PASS", "x", tier="16k",
+                 tier_status="weird")
+
+
+def test_smoke_only_exit_codes_are_todays_codes(tmp_path, monkeypatch):
+    # Smoke-only runs keep today's exit codes (PASS 0, KILL 1,
+    # INCONCLUSIVE 3) — the multi-tier exit-code rule only applies when
+    # combine_tier_verdicts is used (plan §2.7 rule 6).
+    monkeypatch.setattr(H, "RESULTS", tmp_path)
+    expectations = [
+        ("k_pass", "PASS", 0),
+        ("k_kill", "KILL", 1),
+        ("k_inc", "INCONCLUSIVE", 3),
+    ]
+    for name, verdict, code in expectations:
+        with pytest.raises(SystemExit) as excinfo:
+            H.finish(name, {"metric": 1.0}, verdict, "unit test")
+        assert excinfo.value.code == code, verdict
+        assert (tmp_path / f"{name}.json").exists()
+
+
+def test_multi_tier_exit_code_is_production_verdict_code():
+    # The multi-tier exit code equals the production-verdict exit code
+    # (combine_tier_verdicts["exit_code"]), for all three verdicts.
+    r = H.combine_tier_verdicts({"16k": {"verdict": "PASS"},
+                                 "128k": {"verdict": "PASS"}})
+    assert r["exit_code"] == H.EXIT["PASS"]
+    r = H.combine_tier_verdicts({"16k": {"verdict": "KILL"},
+                                 "128k": {"verdict": "INCONCLUSIVE"}})
+    assert r["exit_code"] == H.EXIT["KILL"]
+    r = H.combine_tier_verdicts({"16k": {"verdict": "PASS"},
+                                 "128k": {"verdict": "INCONCLUSIVE"}})
+    assert r["exit_code"] == H.EXIT["INCONCLUSIVE"]
+
+
+def test_status_by_exit_unchanged_and_64_absent():
+    # Hard constraint: STATUS_BY_EXIT keeps its exact contents and exit
+    # code 64 (EX_USAGE) stays OUT of it, so a usage error can never be
+    # misread as a verdict (plan §2.2 S4; the legacy 2 -> inconclusive
+    # mapping at run_all.py stays as-is).
+    assert RA.STATUS_BY_EXIT == {0: "passed", 1: "killed", 3: "inconclusive",
+                                 2: "inconclusive"}
+    assert 64 not in RA.STATUS_BY_EXIT
+
+
+# ---------------------------------------------------------------------------
+# Plan section 2.2 (S4) — run_all parse-time conflict check, exit 64
+# ---------------------------------------------------------------------------
+
+def test_conflict_check_fires_before_any_test_or_result_json(tmp_path, monkeypatch):
+    # --smoke combined with a non-smoke tier must exit 64 AT PARSE TIME:
+    # before any test runs (run_test sentinel proves it) and before any
+    # result JSON is written (the redirected results dir stays empty).
+    monkeypatch.setattr(RA, "Path", _redirected_path_factory(tmp_path))
+    ran = []
+
+    def sentinel_run_test(test_num):
+        ran.append(test_num)
+        raise AssertionError("run_test must not run on a usage error")
+
+    monkeypatch.setattr(RA, "run_test", sentinel_run_test)
+    monkeypatch.setattr(sys, "argv", ["run_all.py", "--smoke", "--tier", "16k"])
+    monkeypatch.delenv("FALSIFICATION_TIER", raising=False)
+
+    with pytest.raises(SystemExit) as excinfo:
+        RA.main()
+    assert excinfo.value.code == 64
+    assert ran == []
+    # No result file (not even the directory) was created anywhere.
+    assert not (tmp_path / "redirected" / "results").exists()
+    assert not (tmp_path / "redirected").exists()
+
+
+def test_conflict_check_stderr_message(tmp_path, monkeypatch, capsys):
+    # The usage error is printed to stderr before exiting 64.
+    monkeypatch.setattr(RA, "Path", _redirected_path_factory(tmp_path))
+
+    def must_not_run(test_num):
+        raise AssertionError("run_test must not run on a usage error")
+
+    monkeypatch.setattr(RA, "run_test", must_not_run)
+    monkeypatch.setattr(sys, "argv", ["run_all.py", "--smoke", "--tier", "128k,1m"])
+    monkeypatch.delenv("FALSIFICATION_TIER", raising=False)
+    with pytest.raises(SystemExit) as excinfo:
+        RA.main()
+    assert excinfo.value.code == 64
+    captured = capsys.readouterr()
+    assert "usage error" in captured.err
+    assert "--smoke" in captured.err
+
+
+def test_unknown_tier_exits_64_at_parse_time(tmp_path, monkeypatch):
+    # An unknown tier name is also a parse-time usage error with exit 64
+    # (ValueError branch), before any test runs.
+    monkeypatch.setattr(RA, "Path", _redirected_path_factory(tmp_path))
+    ran = []
+    monkeypatch.setattr(RA, "run_test",
+                        lambda n: ran.append(n) or {"status": "passed"})
+    monkeypatch.setattr(sys, "argv", ["run_all.py", "--tier", "bogus"])
+    monkeypatch.delenv("FALSIFICATION_TIER", raising=False)
+    with pytest.raises(SystemExit) as excinfo:
+        RA.main()
+    assert excinfo.value.code == 64
+    assert ran == []
+
+
+def test_compatible_tier_passes_check_and_sets_env(tmp_path, monkeypatch):
+    # A non-conflicting --tier passes the parse-time check and the resolved
+    # tier is delivered to in-process tests via FALSIFICATION_TIER (plan
+    # §2.2 / M4). --only 999 matches no registered test, so the run loop
+    # executes nothing and the suite exits 0.
+    monkeypatch.setattr(RA, "Path", _redirected_path_factory(tmp_path))
+    monkeypatch.setenv("FALSIFICATION_TIER", "smoke")  # restored by monkeypatch
+    monkeypatch.setattr(sys, "argv", ["run_all.py", "--tier", "16k", "--only", "999"])
+    with pytest.raises(SystemExit) as excinfo:
+        RA.main()
+    assert excinfo.value.code == 0
+    assert os.environ["FALSIFICATION_TIER"] == "16k"
+    # summary.json went to the redirected tmp dir, never the real results/.
+    assert (tmp_path / "redirected" / "results" / "summary.json").exists()
+
+
+def test_smoke_flag_without_tier_conflict(tmp_path, monkeypatch):
+    # --smoke alone resolves to the smoke tier: no conflict.
+    monkeypatch.setattr(RA, "Path", _redirected_path_factory(tmp_path))
+    monkeypatch.setattr(RA, "run_test",
+                        lambda n: (_ for _ in ()).throw(AssertionError("must not run")))
+    monkeypatch.setattr(sys, "argv", ["run_all.py", "--smoke", "--only", "999"])
+    monkeypatch.delenv("FALSIFICATION_TIER", raising=False)
+    with pytest.raises(SystemExit) as excinfo:
+        RA.main()
+    assert excinfo.value.code == 0
+    assert os.environ["FALSIFICATION_TIER"] == "smoke"
+
+
+# ---------------------------------------------------------------------------
+# Plan section 2.5 metric 4 (M4, N1, N2) — child-process peak-RSS runner
+# ---------------------------------------------------------------------------
+
+def test_run_phase_in_child_reports_peak_rss_in_bytes():
+    # A trivial child runs, exits on its own, and the parent collects the
+    # child's OWN RUSAGE_SELF ru_maxrss over the queue (N1: never
+    # RUSAGE_CHILDREN), normalized to bytes with the unit recorded.
+    result = RA.run_phase_in_child(time.sleep, (0.05,))
+    assert result["tier_status"] == "ok"
+    assert result["error"] is None
+    assert isinstance(result["peak_rss_raw"], int)
+    assert result["peak_rss_raw"] > 0
+    assert isinstance(result["peak_rss_bytes"], int)
+    assert result["peak_rss_bytes"] > 0
+    # The unit recorded is the platform's raw unit, and normalization is
+    # consistent with it (identity on macOS, x1024 elsewhere).
+    assert result["rss_unit"] == RA._ru_maxrss_unit()
+    expected = result["peak_rss_raw"] if sys.platform == "darwin" else result["peak_rss_raw"] * 1024
+    assert result["peak_rss_bytes"] == expected
+    assert result["exitcode"] == 0
+
+
+def test_run_phase_in_child_sigkill_records_oom_not_crash():
+    # N2: a child killed by a signal (OOM-killer style SIGKILL) raises
+    # nothing in the parent. The runner records tier_status "oom" instead
+    # of crashing (§2.6 rule 5), with no peak reported.
+    killer = functools.partial(signal.raise_signal, signal.SIGKILL)
+    result = RA.run_phase_in_child(killer)
+    assert result["tier_status"] == "oom"
+    assert result["peak_rss_bytes"] is None
+    assert result["peak_rss_raw"] is None
+    assert "signal" in result["error"]
+    # The runner itself did not crash: combine_tier_verdicts folds the
+    # "oom" tier into INCONCLUSIVE (the §2.7 edge rule).
+    r = H.combine_tier_verdicts({
+        "16k": {"verdict": "PASS", "tier_status": result["tier_status"]},
+        "128k": {"verdict": "PASS"},
+    })
+    assert r["production_verdict"] == "INCONCLUSIVE"
+
+
+def test_run_phase_in_child_timeout_records_timeout():
+    # A child that exceeds its wall-clock limit is killed and recorded as
+    # "timeout" (§2.6 rule 5), not as a crash. Kept fast on purpose.
+    result = RA.run_phase_in_child(time.sleep, (30.0,), timeout_s=0.3)
+    assert result["tier_status"] == "timeout"
+    assert result["peak_rss_bytes"] is None
+    assert "timeout" in result["error"]
+
+
+def test_run_phase_in_child_reports_child_exception_as_error():
+    # If the phase callable raises inside the child, the child still
+    # reports its peak RSS and the exception text travels back as "error"
+    # (tier_status stays "ok"; task 4 decides how a phase error maps to a
+    # tier result). int("boom") is used because the spawn context needs a
+    # picklable callable — a local def could not be sent to the child.
+    result = RA.run_phase_in_child(functools.partial(int, "boom"))
+    assert result["tier_status"] == "ok"
+    assert result["peak_rss_bytes"] is not None
+    assert result["error"] is not None
+    assert "ValueError" in result["error"]

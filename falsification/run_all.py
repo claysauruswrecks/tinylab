@@ -24,6 +24,9 @@ from __future__ import annotations
 
 import importlib
 import json
+import multiprocessing
+import os
+import resource
 import sys
 import time
 import traceback
@@ -31,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from falsification import tiers  # noqa: E402
 from falsification.harness import EXIT, log_env  # noqa: E402
 
 # Built tests: number -> module name (slug without .py).
@@ -92,6 +96,160 @@ def run_test(test_num: int) -> dict:
             "elapsed_s": time.time() - t0}
 
 
+def _ru_maxrss_unit() -> str:
+    """Return the unit that ru_maxrss reports on this platform.
+
+    macOS reports ru_maxrss in bytes; Linux reports it in kilobytes.
+    Plan section 2.5 metric 4 (M4) requires normalizing per platform and
+    recording the unit, so callers never have to guess.
+    """
+    if sys.platform == "darwin":
+        return "bytes"
+    return "kilobytes"
+
+
+def _normalize_rss(raw: int) -> int:
+    """Normalize a raw ru_maxrss value to bytes.
+
+    macOS already reports bytes; other platforms report kilobytes and
+    are converted here.
+    """
+    if sys.platform == "darwin":
+        return raw
+    return raw * 1024
+
+
+def _rss_child_worker(fn, args: tuple, queue) -> None:
+    """Child-process body: run fn(*args), then report the child's OWN peak RSS.
+
+    Module-level so the multiprocessing "spawn" context can pickle it by
+    reference. The child reads RUSAGE_SELF (its own resource usage), never
+    RUSAGE_CHILDREN: plan note N1 forbids RUSAGE_CHILDREN because it
+    aggregates every child the process ever reaped and cannot attribute a
+    peak to one phase.
+
+    Any exception raised by fn is caught and reported as text so the child
+    still delivers its peak RSS and the parent never has to guess why the
+    phase output is missing.
+    """
+    error = None
+    try:
+        fn(*args)
+    except BaseException as exc:  # noqa: BLE001 - the child must always report
+        error = f"{type(exc).__name__}: {exc}"
+    peak_raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    queue.put({"peak_rss_raw": peak_raw, "pid": os.getpid(), "error": error})
+    queue.close()
+
+
+def run_phase_in_child(fn, args=(), timeout_s: float | None = None) -> dict:
+    """Run one phase in a fresh child process and measure that child's peak RSS.
+
+    Mechanism for plan section 2.5 metric 4 (M4, note N1): one fresh child
+    per (test, tier, phase), spawned with the "spawn" context. The child
+    reports its OWN resource.getrusage(RUSAGE_SELF).ru_maxrss over a
+    multiprocessing.Queue; the parent collects the report after the child
+    exits. RUSAGE_CHILDREN is never read (N1: it aggregates all children
+    and cannot attribute a peak to one phase).
+
+    Note on os.wait4: the plan allows the parent to cross-check with
+    os.wait4(pid, 0), but it is deliberately not used here. Probing showed
+    that reaping the child with an external wait4 leaves the
+    multiprocessing.Process object stale (exitcode stays None, close()
+    raises), so proc.join() is the reliable wait channel and proc.exitcode
+    detects signal death.
+
+    Note on signals (plan note N2): a child killed by a signal (for
+    example the OOM killer's SIGKILL) raises nothing in the parent — there
+    is no exception to catch. The parent detects the negative exit code and
+    records tier_status "oom" instead of crashing, per plan section 2.6
+    rule 5.
+
+    Args:
+        fn: callable to run in the child. Must be picklable (module-level
+            function or functools.partial) because the spawn context
+            re-imports it in the child.
+        args: positional arguments for fn.
+        timeout_s: optional wall-clock limit. If the child is still alive
+            after this many seconds it is killed and tier_status is
+            "timeout". None means wait forever.
+
+    Returns:
+        dict with keys:
+            tier_status: "ok" (child ran and reported), "oom" (child was
+                killed by a signal), or "timeout" (child exceeded
+                timeout_s and was killed).
+            peak_rss_bytes: int or None — peak RSS normalized to bytes.
+                None when the child died before it could report (OOM,
+                timeout).
+            peak_rss_raw: int or None — the raw ru_maxrss value exactly as
+                the child reported it.
+            rss_unit: str — the unit of peak_rss_raw on this platform
+                ("bytes" on macOS, "kilobytes" elsewhere).
+            error: str or None — exception text raised inside the child,
+                or a description of a signal/timeout death. When the child
+                ran but fn raised, tier_status stays "ok" and the exception
+                text lands here; callers (task 4 metrics) decide how a
+                phase error maps to a tier result.
+            child_pid: int — pid of the child process.
+            exitcode: int or None — the child's exit code (negative means
+                killed by signal -exitcode).
+    """
+    ctx = multiprocessing.get_context("spawn")
+    queue = ctx.Queue()
+    proc = ctx.Process(target=_rss_child_worker, args=(fn, tuple(args), queue))
+    proc.start()
+    proc.join(timeout_s)
+
+    result: dict = {
+        "tier_status": "ok",
+        "peak_rss_bytes": None,
+        "peak_rss_raw": None,
+        "rss_unit": _ru_maxrss_unit(),
+        "error": None,
+        "child_pid": proc.pid,
+        "exitcode": proc.exitcode,
+    }
+
+    try:
+        if proc.is_alive():
+            # Timed out: kill the child, then record "timeout" (section 2.6
+            # rule 5). The child never got to report, so there is no peak.
+            proc.kill()
+            proc.join()
+            result["tier_status"] = "timeout"
+            result["exitcode"] = proc.exitcode
+            result["error"] = f"child exceeded timeout of {timeout_s}s and was killed"
+        elif proc.exitcode is not None and proc.exitcode < 0:
+            # Killed by a signal (for example the OOM killer's SIGKILL).
+            # No exception reaches the parent (note N2); the child never
+            # got to report, so there is no peak. Record "oom" (section 2.6
+            # rule 5) instead of crashing.
+            signal_num = -proc.exitcode
+            result["tier_status"] = "oom"
+            result["error"] = f"child killed by signal {signal_num}"
+        else:
+            # The child exited on its own. Try to read its report; a short
+            # timeout keeps a missing report from hanging the parent.
+            try:
+                report = queue.get(timeout=5)
+            except Exception:
+                report = None
+            if report is None:
+                result["error"] = (
+                    f"child exited with code {proc.exitcode} without reporting"
+                )
+            else:
+                result["peak_rss_raw"] = report["peak_rss_raw"]
+                result["peak_rss_bytes"] = _normalize_rss(report["peak_rss_raw"])
+                result["error"] = report["error"]
+    finally:
+        queue.close()
+        queue.join_thread()
+
+    return result
+
+
 def main() -> None:
     import argparse
 
@@ -99,7 +257,38 @@ def main() -> None:
     parser.add_argument("--skip", nargs="+", type=int, default=[], help="test numbers to skip")
     parser.add_argument("--only", nargs="+", type=int, default=[], help="run only these numbers")
     parser.add_argument("--phase", type=int, default=None, help="run only this phase number (0-3)")
+    parser.add_argument(
+        "--tier",
+        default=None,
+        help="comma-separated tier list (smoke,16k,128k,1m); default smoke "
+             "or the FALSIFICATION_TIER env value",
+    )
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="run the smoke tier only; conflicts with any non-smoke --tier",
+    )
     args = parser.parse_args()
+
+    # Tier resolution and the --smoke conflict check happen HERE, at parse
+    # time, before any test runs and before any result JSON is written
+    # (plan section 2.2, S4). A usage error exits 64 (EX_USAGE), which is
+    # deliberately not in harness.STATUS_BY_EXIT, so it can never be
+    # misread as a verdict (the legacy exit code 2 maps to "inconclusive").
+    try:
+        tier = tiers.resolve_tier(args.tier, os.environ.get("FALSIFICATION_TIER"))
+        tiers.check_smoke_tier_conflict(args.smoke, tier)
+    except (tiers.TierUsageError, ValueError) as err:
+        print(f"usage error: {err}", file=sys.stderr)
+        sys.exit(getattr(err, "exit_code", tiers.EX_USAGE))
+
+    # Deliver the resolved tier to the in-process tests through the
+    # environment (plan section 2.2 / metric 4 note M4): tests run via
+    # module.main() in this process and never see the suite sys.argv (it is
+    # stripped below), so the env var is the delivery channel. The tier is
+    # never passed by mutating sys.argv for tests.
+    os.environ["FALSIFICATION_TIER"] = tier
+
     # Suite flags are consumed here. Tests run in-process (module.main()) and
     # inherit sys.argv, so strip them: k19/k20 use strict parse_args() and
     # would reject --only/--skip/--phase as unrecognized arguments.
