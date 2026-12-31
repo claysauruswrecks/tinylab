@@ -83,6 +83,7 @@ Status values: **ready** (start now), **blocked** (a blocker is open), **has ope
 | 36 | [#23](https://github.com/claysauruswrecks/tinylab/issues/23) | K46 gated Gaussian kernel mixing (Cosmic Synapse) | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests a linear-time Gaussian kernel branch mixed with 64-byte SWA for long-range context at constant decode cost, against a fixed-gate control and the existing ELU linear-attention branch. |
 | 37 | [#6](https://github.com/claysauruswrecks/tinylab/issues/6) | FTLC falsification C suite, then native runtime | none | ready (priority: low) | Low priority. Read the runtime-claims comment first. Compare runtime speed, not build speed. torch.compile and full-stack builds are blocked. |
 | 38 | [#42](https://github.com/claysauruswrecks/tinylab/issues/42) | K60 VFD | none for the smoke tier; #17 and #18 for long-context decode | ready (priority: low) | Low priority. A speculative test of fixed-size memory stored in a wave field. |
+| 39 | [#48](https://github.com/claysauruswrecks/tinylab/issues/48) | K64 Learned combinator rewriting: verified reduction as an analytical core | none for the smoke tier; #17 and #18 for long-context decode | ready (priority: low) | Low priority. Speculative test of a small analytical core that learns to build exact symbolic (combinator) calculations for the byte-level model. Judge on CPU tok/s vs bpb. |
 
 **Implementation notes for #17.** Apply these notes from the [final review of PR #21](https://github.com/claysauruswrecks/tinylab/pull/21#pullrequestreview-6568595444). They override conflicting details in the merged plan.
 
@@ -125,3 +126,4 @@ Status values: **ready** (start now), **blocked** (a blocker is open), **has ope
 - 2026-12-31: Queued #41 (K59) after #39 and #42 (K60) next to #6.
 - 2026-12-31: Queued #43 (K61), #44 (K62) and #45 (K63) after #41.
 - 2026-12-31: Queued #47 (evaccorp/spinorflow wiki ingestion) after #26.
+- 2026-12-31: Queued #48 (K64) at the end of the queue, after #42.
