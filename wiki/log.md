@@ -3038,3 +3038,32 @@ Self-reported, single GPU, no code or checkpoints. The zero-shock + telemetry-tr
   Q-only, exact no-op for the P arms. Loss/verdict math untouched; +1 contract test
   (**29/29 pass**).
 - **Deferred (reviewer OK):** full K0–K10 re-run; full-scale K19/K20 re-runs (first Phase-2 step).
+
+## [2026-12-31] update | PR #21 revision 2: long-context tier design answers review M1–M5 + S1–S6
+
+- **Context:** PR #21 (design notes for #17, long-context tier harness) got the review verdict
+  "needs changes before code lands": 5 must-fix (M1–M5), 6 should-fix (S1–S6), plus
+  nice-to-haves. Design notes revised in place on `feat/issue-17-longctx-tiers`, rebased onto
+  master `729f4554` (PR #27 merge). Design-only; no code.
+- **Design file:** `.hermes/plans/2026-12-30_110026-longctx-tier-design.md` — new §0
+  review-response map, §1.6 re-verified code anchors, §2.9 position-encoding policy, §7 prior
+  work. Every M/S item maps to a section (§0).
+- **Must fixes:** #18 named the hard decode dependency — decode paths wrapped in try/except
+  (`path_status: "error"` → INCONCLUSIVE), quality scored with teacher-forced logits, pinned
+  generate kwargs, 8-step decode timing at 1M, `infer.py` blob SHA stamped (M1); baseline named
+  K4-big (`k4_big_hybrid`, `run_all.py:42`), `seq_len` passed as argument, smoke tail-split vs
+  long in-book split labeled non-comparable (M2); training protocol split throughput-only vs
+  quality (extrapolate or continue with stated budget), 0-window guard = `"untrained"`
+  INCONCLUSIVE, `optimizer_steps` recorded (M3); per-phase peak RSS via child processes
+  (`RUSAGE_CHILDREN`), tier via env/`main(tier=...)` (M4); needle probe redesigned — multi-key
+  samples per window, continuous paired answer-byte bpb gate, positive/negative controls, K4
+  declared expected-null for long needles (M5).
+- **Retraction:** "recurrent decode is O(1)-per-token" withdrawn — SWA `step()` builds a T×T
+  mask per step (`logo_attention.py:943`): 16 GiB @131k, 1 TiB @1M (#18 addendum).
+- **Reconciliation:** the two 131k claims are different runs — Dec-1 training was the **l5**
+  checkpoint at 8 SFT steps (`research-logs/2026-12-01-mamba3-training-inference-analysis.md`
+  L15/L21/L41); "backward hangs at 131k" is the M2R benchmark
+  (`concepts/m2r-benchmark-production-reasoning.md:311`). Neither proves l3 trains at 128k/1M
+  on this 48 GiB box. Dec-1 prefill 24,892 tok/s @131k cited from
+  `research-logs/2026-12-01-inference-throughput-benchmark.md` (S3).
+- **PR:** #21 stays open for owner review; not merged (steering rule 3).
