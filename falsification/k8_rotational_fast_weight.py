@@ -77,6 +77,10 @@ LENGTH_MULT = 4      # evaluate at 4x training length
 
 SIZES = {"256k": 256 * 1024, "1m": 1024 * 1024, "4m": 4 * 1024 * 1024}
 
+# Neural test; long-tier execution not wired in issue #17 — smoke only
+# until a later issue adds a long-context variant (plan 2.3).
+TIERS = ("smoke",)
+
 
 # ----------------------------------------------------------------------
 # Fast-weight modules: state is carried FUNCTIONALLY (out-of-place) so
@@ -262,6 +266,29 @@ def run_seed(seed: int, train_bytes: int, eval_len: int, corpus: bytes) -> dict:
 
 
 def main() -> None:
+    # Issue #17 task 3b guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k8_rotational_fast_weight",
+            {"test": "k8_rotational_fast_weight",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; neural test — long-tier execution not wired in "
+            "issue #17, smoke only until a later issue adds a long-context "
+            "variant (plan 2.3)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     parser = argparse.ArgumentParser(description="K8 rotational vs delta fast weight")
     parser.add_argument("--size", choices=sorted(SIZES), default="1m",
                         help="train size: 256k (comparability), 1m (verdict), 4m (confirm)")

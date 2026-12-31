@@ -74,6 +74,10 @@ STEP_TURN = 37  # rotate by 37/256 turn each step
 PASS_GAP = 0.03   # mean gap <= +0.03 -> PASS (§12 H4 prediction)
 KILL_GAP = 0.05   # mean gap > +0.05  -> KILL (Z256 worse)
 
+# Neural test; long-tier execution not wired in issue #17 — smoke only
+# until a later issue adds a long-context variant (plan 2.3).
+TIERS = ("smoke",)
+
 
 # ----------------------------------------------------------------------
 # Phase 1: math gate (unchanged — integer exactness is asserted)
@@ -136,6 +140,29 @@ def _train_arm(name: str, mode: str, train_tokens, test_tokens, seed: int,
 
 
 def main() -> None:
+    # Issue #17 task 3b guard: run_all delivers the requested tier through
+    # the FALSIFICATION_TIER env variable (plan section 2.2). This test
+    # declares smoke only (TIERS above), so a request for any other tier
+    # is not applicable: write the result with tier_status "not_applicable"
+    # and exit 3 (INCONCLUSIVE), never 0 (plan section 2.3). The guard runs
+    # before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k3_integer_phase",
+            {"test": "k3_integer_phase",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "requested tier(s) " + ",".join(requested) + " are not declared "
+            "by this test; neural test — long-tier execution not wired in "
+            "issue #17, smoke only until a later issue adds a long-context "
+            "variant (plan 2.3)",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     parser = argparse.ArgumentParser(description="K3 integer phase (signed gap)")
     parser.add_argument("--size", choices=sorted(SIZES), default="1m",
                         help="train size: 256k (comparability), 1m (verdict), 4m (confirm)")

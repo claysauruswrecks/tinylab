@@ -67,6 +67,10 @@ NET_TRAIN_BYTES = 1024 * 1024  # net trains on 1 MiB (plan: "net on 1 MiB")
 MEMORY_ORDER = 5               # HashNGramBaseline order (plan: "order=5")
 PASS_MARGIN = 0.05
 
+# K4-big is the registered suite reference and the #17 baseline (plan Task 3,
+# N4); --tier wiring lands in slice 3c.
+TIERS = ("smoke", "16k", "128k", "1m")
+
 
 def precompute_mem_logits(mem: HashNGramBaseline, tokens: torch.Tensor) -> torch.Tensor:
     """Memory log-prob logits for every position, ALIGNED WITH THE NET.
@@ -99,6 +103,28 @@ def memory_only_bpb(mem: HashNGramBaseline, test: bytes) -> float:
 
 
 def main() -> None:
+    # Issue #17 task 3b guard (declaration only): run_all delivers the
+    # requested tier through the FALSIFICATION_TIER env variable (plan
+    # section 2.2). K4-big declares all four tiers, but long-tier execution
+    # is not wired in this branch yet (that lands in slice 3c), so a request
+    # beyond plain smoke is not applicable for now: write the result with
+    # tier_status "not_applicable" and exit 3 (INCONCLUSIVE), never 0
+    # (plan section 2.3). The guard runs before any corpus or training work.
+    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
+    requested = [t for t in requested if t] or ["smoke"]
+    if requested != ["smoke"]:
+        first_long = next((t for t in requested if t != "smoke"), "smoke")
+        finish(
+            "k4_big_hybrid",
+            {"test": "k4_big_hybrid",
+             "requested_tiers": requested,
+             "declared_tiers": list(TIERS)},
+            "INCONCLUSIVE",
+            "long-tier execution not wired yet in this branch; K4-big "
+            "declares 16k/128k/1m per plan Task 3 — wiring lands in slice 3c",
+            tier=first_long,
+            tier_status="not_applicable",
+        )
     print("=" * 70)
     print(f"K4-big: strong-memory hybrid  (order={MEMORY_ORDER}, "
           f"net={NET_TRAIN_BYTES:,}, seeds={list(SEEDS)})")

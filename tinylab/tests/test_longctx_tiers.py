@@ -819,3 +819,91 @@ def test_smoke_only_tests_declare_smoke_tiers():
         assert mod.TIERS == ("smoke",), name
         for tier in mod.TIERS:
             assert tier in T.TIERS, (name, tier)
+
+
+# ===========================================================================
+# Issue #17 task 3b — neural tests declare tiers (plan section 2.3, Task 3)
+# ===========================================================================
+#
+# The remaining registered tests (K3, K4-big, K5-K10, K19, K20) now declare
+# TIERS too. K4-big declares all four tiers as the registered suite
+# reference and the #17 baseline (its --tier wiring lands in slice 3c);
+# K20 declares all four with the 64-byte state reset KEPT (long tiers are
+# throughput-only, plan 2.3). The other neural tests declare smoke only
+# until a later issue adds a long-context variant. The memory/C eight are
+# covered by test_smoke_only_tests_declare_smoke_tiers above — not
+# duplicated here.
+
+# Neural tests that declare smoke only in this slice (task 3b group 1).
+_NEURAL_SMOKE_ONLY_MODULES = (
+    "k3_integer_phase",
+    "k5_surprise_routing",
+    "k6_kerr_channels",
+    "k7_z256_phases",
+    "k8_rotational_fast_weight",
+    "k9_spectral_genome",
+    "k10_resonance_pruning",
+    "k19_context_mixer",
+)
+
+
+def test_every_registered_test_declares_tiers():
+    # Suite-wide declaration test (plan Task 3): walk the run_all registry
+    # itself so the test follows whatever is registered, and assert every
+    # module declares TIERS whose entries all exist in the tier table.
+    # Imports are lazy (inside the loop) so one broken module fails this
+    # one test, not the file. No registered module does corpus or training
+    # work at import time (verified for this slice: module level is
+    # constants, threshold-JSON reads and thread setup only).
+    import importlib
+    assert RA.TESTS, "run_all registry is empty — nothing to check"
+    for num, name in RA.TESTS.items():
+        mod = importlib.import_module(f"falsification.{name}")
+        assert hasattr(mod, "TIERS"), f"{name} (registry #{num}) declares no TIERS"
+        for tier in mod.TIERS:
+            assert tier in T.TIERS, (name, tier)
+
+
+def test_neural_smoke_only_tests_declare_smoke_tiers():
+    # The task-3b group-1 neural tests declare exactly ("smoke",) — the
+    # same shape the memory/C eight use (test above). K19 is in this
+    # group on evidence: it has no per-64-byte state reset (see
+    # test_k19_guard_or_declaration below).
+    import importlib
+    for name in _NEURAL_SMOKE_ONLY_MODULES:
+        mod = importlib.import_module(f"falsification.{name}")
+        assert mod.TIERS == ("smoke",), name
+        for tier in mod.TIERS:
+            assert tier in T.TIERS, (name, tier)
+
+
+def test_k4_big_declares_all_four():
+    # K4-big is the registered suite reference and the #17 baseline (plan
+    # Task 3, N4): it declares all four tiers. Declaration only in this
+    # slice — the --tier wiring lands in slice 3c.
+    import falsification.k4_big_hybrid as K4B
+    assert K4B.TIERS == ("smoke", "16k", "128k", "1m")
+
+
+def test_k20_declares_state_reset_64():
+    # Plan 2.3 decision: K20 resets its state every 64 bytes, so its long
+    # tiers are declared throughput-only with the reset KEPT (removing it
+    # would change model semantics and is out of #17 scope).
+    import falsification.k20_spinor_core as K20
+    assert K20.STATE_RESET == 64
+    assert K20.LONG_TIER_MODE == "throughput_only_reset_kept"
+    assert set(K20.TIERS) >= {"smoke", "16k", "128k", "1m"}
+    for tier in K20.TIERS:
+        assert tier in T.TIERS
+
+
+def test_k19_guard_or_declaration():
+    # Evidence-based decision (task 3b): k19_context_mixer.py has NO
+    # per-64-byte state reset — grep 'reset' finds nothing in the module,
+    # and its SEQ_LEN = 64 is a compute chunk length ("same as K4
+    # training"), not a state boundary. So K19 takes the group-1
+    # treatment: smoke only, no STATE_RESET / LONG_TIER_MODE constants.
+    import falsification.k19_context_mixer as K19
+    assert K19.TIERS == ("smoke",)
+    assert not hasattr(K19, "STATE_RESET")
+    assert not hasattr(K19, "LONG_TIER_MODE")
