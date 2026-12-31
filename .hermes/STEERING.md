@@ -41,6 +41,8 @@ Status values: **ready** (start now), **blocked** (a blocker is open), **has ope
 
 **Wiki ingestion (top priority).** The owner marked #24, #25 and #26 as priority. Each is labeled research, wiki, priority:high. These are docs-only ingestion tasks. Use the `/llm-wiki` skill. Each issue contains the full page map and the acceptance criteria. Wiki ingestion items run first because they are cheap and they orient later work. They do not displace bug #18 as the top code item. Then continue the existing queue unchanged, starting at #1.
 
+**Long-context backfill.** #33 to #39 come from the older long-context bookmark backfill. They serve the 16k, 128k and 1M targets.
+
 | Rank | Issue | Title | Blocked by | Status | Why now |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [#24](https://github.com/claysauruswrecks/tinylab/issues/24) | Ingest evaccorp/spinor_loop_transformer paper into llm-wiki | none | ready | The wiki has no page for this repo. Ingestion unblocks K38 #8, K44 #19 and Loxo-Rel #15 work. |
@@ -54,20 +56,27 @@ Status values: **ready** (start now), **blocked** (a blocker is open), **has ope
 | 9 | [#30](https://github.com/claysauruswrecks/tinylab/issues/30) | K49 E6_v2_s4 | none for the smoke tier; #17 and #18 for long-context decode | ready | Better loss with less data and stable deeper loops. The test separates two candidate explanations. |
 | 10 | [#31](https://github.com/claysauruswrecks/tinylab/issues/31) | K50 PhaseAttn v6 | none for the smoke tier; #17 and #18 for long-context decode | ready | Keeps recent context uncompressed. Corrects the scores of compressed older context. Includes how to pass that cache between agents. Related to #14. |
 | 11 | [#32](https://github.com/claysauruswrecks/tinylab/issues/32) | K51 Phobos v4 | none for the smoke tier; #17 and #18 for long-context decode | ready | Runs the whole loop on a single sphere without normalization layers. Test it on tinylab's byte-level model. Related to #28. |
-| 12 | [#13](https://github.com/claysauruswrecks/tinylab/issues/13) | K40 decode-time KV-read profile | #18 for the fixed cached path | blocked | The profile must measure the default path and the fixed cached path. The default-path timing can start now. |
-| 13 | [#12](https://github.com/claysauruswrecks/tinylab/issues/12) | Rerun K19 and K20 on the corrected split | none (#7 and #11 are closed by PR #9) | ready | The K19 and K20 verdicts are provisional. Full reruns replace them. |
-| 14 | [#2](https://github.com/claysauruswrecks/tinylab/issues/2) | K35 lossless self-speculative decoding | none (#7 is closed) | ready | Speculative decode raises inference tok/s for the looped core. |
-| 15 | [#3](https://github.com/claysauruswrecks/tinylab/issues/3) | K36 n-gram hints and copy head | none (#7 is closed) | ready | Measures wall time to a target bpb. |
-| 16 | [#4](https://github.com/claysauruswrecks/tinylab/issues/4) | K37 sampled softmax on CPU | none (#7 is closed) | ready | Measure the share of the output head first. The ceiling is low at vocab 256. |
-| 17 | [#14](https://github.com/claysauruswrecks/tinylab/issues/14) | K41 PhaseAttn KV-cache compression | #13 result, #18, #17 tiers | blocked | The gain depends on which caches remain after the #18 fix. Timing-only measurements can start earlier. |
-| 18 | [#15](https://github.com/claysauruswrecks/tinylab/issues/15) | K42 Loxo-Rel context extension | #17 tiers, #18 for decode | blocked | Tests context extension to 16k, 128k and extrapolated 1M. |
-| 19 | [#16](https://github.com/claysauruswrecks/tinylab/issues/16) | K43 flat-inference monoid KV folding | #13 result, #17 tiers, #18 for decode | blocked | Tests decode tok/s and needle recall at long context. |
-| 20 | [#8](https://github.com/claysauruswrecks/tinylab/issues/8) | K38 spinor loop transformer on CPU | none (#7 is closed) | ready | Smoke-tier bpb and tok/s test. Read the delta comments on Loxo-Rel (now #15) and HexODE (now #19). |
-| 21 | [#10](https://github.com/claysauruswrecks/tinylab/issues/10) | K39 Neural Network of Transformers | none (#7 is closed) | ready | Smoke-tier CPU wall tok/s vs bpb test. |
-| 22 | [#19](https://github.com/claysauruswrecks/tinylab/issues/19) | K44 HexODE looped transformer as ODE | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests step scaling, warm start, early exit, stability and mixed storage. The Hex result is a game result, but the mechanism can transfer to LLMs and multimodal models. |
-| 23 | [#20](https://github.com/claysauruswrecks/tinylab/issues/20) | K45 Pawn geometric attention bias | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests a content-conditioned mix of shared relative bias templates against RoPE. It adds no KV memory. |
-| 24 | [#23](https://github.com/claysauruswrecks/tinylab/issues/23) | K46 gated Gaussian kernel mixing (Cosmic Synapse) | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests a linear-time Gaussian kernel branch mixed with 64-byte SWA for long-range context at constant decode cost, against a fixed-gate control and the existing ELU linear-attention branch. |
-| 25 | [#6](https://github.com/claysauruswrecks/tinylab/issues/6) | FTLC falsification C suite, then native runtime | none | ready (priority: low) | Low priority. Read the runtime-claims comment first. Compare runtime speed, not build speed. torch.compile and full-stack builds are blocked. |
+| 12 | [#33](https://github.com/claysauruswrecks/tinylab/issues/33) | K52 TileKV | none for the smoke tier; #17 and #18 for long-context decode | ready | Shared-read INT8 CPU KV cache. |
+| 13 | [#34](https://github.com/claysauruswrecks/tinylab/issues/34) | K53 sSAM | none for the smoke tier; #17 and #18 for long-context decode | ready | Suffix-automaton recall and speculative drafting. This is a delta. |
+| 14 | [#35](https://github.com/claysauruswrecks/tinylab/issues/35) | K54 Async Attention | none for the smoke tier; #17 and #18 for long-context decode | ready | One-token delayed attention. |
+| 15 | [#36](https://github.com/claysauruswrecks/tinylab/issues/36) | K55 Fermion-KV | none for the smoke tier; #17 and #18 for long-context decode | ready | Whitened K4/V2 KV quantization. This is a delta. |
+| 16 | [#37](https://github.com/claysauruswrecks/tinylab/issues/37) | K56 Hybrid CLS-v2 | none for the smoke tier; #17 and #18 for long-context decode | ready | Salience routing, fast weights and spill detection. This is a delta. |
+| 17 | [#38](https://github.com/claysauruswrecks/tinylab/issues/38) | K57 ZHA | none for the smoke tier; #17 and #18 for long-context decode | ready | Zyphra hierarchical tree attention. |
+| 18 | [#39](https://github.com/claysauruswrecks/tinylab/issues/39) | K58 Ark | none for the smoke tier; #17 and #18 for long-context decode | ready | Token routing between KV cache and recurrent memory. |
+| 19 | [#13](https://github.com/claysauruswrecks/tinylab/issues/13) | K40 decode-time KV-read profile | #18 for the fixed cached path | blocked | The profile must measure the default path and the fixed cached path. The default-path timing can start now. |
+| 20 | [#12](https://github.com/claysauruswrecks/tinylab/issues/12) | Rerun K19 and K20 on the corrected split | none (#7 and #11 are closed by PR #9) | ready | The K19 and K20 verdicts are provisional. Full reruns replace them. |
+| 21 | [#2](https://github.com/claysauruswrecks/tinylab/issues/2) | K35 lossless self-speculative decoding | none (#7 is closed) | ready | Speculative decode raises inference tok/s for the looped core. |
+| 22 | [#3](https://github.com/claysauruswrecks/tinylab/issues/3) | K36 n-gram hints and copy head | none (#7 is closed) | ready | Measures wall time to a target bpb. |
+| 23 | [#4](https://github.com/claysauruswrecks/tinylab/issues/4) | K37 sampled softmax on CPU | none (#7 is closed) | ready | Measure the share of the output head first. The ceiling is low at vocab 256. |
+| 24 | [#14](https://github.com/claysauruswrecks/tinylab/issues/14) | K41 PhaseAttn KV-cache compression | #13 result, #18, #17 tiers | blocked | The gain depends on which caches remain after the #18 fix. Timing-only measurements can start earlier. |
+| 25 | [#15](https://github.com/claysauruswrecks/tinylab/issues/15) | K42 Loxo-Rel context extension | #17 tiers, #18 for decode | blocked | Tests context extension to 16k, 128k and extrapolated 1M. |
+| 26 | [#16](https://github.com/claysauruswrecks/tinylab/issues/16) | K43 flat-inference monoid KV folding | #13 result, #17 tiers, #18 for decode | blocked | Tests decode tok/s and needle recall at long context. |
+| 27 | [#8](https://github.com/claysauruswrecks/tinylab/issues/8) | K38 spinor loop transformer on CPU | none (#7 is closed) | ready | Smoke-tier bpb and tok/s test. Read the delta comments on Loxo-Rel (now #15) and HexODE (now #19). |
+| 28 | [#10](https://github.com/claysauruswrecks/tinylab/issues/10) | K39 Neural Network of Transformers | none (#7 is closed) | ready | Smoke-tier CPU wall tok/s vs bpb test. |
+| 29 | [#19](https://github.com/claysauruswrecks/tinylab/issues/19) | K44 HexODE looped transformer as ODE | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests step scaling, warm start, early exit, stability and mixed storage. The Hex result is a game result, but the mechanism can transfer to LLMs and multimodal models. |
+| 30 | [#20](https://github.com/claysauruswrecks/tinylab/issues/20) | K45 Pawn geometric attention bias | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests a content-conditioned mix of shared relative bias templates against RoPE. It adds no KV memory. |
+| 31 | [#23](https://github.com/claysauruswrecks/tinylab/issues/23) | K46 gated Gaussian kernel mixing (Cosmic Synapse) | none for the smoke tier; #17 and #18 for long-context decode | ready (smoke tier) | Tests a linear-time Gaussian kernel branch mixed with 64-byte SWA for long-range context at constant decode cost, against a fixed-gate control and the existing ELU linear-attention branch. |
+| 32 | [#6](https://github.com/claysauruswrecks/tinylab/issues/6) | FTLC falsification C suite, then native runtime | none | ready (priority: low) | Low priority. Read the runtime-claims comment first. Compare runtime speed, not build speed. torch.compile and full-stack builds are blocked. |
 
 **Done. Do not repeat.** [#7](https://github.com/claysauruswrecks/tinylab/issues/7) and [#11](https://github.com/claysauruswrecks/tinylab/issues/11) are closed by merged [PR #9](https://github.com/claysauruswrecks/tinylab/pull/9). Some issue bodies still say "Blocked by #7" or "Blocked by #11". Those lines are outdated.
 
@@ -97,3 +106,4 @@ Status values: **ready** (start now), **blocked** (a blocker is open), **has ope
 - 2026-12-30: Queued #24, #25 and #26 (evaccorp wiki ingestion) at the top of the queue.
 - 2026-12-30: Queued #28 (K47), #29 (K48) and #30 (K49) after #17.
 - 2026-12-30: Queued #31 (K50) and #32 (K51) after #30.
+- 2026-12-31: Queued #33 (K52) through #39 (K58) after #32.
