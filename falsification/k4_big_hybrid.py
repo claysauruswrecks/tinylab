@@ -81,8 +81,8 @@ from falsification.longctx_metrics import TOK_S_ROUNDED_DP, timed_repeats
 # the hybrid consumes PRECOMPUTED memory logits, so swapping SimpleMemory for
 # HashNGramBaseline only changes how those logits are produced).
 from falsification.k4_hybrid import (
-    EPOCHS, LR, HybridModel, NetOnly, create_standard_model, iterate_chunks,
-    train_and_eval,
+    EPOCHS, LR, SEQ_LEN, HybridModel, NetOnly, create_standard_model,
+    iterate_chunks, train_and_eval,
 )
 
 # One fresh child per tier (run_all.run_phase_in_child): an OOM / timeout /
@@ -407,14 +407,21 @@ def _run_tier(tier: str) -> None:
     verdict (the child's finish() SystemExit is caught by run_all's worker,
     so the child exit code is NOT the verdict channel).
 
-    Protocol (plan §2.4 rule 6): the DECLARED train data (1 MiB net train)
-    at the tier's seq_len yields ``count_training_windows`` windows. 0
-    windows means the quality protocol cannot train, so the tier is
-    recorded INCONCLUSIVE "untrained" with NO corpus work and NO quality
+    Protocol (plan §2.4 rule 6, review M6): the DECLARED train data (1 MiB
+    net train) at the tier's seq_len yields ``count_training_windows``
+    windows. 0 windows means the quality protocol cannot train, so the tier
+    is recorded INCONCLUSIVE "untrained" with NO corpus work and NO quality
     number (K4-big @ 1m is the expected 0-window path). Otherwise the
-    continued-training mode trains AT the tier length with the smoke recipe
-    and an explicit budget (windows * EPOCHS steps), on the in-book split
-    with the rule-4 overlap checks recorded.
+    quality protocol is the SMOKE RECIPE + LENGTH-EXTRAPOLATION (rule 6b):
+    train the model at the smoke context length (``SEQ_LEN``), then evaluate
+    that SAME in-memory model at the tier length L with NO further training
+    (K4-big saves no checkpoints, so train + evaluate happen in one child —
+    the owner-ruled plan-consistent recipe). The result is stamped
+    ``trained_at=SEQ_LEN`` + ``extrapolated_length=True``; the harness caps
+    only the 1m bonus on ``extrapolated`` (harness.py:280), so 16k/128k
+    verdicts are unaffected by the label. Separately, the rule-6(a)
+    fixed-step throughput protocol times a fixed number of optimizer steps
+    at L — throughput only, ``quality_claim=False``, never a quality claim.
     """
     spec = _tiers.TIERS[tier]
     seq_len = spec.context_length  # non-None for every long tier
@@ -500,46 +507,73 @@ def _run_tier(tier: str) -> None:
     mem_zeros_train = torch.zeros(net_train_tokens.shape[0], 256)
     mem_zeros_test = torch.zeros(test_tokens.shape[0], 256)
 
-    # --- Continued-training protocol: train AT seq_len, explicit budget. ---
+    # --- Quality protocol (plan §2.4 rule 6b, review M6): SMOKE RECIPE then
+    # LENGTH-EXTRAPOLATION. Train at the smoke context length (SEQ_LEN), then
+    # evaluate that SAME in-memory model at the tier length L with NO further
+    # training. K4-big saves no checkpoints, so train + eval happen here in
+    # one child (owner-ruled, plan-consistent). The quality number is an
+    # extrapolation: trained_at=SEQ_LEN < L.
     per_seed = []
     total_steps = 0
     for seed in SEEDS:
         print(f"\n  [{tier}] --- seed {seed} ---")
         set_seed(seed)
-        torch.manual_seed(seed)
 
+        # (1) Train the SMOKE model AT the smoke context length (SEQ_LEN).
+        #     train_and_eval also evaluates at SEQ_LEN; we keep only its
+        #     optimizer_steps + train_s (the smoke-train cost) and ignore the
+        #     smoke bpb — the tier quality number comes from eval at L below.
         torch.manual_seed(seed)
         net_model = NetOnly(create_standard_model())
-        net_res = train_and_eval(net_model, net_train_tokens, test_tokens,
-                                 mem_zeros_train, mem_zeros_test, seq_len=seq_len)
+        net_smoke = train_and_eval(net_model, net_train_tokens, test_tokens,
+                                   mem_zeros_train, mem_zeros_test, seq_len=SEQ_LEN)
 
         torch.manual_seed(seed)
         hybrid_model = HybridModel(create_standard_model(), mem)
-        hy_res = train_and_eval(hybrid_model, net_train_tokens, test_tokens,
-                                mem_train_logits, mem_test_logits, seq_len=seq_len)
-        steps = net_res["optimizer_steps"] + hy_res["optimizer_steps"]
+        hy_smoke = train_and_eval(hybrid_model, net_train_tokens, test_tokens,
+                                  mem_train_logits, mem_test_logits, seq_len=SEQ_LEN)
+        steps = net_smoke["optimizer_steps"] + hy_smoke["optimizer_steps"]
         total_steps += steps
         gate_alpha = torch.sigmoid(hybrid_model.gate).item()
 
-        best_single = min(mem_bpb, net_res["bpb"])
-        improvement = best_single - hy_res["bpb"]
+        # (2) LENGTH-EXTRAPOLATE: evaluate the smoke-trained models at the
+        #     tier length L with no further training (rule 6b). NetOnly
+        #     ignores the memory logits; the hybrid consumes the test memory
+        #     logits aligned with test_tokens.
+        net_at_L = eval_at_length(net_model, mem_zeros_test, test_tokens, seq_len)
+        hy_at_L = eval_at_length(hybrid_model, mem_test_logits, test_tokens, seq_len)
+
+        best_single = min(mem_bpb, net_at_L["bpb"])
+        improvement = best_single - hy_at_L["bpb"]
         per_seed.append({
             "seed": seed,
             "mem_bpb": mem_bpb,
-            "net_bpb": net_res["bpb"],
-            "hybrid_bpb": hy_res["bpb"],
+            "net_bpb": net_at_L["bpb"],
+            "hybrid_bpb": hy_at_L["bpb"],
             "best_single": best_single,
             "improvement": improvement,
             "gate_alpha": round(gate_alpha, 4),
-            # Tier net_s/hybrid_s are training-loop seconds (train_and_eval
-            # "train_s"), not wall time — the plan §2.5 throughput metric.
-            "net_s": round(net_res["train_s"], 1),
-            "hybrid_s": round(hy_res["train_s"], 1),
+            # net_s/hybrid_s are the SMOKE-train loop seconds (train_and_eval
+            # "train_s" at SEQ_LEN) — not wall time, not the eval-at-L cost.
+            "net_s": round(net_smoke["train_s"], 1),
+            "hybrid_s": round(hy_smoke["train_s"], 1),
             "optimizer_steps": steps,
         })
-        print(f"    net={net_res['bpb']:.4f} | hybrid={hy_res['bpb']:.4f} | "
+        print(f"    net@L={net_at_L['bpb']:.4f} | hybrid@L={hy_at_L['bpb']:.4f} | "
               f"best_single={best_single:.4f} | improvement={improvement:+.4f} "
-              f"| steps={steps}")
+              f"| steps={steps} (trained_at={SEQ_LEN})")
+
+    # --- Rule 6(a) throughput protocol: fixed-step timing AT the tier length
+    # L (1 warm-up + >=3 timed, §2.5 hygiene). THROUGHPUT ONLY — stamped
+    # quality_claim=False, never feeds the quality verdict. A fresh model so
+    # the protocol's optimizer steps cannot contaminate the quality model.
+    torch.manual_seed(SEEDS[0])
+    tp_model = HybridModel(create_standard_model(), mem)
+    throughput = train_throughput_at_length(tp_model, mem_train_logits,
+                                            net_train_tokens, seq_len)
+    print(f"  [{tier}] rule-6a throughput @L={seq_len}: {throughput['tok_s']} tok/s "
+          f"(median step {throughput['median_step_s']:.4f}s over "
+          f"{throughput['steps']} timed steps)")
 
     elapsed = time.time() - t0
 
@@ -564,7 +598,7 @@ def _run_tier(tier: str) -> None:
     payload = base_payload(
         "k4_big_hybrid",
         f"K4-big strong-memory hybrid at context length {seq_len} "
-        f"(continued-training protocol, in-book split)",
+        f"(smoke-recipe length-extrapolation protocol, in-book split)",
         ["§12 H10"],
         list(SEEDS), NET_TRAIN_BYTES, len(test), corpus=corpus,
     )
@@ -581,36 +615,44 @@ def _run_tier(tier: str) -> None:
                       for k, v in r.items()} for r in per_seed],
         "pass_margin": PASS_MARGIN,
         "stop_rule_triggered": mean_improvement < PASS_MARGIN,
+        "train_throughput": throughput,
         "training_windows_at_seq_len": windows,
         "overlap_fraction": round(frac32, 4),
         "elapsed_s": round(elapsed, 1),
     }
+    smoke_windows = count_training_windows(NET_TRAIN_BYTES, SEQ_LEN)
     provenance = {
-        "protocol": "quality_continued_training",
-        "seq_len": seq_len,
+        "protocol": "quality_smoke_length_extrapolation",
+        "seq_len": seq_len,                      # tier / eval context length L
+        "smoke_seq_len": SEQ_LEN,                # context length the model trained at
         "epochs": EPOCHS,
-        "optimizer_steps_per_arm": windows * EPOCHS,
+        "optimizer_steps_per_arm": smoke_windows * EPOCHS,
         "optimizer_steps": total_steps,
-        "train_tokens": total_steps * seq_len,
+        "train_tokens": total_steps * SEQ_LEN,   # trained at SEQ_LEN, not at L
         "train_bytes_declared": NET_TRAIN_BYTES,
-        "trained_at": seq_len,
-        "extrapolated_length": False,
+        "trained_at": SEQ_LEN,                   # smoke context length (64)
+        "extrapolated_length": True,             # evaluated at L, trained at SEQ_LEN
         "data_split": "gutenberg_inbook",
         "book_ids": [100, 2600, 2701, 1342],
         "train_start": 0,
         "train_end": len(train),
         "test_start": NET_TRAIN_BYTES,
         "test_end": NET_TRAIN_BYTES + len(test),
-        "note": ("continued-training mode trains AT the tier length with the "
-                 "smoke recipe and an explicit budget (windows*EPOCHS steps); "
-                 "length-extrapolation mode needs smoke checkpoints, which "
-                 "K4-big does not save — deferred (slice 3c recorded decision)"),
+        "note": ("quality protocol = smoke recipe (train at context "
+                 f"{SEQ_LEN}) then length extrapolation (evaluate at {seq_len} "
+                 "with no further training; plan §2.4 rule 6b, review M6). "
+                 "K4-big does not save checkpoints, so the smoke model is "
+                 "trained in-memory and evaluated at L within the same child "
+                 "(owner-ruled). Throughput is measured separately by the "
+                 "rule-6(a) fixed-step protocol (payload train_throughput, "
+                 "quality_claim=false). The harness caps 'extrapolated' only "
+                 "for the 1m bonus, so 16k/128k verdicts are unaffected."),
     }
     finish(
         "k4_big_hybrid", payload, verdict, reason,
         tier=tier,
         tier_status="ok",
-        extrapolated=False,
+        extrapolated=True,   # quality is length-extrapolated (trained_at=SEQ_LEN < L)
         data_rule=_tiers.DATA_RULE_GUTENBERG_INBOOK,
         n_eval=_tiers.N_EVAL,
         overlap=overlap_record,

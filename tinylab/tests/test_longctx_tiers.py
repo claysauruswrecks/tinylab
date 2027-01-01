@@ -1011,6 +1011,94 @@ def test_run_tier_zero_window_guard_fires_before_corpus(monkeypatch):
     assert captured["n_eval"] == T.N_EVAL
 
 
+def test_run_tier_smoke_recipe_length_extrapolation(monkeypatch):
+    # R2b / review M6 (plan §2.4 rule 6b): the long-tier quality protocol is
+    # the SMOKE RECIPE (train at SEQ_LEN) + LENGTH-EXTRAPOLATION (evaluate the
+    # SAME in-memory model at L, no further training), plus the rule-6(a)
+    # fixed-step throughput block. Heavy compute is mocked; this verifies the
+    # WIRING + the provenance/finish stamps — not the numbers (R8's real run).
+    import torch
+    import falsification.k4_big_hybrid as K4B
+
+    tiers = K4B._tiers
+    seq_len_L = tiers.TIERS["16k"].context_length          # 16384
+    n_seeds = len(K4B.SEEDS)
+
+    # --- Minimal synthetic data; every heavy function is mocked below. ---
+    monkeypatch.setattr(K4B, "load_corpus", lambda *a, **k: b"x" * 16)
+    test_n = tiers.N_EVAL * seq_len_L + 1
+    monkeypatch.setattr(K4B, "tier_in_book_split",
+                        lambda corpus, sl: (b"\x00" * 2048, b"\x01" * (test_n + 8)))
+    monkeypatch.setattr(K4B, "assert_split", lambda *a, **k: 0.0)
+    monkeypatch.setattr(K4B, "overlap_fraction", lambda *a, **k: 0.0)
+    monkeypatch.setattr(K4B, "memory_only_bpb", lambda mem, test: 3.0)
+    monkeypatch.setattr(K4B, "precompute_mem_logits",
+                        lambda mem, tokens: torch.zeros(tokens.shape[0], 256))
+    # Model objects are constructed but never run (train/eval mocked), so a
+    # bare object stands in for the d256/l3 config — keeps the test fast.
+    monkeypatch.setattr(K4B, "create_standard_model", lambda: object())
+    monkeypatch.setattr(K4B, "base_payload",
+                        lambda *a, **k: {"test": "k4_big_hybrid"})
+
+    train_calls, eval_calls, tp_calls = [], [], []
+
+    def fake_train(model, tr, te, mtr, mte, seq_len=None):
+        train_calls.append(seq_len)
+        return {"bpb": 3.0, "tokens": 8, "avg_epoch_loss": 3.0, "train_s": 1.0,
+                "optimizer_steps": 7, "seq_len": seq_len}
+    monkeypatch.setattr(K4B, "train_and_eval", fake_train)
+
+    def fake_eval(model, mem, te, sl):
+        eval_calls.append(sl)
+        return {"bpb": 2.5, "tokens": 8, "seq_len": sl}
+    monkeypatch.setattr(K4B, "eval_at_length", fake_eval)
+
+    def fake_tp(model, mem, tr, sl, *, warmup=1, steps=3):
+        tp_calls.append(sl)
+        return {"protocol": "fixed_step_train_throughput", "seq_len": sl,
+                "warmup": warmup, "steps": steps, "median_step_s": 0.01,
+                "spread_s": 0.001, "step_times_s": [0.01, 0.01, 0.01],
+                "tok_s": 100.0, "quality_claim": False}
+    monkeypatch.setattr(K4B, "train_throughput_at_length", fake_tp)
+
+    captured = {}
+
+    def fake_finish(name, payload, verdict, reason, **kw):
+        captured.update({"name": name, "payload": payload, "verdict": verdict,
+                         "reason": reason, **kw})
+        raise SystemExit(3)  # finish() is NoReturn; mimic it
+    monkeypatch.setattr(K4B, "finish", fake_finish)
+
+    with pytest.raises(SystemExit):
+        K4B._run_tier("16k")
+
+    # (1) QUALITY trains at the SMOKE length (SEQ_LEN), never at L.
+    assert len(train_calls) == 2 * n_seeds
+    assert all(sl == K4B.SEQ_LEN for sl in train_calls), \
+        f"smoke training must use SEQ_LEN={K4B.SEQ_LEN}, got {train_calls}"
+    # (2) LENGTH-EXTRAPOLATION evaluates the same model at L (no training).
+    assert len(eval_calls) == 2 * n_seeds
+    assert all(sl == seq_len_L for sl in eval_calls), \
+        f"eval-at-L must use L={seq_len_L}, got {eval_calls}"
+    # (3) Rule-6(a) throughput ran once, at L.
+    assert tp_calls == [seq_len_L]
+
+    # (4) Provenance + finish stamps (plan §2.4 rule 6b).
+    prov = captured["provenance"]
+    assert prov["protocol"] == "quality_smoke_length_extrapolation"
+    assert prov["trained_at"] == K4B.SEQ_LEN
+    assert prov["smoke_seq_len"] == K4B.SEQ_LEN
+    assert prov["extrapolated_length"] is True
+    assert prov["seq_len"] == seq_len_L
+    assert captured["extrapolated"] is True
+    assert captured["tier_status"] == "ok"
+    assert captured["tier"] == "16k"
+    # (5) Payload carries the rule-6(a) throughput block (quality_claim False).
+    tp = captured["payload"]["train_throughput"]
+    assert tp["quality_claim"] is False
+    assert tp["tok_s"] == 100.0
+
+
 def test_main_dispatch_smoke_single_long_and_multi(monkeypatch):
     # main() routing: ["smoke"] -> _run_smoke in-process; a single long tier
     # -> one child + exit with that tier's code; 2+ tiers -> _run_multi_tier.
