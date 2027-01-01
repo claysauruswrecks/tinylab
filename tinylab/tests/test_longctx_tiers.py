@@ -1356,3 +1356,115 @@ def test_run_decode_path_ok_path():
     assert result["path_status"] == "ok"
     assert result["peak_rss_bytes"] is not None
     assert result["exitcode"] == 0
+
+
+# ===========================================================================
+# Issue #17 task 4d — multi-key needle / NIAH probe pieces (plan §2.5 metric 6,
+# M5). Pure, model-independent: needle depths, passkey generation, the
+# continuous paired answer-byte bpb gate, the Wilson interval for the secondary
+# recall number, and the positive / negative control constants.
+# ===========================================================================
+
+
+def test_needle_depths_are_ten_fifty_ninety():
+    import falsification.longctx_metrics as LCM
+    # floor(0.10/0.50/0.90 * 16384) = 1638 / 8192 / 14745.
+    assert LCM.needle_depths(16384) == (1638, 8192, 14745)
+
+
+def test_needle_depths_scale_with_seq_len():
+    import falsification.longctx_metrics as LCM
+    assert LCM.needle_depths(1000) == (100, 500, 900)
+    assert LCM.needle_depths(1048576)[0] == 104857  # floor(0.10 * 1M)
+
+
+def test_needle_depths_rejects_non_positive():
+    import falsification.longctx_metrics as LCM
+    with pytest.raises(ValueError):
+        LCM.needle_depths(0)
+    with pytest.raises(ValueError):
+        LCM.needle_depths(-5)
+
+
+def test_generate_passkeys_distinct_and_sized():
+    import random
+    import falsification.longctx_metrics as LCM
+    keys = LCM.generate_passkeys(8, random.Random(42))
+    assert len(keys) == 8
+    assert all(len(k) == LCM.NEEDLE_PASSKEY_BYTES for k in keys)
+    assert len(set(keys)) == 8  # all distinct
+
+
+def test_generate_passkeys_reproducible_with_seed():
+    import random
+    import falsification.longctx_metrics as LCM
+    a = LCM.generate_passkeys(4, random.Random(7))
+    b = LCM.generate_passkeys(4, random.Random(7))
+    assert a == b
+
+
+def test_generate_passkeys_default_rng_works():
+    import falsification.longctx_metrics as LCM
+    keys = LCM.generate_passkeys(3)  # no rng -> uses a fresh Random
+    assert len(keys) == 3
+    assert all(len(k) == LCM.NEEDLE_PASSKEY_BYTES for k in keys)
+
+
+def test_generate_passkeys_rejects_empty():
+    import falsification.longctx_metrics as LCM
+    with pytest.raises(ValueError):
+        LCM.generate_passkeys(0)
+
+
+def test_paired_answer_bpb_null_is_zero():
+    # No long-range recall -> true and wrong-key arms score identically -> 0.
+    import falsification.longctx_metrics as LCM
+    assert LCM.paired_answer_bpb(2.5, 2.5) == 0.0
+
+
+def test_paired_answer_bpb_recall_is_negative():
+    # A model that recalls the true passkey scores it lower -> negative gate.
+    import falsification.longctx_metrics as LCM
+    assert LCM.paired_answer_bpb(1.0, 3.0) == -2.0
+
+
+def test_wilson_interval_matches_spec_at_zero_twelve():
+    # Plan §2.5 metric 6: "Wilson 95% upper bound ~= 0.24 at 0/12" — the fact
+    # that forced the redesign from binary recall to a continuous metric (M5).
+    import falsification.longctx_metrics as LCM
+    lower, upper = LCM.wilson_interval(0, 12)
+    assert lower == pytest.approx(0.0, abs=1e-9)
+    assert 0.24 < upper < 0.25
+
+
+def test_wilson_interval_centered_near_half():
+    import falsification.longctx_metrics as LCM
+    lower, upper = LCM.wilson_interval(5, 10)
+    assert lower < 0.5 < upper
+    assert (lower + upper) / 2 == pytest.approx(0.5, abs=0.02)
+
+
+def test_wilson_interval_bounds_are_valid():
+    import falsification.longctx_metrics as LCM
+    for k, n in [(0, 5), (3, 5), (5, 5)]:
+        lower, upper = LCM.wilson_interval(k, n)
+        assert 0.0 <= lower <= upper <= 1.0
+
+
+def test_wilson_interval_rejects_bad_input():
+    import falsification.longctx_metrics as LCM
+    with pytest.raises(ValueError):
+        LCM.wilson_interval(0, 0)
+    with pytest.raises(ValueError):
+        LCM.wilson_interval(6, 5)  # successes > n
+
+
+def test_needle_control_constants():
+    import falsification.longctx_metrics as LCM
+    # Positive control: needle inside the receptive window (32 B before cue).
+    assert LCM.NEEDLE_POSITIVE_CONTROL_OFFSET == 32
+    # Negative control (N4): K4-big receptive field = 3 SWA layers x 64 = 192 B.
+    assert LCM.K4_BIG_RECEPTIVE_FIELD_BYTES == 192
+    # A 10%-depth needle at 16k is 1638 B out — beyond K4-big's 192-byte reach
+    # by construction, which is why K4-big is the declared expected-null control.
+    assert LCM.needle_depths(16384)[0] > LCM.K4_BIG_RECEPTIVE_FIELD_BYTES

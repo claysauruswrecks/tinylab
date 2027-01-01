@@ -17,12 +17,16 @@ Slices landed in this file so far:
       and the non-smoke gate;
     * 4b — the long-context environment stamp (§2.5 metric 7, §2.9 S1, N5);
     * 4c — the N2 decode-path wrapper: maps a child-process decode result onto
-      the metric-3 path_status contract (ok / signal / error / timeout).
+      the metric-3 path_status contract (ok / signal / error / timeout);
+    * 4d — the multi-key needle / NIAH probe pieces (M5): needle depths,
+      passkey generation, the continuous paired answer-byte bpb gate, the
+      Wilson interval for the secondary recall number, and the positive /
+      negative control constants.
 
 The remaining model-dependent runners — the prefill / decode timers, the
-multi-key needle builder (M5), the chunked memory logit scorer (S6), and the
-two-path decode runner over ``tinylab/infer.py`` — build on these and land in
-later slices. (The per-phase peak-RSS child runner, M4/N1, already lives in
+needle scoring forward pass (M5), the chunked memory logit scorer (S6), and
+the two-path decode runner over ``tinylab/infer.py`` — build on these and land
+in later slices. (The per-phase peak-RSS child runner, M4/N1, already lives in
 ``falsification/run_all.py`` as ``run_phase_in_child``.)
 
 Conventions (plan §2.5 "Timing hygiene", falsification-battery skill §11):
@@ -32,6 +36,8 @@ Conventions (plan §2.5 "Timing hygiene", falsification-battery skill §11):
 """
 from __future__ import annotations
 
+import math
+import random
 import statistics
 import time
 
@@ -53,6 +59,16 @@ __all__ = [
     "DECODE_ISSUE_LINK",
     "decode_path_status",
     "run_decode_path",
+    "NEEDLE_DEPTHS",
+    "NEEDLE_PAIRS_PER_WINDOW",
+    "NEEDLE_PASSKEY_BYTES",
+    "NEEDLE_CUE",
+    "NEEDLE_POSITIVE_CONTROL_OFFSET",
+    "K4_BIG_RECEPTIVE_FIELD_BYTES",
+    "needle_depths",
+    "generate_passkeys",
+    "paired_answer_bpb",
+    "wilson_interval",
 ]
 
 # ---------------------------------------------------------------------------
@@ -367,3 +383,106 @@ def run_decode_path(
     child_result = run_phase_in_child(decode_fn, args, timeout_s=timeout_s)
     status = decode_path_status(child_result, issue_link=issue_link)
     return {**child_result, **status}
+
+
+# ---------------------------------------------------------------------------
+# §2.5 metric 6 (M5) — multi-key needle / NIAH probe pieces.
+#
+# The probe embeds several random key/value "needles" at known depths and
+# scores recall with a CONTINUOUS PAIRED metric: answer-byte bpb of the true
+# passkey minus the answer-byte bpb of the same prompt where the embedded
+# passkey is a DIFFERENT random key (expected null 0), paired by seed and
+# window. Binary recall is a secondary number with a Wilson interval, never
+# the gate. Runs on long tiers only — smoke stays bit-identical (metrics_enabled
+# is False there, so none of this executes at smoke).
+# ---------------------------------------------------------------------------
+
+# Needle depths as a fraction of the tier length L (10% / 50% / 90%).
+NEEDLE_DEPTHS: tuple[float, ...] = (0.10, 0.50, 0.90)
+
+# RULER-style multi-key NIAH: 8 key/value pairs per window, so 4 windows give
+# 32 recall samples per depth instead of the 12 that made the old binary gate
+# powerless (plan §2.5 metric 6, M5).
+NEEDLE_PAIRS_PER_WINDOW = 8
+
+# Each passkey is 8 random bytes; NEEDLE_CUE is the fixed byte string that
+# follows the needles and triggers the recall (identical across arms).
+NEEDLE_PASSKEY_BYTES = 8
+NEEDLE_CUE = b"PASSKEY:"
+
+# Positive control: a needle placed INSIDE the model's receptive window (32
+# bytes before the cue) proves the probe can detect recall at all.
+NEEDLE_POSITIVE_CONTROL_OFFSET = 32
+
+# Negative control (N4): K4-big's net is 3 SWA layers with window 64, so its
+# receptive field is 3 * 64 = 192 bytes (+ order-5 memory). A needle at 10%
+# depth of 16k (1638 B) is out of reach by construction, so K4-big is the
+# declared expected-null (negative) control for long needles.
+K4_BIG_RECEPTIVE_FIELD_BYTES = 3 * 64
+
+
+def needle_depths(seq_len: int) -> tuple[int, ...]:
+    """Byte offsets for the needle depths (10% / 50% / 90% of L).
+
+    One integer offset per entry in :data:`NEEDLE_DEPTHS`, in order, computed
+    as ``floor(depth * seq_len)`` so they are deterministic and land inside the
+    sequence. The runner places the multi-key needles at these offsets.
+    """
+    if seq_len <= 0:
+        raise ValueError(f"seq_len must be positive, got {seq_len}")
+    return tuple(int(depth * seq_len) for depth in NEEDLE_DEPTHS)
+
+
+def generate_passkeys(n_pairs: int, rng: random.Random | None = None) -> list[bytes]:
+    """Generate ``n_pairs`` distinct random passkeys of NEEDLE_PASSKEY_BYTES.
+
+    ``rng`` makes the result reproducible (tests pass a seeded Random). The
+    wrong-key control draws from this too, so the "wrong" key is a genuinely
+    different random key in the same slot, never a near-miss of the true one.
+    """
+    if n_pairs < 1:
+        raise ValueError(f"n_pairs must be >= 1, got {n_pairs}")
+    rng = rng if rng is not None else random.Random()
+    passkeys: list[bytes] = []
+    seen: set[bytes] = set()
+    while len(passkeys) < n_pairs:
+        key = bytes(rng.getrandbits(8) for _ in range(NEEDLE_PASSKEY_BYTES))
+        if key not in seen:
+            seen.add(key)
+            passkeys.append(key)
+    return passkeys
+
+
+def paired_answer_bpb(true_bpb: float, wrong_key_bpb: float) -> float:
+    """Continuous paired needle gate (§2.5 metric 6, M5).
+
+    Returns ``true_bpb - wrong_key_bpb``. The true prompt embeds the real
+    passkey; the wrong-key prompt embeds a DIFFERENT random key in the same
+    slot, so a model with no long-range recall scores the answer bytes equally
+    poorly in both arms and the difference is 0 (the expected null). A model
+    that recalls the true passkey predicts its bytes better, making the
+    difference negative. Binary recall is secondary and never the gate.
+    """
+    return true_bpb - wrong_key_bpb
+
+
+def wilson_interval(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion (secondary recall CI).
+
+    Returns ``(lower, upper)``. Used ONLY for the secondary binary-recall
+    number; the gate is the continuous paired metric, never this interval. At
+    0/12 the 95% upper bound is ~0.24, which is exactly why 12 binary samples
+    cannot separate arms and the metric was redesigned as continuous (M5).
+    """
+    if n <= 0:
+        raise ValueError(f"n must be positive, got {n}")
+    if not 0 <= successes <= n:
+        raise ValueError(f"successes must be in [0, n], got {successes}/{n}")
+    p = successes / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = (p + z2 / (2.0 * n)) / denom
+    margin = (z / denom) * math.sqrt(p * (1.0 - p) / n + z2 / (4.0 * n * n))
+    # Clamp to [0, 1]: a proportion's confidence interval cannot leave the valid
+    # range; floating point can nudge a bound a hair outside it at k=0 / k=n.
+    return (max(0.0, center - margin), min(1.0, center + margin))
