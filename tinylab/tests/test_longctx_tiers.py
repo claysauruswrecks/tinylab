@@ -907,3 +907,155 @@ def test_k19_guard_or_declaration():
     assert K19.TIERS == ("smoke",)
     assert not hasattr(K19, "STATE_RESET")
     assert not hasattr(K19, "LONG_TIER_MODE")
+
+
+# ===========================================================================
+# Slice 3c — K4-big long-tier wiring (plan §2.4 rule 6, §2.7)
+# ===========================================================================
+# These import falsification.k4_big_hybrid, which pulls in torch and sets
+# thread affinity at import time; the import is cached, so the cost is paid
+# once per session.
+
+def test_count_training_windows_rule6_arithmetic():
+    # Plan §2.4 rule 6: the declared 1 MiB net train at L = 16k / 128k / 1m
+    # yields 63 / 7 / 0 windows (iterate_chunks starts from range(0, n-seq, seq)).
+    import falsification.k4_big_hybrid as K4B
+    assert K4B.count_training_windows(1024 * 1024, 16384) == 63
+    assert K4B.count_training_windows(1024 * 1024, 131072) == 7
+    assert K4B.count_training_windows(1024 * 1024, 1048576) == 0
+
+
+def test_count_training_windows_edges():
+    import falsification.k4_big_hybrid as K4B
+    assert K4B.count_training_windows(64, 128) == 0    # n < seq
+    assert K4B.count_training_windows(64, 64) == 0     # n == seq (no full window)
+    assert K4B.count_training_windows(100, 64) == 1    # one full window + tail
+    assert K4B.count_training_windows(0, 64) == 0
+    with pytest.raises(ValueError):
+        K4B.count_training_windows(100, 0)             # seq_len must be positive
+
+
+def test_tier_in_book_split_is_in_book_and_right_size():
+    # Plan §2.4 rule 1: long tiers use the in-book Gutenberg split, NOT the
+    # smoke tail split. train = corpus[:1 MiB], test = the next N_EVAL*seq+1.
+    import falsification.k4_big_hybrid as K4B
+    corpus = bytes(range(256)) * 40000  # 10.24 MB synthetic corpus
+    for seq in (16384, 131072):
+        train, test = K4B.tier_in_book_split(corpus, seq)
+        want_test = T.N_EVAL * seq + 1
+        assert train == corpus[:K4B.NET_TRAIN_BYTES]
+        assert test == corpus[K4B.NET_TRAIN_BYTES:K4B.NET_TRAIN_BYTES + want_test]
+        assert len(test) == want_test
+
+
+def test_tier_result_path_mirrors_finish():
+    import falsification.k4_big_hybrid as K4B
+    assert K4B._tier_result_path("smoke").name == "k4_big_hybrid.json"
+    assert K4B._tier_result_path("16k").name == "k4_big_hybrid__16k.json"
+    assert K4B._tier_result_path("128k").name == "k4_big_hybrid__128k.json"
+    assert K4B._tier_result_path("1m").name == "k4_big_hybrid__1m.json"
+
+
+def test_tier_entry_from_run_reads_written_json(tmp_path):
+    # The written JSON is the source of truth for the verdict (the child's
+    # finish() SystemExit is caught by run_all's worker, not the exit code).
+    import falsification.k4_big_hybrid as K4B
+    path = tmp_path / "k4_big_hybrid__16k.json"
+    path.write_text('{"verdict": "PASS", "tier_status": "ok", "extrapolated": false}')
+    report = {"tier_status": "ok", "exitcode": 0, "error": None}
+    entry = K4B._tier_entry_from_run("16k", path, report)
+    assert entry == {"verdict": "PASS", "tier_status": "ok", "extrapolated": False}
+
+
+def test_tier_entry_from_run_no_json_uses_child_report(tmp_path):
+    # No usable JSON -> the child died before finish() (OOM/timeout/crash):
+    # INCONCLUSIVE with the child report's status (plan §2.6 rule 5).
+    import falsification.k4_big_hybrid as K4B
+    path = tmp_path / "k4_big_hybrid__1m.json"  # does not exist
+    report = {"tier_status": "oom", "exitcode": -9, "error": "killed"}
+    entry = K4B._tier_entry_from_run("1m", path, report)
+    assert entry == {"verdict": "INCONCLUSIVE", "tier_status": "oom", "extrapolated": False}
+    # A child that ran but wrote nothing is "not_applicable", not "ok".
+    report_ok = {"tier_status": "ok", "exitcode": 0, "error": None}
+    entry2 = K4B._tier_entry_from_run("16k", path, report_ok)
+    assert entry2["tier_status"] == "not_applicable"
+    assert entry2["verdict"] == "INCONCLUSIVE"
+
+
+def test_run_tier_zero_window_guard_fires_before_corpus(monkeypatch):
+    # Plan §2.4 rule 6 guard: 0 training windows -> INCONCLUSIVE "untrained",
+    # with NO corpus work and NO quality number. The guard must fire BEFORE
+    # load_corpus, so we make load_corpus explode if it is ever reached.
+    import falsification.k4_big_hybrid as K4B
+
+    def boom(*a, **k):
+        raise AssertionError("load_corpus called before the 0-window guard")
+    monkeypatch.setattr(K4B, "load_corpus", boom)
+
+    captured = {}
+
+    def fake_finish(name, payload, verdict, reason, **kw):
+        captured.update({"name": name, "payload": payload, "verdict": verdict,
+                         "reason": reason, **kw})
+        raise SystemExit(3)  # finish() is NoReturn; mimic it
+    monkeypatch.setattr(K4B, "finish", fake_finish)
+
+    with pytest.raises(SystemExit):
+        K4B._run_tier("1m")  # 1 MiB train at 1m -> 0 windows
+    assert captured["verdict"] == "INCONCLUSIVE"
+    assert captured["tier_status"] == "untrained"
+    assert captured["tier"] == "1m"
+    assert captured["payload"]["training_windows_at_seq_len"] == 0
+    assert captured["payload"]["seq_len"] == 1048576
+    assert captured["data_rule"] == T.DATA_RULE_GUTENBERG_INBOOK
+    assert captured["n_eval"] == T.N_EVAL
+
+
+def test_main_dispatch_smoke_single_long_and_multi(monkeypatch):
+    # main() routing: ["smoke"] -> _run_smoke in-process; a single long tier
+    # -> one child + exit with that tier's code; 2+ tiers -> _run_multi_tier.
+    import falsification.k4_big_hybrid as K4B
+
+    calls = []
+    monkeypatch.setattr(K4B, "_run_smoke", lambda: calls.append("smoke"))
+    monkeypatch.setattr(
+        K4B, "_run_one_tier_child",
+        lambda t: (calls.append(("child", t)),
+                   {"verdict": "PASS", "tier_status": "ok", "extrapolated": False})[1])
+    monkeypatch.setattr(K4B, "_run_multi_tier", lambda req: calls.append(("multi", req)))
+
+    def fake_exit(code):
+        raise SystemExit(code)
+    monkeypatch.setattr(K4B.sys, "exit", fake_exit)
+    monkeypatch.setenv("FALSIFICATION_TIER", "")
+
+    # smoke-only -> in-process _run_smoke, no child, no exit
+    sys.argv = ["k4_big_hybrid.py"]
+    K4B.main()
+    assert calls == ["smoke"]
+
+    # single long tier -> one child, then exit with that tier's verdict code
+    calls.clear()
+    sys.argv = ["k4_big_hybrid.py", "--tier", "16k"]
+    with pytest.raises(SystemExit) as ei:
+        K4B.main()
+    assert ei.value.code == 0  # PASS -> EXIT 0
+    assert calls == [("child", "16k")]
+
+    # multi-tier -> _run_multi_tier with the de-duplicated list
+    calls.clear()
+    sys.argv = ["k4_big_hybrid.py", "--tier", "16k,128k,1m"]
+    K4B.main()
+    assert calls == [("multi", ["16k", "128k", "1m"])]
+
+
+def test_main_cli_wins_over_env_and_unknown_tier_exits_2(monkeypatch):
+    import falsification.k4_big_hybrid as K4B
+    # CLI wins over FALSIFICATION_TIER (plan §2.2)
+    assert T.resolve_tier("128k", "smoke") == "128k"
+    # unknown tier -> argparse usage error (exit 2), before any run
+    monkeypatch.setenv("FALSIFICATION_TIER", "smoke")
+    sys.argv = ["k4_big_hybrid.py", "--tier", "bogus"]
+    with pytest.raises(SystemExit) as ei:
+        K4B.main()
+    assert ei.value.code == 2

@@ -239,15 +239,26 @@ def train_and_eval(
     test_tokens: torch.Tensor,
     mem_train: torch.Tensor,
     mem_test: torch.Tensor,
+    seq_len: int | None = None,
 ) -> dict:
     """Train on ALL positions of every chunk; evaluate bpb the same way.
 
     The original trained and evaluated on the last position of each
     chunk only. Full-chunk cross-entropy over [T, 256] vs shifted
     targets gives T times the supervision per batch.
+
+    ``seq_len`` is an OPTIONAL argument (issue #17 task 3c, plan section
+    2.4 rule 6): ``None`` (the default) keeps the module constant SEQ_LEN,
+    so every existing caller — including the K4-big smoke path — runs
+    exactly the code it ran before. Long tiers pass their context length
+    here instead of mutating the module constant. The return dict carries
+    two ADDITIVE keys (``optimizer_steps``, ``seq_len``); existing callers
+    read ``bpb`` only, so their behaviour and output are unchanged.
     """
     device = next(model.parameters()).device
     optimizer = torch.optim.Adam(model.parameters(), lr=LR)
+    chunk_len = SEQ_LEN if seq_len is None else int(seq_len)
+    steps = 0
 
     # issue #7 review item 3: time the training loop only (raw perf_counter
     # seconds), so callers can report training throughput without the eval pass
@@ -257,10 +268,10 @@ def train_and_eval(
     for epoch in range(EPOCHS):
         total_loss = 0.0
         num_batches = 0
-        for start, x, y in iterate_chunks(train_tokens, SEQ_LEN):
+        for start, x, y in iterate_chunks(train_tokens, chunk_len):
             x = x.to(device)
             y = y.to(device)
-            mem = mem_train[start : start + SEQ_LEN].unsqueeze(0).to(device)
+            mem = mem_train[start : start + chunk_len].unsqueeze(0).to(device)
 
             optimizer.zero_grad()
             logits = model(x, mem)  # [1, T, 256]
@@ -269,16 +280,17 @@ def train_and_eval(
             optimizer.step()
             total_loss += loss.item()
             num_batches += 1
+            steps += 1
     train_s = time.perf_counter() - train_t0
 
     # Evaluate: all positions of every test chunk.
     total_lp = 0.0
     tokens_eval = 0
     with torch.no_grad():
-        for start, x, y in iterate_chunks(test_tokens, SEQ_LEN):
+        for start, x, y in iterate_chunks(test_tokens, chunk_len):
             x = x.to(device)
             y = y.to(device)
-            mem = mem_test[start : start + SEQ_LEN].unsqueeze(0).to(device)
+            mem = mem_test[start : start + chunk_len].unsqueeze(0).to(device)
             logits = model(x, mem)
             log_probs = F.log_softmax(logits.reshape(-1, 256), dim=-1)
             target_lp = log_probs.gather(1, y.reshape(-1, 1)).squeeze(1)
@@ -287,7 +299,7 @@ def train_and_eval(
 
     bpb = -total_lp / (tokens_eval * math.log(2)) if tokens_eval else float("inf")
     return {"bpb": bpb, "tokens": tokens_eval, "avg_epoch_loss": total_loss / max(num_batches, 1),
-            "train_s": train_s}
+            "train_s": train_s, "optimizer_steps": steps, "seq_len": chunk_len}
 
 
 def run_k4() -> dict:

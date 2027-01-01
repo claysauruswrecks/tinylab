@@ -28,12 +28,24 @@ therefore never sees the test bytes (no leakage), while still getting
 seed-independent (HashNGramBaseline is deterministic), so they are
 computed once; only the net/hybrid training is re-run per seed.
 
+Long-context tiers (issue #17, plan rev 3): K4-big is the registered
+suite reference and the #17 baseline (note N4), so it is the one test
+wired for the full ladder. ``--tier`` selects one or more of smoke /
+16k / 128k / 1m (CLI wins over the FALSIFICATION_TIER env; an unknown
+name is an argparse usage error, exit 2). The smoke tier keeps its exact
+today behaviour and output file; every long tier writes
+results/k4_big_hybrid__<tier>.json with the tier/provenance stamps.
+
 Usage:
-    uv run python falsification/k4_big_hybrid.py
+    uv run python falsification/k4_big_hybrid.py                    # smoke
+    uv run python falsification/k4_big_hybrid.py --tier 16k         # one tier
+    uv run python falsification/k4_big_hybrid.py --tier 16k,128k,1m # ladder
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import sys
 import time
@@ -51,16 +63,27 @@ import torch
 
 set_torch_threads(12)
 
+from falsification import tiers as _tiers
 from falsification.data import load_corpus, overlap_fraction, set_seed, train_test_split
 from falsification.memory_model import HashNGramBaseline
-from falsification.harness import SEEDS, base_payload, finish
+from falsification.harness import (
+    EXIT, PRODUCTION_TIERS, RESULTS, SEEDS, assert_split, base_payload,
+    combine_tier_verdicts, finish,
+)
 
 # Reuse K4's audit-fixed hybrid/net/training pieces (they are memory-agnostic:
 # the hybrid consumes PRECOMPUTED memory logits, so swapping SimpleMemory for
 # HashNGramBaseline only changes how those logits are produced).
 from falsification.k4_hybrid import (
-    HybridModel, NetOnly, create_standard_model, train_and_eval,
+    EPOCHS, HybridModel, NetOnly, create_standard_model, train_and_eval,
 )
+
+# One fresh child per tier (run_all.run_phase_in_child): an OOM / timeout /
+# crash becomes a recorded INCONCLUSIVE instead of a parent crash whose exit
+# code run_all's STATUS_BY_EXIT would misread as KILL, and each tier's peak
+# RSS is measured (plan notes N1/N2). run_all has a __main__ guard and no
+# module-level side effects, so this import is cycle-safe.
+from falsification.run_all import run_phase_in_child
 
 TEST_BYTES = 256 * 1024        # held-out tail (same convention as K0)
 NET_TRAIN_BYTES = 1024 * 1024  # net trains on 1 MiB (plan: "net on 1 MiB")
@@ -68,7 +91,8 @@ MEMORY_ORDER = 5               # HashNGramBaseline order (plan: "order=5")
 PASS_MARGIN = 0.05
 
 # K4-big is the registered suite reference and the #17 baseline (plan Task 3,
-# N4); --tier wiring lands in slice 3c.
+# note N4): the one test wired for the full ladder. --tier selects the tiers
+# to run (see main()); the smoke tier keeps its exact today behaviour.
 TIERS = ("smoke", "16k", "128k", "1m")
 
 
@@ -102,29 +126,40 @@ def memory_only_bpb(mem: HashNGramBaseline, test: bytes) -> float:
     return -total_lp / (n * math.log(2)) if n else float("inf")
 
 
-def main() -> None:
-    # Issue #17 task 3b guard (declaration only): run_all delivers the
-    # requested tier through the FALSIFICATION_TIER env variable (plan
-    # section 2.2). K4-big declares all four tiers, but long-tier execution
-    # is not wired in this branch yet (that lands in slice 3c), so a request
-    # beyond plain smoke is not applicable for now: write the result with
-    # tier_status "not_applicable" and exit 3 (INCONCLUSIVE), never 0
-    # (plan section 2.3). The guard runs before any corpus or training work.
-    requested = [t.strip() for t in os.environ.get("FALSIFICATION_TIER", "smoke").split(",")]
-    requested = [t for t in requested if t] or ["smoke"]
-    if requested != ["smoke"]:
-        first_long = next((t for t in requested if t != "smoke"), "smoke")
-        finish(
-            "k4_big_hybrid",
-            {"test": "k4_big_hybrid",
-             "requested_tiers": requested,
-             "declared_tiers": list(TIERS)},
-            "INCONCLUSIVE",
-            "long-tier execution not wired yet in this branch; K4-big "
-            "declares 16k/128k/1m per plan Task 3 — wiring lands in slice 3c",
-            tier=first_long,
-            tier_status="not_applicable",
-        )
+def count_training_windows(n_bytes: int, seq_len: int) -> int:
+    """How many training windows ``iterate_chunks`` yields over ``n_bytes``.
+
+    Mirrors ``k4_hybrid.iterate_chunks`` (yields starts from
+    ``range(0, n - seq_len, seq_len)``), so the count is
+    ``(n_bytes - 1) // seq_len`` for ``n_bytes >= 1`` and 0 otherwise.
+    Pure function so the plan §2.4 rule-6 arithmetic (63 / 7 / 0 windows
+    at L = 16k / 128k / 1m for the declared 1 MiB net train) is testable
+    without touching the corpus or training anything.
+    """
+    if seq_len <= 0:
+        raise ValueError(f"seq_len must be positive, got {seq_len}")
+    if n_bytes <= 0:
+        return 0
+    return (n_bytes - 1) // seq_len
+
+
+def tier_in_book_split(corpus: bytes, seq_len: int) -> tuple[bytes, bytes]:
+    """In-book Gutenberg split for a long tier (plan §2.4 rule 1).
+
+    train = ``corpus[:NET_TRAIN_BYTES]`` (the declared 1 MiB net train),
+    test = the NEXT ``N_EVAL * seq_len + 1`` bytes (N_EVAL held-out windows
+    of one context length each, plus one byte so the last window has a
+    target). The smoke tier keeps its tail split (``train_test_split``);
+    the two splits are NOT comparable, and each result labels its
+    ``data_rule`` (plan §2.4 rule 1 / M2 fix).
+    """
+    test_bytes = _tiers.N_EVAL * seq_len + 1
+    train = corpus[:NET_TRAIN_BYTES]
+    test = corpus[NET_TRAIN_BYTES:NET_TRAIN_BYTES + test_bytes]
+    return train, test
+
+
+def _run_smoke() -> None:
     print("=" * 70)
     print(f"K4-big: strong-memory hybrid  (order={MEMORY_ORDER}, "
           f"net={NET_TRAIN_BYTES:,}, seeds={list(SEEDS)})")
@@ -260,6 +295,335 @@ def main() -> None:
         "elapsed_s": round(elapsed, 1),
     }
     finish("k4_big_hybrid", payload, verdict, reason)
+
+
+def _run_tier(tier: str) -> None:
+    """Run ONE long tier end to end and finish() (child-process body).
+
+    Module-level so the multiprocessing "spawn" context can pickle it by
+    reference. Writes results/k4_big_hybrid__<tier>.json via finish() and
+    exits; the parent reads that JSON as the source of truth for the
+    verdict (the child's finish() SystemExit is caught by run_all's worker,
+    so the child exit code is NOT the verdict channel).
+
+    Protocol (plan §2.4 rule 6): the DECLARED train data (1 MiB net train)
+    at the tier's seq_len yields ``count_training_windows`` windows. 0
+    windows means the quality protocol cannot train, so the tier is
+    recorded INCONCLUSIVE "untrained" with NO corpus work and NO quality
+    number (K4-big @ 1m is the expected 0-window path). Otherwise the
+    continued-training mode trains AT the tier length with the smoke recipe
+    and an explicit budget (windows * EPOCHS steps), on the in-book split
+    with the rule-4 overlap checks recorded.
+    """
+    spec = _tiers.TIERS[tier]
+    seq_len = spec.context_length  # non-None for every long tier
+    t0 = time.time()
+
+    # --- 0-window guard: fires BEFORE any corpus or training work. ---
+    windows = count_training_windows(NET_TRAIN_BYTES, seq_len)
+    if windows == 0:
+        finish(
+            "k4_big_hybrid",
+            {"test": "k4_big_hybrid",
+             "tier_request": tier,
+             "seq_len": seq_len,
+             "train_bytes_declared": NET_TRAIN_BYTES,
+             "training_windows_at_seq_len": 0},
+            "INCONCLUSIVE",
+            f"0 training windows at seq_len {seq_len} for the declared "
+            f"{NET_TRAIN_BYTES:,} train bytes — the quality protocol cannot "
+            "train at this tier (plan §2.4 rule 6 guard); no quality number "
+            "is produced from 0 steps",
+            tier=tier,
+            tier_status="untrained",
+            data_rule=_tiers.DATA_RULE_GUTENBERG_INBOOK,
+            n_eval=_tiers.N_EVAL,
+        )
+
+    # --- Data: in-book split (rule 1) + mandatory overlap checks (rule 4). ---
+    corpus = load_corpus(100, 2600, 2701, 1342)
+    train, test = tier_in_book_split(corpus, seq_len)
+    test_bytes_wanted = _tiers.N_EVAL * seq_len + 1
+    if len(test) < test_bytes_wanted:
+        # Rule 3 safety net: the held-out slice does not fit in one book.
+        # The default corpus fits every declared tier, so this is a guard,
+        # not a live path; the rule-5 HF fallback is not wired for K4-big.
+        finish(
+            "k4_big_hybrid",
+            {"test": "k4_big_hybrid", "tier_request": tier, "seq_len": seq_len,
+             "corpus_bytes": len(corpus),
+             "test_bytes_wanted": test_bytes_wanted,
+             "test_bytes_available": len(test)},
+            "INCONCLUSIVE",
+            f"corpus too short for the in-book {test_bytes_wanted:,}-byte "
+            f"held-out slice at {tier} (plan §2.4 rule 3); the rule-5 "
+            "fallback corpus is not wired for K4-big",
+            tier=tier,
+            tier_status="not_applicable",
+            data_rule=_tiers.DATA_RULE_GUTENBERG_INBOOK,
+            n_eval=_tiers.N_EVAL,
+        )
+
+    frac32 = assert_split(train, test, window=32, max_overlap=0.01)
+    frac256 = overlap_fraction(train, test, window=256)
+    if frac256 >= 0.01:
+        finish(
+            "k4_big_hybrid",
+            {"test": "k4_big_hybrid", "tier_request": tier, "seq_len": seq_len,
+             "overlap": {"window32": round(frac32, 4),
+                         "window256": round(frac256, 4)}},
+            "INCONCLUSIVE",
+            f"256-byte split overlap {frac256:.4f} >= 0.01 — split hygiene "
+            "broken for this tier (plan §2.4 rule 4)",
+            tier=tier,
+            tier_status="not_applicable",
+            data_rule=_tiers.DATA_RULE_GUTENBERG_INBOOK,
+            n_eval=_tiers.N_EVAL,
+        )
+    overlap_record = {"window32": round(frac32, 4), "window256": round(frac256, 4)}
+    print(f"  [{tier}] corpus {len(corpus):,} | train {len(train):,} / "
+          f"test {len(test):,} | overlap32 {frac32:.4f} / overlap256 {frac256:.4f}")
+
+    # --- Strong count memory: same recipe as smoke (fit on full train side). ---
+    mem = HashNGramBaseline(order=MEMORY_ORDER)
+    mem.fit(np.frombuffer(train, dtype=np.uint8))
+    mem_bpb = memory_only_bpb(mem, test)
+    print(f"  [{tier}] memory-only bpb = {mem_bpb:.4f}")
+
+    # --- Net train + aligned memory logits (same recipe, at seq_len). ---
+    net_train = train[:NET_TRAIN_BYTES]
+    net_train_tokens = torch.tensor(list(net_train), dtype=torch.long)
+    test_tokens = torch.tensor(list(test), dtype=torch.long)
+    mem_train_logits = precompute_mem_logits(mem, net_train_tokens)
+    mem_test_logits = precompute_mem_logits(mem, test_tokens)
+    mem_zeros_train = torch.zeros(net_train_tokens.shape[0], 256)
+    mem_zeros_test = torch.zeros(test_tokens.shape[0], 256)
+
+    # --- Continued-training protocol: train AT seq_len, explicit budget. ---
+    per_seed = []
+    total_steps = 0
+    for seed in SEEDS:
+        print(f"\n  [{tier}] --- seed {seed} ---")
+        set_seed(seed)
+        torch.manual_seed(seed)
+
+        torch.manual_seed(seed)
+        net_model = NetOnly(create_standard_model())
+        net_res = train_and_eval(net_model, net_train_tokens, test_tokens,
+                                 mem_zeros_train, mem_zeros_test, seq_len=seq_len)
+
+        torch.manual_seed(seed)
+        hybrid_model = HybridModel(create_standard_model(), mem)
+        hy_res = train_and_eval(hybrid_model, net_train_tokens, test_tokens,
+                                mem_train_logits, mem_test_logits, seq_len=seq_len)
+        steps = net_res["optimizer_steps"] + hy_res["optimizer_steps"]
+        total_steps += steps
+        gate_alpha = torch.sigmoid(hybrid_model.gate).item()
+
+        best_single = min(mem_bpb, net_res["bpb"])
+        improvement = best_single - hy_res["bpb"]
+        per_seed.append({
+            "seed": seed,
+            "mem_bpb": mem_bpb,
+            "net_bpb": net_res["bpb"],
+            "hybrid_bpb": hy_res["bpb"],
+            "best_single": best_single,
+            "improvement": improvement,
+            "gate_alpha": round(gate_alpha, 4),
+            # Tier net_s/hybrid_s are training-loop seconds (train_and_eval
+            # "train_s"), not wall time — the plan §2.5 throughput metric.
+            "net_s": round(net_res["train_s"], 1),
+            "hybrid_s": round(hy_res["train_s"], 1),
+            "optimizer_steps": steps,
+        })
+        print(f"    net={net_res['bpb']:.4f} | hybrid={hy_res['bpb']:.4f} | "
+              f"best_single={best_single:.4f} | improvement={improvement:+.4f} "
+              f"| steps={steps}")
+
+    elapsed = time.time() - t0
+
+    def mean(key):
+        vals = [r[key] for r in per_seed]
+        return sum(vals) / len(vals)
+
+    mean_improvement = mean("improvement")
+    mean_net = mean("net_bpb")
+    mean_hybrid = mean("hybrid_bpb")
+
+    if mean_improvement >= PASS_MARGIN:
+        verdict = "PASS"
+        reason = f"[{tier}] hybrid beats best single by {mean_improvement:+.4f} >= {PASS_MARGIN}"
+    elif mean_improvement <= 0.0:
+        verdict = "KILL"
+        reason = f"[{tier}] hybrid does not beat best single ({mean_improvement:+.4f} <= 0)"
+    else:
+        verdict = "INCONCLUSIVE"
+        reason = f"[{tier}] improvement {mean_improvement:+.4f} in (0, {PASS_MARGIN})"
+
+    payload = base_payload(
+        "k4_big_hybrid",
+        f"K4-big strong-memory hybrid at context length {seq_len} "
+        f"(continued-training protocol, in-book split)",
+        ["§12 H10"],
+        list(SEEDS), NET_TRAIN_BYTES, len(test), corpus=corpus,
+    )
+    payload |= {
+        "memory_order": MEMORY_ORDER,
+        "memory_train_bytes": len(train),
+        "memory_mib": round(mem.memory_mb(), 2),
+        "net_train_bytes": NET_TRAIN_BYTES,
+        "memory_only_bpb": mem_bpb,
+        "mean_net_bpb": mean_net,
+        "mean_hybrid_bpb": mean_hybrid,
+        "mean_improvement": mean_improvement,
+        "per_seed": [{k: (round(v, 4) if isinstance(v, float) else v)
+                      for k, v in r.items()} for r in per_seed],
+        "pass_margin": PASS_MARGIN,
+        "stop_rule_triggered": mean_improvement < PASS_MARGIN,
+        "training_windows_at_seq_len": windows,
+        "overlap_fraction": round(frac32, 4),
+        "elapsed_s": round(elapsed, 1),
+    }
+    provenance = {
+        "protocol": "quality_continued_training",
+        "seq_len": seq_len,
+        "epochs": EPOCHS,
+        "optimizer_steps_per_arm": windows * EPOCHS,
+        "optimizer_steps": total_steps,
+        "train_tokens": total_steps * seq_len,
+        "train_bytes_declared": NET_TRAIN_BYTES,
+        "trained_at": seq_len,
+        "extrapolated_length": False,
+        "data_split": "gutenberg_inbook",
+        "book_ids": [100, 2600, 2701, 1342],
+        "train_start": 0,
+        "train_end": len(train),
+        "test_start": NET_TRAIN_BYTES,
+        "test_end": NET_TRAIN_BYTES + len(test),
+        "note": ("continued-training mode trains AT the tier length with the "
+                 "smoke recipe and an explicit budget (windows*EPOCHS steps); "
+                 "length-extrapolation mode needs smoke checkpoints, which "
+                 "K4-big does not save — deferred (slice 3c recorded decision)"),
+    }
+    finish(
+        "k4_big_hybrid", payload, verdict, reason,
+        tier=tier,
+        tier_status="ok",
+        extrapolated=False,
+        data_rule=_tiers.DATA_RULE_GUTENBERG_INBOOK,
+        n_eval=_tiers.N_EVAL,
+        overlap=overlap_record,
+        provenance=provenance,
+    )
+
+
+def _tier_result_path(tier: str):
+    """The result file a tier run writes (mirrors harness.finish())."""
+    if tier == "smoke":
+        return RESULTS / "k4_big_hybrid.json"
+    return RESULTS / f"k4_big_hybrid__{tier}.json"
+
+
+def _tier_entry_from_run(tier: str, path, report: dict) -> dict:
+    """Build the combine_tier_verdicts entry for one tier from its run.
+
+    The written JSON is the source of truth for the verdict (the child's
+    finish() SystemExit is caught by run_all's worker, so the child exit
+    code is not the verdict channel). When no usable JSON exists the child
+    died before finish() — OOM, timeout or crash — and the tier is recorded
+    INCONCLUSIVE with the child report's status (plan §2.6 rule 5).
+    """
+    if path.exists():
+        try:
+            data = json.loads(path.read_text())
+        except (json.JSONDecodeError, OSError):
+            data = None
+        if isinstance(data, dict) and data.get("verdict") in EXIT:
+            return {
+                "verdict": data["verdict"],
+                "tier_status": data.get("tier_status", "ok"),
+                "extrapolated": data.get("extrapolated", False),
+            }
+    status = report.get("tier_status", "ok")
+    if status == "ok":
+        # Child ran but produced no usable result file: not applicable.
+        status = "not_applicable"
+    return {"verdict": "INCONCLUSIVE", "tier_status": status, "extrapolated": False}
+
+
+def _run_one_tier_child(tier: str) -> dict:
+    """Run one tier in a fresh child process; return its combine entry.
+
+    Every non-smoke tier (and smoke inside a multi-tier list) goes through
+    run_all.run_phase_in_child so an OOM / timeout / crash is recorded as
+    INCONCLUSIVE instead of killing the parent with a crash exit code that
+    run_all's STATUS_BY_EXIT would misread as KILL (plan notes N1/N2). The
+    stale result file is deleted BEFORE the child spawns so a previous run
+    can never be misread as this run's result.
+    """
+    path = _tier_result_path(tier)
+    path.unlink(missing_ok=True)
+    if tier == "smoke":
+        report = run_phase_in_child(_run_smoke, args=())
+    else:
+        report = run_phase_in_child(_run_tier, args=(tier,))
+    entry = _tier_entry_from_run(tier, path, report)
+    rss = report["peak_rss_bytes"]
+    rss_mb = f"{rss / (1024 * 1024):.0f} MiB" if rss else "n/a"
+    print(f"  [{tier}] {entry['verdict']} (tier_status={entry['tier_status']}, "
+          f"child exit={report['exitcode']}, peak RSS {rss_mb})")
+    if report["error"]:
+        print(f"  [{tier}] child report: {report['error']}")
+    return entry
+
+
+def _run_multi_tier(requested: list[str]) -> None:
+    """Run a multi-tier request: one child per tier, then combine (§2.7).
+
+    Exits with combine_tier_verdicts' exit_code (production verdict from
+    16k + 128k; the 1m bonus is reported separately and never changes it).
+    """
+    tier_results: dict[str, dict] = {}
+    for tier in requested:
+        tier_results[tier] = _run_one_tier_child(tier)
+
+    combined = combine_tier_verdicts(tier_results)
+    print(f"\n  PRODUCTION ({'+'.join(PRODUCTION_TIERS)}): "
+          f"{combined['production_verdict']}")
+    print(f"  {combined['production_reason']}")
+    if combined["bonus_1m"] is not None:
+        print(f"  {combined['bonus_1m']['note']}")
+    sys.exit(combined["exit_code"])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="K4-big hybrid falsification test (issue #17 long-context tiers)")
+    parser.add_argument(
+        "--tier", default=None,
+        help="comma-separated tier list (smoke,16k,128k,1m); CLI wins over "
+             "the FALSIFICATION_TIER env, default smoke")
+    args = parser.parse_args()
+    try:
+        resolved = _tiers.resolve_tier(args.tier, os.environ.get("FALSIFICATION_TIER"))
+    except ValueError as exc:
+        parser.error(str(exc))  # unknown tier -> usage error, exit 2 (plan §2.2)
+    requested = [t for t in resolved.split(",") if t]
+    # De-duplicate, preserve order.
+    seen = set()
+    requested = [t for t in requested if not (t in seen or seen.add(t))]
+
+    if requested == ["smoke"]:
+        # Smoke keeps its exact today behaviour: in-process, same output file.
+        _run_smoke()
+        return
+    if len(requested) == 1:
+        # A single long tier is a probe, not a production verdict: exit with
+        # the tier's OWN verdict code (still run in a child for OOM safety).
+        tier = requested[0]
+        entry = _run_one_tier_child(tier)
+        sys.exit(EXIT[entry["verdict"]])
+    _run_multi_tier(requested)
 
 
 if __name__ == "__main__":
